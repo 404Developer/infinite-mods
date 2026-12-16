@@ -18,12 +18,14 @@ final class TrainFormation {
     private TrainFormation() {}
 
     private static boolean editable(Train train, boolean parked) {
+        int gauge = train.gauge();
         for (int i = 0; i < train.cars().size(); i++) {
             var car = train.cars().get(i);
             var wagon = car.wagon();
             if (wagon.phase != 0 || wagon.manual || (parked && !wagon.parked)
                 || wagon.length != train.cars().size() || wagon.index != i
-                || car.rail().car != wagon || Railways.at(train.world(), car.pos()) != car.rail()) return false;
+                || car.rail().gauge() != gauge || car.rail().car != wagon
+                || Railways.at(train.world(), car.pos()) != car.rail()) return false;
         }
         return !RailDispatch.aboard(train);
     }
@@ -35,8 +37,8 @@ final class TrainFormation {
         Wagon lead = front.head().wagon(), trail = b.wagon();
         int remaining = MAX_LENGTH - front.cars().size() - rear.cars().size();
         if (world != rear.world() || remaining < 0 || front.count() + rear.count() > MAX_CARS
-            || Train.same(lead, trail) || lead.schedule != null && trail.schedule != null
-            || a.rail().wide() != b.rail().wide() || a.wagon().grade != 0 || trail.grade != 0
+            || front.gauge() != rear.gauge() || Train.same(lead, trail)
+            || lead.schedule != null && trail.schedule != null || a.wagon().grade != 0 || trail.grade != 0
             || !editable(front, true) || !editable(rear, true)) return false;
 
         var back = a.wagon().in;
@@ -47,7 +49,7 @@ final class TrainFormation {
         while (true) {
             long pos = RailGrade.step(world, previous, back);
             Rail rail = Railways.at(world, pos);
-            if (rail == null || rail.wide() != a.rail().wide() || !RailGrade.joins(world, previous, back, pos)) return false;
+            if (rail == null || rail.gauge() != front.gauge() || !RailGrade.joins(world, previous, back, pos)) return false;
             if (pos == b.pos()) break;
             if (remaining-- == 0 || rail.occupied() || rail.kind() == Rail.RAMP
                 || TrackPath.at(world, pos).exit(rail, back, false) != forward
@@ -77,7 +79,7 @@ final class TrainFormation {
         World world = train.world();
         Car front = train.head(), rear = train.last();
         if (train.count() >= MAX_CARS || train.cars().size() >= MAX_LENGTH || rail.occupied()
-            || rail.wide() != front.rail().wide() || Railways.at(world, pos) != rail || !editable(train, true)
+            || rail.gauge() != train.gauge() || Railways.at(world, pos) != rail || !editable(train, true)
             || TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, train)) return false;
         boolean ahead = RailGrade.step(world, front.pos(), front.wagon().out) == pos;
         Car end = ahead ? front : rear;

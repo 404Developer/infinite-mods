@@ -6,14 +6,19 @@ import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.AttachedToType;
 import com.hypixel.hytale.protocol.ClientCameraView;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
@@ -23,6 +28,9 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -38,6 +46,7 @@ import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.rail.RailSchedule;
+import com.hytaleinfinite.kinetic.rail.RailSeatTargets;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
 import java.util.Arrays;
@@ -60,6 +69,8 @@ final class RailDriverTests {
     private final int x, y, z;
     private Ref<EntityStore> pivot;
     private int stopped;
+    private int consoleId;
+    private double releasedAt;
 
     RailDriverTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -237,12 +248,49 @@ final class RailDriverTests {
             && restored.coupled() == car.coupled(), "save restores a paid seat and safe brake state");
     }
 
-    private int cab() {
-        for (int i = 2; i <= 21; i++) {
-            var rail = at(i, LINE);
+    private int cab() { return cab(LINE); }
+
+    private int cab(int row) {
+        for (int i = row == LINE ? 2 : 15; i <= (row == LINE ? 21 : 28); i++) {
+            var rail = at(i, row);
             if (rail != null && rail.fitting() != null && CAB.equals(rail.fitting().getItemId())) return i;
         }
         return -1;
+    }
+
+    private double cabPosition(int row) {
+        int column = cab(row);
+        if (column < 0) return Double.NaN;
+        var rail = at(column, row);
+        return column + .5 + rail.heading().dx * rail.phase() / 12.0;
+    }
+
+    private static void crouch(Ref<EntityStore> actor, boolean down) {
+        var movement = actor.getStore().getComponent(actor, MovementStatesComponent.getComponentType());
+        var state = new MovementStates(movement.getMovementStates());
+        state.crouching = down;
+        movement.setMovementStates(state);
+    }
+
+    /** Target the live rolling controls, with no rail coordinates supplied by the player. */
+    private boolean pressCab(Ref<EntityStore> actor, int row) {
+        double column = cabPosition(row);
+        if (!Double.isFinite(column)) return false;
+        boolean[] used = {false};
+        actor.getStore().forEachChunk(BlockEntity.getComponentType(), (chunk, entities) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var ref = chunk.getReferenceTo(i);
+                var block = entities.getComponent(ref, BlockEntity.getComponentType());
+                if (!CAB.equals(block.getBlockTypeKey())) continue;
+                var at = entities.getComponent(ref, TransformComponent.getComponentType());
+                if (at == null || at.getPosition().distanceSquared(x + column, y + 1.5, z + row + .5) > .0001) continue;
+                var manager = entities.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
+                var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, entities);
+                context.getMetaStore().putMetaObject(Interaction.TARGET_ENTITY, ref);
+                used[0] = RailSeatTargets.use(entities, context);
+            }
+        });
+        return used[0];
     }
 
     private boolean mounted(Ref<EntityStore> actor) {
@@ -301,7 +349,11 @@ final class RailDriverTests {
                 var at = entities.getComponent(ref, TransformComponent.getComponentType());
                 if (at == null || at.getPosition().distanceSquared(feet.x, feet.y + .5, feet.z) > .0001) continue;
                 double yaw = at.getRotation().yaw();
-                if (-Math.sin(yaw) * toward.dx - Math.cos(yaw) * toward.dz > .999) matches[0]++;
+                if (-Math.sin(yaw) * toward.dx - Math.cos(yaw) * toward.dz > .999) {
+                    matches[0]++;
+                    var network = entities.getComponent(ref, NetworkId.getComponentType());
+                    consoleId = network == null ? -1 : network.getId();
+                }
             }
         });
         return matches[0] == 1;
@@ -351,6 +403,7 @@ final class RailDriverTests {
     private void drive(PretendPlayer player, Ref<EntityStore> actor, Runnable then) {
         var teleports = new AtomicInteger();
         var cameras = new AtomicInteger();
+        var target = new AtomicInteger(-1);
         var released = new AtomicInteger();
         var uuid = player.ref().getUuid();
         var watcher = PacketAdapters.registerOutbound((PlayerPacketWatcher) (who, packet) -> {
@@ -362,6 +415,11 @@ final class RailDriverTests {
                     && view.cameraSettings.skipCharacterPhysics && view.cameraSettings.isFirstPerson
                     && view.cameraSettings.rotation != null && -Math.sin(view.cameraSettings.rotation.yaw) > .999) {
                     cameras.incrementAndGet();
+                    var settings = view.cameraSettings;
+                    if (settings.attachedToType == AttachedToType.EntityId && !settings.eyeOffset
+                        && settings.positionOffset != null && settings.positionOffset.y > 0) {
+                        target.set(settings.attachedToEntityId);
+                    }
                 }
             }
         });
@@ -371,6 +429,8 @@ final class RailDriverTests {
             test.expect(aligned(actor, EAST), "boarding from the opposite angle aligns body, head and cab");
             test.expect(chair(actor, CAB, EAST) && clearDeck(actor, 10, LINE),
                 "the compact cab faces east with a single mount clear of the deck");
+            test.expect(consoleId >= 0 && target.get() == consoleId,
+                "the camera follows the occupied console's actual network entity");
             test.expect(!RailRiders.board(world, actor, x + 9, y, z + LINE)
                 && use(9, LINE, "", false) == BUSY && !fit(9, LINE, hand("", 0))
                 && RailOrders.wrench(world, x + 9, y, z + LINE, true) == BUSY
@@ -395,6 +455,7 @@ final class RailDriverTests {
             int position = cab();
             test.expect(!player.hasPage() && mounted(actor) && position >= 0 && !at(position, LINE).parked(),
                 "Escape hides only the driving panel during travel");
+            target.set(-1);
             look(actor, SOUTH);
         });
         test.later(33, () -> {
@@ -407,6 +468,8 @@ final class RailDriverTests {
             test.expect(released.get() > 0 && cameras.get() > 0,
                 "free look releases the client camera and the reopened view points east · "
                     + released.get() + " releases and " + cameras.get() + " eastbound views");
+            test.expect(chair(actor, CAB, EAST) && target.get() == consoleId,
+                "camera and console share the same mount view after Escape and F");
         });
         test.later(43, () -> {
             test.expect(mounted(actor) && cab() == 14 && at(14, LINE).phase() == 0
@@ -439,7 +502,7 @@ final class RailDriverTests {
         });
         test.later(150, () -> {
             test.expect(clear(actor) && !player.hasPage() && at(6, LINE).parked() && at(5, LINE).parked(),
-                "exit releases the network pivot and sets both parking brakes");
+                "exit at a held brake rail releases the network pivot and sets both parking brakes");
             player.stand(x + 5.5, y, z + LINE + 1.5);
         });
         test.later(155, () -> {
@@ -469,7 +532,12 @@ final class RailDriverTests {
             player.click("Close");
         });
         test.later(197, () -> {
-            test.expect(clear(actor), "a second driver's exit clears the session");
+            test.expect(clear(actor) && !player.hasPage() && !RailRiders.reopen(world, actor),
+                "a second driver's exit clears the session and leaves no remote control");
+            releasedAt = cabPosition(LINE);
+            test.expect(cab() > 6 && !at(cab(), LINE).parked() && at(cab(), LINE).heading() == EAST,
+                "an explicit exit while moving keeps Ahead selected");
+            if (cab() > 6) saved(at(cab(), LINE), true);
             player.stand(x + 3.5, y, z + 20.5);
         });
         test.later(201, () -> {
@@ -484,6 +552,8 @@ final class RailDriverTests {
             test.expect(facing(actor, WEST) && mounted(actor), "an ordinary seated player can turn their head");
             put(3, 0, 19, "air");
         });
+        test.later(209, () -> test.expect(Math.abs(cabPosition(LINE) - releasedAt - 1) < .001,
+            "the empty controls hold cruise for a full block in twelve steps"));
         test.later(212, () -> {
             test.expect(clear(actor), "removing a chair releases its rider and deletes the pivot");
             player.stand(x + 14.5, y, z + SHUTTLE - .5);
@@ -513,6 +583,31 @@ final class RailDriverTests {
         test.later(world.getTps() + 68, () -> {
             test.expect(clear(actor) && WagonBody.attach(world, stop(18), true) == 2,
                 "the empty passenger bench and controls can be set down again");
+            test.expect(cab() == 14 && at(14, LINE).phase() == 0 && !at(14, LINE).parked()
+                && at(14, LINE).mode() && at(13, LINE).occupied(),
+                "after the driver leaves, both cars respect the held section signal");
+            test.expect(use(13, LINE, "", false) == PARKED, "the rear rail can brake a driverless cab at a signal");
+            player.stand(x + 14.5, y, z + LINE + 1.5);
+            recover(player, actor, then);
+        });
+    }
+
+    private void recover(PretendPlayer player, Ref<EntityStore> actor, Runnable then) {
+        test.later(4, () -> test.expect(at(14, LINE).parked() && at(13, LINE).parked()
+            && RailRiders.board(world, actor, x + 14, y, z + LINE) && mounted(actor),
+            "recover the driverless train from the platform without toggling its signal"));
+        test.later(8, () -> player.click("Reverse"));
+        test.later(17, () -> {
+            test.expect(mounted(actor) && position(actor) < 14.4 && at(14, LINE).mode(),
+                "the next driver can back away from the red signal");
+            player.click("Brake");
+            player.click("Close");
+        });
+        test.later(33, () -> {
+            int i = cab();
+            test.expect(clear(actor) && i > 6 && i < 14 && at(i, LINE).parked()
+                && at(i - 1, LINE).parked() && at(i, LINE).phase() == 0 && at(i - 1, LINE).phase() == 0,
+                "Brake before Exit parks both cars at centres through a pending stop");
             middle(player, actor, then);
         });
     }
@@ -568,17 +663,54 @@ final class RailDriverTests {
         test.later(57, () -> {
             test.expect(chair(actor, CAB, WEST) && "EAST".equals(player.text("Direction")),
                 "changing ends through the middle cab preserves the chair, direction of view and mount");
-            player.click("Close");
+            player.dismiss();
+            crouch(actor, true);
         });
-        test.later(70, () -> {
-            int count = 0;
-            for (int i = 15; i <= 28; i++) {
-                var rail = at(i, WIDE);
-                if (rail.occupied() && rail.parked() && rail.phase() == 0) count++;
-            }
-            test.expect(clear(actor), "exit in the middle releases the driver and mount");
-            test.expect(count == 3, "exit in the middle parks the entire train at track centres, got " + count);
+        test.later(61, () -> {
+            crouch(actor, false);
+            test.expect(clear(actor) && !player.hasPage(), "crouch in the middle releases the driver and mount");
+            releasedAt = cabPosition(WIDE);
+        });
+        test.later(67, () -> {
+            int column = cab(WIDE);
+            test.expect(column > 0 && !at(column, WIDE).parked() && at(column, WIDE).heading() == EAST
+                && Math.abs(cabPosition(WIDE) - releasedAt - 1) < .001,
+                "crouch leaves Reverse Fast selected for a full block in six steps");
+            if (column > 0) saved(at(column, WIDE), true);
+            test.expect(column > 0 && pressCab(actor, WIDE) && at(column, WIDE).parked()
+                && !RailRiders.riding(world, actor),
+                "F on moving controls applies the brake without boarding a moving train");
+        });
+        test.later(81, () -> {
+            test.expect(allParked(), "a direct stop on the middle cab parks the whole train at track centres");
+            int column = cab(WIDE);
+            if (column > 0) player.stand(x + column + .5, y, z + WIDE + 2);
+        });
+        test.later(85, () -> test.expect(pressCab(actor, WIDE), "F again on the parked controls requests the cab"));
+        test.later(90, () -> {
+            test.expect(player.hasPage() && chair(actor, CAB, WEST), "reboard from the right physical end");
+            releasedAt = position(actor);
+            player.click("ForwardFast");
+        });
+        test.later(100, () -> {
+            test.expect(mounted(actor) && position(actor) < releasedAt - .6 && "WEST".equals(player.text("Direction")),
+                "the new driver has independent controls");
+            // Losing the native mount is not a deliberate Exit, even with the throttle open.
+            actor.getStore().tryRemoveComponent(actor, MountedComponent.getComponentType());
+        });
+        test.later(115, () -> {
+            test.expect(clear(actor) && !player.hasPage() && allParked(),
+                "a lost mount clears the driver and safely parks all three cars at track centres");
             then.run();
         });
+    }
+
+    private boolean allParked() {
+        int count = 0;
+        for (int i = 15; i <= 28; i++) {
+            var rail = at(i, WIDE);
+            if (rail.occupied() && rail.parked() && rail.phase() == 0) count++;
+        }
+        return count == 3;
     }
 }

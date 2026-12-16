@@ -3,8 +3,8 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
-import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Collections;
@@ -21,14 +21,28 @@ import static com.hytaleinfinite.kinetic.rail.Rail.*;
 final class RailSections {
     private static final Map<World, RailSections> NETWORKS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final int LIMIT = 128;
-    private final LongLinkedOpenHashSet signals = new LongLinkedOpenHashSet();
+    private static final int NO_SIGNAL = -1;
+    // One refresh budget across all gauges, but a post only enables section checks on its own gauge.
+    private final Long2IntLinkedOpenHashMap signals = new Long2IntLinkedOpenHashMap();
+    private final int[] signalCounts = new int[Railways.TRACKS.size()];
     private final LongSet stations = new LongOpenHashSet();
+
+    private RailSections() {
+        signals.defaultReturnValue(NO_SIGNAL);
+    }
+
+    private void setSignalGauge(long pos, int gauge) {
+        int previous = gauge == NO_SIGNAL ? signals.remove(pos) : signals.put(pos, gauge);
+        if (previous == gauge) return;
+        if (previous != NO_SIGNAL) signalCounts[previous]--;
+        if (gauge != NO_SIGNAL) signalCounts[gauge]++;
+    }
 
     enum Aspect {
         STOPPED(Blocks.DEFAULT_STATE, "Red · Wait for the train to clear"),
         HELD(Blocks.DEFAULT_STATE, "Red · Manual hold"),
         POWERED(Blocks.DEFAULT_STATE, "Red · Switch off power to release"),
-        DISCONNECTED(Blocks.DEFAULT_STATE, "Red · Connect track ahead of the arrow"),
+        DISCONNECTED(Blocks.DEFAULT_STATE, "Red · Connect track of the same gauge ahead of the arrow"),
         UNKNOWN(Blocks.DEFAULT_STATE, "Red · Load the route or add a signal within 128 rails"),
         APPROACH("Approach", "Amber · Proceed toward a stop, signal or track end"),
         CLEAR("Clear", "Green · Proceed");
@@ -41,14 +55,19 @@ final class RailSections {
     static void index(World world, long pos, Rail rail) {
         if (rail.kind() != SIGNAL && rail.kind() != STOP) return;
         var network = NETWORKS.computeIfAbsent(world, ignored -> new RailSections());
-        if (rail.kind() == SIGNAL) network.signals.add(pos);
-        else network.stations.add(pos);
+        if (rail.kind() == SIGNAL) {
+            network.stations.remove(pos);
+            network.setSignalGauge(pos, rail.gauge());
+        } else {
+            network.setSignalGauge(pos, NO_SIGNAL);
+            network.stations.add(pos);
+        }
     }
 
     static void remove(World world, long pos) {
         var network = NETWORKS.get(world);
         if (network == null) return;
-        network.signals.remove(pos);
+        network.setSignalGauge(pos, NO_SIGNAL);
         network.stations.remove(pos);
     }
 
@@ -58,8 +77,8 @@ final class RailSections {
         if (network == null || world.getTick() % 4 != 0) return;
         int count = Math.min(16, network.signals.size());
         for (int i = 0; i < count; i++) {
-            long next = network.signals.removeFirstLong();
-            network.signals.add(next);
+            long next = network.signals.firstLongKey();
+            network.signals.getAndMoveToLast(next);
             dirty.add(next);
         }
     }
@@ -70,11 +89,11 @@ final class RailSections {
         var network = NETWORKS.get(world);
         if (network == null) return List.of();
         var names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        boolean wide = train.head().rail().wide();
+        int gauge = train.head().rail().gauge();
         for (long other : network.stations) {
             if (!inRange(train.head().pos(), other) && !inRange(train.last().pos(), other)) continue;
             Rail rail = Railways.at(world, other);
-            if (rail != null && rail.kind() == STOP && rail.wide() == wide && !RailSchedule.clean(rail.name).isEmpty()) {
+            if (rail != null && rail.kind() == STOP && rail.gauge() == gauge && !RailSchedule.clean(rail.name).isEmpty()) {
                 names.add(rail.name);
             }
         }
@@ -92,14 +111,14 @@ final class RailSections {
         return own == null || !own.contains(pos);
     }
 
-    private static boolean anySignals(World world) {
+    private static boolean anySignals(World world, int gauge) {
         RailSections network = NETWORKS.get(world);
-        return network != null && !network.signals.isEmpty();
+        return network != null && network.signalCounts[gauge] != 0;
     }
 
     /** Do not let manual placement bypass a reservation. A waiting train may queue on the post. */
     static boolean reserved(World world, long pos, Rail rail, @Nullable Train train) {
-        if (boundary(rail) || !anySignals(world)) return false;
+        if (boundary(rail) || !anySignals(world, rail.gauge())) return false;
         Aspect aspect = scan(world, pos, train, false, pos);
         return aspect == Aspect.STOPPED || aspect == Aspect.UNKNOWN;
     }
@@ -154,9 +173,13 @@ final class RailSections {
     static Aspect admit(Train train, long target) {
         Rail origin = train.head().rail();
         if (!boundary(origin)) return Aspect.CLEAR;
+        Direction front = train.head().wagon().out;
+        if (!RailGrade.joins(train.world(), train.head().pos(), front, target)) {
+            return RailGrade.pending(train.world(), train.head().pos(), front) ? Aspect.UNKNOWN : Aspect.DISCONNECTED;
+        }
         boolean signal = origin.kind() == SIGNAL;
-        if (!signal && !anySignals(train.world())) return Aspect.CLEAR;
-        if (signal && train.head().wagon().out == TrackPath.at(train.world(), train.head().pos()).front()) {
+        if (!signal && !anySignals(train.world(), origin.gauge())) return Aspect.CLEAR;
+        if (signal && front == TrackPath.at(train.world(), train.head().pos()).front()) {
             if (origin.mode) return Aspect.HELD;
             if (Railways.high(train.world(), train.head().pos())) return Aspect.POWERED;
         }

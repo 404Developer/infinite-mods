@@ -1326,7 +1326,7 @@ public final class SignalNetwork {
         }
         if (part != null && part.plainWire()) {
             if (part.surface == null || part.surface.planes.length < Direction.ALL.length) {
-                lines.add("Hold wire and press F on the strip near the bend to fit another face");
+                lines.add("Right-click with wire to turn a corner. Surface Wire can carry separate lines on opposite faces.");
             }
             if (part.surface != null && part.surface.planes.length > 1) {
                 lines.add("Crouch and use the Infinite Wrench to peel off one wire");

@@ -18,7 +18,9 @@ final class MiningTargets {
     static final int BORDER = 16;
 
     record Site(long pos, String metal, boolean quarry, int index, int count, String product, boolean node) {}
-    record Search(@Nullable Site site, Status status, boolean quarry) {}
+    record Search(@Nullable Site site, Status status, boolean quarry, boolean covered) {
+        Search(@Nullable Site site, Status status, boolean quarry) { this(site, status, quarry, false); }
+    }
 
     private MiningTargets() {}
 
@@ -42,6 +44,7 @@ final class MiningTargets {
         }
         int count = drill ? 9 : area.count();
         Status stop = Status.NO_NODE;
+        boolean covered = false;
         // Continue a partly paid stroke at the same site. Only advance the cursor on delivery.
         for (int n = 0; n < count; n++) {
             int index = (machine.cursor % count + n) % count;
@@ -60,6 +63,9 @@ final class MiningTargets {
                     return new Search(null, Status.UNLOADED, !drill);
                 }
                 if (match != Deposits.Match.DEPOSIT) {
+                    if (!drill && !covered && QuarryWork.buried(pos, id, BlockPos.y(column) - 3, "", read) != null) {
+                        covered = true;
+                    }
                     break; // Only the first exposed block in each column can be worked.
                 }
                 if (!drill) {
@@ -87,7 +93,8 @@ final class MiningTargets {
                 break;
             }
         }
-        return new Search(null, stop, !drill);
+        if (covered && stop == Status.BLOCKED) stop = Status.NO_NODE;
+        return new Search(null, stop, !drill, covered);
     }
 
     /** The controller is the middle of the front row. Its own column is included. */

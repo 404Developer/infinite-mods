@@ -23,7 +23,6 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.Set;
-import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -51,7 +50,8 @@ public final class SurfacePlacement extends EntityEventSystem<EntityStore, Place
         var item = event.getItemInHand();
         Vector3i at = event.getTargetBlock();
         String key = item == null ? null : item.getBlockKey();
-        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || at == null || key == null) {
+        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || at == null || key == null
+                || SurfaceUse.checking(event)) {
             return;
         }
         var type = BlockType.getAssetMap().getAsset(key);
@@ -93,12 +93,13 @@ public final class SurfacePlacement extends EntityEventSystem<EntityStore, Place
         var existing = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
         boolean occupied = existing != null && wire(existing.getId());
         BlockHit onWire = occupied ? BlockHit.of(world, buffer, actor, at) : null;
-        Addition extra = addition(world, at, from, contact, onWire);
-        if (extra == null && !occupied) {
+        Addition extra = resolve(world, at, from, contact, onWire, event.getItemInHand().getItemId());
+        if (extra == null && !occupied && Blocks.isClear(existing)) {
             return false;
         }
         // Never let a rejected or repeated click replace the block and discard its other faces.
         event.setCancelled(true);
+        event.setConsumeItem(false);
         Blocks.resend(world, at.x, at.y, at.z);
         if (extra != null) {
             SurfaceUse.place(world, buffer, actor, extra.cell, extra.support, event.getItemInHand());
@@ -111,103 +112,46 @@ public final class SurfacePlacement extends EntityEventSystem<EntityStore, Place
         return true;
     }
 
-    record Addition(Vector3i cell, Direction support) {}
+    public record Addition(Vector3i cell, Direction support) {}
 
-    /** Resolve before touching stock. A support is always a world direction from the wire to its backing. */
+    /** Same resolver for a native right click and the workshop's scripted interactions. */
     @Nullable
-    static Addition addition(World world, Vector3i at, @Nullable Vector3i from, @Nullable BlockHit contact,
-                             @Nullable BlockHit onWire) {
-        int installed = SurfaceWires.fitted(world, at.x, at.y, at.z);
-        Direction side = from == null ? null : Direction.of(from.x - at.x, from.y - at.y, from.z - at.z);
-        if (installed != 0 && hasContact(onWire)) {
-            // The ray stopped on a strip in the target cell before reaching the block behind it.
-            Direction bend = turn(world, at, installed, onWire);
-            return bend == null ? null : new Addition(at, bend);
+    public static Addition resolve(World world, Vector3i at, @Nullable Vector3i from, @Nullable BlockHit contact,
+                                   @Nullable BlockHit onWire, String heldId) {
+        if (!world.isInThread() || !wire(heldId) || Blocks.sectionRef(world, at.x, at.y, at.z) == null) return null;
+        return new WireCorner(new Board(world), SurfaceWires.ITEM.equals(heldId)).resolve(at, from, contact, onWire);
+    }
+
+    private record Board(World world) implements WireCorner.Grid {
+        @Override public int fitted(Vector3i p) {
+            return SurfaceWires.fitted(world, p.x, p.y, p.z);
         }
-        if (side == null || !hasContact(contact)) {
-            return null;
+
+        @Override public boolean backed(Vector3i p, Direction d) {
+            return SurfaceWires.canFit(world, p, d);
         }
-        int source = SurfaceWires.fitted(world, from.x, from.y, from.z);
-        if (source != 0) {
-            Direction toward = side.opposite();
-            if (SurfaceWires.canFit(world, from, toward)) {
-                // Clicking an end that runs into a solid wall must never replace that wall.
-                return new Addition(from, toward);
-            }
-            Direction straight = extension(world, from, at, contact);
-            if (straight != null) {
-                return installed == 0 ? null : new Addition(at, straight);
-            }
-            if ((source & SurfaceWires.bit(side)) == 0) {
-                return null;
-            }
-            // Even when the next cell already contains the floor run, its missing corner
-            // belongs to the wall strip that the player clicked.
-            Direction bend = turn(world, from, source, contact);
-            if (bend == null || installed != 0 && (installed & SurfaceWires.bit(bend)) == 0) {
-                return null;
-            }
-            return new Addition(from, bend);
+
+        @Override public boolean clear(Vector3i p) {
+            return Blocks.isClear(Blocks.type(world, p.x, p.y, p.z));
         }
-        if (installed != 0) {
-            return new Addition(at, side);
-        }
-        if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) || !SurfaceWires.canFit(world, at, side)) {
-            return null;
-        }
-        // Aiming at the outer quarter of the next tread beside a perpendicular wire fits the
-        // missing corner first. A second click places the next block normally. Never buy both.
-        Direction edge = nearest(contact, d -> {
-            if (d.axis() == side.axis() || along(contact, d) <= .25) {
-                return false;
-            }
-            var cell = new Vector3i(at).add(d.dx, d.dy, d.dz);
-            int faces = SurfaceWires.fitted(world, cell.x, cell.y, cell.z);
-            return (faces & SurfaceWires.bit(d)) != 0 && (faces & SurfaceWires.bit(side)) == 0
-                && SurfaceWires.canFit(world, cell, side);
-        });
-        return edge == null ? null : new Addition(new Vector3i(at).add(edge.dx, edge.dy, edge.dz), side);
     }
 
     // BlockHit reports zero offsets when the ray misses. A wire never covers the cell centre.
     static boolean hasContact(@Nullable BlockHit hit) {
-        return hit != null && (hit.x() != 0 || hit.y() != 0 || hit.z() != 0);
-    }
-
-    private static double along(BlockHit hit, Direction d) {
-        return hit.x() * d.dx + hit.y() * d.dy + hit.z() * d.dz;
-    }
-
-    /** Do not pick a random wall when the player aims exactly between two choices. */
-    @Nullable
-    private static Direction nearest(BlockHit hit, Predicate<Direction> eligible) {
-        Direction best = null;
-        double closest = Double.NEGATIVE_INFINITY;
-        for (Direction d : Direction.ALL) {
-            double score = along(hit, d);
-            if (score < closest - 1e-6 || !eligible.test(d)) {
-                continue;
-            }
-            if (score > closest + 1e-6) {
-                closest = score;
-                best = d;
-            } else {
-                best = null;
-            }
-        }
-        return best;
+        return hit != null && Double.isFinite(hit.x()) && Double.isFinite(hit.y()) && Double.isFinite(hit.z())
+            && (hit.x() != 0 || hit.y() != 0 || hit.z() != 0);
     }
 
     @Nullable
-    private static Direction turn(World world, Vector3i cell, int installed, BlockHit hit) {
+    static Direction turn(World world, Vector3i cell, int installed, BlockHit hit) {
         Direction touched = WrenchInteraction.nearestEnd(hit, d -> (installed & SurfaceWires.bit(d)) != 0);
         if (touched == null) {
             return null;
         }
         // A centred click can use the only backing. Beyond one texel, keep the aimed edge
         // even if it is occupied or its backing went away. Never charge for a different face.
-        return nearest(hit, d -> d.axis() != touched.axis()
-            && (along(hit, d) > 1.0 / 32 || SurfaceWires.canFit(world, cell, d)));
+        return WireCorner.nearest(hit, d -> d.axis() != touched.axis()
+            && (WireCorner.along(hit, d) > 1.0 / 32 || SurfaceWires.canFit(world, cell, d)));
     }
 
     /** Fit the perpendicular face nearest a click on an existing strip. */

@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 
 /** Native hard contacts shared by everyone walking on a train. Only the wagon owns the blocks. */
 public final class RailPlatforms {
@@ -41,15 +42,20 @@ public final class RailPlatforms {
 
     /** Compact rail geometry. */
     static List<Box> localBoxes(Wagon wagon) {
-        return localBoxes(wagon, false);
+        return localBoxes(wagon, Rail.COMPACT);
+    }
+
+    static List<Box> localBoxes(Wagon wagon, boolean wide) {
+        return localBoxes(wagon, wide ? Rail.WIDE : Rail.COMPACT);
     }
 
     /** First box follows the bogie, the others follow the rigid body. Both use +Z along travel. */
-    static List<Box> localBoxes(Wagon wagon, boolean wide) {
+    static List<Box> localBoxes(Wagon wagon, int gauge) {
         if (wagon.spacer) return List.of();
-        var chassis = RailPlatformShape.chassis(wagon, wide);
-        if (wagon.body == null || wagon.fitting != null) return List.of(chassis);
-        var parts = RailPlatformShape.of(wagon.body).travel;
+        var chassis = RailPlatformShape.chassis(wagon, gauge);
+        var shape = RailPlatformShape.of(wagon);
+        if (shape == null) return List.of(chassis);
+        var parts = shape.travel;
         // A clearance query on a long train needn't copy thousands of box references.
         return new AbstractList<>() {
             @Override public Box get(int index) { return index == 0 ? chassis : parts.get(index - 1); }
@@ -77,6 +83,10 @@ public final class RailPlatforms {
     }
 
     static void show(World world, Wagon wagon, WagonPose bogie, WagonPose body, boolean mounted, boolean wide) {
+        show(world, wagon, bogie, body, mounted, wide ? Rail.WIDE : Rail.COMPACT);
+    }
+
+    static void show(World world, Wagon wagon, WagonPose bogie, WagonPose body, boolean mounted, int gauge) {
         if (wagon.spacer || wagon.display == 0) return;
         var decks = WORLDS.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
         var deck = decks.get(wagon.display);
@@ -84,7 +94,20 @@ public final class RailPlatforms {
             deck = new Deck();
             decks.put(wagon.display, deck);
         }
-        deck.update(world, wagon, bogie, body, mounted, wide);
+        deck.update(world, wagon, bogie, body, mounted, gauge);
+    }
+
+    /** Remove the chair immediately on a successful mount, before the next movement update. */
+    static void boarded(World world, Wagon wagon, @Nullable WagonBody.Part part) {
+        var decks = WORLDS.get(world);
+        var deck = decks == null ? null : decks.get(wagon.display);
+        if (deck == null || deck.shape == null) return;
+        for (var chair : deck.shape.chairs) {
+            if (part == null ? wagon.fitting != null : chair.part() == part) {
+                deck.removeChair(world, chair);
+                return;
+            }
+        }
     }
 
     /** Let the replacement blocks reach clients while the previous floor still supports their feet. */
@@ -113,23 +136,46 @@ public final class RailPlatforms {
     private static final class Deck {
         final Contact chassis = new Contact();
         final List<Contact> parts = new ArrayList<>();
+        @Nullable RailPlatformShape shape;
         boolean seen;
         long restoredUntil;
 
-        void update(World world, Wagon wagon, WagonPose bogie, WagonPose body, boolean mounted, boolean wide) {
+        void update(World world, Wagon wagon, WagonPose bogie, WagonPose body, boolean mounted, int gauge) {
             seen = true;
-            chassis.move(world, bogie, Direction.NORTH, RailPlatformShape.chassis(wagon, wide));
-            // The native seat mount must be the only anchor on a chair, even during entry and exit.
-            if (!mounted || wagon.body == null || wagon.fitting != null || body == null) {
+            chassis.move(world, bogie, Direction.NORTH, RailPlatformShape.chassis(wagon, gauge));
+            var current = mounted && body != null ? RailPlatformShape.of(wagon) : null;
+            if (current == null) {
                 if (wagon.fitting != null || wagon.body != null || world.getTick() >= restoredUntil) removeParts(world);
+                else if (shape != null) for (var chair : shape.chairs) removeChair(world, chair);
                 return;
             }
             restoredUntil = 0;
-            var shape = RailPlatformShape.of(wagon.body);
+            shape = current;
             resize(world, shape.built.size());
-            for (int i = 0; i < parts.size(); i++) {
-                parts.get(i).move(world, body, wagon.body.forward(), shape.built.get(i));
+            boolean fitted = wagon.fitting != null;
+            var pose = fitted ? bogie : body;
+            // Physical +Z points toward the console in the block's collision asset.
+            var forward = fitted ? Direction.SOUTH : wagon.body.forward();
+            for (int i = 0; i < shape.deckCount; i++) {
+                parts.get(i).move(world, pose, forward, shape.built.get(i));
             }
+            for (var chair : shape.chairs) {
+                var part = chair.part();
+                // An occupied chair has a native mount. A moving hard contact there would
+                // also anchor the passenger to the floor and pull against their mount.
+                if (RailRiders.seatTaken(world, wagon, fitted ? null : part)
+                    || !WagonDisplays.loaded(world, pose.center(part.dx(), part.dy(), part.dz(), forward), null)) {
+                    removeChair(world, chair);
+                    continue;
+                }
+                for (int i = chair.first(); i < chair.end(); i++) {
+                    parts.get(i).move(world, pose, forward, shape.built.get(i));
+                }
+            }
+        }
+
+        void removeChair(World world, RailPlatformShape.Chair chair) {
+            for (int i = chair.first(); i < chair.end(); i++) parts.get(i).remove(world);
         }
 
         private void resize(World world, int count) {
@@ -140,6 +186,7 @@ public final class RailPlatforms {
         void removeParts(World world) {
             for (var part : parts) part.remove(world);
             parts.clear();
+            shape = null;
         }
     }
 

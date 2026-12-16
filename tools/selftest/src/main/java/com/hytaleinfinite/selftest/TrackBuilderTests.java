@@ -19,7 +19,7 @@ import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.rail.Rail.*;
 import static com.hytaleinfinite.kinetic.rail.Railways.*;
 
-/** Run both rail sizes through the same permission, inventory and placement path as a player. */
+/** Run all three gauges through the same permission, inventory and placement path as a player. */
 final class TrackBuilderTests {
     private final SelfTest test;
     private final World world;
@@ -45,17 +45,28 @@ final class TrackBuilderTests {
     private long p(int i, int j, int k) { return offset(origin, i, j, k); }
     private Rail rail(long pos) { return Rail.at(world, x(pos), y(pos), z(pos)); }
 
+    private boolean isTrack(long pos, int gauge, int kind) {
+        var piece = rail(pos);
+        return piece != null && piece.gauge() == gauge && piece.kind() == kind;
+    }
+
     private void clear() {
-        for (int i = 3; i <= 13; i++) {
+        clearRun(3);
+        clearRun(17);
+        erase(p(3, 2, 10));
+        erase(p(3, 2, 14));
+        erase(p(3, 2, 18));
+    }
+
+    private void clearRun(int start) {
+        for (int i = start; i <= start + 10; i++) {
             for (int j = 2; j <= 6; j++) {
                 erase(p(i, j, 4));
                 erase(p(i, j, 20));
             }
             erase(p(i, 2, 26));
         }
-        for (int k = 5; k <= 12; k++) erase(p(13, 4, k));
-        erase(p(3, 2, 10));
-        erase(p(3, 2, 14));
+        for (int k = 5; k <= 12; k++) erase(p(start + 10, 4, k));
     }
 
     private void erase(long pos) { Blocks.place(world, x(pos), y(pos), z(pos), "air", RotationTuple.NONE); }
@@ -76,14 +87,26 @@ final class TrackBuilderTests {
         track(p(4, 5, 20), TRACK.get(STRAIGHT), EAST);
         track(p(4, 2, 26), TRACK.get(STRAIGHT), EAST);
         track(p(8, 2, 26), "Kinetic_Riveted_Casing", NORTH);
+        track(p(3, 2, 18), STANDARD_TRACK.get(STRAIGHT), SOUTH);
+        track(p(17, 2, 4), STANDARD_TRACK.get(STRAIGHT), EAST);
+        track(p(23, 4, 4), STANDARD_TRACK.get(DETECTOR), EAST);
+        track(p(27, 4, 8), STANDARD_TRACK.get(STOP), SOUTH);
+        track(p(27, 4, 12), STANDARD_TRACK.get(STRAIGHT), SOUTH);
+        track(p(17, 5, 20), STANDARD_TRACK.get(STRAIGHT), EAST);
+        track(p(17, 2, 26), STANDARD_TRACK.get(STRAIGHT), EAST);
+        track(p(21, 2, 26), TRACK.get(STRAIGHT), EAST);
+        track(p(25, 2, 26), STANDARD_TRACK.get(STRAIGHT), EAST);
     }
 
     private SimpleItemContainer supply(int count) {
-        var items = new SimpleItemContainer((short) 4);
+        var items = new SimpleItemContainer((short) 7);
         items.setItemStackForSlot((short) 0, new ItemStack(TRACK.getFirst(), count));
         items.setItemStackForSlot((short) 1, new ItemStack(WIDE_TRACK.getFirst(), 7));
         items.setItemStackForSlot((short) 2, new ItemStack(WIDE_TRACK.getFirst(), 9));
         items.setItemStackForSlot((short) 3, new ItemStack(TRACK.getFirst(), 1).withMetadata("Lot", Codec.INTEGER, 5));
+        items.setItemStackForSlot((short) 4, new ItemStack(STANDARD_TRACK.getFirst(), 6));
+        items.setItemStackForSlot((short) 5, new ItemStack(STANDARD_TRACK.getFirst(), 9));
+        items.setItemStackForSlot((short) 6, new ItemStack(STANDARD_TRACK.getFirst(), 1).withMetadata("Lot", Codec.INTEGER, 9));
         return items;
     }
 
@@ -101,11 +124,32 @@ final class TrackBuilderTests {
             && "Kinetic_Riveted_Casing".equals(Blocks.type(world, x(origin) + 8, y(origin) + 2, z(origin) + 26).getId()),
             "a casing in the route survives without a partial build");
         erase(p(8, 2, 26));
-        expect(TrackLaying.lay(world, p(3, 2, 10), p(3, 2, 14), false, items, event -> {}), "gauge", 0);
+        for (int from : new int[]{10, 14, 18}) {
+            for (int to : new int[]{10, 14, 18}) {
+                if (from == to) continue;
+                expect(TrackLaying.lay(world, p(3, 2, from), p(3, 2, to), false, items,
+                    event -> test.fail("mixed endpoints requested placement")), "gauge", 0);
+            }
+        }
+        expect(TrackLaying.lay(world, p(3, 2, 18), p(3, 2, 14), true, items,
+            event -> test.fail("extension over another gauge requested placement")), "gauge", 0);
+        var mixed = TrackLaying.lay(world, p(17, 2, 26), p(25, 2, 26), false, items,
+            event -> test.fail("mixed intermediate rail requested placement"));
+        expect(mixed, "gauge", 0);
+        test.expect(mixed.point() == p(21, 2, 26) && isTrack(mixed.point(), COMPACT, STRAIGHT)
+            && rail(p(18, 2, 26)) == null && items.getItemStack((short) 4).getQuantity() == 6,
+            "a compact rail in a Standard line is identified before any payment or work");
+        erase(p(21, 2, 26));
         expect(TrackLaying.lay(world, start, p(6, 5, 26), true, items, event -> {}), "steep", 0);
         expect(TrackLaying.lay(world, p(4, 5, 20), p(11, 3, 20), true, items, event -> {}), "stock", 7);
         test.expect(items.getItemStack((short) 0).getQuantity() == 6 && rail(p(5, 5, 20)) == null,
             "an insufficient supply cannot borrow wide or marked rails");
+        items.setItemStackForSlot((short) 5, new ItemStack(STANDARD_TRACK.getFirst(), 1));
+        expect(TrackLaying.lay(world, p(17, 5, 20), p(25, 3, 20), true, items,
+            event -> test.fail("insufficient Standard stock requested placement")), "stock", 8);
+        test.expect(items.getItemStack((short) 0).getQuantity() == 6 && items.getItemStack((short) 1).getQuantity() == 7
+            && items.getItemStack((short) 4).getQuantity() == 6 && items.getItemStack((short) 6).getQuantity() == 1
+            && rail(p(18, 5, 20)) == null, "other gauges and a marked Standard rail cannot cover the missing piece");
     }
 
     private void permission() {
@@ -127,6 +171,11 @@ final class TrackBuilderTests {
         }), "changed", 0);
         test.expect(rail(p(5, 2, 26)) == null && rail(end) == null && items.getItemStack((short) 0).getQuantity() == 7,
             "late veto, redirect and changed terrain all leave the original stack intact");
+        expect(TrackLaying.lay(world, p(17, 2, 26), p(25, 2, 26), false, items, event -> {
+            if (event.getTargetBlock().x == x(origin) + 24) track(p(21, 2, 26), WIDE_TRACK.get(STRAIGHT), EAST);
+        }), "changed", 0);
+        test.expect(items.getItemStack((short) 4).getQuantity() == 6 && items.getItemStack((short) 5).getQuantity() == 9
+            && rail(p(18, 2, 26)) == null, "a wide track inserted while approving Standard work prevents the debit");
     }
 
     private void build() {
@@ -142,6 +191,21 @@ final class TrackBuilderTests {
         expect(TrackLaying.lay(world, p(4, 5, 20), p(11, 3, 20), true, items, event -> {}), "built", 7);
         test.expect(ItemStack.isEmpty(items.getItemStack((short) 0)) && !ItemStack.isEmpty(items.getItemStack((short) 3)),
             "building downhill includes the new endpoint and preserves the marked rail");
+        events.clear();
+        expect(TrackLaying.lay(world, p(17, 2, 4), p(27, 4, 12), false, items,
+            event -> events.add(event.getItemInHand().getItemId())), "built", 15);
+        test.expect(events.size() == 15 && events.stream().filter(STANDARD_TRACK.get(RAMP)::equals).count() == 2
+            && events.stream().filter(STANDARD_TRACK.get(CURVE)::equals).count() == 1
+            && events.stream().filter(STANDARD_TRACK.get(STRAIGHT)::equals).count() == 12,
+            "Standard permissions use the exact shapes while preserving the detector and stop");
+        test.expect(ItemStack.isEmpty(items.getItemStack((short) 4)) && ItemStack.isEmpty(items.getItemStack((short) 5))
+            && items.getItemStack((short) 6).equals(new ItemStack(STANDARD_TRACK.getFirst(), 1).withMetadata("Lot", Codec.INTEGER, 9)),
+            "only the two plain Standard stacks pay for missing pieces");
+        var stock = supply(7);
+        expect(TrackLaying.lay(world, p(17, 5, 20), p(25, 3, 20), true, stock, event -> {}), "built", 8);
+        test.expect(stock.getItemStack((short) 0).getQuantity() == 7 && stock.getItemStack((short) 1).getQuantity() == 7
+            && ItemStack.isEmpty(stock.getItemStack((short) 4)) && stock.getItemStack((short) 5).getQuantity() == 7,
+            "the downhill extension pays for the new Standard end and leaves both other gauges alone");
     }
 
     private void join(long from, Direction side, long to) {
@@ -160,5 +224,21 @@ final class TrackBuilderTests {
         expect(TrackLaying.lay(world, p(11, 3, 20), p(4, 5, 20), false, empty,
             event -> test.expect(false, "an existing rail must never need another placement")), "joined", 0);
         expect(TrackLaying.lay(world, p(9, 4, 20), p(4, 5, 20), false, empty, event -> {}), "joined", 0);
+        for (int i = 17; i < 27; i++) {
+            join(p(i, Math.clamp(i - 16, 2, 4), 4), EAST, p(i + 1, Math.clamp(i - 15, 2, 4), 4));
+        }
+        for (int k = 4; k < 12; k++) join(p(27, 4, k), SOUTH, p(27, 4, k + 1));
+        for (int i = 17; i < 25; i++) {
+            join(p(i, Math.clamp(27 - i, 3, 5), 20), EAST, p(i + 1, Math.clamp(26 - i, 3, 5), 20));
+        }
+        test.expect(isTrack(p(23, 4, 4), STANDARD, DETECTOR) && isTrack(p(27, 4, 8), STANDARD, STOP)
+            && isTrack(p(27, 4, 4), STANDARD, CURVE) && isTrack(p(25, 3, 20), STANDARD, STRAIGHT)
+            && isTrack(p(21, 2, 26), WIDE, STRAIGHT),
+            "Standard service rails, corner, extension and intervening wide track survive independently");
+        expect(TrackLaying.lay(world, p(18, 2, 4), p(19, 3, 4), false, empty,
+            event -> test.fail("adjacent Standard ramps requested another placement")), "joined", 0);
+        expect(TrackLaying.lay(world, p(27, 4, 12), p(17, 2, 4), false, empty,
+            event -> test.fail("reverse Standard join requested another placement")), "joined", 0);
+        expect(TrackLaying.lay(world, p(23, 4, 20), p(17, 5, 20), false, empty, event -> {}), "joined", 0);
     }
 }

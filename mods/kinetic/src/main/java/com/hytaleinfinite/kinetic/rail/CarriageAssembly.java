@@ -65,7 +65,10 @@ final class CarriageAssembly {
         if (second.buddy != 0 || second.fitting != null || second.body != null) {
             return refuse(owner, -4, "Clear the second bogie first");
         }
-        if (!straight(world, mate) || spacing(pivot, mate) == 0 || pivot.rail().wide() != mate.rail().wide()) {
+        if (pivot.rail().gauge() != mate.rail().gauge()) {
+            return refuse(owner, -4, "Use the same track gauge under both bogies");
+        }
+        if (!straight(world, mate) || spacing(pivot, mate) == 0) {
             return refuse(owner, -4, "Align both bogies on one level straight track");
         }
 

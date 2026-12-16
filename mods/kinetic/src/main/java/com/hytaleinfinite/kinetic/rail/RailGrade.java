@@ -35,12 +35,12 @@ public final class RailGrade {
         return grade(world, below, exit.opposite()) > 0 && openAbove(world, below) ? below : next;
     }
 
-    /** Match both sockets. This also prevents entering the high end of a same-level ramp from below. */
+    /** Match gauge, sockets and joint heights, including the high side of a ramp. */
     public static boolean joins(World world, long pos, Direction exit, long next) {
         if (exit.dy != 0 || x(next) != x(pos) + exit.dx || z(next) != z(pos) + exit.dz) return false;
         Rail first = Railways.at(world, pos);
         Rail second = Railways.at(world, next);
-        if (first == null || second == null || first.wide() != second.wide()) return false;
+        if (first == null || second == null || first.gauge() != second.gauge()) return false;
         TrackPath a = TrackPath.at(world, pos);
         TrackPath b = TrackPath.at(world, next);
         Direction entry = exit.opposite();

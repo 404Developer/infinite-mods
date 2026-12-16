@@ -4,6 +4,7 @@ import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,45 +15,72 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
 
 /** Immutable geometry, in blocks from the centre of the rail at the height of its base. */
 final class RailPlatformShape {
     private static final Box CART = new Box(-.25, .125, -9.0 / 32, .25, .75, 9.0 / 32);
     private static final Box EMPTY = new Box(-.25, .125, -10.0 / 32, .25, .5, 10.0 / 32);
     private static final Box LOADED = new Box(-.25, .125, -10.0 / 32, .25, .75, 10.0 / 32);
-    private static final Box WIDE_CART = new Box(-1.125, .125, -.5, 1.125, .875, .5);
-    private static final Box WIDE_EMPTY = new Box(-1.125, .125, -15.0 / 32, 1.125, .5, 15.0 / 32);
-    private static final Box WIDE_LOADED = new Box(-1.125, .125, -15.0 / 32, 1.125, .875, 15.0 / 32);
-    private static final Box WIDE_CAB = new Box(-1.125, .125, -.5, 1.125, .75, .5);
+    private static final Frame STANDARD = new Frame(30.0 / 32);
+    private static final Frame WIDE = new Frame(40.0 / 32);
+    private static final Frame STANDARD_LONG = new Frame(28.0 / 32, 46.0 / 32);
+    private static final Frame WIDE_LONG = new Frame(36.0 / 32, 46.0 / 32);
     private static final double FOOT_CLEARANCE = .25;
     // Bound each contact's reach from its tracking origin on the longest trains.
     private static final int SPAN = 16;
     private static final Map<WagonBody, RailPlatformShape> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Fitting, RailPlatformShape> FITTINGS = new ConcurrentHashMap<>();
 
     final List<Box> built;
     final List<Box> travel;
+    final int deckCount;
+    final List<Chair> chairs;
     private final boolean lowSeat;
+
+    private record Frame(Box deck, Box cab, Box loaded) {
+        Frame(double half) {
+            this(half, .5);
+        }
+
+        Frame(double half, double length) {
+            this(box(half, .875, length), box(half, 1 - FOOT_CLEARANCE, length), box(half, 1.25, length));
+        }
+
+        private static Box box(double half, double top, double length) {
+            return new Box(-half, .125, -length, half, top, length);
+        }
+    }
+
+    private record Fitting(String id, boolean reversed) {}
+
+    /** Keep stable slots for every seat so boarding one never moves another chair's contacts. */
+    record Chair(WagonBody.Part part, int first, int end) {}
 
     record Cell(int x, int y, int z) {
         static final Comparator<Cell> ORDER = Comparator.comparingInt(Cell::y)
             .thenComparingInt(Cell::z).thenComparingInt(Cell::x);
     }
 
-    private RailPlatformShape(WagonBody body) {
+    private RailPlatformShape(List<WagonBody.Part> parts, int turns) {
         var boxes = new ArrayList<Box>();
         var feet = new HashSet<Cell>();
         boolean low = false;
-        for (var part : body.parts()) {
+        for (var part : parts) {
             if (!RailRiders.isSeat(part.id())) continue;
             feet.add(new Cell(part.dx(), part.dy() - 1, part.dz()));
             if (part.dy() == 1 && Math.abs(part.dx()) <= 1 && Math.abs(part.dz()) <= 1) low = true;
         }
         lowSeat = low;
         var cubes = new TreeSet<>(Cell.ORDER);
-        for (var part : body.parts()) {
-            // A moving hard seat anchors a mounted player a second time. Keep the cavity open
-            // through boarding, dismount and reversal so no passenger can inherit a stale anchor.
-            if (RailRiders.isSeat(part.id()) || !WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
+        var seats = new ArrayList<WagonBody.Part>();
+        for (var part : parts) {
+            if (!WagonBody.inside(part.dx(), part.dy(), part.dz())) continue;
+            if (RailRiders.isSeat(part.id())) {
+                seats.add(part);
+                continue;
+            }
             BlockType block = BlockType.getAssetMap().getAsset(part.id());
             if (block == null || block.isUnknown() || block.getMaterial() == BlockMaterial.Empty) continue;
             var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
@@ -74,25 +102,59 @@ final class RailPlatformShape {
             }
         }
         rectangles(boxes, cubes);
+        deckCount = boxes.size();
+        var groups = new ArrayList<Chair>(seats.size());
+        for (var part : seats) {
+            int first = boxes.size();
+            // The placed block defines the cushion, back, armrests, levers and pedestal.
+            // Its open centre must not be replaced by a single enclosing cube.
+            var block = BlockType.getAssetMap().getAsset(part.id());
+            if (block == null || block.isUnknown() || block.getMaterial() == BlockMaterial.Empty) continue;
+            var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
+            var variant = hit == null ? null : hit.get(part.rotation());
+            if (variant == null) continue;
+            if (variant.hasDetailBoxes()) {
+                for (var detail : variant.getDetailBoxes()) add(boxes, part, detail, false);
+            } else {
+                add(boxes, part, variant.getBoundingBox(), false);
+            }
+            groups.add(new Chair(part, first, boxes.size()));
+        }
+        chairs = List.copyOf(groups);
         built = List.copyOf(boxes);
-        int turns = body.turns(Direction.SOUTH);
         travel = turns == 0 ? built : boxes.stream().map(box -> turn(box, turns)).toList();
     }
 
     static RailPlatformShape of(WagonBody body) {
-        return CACHE.computeIfAbsent(body, RailPlatformShape::new);
+        return CACHE.computeIfAbsent(body, key -> new RailPlatformShape(key.parts(), key.turns(Direction.SOUTH)));
+    }
+
+    @Nullable
+    static RailPlatformShape of(Wagon wagon) {
+        if (wagon.fitting == null) return wagon.body == null ? null : of(wagon.body);
+        String id = wagon.fitting.getItemId();
+        if (!RailRiders.isSeat(id)) return null;
+        // A directly fitted seat stays with the physical nose even when travel reverses.
+        return FITTINGS.computeIfAbsent(new Fitting(id, wagon.reversed), key ->
+            new RailPlatformShape(List.of(RailSeat.fitting(new ItemStack(key.id, 1))), key.reversed ? 2 : 0));
     }
 
     static Box chassis(Wagon wagon, boolean wide) {
-        if (CartWorks.rolling(wagon)) {
-            if (!wide) return CART;
-            // The far bogie can also be directly under a chair on its partner's body.
-            boolean seat = wagon.fitting != null || (wagon.body == null ? wagon.buddy != 0 : of(wagon.body).lowSeat);
-            return seat ? WIDE_CAB : WIDE_CART;
-        }
+        return chassis(wagon, wide ? Rail.WIDE : Rail.COMPACT);
+    }
+
+    static Box chassis(Wagon wagon, int gauge) {
         boolean loaded = wagon.body == null && wagon.fitting == null && wagon.buddy == 0 && wagon.cargo != null;
-        if (wide) return loaded ? WIDE_LOADED : WIDE_EMPTY;
-        return loaded ? LOADED : EMPTY;
+        if (gauge == Rail.COMPACT) {
+            if (CartWorks.rolling(wagon)) return CART;
+            return loaded ? LOADED : EMPTY;
+        }
+        Frame frame = gauge == Rail.WIDE ? WIDE : STANDARD;
+        if (wagon.extended) frame = gauge == Rail.WIDE ? WIDE_LONG : STANDARD_LONG;
+        if (loaded && !CartWorks.rolling(wagon)) return frame.loaded;
+        // The far bogie can also be directly under a chair on its partner's body.
+        boolean seat = wagon.fitting != null || (wagon.body == null ? wagon.buddy != 0 : of(wagon.body).lowSeat);
+        return seat ? frame.cab : frame.deck;
     }
 
     private static void add(List<Box> out, WagonBody.Part part, Box box, boolean underSeat) {

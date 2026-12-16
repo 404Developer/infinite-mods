@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -17,23 +18,26 @@ public final class WagonPoseChecks {
     private static final List<Direction> AXES = List.of(NORTH, SOUTH, EAST, WEST);
     private static final long ORIGIN = BlockPos.pack(-36, 87, 19);
     private static final double EPS = 1e-10;
+    private static int checks;
 
     private WagonPoseChecks() {}
 
     public static void main(String[] args) {
         for (var in : AXES) {
             for (var out : AXES) if (in != out) cell(in, out);
-            for (boolean wide : new boolean[]{false, true}) {
+            for (int gauge : new int[]{Rail.COMPACT, Rail.STANDARD, Rail.WIDE}) {
+                for (var out : AXES) if (in.axis() != out.axis()) rolling(in, out, 0, gauge);
                 for (int grade = -1; grade <= 1; grade++) {
-                    wheels(in, grade, wide);
-                    for (int next = -1; next <= 1; next++) joint(in, grade, next, wide);
+                    rolling(in, in.opposite(), grade, gauge);
+                    wheels(in, grade, gauge);
+                    for (int next = -1; next <= 1; next++) joint(in, grade, next, gauge);
                 }
             }
         }
         for (int spacing : new int[]{1, 2, 7, 16, 127}) carriage(spacing);
         assembled();
         rotations();
-        System.out.println("Wagon pose checks passed");
+        System.out.println("Wagon pose checks passed (" + checks + " assertions)");
     }
 
     private static void cell(Direction in, Direction out) {
@@ -58,17 +62,35 @@ public final class WagonPoseChecks {
     }
 
     private static void broad(Direction in, Direction out) {
+        for (double radius : new double[]{.5, 2.5}) {
+            // Measure speed just inside each joint in blocks per straight cell.
+            double step = 1e-6;
+            for (double sign : new double[]{-1, 1}) {
+                var joint = WagonPose.arc(ORIGIN, in, out, radius, sign * .5);
+                var inner = WagonPose.arc(ORIGIN, in, out, radius, sign * (.5 - step / (2 * radius)));
+                double speed = point(joint).distance(point(inner)) / step;
+                check(Math.abs(speed - 1) < 1e-5, "speed changes at a curve seam");
+            }
+        }
         var before = WagonPose.at(BlockPos.offset(ORIGIN, in.dx * 3, 0, in.dz * 3), in, in.opposite(), HALF);
         var after = WagonPose.at(BlockPos.offset(ORIGIN, out.dx * 3, 0, out.dz * 3), out.opposite(), out, -HALF);
         var previous = before;
+        double rolled = 0;
         for (int cell = -2; cell <= 2; cell++) {
             for (double phase = -HALF; phase <= HALF; phase += .25) {
                 double t = (cell + phase / (2 * HALF)) / 5;
                 var pose = WagonPose.arc(ORIGIN, in, out, 2.5, t);
                 if (phase == -HALF) check(previous.equals(pose), "broad bend entry " + cell);
                 near(pose.y(), 87.5, "broad bend centre height");
-                near(pose.turn(in.opposite()), (.5 + t) * outSign(in, out) * Math.PI / 2, "broad sweep");
+                double u = .5 + t;
+                double angle = u * Math.PI / 2 + (2 - Math.PI / 2) * u * (1 - u) * (1 - 2 * u);
+                near(pose.turn(in.opposite()), outSign(in, out) * angle, "broad sweep");
                 check(pose.equals(reverse(WagonPose.arc(ORIGIN, out, in, 2.5, -t))), "broad bend reversal");
+                double roll = previous.rollTo(pose, Rail.STANDARD, false);
+                near(reverse(pose).rollTo(reverse(previous), Rail.WIDE, false), roll, "same wheel travel on return");
+                near(previous.rollTo(pose, Rail.STANDARD, true) * 13, roll * 7, "long axle turn on a sweep");
+                rolled += roll * (7 / 32.0);
+                near(rolled, 2.5 * angle, "wheel follows actual arc through all five cells");
                 previous = pose;
             }
         }
@@ -79,30 +101,104 @@ public final class WagonPoseChecks {
         return in.dx * out.dz - out.dx * in.dz;
     }
 
-    private static void joint(Direction out, int grade, int next, boolean wide) {
+    /** Drive actual saved wheel phase, including a wrap, a speed change and an about-turn. */
+    private static void rolling(Direction in, Direction out, int grade, int gauge) {
+        rolling(in, out, grade, gauge, false);
+        if (gauge != Rail.COMPACT) rolling(in, out, grade, gauge, true);
+    }
+
+    private static void rolling(Direction in, Direction out, int grade, int gauge, boolean extended) {
+        var slow = new Wagon();
+        slow.wheel = -.96 * Math.TAU;
+        slow.extended = extended;
+        slow.boost = 24;
+        slow.enter(in, out, grade);
+        double start = slow.wheel;
+        var fast = slow.copy();
+        var spacer = slow.copy();
+        spacer.spacer = true;
+        double length = in.axis() == out.axis() ? Math.hypot(1, grade) : Math.PI / 4;
+        double radius = (extended ? 13 : gauge == Rail.COMPACT ? 4 : 7) / 32.0;
+        for (int step = 0; step < 2 * HALF; step += 2) {
+            fast.advance(null, ORIGIN, 2, gauge);
+            slow.advance(null, ORIGIN, 1, gauge);
+            slow.advance(null, ORIGIN, 1, gauge);
+            spacer.advance(null, ORIGIN, 2, gauge);
+            check(slow.phase == fast.phase && slow.phase == spacer.phase, "speed keeps every reserved cell in step");
+            near(fast.wheel, slow.wheel, "boost preserves angular distance");
+            near(spacer.wheel, start, "spacer never turns a wheel");
+            if (fast.phase == 0) {
+                near(Math.IEEEremainder(slow.wheel - start + length / (2 * radius), Math.TAU), 0, "half-cell roll");
+                var back = slow.copy();
+                var physical = WagonPose.physical(ORIGIN, back);
+                back.reverse();
+                check(WagonPose.physical(ORIGIN, back).equals(physical), "reversing keeps the chassis orientation");
+                near(back.wheel, slow.wheel, "reversing keeps wheel phase");
+                for (int i = 0; i < HALF; i += 2) back.advance(null, ORIGIN, 2, gauge);
+                near(Math.IEEEremainder(back.wheel - start, Math.TAU), 0, "return trip unwinds the wheel angle");
+            }
+            if (Math.abs(slow.phase) == 2) {
+                var saved = Wagon.CODEC.encode(slow, new ExtraInfo());
+                slow = Wagon.CODEC.decode(saved, new ExtraInfo()).copy();
+                check(slow.in == in && slow.out == out && slow.grade == grade && slow.phase == fast.phase,
+                    "loading in mid-cell preserves both directions and progress");
+                near(slow.wheel, fast.wheel, "loading in mid-cell preserves wheel phase");
+                check(slow.extended == extended, "the first tick after loading uses the same radius");
+            }
+        }
+        near(Math.IEEEremainder(slow.wheel - start + length / radius, Math.TAU), 0, "full-cell roll");
+        check(fast.boost == 24 - HALF && slow.boost == 24 - 2 * HALF, "boost counts elapsed ticks");
+        double finalAngle = fast.wheel;
+        fast.enter(out.opposite(), out);
+        near(fast.wheel, finalAngle, "track handoff keeps wheel phase");
+    }
+
+    private static void joint(Direction out, int grade, int next, int gauge) {
         int rise = Math.max(grade, 0) + Math.min(next, 0);
         long other = BlockPos.offset(ORIGIN, out.dx, rise, out.dz);
-        var end = WagonPose.at(ORIGIN, out.opposite(), out, HALF, grade).onWheels(HALF, grade, next, wide);
-        var begin = WagonPose.at(other, out.opposite(), out, -HALF, next).onWheels(-HALF, next, grade, wide);
+        var end = WagonPose.at(ORIGIN, out.opposite(), out, HALF, grade).onWheels(HALF, grade, next, gauge);
+        var begin = WagonPose.at(other, out.opposite(), out, -HALF, next).onWheels(-HALF, next, grade, gauge);
         if (!end.equals(begin)) throw new AssertionError("joint " + grade + " to " + next + " " + end + " vs " + begin);
-        double axle = (wide ? 8 : 6) / 32.0;
-        double radius = (wide ? 7 : 4) / 32.0;
+        boolean broad = gauge != Rail.COMPACT;
+        double axle = (broad ? 8 : 6) / 32.0;
+        double radius = (broad ? 7 : 4) / 32.0;
         double previous = end.center(0, -.25, 0, SOUTH).y;
         double highest = end.y(), lowest = end.y();
+        var priorTick = end;
         for (int i = 0; i <= 96; i++) {
             double distance = i / 192.0;
             double phase = HALF * (1 - 2 * distance);
             var forward = WagonPose.at(ORIGIN, out.opposite(), out, phase, grade)
-                .onWheels(phase, grade, next, wide);
+                .onWheels(phase, grade, next, gauge);
             var backward = WagonPose.at(ORIGIN, out, out.opposite(), -phase, -grade)
-                .onWheels(-phase, -grade, -next, wide);
+                .onWheels(-phase, -grade, -next, gauge);
             check(backward.equals(reverse(forward)), "reversing at a gradient transition");
+            if (i % 16 == 0) {
+                // Compare the displayed spin directly with the two physical axle displacements.
+                double travel = 0;
+                for (double offset : new double[]{-axle, axle}) {
+                    var a = forward.center(0, radius - .375, offset, SOUTH);
+                    var b = priorTick.center(0, radius - .375, offset, SOUTH);
+                    travel += .5 * a.distance(b);
+                }
+                double roll = forward.rollTo(priorTick, gauge, false);
+                near(roll, reverse(priorTick).rollTo(backward, gauge, false), "same wheel travel over reversed grade");
+                near((roll - priorTick.pitch() + forward.pitch()) * radius, travel, "tilt compensated rolling");
+                if (broad) {
+                    double longRoll = forward.rollTo(priorTick, gauge, true);
+                    near((longRoll - priorTick.pitch() + forward.pitch()) * 13 / 32, travel, "long axle on grade");
+                } else near(forward.rollTo(priorTick, gauge, true), roll, "compact ignores stale long wheel state");
+                if (broad && grade == -1 && next == 1) {
+                    check(Math.abs(priorTick.pitch() - forward.pitch()) < Math.toRadians(24), "sudden pitch in dip");
+                }
+                priorTick = forward;
+            }
             double frame = forward.center(0, -.25, 0, SOUTH).y;
             check((frame - previous) * (grade + next) <= EPS, "chassis bounces near a flat");
             previous = frame;
             // The compact pivot is higher than half its wheelbase. Its maximum excursion
             // while the rear wheel remains on level track is about one tenth of a texel.
-            double excursion = wide ? 0 : Math.hypot(.25, axle) - (.25 + axle) / Math.sqrt(2);
+            double excursion = broad ? 0 : Math.hypot(.25, axle) - (.25 + axle) / Math.sqrt(2);
             if (grade + next < 0) check(highest - forward.y() <= excursion + EPS, "pivot drops on climb");
             if (grade + next > 0) check(forward.y() - lowest <= excursion + EPS, "pivot rises on descent");
             highest = Math.max(highest, forward.y());
@@ -114,7 +210,7 @@ public final class WagonPoseChecks {
                 double y = p.y - (87.125 + Math.max(0, grade));
                 double gap = Math.min(ray(x, y, grade, true), ray(x, y, next, false)) - radius;
                 check(gap >= -EPS, "axle penetrates the running surface");
-                if (wide || grade != -1 || next != 1) near(gap, 0, "wheel floats over joint");
+                if (broad || grade != -1 || next != 1) near(gap, 0, "wheel floats over joint");
                 else check(gap < 4.6 / 32, "compact valley wheel clears its support by too much");
                 closest = Math.min(gap, closest);
             }
@@ -128,14 +224,15 @@ public final class WagonPoseChecks {
         return Math.hypot(x - t, y - t * slope);
     }
 
-    private static void wheels(Direction out, int grade, boolean wide) {
-        double radius = (wide ? 7 : 4) / 32.0;
-        double spacing = (wide ? 8 : 6) / 32.0;
+    private static void wheels(Direction out, int grade, int gauge) {
+        double radius = (gauge == Rail.COMPACT ? 4 : 7) / 32.0;
+        double spacing = (gauge == Rail.COMPACT ? 6 : 8) / 32.0;
+        near(WagonPose.radius(gauge), radius, "rolling radius");
         for (double step = -HALF; step <= HALF; step += .25) {
             var rail = WagonPose.at(ORIGIN, out.opposite(), out, step, grade);
             double rise = grade == 0 ? 0 : .5 + grade * step / (2 * HALF);
             near(rail.y(), 87.5 + rise, "linear rise");
-            var bogie = rail.onWheels(step, grade, grade, wide);
+            var bogie = rail.onWheels(step, grade, grade, gauge);
             for (double axle : new double[]{-spacing, spacing}) {
                 var wheel = bogie.center(0, .125 + radius - .5, axle, SOUTH);
                 double ahead = (wheel.x - rail.x()) * out.dx + (wheel.z - rail.z()) * out.dz;
@@ -253,10 +350,12 @@ public final class WagonPoseChecks {
     }
 
     private static void near(double actual, double expected, String why) {
+        checks++;
         if (!(Math.abs(actual - expected) < EPS)) throw new AssertionError(why + " expected " + expected + ", got " + actual);
     }
 
     private static void check(boolean passed, String why) {
+        checks++;
         if (!passed) throw new AssertionError(why);
     }
 }

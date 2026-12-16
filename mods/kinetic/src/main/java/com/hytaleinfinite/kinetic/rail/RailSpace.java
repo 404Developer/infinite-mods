@@ -142,7 +142,7 @@ final class RailSpace {
         double best = Double.POSITIVE_INFINITY;
         Vector3d destination = null;
         var rail = ride.wagon == null ? null : Railways.at(world, ride.pos);
-        boolean wide = rail != null && rail.wide();
+        boolean wide = rail != null && rail.broad();
         for (var side : Direction.ALL) {
             if (side.dy != 0) continue;
             int px = x + side.dx, pz = z + side.dz;

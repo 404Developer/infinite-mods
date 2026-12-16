@@ -1,0 +1,11 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Circuitry_Quarry_Launch",
+      "FixedRotation": true
+    }
+  ],
+  "LifeSpan": 0.27,
+  "BoundingRadius": 1,
+  "CullDistance": 130
+}

@@ -75,43 +75,88 @@ public final class MiningBeam implements Resource<EntityStore> {
 
     Vector3d aperture(long controller, Direction front, long tick, int rate) {
         var light = active.get(controller);
-        long age = light == null ? 0 : Math.max(0, tick - light.started);
+        var head = prisms.get(controller);
+        long age = head != null ? (head.flight.stopping ? 0 : tick - head.started)
+            : light == null ? 0 : Math.max(0, tick - light.started);
         return MiningRay.aperture(controller, front, age, rate);
     }
 
     /** A locked plot redirects the light at the top of the open shaft. Never draw through its walls. */
     void aim(World world, long controller, Vector3d aperture, MiningTargets.Site site, boolean delivered, boolean guided) {
-        if (guided && BlockPos.y(site.pos()) < BlockPos.y(controller)) {
-            var center = new Vector3d(BlockPos.x(site.pos()) + .5, aperture.y, BlockPos.z(site.pos()) + .5);
-            var pose = QuarryPrism.pose(aperture, center);
-            var head = prisms.get(controller);
-            if (head == null || !head.ref.isValid()) {
-                head = QuarryPrism.spawn(world.getEntityStore().getStore(), center, pose);
-                if (head == null) {
-                    return;
-                }
-                prisms.put(controller, head);
+        if (!guided || BlockPos.y(site.pos()) >= BlockPos.y(controller)) {
+            var old = prisms.remove(controller);
+            if (old != null) {
+                old.remove();
+                remove(active.remove(controller));
+                remove(drops.remove(controller));
             }
-            if (!head.track(world, aperture, center, pose, delivered)) {
-                return;
-            }
-            if (head.moving()) {
-                // Keep the same entities and lens clock, but never sweep light across the intervening columns.
-                shutter(active.get(controller), world.getTick());
-                shutter(drops.get(controller), world.getTick());
-                return;
-            }
-            if (!render(world, active, controller, aperture, pose.inlet(), site, false, true, false)) {
-                return;
-            }
-            var hit = MiningRay.contact(pose.outlet(), site.pos(), true, site.node());
-            if (!render(world, drops, controller, pose.outlet(), hit, site, delivered, true, true)) {
-                shutter(active.get(controller), world.getTick());
-            }
-        } else {
             render(world, active, controller, aperture, MiningRay.contact(aperture, site.pos(), site.quarry(), site.node()),
-                site, delivered, guided, true);
+                site, delivered, guided, true, 1);
+            return;
         }
+
+        var center = new Vector3d(BlockPos.x(site.pos()) + .5, aperture.y, BlockPos.z(site.pos()) + .5);
+        var head = prisms.get(controller);
+        if (head == null || !head.ref.isValid()) {
+            head = QuarryPrism.spawn(world, controller, aperture, center, site);
+            if (head == null) return;
+            prisms.put(controller, head);
+        }
+        if (head.flight.stopping) head.started = world.getTick();
+        var cue = head.flight.aim(center, QuarryPrism.depth(center, site));
+        head.site = site;
+        if (!project(world, controller, head, aperture, delivered, cue)) {
+            head.remove();
+            prisms.remove(controller);
+            remove(active.remove(controller));
+            remove(drops.remove(controller));
+        }
+    }
+
+    private static void remove(@Nullable Light light) {
+        if (light != null) light.remove();
+    }
+
+    private boolean project(World world, long controller, QuarryPrism head, Vector3d aperture, boolean delivered,
+                            QuarryFlight.Cue cue) {
+        if (!head.show(world, controller, aperture)) return false;
+        var flight = head.flight;
+        var pose = QuarryPrism.pose(aperture, flight.center);
+        String particle = switch (cue) {
+            case LAUNCH -> "Circuitry_Quarry_Launch";
+            case CHARGE -> "Circuitry_Quarry_Charge";
+            case FOCUS -> "Circuitry_Quarry_Focus";
+            case STOW -> "Circuitry_Quarry_Stow";
+            case NONE -> null;
+        };
+        if (particle != null && !world.getPlayerRefs().isEmpty()) {
+            var location = cue == QuarryFlight.Cue.FOCUS ? pose.inlet() : MiningRay.bezel(controller, aperture);
+            ParticleUtil.spawnParticleEffect(particle, location, world.getEntityStore().getStore());
+        }
+        if (cue == QuarryFlight.Cue.STOW) return false;
+        var site = head.site;
+        double upper = flight.across();
+        if (upper == 0) {
+            shutter(active.get(controller), world.getTick());
+        } else if (!render(world, active, controller, aperture, MiningRay.front(aperture, pose.inlet(), upper),
+                site, false, true, false, upper)) {
+            return false;
+        }
+        double lower = flight.down();
+        if (lower == 0) {
+            shutter(drops.get(controller), world.getTick());
+            return true;
+        }
+        var hit = MiningRay.contact(pose.outlet(), site.pos(), true, site.node());
+        return render(world, drops, controller, pose.outlet(), MiningRay.front(pose.outlet(), hit, lower),
+            site, delivered, true, flight.focused(), lower);
+    }
+
+    private boolean retract(long controller, QuarryPrism head) {
+        var world = head.ref.getStore().getExternalData().getWorld();
+        if (!head.loaded(world, controller) || !head.clearReturn(world, controller)) return false;
+        var cue = head.flight.stop(head.home);
+        return project(world, controller, head, head.home, false, cue);
     }
 
     private static void shutter(@Nullable Light light, long tick) {
@@ -129,7 +174,8 @@ public final class MiningBeam implements Resource<EntityStore> {
     }
 
     private static boolean render(World world, Long2ObjectOpenHashMap<Light> lights, long controller, Vector3d aperture,
-                                  Vector3d hit, MiningTargets.Site site, boolean delivered, boolean guided, boolean impact) {
+                                  Vector3d hit, MiningTargets.Site site, boolean delivered, boolean guided, boolean impact,
+                                  double length) {
         var store = world.getEntityStore().getStore();
         long tick = world.getTick();
         int index = Beam.getAssetStore() == null ? -1 : Beam.getAssetMap().getIndexOrDefault(BEAM, -1);
@@ -137,9 +183,10 @@ public final class MiningBeam implements Resource<EntityStore> {
             return false;
         }
 
+        float width = (float) (WIDTH * Math.sqrt(length));
         var light = lights.get(controller);
         if (light == null || !light.ref.isValid()) {
-            var ref = BeamComponent.spawn(store, new Vector3d(aperture), BeamComponent.NO_LIFETIME, ray(index, hit));
+            var ref = BeamComponent.spawn(store, new Vector3d(aperture), BeamComponent.NO_LIFETIME, ray(index, hit, width));
             if (ref == null || !ref.isValid()) {
                 return false;
             }
@@ -167,8 +214,9 @@ public final class MiningBeam implements Resource<EntityStore> {
                     transform.setPosition(aperture);
                 }
             }
-            if (rays.size() != 1 || rays.getFirst().beamIndex() != index || !hit.equals(rays.getFirst().targetPosition())) {
-                beam.set(List.of(ray(index, hit)));
+            if (rays.size() != 1 || rays.getFirst().beamIndex() != index || rays.getFirst().sourceScale() != width
+                    || !hit.equals(rays.getFirst().targetPosition())) {
+                beam.set(List.of(ray(index, hit, width)));
             }
         }
         if (site.pos() != light.deposit) {
@@ -195,17 +243,21 @@ public final class MiningBeam implements Resource<EntityStore> {
         return true;
     }
 
-    private static AttachedBeam ray(int index, Vector3d hit) {
-        return AttachedBeam.toPosition(index, WIDTH, WIDTH, null, hit);
+    private static AttachedBeam ray(int index, Vector3d hit, float width) {
+        return AttachedBeam.toPosition(index, width, width, null, hit);
     }
 
     /** Unvisited controllers include broken machines and unloaded chunks. Keep no saved or orphaned light. */
     void finish(long tick) {
-        var heads = prisms.values().iterator();
+        var heads = prisms.long2ObjectEntrySet().fastIterator();
         while (heads.hasNext()) {
-            var head = heads.next();
-            if (head.seen != tick || !head.ref.isValid()) {
+            var entry = heads.next();
+            var head = entry.getValue();
+            long controller = entry.getLongKey();
+            if (!head.ref.isValid() || head.seen != tick && !retract(controller, head)) {
                 head.remove();
+                remove(active.remove(controller));
+                remove(drops.remove(controller));
                 heads.remove();
             }
         }
@@ -224,11 +276,11 @@ public final class MiningBeam implements Resource<EntityStore> {
             if (light.seen != tick || !light.ref.isValid()) {
                 light.remove();
                 it.remove();
-            } else if (world == null) {
+            } else if (world == null && !light.guided) {
                 world = light.ref.getStore().getExternalData().getWorld();
             }
         }
-        // Only beams that actually rendered this tick can make contact. Check each player once.
+        // Dark shutters, charging optics and returning mirrors never run a contact check.
         if (world != null) {
             contacts.check(world, this::touching);
         }
@@ -263,7 +315,7 @@ public final class MiningBeam implements Resource<EntityStore> {
             return null;
         }
         var id = head.ref.getStore().getComponent(head.ref, NetworkId.getComponentType());
-        return id == null ? null : new Optics(id.getId(), head.moving(), trace(beams.drops.get(controller)));
+        return id == null ? null : new Optics(id.getId(), head.flight.moving(), trace(beams.drops.get(controller)));
     }
 
     @Nullable

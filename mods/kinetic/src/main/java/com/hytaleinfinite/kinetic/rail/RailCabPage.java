@@ -68,7 +68,8 @@ final class RailCabPage extends BlockScreen {
         if (!car.status.isEmpty()) status = car.status;
         else if (ride.throttle == 0) status = car.phase == 0 ? "Parked · Esc to look around" : "Braking";
         else if (ride.direction != Integer.signum(ride.throttle)) status = "Braking to change direction";
-        else status = (ride.direction > 0 ? "Forward" : "Reverse") + (Math.abs(ride.throttle) == 2 ? " · Fast" : " · Cruise");
+        else status = (ride.direction > 0 ? "Forward" : "Reverse")
+            + (Math.abs(ride.throttle) == 2 ? " · Fast" : " · Cruise") + " · Exit keeps rolling";
         view.text("#Status", status.length() > 42 ? status.substring(0, 41) + "…" : status);
     }
 
@@ -76,7 +77,7 @@ final class RailCabPage extends BlockScreen {
 
     @Override
     protected void closeButton() {
-        if (ride.dashboard == this) ride.leaving = true;
+        if (isThere()) RailRiders.depart(ride);
     }
 
     @Override

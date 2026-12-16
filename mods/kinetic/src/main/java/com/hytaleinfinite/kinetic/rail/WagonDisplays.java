@@ -27,6 +27,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 public final class WagonDisplays {
     private static final class Models {
         static final Models COMPACT = new Models("Kinetic_", 8, 6);
+        static final Models STANDARD = new Models("Kinetic_Standard_", 11, 8);
         static final Models WIDE = new Models("Kinetic_Wide_", 11, 8);
         static final ItemStack MOUNT = new ItemStack("Kinetic_Sliding_Piston_Head_Up", 1);
 
@@ -119,12 +120,14 @@ public final class WagonDisplays {
             var body = w.body == null ? bogie : WagonPose.loadedBody(world, pos, w);
             boolean mounted = w.buddy != 0 || w.fitting != null || w.body != null;
             boolean deck = w.body == null ? mounted : body != null && showBody(world, bodies, sections, w, body);
-            var models = chassis(w, bogie, mounted, rail.wide());
+            w.extended = LongBogies.fits(world, pos, rail, w);
+            var models = w.extended ? LongBogies.show(world, pos, w, bogie, rail.gauge())
+                : chassis(w, bogie, mounted, rail.gauge());
             for (int i = 0; i < models.length; i++) {
                 if (models[i] != null && !loaded(world, models[i].at(), sections)) models[i] = null;
             }
             PARTS.show(world, w.display, models);
-            RailPlatforms.show(world, w, bogie, body == null ? bogie : body, deck, rail.wide());
+            RailPlatforms.show(world, w, bogie, body == null ? bogie : body, deck, rail.gauge());
         }
         RailPlatforms.finish(world);
         PARTS.keep(world, count == active.length ? active : Arrays.copyOf(active, count));
@@ -169,9 +172,13 @@ public final class WagonDisplays {
     }
 
     /** Fixed slots keep the same chassis and wheel entities when only the mount changes. */
-    static ItemDisplays.Shown[] chassis(Wagon wagon, WagonPose pose, boolean mounted, boolean wide) {
+    static ItemDisplays.Shown[] chassis(Wagon wagon, WagonPose pose, boolean mounted, int gauge) {
         if (wagon.spacer) return new ItemDisplays.Shown[0];
-        Models models = wide ? Models.WIDE : Models.COMPACT;
+        Models models = switch (gauge) {
+            case Rail.WIDE -> Models.WIDE;
+            case Rail.STANDARD -> Models.STANDARD;
+            default -> Models.COMPACT;
+        };
         // Rolling, turning and pitching all use the physical front. Reversing travel leaves the lamps in place.
         float yaw = (float) pose.turn(Direction.NORTH);
         float pitch = (float) pose.pitch();
@@ -189,7 +196,9 @@ public final class WagonDisplays {
             // The mounting shaft occupies the display crate. The manifest stays on the wagon.
             chassis = mounted || wagon.cargo == null ? models.empty : models.loaded;
             wheel = models.axle;
-            if (mounted) {
+            if (mounted && gauge != Rail.COMPACT) {
+                support = new ItemDisplays.Shown(models.riser, center, yaw, pitch, 2f);
+            } else if (mounted) {
                 var plate = pose.center(0, .25, 0, Direction.NORTH);
                 support = new ItemDisplays.Shown(Models.MOUNT, plate, yaw, pitch, 1f);
             }

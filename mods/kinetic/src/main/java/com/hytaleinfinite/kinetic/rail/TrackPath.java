@@ -51,12 +51,12 @@ record TrackPath(Direction front, Direction right) {
     private record Entry(long pos, Direction from) {}
     private record Step(Entry entry, Direction exit, int distance, Step previous) {}
 
-    record Plan(Map<Entry, Direction> exits, long destination, boolean wide) {
+    record Plan(Map<Entry, Direction> exits, long destination, int gauge) {
         @Nullable Direction exit(long pos, Direction from) { return exits.get(new Entry(pos, from)); }
 
         boolean reaches(World world, String station) {
             Rail stop = Railways.at(world, destination);
-            return stop != null && stop.kind() == STOP && stop.wide() == wide && station.equalsIgnoreCase(stop.name);
+            return stop != null && stop.kind() == STOP && stop.gauge() == gauge && station.equalsIgnoreCase(stop.name);
         }
     }
 
@@ -86,7 +86,7 @@ record TrackPath(Direction front, Direction right) {
             if (rail.kind() == STOP && station.equalsIgnoreCase(rail.name)) {
                 Map<Entry, Direction> exits = new HashMap<>();
                 for (Step s = step; s.entry != null; s = s.previous) exits.put(s.entry, s.exit);
-                return new Plan(exits, pos, rail.wide());
+                return new Plan(exits, pos, rail.gauge());
             }
             open.add(step);
             if (facing && !locked) open.add(new Step(entry, path.right, step.distance, previous));
@@ -105,6 +105,7 @@ record TrackPath(Direction front, Direction right) {
             return null;
         }
         if (order == null || RailRiders.driven(train)) return route(world, pos, rail, from, car.line);
+        if (order.plan != null && order.plan.gauge() != rail.gauge()) order.plan = null;
         // A save can straddle a joint. Recover the intended turnout before completing the crossing.
         if (order.plan == null && order.next() != null && car.phase > 0) {
             order.plan = plan(world, train.head().pos(), car.out, order.next().station());

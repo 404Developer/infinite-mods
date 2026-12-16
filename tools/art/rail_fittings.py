@@ -113,6 +113,8 @@ def block(name, states, build, hint, component=None, interaction="KineticRailUse
         lo, hi = body.bounds()
         height = 64 if name == "Workshop_Door" else 32
         half = 44 if name in ("Wide_Cart_Assembler", "Wide_Rail_Signal") else 16
+        if name == "Standard_Cart_Assembler":
+            half = 36
         assert np.all(lo >= np.array([-half, 0, -16]) - .001) and np.all(hi <= np.array([half, height, 16]) + .001)
         mesh = body.to_json()
         path = next((p for p, m in meshes.items() if m == mesh), None)
@@ -625,12 +627,12 @@ def chequer(face, w, h, seed):
     return img
 
 
-def cart_works(state):
+def cart_works(state, *, guide=40, track=None):
     """The two padded sliding clamps meet the outer edges of the bolster below the deck."""
     b._made[0] = 92600
     locked = state == "On"
     lamp = RED if locked else TEAL
-    pieces = rail.sleepers(7) + rail.rails(7, False) + [
+    pieces = (track() if track else rail.sleepers(7) + rail.rails(7, False)) + [
         part("LockBed", (0, 3, 0), (24, 2, 20), GRAPHITE),
         part("Control", (0, 4.5, 0), (12, 1, 14), COBALT),
         part("LockLight", (0, 5.5, 0), (6, 1, 6), lamp, top=rail.glass(lamp), lit=True),
@@ -640,10 +642,10 @@ def cart_works(state):
         jaw = side + "Jaw"
         pieces += [
             part("Warning", (s * 9, 4.5, 0), (6, 1, 18), BRASS, top=chequer()),
-            part("Anvil", (s * 41, 3.5, 0), (6, 3, 20), COBALT),
-            part("Guide", (s * 40, 6.5, 0), (8, 3, 18), STEEL),
-            part("Gearbed", (s * 40, 8.5, 0), (8, 1, 14), GRAPHITE),
-            Node(jaw, (s * (38 if locked else 42), 9, 0), children=[
+            part("Anvil", (s * (guide + 1), 3.5, 0), (6, 3, 20), COBALT),
+            part("Guide", (s * guide, 6.5, 0), (8, 3, 18), STEEL),
+            part("Gearbed", (s * guide, 8.5, 0), (8, 1, 14), GRAPHITE),
+            Node(jaw, (s * (guide + (-2 if locked else 2)), 9, 0), children=[
                 part("Shoe", (0, .5, 0), (4, 1, 13), BRASS),
                 part("Jaw", (0, 8, 0), (2, 14, 10), COBALT),
                 part("Gripper", (-1.5 * s, 12.5, 0), (1, 5, 6), GRAPHITE),
@@ -653,7 +655,7 @@ def cart_works(state):
             ]),
         ]
         for z in SIGNS:
-            pieces.append(part("Ram", (40 * s, 8.5, 7.5 * z), (8, 1, 1), BRASS))
+            pieces.append(part("Ram", (guide * s, 8.5, 7.5 * z), (8, 1, 1), BRASS))
         moves[jaw] = (4 * s, 0, 0)
     body = model(pieces)
     # Only the floor plate is interactive. The outside jaws sit in the neighbouring cells.
@@ -686,7 +688,7 @@ def spider(face, w, h, seed, offset, width, depth):
     return img
 
 
-def wheel_band(name, inner, outer, profile, *, spokes=False):
+def wheel_band(name, inner, outer, profile, *, spokes=None):
     """Concentric stepped discs. Constrain the corners as well as the flats during a full turn."""
     pieces = []
     start = 0
@@ -694,7 +696,7 @@ def wheel_band(name, inner, outer, profile, *, spokes=False):
         for side in SIGNS if start else (0,):
             width = end - start if start else 2 * end
             offset = side * (start + end) / 2
-            top = spider(offset, width, 2 * half) if spokes else b.plain(GRAPHITE, tone=2)
+            top = spokes(offset, width, 2 * half) if spokes else b.plain(GRAPHITE, tone=2)
             pieces.append(part(name, (offset, (inner + outer) / 2, 0),
                                (width, outer - inner, 2 * half), STEEL, tone=2, top=top))
         start = end
@@ -711,7 +713,7 @@ def wheelset():
             *wheel_band("Flange", inner - 2, inner,
                         ((1, 7.875), (4, 6.9), (6, 5.125), (7.875, 1))),
             *wheel_band("Tyre", inner, inner + 5,
-                        ((1.125, 6.9), (3.375, 6.125), (5.625, 4.125), (6.85, 1.4)), spokes=True),
+                        ((1.125, 6.9), (3.375, 6.125), (5.625, 4.125), (6.85, 1.4)), spokes=spider),
             part("Journal", (0, 34.5, 0), (4, 2, 4), BRASS),
             part("Balance", (0, 34.5, 3), (6, 2, 2), RED),
             part("Crankpin", (0, 34.5, -3), (2, 2, 2), IVORY),
@@ -869,7 +871,6 @@ def car(name, bogie):
     write_json(item_file(name), item)
     import compact_rail
     display(name + "_Frame", compact_rail.frame(bogie), name)
-    display("Wide_" + name + "_Frame", frame(bogie), name)
 
 
 def furnishings():
@@ -882,6 +883,7 @@ def furnishings():
 
 def railway():
     import compact_rail
+    import standard_bogies
     block("Rail_Signal", ("Approach", "Clear"), compact_rail.signal, "railSignal", {"KineticRail": {"Kind": 6}}, pitch=22)
     block("Cart_Assembler", ("On",), compact_rail.cart_works, "cartAssembler", {"KineticRail": {"Kind": 7}}, pitch=37)
     block("Wide_Rail_Signal", ("Approach", "Clear"), signal, "railSignal",
@@ -897,8 +899,7 @@ def railway():
     car("Workshop_Cart", False)
     display("Bogie_Wheel", compact_rail.wheelset(), "Train_Bogie")
     display("Bogie_Riser", compact_rail.riser(), "Train_Bogie")
-    display("Wide_Bogie_Wheel", wheelset(), "Train_Bogie")
-    display("Wide_Bogie_Riser", riser(), "Train_Bogie")
+    standard_bogies.build_standard_bogies()
 
 
 # A shallow, bottom-anchored instrument desk leaves the track visible while driving.

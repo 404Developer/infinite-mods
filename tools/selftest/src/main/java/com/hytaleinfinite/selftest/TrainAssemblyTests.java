@@ -283,8 +283,8 @@ final class TrainAssemblyTests {
 
     private void moving() {
         var models = WagonDisplays.shown(world, x(start), y, z(start));
-        test.expect(models.stream().anyMatch(s -> "Kinetic_Wide_Train_Bogie_Frame".equals(s.getItemId()))
-            && models.stream().filter(s -> "Kinetic_Wide_Bogie_Wheel".equals(s.getItemId())).count() == 2
+        test.expect(models.stream().anyMatch(s -> "Kinetic_Wide_Long_Bogie_Frame".equals(s.getItemId()))
+            && models.stream().filter(s -> "Kinetic_Wide_Long_Bogie_Wheel".equals(s.getItemId())).count() == 2
             && WagonDisplays.bodyEntities(world, x(start), y, z(start)).size() == 48,
             "a paid bogie on wide track shows its full-gauge frame, both axles and the complete lifted body");
         var extra = cargo(99);

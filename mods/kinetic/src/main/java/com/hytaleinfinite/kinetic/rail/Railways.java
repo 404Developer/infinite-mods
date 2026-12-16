@@ -29,12 +29,22 @@ public final class Railways {
     public static final List<String> TRACK = List.of("Kinetic_Rail", "Kinetic_Curved_Rail", "Kinetic_Switch_Rail",
         "Kinetic_Powered_Rail", "Kinetic_Detector_Rail", "Kinetic_Rail_Stop", "Kinetic_Rail_Signal",
         "Kinetic_Cart_Assembler", "Kinetic_Ramp_Rail");
+    public static final List<String> STANDARD_TRACK = List.of("Kinetic_Standard_Rail", "Kinetic_Standard_Curved_Rail",
+        "Kinetic_Standard_Switch_Rail", "Kinetic_Standard_Powered_Rail", "Kinetic_Standard_Detector_Rail",
+        "Kinetic_Standard_Rail_Stop", "Kinetic_Standard_Rail_Signal", "Kinetic_Standard_Cart_Assembler",
+        "Kinetic_Standard_Ramp_Rail");
     public static final List<String> WIDE_TRACK = List.of("Kinetic_Wide_Rail", "Kinetic_Wide_Curved_Rail",
         "Kinetic_Wide_Switch_Rail", "Kinetic_Wide_Powered_Rail", "Kinetic_Wide_Detector_Rail",
         "Kinetic_Wide_Rail_Stop", "Kinetic_Wide_Rail_Signal", "Kinetic_Wide_Cart_Assembler", "Kinetic_Wide_Ramp_Rail");
+    static final List<List<String>> TRACKS = List.of(TRACK, STANDARD_TRACK, WIDE_TRACK);
     private static RailTraffic traffic;
 
     private Railways() {}
+
+    /** Item ids in Rail kind order, indexed by the gauge of the selected track. */
+    public static List<String> track(int gauge) {
+        return TRACKS.get(gauge);
+    }
 
     public static void setup(JavaPlugin plugin) {
         Rail.type = plugin.getChunkStoreRegistry().registerComponent(Rail.class, "KineticRail", Rail.CODEC);
@@ -44,7 +54,11 @@ public final class Railways {
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailUse", RailUse.class, RailUse.CODEC);
         WrenchInteraction.register(RailUse::wrench);
         Inspector.register(Railways::inspect);
-        for (var track : List.of(TRACK, WIDE_TRACK)) {
+        registerTrackSignals();
+    }
+
+    static void registerTrackSignals() {
+        for (var track : TRACKS) {
             for (String id : track) SignalReadings.register(id, Railways::read);
             for (int kind : new int[]{SWITCH, POWERED, STOP}) SignalInputs.register(track.get(kind), Railways::signal);
             SignalOutputs.register(track.get(DETECTOR), (world, x, y, z) -> {
@@ -172,7 +186,12 @@ public final class Railways {
             return;
         }
         TrackPath path = TrackPath.at(world, pos);
-        lines.add((rail.wide() ? "Wide · " : "Compact · ") + switch (rail.kind()) {
+        String gauge = switch (rail.gauge()) {
+            case STANDARD -> "Standard";
+            case WIDE -> "Wide";
+            default -> "Compact";
+        };
+        lines.add(gauge + " · " + switch (rail.kind()) {
             case STOP -> (rail.mode ? "Unload" : "Load") + " · Line " + rail.line()
                 + " · Wait " + Format.number(rail.dwell() / 30f) + " s · Storage on either side or below";
             case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.right() : path.front())

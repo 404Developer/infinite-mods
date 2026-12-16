@@ -1,0 +1,170 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Standard_Rail.name",
+    "Description": "kinetic.items.Kinetic_Standard_Rail.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Standard_Rail.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Standard_Rail_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Standard_Rail_Held.png",
+  "Scale": 0.5,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 3
+      },
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 8,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Standard_Rail",
+    "InteractionHitboxType": "Kinetic_Standard_Rail",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#8C8F94",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Kind": 0,
+          "Standard": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.rail",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "SweepNE1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepNE1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepNE1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "SweepNE2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepNE2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepNE2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "SweepNW1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepNW1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepNW1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "SweepNW2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepNW2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepNW2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "SweepSE1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepSE1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepSE1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "SweepSE2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepSE2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepSE2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "SweepSW1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepSW1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepSW1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "SweepSW2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepSW2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_SweepSW2.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

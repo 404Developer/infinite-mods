@@ -25,6 +25,7 @@ record Train(World world, List<Car> cars) {
     }
 
     Car head() { return cars.getFirst(); }
+    int gauge() { return head().rail.gauge(); }
     Car last() { return cars.getLast(); }
     @Nullable Car tail() { return cars.size() > 1 ? last() : null; }
 
@@ -55,10 +56,11 @@ record Train(World world, List<Car> cars) {
     @Nullable
     Car buddy(Wagon wagon) {
         int i = wagon.index + wagon.buddy;
-        if (wagon.buddy == 0 || i < 0 || i >= cars.size() || wagon.index >= cars.size()
+        if (wagon.buddy == 0 || i < 0 || i >= cars.size() || wagon.index < 0 || wagon.index >= cars.size()
             || cars.get(wagon.index).wagon != wagon) return null;
         Car mate = cars.get(i);
-        return !mate.wagon.spacer && mate.wagon.buddy == -wagon.buddy ? mate : null;
+        return mate.rail.gauge() == cars.get(wagon.index).rail.gauge()
+            && !mate.wagon.spacer && mate.wagon.buddy == -wagon.buddy ? mate : null;
     }
 
     @Nullable
@@ -68,6 +70,11 @@ record Train(World world, List<Car> cars) {
 
     static boolean same(@Nullable Wagon a, @Nullable Wagon b) {
         return a != null && b != null && (a == b || a.link != 0 && Math.abs(a.link) == Math.abs(b.link));
+    }
+
+    /** A saved train identifier never joins cars on incompatible rails, even after a track replacement. */
+    static boolean same(Car a, Car b) {
+        return a.rail.gauge() == b.rail.gauge() && same(a.wagon, b.wagon);
     }
 
     @Nullable
@@ -200,7 +207,7 @@ record Train(World world, List<Car> cars) {
             }
             return;
         }
-        if (next.wide() != head.rail.wide()) {
+        if (next.gauge() != gauge()) {
             halt("Track gauge changes · Use matching rails");
             return;
         }
@@ -259,8 +266,7 @@ record Train(World world, List<Car> cars) {
     private void roll(int amount) {
         for (var car : cars) {
             car.wagon.status = "";
-            boolean wide = car.rail.wide();
-            car.wagon.advance(amount, wide, wide && !car.wagon.spacer && RailBends.curved(world, car.pos));
+            car.wagon.advance(world, car.pos, amount, car.rail.gauge());
         }
     }
 

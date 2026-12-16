@@ -38,7 +38,7 @@ final class RailContacts {
         var near = RailSpace.touching(train.world(), low.sub(2, 1, 2), high.add(2, 4, 2));
         if (near.isEmpty()) return true;
         var wagon = car.wagon();
-        var boxes = RailPlatforms.localBoxes(wagon, car.rail().wide());
+        var boxes = RailPlatforms.localBoxes(wagon, car.rail().gauge());
         if (boxes.isEmpty()) return false;
         var outside = new ArrayList<Person>();
         for (var ref : near) {
@@ -94,8 +94,12 @@ final class RailContacts {
 
     /** An incoming load can also meet the underframe of a parked, otherwise empty wagon. */
     static boolean chassisIntersects(WagonPose pose, Wagon wagon, boolean wide, LongSet cells) {
+        return chassisIntersects(pose, wagon, wide ? Rail.WIDE : Rail.COMPACT, cells);
+    }
+
+    static boolean chassisIntersects(WagonPose pose, Wagon wagon, int gauge, LongSet cells) {
         if (wagon.spacer) return false;
-        var shape = RailPlatformShape.chassis(wagon, wide);
+        var shape = RailPlatformShape.chassis(wagon, gauge);
         var hull = Hull.of(shape, pose);
         double rx = Math.abs(pose.dz()) * hull.w + Math.abs(pose.dx()) * hull.d;
         double rz = Math.abs(pose.dx()) * hull.w + Math.abs(pose.dz()) * hull.d;
@@ -110,7 +114,7 @@ final class RailContacts {
         return false;
     }
 
-    /** Wide wheel sets extend into the two lanes beside the track. Test the
+    /** Standard and wide wheel sets extend into the two lanes beside the track. Test the
      * running height of each column, not the supporting terrain under a ramp. */
     static boolean gauge(LongSet cells, Box shape, WagonPose a, WagonPose b) {
         var from = Hull.of(shape, a);
@@ -127,6 +131,16 @@ final class RailContacts {
                 if (x(here) != x || z(here) != z || y(here) != first || y(there) != last) return false;
                 cells.add(here);
                 cells.add(there);
+                // Loaded freight rises above the running cell. Never reserve the floor below
+                // a grade, but keep the crate's headroom clear across the whole swept column.
+                if (shape.max.y > 1) {
+                    double top = Math.max(from.top, to.top) + (a.pitch() == b.pitch() ? -FLUSH : margin);
+                    for (int y = Math.max(first, last) + 1; y < top; y++) {
+                        long above = pack(x, y, z);
+                        if (y(above) != y) return false;
+                        cells.add(above);
+                    }
+                }
             }
         }
         return true;

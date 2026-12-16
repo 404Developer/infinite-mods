@@ -170,7 +170,11 @@ public final class MiningPage extends ServicePage<MiningMachine> {
             case BORDER_CHANGED -> "quarry.changed";
             case OWNER_AWAY -> "quarry.away";
             case COMPLETE -> "quarry.complete";
-            case NO_NODE -> drill ? "deepDrill.noNode" : "miningLaser.noNode";
+            case NO_NODE -> {
+                if (drill) yield "deepDrill.noNode";
+                if (machine.covered()) yield machine.locked() ? "quarry.covered" : "quarry.coveredLock";
+                yield machine.locked() ? "quarry.checkDepth" : "miningLaser.noNode";
+            }
             case NO_ENERGY -> "machine.noEnergy";
             case FULL -> "machine.full";
             case PAUSED -> "machine.paused";

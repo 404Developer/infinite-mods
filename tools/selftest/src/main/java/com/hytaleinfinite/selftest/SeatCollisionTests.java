@@ -1,0 +1,305 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.BlockMaterial;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailPlatforms;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
+import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.WagonBody;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+
+/** Compare the solid shape of each placed block to its live contacts, including the client hitboxes. */
+final class SeatCollisionTests {
+    private static final String CAB = "Kinetic_Train_Controls", SEAT = "Kinetic_Seat", BUTTON = "Signals_Button";
+    private static final Rotation3f AHEAD = new Rotation3f(0, (float) (-Math.PI / 2), 0);
+    private static final Rotation3f SIDE = new Rotation3f(0, (float) Math.PI, 0);
+    private static final double EPS = 1e-5;
+    private static final short SLOT = 0;
+    private static final int FIRST = 3, DRIVER = 12, PAIR = 21, RUN = 5;
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private final List<Line> lines = new ArrayList<>();
+
+    SeatCollisionTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        for (int gauge : new int[]{Rail.COMPACT, Rail.STANDARD, Rail.WIDE}) {
+            for (int start : new int[]{FIRST, DRIVER, PAIR}) lines.add(new Line(gauge, start));
+        }
+    }
+
+    private static Box[] shape(String id) {
+        var block = BlockType.getAssetMap().getAsset(id);
+        if (block == null || block.getMaterial() != BlockMaterial.Solid) return new Box[0];
+        var asset = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
+        var variant = asset == null ? null : asset.get(RotationTuple.NONE_INDEX);
+        return variant == null || !variant.hasDetailBoxes() ? new Box[0] : variant.getDetailBoxes();
+    }
+
+    private static boolean covers(Box[] boxes, double x, double y, double z) {
+        for (var box : boxes) if (box.containsPosition(x, y, z)) return true;
+        return false;
+    }
+
+    private void standalone(String id) {
+        var boxes = shape(id);
+        boolean cab = CAB.equals(id);
+        test.expect(boxes.length == (cab ? 14 : 9)
+            && covers(boxes, .5, .31, .5) && covers(boxes, .5, .9, .16)
+            && covers(boxes, .14, .56, .5) && covers(boxes, .86, .56, .5)
+            && !covers(boxes, .5, .6, .5) && !covers(boxes, .01, .5, .01)
+            && covers(boxes, .5, .6, .93) == cab && covers(boxes, .75, .86, .92) == cab
+            && covers(boxes, .25, .79, .92) == cab,
+            id + " has a solid cushion, back, arms and appropriate controls with the sitting space open");
+    }
+
+    static void check(SelfTest test, List<Ref<EntityStore>> contacts, String id, Ref<EntityStore> visible) {
+        var pose = visible.getStore().getComponent(visible, TransformComponent.getComponentType());
+        check(test, contacts, id, pose.getPosition(), pose.getRotation());
+    }
+
+    static void eastCab(SelfTest test, List<Ref<EntityStore>> contacts, Vector3d chassis) {
+        check(test, contacts, CAB, new Vector3d(chassis).add(0, 1.375, 0), AHEAD);
+    }
+
+    static void sideSeat(SelfTest test, List<Ref<EntityStore>> contacts, Vector3d center) {
+        check(test, contacts, SEAT, center, SIDE);
+    }
+
+    /** The occupied test sidings are level and cardinal, so yaw only swaps horizontal axes. */
+    static boolean clear(Ref<EntityStore> actor, List<Ref<EntityStore>> contacts) {
+        var store = actor.getStore();
+        var bounds = store.getComponent(actor, BoundingBox.getComponentType());
+        if (bounds == null || bounds.getBoundingBox() == null || contacts.isEmpty()) return false;
+        var feet = store.getComponent(actor, TransformComponent.getComponentType()).getPosition();
+        var person = bounds.getBoundingBox();
+        for (var ref : contacts) {
+            if (!ref.isValid()) return false;
+            var model = store.getComponent(ref, ModelComponent.getComponentType());
+            var pose = store.getComponent(ref, TransformComponent.getComponentType());
+            if (model == null || pose == null) return false;
+            var box = model.getModel().getBoundingBox();
+            var delta = pose.getPosition().sub(feet, new Vector3d());
+            boolean swap = Math.abs(Math.sin(pose.getRotation().yaw())) > .5;
+            double dx = swap ? box.max.z : box.max.x, dz = swap ? box.max.x : box.max.z;
+            if (delta.x + dx > person.min.x + EPS && delta.x - dx < person.max.x - EPS
+                && delta.z + dz > person.min.z + EPS && delta.z - dz < person.max.z - EPS
+                && delta.y + box.max.y > person.min.y + EPS && delta.y + box.min.y < person.max.y - EPS) return false;
+        }
+        return true;
+    }
+
+    private static void check(SelfTest test, List<Ref<EntityStore>> contacts, String id,
+                              Vector3d center, Rotation3f turn) {
+        var pieces = shape(id);
+        var available = new ArrayList<>(contacts);
+        for (int i = 0; i < pieces.length; i++) {
+            var box = pieces[i];
+            if (!available.removeIf(ref -> matches(ref, box, center, turn))) {
+                test.expect(false, id + " missing or misaligned solid detail " + i + " at " + center);
+                return;
+            }
+        }
+        test.expect(pieces.length == (CAB.equals(id) ? 14 : 9), "complete native contact shape for " + id);
+    }
+
+    /** Map the placed block's +Z nose to entity -Z. The contact can use a different local frame
+     * on an authored sideways seat or on a ramp, so compare corners in the actual contact basis. */
+    private static boolean matches(Ref<EntityStore> ref, Box box, Vector3d center, Rotation3f turn) {
+        if (!ref.isValid()) return false;
+        var store = ref.getStore();
+        var at = store.getComponent(ref, TransformComponent.getComponentType());
+        var model = store.getComponent(ref, ModelComponent.getComponentType());
+        if (at == null || model == null || model.getModel() == null) return false;
+        var hit = model.getModel().getBoundingBox();
+        return hit != null && aligned(box, center, turn, hit, at.getPosition(), at.getRotation())
+            && RailPlatformTests.hard(ref, hit.max.x, hit.max.y, hit.max.z) == null;
+    }
+
+    static boolean aligned(Box box, Vector3d center, Rotation3f turn, Box hit, Vector3d origin, Rotation3f axes) {
+        var middle = box.min.add(box.max, new Vector3d()).mul(.5).sub(.5, .5, .5).mul(-1, 1, -1);
+        var actual = axes.transform(new Vector3d(0, hit.max.y / 2, 0)).add(origin);
+        if (!turn.transform(middle).add(center).equals(actual, EPS)) return false;
+        var right = axes.transform(new Vector3d(1, 0, 0));
+        var up = axes.transform(new Vector3d(0, 1, 0));
+        var front = axes.transform(new Vector3d(0, 0, 1));
+        int corners = 0;
+        for (int bits = 0; bits < 8; bits++) {
+            var corner = new Vector3d(.5 - ((bits & 1) == 0 ? box.min.x : box.max.x),
+                ((bits & 2) == 0 ? box.min.y : box.max.y) - .5, .5 - ((bits & 4) == 0 ? box.min.z : box.max.z));
+            var delta = turn.transform(corner).add(center).sub(actual);
+            double u = delta.dot(right), v = delta.dot(up), w = delta.dot(front);
+            if (Math.abs(Math.abs(u) - hit.max.x) > EPS || Math.abs(Math.abs(v) - hit.max.y / 2) > EPS
+                || Math.abs(Math.abs(w) - hit.max.z) > EPS) return false;
+            corners |= 1 << ((u > 0 ? 1 : 0) | (v > 0 ? 2 : 0) | (w > 0 ? 4 : 0));
+        }
+        return corners == 255;
+    }
+
+    int schedule() {
+        test.step(0, () -> lines.forEach(Line::clear));
+        test.step(5, () -> {
+            standalone(SEAT);
+            standalone(CAB);
+            lines.forEach(Line::lay);
+        });
+        test.step(11, () -> lines.forEach(Line::fit));
+        test.step(18, () -> {
+            for (var line : lines) {
+                line.inspect(0);
+                line.order(new SimpleItemContainer((short) 1), false, RailOrders.Result.RELEASED);
+            }
+        });
+        test.step(22, () -> lines.forEach(line -> line.inspect(-1)));
+        test.step(46, () -> {
+            for (var line : lines) {
+                if (!line.button()) continue;
+                line.inspect(1);
+                var block = Blocks.type(world, line.start + 2, y + 1, line.row + 1);
+                test.expect(block != null && BUTTON.equals(block.getId()),
+                    "the projecting passenger seat stops short of a fixed signal button beside the rail");
+                test.place(line.start + 2, y + 1, line.row + 1, "air", UP);
+            }
+        });
+        test.step(50, () -> lines.forEach(line -> line.inspect(-1)));
+        test.step(130, () -> lines.forEach(line -> line.inspect(RUN)));
+        test.step(134, () -> lines.forEach(Line::clear));
+        test.step(146, () -> {
+            test.expect(lines.stream().flatMap(line -> line.initial.stream()).noneMatch(Ref::isValid),
+                "removing the rails retires every chassis, console and chair contact on all gauges");
+            DroppedItems.collect(world, new Vector3d(x + 1, y - 1, z + 1), new Vector3d(x + 29, y + 4, z + 23),
+                ContainerPort.of(new SimpleItemContainer((short) 48)));
+        });
+        return 147;
+    }
+
+    /** Three parallel rows, each with a fitted seat, a fitted cab and two glued sideways seats. */
+    private final class Line {
+        private final int gauge, start, row;
+        private final boolean pair;
+        private final String id;
+        private List<Ref<EntityStore>> initial = List.of();
+
+        Line(int gauge, int first) {
+            this.gauge = gauge;
+            start = x + first;
+            row = z + 4 + gauge * 8;
+            pair = first == PAIR;
+            id = first == FIRST ? SEAT : CAB;
+        }
+
+        boolean button() { return pair && gauge == Rail.COMPACT; }
+
+        void clear() {
+            for (int i = start - 1; i <= start + RUN + 1; i++) {
+                for (int j = row - 1; j <= row + 1; j++) {
+                    for (int h = y + 3; h >= y - 1; h--) {
+                        if (Blocks.type(world, i, h, j) != BlockType.EMPTY) test.place(i, h, j, "air", UP);
+                        if (Fluids.fluid(world, i, h, j) != null) Fluids.set(world, i, h, j, null, 0);
+                    }
+                }
+            }
+        }
+
+        void lay() {
+            var turn = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
+                && Direction.of(Blocks.rotate(r, 0, 0, -1)) == EAST).findFirst().orElseThrow();
+            for (int i = start; i <= start + RUN; i++) {
+                test.place(i, y - 1, row, "Rock_Stone", UP);
+                test.expect(Blocks.place(world, i, y, row, Railways.track(gauge).get(Rail.STRAIGHT), turn),
+                    "lay seat test rail at " + i + ", " + row);
+            }
+            if (pair) {
+                test.expect(Blocks.place(world, start, y + 1, row, CAB, RotationTuple.NONE)
+                    && Blocks.place(world, start, y + 1, row + 1, SEAT, RotationTuple.NONE),
+                    "place sideways controls and a passenger chair on gauge " + gauge);
+            }
+            if (button()) {
+                test.place(start + 2, y, row + 1, "Rock_Stone", UP);
+                test.place(start + 2, y + 1, row + 1, BUTTON, UP);
+            }
+        }
+
+        void order(SimpleItemContainer hand, boolean park, RailOrders.Result expected) {
+            var result = RailOrders.use(world, start, y, row, hand, SLOT, park);
+            test.expect(result == expected, "seat test bogie at " + start + ", " + row + " " + expected + " got " + result);
+        }
+
+        void fit() {
+            var hand = new SimpleItemContainer((short) 1);
+            hand.setItemStackForSlot(SLOT, new ItemStack(CartWorks.BOGIE));
+            order(hand, true, RailOrders.Result.PARKED);
+            if (pair) {
+                long pos = BlockPos.pack(start, y, row), cab = BlockPos.offset(pos, UP);
+                test.expect(Bonds.join(world, cab, BlockPos.offset(cab, SOUTH)) == 1
+                    && WagonBody.attach(world, pos, false) == 2, "glue controls and seat on gauge " + gauge);
+            } else {
+                hand.setItemStackForSlot(SLOT, new ItemStack(id));
+                test.expect(RailRiders.fitting(world, start, y, row, hand, SLOT)
+                    && ItemStack.isEmpty(hand.getItemStack(SLOT)), "fit " + id + " on gauge " + gauge);
+            }
+        }
+
+        /** A negative offset requests a sample between rail centres. */
+        void inspect(int offset) {
+            for (int i = start; i <= start + RUN; i++) {
+                var rail = Rail.at(world, i, y, row);
+                if (rail == null || !rail.occupied()) continue;
+                String where = " at " + i + ", " + row + " phase " + rail.phase() + " gauge " + gauge;
+                test.expect(rail.gauge() == gauge && rail.heading() == EAST && rail.parked() == (offset == 0)
+                    && (offset < 0 ? rail.phase() != 0 : i == start + offset && rail.phase() == 0),
+                    "chair assembly " + (offset < 0 ? "rolling" : "centred at " + (start + offset)) + where);
+                var active = RailPlatforms.entities(world, i, y, row);
+                if (!test.expect(active.size() == (pair ? 24 : CAB.equals(id) ? 15 : 10),
+                    "one chassis and complete seat details" + where + " found " + active.size())) return;
+                if (offset == 0) initial = active;
+                else test.expect(active.equals(initial), "stable native contact identities" + where);
+                double cx = i + .5 + rail.phase() / 12d;
+                var chassis = active.getFirst();
+                var pose = chassis.getStore().getComponent(chassis, TransformComponent.getComponentType());
+                double width = gauge == Rail.COMPACT ? .25 : gauge == Rail.STANDARD ? 28d / 32 : RailPlatformTests.LONG_WIDE;
+                double depth = gauge == Rail.COMPACT ? 9d / 32 : RailPlatformTests.LONG_DEPTH;
+                test.expect(pose != null && pose.getPosition().equals(new Vector3d(cx, y + .125, row + .5), EPS)
+                    && Math.abs(pose.getRotation().yaw() + Math.PI / 2) < EPS
+                    && RailPlatformTests.hard(chassis, width, .625, depth) == null,
+                    "recessed chassis matches its gauge" + where);
+                var center = new Vector3d(cx, y + 1.5, row + .5);
+                check(test, active, id, center, pair ? SIDE : AHEAD);
+                if (pair) check(test, active, SEAT, center.add(0, 0, 1), SIDE);
+                return;
+            }
+            test.expect(false, "missing chair assembly from " + start + ", " + row);
+        }
+    }
+}

@@ -1,0 +1,194 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemDisplays;
+import com.hytaleinfinite.api.item.ItemDisplays.Shown;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.rail.Train.Car;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import org.joml.Vector3d;
+
+/** A drawbar follows the reserved rail cells between two real frames. It owns no inventory. */
+final class RailCouplers {
+    private static final ItemDisplays PARTS = new ItemDisplays();
+    private static final Map<World, Yard> YARDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final long[] NONE = {};
+
+    private RailCouplers() {}
+
+    /** A direction change or a new train number must not swap the ends of an existing mechanism. */
+    private record Pair(long first, long second) {}
+
+    private static final class Yard {
+        final Map<Pair, Link> links = new HashMap<>();
+        long serial;
+    }
+
+    /** Called once after the chassis pass, including the last tick with no visible frames. */
+    static void show(World world, long[] cars) {
+        if (cars.length == 0) {
+            if (YARDS.remove(world) != null) PARTS.keep(world, NONE);
+            return;
+        }
+        Yard yard = YARDS.computeIfAbsent(world, ignored -> new Yard());
+        for (Link link : yard.links.values()) link.seen = false;
+        var route = new ArrayList<Car>();
+        for (long pos : cars) {
+            Rail rail = Railways.at(world, pos);
+            if (rail == null || rail.spacer() || !rail.coupled() || rail.index() + 1 >= rail.length()) continue;
+            // Walk only to the next frame, so a sleeping chunk farther down the train hides no local links.
+            route.clear();
+            Car car = new Car(pos, rail, rail.car);
+            route.add(car);
+            while (route.size() < Train.MAX_LENGTH) {
+                car = TrainLinks.adjacent(world, car, 1);
+                if (car == null) break;
+                route.add(car);
+                if (!car.wagon().spacer) {
+                    connect(world, yard, route);
+                    break;
+                }
+            }
+        }
+        if (yard.links.isEmpty()) return;
+        var sections = new Long2ByteOpenHashMap();
+        long[] keys = new long[yard.links.size()];
+        int count = 0;
+        var it = yard.links.values().iterator();
+        while (it.hasNext()) {
+            Link link = it.next();
+            if ((!link.seen && !link.withdraw(world)) || !link.draw(world, sections)) {
+                it.remove();
+                continue;
+            }
+            keys[count++] = link.key;
+        }
+        PARTS.keep(world, count == keys.length ? keys : Arrays.copyOf(keys, count));
+    }
+
+    private static void connect(World world, Yard yard, List<Car> route) {
+        Wagon a = route.getFirst().wagon(), b = route.getLast().wagon();
+        if (a.display == 0 || b.display == 0 || a.display == b.display
+                || a.displayPos != route.getFirst().pos() || b.displayPos != route.getLast().pos()) return;
+        boolean reverse = a.display > b.display;
+        Pair pair = reverse ? new Pair(b.display, a.display) : new Pair(a.display, b.display);
+        int gauge = route.getFirst().rail().gauge();
+        Link link = yard.links.get(pair);
+        if (link == null || link.gauge != gauge || link.pitches != route.size() - 1) {
+            link = new Link(pair, ++yard.serial, gauge, route.size() - 1);
+            yard.links.put(pair, link);
+        }
+        for (int i = 0; i <= link.pitches; i++) {
+            Car car = route.get(reverse ? link.pitches - i : i);
+            if (car.rail().gauge() != gauge) return;
+            var pose = WagonPose.at(world, car.pos(), car.wagon());
+            // The frame rotates around the rail cell centre, including pitch at ramp joints.
+            double height = (gauge == 0 ? 11.5 : 21) / 32.0 - .5;
+            var pin = pose.center(0, height, 0, Direction.NORTH);
+            link.update(i, car.pos(), pin);
+            if (i == 0 || i == link.pitches) {
+                // Local +Z points back, towards increasing train indices.
+                double reach = (i == 0) != reverse ? CouplerPath.REACH : -CouplerPath.REACH;
+                link.socket(i == 0 ? 0 : 1, pose.center(0, height, reach, Direction.NORTH));
+            }
+        }
+        link.seen = true;
+        // A moving train entering view already has its drawbars engaged.
+        link.advance(link.frame == 0 && (!a.parked || !b.parked) ? link.closed() : link.frame + 1);
+    }
+
+    private static final class Link {
+        private static final int LATCH = 6;
+        final Pair pair;
+        final long key;
+        final int gauge, pitches, slide;
+        final long[] rails;
+        final Vector3d[] pins;
+        final Vector3d[] sockets = new Vector3d[2];
+        final Shown[] parts;
+        boolean seen, changed;
+        int frame;
+
+        Link(Pair pair, long key, int gauge, int pitches) {
+            this.pair = pair;
+            this.key = key;
+            this.gauge = gauge;
+            this.pitches = pitches;
+            slide = 8 + Math.min(8, pitches - 1);
+            rails = new long[pitches + 1];
+            pins = new Vector3d[pitches + 1];
+            parts = new Shown[3 * pitches];
+        }
+
+        int closed() { return slide + LATCH; }
+
+        void update(int i, long pos, Vector3d point) {
+            rails[i] = pos;
+            if (pins[i] == null || !point.equals(pins[i])) {
+                pins[i] = point;
+                changed = true;
+            }
+        }
+
+        void socket(int end, Vector3d point) {
+            if (sockets[end] == null || !point.equals(sockets[end])) {
+                sockets[end] = point;
+                changed = true;
+            }
+        }
+
+        void advance(int next) {
+            int bounded = Math.clamp(next, 0, closed());
+            if (bounded != frame) {
+                changed = true;
+                frame = bounded;
+            }
+        }
+
+        /** A deliberate cut leaves both ends parked. Lost frames, sleeping track and new traffic
+         * retire the old displays immediately so nothing hangs from an absent socket. */
+        boolean withdraw(World world) {
+            if (frame <= 1) return false;
+            Rail first = Railways.at(world, rails[0]), last = Railways.at(world, rails[pitches]);
+            if (!anchored(first, pair.first) || !anchored(last, pair.second)
+                    || Train.same(first.car, last.car)) return false;
+            for (int i = 1; i < pitches; i++) {
+                Rail rail = Railways.at(world, rails[i]);
+                if (rail == null || rail.gauge() != gauge || rail.occupied()) return false;
+            }
+            advance(frame - 1);
+            return true;
+        }
+
+        private boolean anchored(Rail rail, long id) {
+            return rail != null && rail.gauge() == gauge && rail.parked() && rail.phase() == 0
+                && rail.car.display == id;
+        }
+
+        boolean draw(World world, Long2ByteOpenHashMap sections) {
+            if (changed) {
+                var path = new CouplerPath(pins, sockets);
+                if (!path.valid()) return false;
+                path.place(parts, gauge, ease(frame, slide), ease(frame - slide, LATCH));
+                changed = false;
+            }
+            for (Shown part : parts) {
+                if (part != null && !WagonDisplays.loaded(world, part.at(), sections)) return false;
+            }
+            PARTS.show(world, key, parts);
+            return true;
+        }
+
+        private static double ease(int tick, int length) {
+            double t = Math.clamp(tick / (double) length, 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+    }
+}

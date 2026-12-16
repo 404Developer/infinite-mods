@@ -5,10 +5,10 @@ import com.hypixel.hytale.component.NonSerialized;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
-import com.hypixel.hytale.protocol.ActiveAnimationsUpdate;
 import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.asset.type.model.config.ModelAsset;
+import com.hypixel.hytale.server.core.entity.AnimationUtils;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.EntityScaleComponent;
@@ -16,47 +16,73 @@ import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.modules.entity.tracker.EntityTrackerSystems;
 import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.Objects;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** One transient mechanical coupling. Its housing and the neighbouring line remain ordinary blocks. */
 final class ReactorCoupling {
     enum Motion {
-        EXTENDING("Extend"), OPEN(null), RETRACTING("Retract");
+        EXTENDING("Extend", 15), OPEN(null, 0), RETRACTING("Retract", 21);
 
         final String clip;
+        final int frames;
 
-        Motion(@Nullable String clip) {
+        Motion(@Nullable String clip, int frames) {
             this.clip = clip;
+            this.frames = frames;
         }
 
-        /** Reverse only at a shared pose, even if a player switches a connection several times. */
+        long ticks(int tps) {
+            // Animation is authored at 60 Hz. Allow one tick for the change to reach viewers.
+            return frames == 0 ? 0 : 1 + Math.ceilDiv((long) Math.max(1, tps) * frames, 60);
+        }
+    }
+
+    /** Reverse at a shared pose. A disconnect during deployment must still get its inward stroke. */
+    static final class Stroke {
+        private Motion motion;
+        private boolean released;
+        private long untilTick, untilNanos;
+
+        Stroke(long tick, int tps, long now) {
+            start(Motion.EXTENDING, tick, tps, now);
+        }
+
+        private void start(Motion next, long tick, int tps, long now) {
+            motion = next;
+            released = false;
+            untilTick = tick + next.ticks(tps);
+            // A burst of catch-up ticks after a stall cannot finish real-time client playback.
+            untilNanos = now + next.frames * 1_000_000_000L / 60;
+        }
+
         @Nullable
-        Motion after(boolean connected) {
-            return switch (this) {
-                case EXTENDING, OPEN -> connected ? OPEN : RETRACTING;
-                case RETRACTING -> connected ? EXTENDING : null;
-            };
+        Motion advance(boolean connected, long tick, int tps, long now) {
+            if (motion == Motion.EXTENDING && !connected) released = true;
+            if (motion != Motion.OPEN && (tick < untilTick || now - untilNanos < 0)) return motion;
+            if (motion == Motion.RETRACTING) {
+                if (!connected) return null;
+                start(Motion.EXTENDING, tick, tps, now);
+            } else if (released || !connected) {
+                start(Motion.RETRACTING, tick, tps, now);
+            } else if (motion != Motion.OPEN) {
+                start(Motion.OPEN, tick, tps, now);
+            }
+            return motion;
         }
     }
 
     private final Ref<EntityStore> ref;
-    private Motion motion = Motion.EXTENDING;
-    private long until;
+    private final Stroke stroke;
 
-    private ReactorCoupling(Ref<EntityStore> ref, long until) {
+    private ReactorCoupling(Ref<EntityStore> ref, World world) {
         this.ref = ref;
-        this.until = until;
-    }
-
-    static int duration(int tps) {
-        // Each stroke is 15 frames at 60 Hz.
-        return Math.max(1, Math.ceilDiv(tps, 4));
+        stroke = new Stroke(world.getTick(), world.getTps(), System.nanoTime());
     }
 
     static Rotation3f rotation(Direction face) {
@@ -86,7 +112,7 @@ final class ReactorCoupling {
         holder.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
         var ref = entities.getStore().addEntity(holder, AddReason.SPAWN);
         if (ref == null || !ref.isValid()) return null;
-        return new ReactorCoupling(ref, world.getTick() + duration(world.getTps()));
+        return new ReactorCoupling(ref, world);
     }
 
     boolean visible() {
@@ -95,28 +121,23 @@ final class ReactorCoupling {
 
     boolean tick(World world, boolean connected) {
         if (!visible()) return false;
-        long tick = world.getTick();
-        if (tick < until) return true;
-        Motion next = motion.after(connected);
-        if (next == motion) return true;
+        Motion before = stroke.motion;
+        if (before == Motion.OPEN && connected) return true;
+        Motion next = stroke.advance(connected, world.getTick(), world.getTps(), System.nanoTime());
+        if (next == before) return true;
         if (next == null) {
             remove();
             return false;
         }
         var store = ref.getStore();
-        var animation = store.getComponent(ref, ActiveAnimationComponent.getComponentType());
-        if (animation == null) {
-            remove();
-            return false;
-        }
-        motion = next;
-        until = next == Motion.OPEN ? tick : tick + duration(world.getTps());
-        // Preserve the entity. New viewers get the component, existing viewers get just the clip change.
-        animation.setPlayingAnimation(AnimationSlot.Action, next.clip);
-        var seen = store.getComponent(ref, EntityTrackerSystems.Visible.getComponentType());
-        if (seen != null && !seen.visibleTo.isEmpty()) {
-            var update = new ActiveAnimationsUpdate(animation.getActiveAnimations().clone());
-            for (var viewer : seen.visibleTo.values()) viewer.queueUpdate(ref, update);
+        // A fixed prop may have no transform updates. Play the action explicitly for current
+        // viewers and keep its component in sync for anyone entering the area mid-stroke.
+        var slot = AnimationSlot.Action;
+        if (next.clip == null) AnimationUtils.stopAnimation(ref, slot, store);
+        else AnimationUtils.playAnimation(ref, slot, next.clip, store);
+        var animation = store.ensureAndGetComponent(ref, ActiveAnimationComponent.getComponentType());
+        if (!Objects.equals(animation.getActiveAnimations()[slot.getValue()], next.clip)) {
+            animation.setPlayingAnimation(slot, next.clip);
         }
         return true;
     }

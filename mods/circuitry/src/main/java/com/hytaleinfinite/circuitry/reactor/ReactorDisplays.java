@@ -5,6 +5,7 @@ import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -61,33 +62,35 @@ public final class ReactorDisplays implements Resource<EntityStore> {
     }
 
     void tier(World world, PrismPorts ports) {
-        var layer = layer(world, ports.x(), ports.y(), ports.z(), ports, false);
+        var layer = layer(world, ports.x(), ports.y(), ports.z(), false);
         int index = ports.y() - ports.baseY();
-        layer.refresh(world, index == 0, index + 1 == ports.owner().layers());
+        layer.mark(world, index == 0, index + 1 == ports.owner().layers());
     }
 
-    void bench(World world, int x, int y, int z, CellReclaimer station) {
-        layer(world, x, y, z, station, true).refresh(world, true, true);
+    void bench(World world, int x, int y, int z) {
+        layer(world, x, y, z, true).mark(world, true, true);
     }
 
-    private Layer layer(World world, int x, int y, int z, Object owner, boolean bench) {
+    private Layer layer(World world, int x, int y, int z, boolean bench) {
         long key = BlockPos.pack(x, y, z);
         var layer = layers.get(key);
-        if (layer == null || layer.owner != owner) {
+        var front = bench ? Direction.SOUTH : Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
+        var mounts = bench ? BENCH : TIER;
+        // Rebinding the storage ports does not move the housing or interrupt its current stroke.
+        if (layer == null || layer.front != front || layer.mounts != mounts) {
             if (layer != null) layer.clear();
-            var front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
-            layer = new Layer(bench ? x : x - front.dx, y, bench ? z : z - front.dz, front, owner, bench ? BENCH : TIER);
+            layer = new Layer(bench ? x : x - front.dx, y, bench ? z : z - front.dz, front, mounts);
             layers.put(key, layer);
         }
         return layer;
     }
 
-    /** A missing host, interrupted assembly or orphaned upper layer has nothing left to retract into. */
+    /** Sample the links only after all machines have finished binding their ports for this tick. */
     void finish(World world) {
         var it = layers.values().iterator();
         while (it.hasNext()) {
             var layer = it.next();
-            if (layer.seen != world.getTick()) {
+            if (!layer.refresh(world)) {
                 layer.clear();
                 it.remove();
             }
@@ -110,45 +113,69 @@ public final class ReactorDisplays implements Resource<EntityStore> {
     private static final class Layer {
         final int x, y, z;
         final Direction front;
-        final Object owner;
         final List<Mount> mounts;
         final ReactorCoupling[] arms;
         long seen = Long.MIN_VALUE;
+        boolean first = true;
+        boolean bottom, top;
 
-        Layer(int x, int y, int z, Direction front, Object owner, List<Mount> mounts) {
+        Layer(int x, int y, int z, Direction front, List<Mount> mounts) {
             this.x = x;
             this.y = y;
             this.z = z;
             this.front = front;
-            this.owner = owner;
             this.mounts = mounts;
             arms = new ReactorCoupling[mounts.size()];
         }
 
-        void refresh(World world, boolean bottom, boolean top) {
-            boolean first = seen == Long.MIN_VALUE;
+        void mark(World world, boolean bottom, boolean top) {
             seen = world.getTick();
+            this.bottom = bottom;
+            this.top = top;
+        }
+
+        /** An isolated but still assembled upper ring has a housing to retract into. */
+        boolean housed(World world) {
+            boolean bench = mounts == BENCH;
+            int bx = bench ? x : x + front.dx, bz = bench ? z : z + front.dz;
+            var block = Blocks.withoutState(Blocks.type(world, bx, y, bz));
+            if (block == null) return false;
+            if (bench) return Reactors.RECLAIMER.equals(block.getId());
+            return (Reactors.RING.equals(block.getId()) || Reactors.REACTOR.equals(block.getId()))
+                && Assemblies.isReady(world, bx, y, bz);
+        }
+
+        boolean refresh(World world) {
+            boolean live = seen == world.getTick();
+            if (!live && !housed(world)) return false;
+            boolean keep = live;
             int phase = Math.floorMod(seen + x + y + z, 3);
             for (int i = 0; i < arms.length; i++) {
                 var arm = arms[i];
                 // Spread the search over three ticks. Check deployed sockets on every tick.
-                if (arm == null && !first && i % 3 != phase) continue;
+                if (arm == null && (!live || !first && i % 3 != phase)) continue;
                 var mount = mounts.get(i);
                 var face = mount.face;
-                if (face == Direction.UP && !top || face == Direction.DOWN && !bottom) {
-                    remove(i);
-                    continue;
-                }
                 int bx = x + mount.dx, bz = z + mount.dz;
-                boolean attached = ReactorLinks.connected(world, bx, y, bz, face);
+                boolean external = (face != Direction.UP || top) && (face != Direction.DOWN || bottom);
+                boolean attached = live && external && ReactorLinks.connected(world, bx, y, bz, face);
                 if (arm == null || !arm.visible()) {
                     arms[i] = attached ? ReactorCoupling.attach(world, bx, y, bz, mount.orientation(front), mount.model) : null;
-                } else if (!attached && Blocks.type(world, bx + face.dx, y + face.dy, bz + face.dz) == null) {
-                    remove(i);
-                } else if (!arm.tick(world, attached)) {
-                    arms[i] = null;
+                } else {
+                    if (!attached) {
+                        // Only the mount needs to exist. The last cable can leave an empty neighbour section.
+                        var host = Blocks.type(world, bx, y, bz);
+                        if (host == null || Blocks.isClear(host)) {
+                            remove(i);
+                            continue;
+                        }
+                    }
+                    if (!arm.tick(world, attached)) arms[i] = null;
                 }
+                keep |= arms[i] != null;
             }
+            first = false;
+            return keep;
         }
 
         void remove(int i) {

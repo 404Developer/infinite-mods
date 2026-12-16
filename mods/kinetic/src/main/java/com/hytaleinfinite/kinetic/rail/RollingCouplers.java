@@ -20,13 +20,15 @@ final class RollingCouplers {
         Wagon w = car.wagon();
         return w.grade == 0 && w.in == w.out.opposite() && w.out.dy == 0
             && car.rail().kind() != Rail.CURVE && car.rail().kind() != Rail.RAMP
-            && (!car.rail().wide() || !RailBends.curved(world, car.pos()));
+            && (!car.rail().broad() || !RailBends.curved(world, car.pos()));
     }
 
     /** A held extension must leave room for every overhanging deck in the train. */
     static boolean canExtend(Train train, long target) {
-        if (train.count() >= Train.MAX_CARS || train.cars().size() >= Train.MAX_LENGTH
-                || !stopped(train) || occupied(train) || !complete(train)) return false;
+        Rail rail = at(train.world(), target);
+        if (rail == null || rail.gauge() != train.gauge() || train.count() >= Train.MAX_CARS
+                || train.cars().size() >= Train.MAX_LENGTH || !stopped(train) || occupied(train)
+                || !complete(train)) return false;
         LongSet cells = footprint(train);
         return cells != null && !cells.contains(target) && !cells.contains(offset(target, Direction.UP));
     }
@@ -47,11 +49,11 @@ final class RollingCouplers {
         long previous = end.pos();
         // Include the first over-length neighbour to report FULL instead of changing lines or cutting.
         for (int i = 1; i <= Train.MAX_LENGTH; i++) {
-            long next = offset(previous, direction);
+            long next = RailGrade.step(world, previous, direction);
             Rail rail = at(world, next);
             // Only level track is eligible. An unreadable flat rail might already own a train.
             if (rail == null) return Railways.endOfLine(world, next) ? Result.NO_ROOM : Result.BUSY;
-            if (rail.wide() != end.rail().wide() || rail.kind() == Rail.RAMP
+            if (rail.gauge() != train.gauge() || rail.kind() == Rail.RAMP
                     || !RailGrade.joins(world, previous, direction, next)
                     || TrackPath.at(world, next).exit(rail, direction.opposite(), false) != direction) break;
             if (rail.occupied()) {
@@ -82,7 +84,7 @@ final class RollingCouplers {
         for (int i = Math.min(a, b); i <= Math.max(a, b); i++) {
             Car car = train.cars().get(i);
             if (!straight(train.world(), car) || car.wagon().out != pivot.wagon().out
-                    || car.rail().wide() != pivot.rail().wide()
+                    || car.rail().gauge() != pivot.rail().gauge()
                     || (i != a && i != b && !car.wagon().spacer)) return false;
         }
         return true;
@@ -93,7 +95,7 @@ final class RollingCouplers {
         if (!stopped(other) || occupied(other)) return Result.BUSY;
         int n = spacing(anchor, mate);
         if (n == 0 || !straight(train.world(), anchor) || !straight(train.world(), mate)
-                || anchor.rail().wide() != mate.rail().wide()
+                || anchor.rail().gauge() != mate.rail().gauge()
                 || anchor.wagon().out.axis() != mate.wagon().out.axis()
                 || (n > 0 ? train.last() : train.head()).pos() != anchor.pos()
                 || train.contains(mate.pos()) || !complete(other)) return Result.BLOCKED_WORKS;

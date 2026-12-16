@@ -35,6 +35,17 @@ final class MiningRay {
             BlockPos.z(controller) + .5 + forward * front.dz);
     }
 
+    static Vector3d bezel(long controller, Vector3dc aperture) {
+        var normal = new Vector3d(aperture.x() - BlockPos.x(controller) - .5, 0,
+            aperture.z() - BlockPos.z(controller) - .5);
+        return normal.normalize(.03).add(aperture);
+    }
+
+    /** Preserve the exact contact position once the leading edge reaches the end. */
+    static Vector3d front(Vector3d from, Vector3d hit, double length) {
+        return length >= 1 ? hit : new Vector3d(from).lerp(hit, length);
+    }
+
     /** Intersect the ray with the visible ore face. The node's matrix is inset from its corner clamps. */
     static Vector3d contact(Vector3dc source, long deposit, boolean quarry, boolean node) {
         var center = new Vector3d(BlockPos.x(deposit) + .5, BlockPos.y(deposit) + (quarry ? .5 : HEIGHT),

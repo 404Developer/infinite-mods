@@ -71,17 +71,22 @@ final class TrainLinks {
         return !mate.wagon().spacer && mate.wagon().buddy == -distance ? mate : null;
     }
 
+    /** Follow one loaded joint for stock and coupler displays even when a distant car is unloaded. */
     @Nullable
-    private static Car adjacent(World world, Car from, int delta) {
+    static Car adjacent(World world, Car from, int delta) {
         var wagon = from.wagon();
+        int index = wagon.index + delta;
+        if ((delta != -1 && delta != 1) || wagon.link == 0 || from.rail().car != wagon
+            || index < 0 || index >= wagon.length) return null;
         var side = delta < 0 ? wagon.out : wagon.in;
         long pos = RailGrade.step(world, from.pos(), side);
         var rail = Railways.at(world, pos);
-        if (rail == null || rail.wide() != from.rail().wide()) return null;
+        if (rail == null || rail.car == null) return null;
         var other = rail.car;
-        if (!Train.same(wagon, other) || other.length != wagon.length || other.index != wagon.index + delta
+        var next = new Car(pos, rail, other);
+        if (!Train.same(from, next) || other.length != wagon.length || other.index != index
             || other.phase != wagon.phase || (delta < 0 ? other.in : other.out) != side.opposite()
             || !RailGrade.joins(world, from.pos(), side, pos)) return null;
-        return new Car(pos, rail, other);
+        return next;
     }
 }

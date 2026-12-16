@@ -263,7 +263,7 @@ public final class Reactors {
         if (station == null) return;
         if (station.tick(SignalInputs.level(world, x, y, z) > 0)) BlockEntities.markChanged(world, x, y, z);
         Blocks.setState(world, x, y, z, station.working() ? "Working" : Blocks.DEFAULT_STATE);
-        ReactorDisplays.of(world).bench(world, x, y, z, station);
+        ReactorDisplays.of(world).bench(world, x, y, z);
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {

@@ -31,7 +31,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3dc;
 import org.joml.Vector3i;
 
-/** A survey reads deposits. A separate, owner-confirmed pass removes only untouched overburden. */
+/** A survey reads deposits. An owner can separately approve ground and the cover of a marked pit. */
 public final class QuarryWork {
     public enum Action { LOCK, UNLOCK, DEPTH, FILTER, CUT, STOP }
 
@@ -73,7 +73,7 @@ public final class QuarryWork {
         }
         var plan = machine.plan;
         if (action == Action.STOP && plan.cutting) {
-            plan.cutting = false;
+            QuarryGround.stop(world, plan);
         } else if (action == Action.UNLOCK && plan.locked() && !plan.cutting) {
             machine.plan = new QuarryPlan();
             machine.plan.owner = plan.owner;
@@ -93,7 +93,11 @@ public final class QuarryWork {
                 switch (action) {
                     case DEPTH -> plan.cycleDepth();
                     case FILTER -> plan.cycleFilter();
-                    case CUT -> plan.cutting = true;
+                    case CUT -> {
+                        approve(plan, area, new Sight(world));
+                        QuarryGround.watch(world, plan);
+                        plan.cutting = true;
+                    }
                     default -> { return false; }
                 }
             } else {
@@ -116,7 +120,8 @@ public final class QuarryWork {
         if (machine.cutting() && operator(world, controller, machine) == null) {
             return stop(Status.OWNER_AWAY);
         }
-        return survey(machine, area, aperture, new Sight(world), p -> product(world, p),
+        var sight = new Sight(world);
+        return survey(machine, area, aperture, sight, p -> product(world, machine.plan, p, sight),
             item -> machine.output().canAddItemStack(new ItemStack(item), false, true));
     }
 
@@ -159,6 +164,50 @@ public final class QuarryWork {
         }
     }
 
+    /** Look only through plain cover and air. A single loose ore, a build or fluid ends the sounding. */
+    @Nullable
+    static QuarryPlan.Cover buried(long top, String block, int floor, String filter, LongFunction<String> read) {
+        if (!QuarryGround.cover(block)) return null;
+        for (int y = BlockPos.y(top) - 1; y >= Math.max(1, floor); y--) {
+            long pos = BlockPos.pack(BlockPos.x(top), y, BlockPos.z(top));
+            String id = read.apply(pos);
+            if (id == null) return null;
+            if (id.isEmpty() || QuarryGround.cover(id)) continue;
+            if (Deposits.check(read, pos, id) == Deposits.Match.DEPOSIT
+                    && (filter.isEmpty() || filter.equals(Deposits.candidate(id)))) {
+                return new QuarryPlan.Cover(block, pos, id);
+            }
+            break;
+        }
+        return null;
+    }
+
+    /** Only cells already covering a verified deposit at confirmation can bypass the natural mask. */
+    static void approve(QuarryPlan plan, WorkArea area, LongFunction<String> read) {
+        plan.approved.clear();
+        int floor = Math.max(1, BlockPos.y(area.first()) - plan.depth);
+        for (int i = 0; i < area.count(); i++) {
+            long pos = area.cell(i);
+            while (BlockPos.y(pos) > floor) {
+                String id = read.apply(pos);
+                if (id == null) break;
+                if (!id.isEmpty()) {
+                    var cover = buried(pos, id, floor, plan.filter, read);
+                    if (cover == null) break;
+                    while (pos != cover.deposit()) {
+                        String layer = read.apply(pos);
+                        if (QuarryGround.cover(layer)) {
+                            plan.approved.put(pos, new QuarryPlan.Cover(layer, cover.deposit(), cover.ore()));
+                        }
+                        pos = BlockPos.offset(pos, Direction.DOWN);
+                    }
+                    break;
+                }
+                pos = BlockPos.offset(pos, Direction.DOWN);
+            }
+        }
+    }
+
     /**
      * One bounded slice per pass. The top of every candidate column is checked again before each
      * paid step. A sweeping beam runs at marker height and turns down the exposed shaft.
@@ -197,13 +246,17 @@ public final class QuarryWork {
                     if (material != null) {
                         break; // Deposits, including lone ore, are permanent stops.
                     }
-                    product = QuarryGround.terrain(id) ? drops.apply(pos) : null;
+                    product = QuarryGround.cover(id) ? drops.apply(pos) : null;
                     if (product == null) {
                         reason = Status.PROTECTED;
                         break;
                     }
                     material = id;
                 } else {
+                    if (!plan.covered && buried(pos, id, BlockPos.y(column) - drop, plan.filter, read) != null) {
+                        plan.covered = true;
+                        break;
+                    }
                     var match = Deposits.check(read, pos, id);
                     if (match == Deposits.Match.UNLOADED) {
                         return stop(Status.UNLOADED);
@@ -230,8 +283,10 @@ public final class QuarryWork {
             return stop(Status.SCANNING);
         }
         var end = plan.skipped;
+        boolean covered = plan.covered;
         plan.resetSearch();
-        return stop(plan.cutting && end == Status.NO_NODE ? Status.COMPLETE : end);
+        if (covered && end == Status.BLOCKED) end = Status.NO_NODE;
+        return new Search(null, plan.cutting && end == Status.NO_NODE ? Status.COMPLETE : end, true, covered);
     }
 
     private static void skip(QuarryPlan plan, Status reason) {
@@ -246,17 +301,22 @@ public final class QuarryWork {
         return Fluids.fluid(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) != null;
     }
 
-    private static boolean safe(World world, long pos) {
+    private static boolean safe(World world, QuarryPlan plan, long pos, Sight sight) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var type = Blocks.type(world, x, y, z);
         var rules = world.getGameplayConfig().getWorldConfig();
-        if (y < 1 || type == null || !QuarryGround.terrain(type.getId()) || !QuarryGround.natural(world, pos)
+        if (y < 1 || type == null || !plan.cutting || !plan.contains(pos) || !QuarryGround.cover(type.getId())
                 || !rules.isBlockGatheringAllowed() || !rules.isBlockBreakingAllowed(type)
-                || type.isState() || type.isUnknown() || !type.isCubeDrawType() || BlockBreaking.hardness(type) < 0
+                || type.isState() || type.isUnknown() || !type.isCubeDrawType() || type.getBlockEntity() != null
+                || BlockBreaking.hardness(type) < 0
                 || Blocks.base(world, x, y, z) != pos || Blocks.spaces(world, x, y, z).length != 1
                 || BlockModule.getBlockEntity(world, x, y, z) != null || wet(world, pos)) {
             return false;
         }
+        var permission = plan.approved.get(pos);
+        boolean approved = permission != null && permission.equals(buried(pos, type.getId(),
+            BlockPos.y(permission.deposit()), plan.filter, sight));
+        if (!approved && !(QuarryGround.terrain(type.getId()) && QuarryGround.natural(world, pos))) return false;
         for (var face : Direction.ALL) {
             long neighbour = BlockPos.offset(pos, face);
             String id = Deposits.read(world, neighbour);
@@ -266,7 +326,9 @@ public final class QuarryWork {
             if (id.isEmpty() || face.dy == 0 && WorkArea.MARKER.equals(id)) {
                 continue;
             }
-            if (face == Direction.UP || Deposits.candidate(id) == null
+            if (face == Direction.UP) return false;
+            if (approved && plan.contains(neighbour) && QuarryGround.cover(id)) continue;
+            if (Deposits.candidate(id) == null
                     && !(QuarryGround.terrain(id) && QuarryGround.natural(world, neighbour))) {
                 return false;
             }
@@ -276,8 +338,8 @@ public final class QuarryWork {
 
     /** The ordinary single drop of the rock or soil, including cobble. Never roll loot tables twice. */
     @Nullable
-    private static String product(World world, long pos) {
-        if (!safe(world, pos)) {
+    private static String product(World world, QuarryPlan plan, long pos, Sight sight) {
+        if (!safe(world, plan, pos, sight)) {
             return null;
         }
         var block = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
@@ -291,27 +353,45 @@ public final class QuarryWork {
     }
 
     /** Give permission handlers the actual owner's veto. Recheck the exact site after callbacks. */
-    static boolean cut(World world, long controller, MiningMachine machine, Site site) {
+    static boolean cut(World world, long controller, MiningMachine machine, Site site, @Nullable Vector3dc aperture) {
         var player = operator(world, controller, machine);
         long pos = site.pos();
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var block = Blocks.type(world, x, y, z);
-        if (player == null || block == null || !site.metal().equals(block.getId()) || !site.product().equals(product(world, pos))) {
+        if (aperture == null || player == null || block == null || !site.metal().equals(block.getId())
+                || !site.product().equals(product(world, machine.plan, pos, new Sight(world)))) {
             return false;
         }
-        var event = new BreakBlockEvent(world.getChunkStore(), new ItemStack(MiningMachines.LASER),
-            new Vector3i(x, y, z), block);
-        world.getEntityStore().getStore().invoke(player.getReference(), event);
+        var tool = new ItemStack(MiningMachines.LASER);
+        var event = new BreakBlockEvent(world.getChunkStore(), tool, new Vector3i(x, y, z), block);
+        return QuarryGround.checkBreak(world, pos,
+            () -> world.getEntityStore().getStore().invoke(player.getReference(), event),
+            () -> !event.isCancelled() && new Vector3i(x, y, z).equals(event.getTargetBlock())
+                && event.getBlockType() == block && tool.equals(event.getItemInHand())
+                && block == Blocks.type(world, x, y, z)
+                && commit(world, controller, machine, site, aperture, player));
+    }
+
+    private static boolean commit(World world, long controller, MiningMachine machine, Site site,
+                                  Vector3dc aperture, PlayerRef player) {
+        long pos = site.pos();
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         int cx = BlockPos.x(controller), cy = BlockPos.y(controller), cz = BlockPos.z(controller);
         var direction = front(world, cx, cy, cz);
-        if (event.isCancelled() || !new Vector3i(x, y, z).equals(event.getTargetBlock()) || direction == null
+        var sight = new Sight(world);
+        if (direction == null
                 || !machine.cutting() || machine.getAmount() < machine.cost() || MiningMachines.at(world, cx, cy, cz) != machine
                 || !Assemblies.isReady(world, cx, cy, cz) || SignalInputs.level(world, cx, cy, cz) > 0
                 || !machine.plan.matches(world.getWorldConfig().getUuid(), controller, direction,
                     WorkArea.find(world, controller, direction, 1, MiningTargets.BORDER))
-                || operator(world, controller, machine) != player || block != Blocks.type(world, x, y, z)
+                || operator(world, controller, machine) != player
+                || !site.product().equals(product(world, machine.plan, pos, sight))
+                || MiningRay.sight(aperture, BlockPos.pack(x, cy, z), sight) != Status.WORKING
                 || !machine.output().canAddItemStack(new ItemStack(site.product()), false, true)) {
             return false;
+        }
+        for (int above = y + 1; above <= cy; above++) {
+            if (!"".equals(sight.apply(BlockPos.pack(x, above, z)))) return false;
         }
         return Blocks.place(world, x, y, z, "air", Direction.UP);
     }

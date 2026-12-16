@@ -12,14 +12,16 @@ import org.joml.Vector3d;
 /** A block-centre pivot, horizontal unit tangent and elevation angle in the direction of that tangent. */
 record WagonPose(double x, double y, double z, double dx, double dz, double pitch) {
     private static final double COMPACT_AXLE = 6 / 32.0;
-    private static final double WIDE_AXLE = 8 / 32.0;
-    private static final double WIDE_RADIUS = 7 / 32.0;
+    private static final double COMPACT_RADIUS = 4 / 32.0;
+    // Standard and Wide differ across the track, but share a longitudinal wheel profile.
+    private static final double BROAD_AXLE = 8 / 32.0;
+    private static final double BROAD_RADIUS = 7 / 32.0;
     private static final double ABOVE_RAIL = .5 - 4 / 32.0;
     private static final double DIAGONAL = Math.sqrt(2);
     // Farthest wheel contact from the pivot, allowing for a tilted bogie and a 45 degree rail.
-    private static final double FLAT_REACH = WIDE_AXLE + WIDE_RADIUS * (DIAGONAL - 1);
-    private static final double RAMP_REACH = Math.hypot(WIDE_AXLE, ABOVE_RAIL - WIDE_RADIUS)
-        + WIDE_RADIUS / DIAGONAL;
+    private static final double FLAT_REACH = BROAD_AXLE + BROAD_RADIUS * (DIAGONAL - 1);
+    private static final double RAMP_REACH = Math.hypot(BROAD_AXLE, ABOVE_RAIL - BROAD_RADIUS)
+        + BROAD_RADIUS / DIAGONAL;
 
     WagonPose(double x, double y, double z, double dx, double dz) {
         this(x, y, z, dx, dz, 0);
@@ -33,7 +35,7 @@ record WagonPose(double x, double y, double z, double dx, double dz, double pitc
     }
 
     static WagonPose physical(long pos, Wagon wagon) {
-        return at(pos, wagon.in, wagon.out, wagon.phase, wagon.grade).oriented(wagon);
+        return at(null, pos, wagon).oriented(wagon);
     }
 
     static WagonPose physical(World world, long pos, Wagon wagon) {
@@ -45,44 +47,84 @@ record WagonPose(double x, double y, double z, double dx, double dz, double pitc
         return wagon.reversed ? new WagonPose(x, y, z, -dx, -dz, -pitch) : this;
     }
 
-    static WagonPose at(World world, long pos, Wagon wagon) {
+    static WagonPose at(@Nullable World world, long pos, Wagon wagon) {
         return at(world, pos, wagon.in, wagon.out, wagon.phase, wagon.grade);
     }
 
     /** Both the live wheels and clearance samples follow the same route through a joint. */
-    static WagonPose at(World world, long pos, Direction in, Direction out, double phase, int grade) {
+    static WagonPose at(@Nullable World world, long pos, Direction in, Direction out, double phase, int grade) {
         var path = RailBends.pose(world, pos, in, out, phase, grade);
         double distance = (Wagon.HALF - Math.abs(phase)) / (2 * Wagon.HALF);
         // A round wheel starts riding up a ramp before the axle reaches the joint.
-        if (distance < (grade == 0 ? FLAT_REACH : RAMP_REACH)) {
+        if (world != null && distance < (grade == 0 ? FLAT_REACH : RAMP_REACH)) {
             Direction side = phase < 0 ? in : out;
             long next = RailGrade.step(world, pos, side);
             // At the rear joint the train is travelling from the neighbour into this cell.
             int neighbor = RailGrade.grade(world, next, phase < 0 ? side.opposite() : side);
             if (neighbor != grade && RailGrade.joins(world, pos, side, next)) {
                 var rail = Railways.at(world, pos);
-                return path.onWheels(phase, grade, neighbor, rail != null && rail.wide());
+                if (rail != null) return path.onWheels(phase, grade, neighbor, rail.gauge());
             }
         }
-        return grade == 0 ? path : path.onWheels(phase, grade, grade, false);
+        return path.onPlane(grade, 0);
+    }
+
+    static double radius(int gauge) {
+        return gauge == Rail.COMPACT ? COMPACT_RADIUS : BROAD_RADIUS;
+    }
+
+    private static double axle(int gauge) {
+        return gauge == Rail.COMPACT ? COMPACT_AXLE : BROAD_AXLE;
+    }
+
+    /** Rotation relative to the chassis. Both axle models share one angle, so take the mean
+     * of their travel and compensate for the pitch applied to the whole frame at display time. */
+    double rollTo(WagonPose next, int gauge, boolean extended) {
+        double run = Math.hypot(next.x - x, next.z - z);
+        double cross = dx * next.dz - dz * next.dx;
+        if (cross != 0) {
+            // Convert a horizontal chord back into arc length without wrapping at north.
+            double half = .5 * Math.atan2(cross, dx * next.dx + dz * next.dz);
+            run *= half / Math.sin(half);
+        }
+        // The long wheel rolls the same rail distance. Only its circumference changes,
+        // never the correction for the rotation of the chassis.
+        double radius = extended && gauge != Rail.COMPACT ? LongBogies.RADIUS : radius(gauge);
+        if (pitch == next.pitch) return Math.hypot(run, next.y - y) / radius;
+        double sin = Math.sin(next.pitch) - Math.sin(pitch);
+        double cos = Math.cos(next.pitch) - Math.cos(pitch);
+        double drop = ABOVE_RAIL - radius(gauge);
+        double axle = axle(gauge);
+        run += drop * sin;
+        double rise = next.y - y - drop * cos;
+        double front = Math.hypot(run + axle * cos, rise + axle * sin);
+        double rear = Math.hypot(run - axle * cos, rise - axle * sin);
+        return (front + rear) / (2 * radius) + (next.pitch - pitch);
+    }
+
+    WagonPose onWheels(double phase, int grade, int neighbor, boolean wide) {
+        return onWheels(phase, grade, neighbor, wide ? Rail.WIDE : Rail.COMPACT);
     }
 
     /** Rolling contact against the two joined rail heads. Work towards the closest joint,
      * so reversing changes neither the height nor the physical wheel positions. */
-    WagonPose onWheels(double phase, int grade, int neighbor, boolean wide) {
+    WagonPose onWheels(double phase, int grade, int neighbor, int gauge) {
         double distance = (Wagon.HALF - Math.abs(phase)) / (2 * Wagon.HALF);
         if (grade == neighbor || distance >= (grade == 0 ? FLAT_REACH : RAMP_REACH)) {
             return onPlane(grade, 0);
         }
         int sign = phase < 0 ? -1 : 1;
         int left = grade * sign, right = neighbor * sign;
-        double axle = wide ? WIDE_AXLE : COMPACT_AXLE;
-        double radius = wide ? WIDE_RADIUS : 4 / 32.0;
+        double axle = axle(gauge);
+        double radius = radius(gauge);
         double drop = ABOVE_RAIL - radius;
         double lo = Math.min(left, right), hi = Math.max(left, right);
         // In a sharp V the short frame can balance at either inclination. Blend through
         // the bottom and support it on the higher contact instead of snapping between them.
-        if (!wide && left == -1 && right == 1) lo = hi = -Math.min(1, distance / axle);
+        if (left == -1 && right == 1) {
+            if (gauge != Rail.COMPACT) return valley(distance, sign);
+            lo = hi = -Math.min(1, distance / axle);
+        }
         if (left == -right && distance == 0) lo = hi = 0;
         // Find the inclination at which both wheel contacts require the same pivot height.
         double slope, front, back;
@@ -99,6 +141,21 @@ record WagonPose(double x, double y, double z, double dx, double dz, double pitc
         if (Math.abs(slope - right) < 1e-12) return onPlane(neighbor, (left - right) * distance);
         double height = y + left * distance - ABOVE_RAIL + Math.max(front, back);
         return new WagonPose(x, height, z, dx, dz, sign * Math.atan(slope));
+    }
+
+    /** In a tight dip, advance the axle midpoint smoothly through the V. Holding the high
+     * pivot to a uniform speed here would swing the frame by 45 degrees in a single tick.
+     * The offset blends to zero at the edge of the joint with the original rail speed. */
+    private WagonPose valley(double distance, int sign) {
+        double drop = ABOVE_RAIL - BROAD_RADIUS;
+        double t = distance / RAMP_REACH;
+        double mid = distance + drop / DIAGONAL * t * t * (3 - 2 * t);
+        double sin = Math.min(1 / DIAGONAL, mid / BROAD_AXLE);
+        double cos = Math.sqrt(1 - sin * sin);
+        double shift = sign * (distance - mid + drop * sin);
+        double height = BROAD_RADIUS * DIAGONAL + Math.max(mid, BROAD_AXLE * cos) + drop * cos;
+        return new WagonPose(x + shift * dx, y - distance - ABOVE_RAIL + height, z + shift * dz,
+            dx, dz, -sign * Math.asin(sin));
     }
 
     private WagonPose onPlane(int grade, double shift) {
@@ -133,6 +190,9 @@ record WagonPose(double x, double y, double z, double dx, double dz, double pitc
 
     /** Quarter-circle around the inside corner. The two joints are at -.5 and +.5. */
     static WagonPose arc(long corner, Direction in, Direction out, double radius, double centered) {
+        // The arc covers pi/4 as much ground per cell as a straight. Match its end speeds
+        // with a symmetric cubic, keeping the midpoint, both joints and total time fixed.
+        centered += (4 / Math.PI - 1) * centered * (2 * centered * centered - .5);
         // Complementary arcs from both joints make swapping ends exact, even at the diagonal.
         double sin = Math.sin((.5 + centered) * (Math.PI / 2));
         double cos = Math.sin((.5 - centered) * (Math.PI / 2));

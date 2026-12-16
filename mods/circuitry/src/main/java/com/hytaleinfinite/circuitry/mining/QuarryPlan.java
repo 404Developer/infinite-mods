@@ -3,8 +3,10 @@ package com.hytaleinfinite.circuitry.mining;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.machine.WorkArea;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -44,11 +46,24 @@ final class QuarryPlan {
     String filter = "";
     // Never re-arm destructive work from disk. The owner can resume with another confirmation.
     boolean cutting;
+    record Cover(String block, long deposit, String ore) {}
+    final Long2ObjectOpenHashMap<Cover> approved = new Long2ObjectOpenHashMap<>(0);
     int searched;
+    boolean covered;
     MiningMachine.Status skipped = MiningMachine.Status.NO_NODE;
 
     boolean locked() { return world != null; }
     boolean permits(UUID player) { return owner == null || owner.equals(player); }
+
+    boolean contains(long pos) {
+        if (!locked()) return false;
+        Direction front = Direction.valueOf(facing);
+        int dx = BlockPos.x(pos) - BlockPos.x(first), dz = BlockPos.z(pos) - BlockPos.z(first);
+        int across = dx * front.dz - dz * front.dx, along = dx * front.dx + dz * front.dz;
+        int below = BlockPos.y(first) - BlockPos.y(pos);
+        return across >= 0 && across < width && along >= 0 && along < length && below >= 0 && below <= depth;
+    }
+
     boolean matches(UUID dimension, long pos, Direction front, WorkArea area) {
         return owner != null && dimension.equals(world) && controller == pos && facing.equals(front.name())
             && area.valid() && area.first() == first && area.front() == front && width == area.width() && length == area.depth();
@@ -75,6 +90,7 @@ final class QuarryPlan {
 
     void resetSearch() {
         searched = 0;
+        covered = false;
         skipped = MiningMachine.Status.NO_NODE;
     }
 
@@ -89,7 +105,7 @@ final class QuarryPlan {
         plan.length = length;
         plan.depth = depth;
         plan.filter = filter;
-        plan.cutting = cutting;
+        // Copy the plot, never the owner's live approval to change it.
         return plan;
     }
 }

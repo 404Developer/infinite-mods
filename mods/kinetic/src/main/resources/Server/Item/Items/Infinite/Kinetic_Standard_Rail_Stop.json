@@ -1,0 +1,145 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Standard_Rail_Stop.name",
+    "Description": "kinetic.items.Kinetic_Standard_Rail_Stop.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Standard_Rail_Stop.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Standard_Rail_Stop_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Standard_Rail_Stop_Held.png",
+  "Scale": 0.395062,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Standard_Rail",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Funnel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Bronze",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_Stop.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_Stop.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Standard_Rail_Stop",
+    "InteractionHitboxType": "Kinetic_Standard_Rail_Stop",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B21E1E",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Kind": 5,
+          "Standard": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.rail",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Load": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_Stop.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Unload": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_Stop_Unload.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Waiting": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_Stop_Waiting.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Active": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_Stop_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_Stop_Active.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true
+        },
+        "Blocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Standard_Rail_Stop_Blocked.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

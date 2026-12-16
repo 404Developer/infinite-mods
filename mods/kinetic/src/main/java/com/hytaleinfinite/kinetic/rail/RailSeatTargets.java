@@ -132,6 +132,8 @@ public final class RailSeatTargets {
         String id = part == null ? wagon.fitting.getItemId() : part.id();
         if (existing != null && existing.wagon == wagon && existing.prop == prop
             && existing.seat.part() == part && existing.seat.id().equals(id)) {
+            // Wait one replication tick before pointing a client's camera at a new entity.
+            if (RailSeat.CAB.equals(id)) RailRiders.displayedCab(world, wagon, part, ref);
             if (existing.turn.equals(turn)) return;
             var bounds = store.getComponent(ref, BoundingBox.getComponentType());
             if (bounds != null) {

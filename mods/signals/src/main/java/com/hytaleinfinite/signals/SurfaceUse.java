@@ -6,12 +6,15 @@ import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -20,6 +23,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.function.Predicate;
@@ -30,6 +34,7 @@ import org.joml.Vector3i;
 /** A wire can receive a new strip even when the client cannot place a block in its occupied cell. */
 public final class SurfaceUse extends BlockInteraction {
     public static final String ID = "Signals_SurfaceUse";
+    private static final ThreadLocal<PlaceBlockEvent> CHECK = new ThreadLocal<>();
     public static final BuilderCodec<SurfaceUse> CODEC = BuilderCodec
         .builder(SurfaceUse.class, SurfaceUse::new, SimpleBlockInteraction.CODEC)
         .documentation("Fits the held wire to another supported face of an existing run.").build();
@@ -54,6 +59,26 @@ public final class SurfaceUse extends BlockInteraction {
         }
     }
 
+    static boolean checking(PlaceBlockEvent event) {
+        return CHECK.get() == event;
+    }
+
+    /** Redirected clicks must pass placement protections at the actual wire as well as the aimed block. */
+    private static boolean allowed(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> actor,
+                                   Vector3i cell, Direction support, ItemStack held) {
+        if (CHECK.get() != null) return false;
+        var rotation = RotationTuple.get(Blocks.rotationFacing(support.opposite()));
+        var request = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(cell), rotation);
+        CHECK.set(request);
+        try {
+            entities.invoke(actor, request);
+            return !request.isCancelled() && cell.equals(request.getTargetBlock()) && actor.isValid()
+                && request.getRotation() != null && SurfaceWires.turn(request.getRotation(), Direction.DOWN) == support;
+        } finally {
+            CHECK.remove();
+        }
+    }
+
     private static boolean apply(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> actor,
                                  Vector3i cell, @Nullable Direction support, @Nullable ItemStack expected,
                                  @Nullable InteractionContext context) {
@@ -65,8 +90,9 @@ public final class SurfaceUse extends BlockInteraction {
         var player = entities.getComponent(actor, Player.getComponentType());
         var body = entities.getComponent(actor, TransformComponent.getComponentType());
         var bar = entities.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
-        if (owner == null || player == null || body == null || bar == null
-                || body.getPosition().distanceSquared(cell.x + .5, cell.y + .5, cell.z + .5) > 144) {
+        if (owner == null || !actor.equals(owner.getReference()) || player == null || body == null || bar == null
+                || entities.getComponent(actor, DeathComponent.getComponentType()) != null
+                || !(body.getPosition().distanceSquared(cell.x + .5, cell.y + .5, cell.z + .5) <= 144)) {
             return false;
         }
         short slot = bar.getActiveSlot();
@@ -81,27 +107,39 @@ public final class SurfaceUse extends BlockInteraction {
                     && (context.getHeldItemContainer() != items || context.getHeldItemSlot() != slot)) {
             return false;
         }
-        var stock = new Hand(bar, items, slot, held);
-        boolean creative = player.getGameMode() == GameMode.Creative;
-        String result;
+        int before = SurfaceWires.fitted(world, cell.x, cell.y, cell.z);
+        if (before == 0) return false;
         if (support == null) {
             var hit = BlockHit.of(world, entities, actor, cell);
-            if (!SurfacePlacement.hasContact(hit)) {
-                return false;
-            }
-            result = SurfacePlacement.fit(world, cell, hit, held.getItemId(), stock, creative);
-        } else {
-            result = SurfacePlacement.against(world, cell, support, held.getItemId(), stock, creative);
+            if (!SurfacePlacement.hasContact(hit)) return false;
+            support = SurfacePlacement.turn(world, cell, before, hit);
         }
+        if (support == null || (before & SurfaceWires.bit(support)) != 0
+                || !SurfaceWires.canFit(world, cell, support)
+                || SurfaceWires.WIRE.equals(held.getItemId()) && (Integer.bitCount(before) != 1
+                    || (before & SurfaceWires.bit(support.opposite())) != 0)) {
+            owner.sendMessage(Message.translation("signals.surface.support"));
+            return false;
+        }
+        var part = BlockEntities.get(SignalPart.type, world, cell.x, cell.y, cell.z);
+        if (part == null || !allowed(world, entities, actor, cell, support, held)
+                || part != BlockEntities.get(SignalPart.type, world, cell.x, cell.y, cell.z)
+                || before != SurfaceWires.fitted(world, cell.x, cell.y, cell.z)
+                || bar.getActiveSlot() != slot || bar.getInventory() != items || !held.equals(items.getItemStack(slot))) {
+            return false;
+        }
+        var stock = new Hand(bar, items, slot, held);
+        boolean creative = player.getGameMode() == GameMode.Creative;
+        String result = SurfacePlacement.against(world, cell, support, held.getItemId(), stock, creative);
         if (context != null && context.getHeldItemContainer() == items && context.getHeldItemSlot() == slot) {
             context.setHeldItem(items.getItemStack(slot));
         }
         Blocks.resend(world, cell.x, cell.y, cell.z);
-        owner.sendMessage(Message.translation("signals.surface." + result));
         if ("add".equals(result)) {
             LeverInteraction.sound(world, cell.x, cell.y, cell.z, "Press");
             return true;
         }
+        owner.sendMessage(Message.translation("signals.surface." + result));
         return false;
     }
 

@@ -33,19 +33,30 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.BitSet;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /**
  * Positive proof of natural terrain. Only a newly generated section gets a survey. It can lose
- * cells as players build but never gain them. Older, missing or malformed surveys grant no cuts.
+ * cells as players build but never gain them. A separate permission covers an owner's marked pit.
  */
 public final class QuarryGround implements Component<ChunkStore> {
     private static final Set<String> ROCK = Set.of("Rock_Stone", "Rock_Basalt", "Rock_Slate", "Rock_Shale",
         "Rock_Sandstone", "Rock_Marble", "Rock_Calcite", "Rock_Chalk", "Rock_Lime", "Rock_Volcanic", "Rock_Quartzite");
     private static final Set<String> SOIL = Set.of("Soil_Dirt", "Soil_Grass", "Soil_Sand", "Soil_Gravel", "Soil_Clay");
+    private static final Set<String> COBBLE = Set.of("Rock_Stone_Cobble", "Rock_Basalt_Cobble", "Rock_Slate_Cobble",
+        "Rock_Shale_Cobble", "Rock_Sandstone_Cobble", "Rock_Marble_Cobble", "Rock_Calcite_Cobble", "Rock_Chalk_Cobble",
+        "Rock_Lime_Cobble", "Rock_Volcanic_Cobble", "Rock_Quartzite_Cobble", "Rock_Sandstone_Red_Cobble",
+        "Rock_Sandstone_White_Cobble", "Rock_Aqua_Cobble", "Rock_Ledge_Cobble", "Rock_Magma_Cooled_Cobble", "Rock_Peach_Cobble");
+    // World-thread access inside each world. Unloading a controller or world must not keep it alive.
+    private static final Map<World, Set<QuarryPlan>> CUTS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final ScopedValue<BreakCheck> CHECK = ScopedValue.newInstance();
     private static ComponentType<ChunkStore, QuarryGround> type;
 
     public static final BuilderCodec<QuarryGround> CODEC = BuilderCodec.builder(QuarryGround.class, QuarryGround::new)
@@ -64,6 +75,22 @@ public final class QuarryGround implements Component<ChunkStore> {
     public static ComponentType<ChunkStore, QuarryGround> getComponentType() { return type; }
 
     public static boolean terrain(String id) { return id != null && (ROCK.contains(id) || SOIL.contains(id)); }
+
+    static boolean cover(String id) { return id != null && (terrain(id) || COBBLE.contains(id)); }
+
+    static void watch(World world, QuarryPlan plan) {
+        if (!plan.approved.isEmpty()) {
+            CUTS.computeIfAbsent(world, w -> Collections.newSetFromMap(new WeakHashMap<>())).add(plan);
+        }
+    }
+
+    static void stop(World world, QuarryPlan plan) {
+        plan.cutting = false;
+        plan.approved.clear();
+        plan.approved.trim();
+        var active = CUTS.get(world);
+        if (active != null) active.remove(plan);
+    }
 
     @Override
     public QuarryGround clone() {
@@ -167,14 +194,54 @@ public final class QuarryGround implements Component<ChunkStore> {
         return visit(world, pos, false);
     }
 
+    private static final class BreakCheck {
+        final World world;
+        final long pos;
+        boolean notified;
+
+        BreakCheck(World world, long pos) {
+            this.world = world;
+            this.pos = pos;
+        }
+    }
+
+    /**
+     * BlockBreaks reports an accepted permission event as a replacement before we have actually
+     * removed the block. Defer that one notice until the final checks have read the original proof.
+     * A second change at this cell or a change elsewhere still revokes permission immediately.
+     */
+    static boolean checkBreak(World world, long pos, Runnable permission, BooleanSupplier commit) {
+        if (CHECK.isBound()) return false;
+        var check = new BreakCheck(world, pos);
+        try {
+            ScopedValue.where(CHECK, check).run(permission);
+            return commit.getAsBoolean();
+        } finally {
+            if (check.notified) protect(world, pos);
+        }
+    }
+
     static void protect(World world, long pos) {
+        if (CHECK.isBound()) {
+            var check = CHECK.get();
+            if (check.world == world && check.pos == pos && !check.notified) {
+                check.notified = true;
+                return;
+            }
+        }
+        // A replacement, even the same type of cobble, was never part of the confirmed cover.
+        var active = CUTS.get(world);
+        if (active != null) {
+            for (var plan : active) plan.approved.remove(pos);
+        }
         visit(world, pos, true);
     }
 
     private static boolean visit(World world, long pos, boolean remove) {
+        if (type == null) return false;
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var ref = Blocks.sectionRef(world, x, y, z);
-        if (ref == null || type == null) {
+        if (ref == null) {
             return false;
         }
         var store = world.getChunkStore().getStore();

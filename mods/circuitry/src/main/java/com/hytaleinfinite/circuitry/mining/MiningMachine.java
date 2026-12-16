@@ -78,6 +78,7 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
     int fraction;
     int retry;
     Status status = Status.IDLE;
+    boolean covered;
 
     public Kind kind() { return kind; }
     public Status status() { return status; }
@@ -91,6 +92,7 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
     public SimpleItemContainer output() { return output; }
     public String target() { return metal.isEmpty() ? "None" : metal; }
     public boolean quarry() { return quarry; }
+    public boolean covered() { return status == Status.NO_NODE && covered; }
     public boolean locked() { return plan.locked(); }
     public boolean cutting() { return plan.cutting; }
     public boolean permits(UUID player) { return plan.permits(player); }
@@ -128,6 +130,12 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
     void beginTick() {
         received = 0;
         ticks++;
+    }
+
+    // A loaded laser can tick before its adjacent lever has published its first level.
+    // Allow two signal samples before starting a paid step in a newly loaded section.
+    boolean awaitingSignals(int rate) {
+        return kind == Kind.LASER && ticks <= Math.ceilDiv(rate * 2, 20);
     }
 
     boolean clearTarget(boolean area) {
@@ -212,7 +220,7 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
         cursor = Math.max(0, cursor);
         if (metal.isEmpty()) {
             clearTarget(quarry && kind == Kind.LASER);
-        } else if (!(cutting() ? QuarryGround.terrain(metal) : Deposits.METALS.contains(metal))
+        } else if (!(cutting() ? QuarryGround.cover(metal) : Deposits.METALS.contains(metal))
                 || steps < 0 || steps >= kind.steps || quarry && kind != Kind.LASER) {
             clearTarget(false);
         }
@@ -240,7 +248,9 @@ public final class MiningMachine implements BlockConfigSync.Configurable<MiningM
         copy.quarry = quarry;
         copy.steps = steps;
         copy.status = status;
+        copy.covered = covered;
         copy.plan = plan.copy();
+        if (cutting()) copy.restartSurvey();
         Containers.copy(output, copy.output);
         return copy;
     }

@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
+import com.hytaleinfinite.kinetic.rail.RailGrade;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Visit;
@@ -256,8 +257,15 @@ final class RailScheduleTests {
             track(4, 0, 22, SIGNAL, NORTH, true);
         });
         test.step(32, () -> {
-            test.expect(Inspector.inspect(world, x + 4, y + 1, z + 14).stream().anyMatch(s -> s.contains("Connect track"))
-                && "Approach".equals(state(4, 22)), "a compact post rejects wide track while a wide post sees uphill");
+            long post = BlockPos.pack(x + 4, y + 1, z + 14);
+            test.expect(summit(14).gauge() == COMPACT && summit(15).gauge() == WIDE
+                && !RailGrade.joins(world, post, SOUTH, BlockPos.offset(post, SOUTH)),
+                "a compact post rejects the adjacent wide platform");
+            var advice = Inspector.inspect(world, x + 4, y + 1, z + 14);
+            test.expect(advice.stream().anyMatch(s -> s.contains("Connect track")),
+                "the disconnected post explains how to connect track · " + advice);
+            String uphill = state(4, 22);
+            test.expect("Approach".equals(uphill), "a wide post sees the uphill station · " + uphill);
             supply(a);
             test.expect(!RailDispatch.program(world, pos(4, 24), null), "a gap cannot edit the train's timetable");
             send(4, 25, false, new Visit("Valley Dock", FILL, 1),

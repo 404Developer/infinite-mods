@@ -1,7 +1,7 @@
 items.Signals_Lever.name = Signal Lever
 items.Signals_Lever.description = Switches a strength 15 signal on or off. Powers nearby wire and the solid block it attaches to.
 items.Signals_Wire.name = Signal Wire
-items.Signals_Wire.description = Run wire across floors, walls and ceilings. At a corner, place against the next face or hold wire and press F on the strip. Each new block loses one signal strength.
+items.Signals_Wire.description = Right-click to lay a single run on floors, walls or ceilings. Click the next surface to turn the corner. The signal loses one strength per block.
 items.Signals_Insulated_White.name = White Insulated Wire
 items.Signals_Insulated_White.description = Carries white signals at full strength. Connect to matching wire or to a Bundled Wire. Other colors stay separate.
 items.Signals_Insulated_Orange.name = Orange Insulated Wire
@@ -251,14 +251,14 @@ items.Signals_Trapped_Reader.description = Place with the arrow pointing away fr
 
 surface.add = Fitted one wire to that face.
 surface.peel = Removed one wire from that face.
-surface.support = Aim toward a free solid face beside the wire.
+surface.support = Aim at a free solid face. Use Surface Wire to fit opposite faces or add a branch.
 surface.last = Break the last wire to pick it up.
 surface.need = You need another matching wire to fit this face.
 surface.full = Make room for the recovered wire.
 surface.missing = The wire or its support has changed.
 surface.backing = Place Surface Wire against a solid face.
 items.Signals_Surface_Wire.name = Surface Wire
-items.Signals_Surface_Wire.description = Hold either wire and press F near the edge of a strip to turn a corner. Opposite faces stay separate. Right-click with the Infinite Wrench to add a piece, or crouch and right-click to peel one off.
+items.Signals_Surface_Wire.description = Right-click to turn corners or fit extra faces. Opposite faces carry separate signals until a third face connects them. Crouch and right-click with the Infinite Wrench to remove one strip.
 interactionHints.autoDoor = Press [{key}] to toggle the open latch
 interactionHints.dispenser = Press [{key}] to load or collect with an empty hand
 interactionHints.targetPad = Press [{key}] to test your aim
@@ -293,4 +293,4 @@ items.Signals_Target_Pad.description = Scores projectile and item hits on the fr
 
 mount.backing = Place this on a solid face, or extend a supported run.
 
-interactionHints.surfaceUse = Press [{key}] with wire to fit another face
+interactionHints.surfaceUse = Right-click with wire to turn a corner. [{key}] also fits a strip.

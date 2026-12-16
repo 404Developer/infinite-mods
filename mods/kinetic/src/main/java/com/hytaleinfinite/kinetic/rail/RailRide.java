@@ -174,7 +174,15 @@ final class RailRide {
         var movement = rider.getStore().getComponent(rider, MovementStatesComponent.getComponentType());
         if (movement == null || movement.getMovementStates() == null) return false;
         if (!movement.getMovementStates().crouching) crouchReady = true;
-        return crouchReady && movement.getMovementStates().crouching;
+        if (!crouchReady || !movement.getMovementStates().crouching) return false;
+        RailRiders.depart(this);
+        return true;
+    }
+
+    void displayedCab(Ref<EntityStore> chair, NetworkId id) {
+        if (driver && !leaving && rider.isValid() && chair.isValid() && rider.getStore() == chair.getStore()) {
+            view.anchor(chair, id.getId(), pose);
+        }
     }
 
     void follow(World world, long location, RailSeat.Pose next) {

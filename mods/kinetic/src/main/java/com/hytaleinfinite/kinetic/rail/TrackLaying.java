@@ -51,11 +51,12 @@ public final class TrackLaying {
         return new TrackRoute.End(pos, sides, rail.kind() == RAMP ? path.front() : null);
     }
 
-    static TrackRoute route(World world, long start, long end, boolean extend, boolean wide) {
+    static TrackRoute route(World world, long start, long end, boolean extend, int gauge) {
         if (!loaded(world, start) || !loaded(world, end)) return new TrackRoute(List.of(), "unloaded");
         Rail first = at(world, start), last = at(world, end);
-        if (first == null || (extend ? last != null : last == null)) return new TrackRoute(List.of(), "changed");
-        if (first.wide() != wide || last != null && last.wide() != wide) return new TrackRoute(List.of(), "gauge");
+        if (first == null || !extend && last == null) return new TrackRoute(List.of(), "changed");
+        if (first.gauge() != gauge || last != null && last.gauge() != gauge) return new TrackRoute(List.of(), "gauge");
+        if (extend && last != null) return new TrackRoute(List.of(), "changed");
         if (first.kind() == RAMP && !loaded(world, offset(start, UP))
                 || last != null && last.kind() == RAMP && !loaded(world, offset(end, UP))) {
             return new TrackRoute(List.of(), "unloaded");
@@ -84,22 +85,37 @@ public final class TrackLaying {
         return below == null || below.kind() != RAMP;
     }
 
-    private static Report inspect(World world, TrackRoute route, boolean wide, List<Piece> work, long end) {
-        var ids = wide ? WIDE_TRACK : TRACK;
+    static boolean available(World world, TrackRoute.Cell cell) {
+        return loaded(world, cell.pos()) && (cell.uphill() == null || loaded(world, offset(cell.pos(), UP)));
+    }
+
+    private static Report inspect(World world, long start, long end, TrackRoute route, int gauge, List<Piece> work) {
+        var ids = track(gauge);
+        long previous = start;
+        boolean onTrack = true;
         for (var cell : route.cells()) {
             long pos = cell.pos();
-            if (!loaded(world, pos) || cell.uphill() != null && !loaded(world, offset(pos, UP))) {
-                return new Report("unloaded", 0, pos);
-            }
+            if (!available(world, cell)) return new Report("unloaded", 0, pos);
             Rail existing = at(world, pos);
             if (existing != null) {
-                if (existing.wide() != wide) return new Report("gauge", 0, pos);
-                if (!matches(world, cell, existing)) return new Report("blocked", 0, pos);
-                continue;
+                if (existing.gauge() != gauge) return new Report("gauge", 0, pos);
+                // Check reused joints with the same rules as a moving train, including the high side of ramps.
+                if (!matches(world, cell, existing)
+                        || onTrack && !RailGrade.joins(world, previous, cell.entry().opposite(), pos)) {
+                    return new Report("blocked", 0, pos);
+                }
+            } else {
+                if (!clear(world, pos, cell.uphill() != null)) return new Report("blocked", 0, pos);
+                work.add(new Piece(pos, ids.get(cell.kind()), rotation(cell.front())));
             }
-            if (!clear(world, pos, cell.uphill() != null)) return new Report("blocked", 0, pos);
-            int kind = cell.uphill() != null ? RAMP : cell.curve() ? CURVE : STRAIGHT;
-            work.add(new Piece(pos, ids.get(kind), rotation(cell.front())));
+            previous = pos;
+            onTrack = existing != null;
+        }
+        if (onTrack && previous != end) {
+            Direction exit = Direction.of(x(end) - x(previous), 0, z(end) - z(previous));
+            if (exit == null || !RailGrade.joins(world, previous, exit, end)) {
+                return new Report("blocked", 0, end);
+            }
         }
         return new Report(work.isEmpty() ? "joined" : "ready", work.size(), end);
     }
@@ -142,19 +158,20 @@ public final class TrackLaying {
                              Consumer<PlaceBlockEvent> permission) {
         if (!world.isInThread() || stock == null) return new Report("changed", 0, start);
         Rail first = at(world, start);
-        return lay(world, start, end, extend, first != null && first.wide(), stock, permission, () -> true);
+        if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
+        return lay(world, start, end, extend, first.gauge(), stock, permission, () -> true);
     }
 
-    static Report lay(World world, long start, long end, boolean extend, boolean wide, @Nullable ItemContainer stock,
+    static Report lay(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock,
                       Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
         if (!world.isInThread() || !live.getAsBoolean()
                 || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return new Report("denied", 0, end);
-        var route = route(world, start, end, extend, wide);
+        var route = route(world, start, end, extend, gauge);
         if (route.problem() != null) return new Report(route.problem(), 0, end);
         List<Piece> work = new ArrayList<>();
-        var report = inspect(world, route, wide, work, end);
+        var report = inspect(world, start, end, route, gauge, work);
         if (!report.status.equals("ready")) return report;
-        var ids = wide ? WIDE_TRACK : TRACK;
+        var ids = track(gauge);
         String id = ids.get(STRAIGHT);
         int cost = work.size();
         if (stock != null && !enough(stock, id, cost)) return new Report("stock", cost, end);
@@ -168,13 +185,13 @@ public final class TrackLaying {
             }
         }
         // Permission handlers can edit the route or inventory. Never pay for a changed drawing.
-        if (!unchanged(world, start, end, extend, wide, route, work)) return new Report("changed", 0, end);
+        if (!unchanged(world, start, end, extend, gauge, route, work)) return new Report("changed", 0, end);
         if (stock != null && !enough(stock, id, cost)) return new Report("stock", cost, end);
         int paid = stock == null ? 0 : spend(stock, id, cost);
         int built = 0;
         try {
             if (stock != null && paid != cost) return new Report("stock", cost, end);
-            if (!live.getAsBoolean() || !unchanged(world, start, end, extend, wide, route, work)) {
+            if (!live.getAsBoolean() || !unchanged(world, start, end, extend, gauge, route, work)) {
                 return new Report("changed", 0, end);
             }
             for (Piece piece : work) {
@@ -198,11 +215,11 @@ public final class TrackLaying {
         }
     }
 
-    private static boolean unchanged(World world, long start, long end, boolean extend, boolean wide,
+    private static boolean unchanged(World world, long start, long end, boolean extend, int gauge,
                                      TrackRoute previous, List<Piece> work) {
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
-                || !previous.equals(route(world, start, end, extend, wide))) return false;
+                || !previous.equals(route(world, start, end, extend, gauge))) return false;
         var current = new ArrayList<Piece>();
-        return inspect(world, previous, wide, current, end).status.equals("ready") && work.equals(current);
+        return inspect(world, start, end, previous, gauge, current).status.equals("ready") && work.equals(current);
     }
 }

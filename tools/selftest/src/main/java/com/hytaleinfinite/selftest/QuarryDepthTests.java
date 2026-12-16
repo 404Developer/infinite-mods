@@ -159,7 +159,7 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
         var bitsTag = Codec.LONG_ARRAY.encode(bits.toLongArray(), new ExtraInfo());
         var survey = QuarryGround.CODEC.decode(new BsonDocument("Ground", bitsTag), new ExtraInfo());
         store.putComponent(ref, type, survey);
-        return true;
+        return QuarryGround.natural(world, pos(10, 3, 9)) && !QuarryGround.natural(world, pos(9, 4, 8));
     }
 
     private int count(String id) {
@@ -222,6 +222,7 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(17, () -> {
             test.expect(!machine.cutting() && machine.getAmount() == 2048 && is(10, 3, 9, STONE)
+                && QuarryGround.natural(world, pos(10, 3, 9)) && !QuarryGround.natural(world, pos(9, 4, 8))
                 && visitor.text("PerimeterLabel").contains("Confirm"), "a separate confirmation is required for excavation");
             visitor.click("Perimeter");
         });
@@ -267,7 +268,8 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(machine.filter().isEmpty(), "owner restores the full mineral survey");
             machine.setEnergy(2048);
         });
-        int end = 100 + Math.max(40, world.getTps() + 8);
+        // Allow the second optical path to contract and the head to dock after the last payment.
+        int end = 100 + Math.max(48, world.getTps() + 18);
         for (int tick = 101; tick < end; tick++) {
             test.later(tick, pass::observe);
         }
@@ -311,7 +313,7 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
             var pose = store.getComponent(ref, TransformComponent.getComponentType());
             var animation = store.getComponent(ref, ActiveAnimationComponent.getComponentType());
             if (pose == null || model == null || !"Circuitry_Quarry_Prism".equals(model.getModel().getModelAssetId())
-                    || scale == null || scale.getScale() != 2f || animation == null
+                    || scale == null || !(scale.getScale() > 0 && scale.getScale() <= 2f) || animation == null
                     || !"Working".equals(animation.getActiveAnimations()[AnimationSlot.Action.getValue()])
                     || store.getComponent(ref, Intangible.getComponentType()) == null
                     || store.getComponent(ref, EntityStore.REGISTRY.getNonSerializedComponentType()) == null) {
@@ -326,22 +328,35 @@ record QuarryDepthTests(SelfTest test, World world, int x, int y, int z) {
                 coherent &= ray == null && down == null;
                 return;
             }
-            if (ray == null || down == null) {
-                coherent = false;
+            coherent &= scale.getScale() == 2f;
+            if (ray == null) {
+                coherent &= down == null;
                 return;
             }
             effects.add(ray.networkId());
-            effects.add(down.networkId());
             boolean node = ray.deposit() == pos(11, 1, 10);
-            iron |= ray.deposit() == pos(10, 2, 9);
-            gold |= node && travel;
             var face = pose.getRotation().transform(new Vector3d(0, 0, 12.0 / 32));
             var toward = new Vector3d(ray.source()).sub(center).normalize(12.0 / 32);
-            coherent &= ray.quarry() && down.quarry() && ray.deposit() == down.deposit()
+            coherent &= ray.quarry() && (node || ray.deposit() == pos(10, 2, 9))
                 && center.equals(new Vector3d(x + (node ? 11.5 : 10.5), y + Y + 22.0 / 32, z + (node ? 10.5 : 9.5)), 1e-6)
-                && face.equals(toward, 1e-6) && ray.target().equals(face.add(center), 1e-6)
+                && face.equals(toward, 1e-6);
+            var inlet = face.add(center);
+            if (down == null) {
+                double line = ray.source().distance(inlet);
+                coherent &= ray.source().distance(ray.target()) > 0
+                    && Math.abs(ray.source().distance(ray.target()) + ray.target().distance(inlet) - line) < 1e-6;
+                return;
+            }
+            effects.add(down.networkId());
+            var hit = new Vector3d(center.x, y + (node ? 1 + 31.0 / 32 : 3), center.z);
+            coherent &= down.quarry() && ray.deposit() == down.deposit() && ray.target().equals(inlet, 1e-6)
                 && down.source().equals(new Vector3d(center).sub(0, 12.0 / 32, 0), 1e-6)
-                && down.target().equals(new Vector3d(center.x, y + (node ? 1 + 31.0 / 32 : 3), center.z), 1e-6);
+                && down.target().x == hit.x && down.target().z == hit.z
+                && down.target().y >= hit.y && down.target().y < down.source().y;
+            if (down.target().equals(hit, 1e-6)) {
+                iron |= !node;
+                gold |= node && travel;
+            }
         }
 
         boolean gone() {

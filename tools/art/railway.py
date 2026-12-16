@@ -146,23 +146,23 @@ def sleepers(kind):
     return out
 
 
-def distances(kind, x, z):
+def distances(kind, x, z, half_gauge=GAUGE / 2):
     """Distance to the running lines. Bend is NE. Turnout diverges from S to E."""
-    straight = np.abs(x) - GAUGE / 2
+    straight = np.abs(x) - half_gauge
     if kind not in (1, 2):
         return straight, None
     radius = np.hypot(PIVOT - x, PIVOT + z if kind == 1 else PIVOT - z)
-    curve = radius - OUTER
+    curve = radius - (PIVOT + half_gauge)
     if kind == 1:
         return curve, None
     return np.where(np.abs(curve) < np.abs(straight), curve, straight), (straight, curve)
 
 
 @b.spatial
-def polish(face, w, h, where, seed, kind, turn):
+def polish(face, w, h, where, seed, kind, turn, half_gauge=GAUGE / 2):
     """A bright running strip with a rolled edge and a dark inner groove."""
     x, z = where[..., 0], where[..., 2]
-    d, branch = distances(kind, x, z)
+    d, branch = distances(kind, x, z, half_gauge)
     strips = px.tiles(x, z, seed, 2, 5, .3)
     tones = np.select([d < -1, d > 1, d > 0], [1, 2, 3], default=4) + strips
     img = px.image(STEEL, tones)
@@ -173,7 +173,7 @@ def polish(face, w, h, where, seed, kind, turn):
 
 
 @b.spatial
-def crossing(face, w, h, where, seed, bend, selected):
+def crossing(face, w, h, where, seed, bend, selected, inner=INNER, span=31):
     """A forged diamond with intersecting flangeways and a radiused check rail."""
     x, z = where[..., 0], np.abs(where[..., 2])
     u, v = x - PIVOT, z - PIVOT
@@ -184,35 +184,36 @@ def crossing(face, w, h, where, seed, bend, selected):
     def paint(mask, ramp, light):
         img[mask, :3] = ramp.map((light + tone - 1)[mask])
 
-    edge = np.minimum.reduce([u, v, 31 - u, 31 - v])
-    paint((edge < 1) | ((r > 8) & (r < 10)), BRASS, 2)
+    edge = np.minimum.reduce([u, v, span - u, span - v])
+    paint((edge < 1) | ((r > inner - 7) & (r < inner - 5)), BRASS, 2)
     paint((edge > 1) & (edge < 2), STEEL, 1)
-    bolts = np.hypot(np.abs(u - 15.5) - 11, np.abs(v - 15.5) - 11)
+    inset = 4.5 if span == 31 else 2.5
+    bolts = np.hypot(np.abs(u - span / 2) - (span / 2 - inset), np.abs(v - span / 2) - (span / 2 - inset))
     paint(bolts < 2, GRAPHITE, 0)
     paint(bolts < 1.25, BRASS, 3)
     # The adjacent straight rails cross behind the wheel's centre of turn.
     # Keep a flat diamond here for the wheel at either end of the axle.
-    for d in (u - INNER, v - INNER):
+    for d in (u - inner, v - inner):
         paint(np.abs(d) < 3, GRAPHITE, 0)
         paint(np.abs(d) < 2, STEEL, np.where(d < 0, 3, 2))
     if bend:
-        d = r - INNER
+        d = r - inner
         paint(np.abs(d) < 3, GRAPHITE, 0)
         paint(np.abs(d) < 2, BRASS if selected else STEEL, np.where(d < 0, 4, 2))
     elif selected:
-        paint(np.abs(u - INNER) < 2, BRASS, np.where(u < INNER, 4, 2))
+        paint(np.abs(u - inner) < 2, BRASS, np.where(u < inner, 4, 2))
     # Taper the unused heels into a pair of brass fishplates.
     for a, d in (((u, v), (v, u)) if bend else ((u, v),)):
-        toe = (np.abs(d - INNER) < 3) & (a > 24)
+        toe = (np.abs(d - inner) < 3) & (a > span - 7)
         paint(toe, GRAPHITE, 1)
-        paint(toe & (a < 29) & (np.abs(d - INNER) < 2), BRASS, 2)
-        paint(toe & (np.abs(a - 27) < 1), STEEL, 4)
+        paint(toe & (a < span - 2) & (np.abs(d - inner) < 2), BRASS, 2)
+        paint(toe & (np.abs(a - (span - 4)) < 1), STEEL, 4)
     return img
 
 
-def rails(kind, turn):
+def rails(kind, turn, *, half_gauge=GAUGE / 2, frog_span=31, movable_points=False):
     # The common section ends exactly on the cell boundaries. The curve's
-    # real outer running line has radius 47. Its inside wheel turns about a
+    # outer running line has radius 47 or 38. Its inside wheel turns about a
     # pivot *inside* the gauge, over the intersection of the two approaches.
     branch = kind in (1, 2)
     x, z = np.mgrid[-43.5:44, -43.5:44]
@@ -221,14 +222,19 @@ def rails(kind, turn):
     radius = np.hypot(PIVOT - x, PIVOT + z if kind == 1 else PIVOT - z)
 
     def strip(half):
-        through = straight & (np.abs(np.abs(x) - GAUGE / 2) < half)
-        return through | (curve & (np.abs(radius - OUTER) < half))
+        through = straight & (np.abs(np.abs(x) - half_gauge) < half)
+        diverging = curve & (np.abs(radius - (PIVOT + half_gauge)) < half)
+        if movable_points and kind == 2 and half == 2 and not turn:
+            # Withdraw the tongue under the straight route. Leave a three-texel
+            # flangeway between the rail head and the diverging check rail.
+            diverging &= x >= 5 - half_gauge
+        return through | diverging
 
     ramp = {3: COPPER, 4: COBALT, 5: BRASS}.get(kind, GRAPHITE)
     web = b.metal(ramp, 1)
     web["top"] = b.plain(ramp, tone=2)
     cap = b.metal(STEEL, 1)
-    cap["top"] = polish(kind, turn)
+    cap["top"] = polish(kind, turn, half_gauge)
     # Lift the switch casting 1/16 texel clear of the north branch. Union
     # both paths before meshing to leave one continuous sliding surface.
     lift = .0625 if kind == 2 else 0
@@ -244,15 +250,17 @@ def rails(kind, turn):
             if segment.name.startswith("Foot") and z - d / 2 < -PIVOT:
                 y -= lift / 2
                 h += lift
-            x0, x1 = (v + (.125 if -24 <= v < PIVOT else 0) for v in (x - w / 2, x + w / 2))
+            x0, x1 = (v + (.125 if 7 - half_gauge <= v < PIVOT else 0) for v in (x - w / 2, x + w / 2))
             z0, z1 = (v - (.125 if v < -PIVOT else 0) for v in (z - d / 2, z + d / 2))
             segment.pos = ((x0 + x1) / 2, y, (z0 + z1) / 2)
             segment.size = (x1 - x0, h, z1 - z0)
     if branch:
         for sign in (-1,) if kind == 1 else SIGNS:
             bend = kind == 1 or sign == 1
-            out.append(part("Frog", (31.5, 2.0625, sign * 31.5), (31.25, 4.125, 31.25),
-                            GRAPHITE, top=crossing(bend, kind == 2 and turn == bend)))
+            x = PIVOT + frog_span / 2
+            face = crossing(bend, kind == 2 and turn == bend, half_gauge - PIVOT, frog_span)
+            out.append(part("Frog", (x, 2.0625, sign * x), (frog_span + .25, 4.125, frog_span + .25),
+                            GRAPHITE, top=face))
     return out
 
 
@@ -320,9 +328,8 @@ def diverter(face, w, h, seed, bend, turn=False):
     return img
 
 
-def points(turn):
+def points(turn, x=-41):
     """Move the handle clear of the wheel flanges and light the selected route."""
-    x = -41
     hand = Node("Throw", (x, 5, 3 if turn else -3), children=[
         part("Handle", (0, 3, 0), (2, 6, 2), BRASS),
         part("Grip", (0, 7, 0), (5, 2, 3), RED),
@@ -331,7 +338,7 @@ def points(turn):
     return [
         part("Selector", (0, 2.5, 0), (22, 1, 22), COBALT, top=diverter(False, turn), lit=True),
         part("Approach", (0, 2.5, 13.5), (4, 1, 5), COBALT, top=approach()),
-        part("Rod", (-24.5, 1.5, 0), (29, 1, 2), STEEL),
+        part("Rod", ((x - 8) / 2, 1.5, 0), (-x - 12, 1, 2), STEEL),
         part("Case", (x, 3, 0), (6, 2, 14), COBALT),
         part("Slot", (x, 4.5, 0), (4, 1, 10), GRAPHITE),
         *[part("Runner", (x + d, 5.5, 0), (1, 1, 10), BRASS) for d in (-1.5, 1.5)],
@@ -360,13 +367,14 @@ def boost(face, w, h, seed, active):
     return img
 
 
-def accelerator(active):
-    out = lantern(42, TEAL if active else RED, RED)
+def accelerator(active, x=42, winding_width=8):
+    out = lantern(x, TEAL if active else RED, RED)
     out.append(part("Brake", (0, 2.5, 0), (16, 1, 28), RED))
     for side in SIGNS:
         for z in (-8, 0, 8):
-            out.append(part("Armature", (12 * side, 2.5, z), (8, 1, 6), COPPER, top=windings()))
-        out.append(part("Bus", (17 * side, 2.5, 0), (2, 1, 26), BRASS, top=chair()))
+            out.append(part("Armature", ((8 + winding_width / 2) * side, 2.5, z),
+                            (winding_width, 1, 6), COPPER, top=windings()))
+        out.append(part("Bus", ((9 + winding_width) * side, 2.5, 0), (2, 1, 26), BRASS, top=chair()))
     for name, s in (("North", -1), ("South", 1)):
         strip = part(name, (0, 3.5, s * 7), (14, 1, 12), GRAPHITE, lit=active, top=boost(active))
         strip.slides = 8 if active else 0
@@ -391,8 +399,8 @@ def induction(face, w, h, seed, active):
     return img
 
 
-def detector(active):
-    out = lantern(42, TEAL if active else BRASS, COBALT)
+def detector(active, x=42):
+    out = lantern(x, TEAL if active else BRASS, COBALT)
     out.extend([
         part("Socket", (0, 2.5, 0), (16, 1, 22), COBALT),
         part("Plate", (0, 3.5, 0), (14, 1, 16), COBALT, top=induction(active), lit=active),
@@ -448,7 +456,7 @@ def roof(face, w, h, seed):
     return img
 
 
-def stop(state):
+def stop(state, tower=44):
     """Two loading towers. Leave the full gauge and the entire carriage deck clear."""
     lamp = ASPECTS[state][0]
     out = [
@@ -458,25 +466,30 @@ def stop(state):
     for z in SIGNS:
         out.append(part("Scuff", (0, 3.5, z * 6), (20, 1, 2), BRASS, top=chair()))
     rotors = {}
+    # A Standard tower can straddle the perpendicular rail beside a switch.
+    # Stagger the lip of its plinth clear of that rail's top and side faces.
+    lip = .0625 if tower == 36 else 0
+    # Keep the wide coach's 40-texel corner guards clear in motion as well as at the stop.
+    cap, eave = (8, 9) if tower == 36 else (7, 7.75)
     for s in SIGNS:
-        x = 42 * s
+        x = tower * s
         out.extend([
-            part("Plinth", (x, 3, 0), (8, 2, 24), STEEL),
-            part("Shoe", (x, 5, 0), (8, 2, 22), COBALT),
+            part("Plinth", (x, 3 + lip / 2, 0), (8, 2 + lip, 24 - 2 * lip), STEEL),
+            part("Shoe", (x, 5 + lip / 2, 0), (8, 2 - lip, 22), COBALT),
             part("Fillet", (x, 6.5, 0), (8, 1, 20), BRASS),
             part("Pillar", (x, 14, 0), (6, 14, 16), RED, right=louvers(), left=louvers()),
-            part("Capital", (x, 21.5, 0), (8, 1, 20), BRASS),
-            part("Lintel", (x, 25, 0), (8, 6, 18), COBALT,
+            part("Capital", (x, 21.5, 0), (cap, 1, 20), BRASS),
+            part("Lintel", (x, 25, 0), (cap, 6, 18), COBALT,
                  left=board(state), right=board(state)),
-            part("Eave", (x, 28.5, 0), (9, 1, 22), BRASS),
-            part("Roof", (x, 30, 0), (8, 2, 22), COBALT, top=roof()),
+            part("Eave", (x, 28.5, 0), (eave, 1, 22), BRASS),
+            part("Roof", (x, 30, 0), (cap, 2, 22), COBALT, top=roof()),
         ])
         for end in SIGNS:
             out.extend([
                 part("Guide", (x, 9, 9 * end), (4, 4, 2), BRASS),
                 part("StopLight", (x, 25, 10 * end), (6, 6, 2), lamp, lit=True,
                      front=glass(lamp), back=glass(lamp)),
-                part("Visor", (x, 28.5, 12 * end), (8, 1, 2), COBALT),
+                part("Visor", (x, 28.5, 12 * end), (cap, 1, 2), COBALT),
                 part("Spindle", (x, 16, 8.5 * end), (6, 8, 1), GRAPHITE),
             ])
             # The winding drum on each face spins with the transfer pulse.
@@ -490,69 +503,69 @@ def stop(state):
     return out, anim.turns(rotors, frames=18) if state == "Active" else None
 
 
-def track(kind, state=""):
-    b._made[0] = 72000 + 500 * kind
-    out = sleepers(kind) + rails(kind, state == "Turn")
+def track(kind, state="", *, standard=False):
+    b._made[0] = (126000 if standard else 72000) + 500 * kind
+    if standard:
+        import standard_rail
+        out = standard_rail.track_bed(kind, state == "Turn")
+    else:
+        out = sleepers(kind) + rails(kind, state == "Turn")
     motion = None
     if kind == 2:
-        out.extend(points(state == "Turn"))
+        out.extend(points(state == "Turn", -35 if standard else -41))
         if state:
             motion = slide("Throw", (0, 0, -6), (0, 0, 0), 6)
     elif kind == 3:
-        out.extend(accelerator(state == "Active"))
+        out.extend(accelerator(state == "Active", 35, 5) if standard else accelerator(state == "Active"))
         if state:
             motion = anim.sliding({name: (-8, 8) for name in ("North", "South")}, {}, frames=12)
     elif kind == 4:
-        out.extend(detector(state == "Active"))
+        out.extend(detector(state == "Active", 35 if standard else 42))
         if state:
             motion = slide("Plate", (0, 0, 0), (0, -.75, 0), 4)
     elif kind == 5:
-        arch, motion = stop(state or "Load")
+        arch, motion = stop(state or "Load", 36 if standard else 44)
         out.extend(arch)
+    elif kind == 6 and standard:
+        motion = standard_rail.signal(out, state)
     return model(out), motion
 
 
 @b.painter
-def spokes(face, w, h, seed, offset):
-    """Crimson webs with a picked-out rim and an ivory running mark."""
+def spokes(face, w, h, seed, offset, width, depth):
+    """Steel tyre, recessed cobalt webs, brass spokes and a white timing stripe."""
     x, y = px.grid(w, h)
-    u, v = x + .5 - w / 2 + offset, y + .5 - h / 2
+    u = offset + ((x + .5) / w - .5) * width
+    v = ((y + .5) / h - .5) * depth
     r = np.hypot(u, v)
-    img = px.image(STEEL, np.where(v < 0, 4, 2))
-    img[r < 5.9, :3] = RED(2)
-    slot = (r < 4.9) & (np.cos(8 * np.arctan2(v, u)) < -.1)
-    img[slot, :3] = GRAPHITE(0)
-    img[(u < -3) & (np.abs(v) < 1), :3] = IVORY(3)
+    spoke = np.cos(8 * np.arctan2(u, v))
+    img = px.image(STEEL, np.where(u + v < 0, 4, 2))
+    img[r < 6.1, :3] = COBALT(2)
+    img[r < 5.2, :3] = GRAPHITE(0)
+    img[(r < 5.2) & (spoke > -.2), :3] = COPPER(2)
+    img[(r < 5.2) & (spoke > .4), :3] = BRASS(4)
+    img[(v < -3.5) & (np.abs(u) < 1), :3] = IVORY(3)
+    img[r < 3, :3] = COBALT(1)
     return img
 
 
-def tyre(radius, inner, outer, tread):
-    """Step the rim inside its rolling circle, including the corners during rotation."""
-    axis = np.abs(np.arange(2 * radius) + .5 - radius) + .5
-    mask = np.hypot(axis[:, None], axis[None, :]) <= radius + .1
-    pieces = sh.slab("Tread" if tread else "Lip", mask, inner, outer, b.metal(STEEL if tread else GRAPHITE, 1))
-    for piece in pieces:
-        x, y, z = piece.pos
-        if tread:
-            piece.paint = {**piece.paint, "top": spokes(x)}
-        piece.pos = (x * .99, y, z * .99)
-        piece.stretch = (.99, 1, .99)
-        # A wheel can meet its neighbour, or a spike, between animation keys.
-        edge = np.abs(piece.pos) + np.array(piece.extent) / 2
-        assert np.hypot(edge[0], edge[2]) <= radius + .001
-    return pieces
-
-
-def axle():
-    """One shaft and a pair of flanged wheels. Radius seven around the local X axis."""
+def axle(standard=False):
+    """One paired drum casting. The inner guide and tyre match the bogie profile."""
+    import rail_fittings as fit
+    import standard_bogies as running
+    import standard_rail
     b._made[0] = 75500
-    out = [part("Axle", (0, 0, 0), (53.5, 2, 2), STEEL)]
+    t = standard_rail.HALF_GAUGE if standard else fit.TREAD_CENTER
+    for radius, profile in ((8, running.GUIDE), (7, running.TYRE)):
+        assert all(math.hypot(end, half) <= radius for end, half in profile)
+    out = [part("Axle", (0, 0, 0), (2 * t - 9, 3, 3), STEEL)]
     for s in SIGNS:
         out.append(sh.standing("Wheel", (0, 0, 0), "-X" if s < 0 else "+X", [
-            *tyre(8, 26.75, 28.75, False),
-            *tyre(7, 28.75, 33.75, True),
-            part("Hub", (0, 34.75, 0), (4, 2, 4), BRASS, top=chair()),
-            part("Counterweight", (0, 34.25, 3), (6, 1, 2), RED),
+            *fit.wheel_band("Lip", t - 4.5, t - 2.5, running.GUIDE),
+            *fit.wheel_band("Tread", t - 2.5, t + 2.5, running.TYRE, spokes=spokes),
+            part("Hub", (0, t + 3.5, 0), (4, 2, 4), BRASS, top=running.hub()),
+            part("Counterweight", (0, t + 3.5, 4), (6, 2, 2), RED),
+            part("Crankpin", (0, t + 3.5, -3), (2, 2, 2), IVORY),
         ]))
     return out
 
@@ -609,49 +622,74 @@ def waybill(face, w, h, seed):
     return img
 
 
-def wagon(loaded=False):
-    """A low freight bed with corner irons and a clear mounting surface at y=16."""
+@b.painter
+def cargo_deck(face, w, h, seed):
+    """Two recessed anchor channels with brass tie-down rings in the timber."""
+    img = boards(w, h, seed)
+    for x in (4, w - 8):
+        px.rect(img, GRAPHITE, 0, x, 1, x + 3, h - 2)
+        px.raised(img, STEEL, x, 1, x + 3, h - 2, 3, 1)
+        for y in (3, h // 2 - 1, h - 5):
+            px.rivet(img, x + 1, y, BRASS)
+    for i in range(4):
+        for x in (w // 2 - 7 + i, w // 2 + 5 - i):
+            px.rect(img, IVORY, 2, x, h // 2 - 4 + i, x + 1, h // 2 - 3 + i)
+            px.rect(img, IVORY, 3, x, h // 2 + 2 - i, x + 1, h // 2 + 3 - i)
+    return img
+
+
+@b.painter
+def caution(face, w, h, seed):
+    x, y = px.grid(w, h)
+    stripe = (x + y) % 6 < 3
+    img = px.image(GRAPHITE, np.where(y == 0, 2, 0))
+    img[stripe, :3] = BRASS.map(np.where(y[stripe] == 0, 4, 2))
+    for u in (1, w - 3):
+        px.rivet(img, u, 0, STEEL)
+    return img
+
+
+def wagon(loaded=False, *, standard=False):
+    """Freight casting with a flush mounting deck and paired lashed crates."""
+    import rail_fittings as fit
+    import standard_bogies as running
+    out = running.frame(False, standard)
     b._made[0] = 75000
-    out = [
-        part("Backbone", (0, 5.4375, 0), (22, 1.125, 26), GRAPHITE),
-        part("Deck", (0, 6.5, 0), (52, 1, 24), COBALT, tone=2),
-        part("Floor", (0, 7.5, 0), (48, 1, 20), COPPER, top=planking()),
-    ]
-    for s in SIGNS:
-        lamp = IVORY if s > 0 else RED
-        out.extend([
-            part("Buffer", (0, 5.5, 13.5 * s), (14, 3, 1), COBALT),
-            part("Hitch", (0, 5.5, 14.5 * s), (6, 2, 1), STEEL),
-            part("Side", (25 * s, 10, 0), (2, 6, 20), RED, left=enamel(), right=enamel()),
-            part("End", (0, 10, 11 * s), (52, 6, 2), RED, front=enamel(), back=enamel()),
-            part("SideTrim", (25 * s, 13.5, 0), (2, 1, 20), BRASS),
-            part("EndTrim", (0, 13.5, 11 * s), (52, 1, 2), BRASS),
-            part("Suspension", (19 * s, 5.4375, 0), (10, 1.125, 22), STEEL),
-        ])
-        for x in SIGNS:
-            out.extend([
-                part("BearingFoot", (19 * x, .625, 8 * s), (8, 1, 5), STEEL),
-                *[part("Bearing", (19 * x, 3, 8 * s + k), (8, 3.75, 1), GRAPHITE) for k in (-2, 2)],
-                part("Strap", (12 * x, 10, 12.5 * s), (2, 6, 1), BRASS, front=chair(), back=chair()),
-                part("Bracket", (22 * x, 10, 12.5 * s), (6, 6, 1), GRAPHITE),
-                part("Headlight", (22 * x, 10, 13.5 * s), (4, 4, 1), lamp, lit=True,
-                     front=glass(lamp), back=glass(lamp)),
-            ])
+    for piece in out:
+        if piece.name == "CartBed":
+            piece.name = "CargoBed"
+            piece.paint["top"] = cargo_deck()
+        elif piece.name == "Buffer":
+            piece.paint = {**b.metal(COBALT), "front": fit.beam_face(COBALT), "back": fit.beam_face(COBALT)}
+        elif piece.name == "Sill":
+            piece.paint = {**b.metal(COBALT), "front": caution(), "back": caution()}
+        elif piece.name == "Bolster" or piece.name.startswith("Saddle_"):
+            piece.paint = b.metal(COBALT)
+        elif piece.name == "RubRail":
+            piece.paint = {**b.metal(BRASS), "left": caution(), "right": caution()}
     if loaded:
-        # The mounted version swaps this crate for the carriage support.
-        out.extend([
-            part("Crate", (0, 14, 0), (48, 12, 20), COPPER, top=planking(), **{"*": crate_side()}),
-            part("Bill", (4, 20.5, 1), (10, 1, 8), IVORY, top=waybill()),
-            *[part("Band", (s * 13, 20.5, 0), (3, 1, 20), BRASS) for s in SIGNS],
-        ])
+        # The frame sits eight texels above the rail base. The bands and
+        # manifest top out at forty, flush with the loaded contact shape.
+        half = 12 if standard else 16
+        for side in SIGNS:
+            x = side * half
+            out.append(part("Crate", (x, 25.5, 0), (2 * half - 2, 11, 22), COPPER,
+                            top=planking(), **{"*": crate_side()}))
+            for edge in SIGNS:
+                strap = x + edge * (half - 5)
+                out.append(part("Band", (strap, 31.5, 0), (2, 1, 24), BRASS))
+                for end in SIGNS:
+                    out.append(part("Buckle", (strap, 25.5, end * 11.5), (2, 11, 1), BRASS,
+                                    front=chair(), back=chair()))
+        out.append(part("Bill", (half, 31.5, 1), (10, 1, 8), IVORY, top=waybill()))
     return out
 
 
-def assembled(loaded=False):
-    parts = wagon(loaded)
+def assembled(loaded=False, *, standard=True):
+    parts = wagon(loaded, standard=standard)
     for name, z in (("Forward", 8), ("Aft", -8)):
-        parts.append(Node(name, (0, 3, z), children=axle()))
-    return model([Node("Wagon", (0, 5, 0), children=parts)])
+        parts.append(Node(name, (0, 3, z), children=axle(standard)))
+    return model([Node("Wagon", (0, 8, 0), children=parts)])
 
 
 def surfaces(kind, body):
@@ -675,26 +713,29 @@ def surfaces(kind, body):
     return boxes
 
 
-def check(name, body, poses=()):
+def check(name, body, poses=(), *, palette=px.KINETIC):
     body.pack()
-    b.write_report(name, body, px.KINETIC, poses)
+    b.write_report(name, body, palette, poses)
     assert sh.count_nodes(body.nodes) <= 143
 
 
 def recipe(recipes, name):
+    if name == "Standard_Rail":
+        return 8, ("Kinetic_Plate_Iron", 3), ("Wood_Planks", 4), ("Kinetic_Plate_Bronze", 1)
     if name == "Wide_Rail":
         return 8, ("Kinetic_Plate_Iron", 4), ("Wood_Planks", 6), ("Kinetic_Plate_Bronze", 1)
-    if not name.startswith("Wide_"):
+    prefix, _, base = name.partition("_")
+    if prefix not in ("Standard", "Wide"):
         return recipes[name]
-    count, *parts = recipes[name.removeprefix("Wide_")]
-    return (count, *(("Kinetic_Wide_Rail" if item == "Kinetic_Rail" else item, n) for item, n in parts))
+    count, *parts = recipes[base]
+    return (count, *((f"Kinetic_{prefix}_Rail" if item == "Kinetic_Rail" else item, n) for item, n in parts))
 
 
-def item(name, body, pitch, yaw):
+def item(name, body, pitch, yaw, recipes=RECIPES):
     key = "Kinetic_" + name
     icon = f"Icons/ItemsGenerated/{key}.png"
     save_png(render_icon(body, pitch=pitch, yaw=yaw), COMMON / icon)
-    count, *ingredients = recipe(RECIPES, name)
+    count, *ingredients = recipe(recipes, name)
     return {
         "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
         "Icon": icon,
@@ -715,16 +756,32 @@ def skin(base):
     return [{"Texture": base + ".png", "Weight": 1}]
 
 
-def save_track(kind, name, states, *, wide):
-    import compact_rail
-    make = track if wide else compact_rail.track
-    profile = surfaces if wide else compact_rail.surfaces
-    if wide:
+def save_track(kind, name, states, *, wide=False, standard=False):
+    definitions = {}
+    if standard:
+        from functools import partial
+        import standard_rail
+        make, profile = partial(track, standard=True), standard_rail.surfaces
+        if kind in (0, 1):
+            from rail_bends import standard_sweeps
+            definitions.update(standard_sweeps(name))
+        name = "Standard_" + name
+    elif wide:
+        make, profile = track, surfaces
         name = "Wide_" + name
+    else:
+        import compact_rail
+        make, profile = compact_rail.track, compact_rail.surfaces
+    palette = px.KINETIC
+    recipes = RECIPES
+    if kind == 6:
+        import rail_fittings
+        palette += (px.EMERALD, px.AMBER)
+        recipes = rail_fittings.RECIPES
     key = "Kinetic_" + name
     base = FOLDER + name
     idle, _ = make(kind)
-    check(key, idle)
+    check(key, idle, palette=palette)
     lo, hi = idle.bounds()
     depth = 48 if kind in (1, 2) else 16
     assert np.all(lo >= np.array([-48, 0, -depth]) - .001) and np.all(hi <= np.array([48, 32, depth]) + .001)
@@ -732,7 +789,6 @@ def save_track(kind, name, states, *, wide):
     b.write_small_json(COMMON / (base + ".blockymodel"), mesh)
     save_png(idle.texture, COMMON / (base + ".png"))
     write_json(ITEMS / f"Block/Hitboxes/Infinite/{key}.json", hitbox_json(profile(kind, idle)))
-    definitions = {}
     for state in states:
         path = base + "_" + state
         if state == "Load":
@@ -749,7 +805,9 @@ def save_track(kind, name, states, *, wide):
                 poses = [{"Plate": (0, -.75, 0)}]
             elif kind == 5:
                 poses = [{node: quat("z", angle) for node in targets} for angle in (30, 45, 90)]
-        check(key + "_" + state, body, poses)
+            elif kind == 6:
+                poses = list(rail_fittings.poses(body, motion))
+        check(key + "_" + state, body, poses, palette=palette)
         variant = {"CustomModelTexture": skin(path)}
         save_png(body.texture, COMMON / (path + ".png"))
         if body.to_json() != mesh:
@@ -760,7 +818,7 @@ def save_track(kind, name, states, *, wide):
             variant.update(CustomModelAnimation=path + ".blockyanim", CustomModelAnimationSpeed=1,
                            Looping=not motion["holdLastKeyframe"])
         definitions[state] = variant
-    data = item(name, idle, 27 if kind == 5 else 46, -30 if kind != 1 else 36)
+    data = item(name, idle, {5: 27, 6: 26}.get(kind, 46), -30 if kind != 1 else 36, recipes)
     block = {
         "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "NESW",
         "CustomModel": base + ".blockymodel", "CustomModelTexture": skin(base),
@@ -769,10 +827,12 @@ def save_track(kind, name, states, *, wide):
         "ParticleColor": "#B21E1E" if kind == 5 else "#8C8F94",
         "Gathering": {"Breaking": {"GatherType": "Benches"}},
         "BlockEntity": {"Components": {"KineticRail": {"Kind": kind}}},
-        "InteractionHint": "kinetic.interactionHints.rail",
+        "InteractionHint": "kinetic.interactionHints.railSignal" if kind == 6 else "kinetic.interactionHints.rail",
         "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticRailUse"}]}},
     }
-    if wide:
+    if standard:
+        block["BlockEntity"]["Components"]["KineticRail"]["Standard"] = True
+    elif wide:
         block["BlockEntity"]["Components"]["KineticRail"]["Wide"] = True
     if definitions:
         block["State"] = {"Definitions": definitions}
@@ -789,10 +849,13 @@ def save_wagon():
     write_json(ITEMS / "Items/Infinite/Kinetic_Cargo_Wagon.json", data)
     import compact_rail
     # The same paid wagon renders at the gauge of the hosting track.
-    for prefix, chassis, wheels in (("", compact_rail.wagon, compact_rail.axle), ("Wide_", wagon, axle)):
-        save_vehicle(prefix + "Cargo_Wagon_Empty", chassis(), data)
-        save_vehicle(prefix + "Cargo_Wagon_Loaded", chassis(True), data)
-        save_vehicle(prefix + "Rail_Wheel", wheels(), data)
+    save_vehicle("Cargo_Wagon_Empty", compact_rail.wagon(), data)
+    save_vehicle("Cargo_Wagon_Loaded", compact_rail.wagon(True), data)
+    save_vehicle("Rail_Wheel", compact_rail.axle(), data)
+    for prefix, standard in (("Standard_", True), ("Wide_", False)):
+        save_vehicle(prefix + "Cargo_Wagon_Empty", wagon(standard=standard), data)
+        save_vehicle(prefix + "Cargo_Wagon_Loaded", wagon(True, standard=standard), data)
+        save_vehicle(prefix + "Rail_Wheel", axle(standard), data)
 
 
 def save_vehicle(name, parts, data):

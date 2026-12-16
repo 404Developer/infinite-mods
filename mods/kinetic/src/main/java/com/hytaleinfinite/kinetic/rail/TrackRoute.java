@@ -20,6 +20,7 @@ record TrackRoute(List<Cell> cells, @Nullable String problem) {
 
     record Cell(long pos, Direction entry, Direction exit, @Nullable Direction uphill) {
         boolean curve() { return entry.axis() != exit.axis(); }
+        int kind() { return uphill != null ? Rail.RAMP : curve() ? Rail.CURVE : Rail.STRAIGHT; }
 
         Direction front() {
             if (uphill != null) return uphill;

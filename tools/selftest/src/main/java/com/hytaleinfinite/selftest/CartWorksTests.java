@@ -313,6 +313,13 @@ final class CartWorksTests {
             "a failed restoration cannot duplicate or consume a frame");
     }
 
+    /** A half-block radius needs two radians per cell at both ends to match straight track.
+     * Hermite interpolation between the two headings gives the expected turn at each tick. */
+    private static double bendAngle(int frame) {
+        double t = frame / 12.0;
+        return Math.PI / 2 * t * t * (3 - 2 * t) + 2 * t * (1 - t) * (1 - 2 * t);
+    }
+
     private void curve() {
         Rail current = rail(bend);
         if (issue != null || current == null || !current.occupied()) return;
@@ -332,7 +339,7 @@ final class CartWorksTests {
         }
         var ref = travelling.get(wing);
         var transform = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
-        double angle = frame * Math.PI / 24;
+        double angle = bendAngle(frame);
         if (!facing(cart, angle - Math.PI / 2)) issue = "chassis yaw at " + frame;
         // The outer tip follows a concentric curve, one block beyond the half-block axle radius.
         var expected = new Vector3d(x(bend) + 1.5 * Math.sin(angle), y + 1.5, z(bend) + 1.5 * Math.cos(angle));
@@ -387,7 +394,7 @@ final class CartWorksTests {
         var current = rail(bend);
         if (current == null || !current.occupied()) return;
         int frame = current.phase() + 6;
-        if (current.reversed() && facing(cart, -frame * Math.PI / 24)) returnPhases |= 1 << frame;
+        if (current.reversed() && facing(cart, -bendAngle(frame))) returnPhases |= 1 << frame;
         if (frame == 6) {
             var saved = Rail.CODEC.decode(Rail.CODEC.encode(current, new ExtraInfo()), new ExtraInfo());
             test.expect(saved.reversed() && saved.heading() == WEST && saved.body() != null

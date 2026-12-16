@@ -67,9 +67,7 @@ final class WagonClearance {
         if (end == HALF && nextExit != null) {
             Direction out = head.wagon().out;
             long pos = RailGrade.step(world, head.pos(), out);
-            if (x(pos) - x(head.pos()) != out.dx || z(pos) - z(head.pos()) != out.dz || Railways.at(world, pos) == null) {
-                return false;
-            }
+            if (!RailGrade.joins(world, head.pos(), out, pos)) return false;
             next = new Track(pos, out.opposite(), nextExit, RailGrade.grade(world, pos, nextExit));
         }
         var tracks = new Track[cars.size()];
@@ -104,14 +102,14 @@ final class WagonClearance {
                 }
             }
             if (!RailContacts.clear(train, car, frames, cells)) return false;
-            if (car.rail().wide()) {
+            if (car.rail().broad()) {
                 footprint.clear();
-                var chassis = RailPlatformShape.chassis(w, true);
+                var chassis = RailPlatformShape.chassis(w, car.rail().gauge());
                 for (int j = 1; j < frames.size(); j++) {
                     if (!RailContacts.gauge(footprint, chassis, frames.get(j - 1).chassis, frames.get(j).chassis)) return false;
                 }
-                followGrade(world, tracks[i], footprint);
-                if (next != null) followGrade(world, i == 0 ? next : tracks[i - 1], footprint);
+                followGrade(world, tracks[i], footprint, w.extended);
+                if (next != null) followGrade(world, i == 0 ? next : tracks[i - 1], footprint, w.extended);
                 all.addAll(footprint);
             }
             all.addAll(cells);
@@ -126,7 +124,15 @@ final class WagonClearance {
      * foundation of the next sleeper. Test those columns at the upper rail height.
      * This applies only to the chassis, never to carried blocks or people.
      */
-    private static void followGrade(World world, Track track, LongSet footprint) {
+    private static void followGrade(World world, Track track, LongSet footprint, boolean extended) {
+        if (extended) {
+            // A full bogie reaches two sleepers from its pivot. Follow only joined
+            // sockets so a bridge above an unrelated line never clears that line.
+            if (track.in == track.out.opposite()) liftFoundation(track.pos, track.out, footprint);
+            followAxle(world, track.pos, track.in, footprint);
+            followAxle(world, track.pos, track.out, footprint);
+            return;
+        }
         if (track.grade == 0) return;
         Direction up = track.grade > 0 ? track.out : track.in;
         long next = RailGrade.step(world, track.pos, up);
@@ -137,12 +143,33 @@ final class WagonClearance {
         }
     }
 
+    private static void followAxle(World world, long pivot, Direction side, LongSet footprint) {
+        long pos = pivot;
+        for (int step = 0; step < 2; step++) {
+            long next = RailGrade.step(world, pos, side);
+            if (!RailGrade.joins(world, pos, side, next)) return;
+            liftFoundation(next, side, footprint);
+            pos = next;
+        }
+    }
+
+    // The pitched projection can also dip below the level sleepers *behind* a ramp.
+    // Keep the running level itself in the test, including both side lanes.
+    private static void liftFoundation(long pos, Direction axis, LongSet footprint) {
+        for (int lane = -1; lane <= 1; lane++) {
+            long rail = offset(pos, axis.dz * lane, 0, axis.dx * lane);
+            for (int dy = 1; dy <= 2; dy++) {
+                if (footprint.remove(offset(rail, 0, -dy, 0))) footprint.add(rail);
+            }
+        }
+    }
+
     /** Other consists test this wagon's current footprint, never a projected route. */
     static boolean intersects(World world, long pos, Wagon car, LongSet cells) {
         if (car.spacer || cells.isEmpty()) return false;
         var chassis = WagonPose.at(world, pos, car);
         var rail = Railways.at(world, pos);
-        if (rail == null || RailContacts.chassisIntersects(chassis, car, rail.wide(), cells)) return true;
+        if (rail == null || RailContacts.chassisIntersects(chassis, car, rail.gauge(), cells)) return true;
         var sweep = RailRiders.withSeats(world, car);
         if (sweep == null) return false;
         var pose = car.body == null ? chassis : WagonPose.loadedBody(world, pos, car);

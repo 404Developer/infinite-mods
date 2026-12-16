@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Cargo_Wagon.name"
+  },
+  "Variant": true,
+  "Icon": "Icons/ItemsGenerated/Kinetic_Cargo_Wagon.png",
+  "Model": "Items/Infinite/Kinetic/Standard_Cargo_Wagon_Loaded_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Standard_Cargo_Wagon_Loaded_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

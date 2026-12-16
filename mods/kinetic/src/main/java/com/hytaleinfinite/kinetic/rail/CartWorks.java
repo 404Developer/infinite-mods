@@ -23,8 +23,7 @@ public final class CartWorks {
     private CartWorks() {}
 
     public static void setup(JavaPlugin plugin) {
-        SignalInputs.register(ASSEMBLY_TRACK, CartWorks::signal);
-        SignalInputs.register(WIDE_TRACK.get(ASSEMBLER), CartWorks::signal);
+        for (var track : TRACKS) SignalInputs.register(track.get(ASSEMBLER), CartWorks::signal);
         // These two interactive blocks have no persisted contents. A rider must leave before lifting.
         BlockMotion.registerRebuildable(RailSeat.SEAT);
         BlockMotion.registerRebuildable(RailSeat.CAB);

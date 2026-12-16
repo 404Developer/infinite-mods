@@ -1,0 +1,13 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Train_Bogie.name"
+  },
+  "Variant": true,
+  "Icon": "Icons/ItemsGenerated/Kinetic_Train_Bogie.png",
+  "Model": "Items/Infinite/Kinetic/Coupler_Joint_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Coupler_Joint_Held.png",
+  "ItemEntity": {
+    "ParticleSystemId": null,
+    "ShowItemParticles": false
+  }
+}

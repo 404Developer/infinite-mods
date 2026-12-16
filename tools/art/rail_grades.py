@@ -1,11 +1,13 @@
 """A one-block rise on a riveted trestle. Run with python tools/art/rail_grades.py."""
 
+from dataclasses import dataclass
 from math import sqrt
 
 import numpy as np
 
 import build as b
 import railway as rail
+import standard_rail
 from infinite_art import pixel as px
 from infinite_art.model import Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, RED, STEEL
@@ -15,6 +17,21 @@ from infinite_art.render import render_icon
 # local north. A full block along Z takes sqrt(2) blocks of inclined steel.
 DIAGONAL = 32 * sqrt(2)
 TOP = 4
+
+
+@dataclass(frozen=True)
+class Grade:
+    gauge: str
+    seed: int
+    centre: int
+    width: int
+    spacing: int
+
+
+# Rail-foot centre, full sleeper width and trestle post offset, in texels.
+COMPACT = Grade("", 79600, 5, 22, 5)
+STANDARD = Grade("Standard", 79700, standard_rail.HALF_GAUGE, standard_rail.TIE_WIDTH, 12)
+WIDE = Grade("Wide", 79800, rail.GAUGE // 2, rail.TIE_WIDTH, 12)
 
 
 @b.spatial
@@ -96,13 +113,12 @@ def trestle(spacing):
     return out
 
 
-def running_rail(fixed, slope, side, wide):
+def running_rail(fixed, slope, side, grade):
     # Compact wheels run half a texel inside the centre of the foot.
-    centre = 31 if wide else 5
-    head = (centre if wide else centre - .5) * side
-    foot = centre * side
-    head_width, foot_width = (4, 6) if wide else (3, 4)
-    polish = polished(centre)
+    head = (grade.centre - .5 if grade == COMPACT else grade.centre) * side
+    foot = grade.centre * side
+    head_width, foot_width = (3, 4) if grade == COMPACT else (4, 6)
+    polish = polished(grade.centre)
     # One texel of setback on each successive layer keeps the inclined
     # boxes inside the Z boundaries. The square end shoes mate to a flat,
     # a further ramp, or the opposite grade at a summit or in a valley.
@@ -121,40 +137,40 @@ def running_rail(fixed, slope, side, wide):
         ])
 
 
-def ramp(wide):
-    b._made[0] = 79800 if wide else 79600
-    spacing = 12 if wide else 5
-    fixed = trestle(spacing)
+def ramp(grade):
+    b._made[0] = grade.seed
+    fixed = trestle(grade.spacing)
+    broad = grade != COMPACT
     slope = []
     for side in rail.SIGNS:
-        running_rail(fixed, slope, side, wide)
-        slope.append(rail.part("Stringer", (spacing * side, -5.5, 2.25), (5, 3, 32),
+        running_rail(fixed, slope, side, grade)
+        slope.append(rail.part("Stringer", (grade.spacing * side, -5.5, 2.25), (5, 3, 32),
                                COBALT, left=girder(), right=girder()))
     # Offset along the beam compensates for the pitch of each tie. Centres
     # in block space land on the same Z grid as the corresponding straight.
-    width, depth = (88, 8) if wide else (22, 4)
-    for z in ((-8, 8) if wide else (-12, -4, 4, 12)):
+    depth = 8 if broad else 4
+    for z in ((-8, 8) if broad else (-12, -4, 4, 12)):
         along = z * sqrt(2) + 3
-        slope.append(rail.part("Sleeper", (0, -3, along), (width, 2, depth), COPPER, tone=1, top=timber()))
+        slope.append(rail.part("Sleeper", (0, -3, along), (grade.width, 2, depth), COPPER, tone=1, top=timber()))
         for side in rail.SIGNS:
-            for x in ((26, 36) if wide else (8,)):
-                size = (4, 1, 5) if wide else (2, 1, 2)
+            for x in ((grade.centre - 5, grade.centre + 5) if broad else (8,)):
+                size = (4, 1, 5) if broad else (2, 1, 2)
                 slope.append(rail.part("Spike", (x * side, -1.5, along), size, BRASS, top=fastener()))
-    plate = (10, 1, 32) if wide else (6, 1, 22)
+    plate = (10, 1, 32) if broad else (6, 1, 22)
     slope.append(rail.part("Uphill", (0, -1.5, 3), plate, COBALT, top=arrows()))
     fixed.append(Node("Grade", (0, TOP + 16, 0), quat("x", 45), children=slope))
     return rail.model(fixed)
 
 
-def surfaces(wide):
+def surfaces(grade):
     # Thin steps follow the deck. Limit selection and collision to the host
     # cell so neither the high end nor the long ties reserve a neighbour.
-    span = 16 if wide else 11
+    span = min(16, grade.width // 2)
     boxes = []
     for rise in range(0, 32, 4):
         z = 16 - rise
         boxes.append(((-span, max(0, rise - 5), z - 4), (span, min(32, rise + 6), z)))
-    spacing = 12 if wide else 5
+    spacing = grade.spacing
     for z in (-9, 7):
         boxes.append(((-spacing - 3, 0, z - 3), (spacing + 3, 2, z + 3)))
         for side in rail.SIGNS:
@@ -163,13 +179,13 @@ def surfaces(wide):
     return hitbox_json(boxes)
 
 
-def check_grade(body, wide):
+def check_grade(body, grade):
     """Check the physical rail tops, including the compact head's inward lip."""
-    extent = 44 if wide else 11
+    extent = grade.width / 2
     lo, hi = body.bounds()
     assert np.allclose(lo, (-extent, 0, -16), atol=.0001)
     assert np.allclose(hi, (extent, TOP + 32, 16), atol=.0001)
-    x = 31 if wide else 4.5
+    x = grade.centre - .5 if grade == COMPACT else grade.centre
     joints = set()
     heads = set()
     for box, rotation, origin in body._boxes():
@@ -185,22 +201,22 @@ def check_grade(body, wide):
     assert joints == {(side, TOP + 16 - z, z) for side in heads for z in (-16, 16)}
 
 
-def save(wide):
-    prefix = "Wide_" if wide else ""
+def save(grade):
+    prefix = grade.gauge + "_" if grade.gauge else ""
     name = prefix + "Ramp_Rail"
     key = "Kinetic_" + name
     base = rail.FOLDER + name
-    body = ramp(wide)
+    body = ramp(grade)
     rail.check(key, body)
-    check_grade(body, wide)
+    check_grade(body, grade)
     b.write_small_json(rail.COMMON / (base + ".blockymodel"), body.to_json())
     save_png(body.texture, rail.COMMON / (base + ".png"))
-    write_json(rail.ITEMS / f"Block/Hitboxes/Infinite/{key}.json", surfaces(wide))
+    write_json(rail.ITEMS / f"Block/Hitboxes/Infinite/{key}.json", surfaces(grade))
     icon = f"Icons/ItemsGenerated/{key}.png"
     save_png(render_icon(body, pitch=24, yaw=-48), rail.COMMON / icon)
     component = {"Kind": 8}
-    if wide:
-        component["Wide"] = True
+    if grade.gauge:
+        component[grade.gauge] = True
     write_json(rail.ITEMS / f"Items/Infinite/{key}.json", {
         "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
         "Icon": icon,
@@ -229,8 +245,8 @@ def save(wide):
 def build():
     seed = b._made[0]
     try:
-        save(False)
-        save(True)
+        for grade in (COMPACT, STANDARD, WIDE):
+            save(grade)
     finally:
         b._made[0] = seed
 

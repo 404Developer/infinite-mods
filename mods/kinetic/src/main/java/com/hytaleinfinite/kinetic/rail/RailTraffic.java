@@ -175,6 +175,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
                 if (rail != null && rail.car != null && !rail.spacer()) RailRiders.observe(world, pos, rail.car);
             }
             WagonDisplays.show(world, visible);
+            RailCouplers.show(world, visible);
             yard.showing = !yard.frames.isEmpty();
         }
     }

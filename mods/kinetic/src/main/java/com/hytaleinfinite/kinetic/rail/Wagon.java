@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
 
@@ -44,6 +45,9 @@ public final class Wagon {
         .append(new KeyedCodec<>("Wheel", Codec.DOUBLE),
             (w, v) -> w.wheel = Double.isFinite(v) ? v % (2 * Math.PI) : 0, w -> w.wheel)
         .documentation("Wheel angle relative to the chassis, in radians.").add()
+        .append(new KeyedCodec<>("LongWheels", Codec.BOOLEAN),
+            (w, v) -> w.extended = v, w -> w.extended && !w.spacer ? Boolean.TRUE : null)
+        .documentation("Wheel size for the first move after loading, until the display rechecks spacing.").add()
         .append(new KeyedCodec<>("Boost", Codec.INTEGER), (w, v) -> w.boost = Math.clamp(v, 0, BOOST), w -> w.boost)
         .documentation("Remaining fast ticks.").add()
         .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked || w.manual)
@@ -74,6 +78,7 @@ public final class Wagon {
     Direction in = Direction.SOUTH, out = Direction.NORTH;
     boolean reversed;
     double wheel;
+    boolean extended;
     int phase, boost;
     int dwell = ARRIVING;
     boolean parked;
@@ -122,6 +127,7 @@ public final class Wagon {
         copy.out = out;
         copy.reversed = reversed;
         copy.wheel = wheel;
+        copy.extended = extended;
         copy.phase = phase;
         copy.boost = boost;
         copy.parked = parked || manual;
@@ -137,16 +143,36 @@ public final class Wagon {
 
     int physicalSign() { return reversed ? -1 : 1; }
 
+    /** Sample both ends of each twelfth so fast and slow trains turn their wheels equally far. */
+    void advance(@Nullable World world, long pos, int amount, int gauge) {
+        if (!spacer && amount > 0) {
+            var previous = WagonPose.at(world, pos, this);
+            for (int step = 1; step <= amount; step++) {
+                var next = WagonPose.at(world, pos, in, out, phase + step, grade);
+                wheel = (wheel - physicalSign() * previous.rollTo(next, gauge, extended)) % Math.TAU;
+                previous = next;
+            }
+        }
+        moved(amount);
+    }
+
     void advance(int amount) {
         advance(amount, false, false);
     }
 
     void advance(int amount, boolean wide, boolean curved) {
-        if (!spacer) {
-            double arc = grade != 0 ? Math.sqrt(2) : curved || in.axis() != out.axis() ? Math.PI / 4 : 1;
-            double radius = wide ? 7 / 32.0 : 4 / 32.0;
-            wheel = (wheel - physicalSign() * arc * amount / (radius * 2 * HALF)) % Math.TAU;
+        int gauge = wide ? Rail.WIDE : Rail.COMPACT;
+        if (!curved || grade != 0) {
+            advance(null, 0, amount, gauge);
+            return;
         }
+        // Without the surrounding rails only a sweep's mean distance per cell is known.
+        double radius = extended && wide ? LongBogies.RADIUS : WagonPose.radius(gauge);
+        if (!spacer) wheel = (wheel - physicalSign() * Math.PI / 4 * amount / (radius * 2 * HALF)) % Math.TAU;
+        moved(amount);
+    }
+
+    private void moved(int amount) {
         phase += amount;
         if (boost > 0) boost--;
     }

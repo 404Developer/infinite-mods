@@ -28,8 +28,7 @@ public final class RailDispatch {
     private RailDispatch() {}
 
     static void setup(JavaPlugin plugin) {
-        SignalInputs.register(TRACK.get(SIGNAL));
-        SignalInputs.register(WIDE_TRACK.get(SIGNAL));
+        for (var track : TRACKS) SignalInputs.register(track.get(SIGNAL));
         Inspector.register(RailDispatch::inspect);
         BlockScreen.register(TIMETABLE, (player, world, pos) -> TimetablePage.open(player, world, pos, false));
         BlockScreen.register(NAME_PAGE, (player, world, pos) -> TimetablePage.open(player, world, pos, true));
@@ -204,7 +203,8 @@ public final class RailDispatch {
             long next = RailGrade.step(world, head.pos(), front);
             Direction to = order.plan.exit(next, front.opposite());
             Rail track = at(world, next);
-            if (track != null && to != null && RailGrade.joins(world, head.pos(), front, next)
+            if (track != null && to != null && order.plan.gauge() == head.rail().gauge()
+                && RailGrade.joins(world, head.pos(), front, next)
                 && order.plan.reaches(world, station)) {
                 TrackPath path = TrackPath.at(world, next);
                 if (to == path.exit(track, front.opposite(), true)

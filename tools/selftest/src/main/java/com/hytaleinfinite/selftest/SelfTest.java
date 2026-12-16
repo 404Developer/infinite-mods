@@ -79,6 +79,7 @@ final class SelfTest {
     private static final int FREIGHT_LOOP = OX + 448;
     private static final int LIFT_TESTS = OX + 512;
     private static final int BOARDING_TESTS = OX + 576;
+    private static final int ROUTE_TESTS = OX + 640;
 
     private record Yard(int x, int[] heights) {}
 
@@ -87,7 +88,8 @@ final class SelfTest {
         new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS), new Yard(MOVING, LAB_HEIGHTS),
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
         new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}),
-        new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}));
+        new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}),
+        new Yard(ROUTE_TESTS, LAB_HEIGHTS));
 
     private final World world;
     private final HytaleLogger logger;
@@ -545,6 +547,22 @@ final class SelfTest {
         var machineMenus = new MachineMenuTests(this, world, BOARDING_TESTS + 2, 194, OZ + 2);
         last = Math.max(last, machineMenus.schedule());
         screens.visit(machineMenus::use);
+
+        last = Math.max(last, new StandardTrainTests(this, world, ROUTE_TESTS, 34, OZ).schedule());
+        last = Math.max(last, new GaugeCouplingTests(this, world, ROUTE_TESTS, 66, OZ).schedule());
+        last = Math.max(last, new CouplerTests(this, world, ROUTE_TESTS, 98, OZ).schedule());
+        var quarryCover = new QuarryCoverTests(this, world, ROUTE_TESTS, 130, OZ);
+        last = Math.max(last, quarryCover.schedule());
+        screens.visit(quarryCover::use);
+        var flight = new QuarryFlightTests(this, world, ROUTE_TESTS, 162, OZ);
+        last = Math.max(last, flight.schedule());
+        screens.visit(flight::use);
+        var autoWire = new AutoWireTests(this, world, ROUTE_TESTS, 194, OZ);
+        last = Math.max(last, autoWire.schedule());
+        screens.visit(autoWire::use);
+        var routing = new SurfaceRoutingTests(this, world, ROUTE_TESTS, 226, OZ);
+        last = Math.max(last, routing.schedule());
+        screens.visit(routing::use);
         last = Math.max(last, new SignalSupportTests(this, world, FACTORY + 2, 130, OZ + 2).schedule());
         last = Math.max(last, new SignalRecoveryTests(this, world, FACTORY + 2, 155, OZ + 2).schedule());
         scheduleOrigin = 0;

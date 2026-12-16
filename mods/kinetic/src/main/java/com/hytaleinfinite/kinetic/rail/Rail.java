@@ -17,6 +17,11 @@ import javax.annotation.Nullable;
 
 /** One piece of track. Exactly one block owns each car, including between stops. */
 public final class Rail implements Component<ChunkStore> {
+    /** Gauge indices also select the matching inventory in Railways.track. */
+    public static final int COMPACT = 0;
+    public static final int STANDARD = 1;
+    public static final int WIDE = 2;
+
     public static final int STRAIGHT = 0;
     public static final int CURVE = 1;
     public static final int SWITCH = 2;
@@ -35,8 +40,10 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("A piece of freight track and its resident wagon.")
         .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, RAMP), r -> r.kind)
         .documentation("Straight, bend, switch, powered, detector, stop, signal, cart assembler or ramp.").add()
-        .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (r, v) -> r.wide = v, r -> r.wide)
-        .documentation("Full-size gauge. Existing track without this flag is compact.").add()
+        .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (r, v) -> r.readGauge(WIDE, v), Rail::wide)
+        .documentation("Wide track. Takes precedence if both gauge flags are set.").add()
+        .append(new KeyedCodec<>("Standard", Codec.BOOLEAN), (r, v) -> r.readGauge(STANDARD, v), r -> r.gauge == STANDARD)
+        .documentation("Standard track. Track without either gauge flag is compact.").add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (r, v) -> r.name = v == null ? "" : v, r -> r.name)
         .documentation("Station name shown on timetables.").add()
         .append(new KeyedCodec<>("Mode", Codec.BOOLEAN), (r, v) -> r.mode = v, r -> r.mode)
@@ -50,7 +57,7 @@ public final class Rail implements Component<ChunkStore> {
         .build();
 
     private int kind;
-    private boolean wide;
+    private int gauge = COMPACT;
     String name = "";
     boolean mode;
     int line;
@@ -62,8 +69,16 @@ public final class Rail implements Component<ChunkStore> {
         return type == null || Blocks.sectionRef(world, x, y, z) == null ? null : BlockEntities.get(type, world, x, y, z);
     }
 
+    /** Keep the original Wide flag authoritative and write at most one active flag back. */
+    private void readGauge(int value, boolean active) {
+        if (active) gauge = Math.max(gauge, value);
+    }
+
     public int kind() { return kind; }
-    public boolean wide() { return wide; }
+    public int gauge() { return gauge; }
+    public boolean wide() { return gauge == WIDE; }
+    /** Standard and wide share large running gear. Track joints require exactly matching gauges. */
+    public boolean broad() { return gauge != COMPACT; }
     public String name() { return name; }
     public boolean mode() { return mode; }
     public int line() { return kind == STOP ? Math.max(1, line) : line; }
@@ -111,7 +126,7 @@ public final class Rail implements Component<ChunkStore> {
     public Rail clone() {
         Rail copy = new Rail();
         copy.kind = kind;
-        copy.wide = wide;
+        copy.gauge = gauge;
         copy.name = name;
         copy.mode = mode;
         copy.line = line;

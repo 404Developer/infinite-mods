@@ -376,11 +376,12 @@ final class FanTests {
     }
 
     private void checkBlown() {
-        List<Seen> out = dropped(pushed, z0);
-        test.expect(out.size() == 1 && out.getFirst().at.z > z0 + 6 && Math.abs(out.getFirst().at.x - pushed - 0.5) < 0.3,
+        // Only the two sticks are part of this check. Other fixtures can drop ore into these lanes.
+        List<Seen> out = dropped(pushed, z0).stream().filter(s -> STICK.equals(s.id)).toList();
+        test.expect(out.size() == 1 && out.getFirst().count == 1 && out.getFirst().at.z > z0 + 6 && Math.abs(out.getFirst().at.x - pushed - 0.5) < 0.3,
             "a dropped stick is blown along the stream, straight, as far as the wall " + out);
-        List<Seen> in = dropped(drawn, z0);
-        test.expect(in.size() == 1 && in.getFirst().at.z < z0 + 4, "and one is drawn in to a fan that draws air in " + in);
+        List<Seen> in = dropped(drawn, z0).stream().filter(s -> STICK.equals(s.id)).toList();
+        test.expect(in.size() == 1 && in.getFirst().count == 1 && in.getFirst().at.z < z0 + 4, "and one is drawn in to a fan that draws air in " + in);
         Depot depot = Depots.at(world, onDepot, y, z0 + 2);
         OpenItems open = ItemLookup.open(world, onDepot, y, z0 + 2);
         test.expect(depot != null && open != null && open.lying().size() == 1 && open.lying().getFirst().treated().isUnderway(),

@@ -57,9 +57,14 @@ public final class TrackBuilder implements Resource<EntityStore> {
 
     @Override public TrackBuilder clone() { return new TrackBuilder(); }
 
-    private static boolean straight(@Nullable ItemStack stack) {
-        return !ItemStack.isEmpty(stack) && (TRACK.getFirst().equals(stack.getItemId())
-            || WIDE_TRACK.getFirst().equals(stack.getItemId()));
+    /** Only a straight rail can start a line. Fittings and curved track keep their normal use. */
+    static int heldGauge(@Nullable ItemStack stack) {
+        if (!ItemStack.isEmpty(stack)) {
+            for (int gauge = 0; gauge < TRACKS.size(); gauge++) {
+                if (track(gauge).get(Rail.STRAIGHT).equals(stack.getItemId())) return gauge;
+            }
+        }
+        return -1;
     }
 
     private static void tell(PlayerRef player, String key, long pos, int count) {
@@ -69,7 +74,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
 
     /** F on a track, after RailUse has checked the player's reach and actual hand. */
     static boolean use(World world, PlayerRef player, long pos, @Nullable ItemStack actual, boolean crouch) {
-        if (!straight(actual)) return false;
+        int gauge = heldGauge(actual);
+        if (gauge < 0) return false;
         var state = world.getEntityStore().getStore().getResource(type);
         Selection selected = state.choices.get(player);
         if (crouch || selected != null && selected.start == pos) {
@@ -80,8 +86,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
         var ref = player.getReference();
         Rail rail = at(world, pos);
         if (ref == null || !ref.isValid() || rail == null) return true;
-        if (rail.wide() != WIDE_TRACK.getFirst().equals(actual.getItemId())
-                || selected != null && selected.origin.wide() != rail.wide()) {
+        if (rail.gauge() != gauge || selected != null && selected.gauge != gauge) {
             tell(player, "gauge", pos, 0);
         } else if (selected == null) {
             var first = new Selection(world, ref, pos, rail);
@@ -103,13 +108,13 @@ public final class TrackBuilder implements Resource<EntityStore> {
         @Override
         public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                            @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
-            if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || !straight(event.getItemInHand())) return;
+            if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) return;
             var player = chunk.getComponent(index, PlayerRef.getComponentType());
             var state = store.getResource(type);
             var selected = state.choices.get(player);
             var dest = event.getTargetBlock();
             if (selected == null || selected.building || dest == null || !selected.ref.equals(chunk.getReferenceTo(index))
-                    || !selected.item.equals(event.getItemInHand().getItemId()) || !selected.holding()) return;
+                    || selected.gauge != heldGauge(event.getItemInHand()) || !selected.holding()) return;
             var motion = chunk.getComponent(index, MovementStatesComponent.getComponentType());
             if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) {
                 state.forget(player);
@@ -169,7 +174,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
         final long start;
         final Rail origin;
         final int rotation;
-        final String item;
+        final int gauge;
         final long expires;
         @Nullable Target pending;
         boolean building, visible;
@@ -180,7 +185,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             this.start = start;
             this.origin = origin;
             this.rotation = Blocks.rotation(world, x(start), y(start), z(start)).index();
-            this.item = (origin.wide() ? WIDE_TRACK : TRACK).getFirst();
+            this.gauge = origin.gauge();
             this.expires = world.getTick() + 90L * world.getTps();
         }
 
@@ -192,12 +197,12 @@ public final class TrackBuilder implements Resource<EntityStore> {
         }
 
         boolean holding() {
-            var stack = InventoryComponent.getItemInHand(ref.getStore(), ref);
-            return !ItemStack.isEmpty(stack) && item.equals(stack.getItemId());
+            return gauge == heldGauge(InventoryComponent.getItemInHand(ref.getStore(), ref));
         }
 
         boolean anchored(World world) {
-            return at(world, start) == origin && rotation == Blocks.rotation(world, x(start), y(start), z(start)).index();
+            return at(world, start) == origin && origin.gauge() == gauge
+                && rotation == Blocks.rotation(world, x(start), y(start), z(start)).index();
         }
 
         boolean near(long pos) {
@@ -217,7 +222,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var slot = hotbar.getActiveSlot();
             var stock = InventoryComponent.getCombined(store, ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
             if (stock == null || slot < 0) return new TrackLaying.Report("changed", 0, target.pos);
-            return TrackLaying.lay(world, start, target.pos, target.rail == null, origin.wide(),
+            return TrackLaying.lay(world, start, target.pos, target.rail == null, gauge,
                 mode == GameMode.Creative ? null : stock, event -> {
                     LiveMirror.generated(ref, event);
                     if (!present(world, player) || !holding()) event.setCancelled(true);
@@ -245,7 +250,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             refresh = world.getTick() + world.getTps();
             mark(start, true);
             if (end == start) return;
-            var plan = TrackLaying.route(world, start, end, extend, origin.wide());
+            var plan = TrackLaying.route(world, start, end, extend, gauge);
             if (plan.problem() != null) {
                 mark(end, false);
                 return;
@@ -255,10 +260,18 @@ public final class TrackBuilder implements Resource<EntityStore> {
             int stride = Math.max(1, Math.ceilDiv(size, 24));
             for (int i = 0; i < size; i++) {
                 var cell = plan.cells().get(i);
-                if (i % stride != 0 && !cell.curve() && i != size - 1) continue;
-                if (!loaded(world, cell.pos())) continue;
+                // Always show a mismatched rail, even between the sampled markers on a long line.
+                if (!TrackLaying.available(world, cell)) {
+                    mark(cell.pos(), false);
+                    break;
+                }
                 Rail rail = at(world, cell.pos());
-                boolean clear = rail != null ? rail.wide() == origin.wide() && TrackLaying.matches(world, cell, rail)
+                if (rail != null && rail.gauge() != gauge) {
+                    mark(cell.pos(), false);
+                    break;
+                }
+                if (i % stride != 0 && !cell.curve() && i != size - 1) continue;
+                boolean clear = rail != null ? TrackLaying.matches(world, cell, rail)
                     : TrackLaying.clear(world, cell.pos(), cell.uphill() != null);
                 mark(cell.pos(), clear);
             }

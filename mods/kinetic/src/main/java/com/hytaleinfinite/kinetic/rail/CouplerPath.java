@@ -1,0 +1,97 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.item.ItemDisplays.Shown;
+import java.util.Arrays;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/** Telescope a pair of steel sections per pitch. Each spacer carries a hinge, with one brass
+ * lock on the middle hinge or the middle of the central span. All distances are along the path. */
+final class CouplerPath {
+    static final double REACH = 8 / 32.0;
+
+    private static final class Models {
+        static final ItemStack BAR = new ItemStack("Kinetic_Coupler_Bar", 1);
+        static final ItemStack SLEEVE = new ItemStack("Kinetic_Coupler_Sleeve", 1);
+        static final ItemStack JOINT = new ItemStack("Kinetic_Coupler_Joint", 1);
+        static final ItemStack LOCK = new ItemStack("Kinetic_Coupler_Lock", 1);
+        static final ItemStack STANDARD = new ItemStack("Kinetic_Standard_Coupler_Lock", 1);
+        static final ItemStack WIDE = new ItemStack("Kinetic_Wide_Coupler_Lock", 1);
+    }
+
+    private final Vector3d[] pins;
+    private final double[] distance;
+    private final int pitches;
+    private final double middle, length;
+
+    CouplerPath(Vector3d[] centers, Vector3d[] sockets) {
+        pins = centers.clone();
+        pitches = pins.length - 1;
+        // Aim the ends through the swivel sockets. Back the bars into the frames along the
+        // span to leave room to telescope, even when two bogies face across a sharp corner.
+        pins[0] = new Vector3d(centers[0]).sub(centers[1]).normalize(REACH).add(sockets[0]);
+        pins[pitches] = new Vector3d(centers[pitches]).sub(centers[pitches - 1]).normalize(REACH).add(sockets[1]);
+        distance = new double[pins.length];
+        for (int i = 1; i <= pitches; i++) {
+            distance[i] = distance[i - 1] + pins[i - 1].distance(pins[i]);
+        }
+        length = distance[pitches];
+        middle = (distance[pitches / 2] + distance[(pitches + 1) / 2]) * .5;
+    }
+
+    boolean valid() {
+        for (int i = 1; i <= pitches; i++) {
+            double step = distance[i] - distance[i - 1];
+            if (!(step > 0 && step <= 2)) return false;
+        }
+        return true;
+    }
+
+    void place(Shown[] parts, int gauge, double extension, double latched) {
+        for (int i = 0; i < pitches; i++) {
+            double a = distance[i], b = distance[i + 1];
+            // Both rods are 22 pixels long. Leave about two pixels nested on a diagonal,
+            // with the spare length sliding inside the sleeve on tighter bends.
+            double inset = Math.max(8 / 32.0, (b - a) * .5 - 10 / 32.0);
+            parts[2 * i] = section(Models.BAR, a + inset, extension);
+            parts[2 * i + 1] = section(Models.SLEEVE, b - inset, extension);
+            if (i != 0 && 2 * i != pitches) {
+                parts[2 * pitches + i - 1] = section(Models.JOINT, a, extension);
+            }
+        }
+        // Wider frames meet end to end. Their jaws catch the exposed outer cheeks on both sides.
+        ItemStack lock = pitches > 1 || gauge == 0 ? Models.LOCK : gauge == 1 ? Models.STANDARD : Models.WIDE;
+        parts[parts.length - 1] = pose(lock, middle * extension, (1 - latched) * 4 / 32.0);
+    }
+
+    /** The left and right assemblies slide out of their respective frames without stretching. */
+    @Nullable
+    private Shown section(ItemStack model, double target, double extension) {
+        double shift = target < middle ? -middle : length - middle;
+        double s = target + shift * (1 - extension);
+        return s < 0 || s > length ? null : pose(model, s, 0);
+    }
+
+    private Shown pose(ItemStack model, double s, double lift) {
+        Vector3d center = point(s);
+        // Sample either side of the pin. The hinge bisects a bend, the rods align with each span.
+        Vector3d axis = point(Math.min(length, s + .125)).sub(point(Math.max(0, s - .125)));
+        double horizontal = Math.hypot(axis.x, axis.z);
+        double yaw = axis.x == 0 ? (axis.z > 0 ? Math.PI : 0) : Math.atan2(-axis.x, -axis.z);
+        double pitch = Math.atan2(axis.y, horizontal);
+        if (lift != 0 && horizontal > 0) {
+            double back = -lift * Math.sin(pitch) / horizontal;
+            center.add(axis.x * back, lift * Math.cos(pitch), axis.z * back);
+        }
+        return new Shown(model, center, (float) yaw, (float) pitch, 2f);
+    }
+
+    private Vector3d point(double s) {
+        int i = Arrays.binarySearch(distance, s);
+        if (i >= 0) return new Vector3d(pins[i]);
+        int end = -i - 1;
+        double t = (s - distance[end - 1]) / (distance[end] - distance[end - 1]);
+        return new Vector3d(pins[end - 1]).lerp(pins[end], t);
+    }
+}

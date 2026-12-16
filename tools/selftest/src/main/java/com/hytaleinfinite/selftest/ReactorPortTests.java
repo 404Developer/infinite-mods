@@ -1,9 +1,26 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
+import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -11,6 +28,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.energy.ReactorLinks;
 import com.hytaleinfinite.circuitry.energy.ReactorLinks.Kind;
+import com.hytaleinfinite.circuitry.reactor.CellReclaimer;
 import com.hytaleinfinite.circuitry.reactor.Reactors;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
@@ -18,13 +36,18 @@ import com.hytaleinfinite.kinetic.fluid.FluidValves;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.signals.TubeInteraction;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.circuitry.energy.ReactorLinks.Kind.*;
 
-/** A west-facing four-layer tower and a separate reclaimer, both empty for the entire test. */
+/** A west-facing four-layer tower and two reclaimers, all empty for the entire test. */
 final class ReactorPortTests {
     private final SelfTest test;
     private final World world;
@@ -51,6 +74,12 @@ final class ReactorPortTests {
     private static final Socket GLASS = new Socket(11, 5, 10, EAST);
     private static final Socket VALVE = new Socket(9, 5, 9, WEST);
     private static final Socket CAP = new Socket(10, 6, 10, UP);
+    private static final Socket TOP = new Socket(11, 6, 10, UP);
+    private static final Socket BOTTOM = new Socket(10, 3, 10, DOWN);
+    private static final Socket BENCH = new Socket(15, 4, 10, NORTH);
+    private static final String CABLE = "Circuitry_Cable";
+    private final Map<Socket, Head> watched = new HashMap<>();
+    private record Head(Ref<EntityStore> ref, int id) {}
 
     ReactorPortTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -65,16 +94,152 @@ final class ReactorPortTests {
         test.step(4, this::place);
         test.step(12, this::fit);
         test.step(22, () -> check(CAP, "fitting"));
+        benchCycles();
         test.step(130, this::connect);
         test.step(165, () -> verify("idle"));
         test.step(170, () -> adjust(true));
         test.step(202, () -> verify("isolated"));
         test.step(206, () -> adjust(false));
-        test.step(238, () -> verify("restored"));
+        test.step(238, () -> {
+            verify("restored");
+            towerHeads(null);
+        });
         test.step(242, this::replace);
-        test.step(274, () -> verify("replaced"));
-        test.step(280, this::clear);
+        test.step(245, () -> towerHeads("Retract"));
+        test.step(252, () -> towerHeads("Retract"));
+        test.step(274, () -> {
+            verify("replaced");
+            for (var p : List.of(LOW, TOP, BOTTOM, CAP)) gone(p);
+            test.place(x + 10, y + 4, z + 10, "air", UP);
+        });
+        test.step(278, () -> {
+            test.expect(Reactors.at(world, x + 9, y + 6, z + 10) == null,
+                "the intact upper ring loses its connection when the middle rod is removed");
+            pose(HIGH, "Side", "Retract");
+        });
+        test.step(279, this::clear);
+        test.step(280, () -> gone(HIGH));
         return 281;
+    }
+
+    /** Each observed cell has exactly one line. Inspect the actual networked props for duplicates and clips. */
+    private List<Ref<EntityStore>> heads(Socket p) {
+        var result = new ArrayList<Ref<EntityStore>>();
+        Query<EntityStore> query = Query.and(TransformComponent.getComponentType(), ModelComponent.getComponentType());
+        world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var pos = chunk.getComponent(i, TransformComponent.getComponentType()).getPosition();
+                if (pos.distanceSquared(x + p.dx + .5, y + p.dy + .5, z + p.dz + .5) > 1e-8) continue;
+                var asset = chunk.getComponent(i, ModelComponent.getComponentType()).getModel().getModelAssetId();
+                if (asset != null && asset.startsWith("Circuitry_Reactor_Port_")) result.add(chunk.getReferenceTo(i));
+            }
+        });
+        return result;
+    }
+
+    private void pose(Socket p, String model, String clip) {
+        var heads = heads(p);
+        if (!test.expect(heads.size() == 1, "one moving port at " + p + " for " + clip + ", found " + heads.size())) return;
+        var ref = heads.getFirst();
+        var store = ref.getStore();
+        var net = store.getComponent(ref, NetworkId.getComponentType());
+        var action = store.getComponent(ref, ActiveAnimationComponent.getComponentType());
+        if (!test.expect(net != null && action != null, "networked action for " + p)) return;
+        var head = new Head(ref, net.getId());
+        var first = watched.putIfAbsent(p, head);
+        String actual = action.getActiveAnimations()[AnimationSlot.Action.getValue()];
+        String asset = store.getComponent(ref, ModelComponent.getComponentType()).getModel().getModelAssetId();
+        test.expect((first == null || first.equals(head)) && asset.equals("Circuitry_Reactor_Port_" + model)
+            && Objects.equals(clip, actual) && Reactors.connector(world, x + p.dx, y + p.dy, z + p.dz, p.face),
+            "same " + model + " at " + p + " expected " + clip + ", saw " + actual);
+    }
+
+    private void gone(Socket p) {
+        var first = watched.remove(p);
+        test.expect(first != null && !first.ref.isValid() && heads(p).isEmpty()
+            && !Reactors.connector(world, x + p.dx, y + p.dy, z + p.dz, p.face),
+            "retired the original port without leaving any copy at " + p);
+    }
+
+    private void towerHeads(String clip) {
+        pose(LOW, "Side", clip);
+        pose(TOP, "Top", clip);
+        pose(BOTTOM, "Bottom", clip);
+        pose(CAP, "Cap", clip);
+        pose(HIGH, "Side", null);
+    }
+
+    private void benchCycles() {
+        test.step(12, () -> line(CABLE));
+        test.step(32, this::breakCable);
+        test.step(35, () -> {
+            pose(BENCH, "Bench", "Retract");
+            var bin = new SimpleItemContainer((short) 2);
+            int returned = DroppedItems.collect(world, new Vector3d(x + 13, y + 2, z + 8),
+                new Vector3d(x + 18, y + 7, z + 12), ContainerPort.of(bin));
+            test.expect(returned == 1 && CABLE.equals(bin.getItemStack((short) 0).getItemId()),
+                "breaking the last cable returns it once while the fitting retracts");
+        });
+        test.step(36, () -> rebind(ChunkStore.REGISTRY.getData().getComponentType(CellReclaimer.ID)));
+        test.step(42, () -> pose(BENCH, "Bench", "Retract"));
+        test.step(48, () -> gone(BENCH));
+
+        // A release and reconnect during the initial rise must play both strokes on the same prop.
+        test.step(50, () -> line(CABLE));
+        test.step(55, () -> {
+            pose(BENCH, "Bench", "Extend");
+            line("air");
+        });
+        test.step(57, () -> line(CABLE));
+        test.step(65, () -> pose(BENCH, "Bench", "Retract"));
+        test.step(76, () -> pose(BENCH, "Bench", "Extend"));
+        test.step(90, () -> pose(BENCH, "Bench", null));
+
+        // A brief reconnect during withdrawal must not leave a new prop on a vacant face.
+        test.step(92, () -> line("air"));
+        test.step(95, () -> line(CABLE));
+        test.step(98, () -> line("air"));
+        test.step(102, () -> pose(BENCH, "Bench", "Retract"));
+        test.step(111, () -> gone(BENCH));
+        test.step(113, () -> line(CABLE));
+        test.step(128, () -> {
+            pose(BENCH, "Bench", null);
+            line("air");
+        });
+        test.step(132, () -> {
+            pose(BENCH, "Bench", "Retract");
+            test.place(x + BENCH.dx, y + BENCH.dy, z + BENCH.dz, "air", UP);
+        });
+        test.step(135, () -> gone(BENCH));
+    }
+
+    private void line(String id) {
+        var q = BENCH.end();
+        test.place(x + q.dx, y + q.dy, z + q.dz, id, UP);
+    }
+
+    /** Replacing the saved component of a loaded housing must not discard a moving head. */
+    private <T extends Component<ChunkStore>> void rebind(ComponentType<ChunkStore, T> type) {
+        var entity = BlockModule.getBlockEntity(world, x + BENCH.dx, y + BENCH.dy, z + BENCH.dz);
+        if (!test.expect(entity != null && entity.isValid(), "reclaimer still loaded after cable harvest")) return;
+        var store = entity.getStore();
+        var old = store.getComponent(entity, type);
+        var codec = ChunkStore.REGISTRY.getData().getComponentCodec(type);
+        var copy = codec.decode(codec.encode(old, new ExtraInfo()), new ExtraInfo());
+        if (test.expect(copy != null && old != copy, "decode a fresh reclaimer during retraction")) {
+            store.replaceComponent(entity, type, copy);
+        }
+    }
+
+    private void breakCable() {
+        pose(BENCH, "Bench", null);
+        var q = BENCH.end();
+        var pos = new Vector3i(x + q.dx, y + q.dy, z + q.dz);
+        var type = Blocks.type(world, pos.x, pos.y, pos.z);
+        var drops = type.getGathering().getBreaking();
+        BlockHarvestUtils.naturallyRemoveBlock(pos, type, 0, drops.getQuantity(), drops.getItemId(), drops.getDropListId(), 0,
+            Blocks.sectionRef(world, pos.x, pos.y, pos.z), world.getEntityStore().getStore(), world.getChunkStore().getStore());
+        test.expect(Blocks.isClear(Blocks.type(world, pos.x, pos.y, pos.z)), "harvest the final cable from the bench");
     }
 
     private void clear() {
@@ -99,6 +264,7 @@ final class ReactorPortTests {
             break;
         }
         test.place(x + 18, y + 4, z + 10, Reactors.RECLAIMER, UP);
+        test.place(x + BENCH.dx, y + BENCH.dy, z + BENCH.dz, Reactors.RECLAIMER, UP);
     }
 
     private void fit() {
@@ -125,6 +291,8 @@ final class ReactorPortTests {
         check(CAP, "pre-existing glass line");
         attach(LOW, "Circuitry_Cable", UP, POWER);
         attach(HIGH, "Circuitry_Advanced_Cable", UP, POWER);
+        attach(TOP, CABLE, UP, POWER);
+        attach(BOTTOM, CABLE, UP, POWER);
         attach(WATER, "Circuitry_Fluid_Pipe", UP, FLUID);
         attach(STEAM, "Circuitry_Fluid_Pipe", UP, FLUID);
         attach(FEED, "Circuitry_Item_Pipe", UP, ITEM);
@@ -208,6 +376,8 @@ final class ReactorPortTests {
         attach(GLASS, "Circuitry_Item_Pipe", UP, ITEM);
         attach(CAP, "air", UP, NONE);
         attach(LOW, "Rock_Stone", UP, NONE);
+        attach(TOP, "air", UP, NONE);
+        attach(BOTTOM, "air", UP, NONE);
     }
 
     private void verify(String phase) {

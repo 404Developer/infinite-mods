@@ -4159,6 +4159,9 @@ def build_mechanical_fluids():
     from chain_conveyor import build_chain_conveyor
     from stock_market import build_stock_market
     from railway import build_railway
+    from standard_rail import build_standard_rail
+    from long_bogies import build_long_bogies
+    from rail_couplers import build_rail_couplers
     from mobile_workshop import build_mobile_workshop
     from rail_fittings import build_rail_fittings
     from rail_grades import build as rail_grades
@@ -4201,6 +4204,9 @@ def build_mechanical_fluids():
         build_chain_conveyor()
         build_stock_market()
         build_railway()
+        build_standard_rail()
+        build_long_bogies()
+        build_rail_couplers()
         build_rail_fittings()
         rail_grades()
         build_glue_marks()
@@ -6629,6 +6635,7 @@ def build_generator_towers():
     from mining import build_mining
     from mining_beam import build_mining_beam
     from quarry_prism import build_quarry_prism
+    from quarry_flight import build_quarry_flight
     from transmission import build_transmission
     from line_effects import build_line_effects
     from part_shapes import build_part_shapes
@@ -6669,6 +6676,7 @@ def build_generator_towers():
     build_mining()
     build_mining_beam()
     build_quarry_prism()
+    build_quarry_flight()
     build_transmission()
     build_line_effects()
     build_augmentations()

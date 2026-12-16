@@ -4,8 +4,6 @@ The stationary mesh is the latched pose. Both clips start from an exact endpoint
 so joining players see a seated connector even if they missed deployment.
 """
 
-from copy import deepcopy
-
 import numpy as np
 
 import build as b
@@ -15,6 +13,7 @@ from infinite_art.pixel import COPPER, DEEP_TEAL, FRAME, PEARL, TEAL
 from oil_processing import snapshot
 
 FRAMES = 15
+RETRACT_FRAMES = 21
 REST = (0, 0, 0)
 ROOT = "Circuitry_Reactor_Port_"
 PATH = "Items/Infinite/Circuitry/CrystalPlant/"
@@ -109,17 +108,76 @@ def lower():
             {"Union": [(1, 14, (0, 1.8, 0), REST)]}, {"Union": 1})
 
 
-def clips(model, moves, starts):
+def retract(kind, model):
+    """Unseat immediately, then telescope into the housing before hiding the parts.
+
+    Reversing the ease-out on deployment leaves the flange nearly still until
+    the last few frames. Keep each moving face visible through its return stroke.
+    """
+    hide, sleeves = {}, {}
+    if kind in ("Side", "Bench"):
+        # Slide clear of the cable first. Nest the sleeves below the deck,
+        # inside even the cut-away corner of the outermost cells.
+        drop = 10.21 if kind == "Bench" else 11.27
+        moves = {
+            "Reach": [(0, 8, REST, (0, 0, 3.47)),
+                      (8, 16, (0, 0, 3.47), (0, 0, 5.58), "line")],
+            "Lift": [(2, 12, REST, (0, -drop * .735, 0), "line"),
+                     (12, 18, (0, -drop * .735, 0), (0, -drop, 0))],
+        }
+        # Each shoe lands just off the adjacent face to avoid coplanar seams.
+        for part, start, offset, scale in (
+                ("Boot", 10, (0, -2.525, 2.935), (.74, 1, .39)),
+                ("Column", 7, (0, -6.66, 2.78), (.88, 1, .61)),
+                ("Cheek", 9, (0, 0, 3.345), (.7, .59, .35)),
+                ("Latch", 9, (0, -1.3, 3.26), (1, 1, .39)),
+                ("Union", 9, (0, 0, 2.58), (.56, .48, 1)),
+                ("Ferrule", 9, (0, 0, 1.225), (.52, .49, 1))):
+            moves[part] = [(start, 17, REST, offset)]
+            sleeves[part] = 9, 17, scale
+        sleeves["Plunger"] = 8, 16, (.67, .85, .48)
+    elif kind == "Bottom":
+        # Only the first unit of travel is exposed below the recessed base.
+        moves = {"Union": [(0, 12, REST, (0, 1.8, 0), "line")]}
+        hide["Union"] = 14
+    else:
+        centre = kind == "Cap"
+        end = 7 if centre else 14
+        moves = {"Head": [(0, end, REST, (0, -3.45, 0))]}
+        for part in ("Union", "Ferrule"):
+            sleeves[part] = end - 4, end, (.54, 1, .54)
+            hide[part] = end + 1
+        if centre:
+            # The two shoes meet under the top seal. Only split them once
+            # it has seated, then retract each rail into its stationary tab.
+            for suffix, s in (("L", -1), ("R", 1)):
+                for part, shift in (("Cradle", 19.24), ("Shaft", 14.9), ("Inner", 7.85)):
+                    moves[part + suffix] = [(end + 1, 16, REST, (s * shift, 0, 0))]
+                    hide[part + suffix] = 17
+                moves["Guide" + suffix] = [(16, 18, REST, (s * 4.239, 0, 0), "line")]
+                sleeves["Guide" + suffix] = 16, 18, (.058, 1, 1)
+        else:
+            sleeves["Cradle"] = 14, 18, (1, .25, 1)
+
+    shown = {p.name: [(0, True), (hide.get(p.name, 19), False)] for p, _, _ in model._boxes()}
+    clip = anim.unfolding(moves, shown, RETRACT_FRAMES)
+    tracks = clip["nodeAnimations"]
+    for name, (start, end, scale) in sleeves.items():
+        tracks[name]["shapeStretch"] = [
+            {"time": t, "delta": dict(zip("xyz", size)), "interpolationType": "linear"}
+            for t, size in ((0, (1, 1, 1)), (start, (1, 1, 1)), (end, scale))]
+    for track in tracks.values():
+        for channel in ("position", "shapeStretch"):
+            keys = track[channel]
+            if keys:
+                keys.append(dict(keys[-1], time=RETRACT_FRAMES - 1))
+    return clip
+
+
+def clips(kind, model, moves, starts):
     shown = {p.name: [(0, False), (starts.get(p.name, 6), True)] for p, _, _ in model._boxes()}
     opened = anim.unfolding(moves, shown, FRAMES)
-    closed = deepcopy(opened)
-    for track in closed["nodeAnimations"].values():
-        for channel in ("position", "shapeVisible"):
-            keys = track[channel]
-            keys.reverse()
-            for key in keys:
-                key["time"] = FRAMES - 1 - key["time"]
-    return {"Extend": opened, "Retract": closed}
+    return {"Extend": opened, "Retract": retract(kind, model)}
 
 
 def bench_clearance():
@@ -158,9 +216,20 @@ def check_housing(model, *, tier):
         assert not occupied.any(), (part.name, "obstructed contact", points[occupied])
 
 
+def port_pose(model, clip, t):
+    """Include the sliding sleeves when checking an animated pose."""
+    sample = snapshot(model, clip, t)
+    for part, _, _ in sample._boxes():
+        keys = clip["nodeAnimations"][part.name]["shapeStretch"]
+        if keys:
+            times = [k["time"] for k in keys]
+            part.stretch = tuple(np.interp(t, times, [k["delta"][a] for k in keys]) for a in "xyz")
+    return sample
+
+
 def check_motion(kind, model, animations):
     def pose(sample):
-        return {p.name: tuple(at.round(4)) for p, _, at in sample._boxes()}
+        return {p.name: (*at.round(4), *p.extent) for p, _, at in sample._boxes()}
 
     # The entire 10-wide pipe union must sit against its receiving face.
     axis, sign = (2, -1) if kind in ("Side", "Bench") else (1, -1 if kind == "Bottom" else 1)
@@ -172,17 +241,41 @@ def check_motion(kind, model, animations):
     assert np.allclose(np.asarray(plate.pos) + np.sign(target) * half, target)
     names = [p.name for p, _, _ in model._walk()]
     assert len(names) == len(set(names))
-    assert set(animations["Extend"]["nodeAnimations"]) <= set(names)
-    for t in range(FRAMES):
-        active = snapshot(model, animations["Extend"], t)
-        returning = snapshot(model, animations["Retract"], FRAMES - 1 - t)
-        assert pose(active) == pose(returning), (kind, t)
-        if t == 0:
-            assert not pose(active)
-        elif t == FRAMES - 1:
-            assert pose(active) == pose(model)
-        flicker, gaps = active.seams()
-        assert not (flicker or gaps), (kind, t, flicker, gaps)
+    for action, clip in animations.items():
+        returning = action == "Retract"
+        last = clip["duration"] - 1
+        assert clip["holdLastKeyframe"] and set(clip["nodeAnimations"]) <= set(names)
+        assert pose(port_pose(model, clip, 0 if returning else last)) == pose(model)
+        assert not pose(port_pose(model, clip, last if returning else 0))
+        if returning:
+            for track in clip["nodeAnimations"].values():
+                for keys in track.values():
+                    if keys:
+                        assert keys[0]["time"] == 0 and keys[-1]["time"] == last
+        reach = []
+        previous = set()
+        for t in range(last + 1):
+            sample = port_pose(model, clip, t)
+            visible = pose(sample)
+            if t:
+                assert (visible.keys() <= previous if returning else previous <= visible.keys())
+            previous = visible.keys()
+            if "Union" in visible:
+                reach.append(sign * visible["Union"][axis])
+            flicker, gaps = sample.seams()
+            assert not (flicker or gaps), (kind, action, t, flicker, gaps)
+        assert (np.diff(reach) * (-1 if returning else 1) >= 0).all()
+        if returning:
+            assert reach[1] < reach[0] and reach[-1] < reach[0] - 1
+            if kind in ("Side", "Bench"):
+                deck = -7 if kind == "Bench" else -8
+                final = port_pose(model, clip, len(reach) - 1)
+                # The chamfered outer cells have only this much solid deck
+                # between the bevel and the space reserved for a bottom port.
+                for part, _, at in final._boxes():
+                    half = np.asarray(part.extent) / 2
+                    assert (at - half >= (-3, -14, -8)).all(), (kind, part.name)
+                    assert (at + half <= (3, deck, -5.1)).all(), (kind, part.name)
 
 
 def build_ports(root):
@@ -195,7 +288,7 @@ def build_ports(root):
             name = ROOT + kind
             path = PATH + "Port_" + kind
             b.write_report(name, model, RAMPS)
-            animations = clips(model, moves, starts)
+            animations = clips(kind, model, moves, starts)
             check_motion(kind, model, animations)
             b.write_small_json(root / "Common" / (path + ".blockymodel"), model.to_json())
             save_png(model.texture, root / "Common" / (path + ".png"))

@@ -102,7 +102,7 @@ public final class MiningMachines {
         }
         machine.beginTick();
         if (machine.cutting() && QuarryWork.operator(world, pos, machine) == null) {
-            machine.plan.cutting = false;
+            QuarryGround.stop(world, machine.plan);
             machine.restartSurvey();
             machine.status = Status.OWNER_AWAY;
             machine.retry = Math.max(1, world.getTps());
@@ -110,7 +110,8 @@ public final class MiningMachines {
         }
         String idle = Assemblies.idleState(world, x, y, z);
         int rate = Math.max(1, world.getTps());
-        if (idle == null || SignalInputs.level(world, x, y, z) > 0) {
+        if (idle == null || SignalInputs.level(world, x, y, z) > 0
+            || SignalInputs.hasDriver() && machine.awaitingSignals(rate)) {
             machine.status = Status.PAUSED;
             machine.fraction = 0;
             machine.retry = 0;
@@ -130,7 +131,7 @@ public final class MiningMachines {
                 work(world, pos, machine, beams, rate);
                 if (!machine.working() && machine.status() != Status.SCANNING) {
                     machine.fraction = 0;
-                    machine.retry = Math.max(0, rate / 4 - 1);
+                    machine.retry = machine.status() == Status.PROTECTED ? rate : Math.max(0, rate / 4 - 1);
                 }
             }
         }
@@ -152,12 +153,14 @@ public final class MiningMachines {
             var site = search.site();
             if (site == null) {
                 machine.status = search.status();
+                machine.covered = search.covered();
                 if (machine.status == Status.SCANNING) {
                     machine.fraction = 0;
                     return;
                 }
-                if (machine.status == Status.COMPLETE || machine.status == Status.BORDER_CHANGED) {
-                    machine.plan.cutting = false;
+                if (machine.status == Status.BORDER_CHANGED || machine.cutting() && (machine.status == Status.COMPLETE
+                        || machine.status == Status.PROTECTED || machine.status == Status.BLOCKED)) {
+                    QuarryGround.stop(world, machine.plan);
                     machine.plan.resetSearch();
                 }
                 if (machine.status != Status.UNLOADED && machine.status != Status.FULL && machine.clearTarget(search.quarry())) {
@@ -168,9 +171,9 @@ public final class MiningMachines {
             boolean paid = machine.fraction >= rate;
             if (paid) {
                 machine.fraction -= rate;
-                if (!machine.advance(site, () -> QuarryWork.cut(world, pos, machine, site))) {
+                if (!machine.advance(site, () -> QuarryWork.cut(world, pos, machine, site, aperture))) {
                     if (machine.status == Status.PROTECTED) {
-                        machine.plan.cutting = false;
+                        QuarryGround.stop(world, machine.plan);
                         machine.clearTarget(true);
                         BlockEntities.markChanged(world, x, y, z);
                     }
@@ -206,7 +209,7 @@ public final class MiningMachines {
         if (machine.locked()) {
             lines.add("Locked quarry · " + machine.width() + " × " + machine.length() + " · "
                 + (machine.depth() == QuarryPlan.FLOOR ? "to floor" : machine.depth() + " below"));
-            lines.add(machine.cutting() ? "Cutting untouched ground · stop with F or a signal"
+            lines.add(machine.cutting() ? "Cutting ground and approved cover · F to stop, signal to pause"
                 : "Sampling " + (machine.filter().isEmpty() ? "any metal" : machine.filter()) + " · F to set depth or cut");
         } else {
             lines.add(drill ? "Drill · 3 × 3 footprint · 1–3 below" : machine.quarry() ? "Quarry · F to lock border and set depth"
@@ -220,10 +223,16 @@ public final class MiningMachines {
             case IDLE -> "Ready";
             case SCANNING -> "Surveying the marked columns";
             case BORDER_CHANGED -> "Restore the locked border or unlock with F";
-            case PROTECTED -> "Protected ground, fluid or occupied surface";
+            case PROTECTED -> "Cut stopped · check for builds, water or occupied ground";
             case OWNER_AWAY -> "Owner away · confirm again to cut";
             case COMPLETE -> "Cut complete · sampling exposed deposits";
-            case NO_NODE -> "No exposed deposit · use a Prospector";
+            case NO_NODE -> {
+                if (machine.covered()) yield machine.locked()
+                    ? "Covered ore · clear by hand or choose Cut ground and confirm"
+                    : "Covered ore · clear by hand or lock the marker border to cut";
+                yield machine.locked() ? "No exposed deposit · check the depth and metal filter"
+                    : "No exposed deposit · use a Prospector";
+            }
             case NO_ENERGY -> "Needs " + Format.number(machine.nextCharge()) + " E for the next step";
             case FULL -> "Collect the output from below";
             case PAUSED -> "Paused by signal";

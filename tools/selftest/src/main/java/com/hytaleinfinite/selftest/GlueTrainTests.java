@@ -415,8 +415,11 @@ final class GlueTrainTests {
             int phase = car.phase();
             int frame = phase + 6;
             frames |= 1 << frame;
-            // A half-block radius arc. The original body traverses the same poses backwards on return.
-            double angle = (outward ? frame : 12 - frame) * Math.PI / 24;
+            // A straight covers one block in twelve ticks. Blend in the shorter quarter-circle
+            // distance with zero correction to either end speed, retracing it on the return.
+            double t = (outward ? frame : 12 - frame) / 12.0;
+            double distance = t + (Math.PI / 4 - 1) * t * t * (3 - 2 * t);
+            double angle = distance / .5;
             if (active.isEmpty() && reloaded) active = props(corner);
             if (car.heading() != (outward ? NORTH : WEST) || !car.coupled() || !load(1).equals(car.cargo())) {
                 failure = "wrong heading, coupling or marked cargo on the curve";
