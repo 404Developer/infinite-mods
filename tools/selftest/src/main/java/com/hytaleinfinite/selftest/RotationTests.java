@@ -40,6 +40,7 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(0, this::clear);
         test.step(12, this::build);
+        largeCloth();
         test.step(26, this::prepare);
         test.step(38, this::blocked);
         test.step(46, this::start);
@@ -50,6 +51,49 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
         test.step(174, this::restart);
         test.step(193, this::finish);
         return 196;
+    }
+
+    private void largeCloth() {
+        int a = x + 16, b = y + 8, c = z + 15;
+        long hub = pos(16, 9, 15);
+        test.step(12, () -> {
+            put(16, 8, 15, "Kinetic_Windmill_Bearing", UP);
+            for (int i = 10; i <= 22; i++) for (int j = 10; j <= 20; j++)
+                put(i, 9, j, i == 16 && j == 15 ? FRAME : "Cloth_Block_Wool_Blue", UP);
+        });
+        test.step(26, () -> {
+            test.expect(Bonds.join(world, pos(10, 9, 10), pos(22, 9, 20)) > 0
+                    && Bonds.group(world, hub).length == 143,
+                "a bonded cloth rotor can exceed the old 128-piece limit");
+            var msg = Windmills.use(world, a, b, c);
+            test.expect(msg == null && Windmills.at(world, a, b, c).rotorSize() == 143,
+                "select every full wool block on the large rotor · " + msg);
+        });
+        test.step(98, () -> {
+            var mill = Windmills.at(world, a, b, c);
+            test.expect(Windmills.displayed(world, a, b, c) == 143 && mill.sailCount() == 143,
+                "every wool panel has its own position on the spinning rotor");
+            test.expectSpeed(a, b, c, -16, "the larger selection still obeys the wind speed cap");
+            if (mill.isTurning()) Windmills.use(world, a, b, c);
+            test.expect(Bonds.release(world, hub) > 0 && Bonds.group(world, hub).length == 1,
+                "separate the wool panels from the hub");
+        });
+        test.step(108, () -> {
+            var msg = Windmills.use(world, a, b, c);
+            test.expect(msg == null && Windmills.at(world, a, b, c).rotorSize() == 143,
+                "a bare frame carries a connected sheet of unglued wool · " + msg);
+        });
+        test.step(186, () -> {
+            var mill = Windmills.at(world, a, b, c);
+            var saved = Windmill.CODEC.encode(mill, new ExtraInfo());
+            var decoded = Windmill.CODEC.decode(saved, new ExtraInfo());
+            test.expect(Windmills.displayed(world, a, b, c) == 143 && decoded.rotorSize() == 143
+                    && decoded.sailCount() == 143 && saved.equals(Windmill.CODEC.encode(decoded, new ExtraInfo())),
+                "an unglued wool bank survives save and load with all panels");
+            if (mill.isTurning()) Windmills.use(world, a, b, c);
+            test.expect(has(10, 9, 10, "Cloth_Block_Wool_Blue") && Windmills.displayed(world, a, b, c) == 0,
+                "release the cloth rotor without losing any wool");
+        });
     }
 
     private void clear() {

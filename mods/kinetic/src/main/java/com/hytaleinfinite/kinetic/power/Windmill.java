@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 
 /**
@@ -74,8 +75,8 @@ public final class Windmill implements Component<ChunkStore> {
     public int rotorSize() { return rotor == WindmillRotor.EMPTY ? sailCount() : rotor.size(); }
 
     private static boolean valid(int[] data) {
-        if (data == null || data.length > 3 * 21 * 21 || data.length % 3 != 0) return false;
-        for (int offset : data) if (offset < -16 || offset > 16) return false;
+        if (data == null || data.length > 3 * BlockMotion.MAX_BLOCKS || data.length % 3 != 0) return false;
+        for (int offset : data) if (offset < -128 || offset > 128) return false;
         return true;
     }
 

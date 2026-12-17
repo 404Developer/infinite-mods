@@ -287,7 +287,7 @@ public final class Windmills {
         }
         long pivot = BlockPos.pack(x, y, z);
         long[] joined = Bonds.group(world, BlockPos.offset(pivot, front));
-        var rotor = joined.length <= 1 ? WindmillRotor.EMPTY : WindmillRotor.select(world, pivot, front, joined);
+        var rotor = joined.length <= 1 ? WindmillRotor.EMPTY : WindmillRotor.select(world, pivot, front, joined, false);
         if (rotor == null) return Message.translation(MESSAGES + "invalidRotor");
         Found found = rotor == WindmillRotor.EMPTY ? sails(world, x, y, z, front)
             : new Found(rotor.sails(world, pivot), false);
@@ -303,8 +303,17 @@ public final class Windmills {
         KineticNetworks networks = KineticNetworks.of(world);
         if (rotor == WindmillRotor.EMPTY) {
             // A loose sail bank must never tear off part of an adjacent glued build.
+            boolean cloth = false;
             for (long sail : found.sails()) {
-                if (Bonds.group(world, sail).length > 1) return Message.translation(MESSAGES + "glueHub");
+                if (Bonds.group(world, sail).length != 1) return Message.translation(MESSAGES + "glueHub");
+                cloth |= wool(world, sail);
+            }
+            // Full wool has no built-in orbit states. Render the whole sheet in one
+            // frame so it cannot slip out of phase with its neighbouring sails.
+            if (cloth) {
+                joined = found.sails();
+                rotor = WindmillRotor.select(world, pivot, front, joined, true);
+                if (rotor == null) return Message.translation(MESSAGES + "invalidRotor");
             }
         }
         long[] sweep = networks.sweep(x, y, z, rotor == WindmillRotor.EMPTY ? found.sails() : joined);
@@ -449,6 +458,16 @@ public final class Windmills {
      */
     private record Found(long[] sails, boolean tooFar) {}
 
+    static boolean wool(World world, long pos) {
+        var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return type != null && type.getId().startsWith("Cloth_Block_Wool_") && type.isCubeDrawType();
+    }
+
+    static long[] sheet(World world, long pivot, Direction front) {
+        var found = sails(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot), front);
+        return found.tooFar() ? new long[0] : found.sails();
+    }
+
     private static Found sails(World world, int x, int y, int z, Direction front) {
         int axis = front.axis();
         long first = BlockPos.pack(x + front.dx, y + front.dy, z + front.dz);
@@ -490,10 +509,9 @@ public final class Windmills {
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
+        if (wool(world, pos)) return !KineticNetworks.of(world).isCarried(x, y, z);
         KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
-        if (block == null || !block.carried()) {
-            return false;
-        }
+        if (block == null || !block.carried()) return false;
         Direction front = block.front(Blocks.rotation(world, x, y, z));
         return front != null && front.axis() == axis && !KineticNetworks.of(world).isCarried(x, y, z);
     }

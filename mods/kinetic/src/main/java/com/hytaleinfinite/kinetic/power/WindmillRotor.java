@@ -6,13 +6,13 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
@@ -49,16 +49,23 @@ final class WindmillRotor {
 
         boolean allowed(Direction axis) {
             int depth = x * axis.dx + y * axis.dy + z * axis.dz;
-            int reach = KineticAnimation.ORBIT_REACH;
-            return depth >= 1 && depth <= 16 && Math.abs(x - depth * axis.dx) <= reach
-                && Math.abs(y - depth * axis.dy) <= reach && Math.abs(z - depth * axis.dz) <= reach;
+            var limits = KineticSettings.current();
+            int reach = limits.bearingRadius();
+            return depth >= 1 && depth <= limits.bearingHeight()
+                && x * x + y * y + z * z - depth * depth <= reach * reach;
         }
     }
 
     private final Part[] parts;
+    private final boolean sheet;
 
     private WindmillRotor(Part[] parts) {
+        this(parts, false);
+    }
+
+    private WindmillRotor(Part[] parts, boolean sheet) {
         this.parts = parts;
+        this.sheet = sheet;
     }
 
     int size() { return parts.length; }
@@ -70,22 +77,24 @@ final class WindmillRotor {
             var part = parts[i];
             rows[i] = part.x + "," + part.y + "," + part.z + "," + part.rotation + "," + part.id;
         }
+        if (sheet) rows[0] = "sheet," + rows[0];
         return rows;
     }
 
     static WindmillRotor read(String[] rows) {
         if (rows == null || rows.length == 0) return EMPTY;
-        if (rows.length > 128) return INVALID;
+        if (rows.length > BlockMotion.MAX_BLOCKS) return INVALID;
+        boolean sheet = rows[0] != null && rows[0].startsWith("sheet,");
         var pieces = new Part[rows.length];
         var seen = new LongOpenHashSet();
         for (int i = 0; i < rows.length; i++) {
             if (rows[i] == null) return INVALID;
-            var fields = rows[i].split(",", 5);
+            var fields = (sheet && i == 0 ? rows[i].substring(6) : rows[i]).split(",", 5);
             if (fields.length != 5 || fields[4].isEmpty()) return INVALID;
             try {
                 int x = Integer.parseInt(fields[0]), y = Integer.parseInt(fields[1]), z = Integer.parseInt(fields[2]);
                 int rotation = Integer.parseInt(fields[3]);
-                if (x < -16 || x > 16 || y < -16 || y > 16 || z < -16 || z > 16
+                if (x < -128 || x > 128 || y < -128 || y > 128 || z < -128 || z > 128
                     || rotation < 0 || rotation >= RotationTuple.VALUES.length
                     || !seen.add(BlockPos.pack(x, y, z))) return INVALID;
                 pieces[i] = new Part(x, y, z, rotation, fields[4]);
@@ -93,12 +102,12 @@ final class WindmillRotor {
                 return INVALID;
             }
         }
-        return new WindmillRotor(pieces);
+        return new WindmillRotor(pieces, sheet);
     }
 
     @Nullable
-    static WindmillRotor select(World world, long pivot, Direction front, long[] group) {
-        if (group.length < 2 || group.length > 128) return null;
+    static WindmillRotor select(World world, long pivot, Direction front, long[] group, boolean sheet) {
+        if (group.length < 2 || group.length > KineticSettings.current().movingBlocks()) return null;
         var pieces = new Part[group.length];
         for (int i = 0; i < group.length; i++) {
             long pos = group[i];
@@ -112,7 +121,7 @@ final class WindmillRotor {
             if (!part.allowed(front)) return null;
             pieces[i] = part;
         }
-        return new WindmillRotor(pieces);
+        return new WindmillRotor(pieces, sheet);
     }
 
     private static boolean eligible(World world, long pos, Direction front) {
@@ -140,8 +149,7 @@ final class WindmillRotor {
             long pos = part.at(pivot);
             var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             var block = KineticBlock.of(type);
-            if (block != null && block.carried() || type != null && type.getId().startsWith("Cloth_Block_Wool_")
-                    && type.isCubeDrawType()) sails.add(pos);
+            if (block != null && block.carried() || Windmills.wool(world, pos)) sails.add(pos);
         }
         return sails.toLongArray();
     }
@@ -170,6 +178,8 @@ final class WindmillRotor {
         var frame = rigs.get(pivot);
         var networks = KineticNetworks.of(world);
         if (frame == null) {
+            if (size() > KineticSettings.current().movingBlocks()) return Status.CHANGED;
+            for (var part : parts) if (!part.allowed(front)) return Status.CHANGED;
             long[] cells = positions(pivot);
             long[] sweep = networks.sweep(BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot), cells);
             if (!loaded(world, cells) || !loaded(world, sweep)) return Status.UNLOADED;
@@ -258,12 +268,13 @@ final class WindmillRotor {
 
         boolean matches(World world, long pivot, Windmill mill) {
             long hub = BlockPos.offset(pivot, axis);
-            var members = Bonds.group(world, hub);
+            var members = rotor.sheet ? Windmills.sheet(world, pivot, axis) : Bonds.group(world, hub);
             if (members.length != cells.length) return false;
             var joined = new LongOpenHashSet(members);
             for (int i = 0; i < cells.length; i++) {
                 long pos = cells[i];
                 Part part = rotor.parts[i];
+                if (rotor.sheet && Bonds.group(world, pos).length != 1) return false;
                 if (!part.allowed(axis) || !joined.remove(pos) || !eligible(world, pos, axis)) return false;
             }
             return Arrays.equals(rotor.sails(world, pivot), mill.sails(BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot)));
