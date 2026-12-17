@@ -752,6 +752,20 @@ $C.@PageOverlay {
       Group #Limit {
       Visible: false;
       LayoutMode: Full;
+      Button #Checks {
+      Anchor: (Left: 480, Top: 268, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ChecksText {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
       Label {
       Anchor: (Left: 472, Top: 324, Width: 240, Height: 38);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -808,6 +822,236 @@ $C.@PageOverlay {
       Style: (FontSize: 15, RenderBold: true, TextColor: #3b2208, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.timetable.start;
     }
+    }
+    }
+    }
+
+    Group #Conditions {
+      Visible: false;
+      LayoutMode: Full;
+      Label #ForStop {
+      Anchor: (Left: 46, Top: 110, Width: 392, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Check0 {
+      Anchor: (Left: 44, Top: 138, Width: 396, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Check0Text {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Check1 {
+      Anchor: (Left: 44, Top: 182, Width: 396, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Check1Text {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Check2 {
+      Anchor: (Left: 44, Top: 226, Width: 396, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Check2Text {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Check3 {
+      Anchor: (Left: 44, Top: 270, Width: 396, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Check3Text {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Check4 {
+      Anchor: (Left: 44, Top: 314, Width: 396, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Check4Text {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Check5 {
+      Anchor: (Left: 44, Top: 358, Width: 396, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Check5Text {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Check6 {
+      Anchor: (Left: 44, Top: 402, Width: 396, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Check6Text {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Check7 {
+      Anchor: (Left: 44, Top: 446, Width: 396, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Check7Text {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Label {
+      Anchor: (Left: 44, Top: 498, Width: 398, Height: 44);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.groups;
+    }
+      Label #ValueHint {
+      Anchor: (Left: 472, Top: 128, Width: 240, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      TextField #Threshold {
+      Anchor: (Left: 470, Top: 162, Width: 240, Height: 40);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.timetable.value;
+      MaxLength: 9;
+    }
+      Group { Anchor: (Left: 470, Top: 210, Width: 240, Height: 42); Background: #141a25; }
+      TextField #Match { Visible: false;
+      Anchor: (Left: 470, Top: 210, Width: 240, Height: 40);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.timetable.filter;
+      MaxLength: 48;
+    }
+      Button #Kind {
+      Anchor: (Left: 480, Top: 268, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #KindText {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Compare {
+      Anchor: (Left: 480, Top: 320, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #CompareText {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Logic {
+      Anchor: (Left: 480, Top: 384, Width: 220, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #LogicText {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #AddCheck {
+      Anchor: (Left: 480, Top: 446, Width: 220, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Commit.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CommitHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CommitPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3b2208, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.addCheck;
+    }
+    }
+      Button #RemoveCheck {
+      Anchor: (Left: 480, Top: 496, Width: 220, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.removeCheck;
     }
     }
     }

@@ -23,7 +23,16 @@ import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailSchedule;
+import com.hytaleinfinite.kinetic.rail.RailWait;
+
+import static com.hytaleinfinite.kinetic.rail.RailWait.Comparison.*;
+import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.IDLE;
+import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.RIDERS;
+import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.STACKS;
+import static com.hytaleinfinite.kinetic.rail.RailWait.Kind.TIME;
 import com.hytaleinfinite.kinetic.rail.RailWorkshopCargo;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
@@ -95,7 +104,7 @@ final class TrainDockTests {
         private final ItemStack frame, parcel;
         private final long box, vessel;
         private String fault;
-        private int paused;
+        private int paused, lastTransfer, lastAboard;
         private boolean extending, linked, saved, departed;
 
         Trip(int lane, Direction side, boolean loading) {
@@ -129,9 +138,10 @@ final class TrainDockTests {
                 .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
                     && Direction.of(Blocks.rotate(r, 0, 0, -1)) == EAST).findFirst().orElseThrow();
             String track = Railways.track(gauge).get(Rail.STRAIGHT);
+            String platform = Railways.track(gauge).get(Rail.STOP);
             for (int i = START - 1; i <= END; i++) {
                 put(offset(rail(i), DOWN), "Rock_Stone", UP);
-                test.expect(Blocks.place(world, ox + i, oy, oz + lane, track, east), "dock track " + lane + "/" + i);
+                test.expect(Blocks.place(world, ox + i, oy, oz + lane, loading && (i == DOCK || i == END) ? platform : track, east), "dock track " + lane + "/" + i);
             }
             put(cell(START + 1, 1, 3), ITEMS, side);
             put(cell(DOCK, 1, 3), ITEMS, side.opposite());
@@ -168,6 +178,21 @@ final class TrainDockTests {
             int n = WagonBody.attach(world, home, false);
             test.expect(n == 4 && RailWorkshopCargo.aboard(at(home)) != null && store(chest) == null && store(tank) == null,
                 "capture all four dock attachments on lane " + lane + ", got " + n);
+            if (loading) {
+                var checks = List.of(
+                    new RailWait(RailWait.Kind.ITEMS, AT_LEAST, 1, "*Gold", false),
+                    new RailWait(RailWait.Kind.ITEMS, EXACT, parcel.getQuantity(), "*Bar_Copp*r", true),
+                    new RailWait(STACKS, EXACT, 1, "", false),
+                    new RailWait(RailWait.Kind.FLUID, EXACT, WATER, "Wa*er", false),
+                    new RailWait(RIDERS, AT_MOST, 0, "", false),
+                    new RailWait(TIME, AT_LEAST, 0, "", false),
+                    new RailWait(IDLE, AT_LEAST, 1, "", false));
+                var schedule = new RailSchedule(List.of(
+                    new RailSchedule.Visit("D*ck", RailSchedule.Action.VISIT, 0, 5, checks),
+                    new RailSchedule.Visit("Terminus", RailSchedule.Action.VISIT, 0)), false);
+                test.expect(RailDispatch.name(world, rail(DOCK), "Dock") && RailDispatch.name(world, rail(END), "Terminus")
+                    && RailDispatch.program(world, home, schedule), "route the dock train with grouped freight requirements");
+            }
         }
 
         /** Record the first bad tick rather than flooding the test report during a stalled visit. */
@@ -200,7 +225,18 @@ final class TrainDockTests {
                     return;
                 }
                 boolean stopped = i == DOCK && r.phase() == 0;
-                if (stopped) paused++;
+                if (stopped) {
+                    paused++;
+                    if (loading && aboard != lastAboard) {
+                        lastAboard = aboard;
+                        lastTransfer = paused;
+                    }
+                    if (loading && (aboard < WATER || paused - lastTransfer < world.getTps())) {
+                        var order = RailDispatch.order(world, p);
+                        if (order == null || order.index() != 0 || order.next().checks().size() != 7)
+                            fault = "departure gate skipped, lost or completed before cargo settled";
+                    }
+                }
                 if (i < DOCK || i == DOCK && r.phase() < 0) {
                     if (onTrain == loading || aboard != (loading ? 0 : WATER)) fault = "transfer before alignment";
                 }
@@ -258,6 +294,8 @@ final class TrainDockTests {
             long end = rail(END);
             var r = at(end);
             if (!test.expect(r != null && r.occupied() && r.phase() == 0, "arrived at dock test terminus")) return;
+            if (loading) test.expect(r.parked() && lastTransfer > 0 && paused - lastTransfer >= world.getTps(),
+                "idle delay starts over after the final water pulse and one-trip service parks automatically");
             if (!r.parked()) use(end, null, false, PARKED);
             test.expect(WagonBody.attach(world, end, true) == 4 && RailWorkshopCargo.aboard(at(end)) == null,
                 "set all four blocks down with the original portable interfaces");

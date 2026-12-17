@@ -1,0 +1,151 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
+import com.hytaleinfinite.kinetic.NamePattern;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+/** One extra departure check. Adjacent checks form an AND group, an alternative starts a new group. */
+public record RailWait(Kind kind, Comparison comparison, int amount, String filter, boolean alternative) {
+    public static final int LIMIT = 8;
+    private static final Pattern FILTER = Pattern.compile("[\\p{L}\\p{N}_.*' /-]{0,48}");
+
+    public enum Kind {
+        ITEMS("Items", 100000000), STACKS("Stacks", 1000000), FLUID("Fluid mB", 100000000),
+        RIDERS("Seated", 4096), TIME("Clock", 1439), IDLE("Cargo idle", 3600);
+
+        final String label;
+        final int max;
+
+        Kind(String label, int max) {
+            this.label = label;
+            this.max = max;
+        }
+
+        boolean filtered() { return this == ITEMS || this == STACKS || this == FLUID; }
+    }
+
+    public enum Comparison {
+        AT_LEAST("≥"), EXACT("="), AT_MOST("≤");
+
+        final String label;
+        Comparison(String label) { this.label = label; }
+
+        boolean accepts(long value, int amount) {
+            return switch (this) {
+                case AT_LEAST -> value >= amount;
+                case EXACT -> value == amount;
+                case AT_MOST -> value <= amount;
+            };
+        }
+    }
+
+    public RailWait {
+        if (kind == null || comparison == null || amount < 0 || amount > kind.max
+                || filter == null || !FILTER.matcher(filter).matches()) throw new IllegalArgumentException("Invalid departure check");
+        filter = kind.filtered() ? filter.strip() : "";
+        if (kind == Kind.IDLE) comparison = Comparison.AT_LEAST;
+    }
+
+    String encode() {
+        return kind.name() + "," + comparison.name() + "," + amount + "," + (alternative ? "1" : "0") + "," + filter;
+    }
+
+    static RailWait decode(String text) {
+        String[] fields = text.split(",", 5);
+        if (fields.length != 5 || !("1".equals(fields[3]) || "0".equals(fields[3]))) {
+            throw new IllegalArgumentException("Invalid departure check");
+        }
+        return new RailWait(Kind.valueOf(fields[0]), Comparison.valueOf(fields[1]), Integer.parseInt(fields[2]),
+            fields[4], fields[3].equals("1"));
+    }
+
+    String label() {
+        String number = switch (kind) {
+            case TIME -> String.format(Locale.ROOT, "%02d:%02d", amount / 60, amount % 60);
+            case IDLE -> amount + " s";
+            default -> Integer.toString(amount);
+        };
+        return kind.label + " " + comparison.label + " " + number + (filter.isEmpty() ? "" : " · " + filter);
+    }
+
+    private boolean matches(String value) {
+        return filter.isEmpty() || NamePattern.matches(filter, value);
+    }
+
+    private record Liquid(String id, int amount) {}
+
+    /** Do not retain live containers or a world. Recheck the exact loads, including metadata and liquid identity. */
+    record Freight(List<ItemStack> stacks, List<Liquid> fluids) {
+        static Freight aboard(Train train) {
+            var stacks = new ArrayList<ItemStack>();
+            var fluids = new ArrayList<Liquid>();
+            for (var car : train.cars()) {
+                var w = car.wagon();
+                if (w.spacer) continue;
+                if (!ItemStack.isEmpty(w.cargo)) stacks.add(w.cargo);
+                var body = RailWorkshopCargo.aboard(w);
+                if (body == null) continue;
+                for (var hold : body.holds()) {
+                    if (hold.tank()) {
+                        if (hold.amount() > 0) fluids.add(new Liquid(hold.fluid(), hold.amount()));
+                    } else stacks.addAll(hold.contents());
+                }
+            }
+            return new Freight(stacks, fluids);
+        }
+
+        long count(RailWait check) {
+            long total = 0;
+            if (check.kind == Kind.FLUID) {
+                for (var liquid : fluids) if (check.matches(liquid.id)) total += liquid.amount;
+            } else {
+                for (var stack : stacks) if (check.matches(stack.getItemId())) {
+                    total += check.kind == Kind.ITEMS ? stack.getQuantity() : 1;
+                }
+            }
+            return total;
+        }
+    }
+
+    static boolean cargo(List<RailWait> rules) {
+        for (var rule : rules) if (rule.kind.filtered() || rule.kind == Kind.IDLE) return true;
+        return false;
+    }
+
+    /** Check a single platform snapshot. Inactivity starts over after sleeping or restoring a train. */
+    static boolean ready(Train train, RailSchedule order, List<RailWait> rules) {
+        if (rules.isEmpty()) return true;
+        var world = train.world();
+        Freight freight = cargo(rules) ? Freight.aboard(train) : null;
+        long tick = world.getTick();
+        if (freight != null && (!freight.equals(order.freight) || tick - order.sampled > 10 || tick < order.sampled)) {
+            order.freight = freight;
+            order.quietSince = tick;
+        }
+        order.sampled = tick;
+        boolean group = true;
+        for (int i = 0; i < rules.size(); i++) {
+            var rule = rules.get(i);
+            if (i != 0 && rule.alternative) {
+                if (group) return true;
+                group = true;
+            }
+            if (!group) continue;
+            long actual = switch (rule.kind) {
+                case RIDERS -> RailRiders.seated(train);
+                case TIME -> {
+                    var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType()).getGameDateTime();
+                    yield time.getHour() * 60L + time.getMinute();
+                }
+                case IDLE -> (tick - order.quietSince) / Math.max(1, world.getTps());
+                case ITEMS, STACKS, FLUID -> freight.count(rule);
+            };
+            group = rule.comparison.accepts(actual, rule.amount);
+        }
+        return group;
+    }
+}

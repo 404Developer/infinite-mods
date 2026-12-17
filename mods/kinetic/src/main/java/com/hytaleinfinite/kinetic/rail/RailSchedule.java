@@ -26,10 +26,14 @@ public final class RailSchedule {
         Action(String label) { this.label = label; }
     }
 
-    public record Visit(String station, Action action, int seconds, int speed) {
+    public record Visit(String station, Action action, int seconds, int speed, List<RailWait> checks) {
         public Visit(String station, Action action, int seconds) { this(station, action, seconds, 100); }
 
+        public Visit(String station, Action action, int seconds, int speed) { this(station, action, seconds, speed, List.of()); }
+
         public Visit {
+            checks = List.copyOf(checks);
+            if (checks.size() > RailWait.LIMIT) throw new IllegalArgumentException("Too many departure checks");
             station = destination(station);
             if (station.isEmpty() || action == null || seconds < 0 || seconds > MAX_WAIT || speed < 5 || speed > 100) {
                 throw new IllegalArgumentException("Invalid timetable entry");
@@ -38,13 +42,17 @@ public final class RailSchedule {
 
         public boolean matches(String name) { return NamePattern.matches(station, name); }
 
-        Visit to(String name) { return new Visit(name, action, seconds, speed); }
-        Visit task(Action value) { return new Visit(station, value, seconds, speed); }
-        Visit delay(int value) { return new Visit(station, action, value, speed); }
-        Visit limit(int value) { return new Visit(station, action, seconds, value); }
+        Visit to(String name) { return new Visit(name, action, seconds, speed, checks); }
+        Visit task(Action value) { return new Visit(station, value, seconds, speed, checks); }
+        Visit delay(int value) { return new Visit(station, action, value, speed, checks); }
+        Visit limit(int value) { return new Visit(station, action, seconds, value, checks); }
+        Visit conditions(List<RailWait> rules) { return new Visit(station, action, seconds, speed, rules); }
 
         String encode() {
-            return action.name() + ":" + seconds + ":" + station + (speed == 100 ? "" : ":" + speed);
+            var out = new StringBuilder(action.name()).append(':').append(seconds).append(':').append(station);
+            if (speed != 100 || !checks.isEmpty()) out.append(':').append(speed);
+            for (var check : checks) out.append(':').append(check.encode());
+            return out.toString();
         }
     }
 
@@ -59,6 +67,8 @@ public final class RailSchedule {
         .documentation("Start a new circuit after the final call.").add()
         .append(new KeyedCodec<>("Next", Codec.INTEGER), (s, i) -> s.index = Math.clamp(i, 0, LIMIT - 1), s -> s.index)
         .documentation("Next call in the timetable.").add()
+        .append(new KeyedCodec<>("Pulsed", Codec.BOOLEAN), (s, b) -> s.pulsed = b, s -> s.pulsed)
+        .documentation("A signal pulse arrived while another condition was still pending.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, n) -> s.remaining = Math.clamp(n, -1, MAX_WAIT * 120), s -> s.remaining)
         .documentation("Ticks until departure, or minus one while waiting for the condition.").add()
         .build();
@@ -68,6 +78,9 @@ public final class RailSchedule {
     private String title = "";
     private int index;
     int remaining = -1;
+    boolean pulsed;
+    RailWait.Freight freight;
+    long quietSince, sampled, dockWake;
 
     // A short-lived path hint. Never serialize a world, cells or references to another car.
     TrackPath.Plan plan;
@@ -136,12 +149,14 @@ public final class RailSchedule {
         if (rows == null || rows.length == 0 || rows.length > LIMIT) return;
         var stops = new ArrayList<Visit>();
         for (String row : rows) {
-            if (row == null || row.length() > 64) return;
-            String[] fields = row.split(":", 4);
-            if (fields.length < 3) return;
+            if (row == null || row.length() > 768) return;
+            String[] fields = row.split(":", 5 + RailWait.LIMIT);
+            if (fields.length < 3 || fields.length > 4 + RailWait.LIMIT) return;
             try {
+                var checks = new ArrayList<RailWait>();
+                for (int i = 4; i < fields.length; i++) checks.add(RailWait.decode(fields[i]));
                 stops.add(new Visit(fields[2], Action.valueOf(fields[0]), Integer.parseInt(fields[1]),
-                    fields.length == 3 ? 100 : Integer.parseInt(fields[3])));
+                    fields.length == 3 ? 100 : Integer.parseInt(fields[3]), checks));
             } catch (IllegalArgumentException invalid) {
                 return;
             }
@@ -156,11 +171,15 @@ public final class RailSchedule {
         copy.title = title;
         copy.index = index;
         copy.remaining = remaining;
+        copy.pulsed = pulsed;
         return copy;
     }
 
     void restart() {
         remaining = -1;
+        pulsed = false;
+        dockWake = 0;
+        freight = null;
         plan = null;
         retry = 0;
     }

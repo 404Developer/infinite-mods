@@ -88,6 +88,13 @@ public final class RailRiders implements Resource<EntityStore> {
         return RailSeat.SEAT.equals(id);
     }
 
+    static int seated(Train train) {
+        var registry = of(train.world());
+        int count = 0;
+        for (var car : train.cars()) count += registry.riders(car.wagon()).size();
+        return count;
+    }
+
     static boolean occupied(World world, Wagon wagon) {
         return of(world).cars.containsKey(wagon);
     }

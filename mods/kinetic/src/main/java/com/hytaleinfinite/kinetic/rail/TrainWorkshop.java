@@ -24,6 +24,8 @@ final class TrainWorkshop {
     private final LongSet frame = new LongOpenHashSet();
     private final LongSet claimed = new LongOpenHashSet();
     private final List<Mount> mounts = new ArrayList<>();
+    private boolean platform;
+    private boolean retry;
     private String reason = "Wagon body blocked · Clear the space around the track";
 
     private record Mount(Train.Car car, Head head, Direction way, TrainJobs jobs) {
@@ -32,6 +34,26 @@ final class TrainWorkshop {
 
     private TrainWorkshop(World world) {
         this.world = world;
+    }
+
+    boolean stationary() { return platform; }
+
+    /** A scheduled cargo check must be able to fill the carried stores before authorizing departure.
+     * Only sockets may work while stationary. A new supply can arrive after an earlier link timed out. */
+    static void platform(Train train, RailSchedule order) {
+        var world = train.world();
+        long tick = world.getTick();
+        if (tick < order.dockWake) return;
+        for (var car : train.cars()) {
+            if (!equipped(car.wagon())) continue;
+            var visit = new TrainWorkshop(world);
+            visit.platform = true;
+            visit.retry = order.dockWake != 0;
+            order.dockWake = 0;
+            if (WagonClearance.clear(train, null, visit)) order.dockWake = tick + world.getTps();
+            return;
+        }
+        order.dockWake = tick + world.getTps();
     }
 
     static boolean ready(Train train, Direction exit) {
@@ -129,6 +151,16 @@ final class TrainWorkshop {
     boolean work(LongSet own, LongSet sweep) {
         frame.addAll(own);
         if (Railways.intersects(world, own, sweep)) return false;
+        if (platform) {
+            if (!RailSpace.open(world, own, sweep)) return false;
+            if (retry) {
+                for (var mount : mounts) {
+                    var head = mount.head;
+                    if (MobileWorkshop.socket(head.name()) && head.tool().done()) head.tool().reset();
+                }
+            }
+            return !dock();
+        }
         protect(own, sweep);
 
         // Only discount the specific leading cells that a real mounted tool can work on.

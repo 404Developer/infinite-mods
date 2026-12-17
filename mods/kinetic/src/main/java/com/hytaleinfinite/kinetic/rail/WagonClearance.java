@@ -83,6 +83,7 @@ final class WagonClearance {
         var world = train.world();
         int phase = head.wagon().phase;
         int end = phase < 0 ? Math.min(0, phase + train.pace()) : phase == 0 ? HALF : Math.min(HALF, phase + train.pace());
+        if (workshop != null && workshop.stationary()) end = phase;
         Track next = null;
         if (end == HALF && nextExit != null) {
             Direction out = head.wagon().out;

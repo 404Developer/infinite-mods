@@ -36,6 +36,7 @@ public final class TimetablePage extends BlockScreen {
     private String title = "";
     private String titleInput = "";
     private boolean tools;
+    private Conditions conditions;
     private boolean repeat = true;
     private String notice = "";
 
@@ -69,7 +70,9 @@ public final class TimetablePage extends BlockScreen {
     private static List<String> buttonsForTrip() {
         List<String> keys = new ArrayList<>(List.of("Add", "Remove", "Earlier", "Later", "Previous", "Next",
             "Mode", "Less", "More", "Repeat", "Save", "PrevPage", "NextPage", "Tools", "SetTarget",
-            "Append", "Write", "Read", "Rename", "Start", "Slower", "Faster"));
+            "Append", "Write", "Read", "Rename", "Start", "Slower", "Faster", "Checks", "Kind", "Compare",
+            "Logic", "AddCheck", "RemoveCheck"));
+        for (int i = 0; i < RailWait.LIMIT; i++) keys.add("Check" + i);
         for (int i = 0; i < ROWS; i++) keys.add("Row" + i);
         return List.copyOf(keys);
     }
@@ -93,12 +96,17 @@ public final class TimetablePage extends BlockScreen {
     }
 
     @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save") : BUTTONS; }
-    @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title"); }
+    @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title", "Threshold", "Match"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
+        if (conditions != null) {
+            if (field.equals("Threshold")) conditions.threshold = value.length() <= 9 ? value.strip() : "";
+            if (field.equals("Match")) conditions.filter = value.length() <= 48 ? value.strip() : "!";
+            return;
+        }
         if (lead != null) {
             if (field.equals("Title")) titleInput = value.length() > 64 ? "" : value;
-            else draft = RailSchedule.destination(value);
+            else if (field.equals("Target")) draft = RailSchedule.destination(value);
             return;
         }
         draft = RailSchedule.clean(value);
@@ -152,6 +160,9 @@ public final class TimetablePage extends BlockScreen {
 
     private void options(String key) {
         switch (key) {
+            case "Checks" -> {
+                if (!calls.isEmpty()) conditions = new Conditions();
+            }
             case "Write", "Read" -> card(key.equals("Write"));
             case "Rename" -> {
                 String name = RailSchedule.clean(titleInput);
@@ -187,6 +198,96 @@ public final class TimetablePage extends BlockScreen {
         }
     }
 
+    /** Conditions always belong to the selected stop. Leaving this panel keeps edits in the draft. */
+    private final class Conditions {
+        private RailWait.Kind kind = RailWait.Kind.ITEMS;
+        private RailWait.Comparison comparison = RailWait.Comparison.AT_LEAST;
+        private boolean alternative;
+        private int selection = Math.max(0, calls.get(row).checks().size() - 1);
+        private String threshold = "";
+        private String filter = "";
+
+        private void click(String key) {
+            Visit visit = calls.get(row);
+            var checks = new ArrayList<>(visit.checks());
+            switch (key) {
+                case "Kind" -> {
+                    var values = RailWait.Kind.values();
+                    kind = values[(kind.ordinal() + 1) % values.length];
+                    comparison = RailWait.Comparison.AT_LEAST;
+                }
+                case "Compare" -> {
+                    var values = RailWait.Comparison.values();
+                    if (kind != RailWait.Kind.IDLE) comparison = values[(comparison.ordinal() + 1) % values.length];
+                }
+                case "Logic" -> alternative = !alternative;
+                case "RemoveCheck" -> {
+                    if (checks.isEmpty()) return;
+                    checks.remove(selection);
+                    selection = Math.min(selection, Math.max(0, checks.size() - 1));
+                    calls.set(row, visit.conditions(checks));
+                }
+                case "AddCheck" -> {
+                    if (checks.size() == RailWait.LIMIT) return;
+                    try {
+                        if (!threshold.matches("[0-9]{1,9}")) throw new IllegalArgumentException();
+                        int n = Integer.parseInt(threshold);
+                        if (kind == RailWait.Kind.TIME) {
+                            if (n / 100 >= 24 || n % 100 >= 60) throw new IllegalArgumentException();
+                            n = n / 100 * 60 + n % 100;
+                        }
+                        checks.add(new RailWait(kind, comparison, n, kind.filtered() ? filter : "",
+                            !checks.isEmpty() && alternative));
+                        selection = checks.size() - 1;
+                        calls.set(row, visit.conditions(checks));
+                    } catch (IllegalArgumentException invalid) {
+                        notice = kind == RailWait.Kind.TIME ? "Use a 24-hour time, e.g. 0730"
+                            : "Enter 0 to " + kind.max + (kind.filtered() ? " and an optional ID or pattern" : "");
+                    }
+                }
+                default -> {
+                    if (key.startsWith("Check") && key.length() == 6) {
+                        int selected = key.charAt(5) - '0';
+                        if (selected >= 0 && selected < checks.size()) selection = selected;
+                    }
+                }
+            }
+        }
+
+        private void show(View view) {
+            var visit = calls.get(row);
+            var checks = visit.checks();
+            for (int i = 0; i < RailWait.LIMIT; i++) {
+                view.visible("#Check" + i, i < checks.size());
+                if (i >= checks.size()) continue;
+                var check = checks.get(i);
+                String link = i == 0 ? "" : check.alternative() ? "OR " : "AND ";
+                String line = (selection == i ? "> " : "  ") + link + check.label();
+                view.text("#Check" + i + "Text", line.length() <= 40 ? line : line.substring(0, 37) + "…");
+            }
+            view.text("#ForStop", "Stop " + (row + 1) + " · " + visit.station() + " · " + checks.size() + "/" + RailWait.LIMIT);
+            view.text("#ValueHint", kind == RailWait.Kind.TIME ? "Time (HHMM)" : kind == RailWait.Kind.IDLE ? "Seconds" : "Amount");
+            view.text("#KindText", kind.label);
+            view.text("#CompareText", switch (comparison) {
+                case AT_LEAST -> "At least";
+                case EXACT -> "Exactly";
+                case AT_MOST -> "At most";
+            });
+            view.text("#LogicText", alternative ? "OR · New group" : "AND · Together");
+            view.visible("#Match", kind.filtered());
+            view.visible("#Logic", !checks.isEmpty());
+            view.visible("#AddCheck", checks.size() < RailWait.LIMIT);
+            view.visible("#RemoveCheck", !checks.isEmpty());
+            String tip = switch (kind) {
+                case ITEMS, STACKS, FLUID -> "Leave ID blank for all · Use * for matching IDs";
+                case RIDERS -> "Count riders seated anywhere on the train";
+                case TIME -> "Enter the game clock as HHMM · 0000 to 2359";
+                case IDLE -> "Seconds since the last change to cargo or fluid";
+            };
+            view.text("#Notice", notice.isEmpty() ? tip : notice);
+        }
+    }
+
     /** Station matching in the editor follows the same case-insensitive ordering as dispatch. */
     private int stationIndex(String station) {
         int index = Collections.binarySearch(names, station, String.CASE_INSENSITIVE_ORDER);
@@ -206,11 +307,13 @@ public final class TimetablePage extends BlockScreen {
             return;
         }
         if (key.equals("Tools")) {
-            tools = !tools;
+            if (conditions != null) conditions = null;
+            else tools = !tools;
             return;
         }
         if (tools) {
-            options(key);
+            if (conditions != null) conditions.click(key);
+            else options(key);
             return;
         }
         if (key.equals("PrevPage") || key.equals("NextPage")) {
@@ -283,9 +386,15 @@ public final class TimetablePage extends BlockScreen {
         }
         boolean editing = !calls.isEmpty();
         view.visible("#RoutePanel", !tools);
-        view.visible("#Options", tools);
+        view.visible("#Options", tools && conditions == null);
+        view.visible("#Conditions", conditions != null);
         view.text("#ToolsText", tools ? "Back" : "Tools");
+        if (conditions != null) {
+            conditions.show(view);
+            return;
+        }
         if (tools) {
+            view.text("#ChecksText", editing ? "Wait checks · " + calls.get(row).checks().size() : "");
             view.text("#Service", title.isEmpty() ? "Unnamed service" : title);
             view.text("#Selected", editing ? "Stop " + (row + 1) + " · " + calls.get(row).station() : "No stop selected");
             view.text("#Speed", editing ? calls.get(row).speed() + "%" : "–");
@@ -322,7 +431,7 @@ public final class TimetablePage extends BlockScreen {
         if (editing) {
             var call = calls.get(row);
             view.text("#Destination", call.station());
-            view.text("#ModeText", call.action().label);
+            view.text("#ModeText", call.action().label + (call.checks().isEmpty() ? "" : " + " + call.checks().size()));
             view.text("#Duration", duration(call));
             tip = switch (call.action()) {
                 case VISIT -> "Wait at this stop without moving cargo";

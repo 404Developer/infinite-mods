@@ -597,6 +597,31 @@ final class RailScheduleTests {
             var order = RailDispatch.order(world, pos);
             test.expect(order != null && order.index() == 0 && order.visits().size() == 9,
                 "ordinary save resets progress and keeps the copied ninth call");
+            player.click("Tools");
+        });
+        test.later(108, () -> player.click("Checks"));
+        test.later(112, () -> player.type("Threshold", "12"));
+        test.later(116, () -> player.type("Match", "*Copper"));
+        test.later(120, () -> player.click("AddCheck"));
+        test.later(124, () -> player.click("Kind"));
+        test.later(128, () -> player.click("Compare"));
+        test.later(132, () -> player.click("Logic"));
+        test.later(136, () -> player.click("AddCheck"));
+        test.later(140, () -> {
+            test.expect(player.seen().contains("#Check1") && player.text("Check1Text").contains("OR Stacks")
+                && "1/2".equals(player.text("Page")), "the check editor adds an alternative to the selected stop");
+            player.click("Check0");
+        });
+        test.later(144, () -> player.click("RemoveCheck"));
+        test.later(148, () -> player.click("Tools"));
+        test.later(152, () -> player.click("Tools"));
+        test.later(156, () -> player.click("Save"));
+        test.later(160, () -> {
+            var order = RailDispatch.order(world, pos);
+            var checks = order == null ? List.<com.hytaleinfinite.kinetic.rail.RailWait>of() : order.next().checks();
+            test.expect(checks.size() == 1 && checks.getFirst().amount() == 12 && checks.getFirst().filter().equals("*Copper")
+                && checks.getFirst().comparison() == com.hytaleinfinite.kinetic.rail.RailWait.Comparison.EXACT,
+                "remove the selected check and install the other threshold without changing the held copy");
             finish.run();
         });
     }

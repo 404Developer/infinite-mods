@@ -127,7 +127,9 @@ public final class RailDispatch {
         var call = order.next();
         if (call != null && call.action() == RailSchedule.Action.SIGNAL
             && call.matches(train.head().rail().name)) {
-            order.remaining = call.seconds() * train.world().getTps();
+            if (call.checks().isEmpty()) order.remaining = call.seconds() * train.world().getTps();
+            else if (order.pulsed) return;
+            else order.pulsed = true;
             train.save();
         }
     }
@@ -148,11 +150,17 @@ public final class RailDispatch {
                 sound(train.world(), train.head().pos(), "Arrive");
             }
             if (order.remaining < 0) {
+                if (RailWait.cargo(call.checks())) TrainWorkshop.platform(train, order);
                 if (lead.retry > 0) {
                     lead.retry--;
                     return lead.status;
                 }
-                String waiting = exchange(train, call.action());
+                String waiting = order.pulsed && call.action() == RailSchedule.Action.SIGNAL
+                    ? null : exchange(train, call.action());
+                if (waiting == null && !RailWait.ready(train, order, call.checks())) {
+                    waiting = call.checks().size() == 1 ? "Waiting · " + call.checks().getFirst().label()
+                        : "Waiting for departure conditions · " + call.checks().size() + " checks";
+                }
                 if (waiting != null) {
                     lead.retry = 7;
                     return waiting;

@@ -105,7 +105,8 @@ def panel(key_id, children):
 
 
 def entry(field, placeholder, x, y, w, length=18):
-    return f"""TextField #{field} {{
+    visibility = " Visible: false;" if field == "Match" else ""
+    return f"""TextField #{field} {{{visibility}
       {anchor(x, y, w, 20)}
       Padding: (Left: 10, Right: 10);
       Style: (FontSize: 17, TextColor: {WHITE});
@@ -129,6 +130,7 @@ def options():
     yield key("Write", "Action", 240, 80, TEXT+"write")
     yield key("Read", "Action", 240, 105, TEXT+"read")
     yield panel("Limit", [
+        key("Checks", "Action", 240, 134),
         label(TEXT+"speed", 236, 162, 120, 19, 14, GOLD),
         key("Slower", "Step", 240, 192, "-"),
         label("", 265, 192, 61, 21, 17, MINT, " #Speed"),
@@ -138,10 +140,27 @@ def options():
     ])
 
 
+def conditions():
+    yield label("", 23, 55, 196, 13, 14, GOLD, " #ForStop")
+    for i in range(8):
+        yield key(f"Check{i}", "Call", 22, 69+22*i, hidden=True)
+    yield label(TEXT+"groups", 22, 249, 199, 22, 14, WHITE)
+    yield label("", 236, 64, 120, 14, 14, GOLD, " #ValueHint")
+    yield entry("Threshold", "value", 235, 81, 120, 9)
+    yield f'Group {{ {anchor(235, 105, 120, 21)} Background: #141a25; }}'
+    yield entry("Match", "filter", 235, 105, 120, 48)
+    yield key("Kind", "Action", 240, 134)
+    yield key("Compare", "Action", 240, 160)
+    yield key("Logic", "Action", 240, 192, hidden=True)
+    yield key("AddCheck", "Commit", 240, 223, TEXT+"addCheck", hidden=True)
+    yield key("RemoveCheck", "Action", 240, 248, TEXT+"removeCheck", hidden=True)
+
+
 def board():
     yield key("Tools", "Small", 285, 22)
     yield panel("RoutePanel", route_panel())
     yield panel("Options", options())
+    yield panel("Conditions", conditions())
 
 
 def route_panel():
