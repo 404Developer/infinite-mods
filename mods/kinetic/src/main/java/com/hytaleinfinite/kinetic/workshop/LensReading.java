@@ -13,13 +13,18 @@ import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import java.util.ArrayList;
+import com.hytaleinfinite.api.kinetic.DriveRules;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Visible data only. Never walk a private ledger or an arbitrary block's inventory on hover. */
-record LensReading(String name, String heading, List<String> lines, int bar, boolean warning) {
+record LensReading(String name, String heading, List<String> lines, int bar, boolean warning, DriveRules.Tier tier) {
+    private LensReading(String name, String heading, List<String> lines, int bar, boolean warning) {
+        this(name, heading, lines, bar, warning, DriveRules.Tier.NONE);
+    }
+
     static final int LINES = 6;
     static final int SEGMENTS = 12;
     private static final Set<String> INSTRUMENTS = Set.of(
@@ -101,7 +106,8 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         if (crouching && node != null && lines.size() < limit && !lines.getFirst().startsWith("Drive    ")) {
             lines.add("Connected blocks    " + node.network().size());
         }
-        return new LensReading(name, heading, List.copyOf(lines), bar, warning != null);
+        return new LensReading(name, heading, List.copyOf(lines), bar, warning != null,
+            node == null ? DriveRules.Tier.NONE : DriveRules.current().tier(node.speed()));
     }
 
     private static LensReading boiler(String name, KineticTank tank) {

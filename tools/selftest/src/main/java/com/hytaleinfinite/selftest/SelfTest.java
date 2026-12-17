@@ -1138,7 +1138,7 @@ final class SelfTest {
         long solves = networks.solveCount() - solvesAfterJoin;
         expect(solves == 0 && sent >= 9,
             "the network's angles are sent again a moment later (" + sent + " sent, " + solves + " solves since)");
-        expectState(OX + 6, OY + 1, OZ, "Reverse", "the joined gauge, turning backwards, plays its Reverse animation");
+        expectState(OX + 6, OY + 1, OZ, "ReverseBandSlow", "the joined gauge, turning backwards, plays its Reverse animation");
         KineticNetworks.Node joined = networks.node(OX + 6, OY + 1, OZ);
         expect(joined != null && joined.reading() == 16, "and reads 16 RPM (" + (joined == null ? "none" : joined.reading()) + ")");
     }

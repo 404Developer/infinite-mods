@@ -2,7 +2,9 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.DriveRules;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Direction;
@@ -30,7 +32,18 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
             && rules.capacities().getOrDefault(MOTOR, 0.0) == 3, "decode individual drive overrides and limits");
         test.expect(settings.minimumSails() == 6 && settings.sailsPerRpm() == 2 && settings.windmillMaxRpm() == 19
             && settings.maxBeltLength() == 32, "decode windmill and belt limits");
+        test.expect(rules.tier(0) == DriveRules.Tier.NONE && rules.tier(-1) == DriveRules.Tier.SLOW
+            && rules.tier(11.99f) == DriveRules.Tier.SLOW && rules.tier(-12) == DriveRules.Tier.MODERATE
+            && rules.tier(29.99f) == DriveRules.Tier.MODERATE && rules.tier(-30) == DriveRules.Tier.FAST,
+            "configured speed tiers include their lower bounds in either direction");
         return rules;
+    }
+
+    private void gauge(String state, String tier) {
+        test.expect(state.equals(Blocks.state(world, x + 1, y, z + 3))
+            && Inspector.inspect(world, x + 1, y, z + 3).stream()
+                .anyMatch(line -> line.startsWith("Speed: ") && line.endsWith(" · " + tier)),
+            "dial and probe agree on " + state);
     }
 
     int schedule() {
@@ -39,6 +52,9 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
         var networks = KineticNetworks.of(world);
         test.step(10, () -> {
             DriveRules.install(custom);
+            test.place(x, y, z + 3, MOTOR, Direction.EAST);
+            test.place(x + 1, y, z + 3, "Kinetic_Speed_Gauge", Direction.EAST);
+            KineticSource.set(world, x, y, z + 3, 1);
             test.place(x, y, z, MOTOR, Direction.EAST);
             test.place(x + 1, y, z, SHAFT, Direction.EAST);
             test.place(x + 2, y, z, SHAFT, Direction.EAST);
@@ -46,6 +62,8 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
                 "motor respects the configured speed ceiling");
         });
         test.step(16, () -> {
+            gauge("BandSlow", "Slow");
+            KineticSource.set(world, x, y, z + 3, -12);
             var node = networks.node(x, y, z);
             test.expect(node != null && node.network().status() == KineticNetworks.Status.OVERSTRESSED
                 && node.network().stress() == 400 && node.network().capacity() == 120,
@@ -54,12 +72,16 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
             networks.controlChanged(x, y, z);
         });
         test.step(22, () -> {
+            gauge("ReverseBandModerate", "Moderate");
+            KineticSource.set(world, x, y, z + 3, 30);
             var node = networks.node(x + 2, y, z);
             test.expect(node != null && node.speed() == 40 && node.network().stress() == 0
                 && node.network().capacity() == 120, "stress disabled leaves drives turning at the capped speed");
             test.place(x + 3, y, z, SHAFT, Direction.EAST);
         });
         test.step(28, () -> {
+            gauge("BandFast", "Fast");
+            KineticSource.set(world, x, y, z + 3, 0);
             var node = networks.node(x + 1, y, z);
             test.expect(node != null && node.network().status() == KineticNetworks.Status.TOO_LARGE
                 && node.speed() == 0, "fourth block stops a drive limited to three");
@@ -67,6 +89,7 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
             networks.markDirtyAround(x, y, z);
         });
         test.step(36, () -> {
+            test.expect(!Blocks.state(world, x + 1, y, z + 3).contains("Band"), "stopped dial clears the speed colour");
             test.expectSpeed(x + 3, y, z, 40, "ordinary settings reconnect the limited drive");
             for (int row = 0; row < 18; row++) {
                 for (int col = 0; col < 18; col++) {

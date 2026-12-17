@@ -146,6 +146,11 @@ public final class KineticAnimation {
             // Still: it holds its angle, shown whichever way it was last turning.
             reversed = isReversed(Blocks.state(world, x, y, z));
         }
+        if (node.isGauge() && reversible && type.getBlockForState("BandSlow") != null) {
+            DriveRules.Tier tier = DriveRules.current().tier(speed);
+            variant = tier == DriveRules.Tier.NONE ? "" : "Band" + tier.label();
+            resetWhenIdle = true;
+        }
         if (reversible && (speed != 0 || !variant.isEmpty() || resetWhenIdle)) {
             if (variant.isEmpty() && type.isState()) {
                 String current = Blocks.state(world, x, y, z);

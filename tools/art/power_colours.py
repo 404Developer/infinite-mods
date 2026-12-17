@@ -29,7 +29,7 @@ def material(name, code):
     return Ramp(name, [tone(level) for level in (-.46, -.21, 0, .19, .38)], 2)
 
 
-def definitions(block, prefix, make, seed, reverse=False, palette=WOOL):
+def definitions(block, prefix, make, seed, reverse=False, palette=WOOL, state_prefix="Tint"):
     states = block["State"]["Definitions"]
     old = b._made[0]
     try:
@@ -39,7 +39,7 @@ def definitions(block, prefix, make, seed, reverse=False, palette=WOOL):
             model.pack()
             path = f"Blocks/Infinite/Kinetic/Colours/{prefix}_{name}.png"
             save_png(model.texture, b.KINETIC / "Common" / path)
-            key = "Tint" + name.replace("_", "")
+            key = state_prefix + name.replace("_", "")
             skin = {"CustomModelTexture": [{"Texture": path, "Weight": 1}], "ParticleColor": "#" + code}
             states[key] = skin
             if reverse:
@@ -61,6 +61,11 @@ def paddles(block, prefix, model, seed):
     block["InteractionHint"] = "kinetic.interactionHints.paddles"
     block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticCanvas"}]}}
     definitions(block, prefix, model, seed, True, PLANKS)
+
+
+def speed_bands(block):
+    bands = {"Slow": "439864", "Moderate": "208bc4", "Fast": "f09028"}
+    definitions(block, "Gauge", b.gauge_model, 14, True, bands, "Band")
 
 
 def handles(wheel):

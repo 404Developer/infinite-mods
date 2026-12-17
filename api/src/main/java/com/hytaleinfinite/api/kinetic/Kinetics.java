@@ -90,7 +90,9 @@ public final class Kinetics {
         }
         boolean gearbox = block != null && block.shape() == KineticShape.GEARBOX;
         String direction = gearbox ? "" : speed > 0 ? " (counterclockwise from its front)" : speed < 0 ? " (clockwise from its front)" : "";
-        lines.add("Speed: " + Format.number(Math.abs(speed)) + " RPM" + direction);
+        DriveRules.Tier tier = DriveRules.current().tier(speed);
+        lines.add("Speed: " + Format.number(Math.abs(speed)) + " RPM" + direction
+            + (tier == DriveRules.Tier.NONE ? "" : " · " + tier.label()));
         Float own = KineticSource.get(world, x, y, z);
         if (own != null) {
             String way = own > 0 ? " counterclockwise from its front" : own < 0 ? " clockwise from its front" : "";

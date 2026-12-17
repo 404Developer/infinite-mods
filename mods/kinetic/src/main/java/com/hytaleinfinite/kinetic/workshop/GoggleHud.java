@@ -67,6 +67,10 @@ final class GoggleHud extends CustomUIHud {
     private void paint(UICommandBuilder ui, LensReading old) {
         if (old == null || !reading.name().equals(old.name())) ui.set("#PartName.Text", reading.name());
         if (old == null || !reading.heading().equals(old.heading())) ui.set("#Mode.Text", reading.heading());
+        if (old == null || old.tier() != reading.tier()) {
+            if (old != null && !old.tier().label().isEmpty()) ui.set("#Tier" + old.tier().label() + ".Text", "");
+            if (!reading.tier().label().isEmpty()) ui.set("#Tier" + reading.tier().label() + ".Text", reading.tier().label());
+        }
         if (old == null || reading.warning() != old.warning()) ui.set("#Warning.Visible", reading.warning());
         if (old == null || reading.height() != old.height()) {
             for (int i = 1; i <= 3; i++) ui.set("#Panel" + i + ".Visible", i == reading.height());

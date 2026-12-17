@@ -43,7 +43,7 @@ public final class InspectInteraction extends BlockInteraction {
             player.sendMessage(Message.raw("Nothing to report about this block."));
         } else {
             for (String line : lines) {
-                player.sendMessage(Message.raw(line));
+                player.sendMessage(Inspector.message("", line));
             }
         }
         return true;

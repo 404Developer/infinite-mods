@@ -4028,6 +4028,8 @@ def build_kinetic():
         b["ParticleColor"] = "#b21e1e"
         b["BlockEntity"]["Components"]["InfiniteKinetic"]["Gauge"] = "Speed"
         gauge_item_states(b)
+        from power_colours import speed_bands
+        speed_bands(b)
 
     edit_item(KINETIC, "Kinetic_Speed_Gauge", gauge_item)
 

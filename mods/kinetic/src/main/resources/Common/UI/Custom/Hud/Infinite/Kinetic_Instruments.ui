@@ -34,6 +34,18 @@ Group {
         Anchor: (Left: 18, Top: 8, Width: 330, Height: 17);
         Style: (FontSize: 13, RenderBold: true, TextColor: #ffc47d, VerticalAlignment: Center);
       }
+      Label #TierSlow {
+        Anchor: (Left: 231, Top: 8, Width: 117, Height: 17);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #88e49f, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
+      Label #TierModerate {
+        Anchor: (Left: 231, Top: 8, Width: 117, Height: 17);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #6ad9ff, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
+      Label #TierFast {
+        Anchor: (Left: 231, Top: 8, Width: 117, Height: 17);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #ffc15d, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
       Label #PartName {
         Anchor: (Left: 17, Top: 26, Width: 332, Height: 25);
         Style: (FontSize: 19, RenderBold: true, TextColor: #f3f7f5, VerticalAlignment: Center);

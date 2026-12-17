@@ -32,6 +32,26 @@ public record DriveRules(int maxRpm, int moderateRpm, int fastRpm, boolean stres
     /** Set during server startup before the worlds and their sources are loaded. */
     public static void install(DriveRules rules) { active = java.util.Objects.requireNonNull(rules); }
 
+    public enum Tier {
+        NONE("", ""), SLOW("Slow", "#88e49f"), MODERATE("Moderate", "#6ad9ff"), FAST("Fast", "#ffc15d");
+
+        private final String label;
+        private final String colour;
+
+        Tier(String label, String colour) {
+            this.label = label;
+            this.colour = colour;
+        }
+
+        public String label() { return label; }
+        public String colour() { return colour; }
+    }
+
+    public Tier tier(float speed) {
+        float rpm = Math.abs(speed);
+        return rpm >= fastRpm ? Tier.FAST : rpm >= moderateRpm ? Tier.MODERATE : rpm >= 1 ? Tier.SLOW : Tier.NONE;
+    }
+
     public boolean overLimit(int count) { return networkLimit > 0 && count > networkLimit; }
 
     float impact(String id, float base) {

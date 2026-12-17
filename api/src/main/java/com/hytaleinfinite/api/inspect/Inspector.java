@@ -1,6 +1,8 @@
 package com.hytaleinfinite.api.inspect;
 
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.kinetic.DriveRules;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.ArrayList;
@@ -25,6 +27,17 @@ public final class Inspector {
     private static final List<Contributor> CONTRIBUTORS = new CopyOnWriteArrayList<>();
 
     private Inspector() {}
+
+    /** Use the same speed colours at the probe and at the command line. */
+    public static Message message(String prefix, String line) {
+        var message = Message.raw(prefix + line);
+        if (line.startsWith("Speed: ")) {
+            for (var tier : DriveRules.Tier.values()) {
+                if (tier != DriveRules.Tier.NONE && line.endsWith(" · " + tier.label())) return message.color(tier.colour());
+            }
+        }
+        return message;
+    }
 
     public static void register(@Nonnull Contributor contributor) {
         CONTRIBUTORS.add(contributor);

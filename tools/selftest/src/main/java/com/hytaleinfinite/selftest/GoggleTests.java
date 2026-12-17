@@ -74,6 +74,7 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(motor != null && motor.capacity() == 32 * 16384 && motor.capacity() == motor.network().capacity(),
                 "the generator shows only its solved contribution");
             test.expect("Shaft".equals(text.get("PartName")) && text.getOrDefault("Mode", "").contains("-32 RPM")
+                    && "Moderate".equals(text.get("TierModerate")) && text.getOrDefault("TierSlow", "").isEmpty()
                     && text.getOrDefault("Line2", "").isEmpty(),
                 "looking at the same cell follows a new part and clears the fault · " + text);
             updates[0] = visitor.instrumentUpdates.get();

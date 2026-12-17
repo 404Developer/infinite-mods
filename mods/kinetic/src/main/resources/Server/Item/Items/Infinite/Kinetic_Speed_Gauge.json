@@ -81,6 +81,63 @@
       "Definitions": {
         "Reverse": {
           "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse.blockyanim"
+        },
+        "BandSlow": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Gauge_Slow.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#439864"
+        },
+        "ReverseBandSlow": {
+          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Gauge_Slow.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#439864"
+        },
+        "BandModerate": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Gauge_Moderate.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#208bc4"
+        },
+        "ReverseBandModerate": {
+          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Gauge_Moderate.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#208bc4"
+        },
+        "BandFast": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Gauge_Fast.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#f09028"
+        },
+        "ReverseBandFast": {
+          "CustomModelAnimation": "Blocks/Infinite/Gauge/Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Gauge_Fast.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#f09028"
         }
       }
     }

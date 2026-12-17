@@ -50,7 +50,7 @@ public final class InfiniteCommand extends AbstractCommandCollection {
                 context.sendMessage(Message.raw("[Infinite] " + bx + " " + by + " " + bz + ": " + name));
                 List<String> lines = Inspector.inspect(world, bx, by, bz);
                 for (String line : lines) {
-                    context.sendMessage(Message.raw("[Infinite]   " + line));
+                    context.sendMessage(Inspector.message("[Infinite]   ", line));
                 }
             });
         }
