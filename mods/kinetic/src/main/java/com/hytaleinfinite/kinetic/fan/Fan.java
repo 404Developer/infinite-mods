@@ -5,7 +5,9 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
@@ -32,6 +34,27 @@ public final class Fan implements Component<ChunkStore> {
     double wispPhase = ThreadLocalRandom.current().nextDouble();
     /** Who and what it last found in its stream. */
     List<Ref<EntityStore>> caught = List.of();
+    private final Map<Ref<EntityStore>, Contact> contacts = new HashMap<>();
+
+    private static final class Contact {
+        Airing airing;
+        long seen;
+        long applied;
+    }
+
+    /** Start on first contact. A player entering between scans must not also wait for a global effect tick. */
+    boolean due(Ref<EntityStore> ref, Airing airing, long tick) {
+        var contact = contacts.computeIfAbsent(ref, unused -> new Contact());
+        boolean apply = contact.airing != airing || contact.seen < tick - 1 || tick - contact.applied >= Fans.AFFECT_TICKS;
+        contact.seen = tick;
+        contact.airing = airing;
+        if (apply) contact.applied = tick;
+        return apply;
+    }
+
+    void forget(long tick) {
+        contacts.values().removeIf(contact -> contact.seen < tick - 1);
+    }
     /** The blocks in its stream with things lying out on them, and what the air does at each. */
     List<Open> open = List.of();
 
@@ -43,6 +66,7 @@ public final class Fan implements Component<ChunkStore> {
     /** Forgets its stream, as it stops. */
     void still() {
         stream = null;
+        contacts.clear();
         caught = List.of();
         open = List.of();
         rebuild = 0;

@@ -491,6 +491,28 @@ final class FanTests {
         });
     }
 
+    /** Strike different points in both the seven-tick spatial scan and ten-tick effect cycle. */
+    void crossings(PretendPlayer player, Runnable then) {
+        var entity = player.ref().getReference();
+        var store = entity.getStore();
+        var body = store.getComponent(entity, Player.getComponentType());
+        boolean creative = body != null && body.getGameMode() == GameMode.Creative;
+        int time = 1;
+        for (int i = 0; i < 16; i++) {
+            int n = i + 1;
+            test.later(time, () -> player.stand(fire + .5, y, z1 + 2.5));
+            time += 9 + i % 3;
+            test.later(time, () -> {
+                test.expect(burning(store, entity) != creative, "first hot contact during crossing " + n);
+                player.stand(washed + .5, y, z0 + 2.5);
+            });
+            time += 9;
+            test.later(time, () -> test.expect(!burning(store, entity), "first wet contact during crossing " + n));
+            time++;
+        }
+        test.later(time, then);
+    }
+
     private static boolean burning(Store<EntityStore> store, Ref<EntityStore> entity) {
         EffectControllerComponent effects = store.getComponent(entity, EffectControllerComponent.getComponentType());
         int burn = EntityEffect.getAssetMap().getIndex("Burn");

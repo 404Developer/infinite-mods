@@ -202,12 +202,13 @@ public final class Fans {
                 fan.search = 0;
             }
             if (--fan.search <= 0) {
+                fan.forget(tick);
                 fan.caught = search(world, store, stream.min(), stream.max());
                 fan.search = SEARCH_TICKS;
             }
             // Each fan in its own turn, so that they don't all puff at once.
             long turn = tick + (pos ^ (pos >>> 32));
-            blow(world, store, stream, fan.caught, turn);
+            blow(world, store, stream, fan, turn);
             treat(world, store, fan.open, Math.floorMod(turn, PUFF_TICKS) == 0);
             wisps(store, stream, fan);
         }
@@ -254,13 +255,13 @@ public final class Fans {
     }
 
     /** Pushes along, or draws in, who and what is in a stream, and treats them as the air there does. */
-    private static void blow(World world, Store<EntityStore> store, AirStream stream, List<Ref<EntityStore>> caught, long turn) {
+    private static void blow(World world, Store<EntityStore> store, AirStream stream, Fan fan, long turn) {
         Vector3d min = stream.min();
         Vector3d max = stream.max();
         Vector3d middle = stream.middle();
         Direction flow = stream.flow();
         float rpm = Math.abs(stream.speed);
-        for (Ref<EntityStore> ref : caught) {
+        for (Ref<EntityStore> ref : fan.caught) {
             TransformComponent transform = ref.isValid() ? store.getComponent(ref, TransformComponent.getComponentType()) : null;
             if (transform == null) {
                 continue;
@@ -287,7 +288,7 @@ public final class Fans {
             boolean crouching = states != null && states.crouching;
             double fast = Math.min(MOST_PUSH, rpm * (crouching ? CROUCHED_PUSH : PUSH) / out);
             Pushing.push(world, ref, new Vector3d(flow.dx * fast, flow.dy * fast, flow.dz * fast), !Pushing.isMoving(store, ref));
-            if (airing != null && Math.floorMod(turn, AFFECT_TICKS) == 0 && !isCreative(store, ref)) {
+            if (airing != null && !isCreative(store, ref) && fan.due(ref, airing, world.getTick())) {
                 airing.affect(store, ref);
             }
         }

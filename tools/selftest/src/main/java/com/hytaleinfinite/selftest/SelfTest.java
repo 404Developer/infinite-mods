@@ -270,6 +270,16 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("fan".equals(System.getProperty("infinite.test"))) {
+                step(fans.schedule(32) + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a fan operator")) {
+                            later(15, () -> fans.use(visitor, () -> fans.crossings(visitor, this::finish)));
+                        } else finish();
+                    });
+                });
             } else if ("guide".equals(System.getProperty("infinite.test"))) {
                 step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
                 var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);
