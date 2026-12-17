@@ -349,8 +349,9 @@ record Train(World world, List<Car> cars) {
             lead.retry--;
             return false;
         }
+        boolean posted = RailMail.exchange(this);
         boolean loaded = RailService.transfer(this, head.rail.mode()) > 0;
-        if (head.rail.mode() == loaded) {
+        if (head.rail.mode() == loaded && (loaded || !posted)) {
             lead.retry = 7;
             status(loaded ? "Output blocked · Make room beside or below the stop" : NO_SUPPLY);
             return false;

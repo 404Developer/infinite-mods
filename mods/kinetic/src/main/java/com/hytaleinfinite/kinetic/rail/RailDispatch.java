@@ -155,6 +155,7 @@ public final class RailDispatch {
         var rail = train.head().rail();
         if (rail.kind() == STOP && call.matches(rail.name) && lead.dwell != Wagon.SERVED) {
             if (lead.dwell == Wagon.ARRIVING) {
+                RailMail.exchange(train);
                 lead.dwell = 0;
                 for (var car : train.cars()) car.wagon().boost = 0;
                 train.save();

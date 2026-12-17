@@ -17,6 +17,8 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -109,6 +111,7 @@ final class RailScheduleTests {
     private void place(int i, int k, String id) { test.place(x + i, y, z + k, id, UP); }
 
     private void clear() {
+        for (int k : new int[] {4, 12}) test.place(x + 4, y - 1, z + k, "air", UP);
         for (int k = 14; k <= 26; k++) for (int h = 2; h >= -1; h--) {
             if (Blocks.type(world, x + 4, y + h, z + k) != BlockType.EMPTY) {
                 test.place(x + 4, y + h, z + k, "air", UP);
@@ -143,6 +146,7 @@ final class RailScheduleTests {
 
     private void build() {
         sweep();
+        for (int k : new int[] {4, 12}) test.place(x + 4, y - 1, z + k, "Kinetic_Postbox", UP);
         for (int k = 4; k <= 12; k++) {
             track(4, k, switch (k) { case 4, 12 -> STOP; case 7, 9 -> SIGNAL; default -> STRAIGHT; }, NORTH);
         }
@@ -194,7 +198,31 @@ final class RailScheduleTests {
         test.expect(depot(i, k).insert(item, false) == item.getQuantity(), "supply timetable platform " + i + ", " + k);
     }
 
+    private Freight post(int k) { return Freight.at(world, x + 4, y - 1, z + k); }
+
+    private void post(int k, String name, String destination, int count) {
+        post(k).address(name);
+        var top = ItemLookup.find(world, x + 4, y - 1, z + k, UP);
+        for (int i = 1; i <= count; i++) {
+            var item = Parcel.seal(List.of(bars(COPPER, i)), destination);
+            test.expect(top.insert(item, false) == 1, "post sealed lot for " + destination + " · " + i);
+        }
+    }
+
+    private void collectPost(int k, String name, int count) {
+        var port = ItemLookup.find(world, x + 4, y - 1, z + k, null);
+        boolean exact = post(k).outgoing().isEmpty() && post(k).contents().size() == count;
+        for (int i = 1; i <= count; i++) {
+            var parcel = port.extract(1, Parcel::box, false);
+            exact &= name.equals(Parcel.destination(parcel)) && List.of(bars(COPPER, i)).equals(Parcel.contents(parcel));
+        }
+        test.expect(exact && post(k).contents().isEmpty(), "exchange at " + name + " leaves all " + count
+            + " received parcels in the Postbox independently of the cargo action");
+    }
+
     private void dispatch() {
+        post(4, "Waterfront", "Factory", 2);
+        post(12, "Factory", "Waterfront", Freight.MAIL_SLOTS);
         name(4, 12, "  Foundry  ");
         test.expect(Instruments.configure(world, x + 4, y, z + 3, 14, Instrument.Port.FRONT, Instrument.Mode.ARRIVALS, 0, "NOR*47", "")
             && Instruments.configure(world, x + 4, y, z + 13, 15, Instrument.Port.REAR, Instrument.Mode.TRAIN_STATUS, 0, "", "")
@@ -426,6 +454,9 @@ final class RailScheduleTests {
             "loaded pair waits at the foundry before a timed departure")) return;
         var saved = Rail.CODEC.encode(rail(4, 12), new ExtraInfo());
         var copy = Rail.CODEC.decode(saved, new ExtraInfo());
+        test.expect(copy.mail().size() == Freight.MAIL_SLOTS && copy.clone().mail().equals(copy.mail())
+            && copy.contents().containsAll(copy.mail()) && post(12).contents().isEmpty(),
+            "a full mailbag survives saving and remains recoverable with the separate cargo");
         test.expect(saved.equals(Rail.CODEC.encode(copy, new ExtraInfo()))
             && saved.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())), "save and clone include timetable and station sign");
         var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
@@ -479,6 +510,7 @@ final class RailScheduleTests {
     }
 
     private void deliver() {
+        collectPost(4, "Waterfront", Freight.MAIL_SLOTS);
         var arrival = Instrument.at(world, x + 4, y, z + 3);
         test.expect(arrival.value() == 1 && arrival.text().equals("NOW NORTHERN PASSENGER AND CARGO NO. 47 > FOUNDRY P1"),
             "filter a stopping train by wildcard and show its following destination · " + arrival.text());
@@ -514,6 +546,7 @@ final class RailScheduleTests {
     }
 
     private void waitForBoth() {
+        collectPost(12, "Factory", 2);
         test.expect(rail(9, 25).parked() && rail(9, 22).mode(), "a reverse train passes the unlit side of a held signal");
         test.expect(!overlap && rail(21, 2).parked(), "second service reaches the shared stop without entering an occupied section");
         test.expect(rail(4, 12).coupled() && rail(4, 11).coupled(), "empty pair reverses and returns to the loading station");

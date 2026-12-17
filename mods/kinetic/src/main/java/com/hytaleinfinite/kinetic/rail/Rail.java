@@ -164,6 +164,7 @@ public final class Rail implements Component<ChunkStore> {
     /** Route exit. A reversing chassis faces back along this route. */
     @Nullable public Direction heading() { return car == null ? null : car.out; }
     public boolean reversed() { return car != null && car.reversed; }
+    public List<ItemStack> mail() { return car == null || car.spacer ? List.of() : List.copyOf(car.mail); }
     @Nullable public ItemStack cargo() { return car == null || car.spacer ? null : car.cargo; }
     @Nullable public WagonBody body() { return car == null || car.spacer ? null : car.body; }
     public String bodyStatus() { return car == null ? "" : car.assembly; }
@@ -172,7 +173,7 @@ public final class Rail implements Component<ChunkStore> {
         if (kind != DETECTOR || !occupied()) return false;
         // Keep the original per-car load sensor. It can be adjacent to a stop and must
         // drop power when the empty trailer arrives, so the lead car can unload.
-        if (detector == null) return !mode || cargo() != null;
+        if (detector == null) return !mode || cargo() != null || !mail().isEmpty();
         Train train = Train.find(world, pos, this);
         return train != null && RailWait.Freight.aboard(train).matches(detector);
     }
@@ -188,6 +189,7 @@ public final class Rail implements Component<ChunkStore> {
         result.add(car.frameItem());
         if (car.fitting != null) result.add(car.fitting);
         if (car.cargo != null) result.add(car.cargo);
+        result.addAll(car.mail);
         if (car.body != null) result.addAll(RailWorkshopCargo.drops(car));
         return List.copyOf(result);
     }

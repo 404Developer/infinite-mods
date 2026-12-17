@@ -91,6 +91,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
                 var w = car.wagon();
                 if (w.spacer) continue;
                 if (!ItemStack.isEmpty(w.cargo)) stacks.add(w.cargo);
+                stacks.addAll(w.mail);
                 var body = RailWorkshopCargo.aboard(w);
                 if (body == null) continue;
                 for (var hold : body.holds()) {

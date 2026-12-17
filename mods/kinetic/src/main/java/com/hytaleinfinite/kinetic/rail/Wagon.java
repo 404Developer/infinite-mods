@@ -3,9 +3,13 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 
 /** Each paid chassis owns one manifest. Spacers only reserve the track between chassis. */
@@ -30,6 +34,13 @@ public final class Wagon {
         .documentation("Name of the train, independent of the timetable.").add()
         .append(new KeyedCodec<>("Schedule", RailSchedule.CODEC), (w, v) -> w.schedule = v, w -> w.schedule)
         .documentation("Timetable carried by the leading car.").add()
+        .append(new KeyedCodec<>("Mail", new ArrayCodec<>(ItemStack.CODEC, n -> {
+            if (n > Freight.MAIL_SLOTS) throw new IllegalArgumentException("Mailbag too large");
+            return new ItemStack[n];
+        })), (w, items) -> {
+            for (var item : items) if (!ItemStack.isEmpty(item)) w.mail.add(item);
+        }, w -> w.spacer || w.mail.isEmpty() ? null : w.mail.toArray(ItemStack[]::new))
+        .documentation("Postbox mail held separately from the wagon's regular freight slot.").add()
         .append(new KeyedCodec<>("Cargo", ItemStack.CODEC), (w, v) -> w.cargo = ItemStack.isEmpty(v) ? null : v, w -> w.cargo)
         .documentation("A single stack, retaining all its metadata.").add()
         .append(new KeyedCodec<>("Body", WagonBody.Saved.CODEC),
@@ -88,6 +99,7 @@ public final class Wagon {
         .build();
 
     ItemStack frame = ItemStack.EMPTY;
+    final List<ItemStack> mail = new ArrayList<>();
     @Nullable ItemStack cargo;
     @Nullable ItemStack fitting;
     String trainName = "";
@@ -177,6 +189,7 @@ public final class Wagon {
         copy.fitting = fitting;
         copy.trainName = trainName;
         copy.schedule = schedule == null ? null : schedule.copy();
+        copy.mail.addAll(mail);
         copy.cargo = cargo;
         copy.body = body;
         copy.workshop = workshop == null ? null : workshop.copy();

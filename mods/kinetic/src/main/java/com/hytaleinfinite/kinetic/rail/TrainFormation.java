@@ -130,7 +130,7 @@ final class TrainFormation {
         Car selected = train.car(pos);
         if (selected == null || selected.wagon().spacer || !editable(train, !remove)) return false;
         var wagon = selected.wagon();
-        if (remove && (wagon.cargo != null || wagon.body != null || wagon.fitting != null || wagon.buddy != 0)) return false;
+        if (remove && (wagon.cargo != null || !wagon.mail.isEmpty() || wagon.body != null || wagon.fitting != null || wagon.buddy != 0)) return false;
         int after = wagon.index + 1, before = remove ? wagon.index : after;
         if (!remove && after == train.cars().size()) return false;
         for (var car : train.cars()) {

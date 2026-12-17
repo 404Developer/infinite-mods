@@ -285,7 +285,9 @@ public final class Railways {
             if (w.index == 0) role = "Lead";
             else if (w.index == w.length - 1) role = "Tail";
         }
-        String load = w.cargo == null ? w.workshop == null ? " · Empty" : "" : " · " + Format.items(w.cargo);
+        String load = w.cargo == null ? w.workshop == null && w.mail.isEmpty() ? " · Empty" : "" : " · " + Format.items(w.cargo);
+        if (!w.mail.isEmpty()) load += " · " + w.mail.size() + " mail · Next "
+            + com.hytaleinfinite.kinetic.freight.Parcel.destination(w.mail.getFirst());
         lines.add(role + " · Line " + w.line + " · " + w.out + load);
         if (w.workshop != null) inspectWorkshop(w.workshop, lines);
         if (w.link != 0) lines.add("Train · " + w.length + " track cells"

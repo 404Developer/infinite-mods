@@ -1,0 +1,77 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** Every stopping service exchanges sealed mail independently of its regular load or unload job. */
+final class RailMail {
+    private RailMail() {}
+
+    record Counter(long pos, Freight box) {
+        boolean deliver(World world, ItemStack parcel) {
+            if (!Parcel.matches(box.destination(), Parcel.destination(parcel))) return false;
+            var port = ItemLookup.find(world, x(pos), y(pos), z(pos), null);
+            return port != null && port.insert(parcel, false) == 1;
+        }
+    }
+
+    static List<Counter> counters(World world, long stop) {
+        var side = TrackPath.at(world, stop).right();
+        if (side == null || side.dy != 0) return List.of();
+        var boxes = new ArrayList<Counter>(3);
+        for (var face : new Direction[]{side, side.opposite(), Direction.DOWN}) {
+            long pos = offset(stop, face);
+            var box = Freight.at(world, x(pos), y(pos), z(pos));
+            if (box != null && box.kind() == Freight.POSTBOX && !box.powered()) boxes.add(new Counter(pos, box));
+        }
+        return boxes;
+    }
+
+    /** The manifest is removed only on actual acceptance. Try exact local destinations before catch-alls. */
+    private static boolean deliver(World world, List<Counter> counters, ItemStack parcel) {
+        String address = Parcel.destination(parcel);
+        for (int priority = 0; priority <= 2; priority++) {
+            for (var counter : counters) {
+                if (Parcel.rank(counter.box.destination(), address) == priority && counter.deliver(world, parcel)) return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean exchange(Train train) {
+        var world = train.world();
+        var counters = counters(world, train.head().pos());
+        if (counters.isEmpty()) return false;
+        boolean moved = false;
+        for (var car : train.cars()) {
+            var wagon = car.wagon();
+            if (wagon.spacer) continue;
+            boolean changed = wagon.mail.removeIf(item -> deliver(world, counters, item));
+            if (Parcel.box(wagon.cargo) && deliver(world, counters, wagon.cargo)) {
+                wagon.cargo = null;
+                changed = true;
+            }
+            for (var counter : counters) {
+                while (wagon.mail.size() < Freight.MAIL_SLOTS) {
+                    var box = counter.box.collectMail(world, counter.pos);
+                    if (box == null) break;
+                    if (!deliver(world, counters, box)) wagon.mail.add(box);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                car.save(world);
+                moved = true;
+            }
+        }
+        return moved;
+    }
+}

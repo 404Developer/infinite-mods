@@ -314,6 +314,14 @@ public final class RailOrders {
     }
 
     private static Result collect(Train train, long pos, Wagon car, ItemContainer hand, short slot) {
+        if (car.cargo == null && !car.mail.isEmpty()) {
+            var paid = hand.addItemStackToSlot(slot, car.mail.getFirst(), true, true);
+            if (!paid.succeeded() || !ItemStack.isEmpty(paid.getRemainder())) return Result.NO_HAND;
+            car.mail.removeFirst();
+            train.brake(true);
+            restart(train);
+            return Result.COLLECTED;
+        }
         if (car.cargo == null) {
             if (car.body != null || car.fitting != null || car.buddy != 0) return Result.BODY;
             if (!train.canRemove(pos)) return Result.BUSY;
