@@ -1,0 +1,183 @@
+package com.hytaleinfinite.api.world;
+
+import com.hypixel.hytale.builtin.blockphysics.BlockPhysicsUtil;
+import com.hypixel.hytale.builtin.mounts.MountPlugin;
+import com.hypixel.hytale.builtin.mounts.MountedComponent;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.shape.Box;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.entity.Pushing;
+import com.hytaleinfinite.api.item.DroppedItems;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** One world-thread trip on the top faces of a mounted load, committed only after the blocks land. */
+final class FloorRiders {
+    private static final double CONTACT = .09;
+    private static final double EPS = 1e-6;
+    private record Ride(Ref<EntityStore> ref, Vector3d start, Vector3d end, Box bounds, boolean item) {}
+
+    private final LongOpenHashSet checked = new LongOpenHashSet();
+    private final List<Ride> rides = new ArrayList<>();
+    private final Set<Ref<EntityStore>> aboard = new HashSet<>();
+
+    private FloorRiders() {}
+
+    @Nullable
+    static FloorRiders plan(World world, Map<Long, Long> moves, Direction axis, int step) {
+        var result = new FloorRiders();
+        var low = new Vector3d(Double.POSITIVE_INFINITY);
+        var high = new Vector3d(Double.NEGATIVE_INFINITY);
+        for (long p : moves.keySet()) {
+            low.x = Math.min(low.x, x(p));
+            low.y = Math.min(low.y, y(p) + 1 - CONTACT);
+            low.z = Math.min(low.z, z(p));
+            high.x = Math.max(high.x, x(p) + 1);
+            high.y = Math.max(high.y, y(p) + 1.5);
+            high.z = Math.max(high.z, z(p) + 1);
+        }
+        // Never turn a malformed or disconnected selection into an unbounded spatial query.
+        if (high.x - low.x > 512 || high.y - low.y > 512 || high.z - low.z > 512) return null;
+        var entities = new LinkedHashSet<>(Creatures.touching(world, low, high));
+        var store = world.getEntityStore().getStore();
+        for (var player : world.getPlayerRefs()) {
+            var ref = player.getReference();
+            if (ref != null && ref.isValid() && ref.getStore() == store) entities.add(ref);
+        }
+        int turn = (axis.dy * step) & 3;
+        for (var ref : entities) {
+            if (!result.consider(world, ref, moves, turn, axis.dy == 0 && (step & 3) != 0, false)) return null;
+        }
+        if (axis.dy != 0 || step == 0) {
+            for (var ref : DroppedItems.within(world, low, high)) result.consider(world, ref, moves, turn, false, true);
+        }
+        if (result.rides.isEmpty()) return result;
+        var landings = new HashSet<>(moves.values());
+        for (var ride : result.rides) {
+            if (!ride.item && !result.clear(world, moves, landings, ride, turn)) return null;
+        }
+        result.rides.removeIf(r -> r.item && !result.clear(world, moves, landings, r, turn));
+        return result;
+    }
+
+    private static boolean standing(Ref<EntityStore> ref) {
+        var store = ref.getStore();
+        var player = store.getComponent(ref, Player.getComponentType());
+        if (player != null && player.getMountEntityId() > 0
+            || MountPlugin.getInstance() != null && MountedComponent.getComponentType() != null
+                && store.getComponent(ref, MountedComponent.getComponentType()) != null
+            || store.getComponent(ref, Teleport.getComponentType()) != null
+            || store.getComponent(ref, PendingTeleport.getComponentType()) != null
+            || store.getComponent(ref, DeathComponent.getComponentType()) != null) return false;
+        var states = Pushing.states(store, ref);
+        return states == null || !(states.flying || states.jumping || states.climbing || states.swimming
+            || states.gliding || states.mantling || states.sleeping || states.mounting || states.passenger
+            || states.sitting || states.rolling || states.fallingFar);
+    }
+
+    private static boolean top(World world, long p) {
+        var block = Blocks.type(world, x(p), y(p), z(p));
+        var rotation = Blocks.rotation(world, x(p), y(p), z(p));
+        if (block == null || rotation == null) return false;
+        var faces = block.getSupporting(rotation.index());
+        return faces != null && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.UP, faces);
+    }
+
+    private boolean consider(World world, Ref<EntityStore> ref, Map<Long, Long> moves, int turn, boolean tilt, boolean item) {
+        if (!ref.isValid()) return true;
+        var store = ref.getStore();
+        var pose = store.getComponent(ref, TransformComponent.getComponentType());
+        if (pose == null || !pose.getPosition().isFinite()) return true;
+        var at = pose.getPosition();
+        var component = store.getComponent(ref, BoundingBox.getComponentType());
+        var box = component == null ? null : component.getBoundingBox();
+        double feet = at.y + (box == null ? 0 : box.min.y);
+        int level = (int) Math.round(feet);
+        long p = pack(floor(at.x), level - 1, floor(at.z));
+        Long dest = moves.get(p);
+        if (dest == null || Math.abs(feet - level) > (item ? .22 : CONTACT) || !top(world, p)) return true;
+        if (tilt || box == null && !item || !item && !standing(ref)) return false;
+        var velocity = store.getComponent(ref, Velocity.getComponentType());
+        if (velocity != null && Math.abs(velocity.getY()) > .75) return item;
+        if (box != null && (box.max.x - box.min.x > 6 || box.max.y - box.min.y > 8 || box.max.z - box.min.z > 6)) return false;
+        double dx = at.x - x(p) - .5, dz = at.z - z(p) - .5;
+        double rx = switch (turn) { case 1 -> dz; case 2 -> -dx; case 3 -> -dz; default -> dx; };
+        double rz = switch (turn) { case 1 -> -dx; case 2 -> -dz; case 3 -> dx; default -> dz; };
+        var end = new Vector3d(x(dest) + .5 + rx, at.y + y(dest) - y(p) + (item ? 0 : level - feet), z(dest) + .5 + rz);
+        if (aboard.add(ref)) rides.add(new Ride(ref, new Vector3d(at), end, box, item));
+        return true;
+    }
+
+    /** Bound the entire passenger path, including the outside of a curved sweep. */
+    private boolean clear(World world, Map<Long, Long> moves, Set<Long> landings, Ride ride, int turn) {
+        var a = ride.start;
+        var b = ride.end;
+        double distance = a.distance(b);
+        if (!Double.isFinite(distance) || distance > 192) return false;
+        int samples = Math.max(1, (int) Math.ceil(distance * 12));
+        int sign = turn == 1 ? 1 : turn == 3 ? -1 : 0;
+        double cx = (a.x + b.x + sign * (b.z - a.z)) * .5;
+        double cz = (a.z + b.z - sign * (b.x - a.x)) * .5;
+        for (int i = 1; i <= samples; i++) {
+            double f = i / (double) samples;
+            var point = new Vector3d(a).lerp(b, f);
+            if (turn != 0 && i != samples) {
+                double t = (turn == 3 ? -1 : turn) * f * Math.PI / 2;
+                double c = Math.cos(t), s = Math.sin(t);
+                point.x = cx + (a.x - cx) * c + (a.z - cz) * s;
+                point.z = cz + (a.z - cz) * c - (a.x - cx) * s;
+            }
+            var box = ride.bounds;
+            var min = box == null ? new Vector3d(point) : new Vector3d(point).add(box.min);
+            var max = box == null ? new Vector3d(point).add(.01, .01, .01) : new Vector3d(point).add(box.max);
+            if (Math.abs(min.y - Math.rint(min.y)) < CONTACT) min.y = Math.rint(min.y);
+            for (int x = floor(min.x + EPS); x <= floor(max.x - EPS); x++) {
+                for (int y = floor(min.y + EPS); y <= floor(max.y - EPS); y++) {
+                    for (int z = floor(min.z + EPS); z <= floor(max.z - EPS); z++) {
+                        long pos = pack(x, y, z);
+                        if (i == samples && landings.contains(pos)) return false;
+                        if (!moves.containsKey(pos) && !Blocks.isClear(Blocks.type(world, x, y, z))) return false;
+                        if (!ride.item && checked.add(pos) && BlockMotion.occupied(world, pos, this)) return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private static int floor(double value) { return (int) Math.floor(value); }
+
+    boolean aboard(Ref<EntityStore> ref) { return aboard.contains(ref); }
+
+    void land(World world) {
+        for (var ride : rides) {
+            if (!ride.ref.isValid() || ride.start.distanceSquared(ride.end) < EPS) continue;
+            if (ride.item) {
+                var pose = ride.ref.getStore().getComponent(ride.ref, TransformComponent.getComponentType());
+                if (pose != null) pose.teleportPosition(ride.end);
+            } else {
+                Creatures.put(world, ride.ref, ride.end);
+            }
+        }
+    }
+}

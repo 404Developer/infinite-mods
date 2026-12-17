@@ -1,0 +1,107 @@
+package com.hytaleinfinite.api.world;
+
+import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
+import java.util.Objects;
+import javax.annotation.Nullable;
+
+/**
+ * A single closed storage block in a world-thread move. Keep each slot, including holes and
+ * metadata. Never transplant the old component or its listeners to a new chunk.
+ */
+final class StorageTransfer {
+    private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+    private final long from;
+    private final long to;
+    private final SimpleItemContainer source;
+    private final SimpleItemContainer contents;
+    private SimpleItemContainer destination;
+    private boolean lifted;
+    private boolean installed;
+
+    private StorageTransfer(long from, long to, SimpleItemContainer source) {
+        this.from = from;
+        this.to = to;
+        this.source = source;
+        contents = source.clone();
+    }
+
+    /** Reject unresolved loot, open windows, multi-cell furniture and other kinds of saved data. */
+    @Nullable
+    static SimpleItemContainer storage(World world, long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var block = BlockEntities.get(ItemContainerBlock.getComponentType(), world, x, y, z);
+        if (block == null || block.getDroplist() != null && !block.getDroplist().isBlank()
+                || !block.getWindows().isEmpty() || block.getItemContainer() == null) return null;
+        BlockType type = Blocks.type(world, x, y, z);
+        if (type == null || type.isState() && !"CloseWindow".equals(type.getCurrentInteractionState())) return null;
+        var base = Blocks.withoutState(type);
+        var data = base.getBlockEntity();
+        if (data == null || base.getBench() != null || data.getArchetype().count() != 1
+                || !data.getArchetype().contains(ItemContainerBlock.getComponentType())
+                || Blocks.spaces(world, x, y, z).length != 1) return null;
+        var template = data.getComponent(ItemContainerBlock.getComponentType());
+        if (template.getDroplist() != null && !template.getDroplist().isBlank()
+                || block.getCapacity() != template.getCapacity()
+                || block.isStayOpenWhenEmpty() != template.isStayOpenWhenEmpty()) return null;
+        return block.getItemContainer();
+    }
+
+    @Nullable
+    static StorageTransfer plan(World world, long from, long to) {
+        var source = storage(world, from);
+        return source == null ? null : new StorageTransfer(from, to, source);
+    }
+
+    private boolean matches(SimpleItemContainer inventory) {
+        if (inventory.getCapacity() != contents.getCapacity()) return false;
+        for (short i = 0; i < contents.getCapacity(); i++) {
+            if (!Objects.equals(contents.getItemStack(i), inventory.getItemStack(i))) return false;
+        }
+        return true;
+    }
+
+    /** Empty every old inventory before any block changes, including overlapping destinations. */
+    boolean lift(World world) {
+        if (storage(world, from) != source || !matches(source)) return false;
+        lifted = true;
+        source.clear();
+        return source.isEmpty();
+    }
+
+    boolean reserve(World world) {
+        destination = storage(world, to);
+        return destination != null && destination.isEmpty() && destination.getCapacity() == contents.getCapacity();
+    }
+
+    boolean install(World world) {
+        if (storage(world, to) != destination || !destination.isEmpty()) return false;
+        installed = true;
+        Containers.copy(contents, destination);
+        BlockEntities.markChanged(world, BlockPos.x(to), BlockPos.y(to), BlockPos.z(to));
+        return matches(destination);
+    }
+
+    void withdraw() {
+        if (installed) destination.clear();
+    }
+
+    void restore(World world) {
+        if (!lifted) return;
+        var original = storage(world, from);
+        if (original != null && original.getCapacity() == contents.getCapacity() && (original == source || original.isEmpty())) {
+            original.clear();
+            Containers.copy(contents, original);
+            BlockEntities.markChanged(world, BlockPos.x(from), BlockPos.y(from), BlockPos.z(from));
+            return;
+        }
+        // A neighbouring update took the reserved cell during rollback. Never overwrite the new owner.
+        LOGGER.atSevere().log("Returning cargo from a failed move at %s in %s", BlockPos.toString(from), world.getName());
+        DroppedItems.scatter(world, BlockPos.x(from), BlockPos.y(from), BlockPos.z(from), Containers.stacks(contents));
+    }
+}

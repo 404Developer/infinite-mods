@@ -228,6 +228,7 @@ public final class Bearings {
             lines.add("Signal on opens 90° · off returns to the starting position");
         }
         switch (part.state()) {
+            case WORKING -> lines.add("Working at a quarter turn · check the tools and their cargo");
             case BLOCKED -> lines.add("Blocked · clear the entire arc and step aside");
             case PAUSED -> {
                 if (!part.held()) lines.add("Check the signal or the attached Motion Control");

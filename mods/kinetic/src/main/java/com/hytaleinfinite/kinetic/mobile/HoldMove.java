@@ -7,19 +7,22 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.world.AxialRotation;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.LongUnaryOperator;
 
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** Hold the cargo in escrow during one synchronous world edit. The rest still uses normal block motion. */
-record HoldMove(long from, int rotation, MobileHold source) {
+record HoldMove(long from, int rotation, int turned, MobileHold source) {
     private static final int FLAGS = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK
         | SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER | SetBlockSettings.NO_SEND_AUDIO
         | SetBlockSettings.NO_SEND_PARTICLES | SetBlockSettings.NO_UPDATE_NEIGHBOR_CONNECTIONS;
@@ -50,17 +53,17 @@ record HoldMove(long from, int rotation, MobileHold source) {
         return write(world, from, BlockType.EMPTY_KEY, 0);
     }
 
-    private void install(World world, long to, boolean collect) {
+    private void install(World world, long to, boolean moved, boolean collect) {
         if (MobileHold.at(world, to) == source) {
             source.inTransit = false;
             return;
         }
-        if (BlockMotion.clear(world, to) && write(world, to, key(), rotation)) {
+        if (BlockMotion.clear(world, to) && write(world, to, key(), moved ? turned : rotation)) {
             MobileHold destination = MobileHold.at(world, to);
             if (destination != null && destination.tank == source.tank && !destination.filled()) {
                 destination.restore(source);
                 // Only this successfully relocated chest may collect at the new cell.
-                destination.collectOnArrival = to == from ? source.collectOnArrival : collect && !destination.tank;
+                destination.collectOnArrival = !moved ? source.collectOnArrival : collect && !destination.tank;
                 changed(world, to);
                 return;
             }
@@ -77,23 +80,33 @@ record HoldMove(long from, int rotation, MobileHold source) {
 
     private record Head(long from, ToolSettings settings, boolean done) {}
 
-    @SuppressWarnings("deprecation") // A hold-only move also needs a mutable section store.
     static boolean translate(World world, long[] payload, Direction way, boolean collect) {
+        for (long pos : payload) {
+            long next = BlockPos.offset(pos, way);
+            if (BlockPos.x(next) - BlockPos.x(pos) != way.dx || BlockPos.y(next) - BlockPos.y(pos) != way.dy
+                    || BlockPos.z(next) - BlockPos.z(pos) != way.dz) return false;
+        }
+        return transfer(world, payload, pos -> BlockPos.offset(pos, way), Direction.UP, 0, collect);
+    }
+
+    /** All sources and destinations were reserved by the carrier, including overlapping rings. */
+    @SuppressWarnings("deprecation") // A hold-only move also needs a mutable section store.
+    static boolean transfer(World world, long[] payload, LongUnaryOperator target, Direction axis, int turns, boolean collect) {
         if (!world.isInThread() || world.getChunkStore().getStore().isProcessing()
             || payload.length == 0 || payload.length > BlockMotion.MAX_BLOCKS) return false;
         var cells = new LongOpenHashSet(payload);
         if (cells.size() != payload.length) return false;
-        LongArrayList frame = new LongArrayList();
+        var landings = new LongOpenHashSet(payload.length);
+        Map<Long, Long> frame = HashMap.newHashMap(payload.length);
         List<HoldMove> holds = new ArrayList<>();
         List<Head> heads = new ArrayList<>();
         for (long pos : payload) {
-            long next = BlockPos.offset(pos, way);
-            if (BlockPos.x(next) - BlockPos.x(pos) != way.dx || BlockPos.y(next) - BlockPos.y(pos) != way.dy
-                || BlockPos.z(next) - BlockPos.z(pos) != way.dz
-                || !cells.contains(next) && !BlockMotion.clear(world, next)) return false;
+            long next = target.applyAsLong(pos);
             String name = id(world, pos);
+            if (!landings.add(next) || !cells.contains(next) && !(cargo(name)
+                    ? BlockMotion.clear(world, next) : BlockMotion.landing(world, pos, next))) return false;
             if (!cargo(name)) {
-                frame.add(pos);
+                frame.put(pos, next);
                 if (tool(name)) {
                     var tool = MobileTool.at(world, pos);
                     if (tool == null) return false;
@@ -107,7 +120,8 @@ record HoldMove(long from, int rotation, MobileHold source) {
                 return false;
             }
             var rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-            holds.add(new HoldMove(pos, rotation.index(), hold));
+            if (rotation == null) return false;
+            holds.add(new HoldMove(pos, rotation.index(), AxialRotation.about(axis).turn(rotation, turns).index(), hold));
         }
         boolean moved = false;
         try {
@@ -116,19 +130,19 @@ record HoldMove(long from, int rotation, MobileHold source) {
                     return false;
                 }
             }
-            moved = frame.isEmpty() || BlockMotion.translate(world, frame.toLongArray(), way);
+            moved = frame.isEmpty() || BlockMotion.carry(world, frame, axis, turns);
             return moved;
         } finally {
             // A rejected step puts each box back at its own origin, including adjacent identical boxes.
             for (var transfer : holds) {
                 if (transfer.source.inTransit) {
-                    transfer.install(world, moved ? BlockPos.offset(transfer.from, way) : transfer.from, collect);
+                    transfer.install(world, moved ? target.applyAsLong(transfer.from) : transfer.from, moved, collect);
                 }
             }
             // Preserve paid visits across a tentative move and its rollback. Only the carrier's
             // final commit can clear them, including for adjacent heads of the same type.
             for (Head head : heads) {
-                MobileTool.restore(world, moved ? BlockPos.offset(head.from, way) : head.from,
+                MobileTool.restore(world, moved ? target.applyAsLong(head.from) : head.from,
                     head.settings, head.done);
             }
         }

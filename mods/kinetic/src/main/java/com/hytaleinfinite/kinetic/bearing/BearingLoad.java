@@ -9,9 +9,12 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.motion.MotionGroup;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
@@ -20,9 +23,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.AxialRotation.distance;
-import javax.annotation.Nullable;
 
 /** The bearing remembers a pattern of occupied cells. The actual blocks always stay in the world. */
 final class BearingLoad {
@@ -34,6 +37,7 @@ final class BearingLoad {
     private static final String LINEAR = "Kinetic_Linear_Chassis";
     private final List<Piece> pieces;
     private final boolean hasControl;
+    final boolean workshop;
 
     // A nonzero group identifies pieces bonded together at attachment. It is local to this selection.
     private record Piece(int x, int y, int z, String block, int group) {
@@ -53,6 +57,7 @@ final class BearingLoad {
 
     private BearingLoad(List<Piece> pieces) {
         this.pieces = List.copyOf(pieces);
+        workshop = pieces.stream().anyMatch(p -> MobileWorkshop.attachment(p.block));
         hasControl = pieces.stream().anyMatch(p -> LinearMotion.CONTROL.equals(p.block));
     }
 
@@ -232,7 +237,10 @@ final class BearingLoad {
     @Nullable
     private static String block(World world, long pos) {
         var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        if (type != null && LinearMotion.CONTROL.equals(Blocks.withoutState(type).getId())) return LinearMotion.CONTROL;
+        if (type != null) {
+            String id = Blocks.withoutState(type).getId();
+            if (LinearMotion.CONTROL.equals(id) || MobileWorkshop.attachment(id)) return id;
+        }
         return type == null || Blocks.isClear(type) ? null : type.getId();
     }
 
@@ -243,8 +251,10 @@ final class BearingLoad {
 
     /** A moving carriage still owns its solid source cells while scenery is in flight. */
     private static boolean available(World world, long pos) {
-        return !GantryDisplays.sceneryMoving(world, pos) && !GantryDisplays.hidden(world, pos)
-            && BlockMotion.movable(world, pos);
+        if (GantryDisplays.sceneryMoving(world, pos) || GantryDisplays.hidden(world, pos)) return false;
+        String name = block(world, pos);
+        if (name == null) return false;
+        return MobileWorkshop.cargo(name) ? MotionGroup.looseCargo(world, pos, name) : BlockMotion.carryable(world, pos);
     }
 
     private static boolean docked(World world, long from) {
@@ -262,7 +272,7 @@ final class BearingLoad {
         return false;
     }
 
-    enum Result { CLEAR, MOVED, BLOCKED, EDITED }
+    enum Result { CLEAR, MOVED, BLOCKED, EDITED, WORKING }
 
     /** A world-free plan, used for both the drive's preview and the final atomic block write. */
     final class Turn {
@@ -359,13 +369,13 @@ final class BearingLoad {
         }
 
         /** A full sweep before starting and before landing. Never remove a rider's floor. */
-        private Result check(World world) {
+        private Result check(World world, LongOpenHashSet touched, boolean service) {
             for (int i = 0; i < size(); i++) {
                 long cell = from[i];
                 long above = BlockPos.offset(cell, Direction.UP);
                 long behind = BlockPos.offset(cell, frame.axis().opposite());
                 if (docked(world, cell) || !available(world, cell)
-                    || !moves.containsKey(above) && BlockMotion.occupied(world, above)
+                    || frame.axis().dy == 0 && !moves.containsKey(above) && BlockMotion.occupied(world, above)
                     || cell != to[i] && Bearing.at(world, BlockPos.x(behind), BlockPos.y(behind), BlockPos.z(behind)) != null) {
                     return Result.BLOCKED;
                 }
@@ -374,10 +384,19 @@ final class BearingLoad {
             if (bonds != Result.CLEAR) {
                 return bonds;
             }
+            // The head may need to cut a target on the edge of this very arc.
+            // Never spin until the real work, docking and full sweep have all succeeded.
+            if (service && workshop) {
+                var visit = WorkshopStep.rotary(world, from, touched, pivot, frame.axis(), step);
+                if (!visit.ready()) {
+                    touched.addAll(swept);
+                    return visit.blocked() ? Result.BLOCKED : Result.WORKING;
+                }
+            }
             var networks = KineticNetworks.of(world);
             for (long cell : swept) {
                 if (networks.isSwept(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))
-                    || (moves.containsKey(cell) ? BlockMotion.occupied(world, cell) : !BlockMotion.clear(world, cell))) {
+                    || (moves.containsKey(cell) ? BlockMotion.occupied(world, cell) : !BlockMotion.path(world, cell))) {
                     return Result.BLOCKED;
                 }
             }
@@ -385,10 +404,10 @@ final class BearingLoad {
         }
 
         Result advance(World world, LongOpenHashSet touched, boolean commit) {
-            return advance(world, touched, commit, null);
+            return advance(world, touched, commit, null, false);
         }
 
-        Result advance(World world, LongOpenHashSet touched, boolean commit, @Nullable Turn landed) {
+        Result advance(World world, LongOpenHashSet touched, boolean commit, @Nullable Turn landed, boolean service) {
             if (!valid) {
                 return Result.BLOCKED;
             }
@@ -409,15 +428,17 @@ final class BearingLoad {
                 }
             }
             // A large leaf can cross hundreds of cells. Bound the spatial queries during preview.
-            if (commit || world.getTick() >= nextCheck) {
-                Result ready = check(world);
+            if (commit || service && workshop || world.getTick() >= nextCheck) {
+                Result ready = check(world, touched, service);
                 if (ready != Result.CLEAR) {
                     return ready;
                 }
                 nextCheck = world.getTick() + Math.max(1, world.getTps() / 5);
             }
             if (commit) {
-                if (!BlockMotion.move(world, moves, frame.axis(), step)) {
+                boolean moved = workshop ? MobileWorkshop.rotate(world, from, moves, frame.axis(), step)
+                    : BlockMotion.carry(world, moves, frame.axis(), step);
+                if (!moved) {
                     return Result.BLOCKED;
                 }
                 Bonds.relocate(world, from, to);

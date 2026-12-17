@@ -85,7 +85,7 @@ public final class MotionGroup {
             do {
                 pos = BlockPos.offset(pos, direction);
             } while (group.blocks.contains(pos));
-            if (empty(world, pos)) {
+            if (empty(world, pos) || BlockMotion.path(world, pos)) {
                 if (i == 0) return attached;
                 long[] row = group.collect();
                 return group.hasTool ? NONE : row;
@@ -124,6 +124,12 @@ public final class MotionGroup {
         return true;
     }
 
+    /** A hold uses its own transactional move, with the same attachment checks on every carrier. */
+    public static boolean looseCargo(World world, long pos, String name) {
+        MobileHold hold = MobileHold.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return hold != null && hold.tank() == MobileWorkshop.TANK.equals(name) && PistonRack.loose(world, pos);
+    }
+
     private boolean include(long pos) {
         if (excluded(pos) || blocks.size() >= KineticSettings.current().movingBlocks()) {
             return false;
@@ -131,11 +137,8 @@ public final class MotionGroup {
         String name = id(world, pos);
         if (CONTROL.equals(name) && MotionControl.fixed(world, pos)) return false;
         if (carriesHolds && MobileWorkshop.cargo(name)) {
-            MobileHold hold = MobileHold.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-            if (hold == null || hold.tank() != MobileWorkshop.TANK.equals(name) || !PistonRack.loose(world, pos)) {
-                return false;
-            }
-        } else if (!BlockMotion.movable(world, pos)) {
+            if (!looseCargo(world, pos, name)) return false;
+        } else if (!(carriesHolds ? BlockMotion.carryable(world, pos) : BlockMotion.movable(world, pos))) {
             return false;
         }
         // Another drive can tick before this carriage has renewed its claims. Ordinary scenery
@@ -211,7 +214,7 @@ public final class MotionGroup {
     private boolean row(long pos, Direction forward) {
         for (int i = 0; i < reach(); i++) {
             pos = BlockPos.offset(pos, forward);
-            if (excluded(pos) || empty(world, pos)) {
+            if (excluded(pos) || empty(world, pos) || BlockMotion.path(world, pos)) {
                 break;
             }
             if (!add(pos)) {
@@ -258,7 +261,7 @@ public final class MotionGroup {
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
             if (claimed.contains(pos) || claimed.contains(next) || swept(world, next)
-                || (next == tip || sources.contains(next) ? BlockMotion.occupied(world, next) : !BlockMotion.clear(world, next))) {
+                || (next == tip || sources.contains(next) ? BlockMotion.occupied(world, next) : !BlockMotion.landing(world, pos, next))) {
                 return false;
             }
         }

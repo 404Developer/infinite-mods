@@ -12,8 +12,10 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.Containers;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -109,6 +111,8 @@ public final class CrushingWheel implements Component<ChunkStore> {
         /** The dropped item it's drawing in, and where it's drawing it. */
         @Nullable
         Ref<EntityStore> drawing;
+        /** Loose items seen on the output side last tick. Never saved or shared across loads. */
+        final Set<Ref<EntityStore>> rim = new HashSet<>();
         @Nullable
         Vector3d drawnTo;
         /** The players and creatures it holds, and the steps until it next hurts each. */

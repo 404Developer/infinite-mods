@@ -491,7 +491,7 @@ public final class GuideBook {
 
         lesson("bearing", "Turn a build", Section.MOTION, Scene.GEARS,
             "rotate mechanical bearing turntable clock hands",
-            "Crouch and press F while attached to hold the angle or resume.",
+            "Glue a Mobile Drill and Mobile Chest to the arm to work before each quarter turn. Crouch and press F to hold or resume.",
             step("Mechanical_Bearing", "Bearing",
                 "Aim the spindle in any direction. Drive the back. Glue a build to the front and press F to attach it."),
             step("Radial_Chassis", "Turn",

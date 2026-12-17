@@ -25,7 +25,7 @@ import javax.annotation.Nullable;
 /** A spindle, a pair of independently geared clock hands or a one-item display. */
 public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort {
     public enum Kind { MECHANICAL, CLOCKWORK, TABLE }
-    public enum State { RELEASED, STOPPED, PAUSED, TURNING, ALIGNED, BLOCKED, CHANGED }
+    public enum State { RELEASED, STOPPED, PAUSED, TURNING, ALIGNED, BLOCKED, CHANGED, WORKING }
 
     static final String ID = "KineticBearing";
     private static final int DOOR = 4;
@@ -340,7 +340,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     void show(World world, long pivot, BlockMasks masks, LongArrayList active) {
         if (door()) {
             if (showDoor(world, pivot, masks)) active.add(pivot);
-        } else if (attached() && state != State.BLOCKED) {
+        } else if (attached() && state != State.BLOCKED && state != State.WORKING) {
             showDeck(world, pivot, masks, active, lower);
             // The upper hand uses the same spindle and an independent visual slot
             // on the lower hub. A hub cannot itself be a second bearing.
@@ -370,13 +370,14 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         // Clock hands straddle their nearest physical pose. An indexer must finish
         // a complete quarter before it can spend a step or release its payload.
         boolean commit = change != 0 && (hand ? next <= -.5 || next > .5 : Math.abs(next) >= 1 - 1e-7);
-        var outcome = deck.motion.advance(world, touched, commit);
+        var outcome = deck.motion.advance(world, touched, commit, null, !hand && change != 0 && deck.progress == 0);
         boolean moved = outcome == BearingLoad.Result.MOVED;
         if (moved) {
             var landed = deck.motion;
             deck.index = (deck.index + step) & 3;
             deck.progress = 0;
             deck.motion = null;
+            if (!hand && deck.load.workshop) return true;
             next -= step;
             if (Math.abs(next) < 1e-7) {
                 // Keep the same props over exact 90-degree boundaries while
@@ -387,10 +388,11 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             // Retain the fraction beyond the cell boundary, but only after
             // validating the next sweep. The two arcs share their endpoint.
             deck.motion = deck.load.new Turn(world, pos, deck.index, next < 0 ? -1 : 1);
-            outcome = deck.motion.advance(world, touched, false, landed);
+            outcome = deck.motion.advance(world, touched, false, landed, false);
         }
         switch (outcome) {
             case CLEAR -> deck.progress = next;
+            case WORKING -> state = State.WORKING;
             case MOVED -> {
                 throw new IllegalStateException("A bearing preview cannot commit a second turn");
             }

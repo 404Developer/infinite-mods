@@ -373,8 +373,11 @@ public final class Crushers {
                 continue;
             }
             TransformComponent transform = store.getComponent(item, TransformComponent.getComponentType());
-            if (facing == Direction.UP && (transform == null || isOnTop(pair, transform.getPosition()))) {
-                continue;
+            if (transform == null) continue;
+            if (facing == Direction.UP) {
+                var velocity = store.getComponent(item, Velocity.getComponentType());
+                if (isOnTop(pair, transform.getPosition()) || gap.rim.contains(item)
+                        || velocity != null && velocity.getY() < -.01) continue;
             }
             return item;
         }
@@ -535,24 +538,35 @@ public final class Crushers {
                 }
             }
         }
+        if (facing != Direction.UP || gap.letThrough > 0) gap.rim.clear();
         if (facing.dy != 0 && gap.letThrough == 0) {
             // What it isn't drawing in rests low in a gap that goes down, as on a floor; and on top
             // of one that goes up, what's come out of it too.
             boolean down = facing == Direction.DOWN;
             double floor = pair.gy() + (down ? FLOOR : 1);
-            // Include the upper rim in the spatial query. Its index can still reflect the falling
-            // item's previous position even after the transform has reached the rim this tick.
-            for (Ref<EntityStore> item : itemsIn(world, pair, down ? 0 : REACH)) {
-                if (item.equals(gap.drawing) || (down && cameOut(item, pair))) {
-                    continue;
-                }
+            // The spatial index and the physics step can disagree for a tick. A fast fall
+            // through the output rim must never turn into an input from below.
+            var nearby = itemsIn(world, pair, down ? 0 : REACH);
+            if (!gap.rim.isEmpty()) {
+                for (var item : gap.rim) if (item.isValid() && !nearby.contains(item)) nearby.add(item);
+                gap.rim.removeIf(item -> !item.isValid());
+            }
+            for (Ref<EntityStore> item : nearby) {
+                boolean fromAbove = !down && gap.rim.remove(item);
+                if (item.equals(gap.drawing) || (down && cameOut(item, pair))) continue;
                 TransformComponent transform = store.getComponent(item, TransformComponent.getComponentType());
                 if (transform == null) continue;
                 Vector3d at = transform.getPosition();
                 if (at.x < pair.gx() - .125 || at.x > pair.gx() + 1.125
                         || at.z < pair.gz() - .125 || at.z > pair.gz() + 1.125) continue;
                 Velocity velocity = store.getComponent(item, Velocity.getComponentType());
-                if (at.y > floor || !down && (!isOnTop(pair, at) || velocity != null && velocity.getY() > 0)) continue;
+                if (!down) {
+                    if (at.y > floor + REACH || at.y < floor - 2 || velocity != null && velocity.getY() > 0) continue;
+                    if (!fromAbove && !isOnTop(pair, at)
+                            && (at.y < pair.gy() - .25 || velocity == null || velocity.getY() >= -.01)) continue;
+                    gap.rim.add(item);
+                }
+                if (at.y > floor) continue;
                 if (at.y < floor) transform.setPosition(new Vector3d(at.x, floor, at.z));
                 if (velocity != null) velocity.setZero();
             }

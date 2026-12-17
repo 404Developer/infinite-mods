@@ -23,13 +23,15 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 
-/** Mobile tools share one job and storage implementation across linear carriers. */
+/** Mobile tools share one job and storage implementation on moving builds. */
 public final class MobileWorkshop {
     public static final String CAR = "Kinetic_Work_Carriage";
     public static final String DRILL = "Kinetic_Mobile_Drill";
@@ -54,6 +56,15 @@ public final class MobileWorkshop {
     /** Translate a preflighted load. The carrier finalizes the visit only after fitting its head. */
     public static boolean translate(World world, long[] payload, Direction way) {
         return HoldMove.translate(world, payload, way, false);
+    }
+
+    /** Finish the same visit after an indexed turn as after a straight move. */
+    public static boolean rotate(World world, long[] payload, Map<Long, Long> moves, Direction axis, int step) {
+        if (moves.size() != payload.length) return false;
+        for (long pos : payload) if (moves.get(pos) == null) return false;
+        if (!HoldMove.transfer(world, payload, moves::get, axis, step, true)) return false;
+        for (long pos : payload) WorkshopStep.arrived(world, moves.get(pos));
+        return true;
     }
 
     public static void setup(KineticPlugin plugin) {
@@ -104,7 +115,7 @@ public final class MobileWorkshop {
                 }
                 // Motion has committed every frame by now. Never unmask a tool between
                 // translating its real block and moving the display over it.
-                if (!GantryDisplays.hidden(world, pos) && !GantryDisplays.mounted(world, pos)) {
+                if (!GantryDisplays.hidden(world, pos) && !GantryDisplays.mounted(world, pos) && !Bearings.swinging(world, pos)) {
                     Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), tool.pose(world.getTick()));
                 }
                 if (world.getTick() >= tool.until) {
@@ -125,7 +136,7 @@ public final class MobileWorkshop {
         }
         String name = id(world, pos);
         if (tool(name)) {
-            if (GantryDisplays.hidden(world, pos)) {
+            if (GantryDisplays.hidden(world, pos) || Bearings.swinging(world, pos)) {
                 return Message.translation("kinetic.mobile.moving");
             }
             if (!BlockMotion.movable(world, pos)) {
@@ -152,7 +163,7 @@ public final class MobileWorkshop {
         if (!ToolSettings.configurable(name)) return null;
         var tool = MobileTool.at(world, pos);
         if (tool == null) return null;
-        if (GantryDisplays.hidden(world, pos)) return Message.translation("kinetic.mobile.moving");
+        if (GantryDisplays.hidden(world, pos) || Bearings.swinging(world, pos)) return Message.translation("kinetic.mobile.moving");
         var settings = tool.settings;
         if (crouch && DEPLOYER.equals(name)) {
             settings = settings.withReach(!settings.extended());

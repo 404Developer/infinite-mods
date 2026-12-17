@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.AxialRotation;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
@@ -20,6 +21,7 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 public final class WorkshopStep {
     public record Result(String status, boolean moved, boolean servicing) {
         public boolean ready() { return this == READY; }
+        public boolean blocked() { return this == BLOCKED; }
         public boolean finished() { return this == END; }
     }
     private static final Result READY = new Result("Ready", false, false);
@@ -51,6 +53,28 @@ public final class WorkshopStep {
      */
     public static Result prepare(World world, long[] payload, Direction way, LongSet claimed, boolean end,
                                  boolean step, long tip) {
+        return visit(world, payload, way, claimed, end, step, tip, null);
+    }
+
+    /** Service the real positions of a mechanical bearing before each powered quarter turn. */
+    public static Result rotary(World world, long[] payload, LongSet claimed, long pivot, Direction axis, int sign) {
+        var spin = new Spin(pivot, AxialRotation.about(axis), sign);
+        return visit(world, payload, spin.motion(payload[0]), claimed, false, true, pivot, spin);
+    }
+
+    private record Spin(long pivot, AxialRotation frame, int sign) {
+        Direction motion(long pos) {
+            int x = AxialRotation.distance(pivot, pos, frame.right());
+            int z = AxialRotation.distance(pivot, pos, frame.forward());
+            var radial = Math.abs(x) >= Math.abs(z)
+                ? (x >= 0 ? frame.right() : frame.right().opposite())
+                : (z >= 0 ? frame.forward() : frame.forward().opposite());
+            return frame.turn(radial, sign);
+        }
+    }
+
+    private static Result visit(World world, long[] payload, Direction way, LongSet claimed, boolean end,
+                                boolean step, long tip, Spin spin) {
         var frame = new LongOpenHashSet(payload);
         if (frame.isEmpty() || frame.size() != payload.length || frame.size() > BlockMotion.MAX_BLOCKS) return BLOCKED;
         List<Long> heads = new ArrayList<>();
@@ -95,14 +119,14 @@ public final class WorkshopStep {
         }
         var freight = new ContainerPort(boxes, boxes);
         var jobs = new WorkshopJobs(world, way, frame, claimed, freight, tanks);
-        if (!end) {
+        if (spin == null && !end) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);
-                if (claimed.contains(next) || BlockMotion.occupied(world, next)
+                if (claimed.contains(next) || way != Direction.UP && BlockMotion.occupied(world, next)
                     || KineticNetworks.of(world).isSwept(BlockPos.x(next), BlockPos.y(next), BlockPos.z(next))) {
                     return BLOCKED;
                 }
-                if (next != tip && !frame.contains(next) && !BlockMotion.clear(world, next)
+                if (next != tip && !frame.contains(next) && !BlockMotion.landing(world, pos, next)
                     && !jobs.canClear(pos, next)) {
                     return BLOCKED;
                 }
@@ -114,7 +138,8 @@ public final class WorkshopStep {
             if (!socket(name)) {
                 var tool = MobileTool.at(world, pos);
                 boolean complete = tool.done;
-                busy |= jobs.waiting(pos, name, face(world, pos), tool, end);
+                var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks);
+                busy |= local.waiting(pos, name, face(world, pos), tool, end);
                 if (!complete && tool.done) {
                     changed(world, pos);
                     worked = true;
@@ -129,10 +154,12 @@ public final class WorkshopStep {
         if (busy || end) {
             return busy ? WAIT : END;
         }
+        // Only the bearing knows the complete arc. It rechecks that arc before committing the turn.
+        if (spin != null) return READY;
         // A refused or partial cut must not allow any part to overwrite what is still there.
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
-            if (next != tip && !frame.contains(next) && !BlockMotion.clear(world, next)) {
+            if (next != tip && !frame.contains(next) && !BlockMotion.landing(world, pos, next)) {
                 return BLOCKED;
             }
         }

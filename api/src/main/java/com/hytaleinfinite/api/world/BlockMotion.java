@@ -70,22 +70,33 @@ public final class BlockMotion {
         return cell != null && cell.block().movable();
     }
 
+    /** An assembly may also carry closed, single-cell storage with a safe landing. */
+    public static boolean carryable(@Nonnull World world, long pos) {
+        Cell cell = read(world, pos, true);
+        return cell != null && (cell.container || cell.block().movable());
+    }
+
     /** Whether a player or creature intersects this cell. Use this before extending a head. */
     public static boolean occupied(@Nonnull World world, long pos) {
+        return occupied(world, pos, null);
+    }
+
+    static boolean occupied(World world, long pos, @Nullable FloorRiders riders) {
         if (!world.isInThread()) {
             return true;
         }
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         Vector3d low = new Vector3d(x, y, z);
         Vector3d high = new Vector3d(x + 1, y + 1, z + 1);
-        if (!Creatures.touching(world, low, high).isEmpty()) {
-            return true;
+        for (var ref : Creatures.touching(world, low, high)) {
+            if (riders == null || !riders.aboard(ref)) return true;
         }
         // A player may have teleported here since the last spatial index update.
         var store = world.getEntityStore().getStore();
         for (var player : world.getPlayerRefs()) {
             var ref = player.getReference();
-            if (ref != null && ref.isValid() && ref.getStore() == store && Creatures.isIn(store, ref, low, high)) {
+            if (ref != null && ref.isValid() && ref.getStore() == store && (riders == null || !riders.aboard(ref))
+                    && Creatures.isIn(store, ref, low, high)) {
                 return true;
             }
         }
@@ -98,8 +109,30 @@ public final class BlockMotion {
         return cell != null && cell.block().empty() && !occupied(world, pos);
     }
 
+    /** Space reserved for a moving load. An upward step validates standing passengers during carry(). */
+    public static boolean landing(@Nonnull World world, long from, long to) {
+        Cell cell = read(world, to, true);
+        return cell != null && cell.passable(world)
+            && (BlockPos.offset(from, Direction.UP) == to || !occupied(world, to));
+    }
+
+    /** A swept cell may contain water or a tuft of grass, but never a bystander. */
+    public static boolean path(@Nonnull World world, long pos) {
+        Cell cell = read(world, pos, true);
+        return cell != null && cell.passable(world) && !occupied(world, pos);
+    }
+
     /** Shift a nonempty set of distinct cells one space. The order of the array does not matter. */
     public static boolean translate(@Nonnull World world, @Nonnull long[] blocks, @Nonnull Direction direction) {
+        return shift(world, blocks, direction, false);
+    }
+
+    /** Shift a mounted load. Unlike a bare push, the owner can also take a closed container along. */
+    public static boolean carry(@Nonnull World world, @Nonnull long[] blocks, @Nonnull Direction direction) {
+        return shift(world, blocks, direction, true);
+    }
+
+    private static boolean shift(World world, long[] blocks, Direction direction, boolean cargo) {
         if (blocks.length == 0 || blocks.length > MAX_BLOCKS) {
             return false;
         }
@@ -107,11 +140,12 @@ public final class BlockMotion {
         for (long pos : blocks) {
             long next = BlockPos.offset(pos, direction);
             if (BlockPos.x(next) - BlockPos.x(pos) != direction.dx || BlockPos.z(next) - BlockPos.z(pos) != direction.dz
+                    || BlockPos.y(next) - BlockPos.y(pos) != direction.dy
                     || destinations.put(pos, next) != null) {
                 return false;
             }
         }
-        return move(world, destinations, 0);
+        return move(world, destinations, Direction.UP, 0, cargo);
     }
 
     /**
@@ -127,10 +161,20 @@ public final class BlockMotion {
     /** Same transaction for a ceiling or wall-mounted drive. Floor attachments stay upright. */
     public static boolean move(@Nonnull World world, @Nonnull Map<Long, Long> destinations,
                                @Nonnull Direction axis, int quarterTurns) {
+        return move(world, destinations, axis, quarterTurns, false);
+    }
+
+    public static boolean carry(@Nonnull World world, @Nonnull Map<Long, Long> destinations,
+                                @Nonnull Direction axis, int quarterTurns) {
+        return move(world, destinations, axis, quarterTurns, true);
+    }
+
+    private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns, boolean cargo) {
         if (!canEdit(world) || destinations.isEmpty() || destinations.size() > MAX_BLOCKS) {
             return false;
         }
         // Capture all the sources first. A cell can be both a destination and a source.
+        var containers = new ArrayList<StorageTransfer>();
         Map<Long, Cell> before = new TreeMap<>();
         Map<Long, Block> after = HashMap.newHashMap(destinations.size());
         for (var entry : destinations.entrySet()) {
@@ -138,25 +182,32 @@ public final class BlockMotion {
                 return false;
             }
             long from = entry.getKey();
-            Cell source = read(world, from);
-            if (source == null || !source.block().movable() || before.put(from, source) != null) {
+            Cell source = read(world, from, cargo);
+            if (source == null || !source.container && !source.block().movable() || before.put(from, source) != null) {
                 return false;
             }
-            if (axis.dy == 0 && (quarterTurns & 3) != 0 && source.block().needsFloor()) return false;
+            if (axis.dy == 0 && (quarterTurns & 3) != 0 && (source.container || source.block().needsFloor())) return false;
+            if (source.container) {
+                var transfer = StorageTransfer.plan(world, from, entry.getValue());
+                if (transfer == null) return false;
+                containers.add(transfer);
+            }
             Block turned = source.block().turn(axis, quarterTurns);
             if (after.put(entry.getValue(), turned) != null) {
                 return false;
             }
         }
+        FloorRiders riders = cargo ? FloorRiders.plan(world, destinations, axis, quarterTurns) : null;
+        if (cargo && riders == null) return false;
         for (long to : after.keySet()) {
             if (!before.containsKey(to)) {
-                Cell target = read(world, to);
-                if (target == null || !target.block().empty()) {
+                Cell target = read(world, to, cargo);
+                if (target == null || !(cargo ? target.passable(world) : target.block().empty())) {
                     return false;
                 }
                 before.put(to, target);
             }
-            if (occupied(world, to)) {
+            if (occupied(world, to, riders)) {
                 return false;
             }
             Block landing = after.get(to);
@@ -176,7 +227,9 @@ public final class BlockMotion {
             }
             edits.add(cell);
         }
-        return apply(world, edits, after);
+        if (!apply(world, edits, after, containers)) return false;
+        if (riders != null) riders.land(world);
+        return true;
     }
 
     /** Check the final floor, including a block moving with the load or one vacating its support. */
@@ -206,6 +259,11 @@ public final class BlockMotion {
     /** Read the exact saved id and orientation, refusing anything that needs more data to rebuild. */
     @Nullable
     private static Cell read(World world, long pos) {
+        return read(world, pos, false);
+    }
+
+    @Nullable
+    private static Cell read(World world, long pos, boolean cargo) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         if (!world.isInThread() || !inBounds(world, x, y, z)) {
             return null;
@@ -220,8 +278,13 @@ public final class BlockMotion {
         var fluids = store.getComponent(ref, FluidSection.getComponentType());
         var health = store.getComponent(ref, BlockHealthModule.get().getBlockHealthSectionComponentType());
         int index = ChunkUtil.indexBlock(x & ChunkUtil.SIZE_MASK, y & ChunkUtil.SIZE_MASK, z & ChunkUtil.SIZE_MASK);
+        Fluid water = null;
+        int level = 0;
+        if (fluids != null && fluids.getFluidId(index) != Fluid.EMPTY_ID) {
+            if (!cargo || !Fluids.isWater(water = fluids.getFluid(index))) return null;
+            level = fluids.getFluidLevel(index);
+        }
         if (section == null || section.getFiller(index) != FillerBlockUtil.NO_FILLER
-                || (fluids != null && fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID)
                 || (health != null && (health.isDamaged(index) || health.isFragile(index)))
                 || Assemblies.base(world, pos) != pos || Assemblies.parts(world, pos).length != 0) {
             return null;
@@ -232,10 +295,9 @@ public final class BlockMotion {
             return null;
         }
         Block block = new Block(id, type, section.getRotation(index));
-        if (data != null && data.hasBlockComponents(index) && !block.rebuildable()) {
-            return null;
-        }
-        return new Cell(pos, ref, section, block);
+        boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable();
+        if (container && (!cargo || !block.fullFloor() || StorageTransfer.storage(world, pos) == null)) return null;
+        return new Cell(pos, ref, section, block, container, water, level);
     }
 
     private static boolean inBounds(World world, int x, int y, int z) {
@@ -292,33 +354,45 @@ public final class BlockMotion {
         return false;
     }
 
-    private static boolean apply(World world, ArrayList<Cell> edits, Map<Long, Block> after) {
+    private static boolean apply(World world, ArrayList<Cell> edits, Map<Long, Block> after,
+                                 ArrayList<StorageTransfer> containers) {
         int written = 0;
+        boolean committed = false;
         try {
+            for (var cargo : containers) if (!cargo.lift(world)) return false;
             for (Cell cell : edits) {
                 if (!cell.matches(cell.block())) {
-                    return rollback(world, edits, written);
+                    return false;
                 }
                 written++;
                 if (!cell.write(world, after.getOrDefault(cell.pos(), AIR))) {
-                    return rollback(world, edits, written);
+                    return false;
                 }
             }
             // A write can notify nearby blocks. Check the final arrangement as a whole too.
             for (Cell cell : edits) {
                 if (!cell.matches(after.getOrDefault(cell.pos(), AIR))) {
-                    return rollback(world, edits, written);
+                    return false;
                 }
             }
+            for (var cargo : containers) if (!cargo.reserve(world)) return false;
+            for (var cargo : containers) if (!cargo.install(world)) return false;
+            committed = true;
             return true;
         } catch (RuntimeException failure) {
             LOGGER.atWarning().withCause(failure).log("A block move failed in world %s", world.getName());
-            return rollback(world, edits, written);
+            return false;
+        } finally {
+            if (!committed) {
+                for (var cargo : containers) cargo.withdraw();
+                rollback(world, edits, written);
+                for (var cargo : containers) cargo.restore(world);
+            }
         }
     }
 
     /** Include the failed write, since the server may already have changed the cell. */
-    private static boolean rollback(World world, ArrayList<Cell> edits, int written) {
+    private static void rollback(World world, ArrayList<Cell> edits, int written) {
         while (written > 0) {
             Cell cell = edits.get(--written);
             try {
@@ -330,10 +404,21 @@ public final class BlockMotion {
                     BlockPos.toString(cell.pos()), world.getName());
             }
         }
-        return false;
     }
 
-    private record Cell(long pos, Ref<ChunkStore> ref, BlockSection section, Block block) {
+    private record Cell(long pos, Ref<ChunkStore> ref, BlockSection section, Block block, boolean container,
+                        @Nullable Fluid water, int level) {
+        boolean passable(World world) {
+            if (block.empty()) return true;
+            var type = block.type();
+            if (container || type.isState() || !type.getId().startsWith("Plant_Grass_") || type.getFarming() != null
+                || type.getBlockEntity() != null || type.getDamageToEntities() > 0
+                || type.getGathering() != null && type.getGathering().isHarvestable()
+                || Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).length != 1) return false;
+            var rules = world.getGameplayConfig().getWorldConfig();
+            return rules.isBlockGatheringAllowed() && rules.isBlockBreakingAllowed(type);
+        }
+
         boolean matches(Block expected) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             return ref.isValid() && section.get(x, y, z) == expected.id()
@@ -342,8 +427,13 @@ public final class BlockMotion {
         }
 
         boolean write(World world, Block next) {
-            return BlockOperations.setBlock(world.getChunkStore(), ref, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos),
-                next.id(), next.type(), next.rotation().index(), FillerBlockUtil.NO_FILLER, FLAGS) && matches(next);
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            boolean changed = BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z,
+                next.id(), next.type(), next.rotation().index(), FillerBlockUtil.NO_FILLER, FLAGS);
+            // Fluids belong to their original world cell, never to the block passing through.
+            if (water != null && (Fluids.fluid(world, x, y, z) != water || Fluids.level(world, x, y, z) != level)
+                    && !Fluids.set(world, x, y, z, water.getId(), level)) return false;
+            return changed && matches(next);
         }
     }
 
@@ -362,9 +452,12 @@ public final class BlockMotion {
         }
 
         boolean needsFloor() {
-            if (!type.hasSupport() || !Blocks.withoutState(type).getId().startsWith("Soil_")) {
-                return false;
-            }
+            return fullFloor() && (Blocks.withoutState(type).getId().startsWith("Soil_")
+                || Blocks.withoutState(type).getBlockEntity() != null);
+        }
+
+        boolean fullFloor() {
+            if (!type.hasSupport()) return false;
             var rules = type.getSupport(rotation.index());
             var down = rules == null ? null : rules.get(BlockFace.DOWN);
             return down != null && rules.size() == 1 && down.length == 1 && "Full".equals(down[0].getFaceType())
@@ -391,7 +484,7 @@ public final class BlockMotion {
         boolean movable() {
             if (empty() || type.getMaterial() != BlockMaterial.Solid
                     || type.getBench() != null || type.getFarming() != null
-                    || (type.hasSupport() && !needsFloor() && !trunk())
+                    || (type.hasSupport() && !(needsFloor() && Blocks.withoutState(type).getId().startsWith("Soil_")) && !trunk())
                     || type.getSeats() != null || type.getBeds() != null
                     || type.getFallingBlockSettings() != null || type.getExplosionConfig() != null
                     || type.getDamageToEntities() > 0
