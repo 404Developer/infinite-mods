@@ -1,0 +1,246 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.75,
+        "Z": 0.0
+      },
+      "StartDelay": 0.0
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.7244,
+        "Z": -0.1941
+      },
+      "StartDelay": 0.0358
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.6495,
+        "Z": -0.375
+      },
+      "StartDelay": 0.0717
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.5303,
+        "Z": -0.5303
+      },
+      "StartDelay": 0.1075
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.375,
+        "Z": -0.6495
+      },
+      "StartDelay": 0.1433
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.1941,
+        "Z": -0.7244
+      },
+      "StartDelay": 0.1792
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": -0.75
+      },
+      "StartDelay": 0.215
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.1941,
+        "Z": -0.7244
+      },
+      "StartDelay": 0.2508
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.375,
+        "Z": -0.6495
+      },
+      "StartDelay": 0.2867
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.5303,
+        "Z": -0.5303
+      },
+      "StartDelay": 0.3225
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.6495,
+        "Z": -0.375
+      },
+      "StartDelay": 0.3583
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.7244,
+        "Z": -0.1941
+      },
+      "StartDelay": 0.3942
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.75,
+        "Z": -0.0
+      },
+      "StartDelay": 0.0
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.0,
+        "Y": -0.7244,
+        "Z": 0.1941
+      },
+      "StartDelay": 0.0358
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.0,
+        "Y": -0.6495,
+        "Z": 0.375
+      },
+      "StartDelay": 0.0717
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.0,
+        "Y": -0.5303,
+        "Z": 0.5303
+      },
+      "StartDelay": 0.1075
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.0,
+        "Y": -0.375,
+        "Z": 0.6495
+      },
+      "StartDelay": 0.1433
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.0,
+        "Y": -0.1941,
+        "Z": 0.7244
+      },
+      "StartDelay": 0.1792
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.0,
+        "Y": -0.0,
+        "Z": 0.75
+      },
+      "StartDelay": 0.215
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.1941,
+        "Z": 0.7244
+      },
+      "StartDelay": 0.2508
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.375,
+        "Z": 0.6495
+      },
+      "StartDelay": 0.2867
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.5303,
+        "Z": 0.5303
+      },
+      "StartDelay": 0.3225
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.6495,
+        "Z": 0.375
+      },
+      "StartDelay": 0.3583
+    },
+    {
+      "SpawnerId": "Kinetic_Ring_Moderate",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.7244,
+        "Z": 0.1941
+      },
+      "StartDelay": 0.3942
+    }
+  ],
+  "CullDistance": 32,
+  "BoundingRadius": 1.1
+}

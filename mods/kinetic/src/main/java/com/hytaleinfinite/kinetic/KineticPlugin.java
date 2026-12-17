@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.kinetic.KineticChain;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -92,6 +93,7 @@ import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.mixing.Mixer;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.power.CrankInteraction;
+import com.hytaleinfinite.kinetic.power.DriveEffects;
 import com.hytaleinfinite.kinetic.power.Dynamo;
 import com.hytaleinfinite.kinetic.power.DynamoTicker;
 import com.hytaleinfinite.kinetic.power.EnclosedDrives;
@@ -272,6 +274,7 @@ public final class KineticPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(crankType) {});
         HandCranks handCranks = new HandCranks(crankType, cranks);
         WorldTicks.register(handCranks::tick);
+        KineticNetworks.onChange(new DriveEffects());
 
         BlockTracker wheels = new BlockTracker(wheelType) {};
         getChunkStoreRegistry().registerSystem(wheels);

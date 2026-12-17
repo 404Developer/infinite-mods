@@ -173,6 +173,33 @@ PUFFS = {
 }
 
 
+def write_drive_particles(resources: Path) -> None:
+    """Two fading trails around a positive rotation axis, in a single packet per part."""
+    from math import cos, sin, tau
+    folder = resources / FOLDER
+
+    for tier, colour, duration in (("Slow", "#88E49F", .65), ("Moderate", "#6AD9FF", .43), ("Fast", "#FFC15D", .28)):
+        name = "Kinetic_Ring_" + tier
+        dot = spawner("Kinetic_Sparks.png", 0, (.16, .16), (1, 1), (0, 3),
+                      start={"Scale": {"X": span(.12, .14)}, "Color": colour, "Opacity": 1},
+                      animation={"0": {"Opacity": 1}, "30": {"Opacity": .95}, "100": {"Opacity": 0}},
+                      attractor={"LinearAcceleration": vector((0, 0, 0), 0)}, spread=0)
+        write_json(folder / "Spawners" / f"{name}.particlespawner", dot)
+        for way, (x, y, z) in WAYS.items():
+            # u and v span the plane perpendicular to the axle. v = axis cross u.
+            u = (1, 0, 0) if y else (0, 1, 0)
+            v = (0, 0, -y) if y else (-z, 0, x)
+            trail = []
+            for i in range(24):
+                angle = tau * i / 24
+                offset = {axis: round(.75 * (a * cos(angle) + b * sin(angle)), 4)
+                          for axis, a, b in zip("XYZ", u, v)}
+                trail.append({"SpawnerId": name, "FixedRotation": True, "PositionOffset": offset,
+                              "StartDelay": round(duration * (i % 12) / 12, 4)})
+            write_json(folder / f"{name}_{way}.particlesystem",
+                       {"Spawners": trail, "CullDistance": 32, "BoundingRadius": 1.1})
+
+
 def write_liquid_splashes(resources: Path) -> None:
     """One short, gravity-driven burst per measured liquid exchange."""
     folder = resources / FOLDER

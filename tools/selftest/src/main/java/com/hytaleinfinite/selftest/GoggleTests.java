@@ -77,6 +77,8 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
                     && "Moderate".equals(text.get("TierModerate")) && text.getOrDefault("TierSlow", "").isEmpty()
                     && text.getOrDefault("Line2", "").isEmpty(),
                 "looking at the same cell follows a new part and clears the fault · " + text);
+            test.expect(visitor.particles().contains("Kinetic_Ring_Moderate_West " + (x + .5) + " " + (y + .5) + " " + (z + .5)),
+                "a reversed shaft sends a blue rotation ring about its west axis");
             updates[0] = visitor.instrumentUpdates.get();
         });
         test.later(6 * wait, () -> {

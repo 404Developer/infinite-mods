@@ -127,6 +127,18 @@ public final class KineticNetworks {
         return WORLDS.computeIfAbsent(world, KineticNetworks::new);
     }
 
+    /** Called from a world tick when a part first connects or its motion or drive status changes. */
+    @FunctionalInterface
+    public interface ChangeListener {
+        void changed(World world, long pos, Direction front, @Nullable Node before, Node after);
+    }
+
+    private static final java.util.List<ChangeListener> LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void onChange(ChangeListener listener) {
+        LISTENERS.add(listener);
+    }
+
     /** Why a network is or isn't turning. */
     public enum Status {
         /** Turning. */
@@ -1506,6 +1518,9 @@ public final class KineticNetworks {
                 part.impact() * Math.abs(rootSpeed * walk.ratios.get(pos)),
                 anySource ? part.capacity() : 0);
             Node old = nodes.put(pos, node);
+            if (old == null || Math.abs(old.speed() - speed) > EPSILON || old.network().status() != status) {
+                for (var listener : LISTENERS) listener.changed(world, pos, part.front(), old, node);
+            }
             if (node.isGauge() && !shown.containsKey(pos)) {
                 shown.put(pos, 0); // A new gauge's needle rises from the bottom of its scale.
             }
