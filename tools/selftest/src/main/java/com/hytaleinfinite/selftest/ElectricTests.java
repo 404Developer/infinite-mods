@@ -1,6 +1,7 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockBreakingDropType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -216,17 +217,17 @@ final class ElectricTests {
         Generator generator = new Generator();
         generator.setEnergy(1234);
         generator.port(null).insert(new ItemStack(CHARCOAL, 9), false);
-        Generator loaded = Generator.CODEC.decode(Generator.CODEC.encode(generator));
+        Generator loaded = Generator.CODEC.decode(Generator.CODEC.encode(generator, new ExtraInfo()), new ExtraInfo());
         test.expect(loaded != null && loaded.getAmount() == 1234 && total(loaded.contents(), CHARCOAL) == 9, "a generator saved and loaded keeps its energy and fuel");
         test.expect(loaded != null && loaded.port(null).insert(new ItemStack(BRICK, 1), false) == 0 && loaded.port(null).insert(new ItemStack(CHARCOAL, 1), false) == 1,
             "and still takes fuel, and only that");
-        test.expect(total(((Generator) generator.clone()).contents(), CHARCOAL) == 9, "so does a copy of it");
+        test.expect(total(generator.clone().contents(), CHARCOAL) == 9, "so does a copy of it");
 
         PoweredMachine furnace = new PoweredMachine();
         furnace.setEnergy(4321);
         Containers.copy(filled(ORE, 5), furnace.input());
         Containers.copy(filled(BAR, 3), furnace.output());
-        PoweredMachine kept = PoweredMachine.CODEC.decode(PoweredMachine.CODEC.encode(furnace));
+        PoweredMachine kept = PoweredMachine.CODEC.decode(PoweredMachine.CODEC.encode(furnace, new ExtraInfo()), new ExtraInfo());
         test.expect(kept != null && kept.getAmount() == 4321 && total(kept.contents(), ORE) == 5 && total(kept.contents(), BAR) == 3,
             "a powered machine saved and loaded keeps its energy and items");
         test.expect(total(((PoweredMachine) furnace.clone()).contents(), ORE) == 5, "so does a copy of it");

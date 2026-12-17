@@ -116,6 +116,8 @@ public final class KineticTanks extends BlockTracker {
             if (boiler != null) {
                 lines.add("Boiler level " + boiler.level() + " · " + boiler.engines() + " engine(s) · "
                     + Format.number(boiler.supply()) + " SU");
+                if (boiler.freshFeed()) lines.add(volume.amount() >= volume.capacity()
+                    ? "Continuous feed · Drain some water to make room" : "Continuous feed · Only incoming water makes steam");
                 lines.add(boiler.wrongFluid() ? "Drain this tank and supply water."
                     : "Pressure " + boiler.pressure() * 25 + "% · " + Format.number(boiler.consumption()) + " mB/s");
             }

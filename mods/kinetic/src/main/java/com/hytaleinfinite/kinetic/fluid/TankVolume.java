@@ -16,6 +16,11 @@ final class TankVolume implements FluidPort {
     private int total;
     private boolean active = true;
     BoilerPanel boiler;
+    private int delivered;
+
+    int inflow() {
+        return boiler != null && boiler.freshFeed() ? delivered : 0;
+    }
 
     void report(BoilerPanel sample) {
         if (!active || cells.getFirst().creative) return;
@@ -24,12 +29,14 @@ final class TankVolume implements FluidPort {
             for (KineticTank cell : cells) changes.draw.add(cell.position);
         }
         boiler = sample;
+        delivered = 0;
     }
 
     boolean expired(long before) {
         if (!active || boiler == null) return true;
         if (boiler.tick() >= before) return false;
         boiler = null;
+        delivered = 0;
         for (KineticTank cell : cells) changes.draw.add(cell.position);
         return true;
     }
@@ -157,6 +164,7 @@ final class TankVolume implements FluidPort {
         int layer = area * KineticTank.capacityPerSection();
         int before = total;
         total += delta;
+        if (boiler != null && boiler.freshFeed() && id.equals("Water")) delivered = Math.max(0, delivered + delta);
         fluid = total == 0 ? "" : id;
         if (before > cells.size() * KineticTank.capacityPerSection()) {
             balance(0, cells.size());
@@ -210,6 +218,10 @@ final class TankVolume implements FluidPort {
             return amount;
         }
         int accepted = Math.min(amount, capacity() - total);
+        // Keep excess in the supply. Full tanks need headroom before a continuous feed can start.
+        if (boiler != null && boiler.freshFeed() && id.equals("Water")) {
+            accepted = Math.min(accepted, Math.max(0, boiler.waterRequest() - delivered));
+        }
         if (!simulate && accepted > 0) {
             adjust(id, accepted);
         }

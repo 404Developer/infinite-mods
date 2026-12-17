@@ -32,6 +32,11 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         return KineticSettings.current().tankCapacity();
     }
 
+    /** New water only, net of other withdrawals since the preceding firing step. */
+    public static int inflow(FluidPort port) {
+        return FluidLookup.identity(port) instanceof TankVolume tank ? tank.inflow() : 0;
+    }
+
     public static void report(FluidPort port, BoilerPanel sample) {
         if (FluidLookup.identity(port) instanceof TankVolume tank) tank.report(sample);
     }

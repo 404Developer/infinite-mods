@@ -300,6 +300,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             "adding a fourth engine changes the rating of every existing shaft");
         test.expect("Blowing1".equals(Blocks.state(world, x + 20, y + 2, z + 17)),
             "a top whistle also reacts to a signal over its unfilled tank");
+        continuousFeed();
         speed(2, 5, -30, "signal eight partly closes the reversed engine");
         speed(8, 4, 0, "a full signal shuts one engine");
         speed(9, 4, 64, "its share is now available to its neighbour");
@@ -329,6 +330,31 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         T copy = codec.decode(data, new ExtraInfo());
         test.expect(data.asDocument().containsKey(setting) && data.asDocument().getNumber("Steam").intValue() > 0
             && data.equals(codec.encode(copy, new ExtraInfo())), "save and reload steam with " + setting);
+    }
+
+    private void continuousFeed() {
+        for (int i : new int[] {2, 14}) {
+            String changed = SteamPower.adjust(world, x + i, y + 2, z + 18, true);
+            test.expect(changed != null && changed.contains("continuous water feed"), "request fresh feed at one connected engine");
+        }
+        var engine = (SteamPart.Engine) SteamPower.at(world, x + 14, y + 2, z + 18);
+        var state = SteamPart.Engine.CODEC.encode(engine.clone(), new ExtraInfo());
+        var restored = SteamPart.Engine.CODEC.decode(state, new ExtraInfo());
+        test.expect(state.asDocument().getBoolean("FreshFeed").getValue()
+            && state.equals(SteamPart.Engine.CODEC.encode(restored, new ExtraInfo())), "continuous feed survives save and reload");
+        test.later(8, () -> {
+            int isolated = port(14, 17).amount(), supplied = port(2, 17).amount(), source = port(3, 20).amount();
+            test.expect(KineticTank.at(world, x + 15, y + 1, z + 16).boiler().freshFeed(),
+                "one valve changes the whole joined boiler");
+            test.later(120, () -> {
+                speed(15, 18, 0, "the disconnected feed stops even with water still in storage");
+                test.expect(isolated > 1_000 && isolated == port(14, 17).amount(), "no stored water is used while waiting for a feed");
+                speed(3, 19, -64, "a working feed pump sustains full steam power");
+                test.expect(Math.abs(port(2, 17).amount() - supplied) <= 10 && port(3, 20).amount() < source - 600,
+                    "a working boiler takes only its water bill from the supply");
+                put(3, 2, 18, "air");
+            });
+        });
     }
 
     private void register(boolean backwards, String pitch) {
@@ -404,6 +430,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void finish() {
+        speed(3, 19, 0, "breaking the inlet stops the pump after its paid steam runs out");
+        test.expect(port(2, 17).amount() > 300, "the boiler keeps stored water after the inlet breaks");
         speed(8, 4, 64, "one fierce Burner replaces two ordinary fires");
         speed(9, 4, 64, "both engines recover after a cold start");
         speed(20, 11, 64, "a repaired boiler raises fresh steam");

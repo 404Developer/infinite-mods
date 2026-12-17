@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.builtin.crafting.CraftingPlugin;
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
 import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.BenchType;
@@ -418,13 +419,13 @@ final class FanTests {
         if (!test.expect(depot != null, "the depot in the stream is there")) {
             return;
         }
-        BsonValue saved = Depot.CODEC.encode(depot);
+        BsonValue saved = Depot.CODEC.encode(depot, new ExtraInfo());
         BsonDocument treated = saved.isDocument() && saved.asDocument().isDocument("Treated") ? saved.asDocument().getDocument("Treated") : null;
         int left = treated != null && treated.isInt32("Left") ? treated.getInt32("Left").getValue() : -1;
         test.expect(treated != null && treated.isString("By") && WASHING.equals(treated.getString("By").getValue()) && left > 0 && left < TREATED,
             "a depot saves how far washing what's on it has got " + treated);
-        Depot loaded = Depot.CODEC.decode(saved);
-        BsonValue again = loaded == null ? null : Depot.CODEC.encode(loaded);
+        Depot loaded = Depot.CODEC.decode(saved, new ExtraInfo());
+        BsonValue again = loaded == null ? null : Depot.CODEC.encode(loaded, new ExtraInfo());
         test.expect(saved.equals(again), "and loads it as it was");
     }
 

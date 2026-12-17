@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Engine;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Gauge;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Whistle;
@@ -172,13 +173,20 @@ public final class SteamPower {
             lines.add("Heat the tank and supply a signal. A whistle needs no water.");
             return;
         }
+        boolean fresh = boiler.freshFeed();
+        if (part instanceof Engine engine) {
+            lines.add(engine.freshFeed ? "This engine requires a continuous feed." : "Crouch and wrench to change water feed.");
+        }
         if (size == 0) {
             lines.add("Join at least four tank sections to make a boiler.");
         } else if (boiler.wrongFluid()) {
             lines.add("Drain this tank and fill it with water.");
         } else if (part.load == null) {
             lines.add("Attach an engine to raise steam.");
-        } else if (boiler.water() == 0) {
+        } else if (fresh && boiler.speed() == 0) {
+            lines.add(boiler.water() >= boiler.sections() * KineticTank.capacityPerSection()
+                ? "Drain some water to leave room for the pump." : "Supply a continuous flow of water from a pump.");
+        } else if (!fresh && boiler.water() == 0) {
             lines.add("Supply water to keep the boiler running.");
         } else if (!boiler.heated()) {
             lines.add("Put a Burner or another heat source under the tank.");

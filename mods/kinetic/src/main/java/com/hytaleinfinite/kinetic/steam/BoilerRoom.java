@@ -75,11 +75,15 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
         group.sort(Comparator.comparingLong(Fitting::pos));
         Vessel vessel = group.getFirst().part.vessel;
         int saved = 0, engines = 0;
+        boolean fresh = com.hytaleinfinite.kinetic.KineticSettings.current().boilerNeedsFlow();
         for (Fitting fitting : group) {
             saved += fitting.part.share;
-            if (fitting.part instanceof Engine) engines++;
+            if (fitting.part instanceof Engine engine) {
+                engines++;
+                fresh |= engine.freshFeed;
+            }
         }
-        Boiler boiler = Boiler.charge(vessel.port(), vessel.heat(world), saved, engines > 0);
+        Boiler boiler = Boiler.charge(vessel.port(), vessel.heat(world), saved, engines > 0, fresh);
         int requested = 0, open = 0;
         boolean throttled = false;
         for (Fitting fitting : group) {

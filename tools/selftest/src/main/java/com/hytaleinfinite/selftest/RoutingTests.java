@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
@@ -151,7 +152,7 @@ final class RoutingTests {
         feed.sample(0, card);
         feed.amount(4);
         feed.toggleExact();
-        BeltGate saved = BeltGate.CODEC.decode(BeltGate.CODEC.encode(feed));
+        BeltGate saved = BeltGate.CODEC.decode(BeltGate.CODEC.encode(feed, new ExtraInfo()), new ExtraInfo());
         test.expect(saved.kind() == BeltGate.Kind.FILTERED && saved.amount() == 4 && saved.exact()
             && card.equals(saved.samples().getItemStack((short) 0)), "an exact filter survives a save with one example");
         chest(1, 1, 8).addItemStack(new ItemStack(STICK, 1));

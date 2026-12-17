@@ -97,6 +97,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("PipeReactions", Codec.BOOLEAN),
             (s, v) -> s.pipeReactions = v, s -> s.pipeReactions)
         .documentation("Allow opposing tank-fed pumps to turn an ordinary pipe into stone.").add()
+        .append(new KeyedCodec<>("BoilerNeedsFlow", Codec.BOOLEAN),
+            (s, v) -> s.boilerNeedsFlow = v, s -> s.boilerNeedsFlow)
+        .documentation("Require water delivered each firing step to every boiler. Off lets the wrench select this per engine.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -138,6 +141,8 @@ public final class KineticSettings {
 
     private boolean pipeReactions = true;
 
+    private boolean boilerNeedsFlow;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -156,6 +161,7 @@ public final class KineticSettings {
     public int precisionYieldPercent() { return precisionYieldPercent; }
     public boolean openPipeEnds() { return openPipeEnds; }
     public boolean pipeReactions() { return pipeReactions; }
+    public boolean boilerNeedsFlow() { return boilerNeedsFlow; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

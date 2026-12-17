@@ -6,8 +6,8 @@ import com.hytaleinfinite.api.signal.SignalReadings.Reading;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 
 /** One firing step, shared by every fitting on a tank. Work is metered in 1/32 mB of boiled water. */
-record Boiler(int sections, int water, boolean wrongFluid, int heat, boolean passive, int pressure) {
-    static final Boiler DETACHED = new Boiler(0, 0, false, 0, false, 0);
+record Boiler(int sections, int water, boolean wrongFluid, int heat, boolean passive, int pressure, boolean freshFeed) {
+    static final Boiler DETACHED = new Boiler(0, 0, false, 0, false, 0, false);
     static final int MAX_LEVEL = 18;
     static final int FULL_SPEED = 64;
     static final int STEPS = 20;
@@ -36,25 +36,30 @@ record Boiler(int sections, int water, boolean wrongFluid, int heat, boolean pas
         return Math.round(FULL_SPEED * (15 - Math.clamp(signal, 0, 15)) / 15f);
     }
 
-    static Boiler charge(FluidPort tank, Vessel.Heat fire, int saved, boolean active) {
+    int demand(int remaining) {
+        return wrongFluid ? 0 : Math.clamp(Math.ceilDiv(RESERVE * level() - remaining, UNITS), 0, FLOW * level());
+    }
+
+    static Boiler charge(FluidPort tank, Vessel.Heat fire, int saved, boolean active, boolean fresh) {
         int sections = KineticTank.sections(tank);
         int heat = fire.levels();
         int levels = Math.min(fire.passive() ? 1 : heat, sizeLimit(sections));
         boolean wrong = tank.amount() > 0 && !"Water".equals(tank.fluid());
         if (levels == 0 || wrong) {
-            return new Boiler(sections, wrong ? 0 : tank.amount(), wrong, heat, fire.passive(), 0);
+            return new Boiler(sections, wrong ? 0 : tank.amount(), wrong, heat, fire.passive(), 0, fresh);
         }
         int capacity = RESERVE * levels;
         // Preserve the sub-millibucket change from the last draw, even at full pressure.
         int pressure = Math.min(saved, capacity + UNITS - 1);
-        if (active && pressure < capacity && tank.amount() > 0) {
+        int supply = fresh ? KineticTank.inflow(tank) : tank.amount();
+        if (active && pressure < capacity && supply > 0) {
             int demand = Math.min(FLOW * levels, Math.ceilDiv(capacity - pressure, UNITS));
-            pressure += tank.extract("Water", demand, false) * UNITS;
-        } else if (tank.amount() == 0 && pressure < capacity / 4) {
+            pressure += tank.extract("Water", Math.min(supply, demand), false) * UNITS;
+        } else if (supply == 0 && pressure < capacity / 4) {
             // Bleed off the unusable tail of a dry charge so the dial returns to zero.
             pressure = Math.max(0, pressure - levels * UNITS);
         }
-        return new Boiler(sections, tank.amount(), false, heat, fire.passive(), pressure);
+        return new Boiler(sections, tank.amount(), false, heat, fire.passive(), pressure, fresh);
     }
 
     /** Four admission steps. A dry boiler can coast only on the steam it has already paid for. */

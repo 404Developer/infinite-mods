@@ -33,13 +33,22 @@ public abstract class SteamPart implements Component<ChunkStore> {
             .documentation(SHARE).add()
             .append(new KeyedCodec<>("Reversed", Codec.BOOLEAN), (e, v) -> e.reversed = v, e -> e.reversed)
             .documentation("Run the crank in the opposite direction.").add()
+            .append(new KeyedCodec<>("FreshFeed", Codec.BOOLEAN), (e, v) -> e.freshFeed = v, e -> e.freshFeed)
+            .documentation("Require incoming water for every engine on the same tank.").add()
             .build();
 
         boolean reversed;
+        boolean freshFeed;
         float exhaust;
 
         @Override
         String adjust(boolean backwards) {
+            if (backwards) {
+                if (com.hytaleinfinite.kinetic.KineticSettings.current().boilerNeedsFlow())
+                    return "Steam Engine · This server requires a continuous water feed";
+                freshFeed = !freshFeed;
+                return "Steam Engine · " + (freshFeed ? "Require a continuous water feed" : "Allow stored water");
+            }
             reversed = !reversed;
             return "Steam Engine · " + (reversed ? "Reverse" : "Forward");
         }
@@ -49,6 +58,7 @@ public abstract class SteamPart implements Component<ChunkStore> {
             Engine copy = new Engine();
             copy.share = share;
             copy.reversed = reversed;
+            copy.freshFeed = freshFeed;
             return copy;
         }
     }

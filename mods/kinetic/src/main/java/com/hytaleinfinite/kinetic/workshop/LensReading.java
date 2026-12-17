@@ -95,6 +95,7 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         String status = panel.wrongFluid() ? "Drain tank and supply water"
             : panel.sizeLimit() == 0 ? "Needs at least four sections"
             : heat == 0 ? "Needs heat below tank"
+            : panel.freshFeed() && panel.pressure() == 0 ? "Needs continuous water flow"
             : "Pressure    " + panel.pressure() * 25 + "%   ·   " + Format.number(panel.consumption()) + " mB/s";
         return new LensReading(name, "BOILER LEVEL " + panel.level(), List.of(
             panel.engines() + (panel.engines() == 1 ? " engine" : " engines") + "   ·   " + Format.number(panel.supply()) + " SU",

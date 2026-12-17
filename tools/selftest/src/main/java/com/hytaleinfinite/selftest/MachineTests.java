@@ -1,6 +1,7 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
@@ -257,11 +258,11 @@ final class MachineTests {
 
     /** What a machine holds outlives its chunk being saved and loaded again. */
     private void checkSaving() {
-        Chute empty = Chute.CODEC.decode(Chute.CODEC.encode(new Chute()));
+        Chute empty = Chute.CODEC.decode(Chute.CODEC.encode(new Chute(), new ExtraInfo()), new ExtraInfo());
         test.expect(empty != null && empty.isEmpty(), "an empty chute saved and loaded is empty");
         Chute chute = new Chute();
         chute.port(Direction.UP).insert(new ItemStack(STICK, 9), false);
-        Chute loaded = Chute.CODEC.decode(Chute.CODEC.encode(chute));
+        Chute loaded = Chute.CODEC.decode(Chute.CODEC.encode(chute, new ExtraInfo()), new ExtraInfo());
         test.expect(loaded != null && total(loaded.contents(), STICK) == 9, "a chute saved and loaded still carries its items");
         test.expect(total(((Chute) chute.clone()).contents(), STICK) == 9, "and so does a copy of it");
 
@@ -271,7 +272,7 @@ final class MachineTests {
                 && mill.port(null).insert(new ItemStack(SALT_ROCK, 1), false) == 0,
             "a millstone takes wheat, then nothing but wheat, and never a stick (" + in + ")");
         test.expect(mill.port(null).extract(64, s -> true, false) == null, "and what it hasn't ground can't be pulled out of it");
-        Millstone loadedMill = Millstone.CODEC.decode(Millstone.CODEC.encode(mill));
+        Millstone loadedMill = Millstone.CODEC.decode(Millstone.CODEC.encode(mill, new ExtraInfo()), new ExtraInfo());
         test.expect(loadedMill != null && total(loadedMill.contents(), WHEAT) == 12, "a millstone saved and loaded keeps its wheat");
         test.expect(loadedMill != null && loadedMill.port(null).insert(new ItemStack(STICK, 1), false) == 0, "and still takes no sticks");
         test.expect(total(((Millstone) mill.clone()).contents(), WHEAT) == 12, "and so does a copy of it");
