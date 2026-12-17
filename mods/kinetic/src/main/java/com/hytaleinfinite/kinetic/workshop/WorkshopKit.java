@@ -112,6 +112,7 @@ public final class WorkshopKit {
         long nextDraw;
         long nextBreath;
         boolean jumping;
+        @Nullable CardboardSuit disguise;
         long lastSeen;
     }
 
@@ -139,7 +140,12 @@ public final class WorkshopKit {
             }
             Headgear.tick(world, ref, player, current);
         }
-        active.values().removeIf(visit -> visit.lastSeen != tick);
+        active.entrySet().removeIf(entry -> {
+            var visit = entry.getValue();
+            if (visit.lastSeen == tick) return false;
+            if (visit.disguise != null && entry.getKey().isValid()) visit.disguise.restore(entry.getKey());
+            return true;
+        });
     }
 
     @Nullable

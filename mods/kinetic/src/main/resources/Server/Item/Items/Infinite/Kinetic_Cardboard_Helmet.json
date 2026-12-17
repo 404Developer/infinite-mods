@@ -1,0 +1,94 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Cardboard_Helmet.name",
+    "Description": "kinetic.items.Kinetic_Cardboard_Helmet.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Cardboard_Helmet.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Cardboard_Helmet_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Cardboard_Helmet_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Paper",
+        "Quantity": 5
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "MaxDurability": 50,
+  "Armor": {
+    "ArmorSlot": "Head",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "HeadAccessory",
+      "EarAccessory",
+      "Haircut",
+      "Ear"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.01,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.01,
+          "CalculationType": "Percent"
+        }
+      ]
+    }
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    }
+  }
+}

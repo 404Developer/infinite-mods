@@ -106,7 +106,7 @@ record DivingSuitTests(SelfTest test, World world, int x, int y, int z) {
             motion.setMovementStates(stance);
             if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
             stats.setStatValue(oxygen, breath);
-            new GripTests(test, world, x, y, z).use(visitor, then);
+            new CardboardTests(test, world, x, y, z).use(visitor, then);
         });
     }
 }

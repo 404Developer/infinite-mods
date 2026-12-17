@@ -112,6 +112,7 @@ public final class Headgear {
         var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType());
         ItemStack hat = armor == null || armor.getInventory().getCapacity() <= HEAD ? null : armor.getInventory().getItemStack(HEAD);
         String id = ItemStack.isEmpty(hat) || hat.getMaxDurability() > 0 && hat.isBroken() ? "" : hat.getItemId();
+        CardboardSuit.refresh(world, ref, armor, id, session);
         if (DivingSuit.weighted(armor)) DivingSuit.step(world, ref, armor, session);
         else session.jumping = false;
         boolean diving = DivingSuit.helmet(id);

@@ -1,0 +1,8 @@
+{
+  "Duration": 0.5,
+  "OverlapBehavior": "Overwrite",
+  "ModelOverride": {
+    "Model": "Items/Infinite/Kinetic/Large_Package_Held.blockymodel",
+    "Texture": "Items/Infinite/Kinetic/Large_Package_Held.png"
+  }
+}

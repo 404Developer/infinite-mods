@@ -1,8 +1,9 @@
 """Folded packing-board equipment for the shipping bay."""
 
 import build as b
-from freight import paper
-from infinite_art.model import Box, write_json
+from diving import Rig, armour
+from freight import bill, paper
+from infinite_art.model import Box, Node, write_json
 from infinite_art.pixel import BRASS, COPPER, GRAPHITE, IVORY, RED
 from steam_devices import identify
 from workshop_kit import ITEMS, RECIPES, binding, carried, item, part, shell
@@ -36,11 +37,63 @@ def sword():
     write_json(ITEMS / f"Kinetic_{name}.json", data)
 
 
+def suit():
+    # Leave the viewing slot open. Folded flaps overlap at the corners.
+    hat = [
+        fold("Lid", (0, 15, 0), (40, 3, 38)),
+        fold("Back", (0, 0, -17), (34, 29, 2)),
+        fold("Brow", (0, 11, 17), (36, 8, 2)),
+        fold("Chin", (0, -9, 17), (36, 12, 2)),
+        part("Tape", (0, 17, 0), (6, 1, 35), IVORY),
+        part("Seal", (0, 11, 18.5), (5, 5, 1), RED),
+    ]
+    chest = [
+        fold("Carton", (0, -1, 0), (33, 25, 21)),
+        part("Tape", (0, -1, 0), (6, 26, 22), IVORY),
+        Box("Waybill", (7, 3, 11.5), size=(10, 8, 1), paint={"*": paper(False), "front": bill()}),
+        part("Stamp", (4, 0, 12.5), (4, 4, 1), RED),
+    ]
+    hands, feet = [], []
+    for s, side in ((-1, "R"), (1, "L")):
+        hat += [fold("Wall", (s * 18, 0, 0), (2, 29, 32)),
+                fold("Post", (s * 16, 2, 17), (4, 10, 2))]
+        chest.append(fold("Flap", (s * 12, 11, 0), (11, 4, 23)))
+        hands.append(Node(side + "-Hand", (s * 10, 12, 0), children=[
+            fold("Mitten", (0, 0, 0), (12, 14, 16)),
+            part("Tape", (0, 4, 0), (13, 4, 17), IVORY),
+            part("Stamp", (s * 7, 3, 1), (1, 5, 5), RED),
+            fold("Thumb", (-s * 5, -1, 6), (5, 7, 6)),
+        ]))
+        feet.append(Node(side + "-Calf", (s * 8, 20, 0), children=[
+            fold("Shin", (0, 0, 0), (14, 18, 16)),
+            part("Tape", (0, 6, 0), (15, 4, 17), IVORY),
+            part("Seal", (0, 5, 9), (5, 5, 1), RED),
+        ]))
+        feet.append(Node(side + "-Foot", (s * 8, 5, 2), children=[
+            fold("Shoe", (0, 0, 0), (14, 8, 22)),
+            part("Sole", (0, -4, 0), (16, 2, 23), GRAPHITE),
+            part("Tape", (0, 0, 5), (15, 9, 4), IVORY),
+        ]))
+    for piece, sockets, slot, hide, count in [
+        ("Helmet", [Node("Head", (0, 16, 1), children=hat)], "Head",
+         ["HeadAccessory", "EarAccessory", "Haircut", "Ear"], 5),
+        ("Chestpiece", [Node("Chest", (0, 18, 6), children=chest)], "Chest", ["Cape", "Overtop"], 8),
+        ("Gloves", hands, "Hands", ["Gloves"], 2),
+        ("Boots", feet, "Legs", ["Shoes"], 4),
+    ]:
+        name = "Cardboard_" + piece
+        RECIPES[name] = [("Kinetic_Paper", count), ("Ingredient_Fibre", 2)]
+        data = item(name, identify(Rig(sockets)), "Tools", -37, 19)
+        armour(data, slot, hide, .01, 10 * count)
+        write_json(ITEMS / f"Kinetic_{name}.json", data)
+
+
 def build():
     seed = b._made[0]
     try:
         b._made[0] = 76300
         sword()
+        suit()
     finally:
         b._made[0] = seed
 

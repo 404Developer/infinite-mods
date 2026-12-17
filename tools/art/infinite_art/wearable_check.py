@@ -11,6 +11,10 @@ HELMET = {"HeadAccessory", "EarAccessory", "Ear", "Haircut"}
 # Each of these models uses independent top-level sockets. Keep this list independent
 # of the generators so omitting a bone or changing the item slot cannot update the test.
 RIGS = {
+    "Kinetic_Cardboard_Helmet": ("Head", {"Head"}, HELMET),
+    "Kinetic_Cardboard_Chestpiece": ("Chest", {"Chest"}, {"Cape", "Overtop"}),
+    "Kinetic_Cardboard_Gloves": ("Hands", {"L-Hand", "R-Hand"}, {"Gloves"}),
+    "Kinetic_Cardboard_Boots": ("Legs", {"L-Calf", "R-Calf", "L-Foot", "R-Foot"}, {"Shoes"}),
     "Kinetic_Engineer_Goggles": ("Head", {"Head"}, {"HeadAccessory", "EarAccessory"}),
     "Kinetic_Adamantite_Diving_Helmet": ("Head", {"Head"}, HELMET),
     **{"Kinetic_" + grade + "Diving_Boots": ("Legs", {"L-Calf", "R-Calf", "L-Foot", "R-Foot"}, {"Shoes"})
