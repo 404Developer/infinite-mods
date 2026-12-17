@@ -275,6 +275,8 @@ final class FreightTests {
         test.expect(joined.ledger(world, x + 14, y + 2, z + 13).equals(List.of(new Stock(IRON, 7)))
             && ItemVault.at(world, x + 13, y + 1, z + 13).length() == 2,
             "two links on a joined vault advertise its stock only once");
+        test.expect(!press(14, 13) && Inspector.inspect(world, x + 14, y + 1, z + 13).stream()
+            .anyMatch(line -> line.contains("Stock orders only")), "a mounted link prevents empty-hand shipping");
         put(14, 12, SIGNAL);
         for (int i : new int[]{2, 6}) link(i).cycleNetwork(NETWORK - 1);
         var order = at(3, 14);
@@ -324,6 +326,11 @@ final class FreightTests {
     }
 
     private void request() {
+        var joined = Freight.at(world, x + 14, y + 2, z + 13);
+        test.expect(SignalInputs.level(world, x + 14, y + 1, z + 13) == 15 && at(14, 13).powered()
+            && at(14, 13).contents().isEmpty() && joined.ledger(world, x + 14, y + 2, z + 13).equals(List.of(new Stock(IRON, 7))),
+            "a linked press ignores a stray rising edge and leaves its stock available");
+        Blocks.place(world, x + 14, y + 2, z + 13, "air", Direction.UP);
         var order = at(3, 14);
         test.expect(ledger().equals(List.of(new Stock(COPPER, 9))) && at(2, 12).contents().isEmpty()
             && state(3, 14).equals("Blocked"), "too few matching lots leave all nine bars in storage");
@@ -353,7 +360,7 @@ final class FreightTests {
         var sideways = take(15, 13);
         test.expect(SignalInputs.level(world, x + 14, y + 1, z + 13) == 15
             && Parcel.contents(sideways).equals(List.of(new ItemStack(IRON, 7))),
-            "an east-facing press takes from the west and dispatches east on a pulse");
+            "after unlinking, the east-facing press resumes from a held signal despite a neighboring link");
         supply(13, 13, new ItemStack(IRON, 4));
         ItemPort outgoing = port(2, 5);
         var preview = outgoing.extract(1, Parcel::box, true);

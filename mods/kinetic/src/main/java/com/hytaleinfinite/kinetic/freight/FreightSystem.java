@@ -159,6 +159,18 @@ public final class FreightSystem {
         }
     }
 
+    /** Only a link mounted on this machine reserves it for stock orders, including a paused link. */
+    static boolean linked(World world, long pos) {
+        for (Direction side : Direction.ALL) {
+            long next = BlockPos.offset(pos, side);
+            var neighbor = at(world, next);
+            if (neighbor == null || neighbor.kind() != LINK) continue;
+            var pose = Blocks.rotation(world, x(next), y(next), z(next));
+            if (Direction.of(Blocks.rotate(pose, 0, -1, 0)) == side.opposite()) return true;
+        }
+        return false;
+    }
+
     private static void signal(World world, int x, int y, int z, int previous, int level) {
         Freight station = Freight.at(world, x, y, z);
         if (station == null) return;
@@ -168,7 +180,8 @@ public final class FreightSystem {
         station.priority = priority;
         station.powered = stop;
         if (station.powered) {
-            if (station.kind() == PACKAGER || station.kind() == REQUESTER && station.sample() != null) station.queued = true;
+            if (station.kind() == PACKAGER && !linked(world, BlockPos.pack(x, y, z))
+                || station.kind() == REQUESTER && station.sample() != null) station.queued = true;
         }
         station.retry = 0;
         BlockEntities.markChanged(world, x, y, z);
@@ -177,7 +190,7 @@ public final class FreightSystem {
     /** Empty-hand use and rising edges share the same single pending action. */
     public static boolean trigger(World world, int x, int y, int z) {
         Freight station = Freight.at(world, x, y, z);
-        if (station == null || !station.trigger()) {
+        if (station == null || station.kind() == PACKAGER && linked(world, BlockPos.pack(x, y, z)) || !station.trigger()) {
             return false;
         }
         BlockEntities.markChanged(world, x, y, z);
@@ -213,7 +226,17 @@ public final class FreightSystem {
     }
 
     private static void work(World world, long pos, Freight station) {
-        if (station.kind() == PACKAGER && station.powered && station.cargo.isEmpty()) station.queued = true;
+        if (station.kind() == PACKAGER && (station.powered || station.queued) && station.cargo.isEmpty()) {
+            if (linked(world, pos)) {
+                if (station.queued) {
+                    station.queued = false;
+                    changed(world, pos);
+                }
+                station.retry = RETRY;
+                return;
+            }
+            station.queued = true;
+        }
         if (station.queued && station.cargo.isEmpty()) {
             station.queued = false;
             if (station.kind() == REQUESTER) {
@@ -447,6 +470,7 @@ public final class FreightSystem {
             case REQUESTER -> (f.locked() ? "Private" : "Public") + " network " + f.network() + " · Address " + f.destination();
             default -> "Stock network " + f.network() + " · Address " + f.destination();
         });
+        if (f.kind() == PACKAGER && linked(world, BlockPos.pack(x, y, z))) lines.add("Stock orders only · Stock Link attached");
         if (f.kind() == REQUESTER) {
             var order = f.orderLines();
             if (order.isEmpty()) lines.add("Use F with a sample or a written shopping list");

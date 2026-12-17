@@ -146,6 +146,9 @@ public final class FreightUse extends BlockInteraction {
                 return false;
             }
             context.setHeldItem(hotbar.getInventory().getItemStack(hotbar.getActiveSlot()));
+        } else if (station.kind() == PACKAGER && FreightSystem.linked(world, pos)) {
+            player.sendMessage(text("reserved"));
+            return false;
         } else if (FreightSystem.trigger(world, at.x, at.y, at.z)) {
             player.sendMessage(text("queued").param("address", station.destination()));
         } else {
