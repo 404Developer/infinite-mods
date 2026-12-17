@@ -56,6 +56,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(13, this::cargo);
         test.step(14, this::materials);
         test.step(15, this::fixtures);
+        test.step(15, this::cover);
         test.step(15, this::rejectMalformed);
         test.step(18, this::turn);
         test.step(21, this::pivots);
@@ -140,6 +141,31 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + dx, y, z + dz + 1, STONE, UP);
             put(dx, dz, MATERIALS[i]);
         }
+    }
+
+    private void cover() {
+        int bx = x + 21, by = y + 3, bz = z + 17;
+        long first = BlockPos.pack(bx, by, bz), torch = BlockPos.offset(first, EAST), flower = BlockPos.offset(torch, EAST);
+        test.place(bx, by, bz, STONE, UP);
+        test.place(bx + 1, by - 1, bz, STONE, UP);
+        test.place(bx + 2, by - 1, bz, DIRT, UP);
+        test.place(bx + 1, by, bz, "Furniture_Crude_Torch", UP);
+        test.place(bx + 2, by, bz, "Plant_Flower_Common_White", UP);
+        test.expect(BlockMotion.path(world, torch) && BlockMotion.path(world, flower)
+            && !BlockMotion.carry(world, new long[]{first, BlockPos.offset(first, UP)}, EAST)
+            && Blocks.type(world, bx + 1, by, bz).getId().equals("Furniture_Crude_Torch"),
+            "checking a soft landing and refusing a bad assembly leaves the torch standing");
+        test.expect(BlockMotion.carry(world, new long[]{first}, EAST)
+            && BlockMotion.carry(world, new long[]{torch}, EAST)
+            && STONE.equals(Blocks.type(world, bx + 2, by, bz).getId()), "pass through a torch and a wild flower in successive moves");
+        test.later(3, () -> {
+            var items = new com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer((short) 8);
+            DroppedItems.collect(world, new Vector3d(bx - 2, by - 3, bz - 2), new Vector3d(bx + 5, by + 5, bz + 3),
+                com.hytaleinfinite.api.item.ContainerPort.of(items));
+            test.expect(com.hytaleinfinite.api.item.Containers.stacks(items).stream()
+                .filter(s -> s.getItemId().equals("Furniture_Crude_Torch")).mapToInt(ItemStack::getQuantity).sum() == 1,
+                "only the completed move returns the loose torch once");
+        });
     }
 
     private void fixtures() {

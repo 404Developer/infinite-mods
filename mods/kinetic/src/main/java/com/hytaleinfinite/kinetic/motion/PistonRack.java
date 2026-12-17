@@ -281,7 +281,7 @@ final class PistonRack extends BlockTracker {
             return;
         }
         // A solid load must leave room for the approaching cap before the visual advances into it.
-        boolean push = outward && !empty(world, next);
+        boolean push = outward && arm.payload(next);
         if (push || Math.abs(delta) >= 1 - EPSILON) {
             if (outward) {
                 Direction old = facing(world, tail);

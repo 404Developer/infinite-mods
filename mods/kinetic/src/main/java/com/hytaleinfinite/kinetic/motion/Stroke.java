@@ -262,7 +262,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             PistonRack.approachRest(drive, rate);
             return;
         }
-        boolean pushing = outward && !empty(world, offset(base, face, drive.length + 1));
+        boolean pushing = outward && payload(offset(base, face, drive.length + 1));
         if (pushing || Math.abs(delta) >= 1 - EPSILON) {
             if (!(outward ? extend(claimed, false) : retract(claimed, false))) {
                 PistonRack.approachRest(drive, rate);
@@ -355,6 +355,10 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         drive.cargo = new StrokeLoad(world, cells, to, pushing);
     }
 
+    boolean payload(long cell) {
+        return !empty(world, cell) && (!BlockMotion.path(world, cell) || MotionGroup.glued(world, cell));
+    }
+
     boolean extend(LongSet claimed, boolean preview) {
         int n = drive.length;
         long next = offset(base, face, n + 1);
@@ -367,7 +371,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             return stop("Path obstructed or unloaded");
         }
         boolean rope = PULLEY.equals(name);
-        boolean cargo = !empty(world, next);
+        boolean cargo = payload(next);
         long[] payload = null;
         if (cargo) {
             if (rope && n > 0 && !drive.loaded) {
@@ -379,7 +383,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             }
             if (paused(world, payload)) return stop(MotionControl.STOP);
             if (preview && !visit(payload, face, offset(base, face, n), claimed, false)) return false;
-        } else if (rope ? !BlockMotion.path(world, next) : !BlockMotion.clear(world, next)) {
+        } else if (!BlockMotion.path(world, next)) {
             AssemblyIssue.fail(world, next, "Path obstructed");
             return stop("Path obstructed");
         }
@@ -408,7 +412,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         // a stationary or broken hook must never be collected on the way back.
         long below = BlockPos.offset(next, face);
         drive.caught = rope && !cargo && KineticSettings.current().pulleyPickup()
-            && loaded(world, below) && !empty(world, below) && BlockMotion.carryable(world, below);
+            && loaded(world, below) && payload(below) && BlockMotion.carryable(world, below);
         return true;
     }
 
@@ -427,7 +431,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         boolean pickup = !drive.release && (STICKY.equals(name) || rope && (drive.loaded
             || drive.caught && KineticSettings.current().pulleyPickup() || pickup(front)));
         long[] payload = null;
-        if (pickup && inBounds(world, front) && !empty(world, front)) {
+        if (pickup && inBounds(world, front) && payload(front)) {
             payload = MotionGroup.stroke(world, front, face, false, drive.cargo);
             if (paused(world, payload)) return stop(MotionControl.STOP);
             if (preview && !visit(payload, face.opposite(), tip, claimed, false)) return false;

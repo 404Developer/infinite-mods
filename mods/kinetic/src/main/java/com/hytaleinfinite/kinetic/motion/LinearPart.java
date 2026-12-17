@@ -48,18 +48,17 @@ public final class LinearPart implements Component<ChunkStore> {
     /** Install into an empty cell, or replace exactly the section previously checked at this index. */
     static boolean write(World world, long base, Direction face, int distance, @Nullable String old, @Nullable String next) {
         long pos = offset(base, face, distance);
-        boolean cable = HOOK.equals(old) || ROPE.equals(old) || HOOK.equals(next) || ROPE.equals(next);
-        if (old != null ? !matches(world, pos, base, distance, old, face)
-                : cable ? !empty(world, pos) || !BlockMotion.path(world, pos) : !BlockMotion.clear(world, pos)) {
+        if (old != null && !matches(world, pos, base, distance, old, face)) {
             return false;
         }
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        var water = cable ? Fluids.fluid(world, x, y, z) : null;
+        var water = Fluids.fluid(world, x, y, z);
         int level = water == null ? 0 : Fluids.level(world, x, y, z);
-        if (!Blocks.place(world, x, y, z, next == null ? "air" : next, face)) {
+        if (old == null ? next == null || !BlockMotion.extend(world, pos, next, face)
+                : !Blocks.place(world, x, y, z, next == null ? "air" : next, face)) {
             return false;
         }
-        // A winding cable may cross water, but it never transports a source to another cell.
+        // A winding cable or piston rod must leave a water source in its original cell.
         if (water != null && (Fluids.fluid(world, x, y, z) != water || Fluids.level(world, x, y, z) != level)) {
             Fluids.set(world, x, y, z, water.getId(), level);
         }

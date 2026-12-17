@@ -12,7 +12,9 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RequiredBlockFaceSupport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.item.ItemModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
@@ -26,6 +28,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.item.DroppedItems;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -253,10 +256,27 @@ public final class BlockMotion {
             && (BlockPos.offset(from, Direction.UP) == to || !occupied(world, to));
     }
 
-    /** A swept cell may contain water or a tuft of grass, but never a bystander. */
+    /** A swept cell can contain water and light cover. A bystander always stops it. */
     public static boolean path(@Nonnull World world, long pos) {
         Cell cell = read(world, pos, true);
         return cell != null && cell.passable(world) && !occupied(world, pos);
+    }
+
+    /** Install a single moving head in passable terrain. Never break a target during preview. */
+    public static boolean extend(World world, long pos, String key, Direction face) {
+        if (!canEdit(world)) return false;
+        Cell old = read(world, pos, true);
+        if (old == null || !old.passable(world) || occupied(world, pos)) return false;
+        var type = BlockType.getAssetMap().getAsset(key);
+        if (type == null || type.isUnknown() || type == BlockType.EMPTY) return false;
+        Block next = new Block(BlockType.getAssetMap().getIndex(key), type,
+            RotationTuple.VALUES[Blocks.rotationFacing(face)]);
+        if (!old.write(world, next)) {
+            if (!old.matches(old.block())) old.write(world, old.block());
+            return false;
+        }
+        old.displaced(world);
+        return true;
     }
 
     /** Shift a nonempty set of distinct cells one space. The order of the array does not matter. */
@@ -383,6 +403,9 @@ public final class BlockMotion {
         }
         if (!apply(world, edits, after, containers, fittings, destinations)) return false;
         if (riders != null) riders.land(world);
+        for (var cell : edits) {
+            if (!cell.block.empty() && !destinations.containsKey(cell.pos)) cell.displaced(world);
+        }
         return true;
     }
 
@@ -608,12 +631,33 @@ public final class BlockMotion {
         boolean passable(World world) {
             if (block.empty()) return true;
             var type = block.type();
-            if (container || type.isState() || !type.getId().startsWith("Plant_Grass_") || type.getFarming() != null
-                || type.getBlockEntity() != null || type.getDamageToEntities() > 0
-                || type.getGathering() != null && type.getGathering().isHarvestable()
+            var base = Blocks.withoutState(type);
+            String id = base.getId();
+            boolean grass = id.startsWith("Plant_Grass_") && !type.isState()
+                && (type.getGathering() == null || !type.getGathering().isHarvestable());
+            boolean soft = (id.startsWith("Plant_Flower_") && !type.isState()
+                || fixture(type) && (id.endsWith("_Torch") || id.equals("Wood_Torch_Wall") || id.endsWith("_Candle")))
+                && base.getGathering() != null && base.getGathering().isSoft() && base.getGathering().getSoft() != null;
+            if (container || !grass && !soft || type.getFarming() != null || base.getFarming() != null
+                || type.getBlockEntity() != null || base.getBlockEntity() != null || type.getDamageToEntities() > 0
                 || Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).length != 1) return false;
             var rules = world.getGameplayConfig().getWorldConfig();
             return rules.isBlockGatheringAllowed() && rules.isBlockBreakingAllowed(type);
+        }
+
+        /** Resolve native soft drops once, only after the complete move and cargo transfer succeeded. */
+        void displaced(World world) {
+            if (block.empty()) return;
+            var base = Blocks.withoutState(block.type());
+            Blocks.replaced(world, pos);
+            if (base.getId().startsWith("Plant_Grass_")) return;
+            var soft = base.getGathering().getSoft();
+            String table = soft.getDropListId();
+            String item = soft.getItemId();
+            var drops = table != null && !table.isBlank()
+                ? java.util.List.copyOf(ItemModule.get().getRandomItemDrops(table))
+                : java.util.List.of(new ItemStack(item == null || item.isBlank() ? base.getId() : item));
+            DroppedItems.scatter(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), drops);
         }
 
         boolean matches(Block expected) {
