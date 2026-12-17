@@ -32,5 +32,15 @@
   },
   "ItemSoundSetId": "ISS_Items_Ingots",
   "MaxStack": 100,
-  "DropOnDeath": true
+  "DropOnDeath": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse"
+        }
+      ]
+    }
+  }
 }

@@ -654,6 +654,7 @@ def equipment():
         model = identify(factory())
         data = item(name, model, "Materials" if name == LENS else "Tools", yaw, pitch)
         if name == LENS:
+            data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWorkshopUse"}]}}
             data.update(MaxStack=64, PlayerAnimationsId="Item", Tags={"Type": ["Ingredient"]},
                         ItemSoundSetId="ISS_Items_Ingots", ItemEntity={"ParticleSystemId": None}, DropOnDeath=True)
         if name in (GOGGLES, HELMET):

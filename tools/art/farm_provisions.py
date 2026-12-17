@@ -485,6 +485,8 @@ def save(name, pieces, yaw, pitch):
         edible(data, *MEALS[name])
     else:
         data["Tags"] = {"Type": ["Ingredient"]}
+    if name == "Plate_Brass":
+        data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWorkshopUse"}]}}
     if metal:
         data["ItemSoundSetId"] = "ISS_Items_Ingots"
     write_json(ROOT / "Server/Item/Items/Infinite/Provisions" / (key + ".json"), data)

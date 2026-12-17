@@ -30,6 +30,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.workshop.CasingWork;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.Spout;
 import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
@@ -135,7 +136,7 @@ public final class MachineOwners implements Resource<EntityStore> {
 
     static boolean terrain(DeployerUse action) {
         return switch (action.action()) {
-            case BUILD, PLANT, SOW, GROW, SCOOP, POUR -> true;
+            case CASE, BUILD, PLANT, SOW, GROW, SCOOP, POUR -> true;
             default -> false;
         };
     }
@@ -146,6 +147,11 @@ public final class MachineOwners implements Resource<EntityStore> {
         if (ref == null) return false;
         var at = new Vector3i(x, y, z);
         var store = ref.getStore();
+        if (action.action() == DeployerUse.Action.CASE) {
+            var hand = arm.hand();
+            return hand != null && CasingWork.permit(world, ref, at, hand, action.target())
+                && ref.equals(player(world, arm.owner));
+        }
         if (action.action() == DeployerUse.Action.BUILD || action.action() == DeployerUse.Action.PLANT
                 || action.action() == DeployerUse.Action.SOW) {
             var rotation = RotationTuple.get(Blocks.rotationFacing(Direction.UP));

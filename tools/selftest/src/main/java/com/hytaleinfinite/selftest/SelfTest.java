@@ -236,6 +236,17 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("workshop".equals(System.getProperty("infinite.test"))) {
+                var finishes = new FinishingTests(this, world, RAIL_YARD + 3, 130, OZ + 6);
+                step(finishes.schedule() + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a finishing workshop visitor")) {
+                            later(15, () -> finishes.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("processing".equals(System.getProperty("infinite.test"))) {
                 int last = new SawFilterTests(this, world, YARD + 2, 117, OZ + 20).schedule();
                 last = Math.max(last, new BasinWorkTests(this, world, YARD + 2, 117, OZ + 2).schedule());
@@ -763,6 +774,9 @@ final class SelfTest {
         var kit = new WorkshopKitTests(this, world, WORKS + 2, 82, OZ + 2);
         last = Math.max(last, kit.schedule());
         screens.visit(kit::use);
+        var finishes = new FinishingTests(this, world, RAIL_YARD + 3, 130, OZ + 6);
+        last = Math.max(last, finishes.schedule());
+        screens.visit(finishes::use);
         last = Math.max(last, new MobileWorkshopTests(this, world, WORKS + 2, 98, OZ + 2).schedule());
         var printing = new BlueprintTests(this, world, WORKS + 2, 114, OZ + 2);
         last = Math.max(last, printing.schedule());

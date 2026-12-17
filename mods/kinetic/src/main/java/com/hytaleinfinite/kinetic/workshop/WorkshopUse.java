@@ -117,7 +117,8 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         short slot = hotbar.getActiveSlot();
         var bar = hotbar.getInventory();
         var held = bar.getItemStack(slot);
-        if (ItemStack.isEmpty(held) || held.getQuantity() != 1 || context != null && (context.getHeldItemSlot() != slot
+        if (ItemStack.isEmpty(held) || held.getQuantity() != 1 && !CasingWork.FINISHES.containsKey(held.getItemId())
+                || context != null && (context.getHeldItemSlot() != slot
             || context.getHeldItemContainer() != bar || !held.equals(context.getHeldItem()))) {
             return false;
         }
@@ -125,7 +126,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         int span = switch (id) {
             case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD -> world.getTps() / 2;
             case WorkshopKit.CLOTH, WorkshopKit.HELMET -> world.getTps();
-            default -> -1;
+            default -> CasingWork.FINISHES.containsKey(id) ? world.getTps() / 4 : -1;
         };
         var session = WorkshopKit.session(store, ref);
         if (span < 0 || world.getTick() < session.nextUse) {
@@ -140,7 +141,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             return hand.fail(switch (id) {
                 case WorkshopKit.GRIP -> "reach";
                 case WorkshopKit.HELMET -> "turn";
-                default -> "polish";
+                default -> CasingWork.FINISHES.containsKey(id) ? "strip" : "polish";
             });
         }
         return switch (id) {
@@ -148,7 +149,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             case WorkshopKit.GRIP -> ExtensionGrip.use(hand, target);
             case WorkshopKit.CLOTH -> DepotTools.polish(hand, target);
             case WorkshopKit.CLIPBOARD -> ControlNotes.use(hand, target);
-            default -> false;
+            default -> CasingWork.use(hand, target);
         };
     }
 }

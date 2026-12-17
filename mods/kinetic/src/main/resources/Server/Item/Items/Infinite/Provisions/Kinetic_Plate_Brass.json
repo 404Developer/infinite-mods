@@ -32,5 +32,15 @@
       "Ingredient"
     ]
   },
-  "ItemSoundSetId": "ISS_Items_Ingots"
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse"
+        }
+      ]
+    }
+  }
 }

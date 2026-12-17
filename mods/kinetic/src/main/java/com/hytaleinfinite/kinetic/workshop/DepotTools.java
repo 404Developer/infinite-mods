@@ -196,7 +196,7 @@ public final class DepotTools {
         return added > 0 ? taken.withQuantity(added) : ItemStack.EMPTY;
     }
 
-    private static void drop(World world, Vector3i at, ItemStack items) {
+    static void drop(World world, Vector3i at, ItemStack items) {
         world.execute(() -> DroppedItems.drop(world, at.x + .5, at.y + 1.2, at.z + .5, items));
     }
 }
