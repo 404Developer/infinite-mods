@@ -35,6 +35,8 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         .documentation("Keep this space blank, including during automatic feeding.").add()
         .append(new KeyedCodec<>("Arrow", Codec.INTEGER), (c, v) -> c.arrow = Arrow.ALL[Math.floorMod(v, 4)], c -> c.arrow.ordinal())
         .documentation("Direction of travel on the front.").add()
+        .append(new KeyedCodec<>("JoinedEdges", Codec.INTEGER), (c, v) -> c.joins = v & 15, c -> c.joins)
+        .documentation("Shared input edges on this face. Each neighbour must agree.").add()
         .append(new KeyedCodec<>("Product", Codec.STRING), (c, v) -> c.product = v, c -> c.product)
         .documentation("Product sample used when this face is the outlet.").add()
         .append(new KeyedCodec<>("Order", Codec.LONG), (c, v) -> c.order = v, c -> c.order)
@@ -67,6 +69,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     private boolean finished;
     private boolean covered;
     private Arrow arrow = Arrow.DOWN;
+    int joins;
     String product = "";
     @Nullable WallCrafts.Match match;
     // Only the outlet tracks the job. The other faces still own their individual ingredients.
@@ -87,6 +90,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     public boolean covered() { return covered; }
     public Arrow arrow() { return arrow; }
     public String product() { return product; }
+    public int joinedEdges() { return joins; }
     public double progress() { return progress; }
     public String status() { return status; }
 
@@ -124,6 +128,11 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     }
 
     @Override @Nonnull public ItemPort port(@Nullable Direction side) { return this; }
+
+    @Override @Nonnull
+    public ItemPort port(World world, int x, int y, int z, @Nullable Direction side) {
+        return new CrafterInputs(world, com.hytaleinfinite.api.world.BlockPos.pack(x, y, z), this);
+    }
 
     @Override
     public int insert(@Nonnull ItemStack offered, boolean simulate) {
@@ -183,6 +192,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         copy.covered = covered;
         copy.arrow = arrow;
         copy.product = product;
+        copy.joins = joins;
         copy.order = order;
         copy.progress = progress;
         copy.pulse = pulse;

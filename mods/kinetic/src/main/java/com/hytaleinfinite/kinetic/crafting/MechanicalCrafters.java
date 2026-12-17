@@ -1,14 +1,17 @@
 package com.hytaleinfinite.kinetic.crafting;
 
 import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
@@ -41,7 +44,16 @@ public final class MechanicalCrafters {
         plugin.getCodecRegistry(Interaction.CODEC).register(CrafterInteraction.ID, CrafterInteraction.class, CrafterInteraction.CODEC);
         ItemLookup.registerComponent(MechanicalCrafter.type);
         SignalInputs.register(BLOCK, MechanicalCrafters::signal);
-        WrenchInteraction.register((world, buffer, player, block) -> turn(world, block.x, block.y, block.z));
+        WrenchInteraction.register((world, buffer, player, block) -> {
+            int x = block.x, y = block.y, z = block.z;
+            if (MechanicalCrafter.at(world, x, y, z) == null) return false;
+            var hit = BlockHit.of(world, buffer, player, block);
+            String info = hit == null ? null : seam(world, x, y, z, hit);
+            if (info == null) return turn(world, x, y, z);
+            var user = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (user != null) user.sendMessage(Message.raw(info));
+            return true;
+        });
         Inspector.register(MechanicalCrafters::inspect);
     }
 
@@ -65,6 +77,12 @@ public final class MechanicalCrafters {
     static Direction front(World world, int x, int y, int z) {
         Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
         return front != null && front.dy == 0 ? front : Direction.SOUTH;
+    }
+
+    @Nullable
+    public static String seam(World world, int x, int y, int z, BlockHit hit) {
+        var face = MechanicalCrafter.at(world, x, y, z);
+        return face == null ? null : CrafterInputs.toggle(world, BlockPos.pack(x, y, z), face, hit);
     }
 
     public static boolean select(World world, int x, int y, int z, @Nullable ItemStack sample) {
@@ -163,6 +181,7 @@ public final class MechanicalCrafters {
         String held = face.item() != null ? Format.items(face.item()) : face.covered() ? "Covered" : "Empty";
         lines.add(held + " · arrow " + face.arrow().label);
         if (!face.product.isBlank()) lines.add("Outlet filter · " + Format.items(new ItemStack(face.product)));
+        if (face.joins != 0) lines.add(new CrafterInputs(world, BlockPos.pack(x, y, z), face).describe());
         if (!face.status().isBlank()) {
             lines.add(face.status());
         }

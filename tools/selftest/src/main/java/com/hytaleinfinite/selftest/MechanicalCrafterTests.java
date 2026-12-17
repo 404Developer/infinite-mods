@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -137,8 +138,26 @@ final class MechanicalCrafterTests {
             && WallCrafts.find(List.of(board, stick, stick), result) == null,
             "a wall recipe from a pack accepts a mirrored wood group and requires the correct corner");
         bracket.coverBlanks();
-        test.expect(bracket.port(0, 0).insert(board, false) == 1 && bracket.port(0, 1).insert(stick, false) == 1
-            && bracket.port(1, 0).insert(stick, false) == 1, "feed a shaped pack recipe with a covered corner");
+        var shared = bracket.port(1, 0);
+        var sticks = new ItemStack(STICK, 2);
+        test.expect(bracket.seam(0, 0, 0, 0) == null && shared.insert(sticks, true) == 1
+            && bracket.seam(0, 0, .46, 0) != null && bracket.seam(0, 0, 0, -.46) != null
+            && bracket.seam(0, 1, .46, 0) != null, "wrench joins three seams and leaves the centre for arrow turns");
+        test.expect(shared.canInsertAll(List.of(board, sticks)) && !shared.canInsertAll(List.of(sticks, sticks))
+            && shared.insert(new ItemStack(STICK, 4), true) == 3 && bracket.face(0, 0).item() == null,
+            "joined input simulates all open positions together and skips the covered outlet");
+        test.expect(bracket.seam(1, 0, -.46, 0) != null && shared.insert(sticks, true) == 1
+            && bracket.seam(1, 0, -.46, 0) != null && shared.insert(sticks, true) == 2,
+            "a cached feeder notices a seam removed or restored from either side");
+        var paired = bracket.face(0, 0);
+        test.expect(Integer.bitCount(paired.joinedEdges()) == 2 && paired.clone().joinedEdges() == paired.joinedEdges()
+            && MechanicalCrafter.CODEC.decode(MechanicalCrafter.CODEC.encode(paired, new ExtraInfo()), new ExtraInfo())
+                .joinedEdges() == paired.joinedEdges(), "the crafter saves joined edges independently of its arrow");
+        test.expect(shared.insert(board, false) == 1 && board.equals(bracket.face(0, 0).item())
+            && shared.insert(sticks, false) == 2 && stick.equals(bracket.face(1, 0).item())
+            && stick.equals(bracket.face(0, 1).item()) && shared.insert(board, false) == 0
+            && shared.extract(1, i -> true, false) == null,
+            "one feeder loads the whole shaped wall in reading order without exposing ingredients");
         var supplies = new ArrayList<ItemStack>();
         for (int j = 0; j < 9; j++) {
             var unit = new ItemStack(j % 3 == 0 ? "Rock_Stone" : "Wood_Oak_Trunk");
@@ -419,6 +438,11 @@ final class MechanicalCrafterTests {
                     }
                 }
             }
+        }
+
+        String seam(int column, int row, double across, double up) {
+            return MechanicalCrafters.seam(world, bx(column), by(row), bz(column),
+                new BlockHit(front, front.dx * .5 + across * front.dz, up, front.dz * .5 - across * front.dx));
         }
 
         void signal(int before, int level) {
