@@ -329,6 +329,17 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("lift".equals(System.getProperty("infinite.test"))) {
+                var lift = new ElevatorTests(this, world, WORKS + 2, 2, OZ + 2);
+                step(lift.schedule() + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect an elevator passenger")) {
+                            later(15, () -> lift.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("meters".equals(System.getProperty("infinite.test"))) {
                 var settings = new SensorSettingsTests(this, world, OX + 20, MY - 16, OZ + 3);
                 int last = Math.max(settings.schedule(27), new WorkshopReadingTests(this, world, RAIL_YARD + 3, 187, OZ + 2).schedule());

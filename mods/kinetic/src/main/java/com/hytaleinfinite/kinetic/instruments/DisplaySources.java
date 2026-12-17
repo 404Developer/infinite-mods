@@ -9,12 +9,14 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.elevator.Elevators;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.instruments.Instrument.Mode;
 import com.hytaleinfinite.kinetic.logistics.WorkshopContents;
 import com.hytaleinfinite.kinetic.rail.RailReports;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -63,6 +65,19 @@ final class DisplaySources {
                     default -> RailReports.status(world, pos);
                 };
                 yield report == null ? null : new Reading(report.number(), "trains", report.lines());
+            }
+            case FLOOR -> {
+                var lift = Elevators.serving(world, BlockPos.pack(x, y, z));
+                if (lift == null) yield null;
+                int floor = lift.floor();
+                String name = floor != 0 ? lift.floorName(floor)
+                    : lift.destination() != 0 ? "> " + lift.floorName(lift.destination()) : "BETWEEN FLOORS";
+                yield new Reading(floor, "floor", name);
+            }
+            case SEATED -> {
+                var names = RailRiders.seatedNames(world, BlockPos.pack(x, y, z));
+                if (names == null) yield null;
+                yield new Reading(names.size(), "seated", names.isEmpty() ? "EMPTY" : String.join("|", names));
             }
             case BOILER -> boiler(world, x, y, z);
             case GAUGE -> gauge(world, x, y, z);

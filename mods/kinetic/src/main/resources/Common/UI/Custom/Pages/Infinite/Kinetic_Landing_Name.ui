@@ -1,0 +1,165 @@
+// tools/art/infinite_art/timetable_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 668, Height: 326);
+    Background: "Kinetic_Rail_Timetable/Sign.png";
+
+    Group #Top1 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top1.png";
+      Visible: false;
+    }
+
+    Group #Top2 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top2.png";
+      Visible: false;
+    }
+
+    Group #Top3 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top3.png";
+      Visible: false;
+    }
+
+    Group #Top4 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top4.png";
+      Visible: false;
+    }
+
+    Group #Top5 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top5.png";
+      Visible: false;
+    }
+
+    Group #Top6 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top6.png";
+      Visible: false;
+    }
+
+    Group #Top7 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top7.png";
+      Visible: false;
+    }
+
+    Group #Top8 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top8.png";
+      Visible: false;
+    }
+
+    Group #Top9 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top9.png";
+      Visible: false;
+    }
+
+    Group #Top10 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top10.png";
+      Visible: false;
+    }
+
+    Group #Top11 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top11.png";
+      Visible: false;
+    }
+
+    Group #Top12 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top12.png";
+      Visible: false;
+    }
+
+    Group #Top13 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top13.png";
+      Visible: false;
+    }
+
+    Group #Top14 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top14.png";
+      Visible: false;
+    }
+
+    Group #Top15 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top15.png";
+      Visible: false;
+    }
+
+    Group #Top16 {
+      Anchor: (Left: 90, Top: 0, Width: 488, Height: 46);
+      Background: "Kinetic_Rail_Timetable/Top16.png";
+      Visible: false;
+    }
+
+    Label {
+      Anchor: (Left: 196, Top: 46, Width: 276, Height: 36);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #3b2208, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.landing.sign;
+    }
+
+    Button #Close {
+      Anchor: (Left: 602, Top: 48, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+
+    Label #Current {
+      Anchor: (Left: 48, Top: 120, Width: 332, Height: 48);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #91f1ed, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 428, Top: 118, Width: 176, Height: 50);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.landing.current;
+    }
+
+    TextField #Entry {
+      Anchor: (Left: 46, Top: 182, Width: 336, Height: 44);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 18, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 16, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.landing.placeholder;
+      MaxLength: 18;
+    }
+
+    Button #Save {
+      Anchor: (Left: 406, Top: 182, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Commit.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CommitHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CommitPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3b2208, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.landing.rename;
+    }
+    }
+
+    Label #Notice {
+      Anchor: (Left: 38, Top: 264, Width: 592, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #91f1ed, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+  }
+}

@@ -11,6 +11,9 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -33,6 +36,10 @@ public final class ElevatorInteraction extends BlockInteraction {
         var transform = buffer.getComponent(actor, TransformComponent.getComponentType());
         if (player == null || transform == null || transform.getPosition().distanceSquared(block.x + .5, block.y + .5, block.z + .5) > 64) {
             return false;
+        }
+        if (!ItemStack.isEmpty(held) && RailDispatch.TIMETABLE.equals(held.getItemId())
+            && Elevators.CONTACT.equals(Elevators.id(world, BlockPos.pack(block.x, block.y, block.z)))) {
+            return BlockScreen.open(LandingPage.ID, actor, buffer.getStore(), world, block);
         }
         var motion = buffer.getComponent(actor, MovementStatesComponent.getComponentType());
         boolean crouch = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;

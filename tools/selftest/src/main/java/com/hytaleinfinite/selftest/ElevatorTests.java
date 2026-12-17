@@ -20,7 +20,9 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.movement.MovementManager;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
 import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
@@ -47,6 +49,10 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.elevator.LandingPage;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.elevator.Elevator;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
 import java.util.Arrays;
@@ -57,6 +63,7 @@ import org.bson.BsonDocument;
 import org.bson.BsonDouble;
 import org.bson.BsonInt32;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.kinetic.elevator.Elevators.*;
 
@@ -289,6 +296,7 @@ final class ElevatorTests {
         obstacle.build();
         broken.build();
         visitor.build();
+        visitor.put(2, LOW, 1, Instruments.LINK);
         cargo.build();
         protectedLoad.build();
         obstacle.put(-1, LOW + 2, 1, STONE);
@@ -304,6 +312,8 @@ final class ElevatorTests {
 
     private void configure() {
         savedHeights();
+        test.expect(Instruments.configure(world, visitor.cx + 2, y + LOW, visitor.cz + 1, 16,
+            Instrument.Port.REAR, Instrument.Mode.FLOOR, 0, "", ""), "connect a floor report to the lower call contact");
         queue.check(LOW, "three numbered landings discovered with no shaft power");
         queue.press(0, LOW - 1, true);
         queue.press(0, LOW - 1, false);
@@ -521,6 +531,52 @@ final class ElevatorTests {
     }
 
     void use(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        byte active = bar.getActiveSlot();
+        short slot = active < 0 ? 0 : active;
+        var old = bar.getInventory().getItemStack(slot);
+        if (active < 0) bar.setActiveSlot((byte) slot, ref, store);
+        bar.getInventory().setItemStackForSlot(slot, new ItemStack(RailDispatch.TIMETABLE, 1), false);
+        player.stand(visitor.cx + .5, y + LOW, visitor.cz + 2);
+        var block = new Vector3i(visitor.cx + 2, y + LOW, visitor.cz);
+        var link = Instrument.at(world, block.x, block.y, block.z + 1);
+        test.expect(link != null && link.value() == 1 && link.text().equals("FLOOR 1"), "unnamed floor uses its number");
+        Runnable proceed = () -> {
+            if (player.hasPage()) player.dismiss();
+            bar.getInventory().setItemStackForSlot(slot, old, false);
+            if (active < 0) bar.setActiveSlot(active, ref, store);
+            board(player, then);
+        };
+        var page = LandingPage.open(player.ref(), world, block);
+        if (!test.expect(page != null, "open the landing sign with a timetable")) {
+            proceed.run();
+            return;
+        }
+        player.open(page);
+        test.later(4, () -> player.type("Entry", "Foundry"));
+        test.later(8, () -> player.click("Save"));
+        test.later(13, () -> {
+            test.expect("Foundry".equals(player.text("Current")) && link != null && link.value() == 1 && "FOUNDRY".equals(link.text()),
+                "the sign names a contact and its linked board without changing the number");
+            player.type("Entry", "invalid|two");
+        });
+        test.later(17, () -> player.click("Save"));
+        test.later(21, () -> {
+            test.expect("Foundry".equals(player.text("Current")), "a floor name cannot inject another display line");
+            player.dismiss();
+            test.expect(CabinGlueTests.reload(world, BlockPos.pack(block.x, block.y, block.z),
+                ChunkStore.REGISTRY.getData().getComponentType("KineticElevatorStop"), null), "reload the named contact");
+        });
+        test.later(26, () -> {
+            test.expect("Foundry".equals(visitor.lift().floorName(1)) && visitor.lift().calls().length == 0,
+                "the name survives a component reload without calling the elevator");
+            proceed.run();
+        });
+    }
+
+    private void board(PretendPlayer player, Runnable then) {
         visitor.check(LOW, "walking visitor's elevator is ready");
         // Check both vertical setters in isolation before the engine consumes a walking input.
         var sample = new Velocity();

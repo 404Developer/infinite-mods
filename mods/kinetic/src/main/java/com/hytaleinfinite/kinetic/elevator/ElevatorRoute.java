@@ -50,11 +50,14 @@ final class ElevatorRoute {
             levels.add(BlockPos.y(pos));
         }
         lift.floors = levels.stream().mapToInt(Integer::intValue).toArray();
+        lift.names.clear();
         for (long pos : contacts) {
             ElevatorStop stop = ElevatorStop.at(world, pos);
             if (stop == null) {
                 continue;
             }
+            // Contacts arrive in packed-position order. Multiple call buttons on one landing have one label.
+            if (!stop.name.isEmpty()) lift.names.putIfAbsent(BlockPos.y(pos), stop.name);
             boolean high = SignalInputs.level(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) > 0;
             if (high != stop.high) {
                 stop.high = high;

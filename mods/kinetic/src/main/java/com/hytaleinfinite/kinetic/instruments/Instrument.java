@@ -23,7 +23,8 @@ public final class Instrument implements Component<ChunkStore> {
         LOAD("Load %"), CAPACITY("Capacity"), FREE("Free SU"), STRESS_BAR("Load bar"),
         BOILER("Boiler"), GAUGE("Gauge"), STOPWATCH("Timer"),
         PASSED("Through"), PER_SECOND("Items/sec"), PER_MINUTE("Items/min"), PER_HOUR("Items/hr"),
-        ARRIVALS("Arrivals"), TRAIN_STATUS("Train"), PASSING("Passing");
+        ARRIVALS("Arrivals"), TRAIN_STATUS("Train"), PASSING("Passing"),
+        FLOOR("Floor"), SEATED("Seats");
 
         final String label;
 

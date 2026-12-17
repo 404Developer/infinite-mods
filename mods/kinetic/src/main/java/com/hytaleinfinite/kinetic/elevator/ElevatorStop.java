@@ -17,6 +17,8 @@ public final class ElevatorStop implements Component<ChunkStore> {
     static final long NONE = Long.MIN_VALUE;
     static ComponentType<ChunkStore, ElevatorStop> type;
     public static final BuilderCodec<ElevatorStop> CODEC = BuilderCodec.builder(ElevatorStop.class, ElevatorStop::new)
+        .append(new KeyedCodec<>("Name", Codec.STRING), (s, v) -> s.name = LandingPage.clean(v), s -> s.name)
+        .documentation("Optional landing name on a call contact.").add()
         .append(new KeyedCodec<>("High", Codec.BOOLEAN), (s, v) -> s.high = v, s -> s.high)
         .documentation("Last signal delivered to this call button.").add()
         .append(new KeyedCodec<>("Carrier", Codec.LONG), (s, v) -> s.carrier = v, s -> s.carrier)
@@ -33,6 +35,7 @@ public final class ElevatorStop implements Component<ChunkStore> {
         .documentation("Custom cells awaiting restoration, stored on the controls in four layers of nine.").add()
         .build();
 
+    String name = "";
     long carrier = NONE;
     boolean high;
     int glue;
@@ -62,6 +65,7 @@ public final class ElevatorStop implements Component<ChunkStore> {
     @Override
     public ElevatorStop clone() {
         ElevatorStop copy = new ElevatorStop();
+        copy.name = name;
         copy.high = high;
         copy.carrier = carrier;
         copy.glue = glue;

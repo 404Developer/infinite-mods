@@ -42,6 +42,8 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
@@ -183,6 +185,7 @@ final class RailDriverTests {
         for (int j = 5; j < 10; j++) rail(10, j, j == 7 ? Rail.POWERED : Rail.STRAIGHT, SOUTH);
         for (int i = 2; i <= 5; i++) for (int j = 18; j <= 21; j++) put(i, -1, j, "Rock_Stone");
         put(3, 0, 19, SEAT);
+        put(3, 0, 18, Instruments.LINK);
         put(7, 1, 4, "Rock_Stone");
         put(11, 1, LINE, "Rock_Stone");
         for (int i = 12; i <= 20; i++) {
@@ -702,6 +705,8 @@ final class RailDriverTests {
             releasedAt = cabPosition(LINE);
             test.expect(releasedAt > 7.2 && command(LINE) == 1 && standing(player),
                 "Ahead follows the original console after changing ends");
+            test.expect(Instruments.configure(world, x + 3, y, z + 18, 16, Instrument.Port.FRONT, Instrument.Mode.SEATED, 0, "", ""),
+                "attach a passenger list to the fixed chair");
             player.stand(x + 3.5, y, z + 20.5);
         });
         test.later(154, () -> {
@@ -713,12 +718,18 @@ final class RailDriverTests {
         });
         test.later(160, () -> {
             test.expect(facing(actor, WEST) && mounted(actor), "a seated passenger can look sideways");
+            var seats = Instrument.at(world, x + 3, y, z + 18);
+            var names = RailRiders.seatedNames(world, BlockPos.pack(x + 3, y, z + 19));
+            test.expect(names.equals(List.of(player.ref().getUsername())) && seats.value() == 1
+                && !seats.text().isEmpty() && !"EMPTY".equals(seats.text()), "the display reports the rider · " + seats.text());
             put(3, 0, 19, "air");
         });
         test.later(163, () -> test.expect(Math.abs(cabPosition(LINE) - releasedAt - 1) < .001 && command(LINE) == 1,
             "after walking away, Ahead continues a full block in twelve ticks"));
         test.later(166, () -> {
             test.expect(clear(actor), "removing the chair releases the rider and deletes the pivot");
+            test.expect(Instrument.at(world, x + 3, y, z + 18).text().isEmpty(),
+                "removing a chair also clears its passenger report");
             // Wait until a mount three ticks later will be one step from the joint.
             test.when(() -> cab() > 6 && at(cab(), LINE).phase() == 2, 16, () -> {
                 platform(player, LINE, cab() - .5);

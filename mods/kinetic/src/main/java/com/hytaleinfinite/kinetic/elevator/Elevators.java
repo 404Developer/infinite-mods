@@ -53,6 +53,7 @@ public final class Elevators {
         plugin.getEntityStoreRegistry().registerSystem(new CabinBreakGuard());
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(ElevatorInteraction.ID, ElevatorInteraction.class, ElevatorInteraction.CODEC);
+        LandingPage.setup();
         SignalInputs.register(PULLEY);
         SignalInputs.register(CONTACT);
         SignalOutputs.register(INDICATOR, (world, x, y, z) -> {
@@ -226,6 +227,11 @@ public final class Elevators {
         return stop != null ? stop.link : ElevatorStop.NONE;
     }
 
+    @Nullable
+    public static Elevator serving(World world, long pos) {
+        return at(world, base(world, pos));
+    }
+
     public static int displays(World world, int x, int y, int z) {
         return ElevatorView.floors(world, x, y, z).size();
     }
@@ -328,7 +334,8 @@ public final class Elevators {
         }
         int level = lift.number(INDICATOR.equals(name) ? y - 1 : y);
         if (CONTACT.equals(name) || INDICATOR.equals(name) || GATE.equals(name)) {
-            lines.add(level == 0 ? "Fit a call contact at this landing" : "Landing " + level + " · Y " + lift.floors[level - 1]);
+            lines.add(level == 0 ? "Fit a call contact at this landing" : lift.floorName(level) + " · Y " + lift.floors[level - 1]);
+            if (CONTACT.equals(name)) lines.add("F with a timetable to name this floor");
         }
         lines.add(lift.status);
         if (CONTROLS.equals(name)) {

@@ -88,6 +88,28 @@ public final class RailRiders implements Resource<EntityStore> {
         return RailSeat.SEAT.equals(id);
     }
 
+    /** Passengers seated at one fixed chair or aboard the car directly over this track. */
+    @Nullable
+    public static List<String> seatedNames(World world, long pos) {
+        var registry = of(world);
+        var rail = at(world, pos);
+        List<RailRide> seats;
+        if (rail == null) {
+            var seat = RailSeat.stationary(world, pos);
+            if (seat == null || !isChair(seat.id())) return null;
+            var ride = registry.stationary.get(pos);
+            seats = ride == null ? List.of() : List.of(ride);
+        } else seats = rail.occupied() ? registry.riders(rail.car) : List.of();
+        if (seats.isEmpty()) return List.of();
+        var names = new ArrayList<String>();
+        for (var ride : seats) {
+            if (!ride.rider.isValid()) continue;
+            var player = ride.rider.getStore().getComponent(ride.rider, PlayerRef.getComponentType());
+            if (player != null && player.isValid()) names.add(player.getUsername());
+        }
+        return names;
+    }
+
     static int seated(Train train) {
         var registry = of(train.world());
         int count = 0;
