@@ -199,7 +199,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     boolean install(UUID placedBy, int channel) {
-        if (builder != null || owner != null || kind != LINK && kind != REQUESTER) return false;
+        if (builder != null || owner != null || kind != LINK && kind != REQUESTER && kind != PACKAGER) return false;
         builder = placedBy;
         if (channel != 0) network = Math.abs(channel);
         if (channel < 0) owner = placedBy;
@@ -207,7 +207,8 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public boolean togglePrivate(UUID player) {
-        if (!configurable(player) || kind != LINK && kind != REQUESTER || queued) return false;
+        if (!configurable(player) || kind != LINK && kind != REQUESTER && kind != PACKAGER || queued || reserving) return false;
+        if (builder == null) builder = player;
         owner = owner == null ? player : null;
         blocked = "";
         return true;

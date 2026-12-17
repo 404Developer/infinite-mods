@@ -263,7 +263,7 @@ public final class StockTuning implements Resource<EntityStore> {
                     var pose = FreightFacing.align(world, at, clicked);
                     if (pose != null) event.setRotation(pose);
                 }
-                return;
+                if (!"Kinetic_Packager".equals(held.getItemId())) return;
             }
             if (LINK.equals(held.getItemId()) && !KineticPlacement.planned(event)) {
                 var support = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), at);

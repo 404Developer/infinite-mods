@@ -114,8 +114,11 @@ public final class FreightUse extends BlockInteraction {
                 }
                 player.sendMessage(text(station.relay() ? "relay" : "automatic"));
             } else if (Parcel.TAG.equals(held.getItemId()) && !Parcel.destination(held).isEmpty()) {
-                if (station.kind() == REQUESTER && crouching(entities, entity)) {
-                    if (!station.togglePrivate(player.getUuid())) return false;
+                if ((station.kind() == REQUESTER || station.kind() == PACKAGER) && crouching(entities, entity)) {
+                    if (!station.togglePrivate(player.getUuid())) {
+                        player.sendMessage(text("private"));
+                        return true;
+                    }
                     player.sendMessage(text(station.locked() ? "locked" : "shared"));
                 } else {
                     station.address(Parcel.destination(held));

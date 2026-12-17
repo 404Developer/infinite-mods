@@ -157,7 +157,16 @@ final class StockTuningTests {
             && cancelled.network() == reader.network() && !cancelled.stockGroup().equals(reader.stockGroup())
             && cancelled.ledger(world, x + 3, y, z + 10).isEmpty() && cancelled.pair(owner) && cancelled.stockGroup() == null,
             "neither the same public number nor an independently paired reader can reach these six suppliers");
+        var press = Freight.at(world, machine(0).x, machine(0).y, machine(0).z);
+        var first = Freight.at(world, mount(0).x, mount(0).y, mount(0).z);
+        test.expect(press.togglePrivate(owner) && !press.togglePrivate(other) && !press.clone().accessible(other)
+            && !press.canDismantle() && reader.ledger(world, x, y, z + 10).equals(List.of(new Freight.Stock("Ingredient_Bar_Iron", 20))),
+            "a locked packager removes its inventory even from public links on that press");
         test.expect(reader.togglePrivate(owner), "tune the reader to a private network");
+        test.expect(reader.ledger(world, x, y, z + 10).isEmpty() && first.togglePrivate(owner)
+            && reader.ledger(world, x, y, z + 10).equals(List.of(new Freight.Stock("Ingredient_Bar_Iron", 1)))
+            && press.togglePrivate(owner) && !press.togglePrivate(other),
+            "only a matching owner link can use the locked packager or change its lock");
         place(mark(visitor, REQUESTER, -7), new Vector3i(x + 5, y, z + 10), null, false);
         place(mark(visitor, GAUGE, -7), new Vector3i(x + 7, y, z + 10), null, false);
     }
@@ -196,6 +205,10 @@ final class StockTuningTests {
         for (int i = 0; i < FACES.size(); i++) {
             var at = mount(i);
             var face = FACES.get(i);
+            var press = Freight.at(world, at.x, at.y, at.z);
+            var user = actor.getStore().getComponent(actor, PlayerRef.getComponentType()).getUuid();
+            test.expect(press.configurable(user) && !press.togglePrivate(new UUID(42, 72)),
+                "the real packager placement reserves its lock to the placer · " + face);
             var inlet = ItemLookup.find(world, at.x, at.y, at.z, face.opposite());
             var outlet = ItemLookup.find(world, at.x, at.y, at.z, face);
             var box = outlet == null ? null : outlet.extract(1, Parcel::box, false);

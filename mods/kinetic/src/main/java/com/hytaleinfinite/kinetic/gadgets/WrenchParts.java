@@ -62,7 +62,7 @@ final class WrenchParts {
         "Millstone", "Mixer", "Basin", "Burner", "Ember_Cage", "Depot", "Chute", "Smart_Chute", "Item_Vault", "Item_Hatch",
         "Belt_Tunnel", "Filtered_Funnel", "Funnel", "Sorting_Tunnel", "Blueprint_Printer", "Symmetry_Mirror",
         "Chain_Station", "Chain_Conveyor", "Chain_Junction", "Delivery_Port", "Packager", "Postbox", "Repackager",
-        "Stock_Link", "Stock_Requester", "Factory_Gauge", "Parcel_Filter", "Sale_Table", "Creative_Supply_Crate",
+        "Stock_Link", "Stock_Requester", "Factory_Gauge", "Parcel_Filter", "Sale_Table", "Market_Cloth", "Creative_Supply_Crate",
         "Steam_Engine", "Steam_Whistle", "Whistle_Extension", "Boiler_Gauge", "Analog_Lever", "Powered_Latch", "Pulse_Extender",
         "Pulse_Repeater", "Timer", "Toggle_Latch", "Display_Link", "Indicator_Lamp", "Number_Tube", "Smart_Observer",
         "Wireless_Link", "Workshop_Bell", "Veil_Bell", "Clock", "Surprise_Clock", "Display_Board", "Threshold_Switch",

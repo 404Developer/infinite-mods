@@ -509,7 +509,10 @@ public final class FreightSystem {
             case REQUESTER -> (f.locked() ? "Private" : "Public") + " network " + f.networkLabel() + " · Address " + f.destination();
             default -> "Stock network " + f.network() + " · Address " + f.destination();
         });
-        if (f.kind() == PACKAGER && linked(world, BlockPos.pack(x, y, z))) lines.add("Stock orders only · Stock Link attached");
+        if (f.kind() == PACKAGER) {
+            if (linked(world, BlockPos.pack(x, y, z))) lines.add("Stock orders only · Stock Link attached");
+            if (f.locked()) lines.add("Private · Only the owner’s locked links can request stock");
+        }
         if (f.kind() == REQUESTER) {
             var order = f.orderLines();
             if (order.isEmpty()) lines.add("Use F with a sample or a written shopping list");

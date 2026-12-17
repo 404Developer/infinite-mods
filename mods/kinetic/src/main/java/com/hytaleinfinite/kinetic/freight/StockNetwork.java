@@ -62,7 +62,9 @@ final class StockNetwork {
             if (support == null) continue;
             long machine = BlockPos.offset(pos, support);
             Freight packager = FreightSystem.at(world, machine);
-            if (packager == null || packager.kind() != PACKAGER || ordering != null && !packager.acceptsOrders(ordering)) {
+            if (packager == null || packager.kind() != PACKAGER
+                    || packager.locked() && !Objects.equals(owner, packager.owner())
+                    || ordering != null && !packager.acceptsOrders(ordering)) {
                 continue;
             }
             Direction back = FreightSystem.front(world, machine).opposite();
