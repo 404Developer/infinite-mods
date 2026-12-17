@@ -4153,6 +4153,7 @@ def build_mechanical_fluids():
     from linear_motion import build_linear_motion
     from bearings import build_bearings
     from handling import build_handling
+    from kinetic_music import build_music
     from freight import build_freight
     from elevators import build_elevators
     from cabin_glue import build_cabin_glue
@@ -4201,6 +4202,7 @@ def build_mechanical_fluids():
         build_linear_motion()
         build_bearings()
         build_handling()
+        build_music()
         build_freight()
         build_elevators()
         build_cabin_glue()

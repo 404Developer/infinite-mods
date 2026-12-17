@@ -1,0 +1,97 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Music_Box.name",
+    "Description": "kinetic.items.Kinetic_Music_Box.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Music_Box.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Music_Box_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Music_Box_Held.png",
+  "Scale": 1.066667,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Riveted_Casing",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Brass",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Handling/Music_Box.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Handling/Music_Box.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Music_Box",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "BlockEntity": {
+      "Components": {
+        "ItemContainerBlock": {
+          "Capacity": 1
+        },
+        "MusicPlayerBlock": {
+          "InsertSound": "SFX_Kinetic_Shift",
+          "RemoveSound": "SFX_Kinetic_Shift",
+          "StartDelaySeconds": 0.25,
+          "StopDelaySeconds": 0.15,
+          "ReferenceDistance": 5,
+          "MaxDistance": 21,
+          "SpatialBlend": 0.7,
+          "ReverbSend": 0.15,
+          "Volume": 0,
+          "Loop": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.music",
+    "Interactions": {
+      "Use": "Open_Container"
+    }
+  }
+}

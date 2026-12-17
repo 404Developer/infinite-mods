@@ -1,0 +1,57 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Jungle_Cylinder.name",
+    "Description": "kinetic.items.Kinetic_Jungle_Cylinder.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Jungle_Cylinder.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Kinetic/Jungle_Cylinder_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Jungle_Cylinder_Held.png",
+  "Scale": 0.85,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "MaxStack": 1,
+  "Music": {
+    "MusicContainer": "Track_Z4J_Deep_Jungles",
+    "AudioCategoryOverride": "AudioCat_AmbientMusic"
+  }
+}

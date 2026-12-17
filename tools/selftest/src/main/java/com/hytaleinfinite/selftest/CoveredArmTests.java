@@ -1,6 +1,9 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.audio.components.MusicEmitterBlock;
+import com.hypixel.hytale.builtin.audio.components.MusicPlayerBlock;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -22,6 +25,7 @@ import static com.hytaleinfinite.api.world.Direction.WEST;
 import static com.hytaleinfinite.kinetic.handling.Handling.*;
 
 record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String[] TUNES = {"Sunrise", "Temple", "Jungle"};
     private static final ItemStack GOGGLES = new ItemStack(WorkshopKit.GOGGLES);
     private static final String DEPOT = "Kinetic_Depot", CRAFTER = "Kinetic_Mechanical_Crafter";
     private static final String[] MACHINES = {"Kinetic_Burner", "Kinetic_Basin", DEPOT, CRAFTER};
@@ -40,6 +44,9 @@ record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
                 "arm goggles follow the moving gripper and save separately from the filter · " + state);
         });
         test.step(49, this::fullReach);
+        test.step(86, () -> music(true));
+        test.step(162, this::quiet);
+        test.step(199, () -> music(false));
         test.step(137, this::check);
         test.step(140, () -> {
             test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 12, y, z)),
@@ -56,6 +63,7 @@ record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void build() {
+        for (int i = 0; i < TUNES.length; i++) test.place(x + 14 + 4 * i, y, z, "Kinetic_Music_Box", UP);
         for (int i = 0; i < 4; i++) {
             int bx = x + 12 + 4 * i;
             test.place(bx, y - 1, z, "Kinetic_Creative_Motor", UP);
@@ -66,7 +74,33 @@ record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
+    private static ItemStack tune(int i) { return new ItemStack("Kinetic_" + TUNES[i] + "_Cylinder"); }
+
+    private void music(boolean playing) {
+        var songs = new java.util.HashSet<Integer>();
+        for (int i = 0; i < TUNES.length; i++) {
+            int bx = x + 14 + 4 * i;
+            var player = BlockModule.getComponent(MusicPlayerBlock.getComponentType(), world, bx, y, z);
+            var emitter = BlockModule.getComponent(MusicEmitterBlock.getComponentType(), world, bx, y, z);
+            test.expect(player != null && (playing ? emitter != null && emitter.getMusicContainerIndex() >= 0
+                && songs.add(emitter.getMusicContainerIndex()) && tune(i).getItemId().equals(player.getObservedItemId())
+                : emitter == null), TUNES[i] + " cylinder " + (playing ? "starts a distinct song" : "stops on removal"));
+        }
+    }
+
+    private void quiet() {
+        for (int i = 0; i < TUNES.length; i++) {
+            var box = ItemLookup.find(world, x + 14 + 4 * i, y, z, UP);
+            test.expect(tune(i).equals(box.extract(1, s -> true, false)), "recover the " + TUNES[i] + " cylinder intact");
+        }
+    }
+
     private void start() {
+        for (int i = 0; i < TUNES.length; i++) {
+            var box = ItemLookup.find(world, x + 14 + 4 * i, y, z, UP);
+            test.expect(box != null && box.insert(tune(i), false) == 1 && box.insert(tune(i), true) == 0,
+                "load a single " + TUNES[i] + " cylinder into a working Music Box");
+        }
         HandlingUse.adjust(world, x + 12, y, z, GOGGLES, true, false);
         for (int i = 0; i < 4; i++) {
             int bx = x + 12 + 4 * i;
@@ -126,6 +160,7 @@ record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void clear() {
+        for (int i = 0; i < TUNES.length; i++) Blocks.place(world, x + 14 + 4 * i, y, z, "air", UP);
         Blocks.place(world, x + 21, y + 2, z + 2, "air", UP);
         for (int i = 0; i < 4; i++) {
             int bx = x + 12 + 4 * i;
