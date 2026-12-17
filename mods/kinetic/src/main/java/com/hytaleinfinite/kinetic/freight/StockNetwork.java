@@ -1,16 +1,15 @@
 package com.hytaleinfinite.kinetic.freight;
 
-import com.hytaleinfinite.kinetic.KineticSettings;
-
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ParcelHandlers;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
-import com.hytaleinfinite.kinetic.vault.ItemVault;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Objects;
@@ -48,7 +47,7 @@ final class StockNetwork {
         StockMarket gauge = sourceLink == null ? StockMarket.at(world, x(origin), y(origin), z(origin)) : null;
         UUID owner = sourceLink != null ? sourceLink.owner() : gauge != null && gauge.locked ? gauge.owner : null;
         if (gauge != null && gauge.locked && owner == null) return stores;
-        var vaults = new IdentityHashMap<Object, Long>();
+        var inventories = new IdentityHashMap<Object, Long>();
         int range = owner == null ? KineticSettings.current().publicStockRange() : 0;
         for (long pos : FreightSystem.nearby(world, origin, LINK)) {
             if (range > 0 && FreightSystem.distanceSquared(origin, pos) > (long) range * range) continue;
@@ -74,10 +73,9 @@ final class StockNetwork {
             if (!FreightSystem.loaded(world, base)) continue;
             var crate = SupplyCrate.at(world, x(base), y(base), z(base));
             if (crate != null && !crate.listed()) continue;
-            // The joined vault shares one cached reading across all sections until its next change.
-            // Compare by identity here so two separate equally full vaults still count independently.
-            ItemVault section = ItemVault.at(world, x(base), y(base), z(base));
-            long inventory = section == null ? base : vaults.computeIfAbsent(section.reading(), ignored -> base);
+            // Views of a shared store count once even when several presses see different sections.
+            var shared = ParcelHandlers.identity(world, base);
+            long inventory = shared == null ? base : inventories.computeIfAbsent(shared, ignored -> base);
             stores.add(new Store(pos, machine, packager, inventory, source, crate != null));
         }
         // Stable sort keeps distance and position as the tie-breaks within one priority.
@@ -147,10 +145,8 @@ final class StockNetwork {
     static boolean sameStore(World world, long a, long b) {
         if (a == b) return true;
         if (!FreightSystem.loaded(world, a) || !FreightSystem.loaded(world, b)) return false;
-        ItemVault first = ItemVault.at(world, x(a), y(a), z(a));
-        if (first == null) return false;
-        ItemVault second = ItemVault.at(world, x(b), y(b), z(b));
-        return second != null && first.reading() == second.reading();
+        var first = ParcelHandlers.identity(world, a);
+        return first != null && first == ParcelHandlers.identity(world, b);
     }
 
     /** The nine slots of one shipment group fit one reunited parcel. Split before withdrawal

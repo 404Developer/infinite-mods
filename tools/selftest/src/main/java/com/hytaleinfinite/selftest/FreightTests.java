@@ -70,6 +70,7 @@ final class FreightTests {
         test.step(279, this::paused);
         test.step(294, this::resume);
         test.step(314, this::replace);
+        new ReceiverTests(test, world, x, y + 1, z).schedule();
         test.step(348, this::redirected);
         test.step(390, this::mailbox);
         test.step(447, this::partial);

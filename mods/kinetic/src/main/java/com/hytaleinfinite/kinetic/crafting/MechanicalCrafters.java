@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ParcelHandlers;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -43,6 +44,8 @@ public final class MechanicalCrafters {
             MechanicalCrafter.class, MechanicalCrafter.ID, MechanicalCrafter.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register(CrafterInteraction.ID, CrafterInteraction.class, CrafterInteraction.CODEC);
         ItemLookup.registerComponent(MechanicalCrafter.type);
+        ParcelHandlers.registerReceiver(BLOCK, (world, pos, face, delivery, simulate) ->
+            CraftingParcels.load(world, pos, delivery.contents(), delivery.product(), simulate));
         SignalInputs.register(BLOCK, MechanicalCrafters::signal);
         WrenchInteraction.register((world, buffer, player, block) -> {
             int x = block.x, y = block.y, z = block.z;

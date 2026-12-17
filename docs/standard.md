@@ -879,6 +879,33 @@ to its item. This lets the game draw the connection as soon as a player places a
 The server checks the actual port and applies any faces closed with a wrench. Blocks with
 conditional ports can leave the tag off and let the server decide when to connect them.
 
+### Receiving freight
+
+Use `com.hytaleinfinite.api.item.ParcelHandlers` when a block needs the whole delivery
+to decide where its contents go. Register the base block ID during setup. Close the returned
+registrations when the plugin stops.
+
+```java
+var intake = ParcelHandlers.registerReceiver("Example_Assembler",
+    (world, pos, face, delivery, simulate) ->
+        assemble(world, pos, face, delivery.contents(), delivery.product(), simulate));
+var shared = ParcelHandlers.registerStorage("Example_Store",
+    (world, pos) -> joinedInventoryAt(world, pos));
+```
+
+The receiver replaces ordinary insertion. The position is a packed `BlockPos` and the face
+points toward the sending machine. A Packager can preview before accepting the wrapper.
+A Repackager can call the receiver directly. Each call runs on the world thread.
+A simulation must leave everything untouched. On a real call, validate the whole delivery
+again, accept all of it and mark the affected blocks dirty, or take nothing and return false.
+A refused package stays sealed for retry. `delivery.destination()` is the address.
+`delivery.product()` is empty for ordinary stock.
+
+Use `ItemPort.storageBase` for multiple faces of a single block. When several block positions
+share storage, return the same live object for each position from `registerStorage`.
+The stock ledger compares these references by identity. Returning null keeps the ordinary
+storage base. Each block ID accepts one receiver and one storage rule.
+
 ### Moving items
 
 - `ItemLookup.find(world, x, y, z, side)` returns a block's port as seen through one of its faces,

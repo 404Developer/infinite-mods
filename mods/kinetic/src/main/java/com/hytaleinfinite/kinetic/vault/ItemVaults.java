@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ParcelHandlers;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalReadings;
@@ -57,6 +58,10 @@ public final class ItemVaults extends BlockTracker {
     public static void setup(JavaPlugin plugin) {
         ItemVault.type = plugin.getChunkStoreRegistry().registerComponent(ItemVault.class, "KineticItemVault", ItemVault.CODEC);
         ItemLookup.registerComponent(ItemVault.type);
+        ParcelHandlers.registerStorage(ItemVault.BLOCK, (world, pos) -> {
+            var vault = ItemVault.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            return vault == null ? null : vault.reading();
+        });
         BlockMotion.registerStorage(ItemVault.BLOCK, ItemVault.SLOTS, new BlockMotion.StorageAccess() {
             @Override
             public ItemContainer slots(World world, int x, int y, int z) {

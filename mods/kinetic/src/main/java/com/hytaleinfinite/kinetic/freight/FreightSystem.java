@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ParcelHandlers;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -23,8 +24,6 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import com.hytaleinfinite.kinetic.crafting.CraftingParcels;
-import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.ArrayList;
@@ -323,20 +322,34 @@ public final class FreightSystem {
 
     // Test the entire delivery at the inlet, then again after the animation. The store
     // might have filled, changed its filters or unloaded during those 24 ticks.
-    private static String product(ItemStack box) {
+    private static boolean deliver(World world, long pos, Direction face, ItemStack box, List<ItemStack> contents,
+                                   ParcelHandlers.Receiver handler, boolean simulate) {
+        var ticket = StockTicket.read(box);
+        long store = pos;
+        if (ticket != null) {
+            var port = ItemLookup.find(world, x(pos), y(pos), z(pos), face);
+            store = Blocks.base(world, x(pos), y(pos), z(pos));
+            if (port != null) store = port.storageBase(store);
+            if (ticket.waitForGauge(world, store)) return false;
+        }
         var label = OrderLabel.read(box);
-        return label == null ? "" : label.product();
+        var cargo = new ParcelHandlers.Delivery(Parcel.destination(box), label == null ? "" : label.product(), contents);
+        if (!handler.receive(world, pos, face, cargo, simulate)) return false;
+        if (!simulate && ticket != null) {
+            for (var item : contents) ticket.received(world, store, item, item.getQuantity());
+        }
+        return true;
     }
 
     static boolean canUnpack(World world, long pos, List<ItemStack> contents, ItemStack box) {
         var ticket = StockTicket.read(box);
         Direction back = front(world, pos).opposite();
+        long next = BlockPos.offset(pos, back);
+        if (!loaded(world, next)) return false;
+        var handler = ParcelHandlers.receiver(world, next);
+        if (handler != null) return deliver(world, next, back.opposite(), box, contents, handler, true);
         ItemPort destination = adjacent(world, pos, back);
         if (destination == null || !destination.canInsert()) return false;
-        long next = BlockPos.offset(pos, back);
-        if (MechanicalCrafter.at(world, x(next), y(next), z(next)) != null) {
-            return CraftingParcels.load(world, next, contents, product(box), true);
-        }
         long store = destination.storageBase(Blocks.base(world, x(next), y(next), z(next)));
         return (ticket == null || !ticket.waitForGauge(world, store)) && destination.canInsertAll(contents);
     }
@@ -382,13 +395,20 @@ public final class FreightSystem {
         } else {
             StockTicket ticket = StockTicket.read(first);
             Direction front = front(world, pos);
-            long target = offset(pos, machine.kind() == PACKAGER ? front.opposite() : front);
-            if (loaded(world, target) && MechanicalCrafter.at(world, x(target), y(target), z(target)) != null) {
-                if (CraftingParcels.load(world, target, contents, product(first), false)) {
+            Direction side = machine.kind() == PACKAGER ? front.opposite() : front;
+            long target = offset(pos, side);
+            if (!loaded(world, target)) {
+                machine.blocked = "Destination unloaded";
+                machine.retry = RETRY;
+                return;
+            }
+            var handler = ParcelHandlers.receiver(world, target);
+            if (handler != null) {
+                if (deliver(world, target, side.opposite(), first, contents, handler, false)) {
                     machine.give(0, 1);
                     changed(world, pos);
                 } else {
-                    machine.blocked = "Check crafting wall";
+                    machine.blocked = "Destination rejected package";
                     machine.retry = RETRY;
                 }
                 return;
