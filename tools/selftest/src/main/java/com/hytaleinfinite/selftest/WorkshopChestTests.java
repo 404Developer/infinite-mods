@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
@@ -26,9 +27,37 @@ record WorkshopChestTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y, z + 2, "Rock_Stone", UP);
         });
         test.step(24, this::cut);
+        test.step(130, this::depot);
         test.step(232, () -> {
             for (int i = x; i <= x + 1; i++) for (int j = z - 3; j <= z + 2; j++)
                 for (int h = y; h >= y - 1; h--) Blocks.place(world, i, h, j, "air", UP);
+        });
+    }
+
+    private void depot() {
+        long at = BlockPos.pack(x, y, z + 2);
+        test.place(x, y, z + 2, "Kinetic_Depot", UP);
+        var depot = Depots.at(world, x, y, z + 2);
+        var copper = new ItemStack("Ingredient_Bar_Copper", 7).withMetadata("Order", Codec.INTEGER, 45);
+        var result = new ItemStack("Ingredient_Stick", 4);
+        if (!test.expect(depot != null && depot.port(UP).insert(copper, false) == 7 && depot.make(2, java.util.List.of(result), false),
+                "prepare a depot with a marked workpiece and finished goods")) return;
+        var slots = BlockMotion.storage(world, at);
+        depot.claim(true);
+        test.expect(slots != null && slots.getCapacity() == 5 && !BlockMotion.carryable(world, at)
+            && !WorkshopStep.run(world, new long[]{at}, EAST, new LongOpenHashSet(), false, true).moved(),
+            "a claimed workpiece stays under the machine");
+        test.later(7, () -> {
+            boolean moved = WorkshopStep.run(world, new long[]{at}, EAST, new LongOpenHashSet(), false, true).moved();
+            var landed = Depots.at(world, x + 1, y, z + 2);
+            test.expect(moved && landed != null && slots != null && slots.isEmpty()
+                && copper.withQuantity(5).equals(landed.held()) && landed.contents().equals(java.util.List.of(result, copper.withQuantity(5))),
+                "a workshop lifts the central stack and results once into their correct slots");
+            if (landed != null) {
+                test.expect(result.equals(landed.port(UP).extract(64, s -> true, false))
+                    && copper.withQuantity(5).equals(landed.port(UP).extract(64, s -> true, false)),
+                    "the landed depot still serves its results first");
+            }
         });
     }
 

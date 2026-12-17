@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.CombinedItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -57,6 +58,13 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
 
     private final SimpleItemContainer items = new SimpleItemContainer((short) 1);
     private final SimpleItemContainer made = new SimpleItemContainer(MADE_SLOTS);
+    private final CombinedItemContainer cargo = new CombinedItemContainer(items, made);
+
+    /** Keep both input and finished stacks aboard. Never lift a workpiece during a machine stroke. */
+    @Nullable CombinedItemContainer cargo() {
+        return claimed == 0 ? cargo : null;
+    }
+
     /** What a machine made last, lying where it was made until the machine starts again; then null. */
     @Nullable
     private ItemStack justMade;

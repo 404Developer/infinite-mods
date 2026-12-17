@@ -12,7 +12,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RequiredBlockFaceSupport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
-import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
@@ -52,6 +52,7 @@ public final class BlockMotion {
         | SetBlockSettings.NO_SEND_AUDIO | SetBlockSettings.NO_SEND_PARTICLES
         | SetBlockSettings.NO_UPDATE_NEIGHBOR_CONNECTIONS;
     private static final Block AIR = new Block(BlockType.EMPTY_ID, BlockType.EMPTY, RotationTuple.NONE);
+    private static final Map<String, MobileStorage> STORAGES = new HashMap<>();
     private static final Map<String, Capture> FITTINGS = new HashMap<>();
     private static final Set<String> REBUILDABLE = new HashSet<>();
     private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper",
@@ -100,6 +101,35 @@ public final class BlockMotion {
         return cell != null && (cell.container || cell.block().movable());
     }
 
+    /** Live, local slots only. Return null while busy and the same view for the lifetime of the component. */
+    @FunctionalInterface
+    public interface StorageAccess {
+        @Nullable ItemContainer slots(World world, int x, int y, int z);
+    }
+
+    record MobileStorage(int capacity, StorageAccess access) {}
+
+    /** Opt in single-cell inventories that are safe to lift and recreate without a native chest window. */
+    public static void registerStorage(String block, int capacity, StorageAccess access) {
+        if (capacity <= 0 || capacity > Short.MAX_VALUE
+                || STORAGES.putIfAbsent(block, new MobileStorage(capacity, access)) != null) {
+            throw new IllegalArgumentException("Invalid or duplicate mobile storage " + block);
+        }
+    }
+
+    @Nullable
+    static MobileStorage registeredStorage(@Nullable BlockType type) {
+        var base = Blocks.withoutState(type);
+        return base == null || STORAGES.isEmpty() ? null : STORAGES.get(base.getId());
+    }
+
+    public static int storageCapacity(@Nullable BlockType type) {
+        var special = registeredStorage(type);
+        if (special != null) return special.capacity;
+        var template = storageTemplate(type);
+        return template == null ? 0 : template.getCapacity();
+    }
+
     /** The template alone does not guarantee that a particular box is closed or safe to take. */
     @Nullable
     public static ItemContainerBlock storageTemplate(@Nullable BlockType type) {
@@ -114,7 +144,7 @@ public final class BlockMotion {
 
     /** Borrow the live slots of a closed box on the world thread. Reacquire after every move. */
     @Nullable
-    public static SimpleItemContainer storage(World world, long pos) {
+    public static ItemContainer storage(World world, long pos) {
         Cell cell = read(world, pos, true);
         return cell != null && cell.container ? StorageTransfer.storage(world, pos) : null;
     }
@@ -381,7 +411,9 @@ public final class BlockMotion {
         if (!cargo && purpose != Purpose.SURVEY && block.fitting() != null) return null;
         boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable()
             && block.fitting() == null;
-        if (purpose != Purpose.SURVEY && container && (!cargo || !block.fullFloor() || StorageTransfer.storage(world, pos) == null)) return null;
+        if (purpose != Purpose.SURVEY && container && (!cargo
+                || !block.fullFloor() && (type.hasSupport() || registeredStorage(type) == null)
+                || StorageTransfer.storage(world, pos) == null)) return null;
         return new Cell(pos, ref, section, block, container, water, level);
     }
 

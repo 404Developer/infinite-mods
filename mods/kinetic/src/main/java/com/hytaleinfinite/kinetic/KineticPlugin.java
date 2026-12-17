@@ -211,6 +211,7 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerProvider(Belts::port);
         ItemLookup.registerWorktops(Belts::worktop);
         ItemLookup.registerOpen(Belts::open);
+        Depots.registerStorage();
         ItemLookup.registerOpen(Depots::open);
         fanType = getChunkStoreRegistry().registerComponent(Fan.class, Fan.ID, Fan.CODEC);
         mixerType = getChunkStoreRegistry().registerComponent(Mixer.class, Mixer.ID, Mixer.CODEC);

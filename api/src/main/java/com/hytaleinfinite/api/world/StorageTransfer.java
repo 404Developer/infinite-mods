@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.world;
 
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -18,27 +19,34 @@ final class StorageTransfer {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private final long from;
     private final long to;
-    private final SimpleItemContainer source;
-    private final SimpleItemContainer contents;
-    private SimpleItemContainer destination;
+    private final ItemContainer source;
+    private final ItemContainer contents;
+    private ItemContainer destination;
     private boolean lifted;
     private boolean installed;
 
-    private StorageTransfer(long from, long to, SimpleItemContainer source) {
+    private StorageTransfer(long from, long to, ItemContainer source) {
         this.from = from;
         this.to = to;
         this.source = source;
-        contents = source.clone();
+        contents = new SimpleItemContainer(source.getCapacity());
+        Containers.copy(source, contents);
     }
 
     /** Reject unresolved loot, open windows, multi-cell furniture and other kinds of saved data. */
     @Nullable
-    static SimpleItemContainer storage(World world, long pos) {
+    static ItemContainer storage(World world, long pos) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        BlockType type = Blocks.type(world, x, y, z);
+        var special = BlockMotion.registeredStorage(type);
+        if (special != null) {
+            var slots = special.access().slots(world, x, y, z);
+            return slots != null && slots.getCapacity() == special.capacity() && Blocks.spaces(world, x, y, z).length == 1
+                ? slots : null;
+        }
         var block = BlockEntities.get(ItemContainerBlock.getComponentType(), world, x, y, z);
         if (block == null || block.getDroplist() != null && !block.getDroplist().isBlank()
                 || !block.getWindows().isEmpty() || block.getItemContainer() == null) return null;
-        BlockType type = Blocks.type(world, x, y, z);
         if (type == null || type.isState() && !"CloseWindow".equals(type.getCurrentInteractionState())) return null;
         var template = BlockMotion.storageTemplate(type);
         if (template == null || Blocks.spaces(world, x, y, z).length != 1
@@ -53,7 +61,7 @@ final class StorageTransfer {
         return source == null ? null : new StorageTransfer(from, to, source);
     }
 
-    private boolean matches(SimpleItemContainer inventory) {
+    private boolean matches(ItemContainer inventory) {
         if (inventory.getCapacity() != contents.getCapacity()) return false;
         for (short i = 0; i < contents.getCapacity(); i++) {
             if (!Objects.equals(contents.getItemStack(i), inventory.getItemStack(i))) return false;

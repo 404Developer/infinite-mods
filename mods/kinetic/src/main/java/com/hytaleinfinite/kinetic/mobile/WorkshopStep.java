@@ -112,7 +112,7 @@ public final class WorkshopStep {
             if (LinearMotion.CONTROL.equals(name)) {
                 String filter = MotionControl.disabledTool(world, pos);
                 if (filter != null) disabled.add(filter);
-            } else if (cargo(name) || BlockMotion.storageTemplate(BlockType.getAssetMap().getAsset(block)) != null) {
+            } else if (cargo(name) || BlockMotion.storageCapacity(BlockType.getAssetMap().getAsset(block)) > 0) {
                 var hold = MobileHold.onBuild(world, pos);
                 if (hold == null || hold.inTransit || hold.retired) {
                     return BLOCKED;

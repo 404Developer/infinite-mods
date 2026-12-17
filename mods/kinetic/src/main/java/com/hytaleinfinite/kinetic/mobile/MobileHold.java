@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -42,7 +43,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         .documentation("Take from the station when docking.").add()
         .append(new KeyedCodec<>("WaitForSpace", Codec.BOOLEAN), (h, v) -> h.waitForSpace = v, h -> h.waitForSpace)
         .documentation("Hold mounted cutters until there is room for all their drops.").add()
-        .append(new KeyedCodec<>("Cargo", SimpleItemContainer.CODEC), (h, v) -> Containers.copy(v, h.items), h -> h.items)
+        .append(new KeyedCodec<>("Cargo", SimpleItemContainer.CODEC), (h, v) -> Containers.copy(v, h.items), h -> h.items instanceof SimpleItemContainer simple ? simple : h.boxSnapshot())
         .documentation("Cargo stacks with their original item data.").add()
         .append(new KeyedCodec<>("Liquid", FluidStore.CODEC), MobileHold::fill, h -> h.liquid)
         .documentation("Fluid type and exact volume.").add()
@@ -51,7 +52,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         .documentation("One pending pickup at the committed destination of a moving chest.").add()
         .build();
 
-    final SimpleItemContainer items;
+    final ItemContainer items;
     private final boolean ordinary;
     // Shared by viewers of this physical box. A saved or cloned inventory starts a fresh session.
     CargoPage.Location viewed;
@@ -61,21 +62,28 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         ordinary = false;
     }
 
-    private MobileHold(SimpleItemContainer contents) {
+    private MobileHold(ItemContainer contents) {
         items = contents;
         ordinary = true;
     }
 
     /** Detached ordinary storage keeps the original slot count on a wagon. */
-    public static MobileHold carriedBox(SimpleItemContainer contents) {
-        return new MobileHold(contents.clone());
+    public static MobileHold carriedBox(ItemContainer contents) {
+        return new MobileHold(snapshot(contents));
+    }
+
+    private static SimpleItemContainer snapshot(ItemContainer contents) {
+        if (contents instanceof SimpleItemContainer simple) return simple.clone();
+        var copy = new SimpleItemContainer(contents.getCapacity());
+        Containers.copy(contents, copy);
+        return copy;
     }
 
     public boolean ordinary() { return ordinary; }
     public short slots() { return items.getCapacity(); }
 
     @Nullable public SimpleItemContainer boxSnapshot() {
-        return ordinary ? items.clone() : null;
+        return ordinary ? snapshot(items) : null;
     }
 
     /** A view of the actual slots, never an extra block component. */
@@ -197,7 +205,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
 
     @Override
     public MobileHold clone() {
-        if (ordinary) return new MobileHold(items.clone());
+        if (ordinary) return carriedBox(items);
         var copy = new MobileHold();
         copy.tank = tank;
         copy.collectOnArrival = collectOnArrival;

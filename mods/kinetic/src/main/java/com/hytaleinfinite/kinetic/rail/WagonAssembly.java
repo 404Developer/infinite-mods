@@ -197,7 +197,8 @@ final class WagonAssembly {
     @Nullable
     private static String movementIssue(World world, long pos, String id) {
         if (RailWorkshopCargo.ordinary(id))
-            return BlockMotion.storage(world, pos) == null ? "Close the chest and collect any pending loot" : null;
+            return BlockMotion.storage(world, pos) != null ? null : "Kinetic_Depot".equals(id)
+                ? "Wait for the machine to finish using the depot" : "Close the chest and collect any pending loot";
         if (!MobileWorkshop.attachment(id)) return BlockMotion.movable(world, pos) ? null : "Block cannot move";
         if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
         if (!Bonds.selectable(world, pos)) return "Check for damaged or moving equipment";

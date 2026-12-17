@@ -60,8 +60,8 @@ public final class RailWorkshopCargo {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
             if (tool != null) return hold == null && MobileWorkshop.tool(id);
             if (hold != null && hold.ordinary()) {
-                var template = BlockMotion.storageTemplate(BlockType.getAssetMap().getAsset(id));
-                return template != null && template.getCapacity() == hold.slots();
+                int capacity = BlockMotion.storageCapacity(BlockType.getAssetMap().getAsset(id));
+                return capacity > 0 && capacity == hold.slots();
             }
             return hold != null && (hold.tank() ? MobileWorkshop.TANK : MobileWorkshop.CHEST).equals(id)
                 && (hold.tank() ? hold.contents().isEmpty() : hold.amount() == 0);
@@ -153,7 +153,7 @@ public final class RailWorkshopCargo {
     }
 
     static boolean ordinary(String id) {
-        return BlockMotion.storageTemplate(BlockType.getAssetMap().getAsset(id)) != null;
+        return BlockMotion.storageCapacity(BlockType.getAssetMap().getAsset(id)) > 0;
     }
 
     static boolean attachment(String id) {

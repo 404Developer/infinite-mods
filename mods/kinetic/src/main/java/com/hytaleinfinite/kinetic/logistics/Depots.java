@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.item.OpenItems;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.List;
@@ -35,6 +36,13 @@ public final class Depots {
     public Depots(@Nonnull ComponentType<ChunkStore, Depot> componentType, @Nonnull BlockTracker depots) {
         type = componentType;
         this.depots = depots;
+    }
+
+    public static void registerStorage() {
+        BlockMotion.registerStorage("Kinetic_Depot", 1 + Depot.MADE_SLOTS, (world, x, y, z) -> {
+            var depot = at(world, x, y, z);
+            return depot == null ? null : depot.cargo();
+        });
     }
 
     /** The depot at a block, or null if there's none. */
