@@ -370,6 +370,15 @@ final class FreightTests {
     }
 
     private void loadMail() {
+        var plain = Parcel.seal(List.of(batch(1)), Parcel.BLANK);
+        at(3, 11).address(Parcel.BLANK);
+        test.expect(plain != null && Parcel.BLANK.equals(Parcel.destination(plain))
+            && Parcel.BLANK.equals(reload(at(3, 11)).destination()) && port(3, 11).insert(plain, true) == 1
+            && port(3, 11).insert(Parcel.seal(List.of(batch(1)), 1), true) == 0
+            && port(3, 11).insert(new ItemStack(Parcel.SMALL), true) == 0
+            && Parcel.matches("*", Parcel.BLANK) && !Parcel.matches("?blank?", Parcel.BLANK)
+            && !Parcel.matches(Parcel.BLANK, "*") && !Parcel.matches(Parcel.BLANK, ""),
+            "a blank postbox accepts only intentional blank mail and a catch-all can collect the fallback");
         at(3, 11).address(12);
         var sideways = take(15, 13);
         test.expect(SignalInputs.level(world, x + 14, y + 1, z + 13) == 15

@@ -20,6 +20,8 @@ public final class Parcel {
     private static final String DESTINATION = "KineticDestination";
     private static final String NAME = "KineticMailName";
     public static final int NAME_LENGTH = 25;
+    /** Deliberately unaddressed. An absent label on an old or malformed shell stays invalid. */
+    public static final String BLANK = "(blank)";
     private static final String CONTENTS = "KineticFreightItems";
     private static final ArrayCodec<ItemStack> MANIFEST = new ArrayCodec<>(ItemStack.CODEC, size -> {
         if (size > SLOTS) throw new IllegalArgumentException("Too many stacks in one shipment");
@@ -40,6 +42,7 @@ public final class Parcel {
     /** Empty denotes a rejected label. Check server-side even for input from a constrained text box. */
     public static String clean(@Nullable String name) {
         if (name == null || name.length() > NAME_LENGTH) return "";
+        if (BLANK.equals(name)) return BLANK;
         String value = name.strip();
         return AddressPattern.valid(value) ? value : "";
     }
@@ -72,6 +75,7 @@ public final class Parcel {
     public static boolean matches(String filter, String address) {
         if (filter.isEmpty() || address.isEmpty() || filter.length() > NAME_LENGTH || address.length() > NAME_LENGTH)
             return false;
+        if (BLANK.equals(filter) || BLANK.equals(address)) return filter.equals(address) || filter.equals("*");
         if (filter.equalsIgnoreCase(address)) return true;
         return !AddressPattern.literal(filter) && AddressPattern.fits(filter, address)
             || !AddressPattern.literal(address) && AddressPattern.fits(address, filter);

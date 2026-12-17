@@ -142,17 +142,32 @@ $C.@PageOverlay {
     }
 
     Button #Save {
-      Anchor: (Left: 406, Top: 182, Width: 220, Height: 42);
+      Anchor: (Left: 406, Top: 182, Width: 102, Height: 42);
       Style: (
-        Default: (Background: "Kinetic_Rail_Timetable/Commit.png"),
-        Hovered: (Background: "Kinetic_Rail_Timetable/CommitHovered.png"),
-        Pressed: (Background: "Kinetic_Rail_Timetable/CommitPressed.png"),
+        Default: (Background: "Kinetic_Rail_Timetable/Add.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/AddHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/AddPressed.png"),
         Sounds: $C.@ButtonSounds
       );
       Label {
-      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Anchor: (Left: 0, Top: 0, Width: 102, Height: 42);
       Style: (FontSize: 15, RenderBold: true, TextColor: #3b2208, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.address.rename;
+    }
+    }
+
+    Button #Blank {
+      Anchor: (Left: 522, Top: 182, Width: 92, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Small.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 92, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.address.blank;
     }
     }
 

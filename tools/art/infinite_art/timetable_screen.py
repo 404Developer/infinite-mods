@@ -273,7 +273,10 @@ $C.@PageOverlay {{
         if naming:
             landing = layout.replace("kinetic.customUI.timetable.", "kinetic.customUI.landing.")
             (ROOT / "Kinetic_Landing_Name.ui").write_text(landing, encoding="utf-8", newline="\n")
-            tag = layout.replace("kinetic.customUI.timetable.", "kinetic.customUI.address.")
+            tag = layout.replace(key("Save", "Commit", 203, 91, TEXT+"rename"),
+                                 key("Save", "Add", 203, 91, TEXT+"rename") + "\n\n    " +
+                                 key("Blank", "Small", 261, 91, TEXT+"blank"))
+            tag = tag.replace("kinetic.customUI.timetable.", "kinetic.customUI.address.")
             tag = tag.replace("MaxLength: 18;", "MaxLength: 25;")
             (ROOT / "Kinetic_Address_Tag.ui").write_text(tag, encoding="utf-8", newline="\n")
 

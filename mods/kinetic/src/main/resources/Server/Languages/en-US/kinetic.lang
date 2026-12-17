@@ -557,6 +557,7 @@ customUI.address.sign = Address Tag
 customUI.address.current = Current address
 customUI.address.placeholder = e.g. Foundry East
 customUI.address.rename = Save tag
+customUI.address.blank = Blank
 items.Kinetic_Package.name = Package
 items.Kinetic_Package.description = Sealed shipment. Crouch and right-click to unpack it. Press F at a Delivery Port to send it or at a Repackager to unpack it. A powered saw table can also open it.
 items.Kinetic_Large_Package.name = Large Package

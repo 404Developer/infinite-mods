@@ -444,9 +444,15 @@ final class LogisticsCompletionTests {
         test.later(40, () -> {
             test.expect("Foundry 2".equals(Parcel.destination(bar.getItemStack((short) 0))),
                 "malformed input leaves the existing address untouched");
+            visitor.click("Blank");
+        });
+        test.later(44, () -> {
+            test.expect(Parcel.BLANK.equals(visitor.text("Current"))
+                && Parcel.BLANK.equals(Parcel.destination(bar.getItemStack((short) 0))),
+                "the Blank button gives the same tag an explicit unaddressed destination");
             visitor.dismiss();
         });
-        test.later(43, () -> {
+        test.later(47, () -> {
             bar.clear();
             Containers.copy(saved, bar);
             hotbar.setActiveSlot(active, ref, ref.getStore());

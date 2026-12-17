@@ -22,7 +22,7 @@ public final class AddressPage extends HeldItemPage {
         return openItem(reader, world, context, Parcel.TAG, AddressPage::new);
     }
 
-    @Override @Nonnull protected List<String> buttons() { return List.of("Save"); }
+    @Override @Nonnull protected List<String> buttons() { return List.of("Save", "Blank"); }
     @Override @Nonnull protected List<String> textFields() { return List.of("Entry"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
@@ -31,10 +31,11 @@ public final class AddressPage extends HeldItemPage {
     }
 
     @Override protected void click(@Nonnull String key) {
-        if (!"Save".equals(key)) return;
-        if (draft.isEmpty()) {
+        if (!"Save".equals(key) && !"Blank".equals(key)) return;
+        String value = "Blank".equals(key) ? Parcel.BLANK : draft;
+        if (value.isEmpty()) {
             notice = "Enter an address of up to " + Parcel.NAME_LENGTH + " characters";
-        } else if (update(Parcel.tune(held, draft))) {
+        } else if (update(Parcel.tune(held, value))) {
             notice = "Saved · Press F with this tag to set a destination";
         }
     }
