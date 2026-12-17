@@ -1,8 +1,12 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -49,10 +53,12 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(9, this::push);
         test.step(10, this::mixed);
         test.step(12, this::obstructions);
+        test.step(13, this::cargo);
         test.step(14, this::materials);
         test.step(15, this::rejectMalformed);
         test.step(18, this::turn);
         test.step(21, this::pivots);
+        test.step(22, this::loose);
         test.step(24, this::buildLoad);
         test.step(27, this::lift);
         test.step(30, this::lower);
@@ -103,6 +109,8 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         put(13, 5, "Wood_Oak_Trunk");
         put(12, 3, STONE);
         test.place(x + 12, y + 2, z + 3, CHEST, UP);
+        put(10, 3, STONE);
+        test.place(x + 10, y + 2, z + 3, CHEST, UP);
         for (int dx = 15; dx <= 17; dx++) {
             test.place(x + dx, y, z + 3, STONE, UP);
         }
@@ -219,7 +227,66 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Fluids.set(world, wx, wy, wz, "Water_Source", 9)
             && !BlockMotion.clear(world, at(18, 7)) && !BlockMotion.translate(world, new long[]{at(17, 7)}, EAST)
             && is(17, 7, STONE) && Fluids.level(world, wx, wy, wz) == 9, "movement leaves a fluid source untouched");
-        Fluids.set(world, wx, wy, wz, null, 0);
+        test.expect(BlockMotion.carry(world, new long[]{at(17, 7)}, EAST) && is(18, 7, STONE)
+            && Fluids.isSource(Fluids.fluid(world, wx, wy, wz)) && Fluids.level(world, wx, wy, wz) == 9,
+            "a mounted load can enter a water source without collecting or draining it");
+        test.later(4, () -> {
+            test.expect(BlockMotion.carry(world, new long[]{at(18, 7)}, WEST) && is(17, 7, STONE)
+                && Fluids.isSource(Fluids.fluid(world, wx, wy, wz)) && Fluids.level(world, wx, wy, wz) == 9,
+                "a platform crossing water leaves the same source and level behind");
+            Fluids.set(world, wx, wy, wz, null, 0);
+        });
+        put(23, 7, STONE);
+        test.expect(BlockMotion.carry(world, new long[]{at(23, 7)}, WEST) && is(22, 7, STONE),
+            "a mounted load can pass through a single tuft of grass");
+    }
+
+    private ItemContainerBlock storage(int dx) {
+        return BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x + dx, y + 2, z + 3);
+    }
+
+    private void cargo() {
+        long a = at(10, 3), b = at(12, 3);
+        long first = BlockPos.offset(a, UP), second = BlockPos.offset(b, UP);
+        var left = storage(10);
+        var right = storage(12);
+        if (!test.expect(left != null && right != null, "two separate one-cell cargo boxes registered")) return;
+        short slot = (short) (left.getCapacity() - 1);
+        var one = new ItemStack(PLANKS, 17).withMetadata("Lot", Codec.INTEGER, 92);
+        var two = new ItemStack(PLANKS, 6).withMetadata("Lot", Codec.INTEGER, 48);
+        left.getItemContainer().setItemStackForSlot(slot, one);
+        right.getItemContainer().setItemStackForSlot((short) 0, two);
+        left.setDroplist("Pending");
+        test.expect(!BlockMotion.carryable(world, first), "a box with unclaimed loot stays out of an assembly");
+        left.setDroplist(null);
+        boolean safe = BlockMotion.carryable(world, first) && BlockMotion.carryable(world, second);
+        test.expect(safe, "a closed one-cell chest can ride a build with its support");
+        try {
+            test.expect(!BlockMotion.carry(world, new long[]{first}, EAST)
+                && !BlockMotion.carry(world, Map.of(a, a, first, first), NORTH, 1)
+                && one.equals(left.getItemContainer().getItemStack(slot)),
+                "a missing landing floor or a sideways tilt refuses the load before detaching anything");
+            if (!safe) return;
+            var exchange = Map.of(first, second, second, first);
+            boolean swapped = BlockMotion.carry(world, exchange, UP, 0);
+            test.expect(swapped && two.equals(storage(10).getItemContainer().getItemStack((short) 0))
+                && one.equals(storage(12).getItemContainer().getItemStack(slot))
+                && storage(10).getItemContainer().getItemStack(slot) == null,
+                "identical chests swap their contents and empty slots even if the blocks look unchanged");
+            if (!swapped) return;
+            boolean moved = BlockMotion.carry(world, new long[]{b, second}, EAST);
+            test.expect(moved && is(13, 3, STONE) && storage(12) == null && right.getItemContainer().isEmpty()
+                && one.equals(storage(13).getItemContainer().getItemStack(slot)),
+                "a moving floor carries all metadata and retires the old inventory");
+            if (!moved) return;
+            var pair = Map.of(at(13, 3), b, BlockPos.offset(at(13, 3), UP), second);
+            test.expect(BlockMotion.carry(world, pair, UP, 1) && storage(13) == null
+                && one.equals(storage(12).getItemContainer().getItemStack(slot))
+                && two.equals(storage(10).getItemContainer().getItemStack((short) 0)),
+                "a quarter turn preserves the two separate lots on landing");
+        } finally {
+            for (int dx = 10; dx <= 13; dx++) if (storage(dx) != null) storage(dx).getItemContainer().clear();
+        }
     }
 
     private void rejectMalformed() {
@@ -311,6 +378,20 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
             "a full-size moved assembly survives the following ticks and returns intact");
     }
 
+    private void loose() {
+        put(22, 12, STONE);
+        var item = DroppedItems.spawn(world, new Vector3d(x + 22.5, y + 2.04, z + 12.5), new Vector3d(), new ItemStack(PLANKS, 1));
+        test.later(5, () -> {
+            if (!test.expect(item != null && item.isValid(), "a loose stack is resting on a moving floor")) return;
+            var pose = item.getStore().getComponent(item, TransformComponent.getComponentType());
+            test.expect(BlockMotion.carry(world, new long[]{at(22, 12)}, EAST) && pose != null
+                && Math.abs(pose.getPosition().x - x - 23.5) < .15, "a loose stack travels with its floor");
+            DroppedItems.collect(world, new Vector3d(x + 21, y, z + 11), new Vector3d(x + 25, y + 5, z + 14),
+                com.hytaleinfinite.api.item.ContainerPort.of(
+                    new com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer((short) 2)));
+        });
+    }
+
     private void finish() {
         test.expect(DroppedItems.within(world, new Vector3d(x, y, z), new Vector3d(x + 24, y + 15, z + 21)).isEmpty(),
             "no moved or refused block turned into a dropped item");
@@ -334,7 +415,50 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
             test.later(2, () -> {
                 test.expect(BlockMotion.translate(world, source, EAST) && is(9, 13, STONE),
                     "the same movement succeeds after the player steps clear");
-                then.run();
+                ride(player, then);
+            });
+        });
+    }
+
+    private void ride(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var pose = store.getComponent(ref, TransformComponent.getComponentType());
+        var state = com.hytaleinfinite.api.entity.Pushing.states(store, ref);
+        if (state != null) {
+            state.flying = state.falling = state.fallingFar = state.jumping = false;
+            state.onGround = true;
+        }
+        long[] deck = {at(9, 13)};
+        player.stand(x + 9.5, y + 2, z + 13.5);
+        test.place(x + 10, y + 3, z + 13, STONE, UP);
+        test.expect(!BlockMotion.carry(world, deck, EAST) && is(9, 13, STONE)
+            && pose.getPosition().distance(x + 9.5, y + 2, z + 13.5) < .01,
+            "a low roof holds back both passenger and moving platform");
+        test.place(x + 10, y + 3, z + 13, "air", UP);
+        boolean carried = BlockMotion.carry(world, deck, EAST);
+        test.expect(carried && pose.getPosition().distance(x + 10.5, y + 2, z + 13.5) < .01,
+            "a full floor carries its standing passenger one block east");
+        test.later(6, () -> {
+            boolean lifted = BlockMotion.carry(world, new long[]{at(10, 13)}, UP);
+            test.expect(lifted && pose.getPosition().distance(x + 10.5, y + 3, z + 13.5) < .01,
+                "a lift reserves headroom and admits its own rider to the rising cell");
+            test.later(6, () -> {
+                long here = BlockPos.offset(at(10, 13), UP), there = BlockPos.offset(at(12, 11), UP);
+                var arc = Map.of(here, there);
+                test.place(x + 12, y + 4, z + 12, STONE, UP);
+                test.expect(!BlockMotion.carry(world, arc, UP, 1)
+                    && pose.getPosition().distance(x + 10.5, y + 3, z + 13.5) < .01,
+                    "a beam across only the middle of a passenger arc stops the bearing");
+                test.place(x + 12, y + 4, z + 12, "air", UP);
+                test.expect(BlockMotion.carry(world, arc, UP, 1)
+                    && pose.getPosition().distance(x + 12.5, y + 3, z + 11.5) < .01,
+                    "a quarter turn carries a standing passenger to the rotated floor");
+                test.later(6, () -> {
+                    test.expect(pose.getPosition().distance(x + 12.5, y + 3, z + 11.5) < .05,
+                        "the passenger remains aboard through the server position acknowledgement");
+                    then.run();
+                });
             });
         });
     }

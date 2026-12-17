@@ -172,10 +172,20 @@ final class SelfTest {
     private void loadSection(int yard, int index) {
         if (yard == YARDS.size()) {
             if ("motion".equals(System.getProperty("infinite.test"))) {
-                int last = new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule();
+                var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
+                int last = Math.max(motion.schedule(), crushers.schedule(38));
+                last = Math.max(last, new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule());
                 last = Math.max(last, new AxialBearingTests(this, world, LAB, 92, OZ).schedule());
                 last = Math.max(last, new GlueDoorTests(this, world, MOVING + 2, 130, OZ + 2).schedule());
-                step(last + 5, this::finish);
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "board the moving floor with a test visitor")) {
+                            later(15, () -> motion.show(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else {
                 schedule();
             }

@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.AxialRotation;
@@ -11,6 +12,9 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
@@ -21,7 +25,65 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
     int schedule() {
         test.step(0, this::rotations);
         for (Direction axis : Direction.ALL) rig(axis);
-        return 102;
+        workshop();
+        return 168;
+    }
+
+    private int cobble(long pos) {
+        var box = MobileHold.at(world, x(pos), y(pos), z(pos));
+        return box == null ? -1 : box.contents().stream().filter(s -> s.getItemId().equals("Rock_Stone_Cobble"))
+            .mapToInt(s -> s.getQuantity()).sum();
+    }
+
+    /** A paid stroke stays paid while a diagonal obstruction holds a rotary workshop at its first stop. */
+    private void workshop() {
+        int x = ox + 8, y = oy, z = oz + 26;
+        long pivot = pack(x, y, z);
+        long hub = offset(pivot, Direction.UP);
+        long drill = offset(hub, Direction.EAST), target = offset(drill, Direction.EAST);
+        long box = offset(drill, Direction.UP), tank = offset(hub, Direction.WEST);
+        long corner = offset(drill, Direction.NORTH), tip = offset(hub, Direction.NORTH);
+        test.step(9, () -> {
+            clear(pivot);
+            put(offset(pivot, Direction.DOWN), "Kinetic_Creative_Motor", Direction.UP);
+            put(pivot, Bearings.MECHANICAL, Direction.UP);
+            put(hub, Bearings.CHASSIS, Direction.UP);
+            put(drill, MobileWorkshop.DRILL, Direction.EAST);
+            put(box, MobileWorkshop.CHEST, Direction.UP);
+            put(tank, MobileWorkshop.TANK, Direction.UP);
+            put(target, STONE, Direction.UP);
+            put(corner, STONE, Direction.UP);
+        });
+        test.step(15, () -> {
+            var fill = FluidLookup.find(world, x(tank), y(tank), z(tank), Direction.UP);
+            test.expect(fill != null && fill.insert("Water", 1327, false) == 1327, "prime the tank on the rotary workshop");
+            test.expect(Bonds.join(world, tank, box) == 3 && KineticSource.set(world, x, y - 1, z, 30),
+                "glue a drill, chest and tank to the moving hub");
+        });
+        test.step(23, () -> test.expect("Quarter turn".equals(Bearings.cycle(world, x, y, z))
+            && Bearings.toggle(world, x, y, z) && Bearing.at(world, x, y, z).size() == 4, "mount a powered rotary workshop"));
+        test.step(63, () -> {
+            test.expect(Bearing.at(world, x, y, z).state() == Bearing.State.BLOCKED && at(corner, STONE)
+                && !at(target, STONE) && cobble(box) == 1, "the rotary drill works once before the obstructed turn");
+            put(target, STONE, Direction.UP);
+        });
+        test.step(104, () -> {
+            test.expect(at(target, STONE) && cobble(box) == 1, "the jammed bearing does not repeat a completed stroke");
+            put(target, "air", Direction.UP);
+            put(corner, "air", Direction.UP);
+        });
+        test.step(148, () -> {
+            var after = offset(hub, Direction.SOUTH);
+            var fluid = MobileHold.at(world, x(after), y(after), z(after));
+            var facing = Blocks.rotation(world, x(tip), y(tip), z(tip));
+            test.expect(fluid != null && fluid.amount() == 1327 && "Water".equals(fluid.fluid())
+                && cobble(offset(tip, Direction.UP)) == 1 && cobble(box) == -1 && Bonds.group(world, hub).length == 4
+                && !Bearing.at(world, x, y, z).attached() && facing != null
+                && Direction.of(Blocks.rotate(facing, 0, 1, 0)) == Direction.NORTH,
+                "one rotary step lands the glued workshop with its cargo, orientation and exact tank level");
+            Bonds.release(world, hub);
+        });
+        test.step(165, () -> clear(pivot));
     }
 
     private void rotations() {

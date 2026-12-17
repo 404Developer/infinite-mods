@@ -126,6 +126,7 @@ final class CrushingTests {
         test.step(at, this::build);
         test.step(at + 2, this::start);
         test.step(at + 6, this::load);
+        test.step(at + 50, this::crossRim);
         test.step(at + 72, this::checkResting);
         test.step(at + 73, () -> turn(still, -RPM, RPM));
         test.step(at + 77, this::checkStarted);
@@ -286,6 +287,16 @@ final class CrushingTests {
         if (now < watchedUntil) {
             test.later(1, this::watch);
         }
+    }
+
+    /** A single long physics tick may cross the entire output rim before the next machine step. */
+    private void crossRim() {
+        var item = dropped.get(up);
+        if (item == null || !item.isValid()) return;
+        var transform = item.getStore().getComponent(item, TransformComponent.getComponentType());
+        if (transform == null) return;
+        transform.setPosition(new Vector3d(up + 1.5, y + .10, z + .5));
+        test.later(4, () -> expectAt(up, y + 1, "a long fall across the output rim never counts as a feed from below"));
     }
 
     private void expectOut(int pair, int pz, String id, long now) {
