@@ -199,7 +199,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     private Stroke saw(long pos, MobileTool tool) {
         var mode = tool.settings.mode(SAW);
         if (mode == ToolSettings.Mode.PRUNE) return leaves(pos) ? gather(pos, tool, false) : null;
-        long[] logs = TreeFelling.logs(world, pos);
+        long[] logs = TreeFelling.plan(world, pos);
         if (logs.length == 0 || logs[logs.length - 1] != pos) return null;
         var timber = new LongOpenHashSet(logs);
         BlockType[] targets = new BlockType[logs.length];

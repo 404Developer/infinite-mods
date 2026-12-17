@@ -153,7 +153,19 @@ record StationaryProductionTests(SelfTest test, World world, int x, int y, int z
         put(10, 6, 10, "Plant_Leaves_Oak");
         put(10, 5, 11, "Wood_Oak_Branch_Short");
         put(15, 6, 10, "Plant_Leaves_Oak");
-        put(16, 4, 10, BRICK);
+        for (int dx = 15; dx <= 16; dx++) for (int dz = 9; dz <= 10; dz++) {
+            if (dx == 15 && dz == 10) continue;
+            put(dx, 1, dz, "Soil_Dirt");
+            for (int h = 2; h <= 5; h++) put(dx, h, dz, OAK);
+            put(dx, 6, dz, "Plant_Leaves_Oak");
+        }
+        put(17, 4, 10, BRICK);
+        for (int dx = 11; dx < 15; dx++) put(dx, 6, 10, "Plant_Leaves_Oak");
+        for (int dx = 20; dx <= 21; dx++) for (int dz = 9; dz <= 10; dz++) {
+            put(dx, 1, dz, "Soil_Dirt");
+            for (int h = 2; h <= 26; h++) put(dx, h, dz, OAK);
+            put(dx, 27, dz, "Plant_Leaves_Oak");
+        }
         for (int dx : new int[]{3, 8, 13, 18}) {
             put(dx, 0, 17, dx == 13 ? "Soil_Dirt_Tilled" : STONE);
             put(dx, 3, 17, Deployer.BLOCK);
@@ -260,8 +272,16 @@ record StationaryProductionTests(SelfTest test, World world, int x, int y, int z
         long root = BlockPos.pack(x + 10, y + 2, z + 10);
         long[] logs = TreeFelling.logs(world, root);
         test.expect(logs.length == 5 && logs[logs.length - 1] == root, "four logs and a branch are cut crown first");
-        test.expect(TreeFelling.logs(world, BlockPos.pack(x + 15, y + 2, z + 10)).length == 0,
-            "masonry sharing an upper log prevents a tree cut");
+        long[] canopy = TreeFelling.plan(world, root);
+        test.expect(canopy.length == 8 && canopy[canopy.length - 1] == root,
+            "touching crowns share their leaves by nearest wood and leave the other trunk alone · " + canopy.length);
+        test.expect(TreeFelling.logs(world, BlockPos.pack(x + 15, y + 2, z + 10)).length == 16,
+            "a freestanding wall beside a wide trunk allows all sixteen logs to be sawn");
+        long tower = BlockPos.pack(x + 20, y + 2, z + 10);
+        test.expect(TreeFelling.plan(world, tower).length == 104, "a 25-high double trunk admits all 100 logs and four leaves");
+        for (int dx = 20; dx <= 21; dx++) for (int dz = 9; dz <= 10; dz++) {
+            for (int h = 27; h > 0; h--) Blocks.place(world, x + dx, y + h, z + dz, "air", UP);
+        }
         for (int dx : new int[]{3, 9, 14}) {
             test.expect(SignalInputs.level(world, x + dx, y + 2, z + 10) > 0, "a lever holds cutting head " + dx);
             drive(dx - 1, 2, 10, 128);
@@ -368,10 +388,14 @@ record StationaryProductionTests(SelfTest test, World world, int x, int y, int z
         put(4, 2, 10, BRICK);
         boolean gone = Blocks.isClear(Blocks.type(world, x + 10, y + 5, z + 11));
         for (int h = 2; h <= 5; h++) gone &= Blocks.isClear(Blocks.type(world, x + 10, y + h, z + 10));
-        test.expect(gone && is(15, 2, 10, OAK) && is(16, 4, 10, BRICK), "the saw takes the connected branch and trunk only");
+        for (int dx = 15; dx <= 16; dx++) for (int dz = 9; dz <= 10; dz++) {
+            for (int h = 2; h <= 6; h++) gone &= Blocks.isClear(Blocks.type(world, x + dx, y + h, z + dz));
+        }
+        for (int dx = 10; dx <= 15; dx++) gone &= Blocks.isClear(Blocks.type(world, x + dx, y + 6, z + 10));
+        test.expect(gone && is(17, 4, 10, BRICK), "the saws take both trees and touching canopies, leaving the wall");
         var cuts = collectCuttings();
-        test.expect(total(cuts, OAK) == 4 && total(cuts, "Rock_Stone_Cobble") == 1,
-            "the saw and drill leave exactly four logs and one cobble on the collection floor " + cuts);
+        test.expect(total(cuts, OAK) == 20 && total(cuts, "Rock_Stone_Cobble") == 1,
+            "the saw and drill leave exactly twenty logs and one cobble on the collection floor " + cuts);
         test.expect(is(3, 1, 17, BRICK) && holding(3, 1), "one arm places a single brick and stops against it");
         test.expect(is(8, 1, 17, "Rock_Basalt") && holding(8, 1), "an occupied target costs no bricks");
         test.expect(is(13, 1, 17, WHEAT) && holding(13, 0), "one seed plants wheat on tilled soil");

@@ -199,6 +199,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CrushingBonus", Codec.INTEGER),
             (s, v) -> s.crushingBonus = Math.clamp(v, 0, 8), s -> s.crushingBonus)
         .documentation("Maximum extra items per distinct stackable material rolled for a crushing kill. Set zero to disable.").add()
+        .append(new KeyedCodec<>("TreeLimit", Codec.INTEGER),
+            (s, v) -> s.treeLimit = Math.clamp(v, 1, 8192), s -> s.treeLimit)
+        .documentation("Maximum combined wood and canopy blocks a saw can fell in one cut.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -294,6 +297,8 @@ public final class KineticSettings {
 
     private int crushingBonus = 2;
 
+    private int treeLimit = 2048;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -346,6 +351,7 @@ public final class KineticSettings {
     public boolean bulkPressing() { return bulkPressing; }
     public boolean bulkCutting() { return bulkCutting; }
     public int crushingBonus() { return crushingBonus; }
+    public int treeLimit() { return treeLimit; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

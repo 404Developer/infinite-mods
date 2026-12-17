@@ -10,16 +10,18 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
 
 /** Follow timber from the foot of one living tree. Leaves are evidence, never a route into another tree. */
 public final class TreeFelling {
-    private static final int HEIGHT = 24, RADIUS = 5, LIMIT = 64;
+    private static final int LEAF_REACH = 6;
     private static final long[] NONE = {};
 
     private TreeFelling() {}
@@ -35,16 +37,26 @@ public final class TreeFelling {
         return Blocks.withoutState(Blocks.type(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)));
     }
 
-    /** Returns only wood, crown first and base last. A partial or ambiguous crown gives no plan. */
+    private static boolean grounded(@Nullable BlockType ground) {
+        if (ground == null) return false;
+        String id = ground.getId();
+        return id.startsWith("Soil_") || id.equals("Rock_Stone") || id.equals("Rock_Basalt")
+            || id.equals("Rock_Granite") || id.equals("Rock_Limestone");
+    }
+
+    private static boolean leaves(String id) {
+        return id.startsWith("Plant_Leaves_") && !id.endsWith("_Floor");
+    }
+
+    /** Follow connected upright wood only. Contact with a wall is fine, relying on it is checked at impact. */
     public static long[] logs(World world, long base) {
         if (!world.isInThread()) return NONE;
         BlockType root = block(world, base);
-        if (!trunk(root)) return NONE;
-        var ground = block(world, BlockPos.offset(base, Direction.DOWN));
-        if (ground == null || !ground.getId().startsWith("Soil_")) return NONE;
+        if (!trunk(root) || !grounded(block(world, BlockPos.offset(base, Direction.DOWN)))) return NONE;
         String kind = root.getId().substring(0, root.getId().lastIndexOf("_Trunk"));
         String log = kind + "_Trunk", full = log + "_Full", branch = kind + "_Branch_";
         int x = BlockPos.x(base), y = BlockPos.y(base), z = BlockPos.z(base);
+        int limit = KineticSettings.current().treeLimit();
         var queue = new ArrayList<Long>();
         var seen = new HashSet<Long>();
         queue.add(base);
@@ -65,26 +77,79 @@ public final class TreeFelling {
                 if (adjacent == null || adjacent.isUnknown()) return NONE;
                 if (adjacent == BlockType.EMPTY) continue;
                 String id = adjacent.getId();
-                if (id.equals(log) || id.equals(full) || id.startsWith(branch)) {
-                    if (by == y || by - y >= HEIGHT || Math.abs(bx - x) > RADIUS
-                            || Math.abs(bz - z) > RADIUS || queue.size() == LIMIT) return NONE;
+                if (id.equals(log) || id.equals(full) || id.startsWith(branch) && !id.endsWith("_Deco")) {
+                    if (queue.size() >= limit) return NONE;
+                    // A crown joined to another rooted column outside a wide trunk is ambiguous.
+                    if (by == y || trunk(adjacent) && grounded(block(world, BlockPos.offset(next, Direction.DOWN)))) {
+                        if (Math.abs(bx - x) > 2 || Math.abs(bz - z) > 2 || !trunk(adjacent)
+                            || !grounded(block(world, BlockPos.offset(next, Direction.DOWN)))) return NONE;
+                    }
                     queue.add(next);
-                } else if (id.startsWith("Plant_Leaves_")) {
-                    if (cy > y) crown = true;
-                } else if (cy > y && !id.startsWith("Plant_")) {
-                    // A beam, wall, attached machine or different tree shares its support.
-                    return NONE;
+                } else if (leaves(id) && by > y) {
+                    crown = true;
                 }
             }
         }
         if (!crown || queue.size() < 2) return NONE;
         queue.sort(Comparator.<Long>comparingInt(BlockPos::y).reversed().thenComparingLong(Long::longValue));
+        queue.remove(Long.valueOf(base));
+        queue.add(base);
         return queue.stream().mapToLong(Long::longValue).toArray();
+    }
+
+    /** Include leaves nearer this tree than any other stem. Never cross the canopy to select more wood. */
+    public static long[] plan(World world, long base) {
+        long[] wood = logs(world, base);
+        if (wood.length == 0) return NONE;
+        int limit = KineticSettings.current().treeLimit();
+        var distance = new HashMap<Long, Integer>();
+        var queue = new ArrayList<Long>();
+        var rivals = new ArrayList<Long>();
+        var contested = new HashSet<Long>();
+        for (long p : wood) {
+            distance.put(p, 0);
+            queue.add(p);
+        }
+        for (int i = 0; i < queue.size(); i++) {
+            long p = queue.get(i);
+            int level = distance.get(p);
+            for (Direction face : Direction.ALL) {
+                long next = BlockPos.offset(p, face);
+                if (BlockPos.y(next) <= BlockPos.y(base) || distance.containsKey(next)) continue;
+                var other = block(world, next);
+                if (other == null || other.isUnknown() || trunk(other) || other.getId().contains("_Branch_")) {
+                    if (level > 0 && contested.add(p)) rivals.add(p);
+                } else if (level < LEAF_REACH && leaves(other.getId())) {
+                    if (queue.size() >= limit) return NONE;
+                    queue.add(next);
+                    distance.put(next, level + 1);
+                }
+            }
+        }
+        int end = 0;
+        for (int depth = 1; end < rivals.size(); depth++) {
+            int start = end;
+            end = rivals.size();
+            for (int i = start; i < end; i++) {
+                for (Direction face : Direction.ALL) {
+                    long next = BlockPos.offset(rivals.get(i), face);
+                    if (distance.getOrDefault(next, 0) > depth && contested.add(next)) rivals.add(next);
+                }
+            }
+        }
+        long[] plan = new long[queue.size() - contested.size()];
+        int cursor = 0;
+        for (int i = queue.size() - 1; i >= wood.length; i--) {
+            long p = queue.get(i);
+            if (!contested.contains(p)) plan[cursor++] = p;
+        }
+        System.arraycopy(wood, 0, plan, cursor, wood.length);
+        return plan;
     }
 
     /** The stationary head still cuts a lone post. Never propagate through a protected or occupied tree. */
     static boolean cut(World world, long base) {
-        long[] plan = logs(world, base);
+        long[] plan = plan(world, base);
         if (plan.length == 0) plan = new long[]{base};
         var rules = world.getGameplayConfig().getWorldConfig();
         if (!rules.isBlockGatheringAllowed()) return false;
