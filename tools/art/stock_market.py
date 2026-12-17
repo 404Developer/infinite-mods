@@ -234,6 +234,15 @@ def machine(kind, name, make, bounds):
     }
     if name == "Factory_Gauge":
         data["BlockType"]["VariantRotation"] = "All"
+        # Entity props only. A short length keeps the angled arrow tips the same weight as the shaft.
+        for suffix, width in (("Trace", 32), ("Tip", 6)):
+            strip = Model([block("Strip", (0, 16, 0), (width, 2, 1), BRASS)])
+            strip.pack()
+            b.write_report(name + suffix, strip, px.KINETIC)
+            base = path + "_" + suffix
+            save_png(strip.texture, common / (base + ".png"))
+            b.write_small_json(common / (base + ".blockymodel"), strip.to_json())
+            states[suffix] = {"CustomModelTexture": f.skin(base), "CustomModel": base + ".blockymodel"}
     f.save_item(name, data, bounds)
 
 

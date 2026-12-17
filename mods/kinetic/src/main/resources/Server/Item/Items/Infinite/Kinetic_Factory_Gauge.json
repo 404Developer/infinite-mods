@@ -114,6 +114,24 @@
               "Weight": 1
             }
           ]
+        },
+        "Trace": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Trace.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Trace.blockymodel"
+        },
+        "Tip": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Tip.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge_Tip.blockymodel"
         }
       }
     },

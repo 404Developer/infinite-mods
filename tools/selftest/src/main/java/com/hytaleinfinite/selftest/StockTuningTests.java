@@ -409,8 +409,12 @@ final class StockTuningTests {
                 "private placements pair with the builder's own channel and deny other users");
             multi(visitor, gauge);
             test.later(10, () -> networks(visitor));
-            test.later(12, this::clear);
             test.later(17, () -> {
+                test.expect(GaugePanels.arrows(world, x + 10, y, z + 10) == 2, "both ingredient arrows have live geometry");
+                clear();
+            });
+            test.later(23, () -> {
+                test.expect(GaugePanels.arrows(world, x + 10, y, z + 10) == 0, "clearing the panel removes both arrows");
                 faceStores(visitor);
                 if (ItemStack.isEmpty(before)) bar.getInventory().removeItemStackFromSlot(slot, false);
                 else bar.getInventory().setItemStackForSlot(slot, before, false);

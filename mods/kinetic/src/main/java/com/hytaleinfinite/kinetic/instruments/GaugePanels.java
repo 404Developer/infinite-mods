@@ -20,6 +20,7 @@ public final class GaugePanels {
 
     private static final class Plate {
         long last;
+        final GaugeArrows arrows = new GaugeArrows();
         final Panel[] cells = new Panel[4];
         void remove(World world, int slot) {
             if (cells[slot] != null) cells[slot].clear(world);
@@ -44,6 +45,11 @@ public final class GaugePanels {
         }
     }
 
+    public static int arrows(World world, int x, int y, int z) {
+        var plate = Radio.spectrum(world).gauges.panels.get(BlockPos.pack(x, y, z));
+        return plate == null ? 0 : plate.arrows.live(world);
+    }
+
     public static String visible(World world, int x, int y, int z) {
         var displays = Radio.spectrum(world).gauges;
         var plate = displays.panels.get(BlockPos.pack(x, y, z));
@@ -62,6 +68,7 @@ public final class GaugePanels {
         var displays = Radio.spectrum(world).gauges;
         var plate = displays.panels.computeIfAbsent(pos, unused -> new Plate());
         plate.last = world.getTick();
+        plate.arrows.draw(world, pos, market);
         var items = new java.util.ArrayList<ItemDisplays.Shown>(4);
         for (int slot = 0; slot < 4; slot++) {
             if (slot >= market.panelCount() || market.panel(slot).sample() == null) {
@@ -126,6 +133,7 @@ public final class GaugePanels {
         while (iterator.hasNext()) {
             var panel = iterator.next();
             if (panel.last == world.getTick()) continue;
+            panel.arrows.trim(world, 0);
             for (int i = 0; i < 4; i++) panel.remove(world, i);
             iterator.remove();
             removed = true;
