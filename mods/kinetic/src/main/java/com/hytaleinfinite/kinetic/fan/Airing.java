@@ -14,6 +14,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.Treatment;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.mixing.Burner;
+import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.api.world.Fluids;
 import java.util.ArrayList;
 import java.util.List;
@@ -111,6 +113,10 @@ public enum Airing implements Treatment {
             return null;
         }
         String block = type.getId();
+        if ("Kinetic_Burner".equals(block)) {
+            var burner = Burners.at(world, x, y, z);
+            return burner == null ? null : burner.heat() == Burner.Heat.COLD ? SMOKING : BLASTING;
+        }
         Airing catalyst = screen(block);
         if (catalyst != null) {
             return catalyst;
@@ -224,7 +230,10 @@ public enum Airing implements Treatment {
             return;
         }
         switch (this) {
-            case HAUNTING -> { /* Cold fire only changes items. */ }
+            case HAUNTING -> {
+                var chill = EntityEffect.getAssetMap().getAsset("Kinetic_Haunt");
+                if (chill != null) effects.addEffect(ref, chill, store);
+            }
             case WASHING -> {
                 for (String burn : List.of(BURN, LAVA_BURN)) {
                     int index = EntityEffect.getAssetMap().getIndex(burn);

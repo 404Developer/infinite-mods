@@ -117,8 +117,9 @@ final class AirStream {
     }
 
     private static boolean isAiry(BlockType type) {
-        String id = type.getId();
-        if (Airing.screen(id) != null) {
+        var base = Blocks.withoutState(type);
+        String id = base == null ? type.getId() : base.getId();
+        if ("Kinetic_Burner".equals(id) || Airing.screen(id) != null) {
             return true;
         }
         for (String airy : AIRY) {

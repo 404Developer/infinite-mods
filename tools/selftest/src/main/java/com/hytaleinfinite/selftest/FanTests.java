@@ -34,6 +34,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.fan.Fans;
+import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import java.util.ArrayList;
@@ -155,6 +156,12 @@ final class FanTests {
 
         test.step(from + 80, this::checkBlown);
         test.step(from + 120, this::checkUnderway);
+        test.step(from + TREATED + 35, () -> {
+            test.expect(Depots.shown(world, reach, y + 4, z0 + 2).contains(new ItemStack(COOKED)),
+                "unfuelled burner cooks meat on the following depot");
+            test.expect(Depots.shown(world, blocked, y + 4, z0 + 2).contains(new ItemStack(BAR)),
+                "fuelled burner smelts ore on the following depot");
+        });
         test.step(from + 4, () -> {
             test.when(() -> count(washed, z0, DOUGH) == 3, 400, () -> test.expect(count(washed, z0, DOUGH) == 3 && count(washed, z0, FLOUR) == 0,
                 "flour blown on by air that's come through water is washed into dough " + dropped(washed, z0)));
@@ -196,6 +203,12 @@ final class FanTests {
         checkData();
         // The first row, each blowing south: with nothing in its way; a block in its way; a slab in
         // its way, which it blows over; down onto a slab; at full speed, onto a wall; drawing air in.
+        for (int x : new int[]{reach, blocked, overSlab}) {
+            fan(x, y + 4, z0, Direction.SOUTH);
+            test.place(x, y + 4, z0 + 1, x == overSlab ? "Kinetic_Veil_Brazier" : "Kinetic_Burner", Direction.UP);
+            if (x != overSlab) test.place(x, y + 4, z0 + 2, DEPOT, Direction.UP);
+            test.place(x, y + 4, z0 + 5, STONE, Direction.UP);
+        }
         fan(reach, y, z0, Direction.SOUTH);
         fan(blocked, y, z0, Direction.SOUTH);
         test.place(blocked, y, z0 + 3, STONE, Direction.UP);
@@ -268,6 +281,10 @@ final class FanTests {
         for (int x : new int[] {reach, blocked, overSlab, washed, onDepot, smelted}) {
             motor(x, y, z0, Direction.SOUTH, 64);
         }
+        var furnace = Burners.at(world, blocked, y + 4, z0 + 1);
+        test.expect(furnace != null && furnace.feed(new ItemStack("Ingredient_Charcoal"), false),
+            "fuel just the second burner in the upper fan lanes");
+        for (int x : new int[]{reach, blocked, overSlab}) motor(x, y + 4, z0, Direction.SOUTH, 64);
         motor(ontoSlab, y + 3, z0, Direction.DOWN, 64);
         motor(pushed, y, z0, Direction.SOUTH, 256);
         motor(drawn, y, z0, Direction.SOUTH, -256);
@@ -277,6 +294,8 @@ final class FanTests {
         }
         light(campfire, y, z1 + 1);
         List<ItemStack> taken = new ArrayList<>();
+        test.expect(Depots.use(world, reach, y + 4, z0 + 2, new ItemStack(MEAT), taken) == 1
+            && Depots.use(world, blocked, y + 4, z0 + 2, new ItemStack(ORE), taken) == 1, "stock both burner tests");
         test.expect(Depots.use(world, onDepot, y, z0 + 2, new ItemStack(RED_WOOL, 2), taken) == 2, "wool goes on the depot");
         test.expect(Belts.use(world, onBelt, y, z0 + 4, new ItemStack(MEAT, 2), taken) == 2, "meat goes on the belt");
         water(washed, y, z0 + 1, "Water_Source");
@@ -343,6 +362,11 @@ final class FanTests {
     // --- going ----------------------------------------------------------------------------------
 
     private void checkStreams() {
+        expectProbe(reach, y + 4, z0, "an unfuelled burner cooks up to the depot",
+            "Fan: blows air " + Format.number(1.1f) + " blocks out", "Cooking: blocks 1 to 2 out");
+        expectProbe(blocked, y + 4, z0, "a burning heater smelts up to the depot",
+            "Fan: blows air " + Format.number(1.1f) + " blocks out", "Smelting: blocks 1 to 2 out");
+        expectProbe(overSlab, y + 4, z0, "a veil brazier haunts", "Fan: blows air 4 blocks out", "Haunting: blocks 1 to 4 out");
         test.expectSpeed(reach, y, z0, 64, "a motor turns the fan in front of it");
         expectProbe(reach, y, z0, "at 64 RPM a fan blows a quarter of the way from 3 blocks to 20", "Fan: blows air " + Format.number(7.25f) + " blocks out");
         expectProbe(blocked, y, z0, "a block in the way stops its air", "Fan: blows air 2 blocks out");
@@ -510,7 +534,14 @@ final class FanTests {
             test.later(time, () -> test.expect(!burning(store, entity), "first wet contact during crossing " + n));
             time++;
         }
-        test.later(time, then);
+        test.later(time, () -> player.stand(overSlab + .5, y + 4, z0 + 2.5));
+        test.later(time + 12, () -> {
+            var effects = store.getComponent(entity, EffectControllerComponent.getComponentType());
+            int effect = EntityEffect.getAssetMap().getIndex("Kinetic_Haunt");
+            test.expect(effect != Integer.MIN_VALUE && effects != null && effects.hasEffect(effect) != creative,
+                "haunting air applies the short movement and vision effect outside Creative");
+            then.run();
+        });
     }
 
     private static boolean burning(Store<EntityStore> store, Ref<EntityStore> entity) {

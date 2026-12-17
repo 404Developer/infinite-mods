@@ -1,0 +1,9 @@
+{
+  "Duration": 3,
+  "ApplicationEffects": {
+    "HorizontalSpeedMultiplier": 0.55,
+    "EntityBottomTint": "#112137",
+    "EntityTopTint": "#5788ab",
+    "ScreenEffect": "ScreenEffects/VoidEscalationScreenEffect.png"
+  }
+}
