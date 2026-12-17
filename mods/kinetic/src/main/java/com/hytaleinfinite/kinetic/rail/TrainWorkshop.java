@@ -172,9 +172,12 @@ final class TrainWorkshop {
         var pending = new LongOpenHashSet();
         for (var mount : mounts) {
             long next = mount.next();
-            if (sweep.contains(next) && !frame.contains(next) && occupied(next) && mount.jobs.canClear(mount.head, next)) {
-                pending.add(next);
-                sweep.remove(next);
+            int layers = MobileWorkshop.ROLLER.equals(mount.head.name()) ? 2 : 1;
+            for (int h = 0; h < layers; h++, next = offset(next, Direction.UP)) {
+                if (sweep.contains(next) && !frame.contains(next) && occupied(next) && mount.jobs.canClear(mount.head, next)) {
+                    pending.add(next);
+                    sweep.remove(next);
+                }
             }
         }
         if (!RailSpace.open(world, own, sweep)) return false;
@@ -239,6 +242,8 @@ final class TrainWorkshop {
             }
             if (MobileWorkshop.ROLLER.equals(head.name()) && head.face() == Direction.DOWN) {
                 RollerBed.reach(reach, head.pos(), mount.way, head.tool());
+                reach.add(mount.next());
+                reach.add(offset(mount.next(), Direction.UP));
             } else if (MobileWorkshop.PLOUGH.equals(head.name())) {
                 reach.add(offset(head.pos(), Direction.DOWN));
             }

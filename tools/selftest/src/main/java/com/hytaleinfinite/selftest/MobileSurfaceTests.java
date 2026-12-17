@@ -55,6 +55,7 @@ final class MobileSurfaceTests {
         test.step(25, this::start);
         for (int tick = 27; tick <= 123; tick += 3) test.step(tick, this::visit);
         test.step(127, this::checkStops);
+        test.step(133, this::tunnels);
         test.step(260, this::finish);
         return 270;
     }
@@ -304,6 +305,31 @@ final class MobileSurfaceTests {
         test.expect(is(9, 3, 22, DIRT), "trailing plough leaves soil undisturbed");
         test.expect(count(15, 21, ROCK) == 2 && count(15, 21, BRICK) == 1 && is(15, 4, 23, BRICK),
             "deployer places the selected block from the second stack");
+    }
+
+    private void tunnels() {
+        for (int i : new int[]{4, 11}) {
+            put(i, 4, 25, ROLLER, DOWN);
+            put(i, 5, 25, CHEST, UP);
+            put(i + 1, 3, 25, DIRT, UP);
+            put(i + 1, 4, 25, ROCK, UP);
+            put(i + 1, 5, 25, i == 4 ? ROCK : CHEST, UP);
+            put(i + 1, 6, 25, ROCK, UP);
+        }
+        test.later(5, () -> {
+            for (int i : new int[]{4, 11}) cycle(i, 25, 4);
+            long[] good = {pos(4, 4, 25), pos(4, 5, 25)};
+            long[] blocked = {pos(11, 4, 25), pos(11, 5, 25)};
+            test.expect(WorkshopStep.prepare(world, blocked, EAST, new LongOpenHashSet(), false, true, blocked[0]).blocked()
+                && is(12, 4, 25, ROCK) && is(12, 5, 25, CHEST), "a protected tunnel ceiling also stops the lower cut");
+            test.when(() -> WorkshopStep.prepare(world, good, EAST, new LongOpenHashSet(), false, true, good[0]).ready(),
+                100, () -> {
+                    test.expect(is(5, 4, 25, BlockType.EMPTY_KEY) && is(5, 5, 25, BlockType.EMPTY_KEY)
+                        && is(5, 3, 25, DIRT) && is(5, 6, 25, ROCK), "tunnel cuts exactly two cells above road grade");
+                    var chest = MobileHold.at(world, x + 4, y + 5, z + 25);
+                    test.expect(!chest.contents().isEmpty(), "tunnel cuttings arrive in the carried chest");
+                });
+        });
     }
 
     private void finish() {

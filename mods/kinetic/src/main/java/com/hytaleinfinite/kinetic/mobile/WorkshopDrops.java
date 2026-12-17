@@ -62,10 +62,10 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
         return new ContainerPort(trial, List.of());
     }
 
-    /** Branches and trunks compete for the same free cargo slots. */
-    static boolean fitsTree(ContainerPort freight, BlockType[] timber) {
+    /** All cuts in a single stroke compete for the same free cargo slots. */
+    static boolean fitsAll(ContainerPort freight, BlockType[] targets) {
         var capacity = preview(freight);
-        for (var cell : timber) {
+        for (var cell : targets) {
             if (!reserve(capacity, cell, false, 1)) return false;
         }
         return true;

@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.mobile;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -26,8 +27,9 @@ record SurfaceWork(WorkshopJobs jobs) {
             return brush(next) || mode == Mode.STRIP && EARTH.contains(id(jobs.world(), next))
                 && jobs.safeCut(next, null, false);
         }
-        return ROLLER.equals(head) && mode == Mode.LEVEL && forward == Direction.DOWN && jobs.way().dy == 0
-            && WorkshopJobs.STONE.contains(id(jobs.world(), next)) && jobs.safeCut(next, null, false);
+        if (!ROLLER.equals(head) || forward != Direction.DOWN || jobs.way().dy != 0) return false;
+        if (mode == Mode.TUNNEL) return jobs.drillable(next);
+        return mode == Mode.LEVEL && WorkshopJobs.STONE.contains(id(jobs.world(), next)) && jobs.safeCut(next, null, false);
     }
 
     @Nullable
@@ -38,6 +40,8 @@ record SurfaceWork(WorkshopJobs jobs) {
         boolean plough = PLOUGH.equals(name);
         long face = BlockPos.offset(head, forward);
         long next = BlockPos.offset(head, way);
+        if (!plough && mode == Mode.TUNNEL)
+            return !end && forward == Direction.DOWN && way.dy == 0 ? tunnel(next, tool) : null;
         Stroke clear = null;
         if (!end && jobs.available(next) && canClear(name, forward, next, mode)) {
             clear = jobs.gather(next, tool, false);
@@ -62,6 +66,26 @@ record SurfaceWork(WorkshopJobs jobs) {
             if (!cut.action().getAsBoolean()) return false;
             bed.action().getAsBoolean();
             return true;
+        });
+    }
+
+    /** Check both layers before cutting the roof first. Keep the existing road beneath them. */
+    @Nullable
+    private Stroke tunnel(long low, MobileTool tool) {
+        long high = BlockPos.offset(low, Direction.UP);
+        BlockType a = jobs.block(high), b = jobs.block(low);
+        if (a == null || b == null || a == BlockType.EMPTY && b == BlockType.EMPTY) return null;
+        if (a != BlockType.EMPTY && !jobs.drillable(high) || b != BlockType.EMPTY && !jobs.drillable(low)) return null;
+        if (a == BlockType.EMPTY) return jobs.gather(low, tool, false);
+        if (b == BlockType.EMPTY) return jobs.gather(high, tool, false);
+        var roof = jobs.gather(high, tool, false);
+        var lower = jobs.gather(low, tool, false);
+        return new Stroke(roof.key() + "/" + lower.key(), roof.seconds() + lower.seconds(), () -> {
+            if (!WorkshopDrops.fitsAll(jobs.capacity(), new BlockType[]{a, b})) {
+                tool.status = "Fit or empty a Mobile Chest";
+                return false;
+            }
+            return roof.action().getAsBoolean() && jobs.drillable(low) && lower.action().getAsBoolean();
         });
     }
 

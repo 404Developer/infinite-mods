@@ -49,7 +49,10 @@ public final class TrainJobs {
 
     /** Only admit a preflight obstruction in the leading cell. Final clearance is still mandatory. */
     public boolean canClear(Head head, long next) {
-        if (next != BlockPos.offset(head.pos, jobs.way()) || !active(head)) return false;
+        if (!active(head)) return false;
+        long low = BlockPos.offset(head.pos, jobs.way());
+        if (next != low && !(ROLLER.equals(head.name) && head.tool.settings.mode(ROLLER) == ToolSettings.Mode.TUNNEL
+                && next == BlockPos.offset(low, Direction.UP))) return false;
         return jobs.canClear(head.name, head.face, head.tool, next);
     }
 

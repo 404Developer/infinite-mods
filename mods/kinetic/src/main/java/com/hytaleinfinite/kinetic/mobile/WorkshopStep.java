@@ -163,7 +163,8 @@ public final class WorkshopStep {
                     return BLOCKED;
                 }
                 if (next != tip && !retreating.contains(next) && !frame.contains(next) && !BlockMotion.landing(world, pos, next)
-                    && (disabled.contains(MountedMachines.operation(id(world, pos))) || !jobs.canClear(pos, next))) {
+                    && (disabled.contains(MountedMachines.operation(id(world, pos))) || !jobs.canClear(pos, next))
+                    && (disabled.contains(ROLLER) || !tunnelBelow(jobs, pos, next))) {
                     return BLOCKED;
                 }
             }
@@ -200,6 +201,13 @@ public final class WorkshopStep {
             }
         }
         return READY;
+    }
+
+    private static boolean tunnelBelow(WorkshopJobs jobs, long pos, long next) {
+        long head = BlockPos.offset(pos, Direction.DOWN);
+        if (!jobs.frame().contains(head) || !ROLLER.equals(id(jobs.world(), head))) return false;
+        var tool = MobileTool.at(jobs.world(), head);
+        return tool != null && tool.settings.mode(ROLLER) == ToolSettings.Mode.TUNNEL && jobs.canClear(head, next);
     }
 
     /** Only a successful carrier commit starts a fresh visit. A failed cap leaves paid work completed. */

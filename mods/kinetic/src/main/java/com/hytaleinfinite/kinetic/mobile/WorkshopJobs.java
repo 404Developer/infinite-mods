@@ -37,7 +37,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
 
     // Always validate the drop table. Only a chest set to wait reserves the maximum
     // possible yield. Actual drops still try every chest before falling to the ground.
-    private ContainerPort capacity() { return waitForSpace ? freight : GROUND; }
+    ContainerPort capacity() { return waitForSpace ? freight : GROUND; }
 
     static final Set<String> STONE = Set.of("Rock_Stone", "Rock_Basalt", "Rock_Marble", "Rock_Slate",
         "Rock_Sandstone", "Rock_Granite", "Rock_Quartzite", "Rock_Shale", "Rock_Volcanic", "Rock_Limestone",
@@ -110,7 +110,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         };
     }
 
-    private boolean drillable(long pos) {
+    boolean drillable(long pos) {
         var target = block(pos);
         if (target == null || target == BlockType.EMPTY || target.isUnknown()) return false;
         if (!KineticSettings.current().naturalDrillingOnly()) {
@@ -210,7 +210,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         String trunk = id(world, pos);
         double seconds = Math.clamp(BlockBreaking.hardness(block(pos)) / 8 + (logs.length - 1) * .025, .15, 1.5);
         return new Stroke(trunk + "/" + Arrays.hashCode(logs), seconds, () -> {
-            if (!WorkshopDrops.fitsTree(capacity(), targets)) {
+            if (!WorkshopDrops.fitsAll(capacity(), targets)) {
                 tool.status = "Make room for the whole tree";
                 return false;
             }
