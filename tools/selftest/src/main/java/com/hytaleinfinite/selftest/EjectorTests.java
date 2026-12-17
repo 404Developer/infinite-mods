@@ -2,16 +2,23 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -94,7 +101,7 @@ record EjectorTests(SelfTest test, World world, int x, int y, int z) {
             var landing = ItemLookup.find(world, x, y, z + 3, UP);
             test.expect(pad.contents().isEmpty() && stamped(7).equals(landing.extract(99, s -> true, false)),
                 "send the short load once without waiting for a full stack");
-            overlap(pad, () -> mark(visitor, then));
+            overlap(pad, () -> mark(visitor, () -> riders(visitor, then)));
         }));
     }
 
@@ -161,6 +168,80 @@ record EjectorTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(visitor.particles().stream().filter(s -> s.startsWith("Kinetic_Belt_Route ")).count() >= 6,
                 "looking at the installed ejector with the wrench shows its course");
             bar.getInventory().clear();
+            then.run();
+        });
+    }
+
+    private void riders(PretendPlayer visitor, Runnable then) {
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType()).getInventory();
+        var player = store.getComponent(ref, Player.getComponentType());
+        if (player.getGameMode() != GameMode.Adventure) Player.setGameMode(ref, GameMode.Adventure, store);
+        int sx = x + 21;
+        test.place(sx - 1, y, z, MOTOR, EAST);
+        KineticSource.set(world, sx - 1, y, z, 256);
+        test.place(sx, y, z, Handling.EJECTOR, UP);
+        test.place(sx, y, z + 3, "Rock_Stone", UP);
+        test.place(sx, y, z - 1, "Signals_Constant", UP);
+        visitor.stand(sx + .5, y + .635, z + .5);
+        visitor.forgetMoves();
+        test.later(18, () -> {
+            test.expect(visitor.moves().isEmpty(), "a locked spring never throws the rider");
+            var state = new MovementStates();
+            state.crouching = true;
+            movement.setMovementStates(state);
+            test.place(sx, y, z - 1, "air", UP);
+        });
+        test.later(36, () -> {
+            test.expect(visitor.moves().isEmpty(), "a crouching builder can stand safely on a turning ejector");
+            movement.setMovementStates(new MovementStates());
+            test.place(sx, y + 3, z + 1, "Rock_Stone", UP);
+        });
+        test.later(54, () -> {
+            test.expect(visitor.moves().isEmpty(), "rider clearance includes the head above an item arc");
+            test.place(sx, y + 3, z + 1, "air", UP);
+            var glider = new ItemStack("Glider_Scrap", 1);
+            int action = RootInteraction.getRootInteractionIdOrUnknown(glider.getItem().getInteractions().get(InteractionType.Primary));
+            bar.setItemStackForSlot((short) 0, glider);
+            visitor.primaryActions.clear();
+            test.when(() -> !visitor.moves().isEmpty(), 30, () -> {
+                test.expect(visitor.moves().stream().anyMatch(v -> v.y > 1 && v.z > 1 && Math.abs(v.x) < .01),
+                    "the builder receives a forward, rising launch");
+                visitor.stand(sx + .5, y + 1.5, z + 1.1);
+                movement.setMovementStates(new MovementStates());
+                test.later(7, () -> {
+                    test.expect(visitor.primaryActions.equals(java.util.List.of(action))
+                        && bar.getItemStack((short) 0).getDurability() == glider.getDurability() - 1,
+                        "one request for the equipped glider's own action and exactly one use");
+                    visitor.stand(sx + .5, y + 2.1, z + 2.2);
+                });
+                test.later(15, () -> {
+                    test.expect(visitor.moves().stream().anyMatch(v -> v.y < 0 && v.z > 1),
+                        "an unsteered flight curves down over the landing");
+                    visitor.stand(sx - 3, y + 1, z - 3);
+                    bar.clear();
+                    test.later(22, () -> creature(sx, then));
+                });
+            });
+        });
+    }
+
+    private void creature(int sx, Runnable then) {
+        var store = world.getEntityStore().getStore();
+        var npc = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(sx + .5, y + .64, z + .5), new Rotation3f());
+        if (!test.expect(npc != null && npc.first().isValid(), "spawn a native spring passenger")) {
+            then.run();
+            return;
+        }
+        var bird = npc.first();
+        test.when(() -> bird.isValid() && store.getComponent(bird, TransformComponent.getComponentType())
+            .getPosition().y > y + 1.1, 40, () -> {
+            var pose = bird.isValid() ? store.getComponent(bird, TransformComponent.getComponentType()) : null;
+            test.expect(pose != null && pose.getPosition().y > y + 1.1 && pose.getPosition().z > z + .55,
+                "a native creature leaves the plate in the direction of the throw");
+            if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
             then.run();
         });
     }

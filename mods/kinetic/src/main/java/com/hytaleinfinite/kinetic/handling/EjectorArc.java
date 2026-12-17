@@ -30,7 +30,9 @@ record EjectorArc(World world, int x, int y, int z, Direction front, int distanc
     record Hit(long block, double t, boolean unloaded) {}
 
     /** Null until we touch a block, reach the open end of the arc or run out of loaded space. */
-    @Nullable Hit trace(double from, double to) {
+    @Nullable Hit trace(double from, double to) { return trace(from, to, .35); }
+
+    @Nullable Hit trace(double from, double to, double clearance) {
         int steps = Math.max(1, (int) Math.ceil((to - from) * (24 + 6 * distance + 14 * Math.abs(rise))));
         double last = from;
         for (int i = 0; i <= steps; i++) {
@@ -38,7 +40,7 @@ record EjectorArc(World world, int x, int y, int z, Direction front, int distanc
             int along = (int) Math.floor(.5 + distance * t);
             int bx = x + front.dx * along, bz = z + front.dz * along;
             double bottom = height(t);
-            for (int cell = (int) Math.floor(bottom); cell <= (int) Math.floor(bottom + .35); cell++) {
+            for (int cell = (int) Math.floor(bottom); cell <= (int) Math.floor(bottom + clearance); cell++) {
                 if (along == 0 && cell == y) continue;
                 var type = Blocks.type(world, bx, cell, bz);
                 if (!Blocks.isClear(type)) {

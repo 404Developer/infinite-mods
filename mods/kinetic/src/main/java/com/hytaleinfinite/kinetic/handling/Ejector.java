@@ -85,6 +85,10 @@ final class Ejector {
             }
         }
 
+        if (h.riders != null || at.due() && !locked && h.cargo == null && at.rpm() > 0) {
+            if (h.riders == null) h.riders = new EjectorRiders();
+            h.riders.tick(at, locked);
+        }
         if (h.openTicks > 0) {
             if (!"Launch".equals(Blocks.state(at.world(), at.x(), at.y(), at.z()))) {
                 at.state("Launch");

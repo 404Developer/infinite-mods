@@ -18,6 +18,7 @@ import com.hypixel.hytale.protocol.io.ConnectionHandler;
 import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.entities.ChangeVelocity;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
+import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChains;
 import com.hypixel.hytale.protocol.packets.interface_.CustomHud;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
@@ -95,6 +96,7 @@ final class PretendPlayer {
     private final Set<String> left = ConcurrentHashMap.newKeySet();
     private final List<String> messages = new CopyOnWriteArrayList<>();
     /** How their game's been told to speed them up: by so much more, each time. */
+    final List<Integer> primaryActions = new CopyOnWriteArrayList<>();
     private final List<Vector3d> pushes = new CopyOnWriteArrayList<>();
     /** How their game's been told to move them: at just so much, each time. */
     private final List<Vector3d> moves = new CopyOnWriteArrayList<>();
@@ -342,6 +344,12 @@ final class PretendPlayer {
             for (int number : entities.removed == null ? new int[0] : entities.removed) {
                 items.remove(number);
                 places.remove(number);
+            }
+        } else if (packet instanceof SyncInteractionChains chains && chains.updates != null) {
+            for (var update : chains.updates) {
+                if (update != null && update.initial && update.interactionType == com.hypixel.hytale.protocol.InteractionType.Primary) {
+                    primaryActions.add(update.overrideRootInteraction);
+                }
             }
         } else if (packet instanceof ChangeVelocity push && push.changeType == ChangeVelocityType.Add) {
             pushes.add(new Vector3d(push.x, push.y, push.z));
