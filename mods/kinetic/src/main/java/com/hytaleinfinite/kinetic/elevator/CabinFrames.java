@@ -10,6 +10,8 @@ import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -88,6 +90,7 @@ public final class CabinFrames {
         var prop = tiles.computeIfAbsent(slot, ignored -> new BlockProp());
         var center = new Vector3d(BlockPos.x(pos) + .5, centerY, BlockPos.z(pos) + .5);
         if (Instruments.BELL.equals(model)) BellTravel.show(world, pos, center);
+        if (LinearMotion.CONTACT.equals(model)) MovingContacts.show(world, pos, center, null);
         if (!prop.move(world, model, rotation, center, 0)) return false;
         shown.add(slot);
         return true;

@@ -112,6 +112,7 @@ public final class LinearMotion {
         plugin.getChunkStoreRegistry().registerSystem(drives);
         plugin.getChunkStoreRegistry().registerSystem(parts);
         plugin.getEntityStoreRegistry().registerSystem(new MotionPlacement());
+        WorldTicks.register(MovingContacts::prune);
         WorldTicks.register(world -> tick(world, drives.positions(world), parts));
     }
 
@@ -281,8 +282,9 @@ public final class LinearMotion {
         BlockType target = inBounds(world, ahead)
             ? Blocks.type(world, BlockPos.x(ahead), BlockPos.y(ahead), BlockPos.z(ahead)) : null;
         boolean active = drive != null && target != null && !target.isUnknown()
-            && (drive.solidContact ? target.getMaterial() == BlockMaterial.Solid
-                : CONTACT.equals(Blocks.withoutState(target).getId()) && facing(world, ahead) == face.opposite()) != drive.reverse;
+            && MovingContacts.touches(world, ahead, face.opposite(), drive.solidContact,
+                drive.solidContact ? target.getMaterial() == BlockMaterial.Solid
+                    : CONTACT.equals(Blocks.withoutState(target).getId()) && facing(world, ahead) == face.opposite()) != drive.reverse;
         show(world, pos, active);
         return SignalOutputs.Output.except(active ? 15 : 0, face);
     }

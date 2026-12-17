@@ -39,6 +39,7 @@ public final class MountedControl implements BlockMotion.Settings {
     private String id = "";
     private long origin;
     private int contact = -1;
+    @Nullable MovingContacts.Path path;
     @Nullable private Control control;
     @Nullable private ThresholdSwitch threshold;
     @Nullable private Instrument instrument;
@@ -67,6 +68,7 @@ public final class MountedControl implements BlockMotion.Settings {
         copy.id = id;
         copy.origin = origin;
         copy.contact = contact;
+        copy.path = path;
         copy.control = control == null ? null : control.clone();
         copy.threshold = threshold == null ? null : threshold.clone();
         copy.instrument = instrument == null ? null : instrument.clone();
@@ -90,6 +92,7 @@ public final class MountedControl implements BlockMotion.Settings {
             case CONTACT -> {
                 var s = LinearDrive.at(world, pos);
                 if (s == null) return null;
+                copy.path = s.path;
                 copy.contact = (s.reverse ? 1 : 0) | (s.solidContact ? 2 : 0);
             }
             case SWITCH -> {
@@ -133,6 +136,7 @@ public final class MountedControl implements BlockMotion.Settings {
         } else if (contact >= 0) {
             var target = LinearDrive.at(world, pos);
             if (target == null) return false;
+            target.path = path;
             target.reverse = (contact & 1) != 0;
             target.solidContact = (contact & 2) != 0;
         } else return false;

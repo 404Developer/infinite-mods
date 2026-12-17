@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.GatePlacement;
@@ -94,6 +95,7 @@ final class TrainDockTests {
         test.step(4, ordinary::chestTrack);
         test.step(13, ordinary::packChest);
         test.step(22, () -> use(ordinary.rail(START), null, false, RELEASED));
+        for (int tick = 23; tick < finish; tick++) test.step(tick, ordinary::watchContact);
         test.step(finish, ordinary::unpackChest);
         test.step(finish + 10, ordinary::clearChest);
         return finish + 14;
@@ -128,6 +130,7 @@ final class TrainDockTests {
         private String fault;
         private int paused, lastTransfer, lastAboard;
         private boolean extending, linked, saved, departed;
+        private boolean contactOn, contactOff;
 
         Trip(int lane, Direction side, boolean loading) {
             this.lane = lane;
@@ -237,6 +240,7 @@ final class TrainDockTests {
             test.expect(Instruments.configure(world, x(link), y(link), z(link), 9, Instrument.Port.RIGHT, Instrument.Mode.TEXT, 3, "FREIGHT", "")
                 && Bonds.join(world, depot, control) == 1 && Bonds.join(world, chest, bell) == 1
                 && Bonds.join(world, vault, link) == 1 && Bonds.join(world, floor, contact) == 1, "attach controls to an ordinary wagon");
+            put(cell(DOCK, 1, -2), LinearMotion.CONTACT, NORTH);
             long bed = offset(rail(DOCK), NORTH);
             put(bed, "Rock_Stone", UP);
             DroppedItems.drop(world, x(bed) + .5, y(bed) + 1.2, z(bed) + .5, grain);
@@ -255,7 +259,18 @@ final class TrainDockTests {
                 "wagon reload preserves the marked vault load");
         }
 
+        private void watchContact() {
+            long post = cell(DOCK, 1, -2);
+            var source = SignalOutputs.source(Blocks.type(world, x(post), y(post), z(post)));
+            if (source == null) return;
+            boolean high = source.sample(world, x(post), y(post), z(post)).level() == 15;
+            if (high) contactOn = true;
+            if (!high && contactOn) contactOff = true;
+        }
+
         private void unpackChest() {
+            test.expect(contactOn && contactOff, "a fixed contact detects the wagon face and releases after the last car · "
+                + contactOn + "/" + contactOff);
             long end = rail(END), floor = offset(end, UP), chest = offset(floor, UP);
             var r = at(end);
             if (!test.expect(r != null && r.occupied() && r.phase() == 0, "ordinary storage travels to the end of the track")) return;

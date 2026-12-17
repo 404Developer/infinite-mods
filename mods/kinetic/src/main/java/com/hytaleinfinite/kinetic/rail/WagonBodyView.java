@@ -14,6 +14,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -121,6 +123,14 @@ final class WagonBodyView {
                 // Only the part beyond a loaded edge goes away. The rest keep their entity IDs.
                 remove(world, i);
                 continue;
+            }
+            if (LinearMotion.CONTACT.equals(blocks.get(i).id()) && wagon.workshop != null) {
+                var mount = wagon.workshop.control(blocks.get(i));
+                if (mount != null) {
+                    var face = Blocks.rotate(RotationTuple.get(rotations[i]), 0, 1, 0);
+                    var normal = at.center(face.x, face.y, face.z, body.forward()).sub(at.x(), at.y(), at.z());
+                    MovingContacts.aboard(world, mount, center, normal);
+                }
             }
             if (Instruments.BELL.equals(blocks.get(i).id()) && wagon.workshop != null) {
                 var mount = wagon.workshop.control(blocks.get(i));

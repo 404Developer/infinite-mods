@@ -56,6 +56,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     double travel;
     int stock = -1;
     int rackFace;
+    @Nullable MovingContacts.Path path;
     boolean reverse;
     boolean solidContact;
     boolean tripped;
