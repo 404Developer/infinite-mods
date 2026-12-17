@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe;
 import com.hytaleinfinite.kinetic.tutorial.FieldGuide;
 import com.hytaleinfinite.kinetic.tutorial.RecipeIndex;
@@ -133,10 +134,14 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         short slot = (short) Math.max(0, active);
         var bar = hotbar.getInventory();
         var original = bar.getItemStack(slot);
+        short next = (short) ((slot + 1) % bar.getCapacity());
+        var beside = bar.getItemStack(next);
         Runnable finish = () -> {
             if (reader.hasPage()) reader.dismiss();
             if (ItemStack.isEmpty(original)) bar.removeItemStackFromSlot(slot, false);
             else bar.setItemStackForSlot(slot, original, false);
+            if (ItemStack.isEmpty(beside)) bar.removeItemStackFromSlot(next, false);
+            else bar.setItemStackForSlot(next, beside, false);
             if (active < 0) hotbar.setActiveSlot(active, ref, store);
             reader.stand(before.x, before.y, before.z);
             head.setRotation(oldRotation);
@@ -239,6 +244,19 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
                     && reader.text("Dimensions").contains("5 × 5") && reader.slots("CellIcon1").equals(List.of("1 Rock_Stone_Cobble"))
                     && reader.slots("CellIcon12").equals(List.of("")) && reader.text("PatternAmount").equals("2×"),
                 "a five by five crafter layout shows ingredients, covers and true yield · " + reader.text("RecipeTitle"));
+            bar.setItemStackForSlot(next, new ItemStack(ShoppingListUse.ITEM), false);
+            reader.click("RecipeList");
+        }, () -> {
+            var order = ShoppingListUse.read(bar.getItemStack(next));
+            test.expect(order != null && order.size() == 3 && order.containsAll(List.of(
+                new ItemStack("Rock_Stone_Cobble", 8), new ItemStack("Ingredient_Bar_Bronze", 4), new ItemStack(SHAFT, 2)))
+                && reader.text("RecipeNote0").startsWith("Listed one craft"),
+                "copy exact merged ingredients for one five-by-five craft to a blank shopping list");
+            reader.click("RecipeList");
+        }, () -> {
+            test.expect(reader.text("RecipeNote0").startsWith("Put a blank")
+                && ShoppingListUse.read(bar.getItemStack(next)).size() == 3,
+                "a second copy action cannot overwrite a written order");
             reader.click("ThisMachine");
         }, () -> {
             test.expect(reader.text("FocusName").startsWith("Station") && reader.seen().contains("#Result5"),

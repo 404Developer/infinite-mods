@@ -1261,6 +1261,7 @@ customUI.guide.history = Return
 customUI.guide.station = Station
 customUI.guide.frontView = Front view
 customUI.guide.thisMachine = This station
+customUI.guide.recipeList = Write list
 customUI.guide.search = Search machines, parts or jobs
 customUI.guide.empty = No matching lessons
 customUI.guide.retry = Clear the search or change the chapter.

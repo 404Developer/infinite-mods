@@ -564,8 +564,9 @@ def recipes():
     yield button("MatchMode", "Action", 31, 268, dynamic="MatchLabel")
     yield button("AllProcesses", "Action", 100, 268, caption="allProcesses", size=15)
     yield button("History", "Action", 169, 268, caption="history", size=15)
-    yield label("RecipeGroup", 277, 19, 201, 13, 14, "#804516", True)
-    yield label("RecipeTitle", 277, 32, 201, 17, 21, BLUE, True)
+    yield label("RecipeGroup", 277, 19, 134, 13, 14, "#804516", True)
+    yield label("RecipeTitle", 277, 32, 134, 17, 20, BLUE, True)
+    yield button("RecipeList", "Action", 414, 22, caption="recipeList", size=15)
     yield f"""Group #ProcessDiagram {{
       LayoutMode: Full;
       {anchor(284,59,186,79)}

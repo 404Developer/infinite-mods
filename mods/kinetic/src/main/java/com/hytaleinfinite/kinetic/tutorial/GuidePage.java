@@ -19,7 +19,7 @@ import java.util.Locale;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
-/** An independent reading session. The only persistent change is an explicit bookmark on this copy. */
+/** A reading session can bookmark this book or write one recipe to an adjacent blank shopping list. */
 final class GuidePage extends BlockScreen {
     private static final String MARK = "KineticFieldPage";
     private static final int ROWS = 6;
@@ -153,6 +153,7 @@ final class GuidePage extends BlockScreen {
         if (recipes || RecipeBrowser.BUTTONS.contains(button)) {
             if (recipes) {
                 if ("Lessons".equals(button)) recipes = false;
+                else if ("RecipeList".equals(button)) browser.write(inventory, slot);
                 else browser.click(button);
             } else if ("Recipes".equals(button)) {
                 recipes = true;

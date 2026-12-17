@@ -2,20 +2,23 @@ package com.hytaleinfinite.kinetic.tutorial;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen.View;
+import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Group;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Match;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Part;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /** Per-reader navigation over an immutable catalogue. Buttons are indices into the last acknowledged view. */
 final class RecipeBrowser {
     static final List<String> BUTTONS = List.of("Recipes", "Lessons", "ProcessPrev", "ProcessNext",
         "RecipesPrev", "RecipesNext", "MatchMode", "AllProcesses", "History", "RecipePrev", "RecipeNext",
-        "ThisMachine", "Unfocus", "TakeNext", "GiveNext", "Take0Trace", "Take1Trace", "Take2Trace",
+        "RecipeList", "ThisMachine", "Unfocus", "TakeNext", "GiveNext", "Take0Trace", "Take1Trace", "Take2Trace",
         "Give0Trace", "Give1Trace", "Give2Trace", "ResultPick0", "ResultPick1", "ResultPick2",
         "ResultPick3", "ResultPick4", "ResultPick5");
     private static final int ROWS = 6, PARTS = 3;
@@ -31,6 +34,7 @@ final class RecipeBrowser {
     private Match mode = Match.ANY;
     private String target = "", name = "";
     private int index, inputs, outputs;
+    private String hint = "";
 
     RecipeBrowser(String language, String initial) {
         this.language = language;
@@ -61,6 +65,7 @@ final class RecipeBrowser {
     }
 
     private void filter() {
+        hint = "";
         results.clear();
         for (var entry : book.entries()) {
             if ((group == Group.ALL || group == entry.group())
@@ -118,7 +123,58 @@ final class RecipeBrowser {
         return true;
     }
 
+    void write(ItemContainer bar, short slot) {
+        if (results.isEmpty()) return;
+        var entry = results.get(index);
+        short next = (short) ((slot + 1) % bar.getCapacity());
+        var held = bar.getItemStack(next);
+        var lines = ShoppingListUse.read(held);
+        if (lines == null || !lines.isEmpty()) {
+            hint = "Put a blank Shopping List in the hotbar slot after this guide. A written list is never overwritten.";
+            return;
+        }
+        var counts = new LinkedHashMap<String, Integer>();
+        boolean liquid = false;
+        for (var part : entry.inputs()) {
+            if (part.liquid()) {
+                liquid = true;
+                continue;
+            }
+            String id = part.key();
+            if (id.startsWith("#")) {
+                id = part.icon();
+                for (short i = 0; i < bar.getCapacity(); i++) {
+                    var example = bar.getItemStack(i);
+                    if (!ItemStack.isEmpty(example) && part.accepts(example.getItemId())) {
+                        id = example.getItemId();
+                        break;
+                    }
+                }
+                if (id.isEmpty() || !part.accepts(id)) {
+                    hint = "Put a matching " + part.name() + " sample in the hotbar to choose an exact material.";
+                    return;
+                }
+            }
+            if (part.quantity() <= 0 || part.quantity() > ShoppingListUse.ORDER_LIMIT - counts.getOrDefault(id, 0)) {
+                hint = "A list holds up to 256 units per item.";
+                return;
+            }
+            counts.merge(id, part.quantity(), Integer::sum);
+        }
+        if (counts.isEmpty()) {
+            hint = "This recipe has no solid ingredients to order.";
+            return;
+        }
+        var goods = counts.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
+        var written = ShoppingListUse.write(held, goods);
+        if (written == null) hint = "Use a recipe with up to nine shippable ingredients.";
+        else if (!bar.replaceItemStackInSlot(next, held, written).succeeded()) hint = "The shopping list changed.";
+        else hint = "Listed one craft. Hold the list at a Stock Link and use Load."
+            + (liquid ? " Supply fluids separately." : "");
+    }
+
     void click(String button) {
+        hint = "";
         if (!BUTTONS.contains(button)) return;
         var entry = results.isEmpty() ? null : results.get(index);
         switch (button) {
@@ -192,6 +248,7 @@ final class RecipeBrowser {
             view.text("#Process" + i, result.group().title + "    ·    " + made.amount());
         }
         var entry = results.isEmpty() ? null : results.get(index);
+        view.visible("#RecipeList", entry != null);
         view.visible("#ProcessDiagram", entry != null && entry.layout().isEmpty());
         view.visible("#Pattern", entry != null && !entry.layout().isEmpty());
         parts(view, "Take", "Ingredients", entry == null ? List.of() : entry.inputs(), inputs);
@@ -203,8 +260,8 @@ final class RecipeBrowser {
             return;
         }
         var output = entry.outputs().getFirst();
-        view.text("#RecipeGroup", entry.group().title + "    /    " + (index + 1) + " of " + results.size());
-        view.text("#RecipeTitle", fit(output.name(), 33));
+        view.text("#RecipeGroup", fit(entry.group().title + "   /   " + (index + 1) + " of " + results.size(), 34));
+        view.text("#RecipeTitle", fit(output.name(), 23));
         if (!entry.layout().isEmpty()) {
             grid(view, entry.layout());
             icon(view, "#PatternResult", output.icon());
@@ -219,7 +276,7 @@ final class RecipeBrowser {
             view.text("#MachineName", fit(describe(entry.station()), 35));
             view.text("#Variety", "Select an input for sources or a product for uses");
         }
-        note(view, entry.note());
+        note(view, hint.isEmpty() ? entry.note() : hint);
     }
 
     private static void parts(View view, String key, String label, List<Part> parts, int start) {

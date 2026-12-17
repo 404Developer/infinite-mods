@@ -1127,15 +1127,30 @@ $C.@PageOverlay {
     }
 
     Label #RecipeGroup {
-      Anchor: (Left: 554, Top: 38, Width: 402, Height: 26);
+      Anchor: (Left: 554, Top: 38, Width: 268, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #804516, VerticalAlignment: Center);
       Text: "";
     }
 
     Label #RecipeTitle {
-      Anchor: (Left: 554, Top: 64, Width: 402, Height: 34);
-      Style: (FontSize: 21, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Anchor: (Left: 554, Top: 64, Width: 268, Height: 34);
+      Style: (FontSize: 20, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
       Text: "";
+    }
+
+    Button #RecipeList {
+      Anchor: (Left: 828, Top: 44, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.recipeList;
+    }
     }
 
     Group #ProcessDiagram {
