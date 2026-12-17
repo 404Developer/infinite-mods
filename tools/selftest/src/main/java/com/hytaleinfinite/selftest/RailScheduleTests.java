@@ -94,6 +94,19 @@ final class RailScheduleTests {
         test.step(212, this::returnTrip);
         test.step(224, () -> checkDelivery(7, 5));
         test.step(304, this::waitForBoth);
+        test.step(310, this::postal);
+        test.step(335, () -> {
+            test.expect(rail(9, 25).occupied() && !rail(9, 25).parked(), "a fetch order holds its place until mail appears");
+            var top = ItemLookup.find(world, x + 10, y, z + 18, UP);
+            var parcel = Parcel.seal(List.of(bars(IRON, 11)), "Arch 3");
+            test.expect(top.insert(parcel, false) == 1, "post a letter at the far end of the shuttle");
+        });
+        test.step(565, () -> {
+            var parcel = take(10, 25);
+            test.expect(rail(9, 25).parked() && rail(9, 25).mail().isEmpty() && "Arch 3".equals(Parcel.destination(parcel))
+                && List.of(bars(IRON, 11)).equals(Parcel.contents(parcel)) && take(10, 25) == null,
+                "wildcard Fetch and Deliver find the two live platforms, wait after collection and finish once");
+        });
         test.step(344, this::fill);
         test.step(391, this::lostStop);
         test.step(423, this::rename);
@@ -162,6 +175,7 @@ final class RailScheduleTests {
             track(21, k, kind, k == 7 ? SOUTH : NORTH);
         }
         for (int i = 17; i < 21; i++) track(i, 7, i == 17 ? SIGNAL : STRAIGHT, EAST);
+        for (int k : new int[] {18, 25}) place(10, k, "Kinetic_Postbox");
         for (int k = 18; k <= 25; k++) track(9, k, k == 18 || k == 25 ? STOP : k == 22 ? SIGNAL : k == 20 ? DETECTOR : STRAIGHT, NORTH);
         place(4, 3, Instruments.LINK);
         place(4, 13, Instruments.LINK);
@@ -553,6 +567,13 @@ final class RailScheduleTests {
         test.expect("Northern Passenger and Cargo No. 47".equals(rail(4, 12).trainName())
             && rail(4, 11).trainName().equals(rail(4, 12).trainName()), "both cars carry the name after reversing");
         give(3, 12, bars(COPPER, 3));
+    }
+
+    private void postal() {
+        Freight.at(world, x + 10, y, z + 18).address("Island");
+        Freight.at(world, x + 10, y, z + 25).address("Arch *");
+        use(9, 22, false, false, CLEAR);
+        send(9, 25, false, new Visit("*", RailSchedule.Action.FETCH, 1), new Visit("Br*", RailSchedule.Action.DELIVER, 0));
     }
 
     private void fill() {

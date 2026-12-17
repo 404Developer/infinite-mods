@@ -445,7 +445,9 @@ public final class TimetablePage extends BlockScreen {
             view.text("#ModeText", call.action().label + (call.checks().isEmpty() ? "" : " + " + call.checks().size()));
             view.text("#Duration", duration(call));
             tip = switch (call.action()) {
-                case VISIT -> "Wait at this stop without moving cargo";
+                case VISIT -> "Stop here · Only mail moves automatically";
+                case FETCH -> "Find a stop with outgoing mail · * for any name";
+                case DELIVER -> "Find a Postbox for your mail · * for any stop";
                 case LOAD -> "Wait for cargo in at least one car";
                 case FILL -> "Wait for cargo in every car";
                 case UNLOAD -> "Deliver to storage beside or below the stop until empty";

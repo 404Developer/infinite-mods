@@ -153,7 +153,9 @@ public final class RailDispatch {
         var call = order.next();
         if (call == null) return "Invalid timetable · Park and replace the route";
         var rail = train.head().rail();
-        if (rail.kind() == STOP && call.matches(rail.name) && lead.dwell != Wagon.SERVED) {
+        // Keep an accepted stop during the timer even after its outbox has been emptied.
+        if (rail.kind() == STOP && lead.dwell != Wagon.SERVED && (lead.dwell == Wagon.ARRIVING
+                ? RailMail.matches(train, train.head().pos(), rail, call) : call.matches(rail.name))) {
             if (lead.dwell == Wagon.ARRIVING) {
                 RailMail.exchange(train);
                 lead.dwell = 0;
@@ -193,7 +195,7 @@ public final class RailDispatch {
                 return "Timetable complete · F to repeat";
             }
             // Consecutive tasks can unload and then take on another cargo at the same platform.
-            if (order.visits().size() > 1 && order.next().matches(rail.name)) {
+            if (order.visits().size() > 1 && RailMail.matches(train, train.head().pos(), rail, order.next())) {
                 lead.dwell = Wagon.ARRIVING;
                 train.save();
                 return "";
@@ -205,7 +207,8 @@ public final class RailDispatch {
 
     @Nullable
     private static String exchange(Train train, RailSchedule.Action action) {
-        if (action == RailSchedule.Action.VISIT) return null;
+        if (action == RailSchedule.Action.VISIT || action == RailSchedule.Action.FETCH
+                || action == RailSchedule.Action.DELIVER) return null;
         if (action == RailSchedule.Action.SIGNAL) return "Waiting for a pulse at the stop";
         boolean unload = action == RailSchedule.Action.UNLOAD;
         int laden = RailService.transfer(train, unload);
@@ -229,7 +232,7 @@ public final class RailDispatch {
             Rail track = at(world, next);
             if (track != null && to != null && order.plan.gauge() == head.rail().gauge()
                 && RailGrade.joins(world, head.pos(), front, next)
-                && order.plan.reaches(world, station)) {
+                && order.plan.reaches(train, order.next())) {
                 TrackPath path = TrackPath.at(world, next);
                 if (to == path.exit(track, front.opposite(), true)
                     || to == path.exit(track, front.opposite(), false) && !high(world, next)) return null;
@@ -239,15 +242,19 @@ public final class RailDispatch {
         var last = train.last();
         // A long train may already have its rear frame centred on the next platform.
         // A path search starts one joint beyond it and would miss that zero-distance call.
-        if (last.pos() != head.pos() && last.rail().kind() == STOP && order.next().matches(last.rail().name)) {
+        if (last.pos() != head.pos() && RailMail.matches(train, last.pos(), last.rail(), order.next())) {
             order.retry = 0;
             train.reverse();
             return "";
         }
-        String missing = "No loaded route to " + station + " · Check the track and points";
+        String missing = switch (order.next().action()) {
+            case FETCH -> "Waiting for outgoing mail at " + station;
+            case DELIVER -> "Waiting for a matching postbox at " + station;
+            default -> "No loaded route to " + station + " · Check the track and points";
+        };
         if (world.getTick() < order.retry) return missing;
-        var ahead = TrackPath.plan(world, head.pos(), front, station);
-        var behind = TrackPath.plan(world, last.pos(), last.wagon().in, station);
+        var ahead = TrackPath.plan(train, head.pos(), front, order.next());
+        var behind = TrackPath.plan(train, last.pos(), last.wagon().in, order.next());
         if (ahead == null && behind == null) {
             order.retry = world.getTick() + 15;
             return missing;

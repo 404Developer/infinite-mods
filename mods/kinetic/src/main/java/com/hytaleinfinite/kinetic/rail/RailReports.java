@@ -94,7 +94,8 @@ public final class RailReports {
             if (order == null || order.next() == null) continue;
             long pos = at;
             int seconds = 0;
-            if (rail.kind() != Rail.STOP || !order.next().matches(rail.name)) {
+            if (rail.kind() != Rail.STOP || !order.next().matches(rail.name)
+                    || order.next().postal() && head.dwell < 0) {
                 if (head.parked || order.plan == null) continue;
                 pos = order.plan.destination();
                 long next = RailGrade.step(world, at, head.out);

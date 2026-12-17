@@ -21,7 +21,8 @@ public final class RailSchedule {
     private static final Pattern DESTINATION = Pattern.compile("[*\\p{L}\\p{N}][*\\p{L}\\p{N} ._'-]{0,17}");
 
     public enum Action {
-        VISIT("Visit"), LOAD("Load"), FILL("Load all"), UNLOAD("Unload"), SIGNAL("Pulse");
+        VISIT("Visit"), LOAD("Load"), FILL("Load all"), UNLOAD("Unload"), SIGNAL("Pulse"),
+        FETCH("Fetch"), DELIVER("Deliver");
 
         final String label;
         Action(String label) { this.label = label; }
@@ -40,6 +41,8 @@ public final class RailSchedule {
                 throw new IllegalArgumentException("Invalid timetable entry");
             }
         }
+
+        boolean postal() { return action == Action.DELIVER || action == Action.FETCH; }
 
         public boolean matches(String name) { return NamePattern.matches(station, name); }
 

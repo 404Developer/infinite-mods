@@ -46,6 +46,35 @@ final class RailMail {
         return false;
     }
 
+    /** Mail jobs use the ordinary station-name filter, then check the actual mail, room and signal. */
+    static boolean matches(Train train, long pos, Rail stop, RailSchedule.Visit call) {
+        if (stop.kind() != Rail.STOP || !call.matches(stop.name)) return false;
+        if (!call.postal()) return true;
+        var boxes = counters(train.world(), pos);
+        if (boxes.isEmpty()) return false;
+        if (call.action() == RailSchedule.Action.FETCH) {
+            return boxes.stream().anyMatch(c -> !c.box.outgoing().isEmpty())
+                && train.cars().stream().anyMatch(car -> !car.wagon().spacer && car.wagon().mail.size() < Freight.MAIL_SLOTS);
+        }
+        for (var car : train.cars()) {
+            var wagon = car.wagon();
+            if (wagon.spacer) continue;
+            if (Parcel.box(wagon.cargo) && accepts(train.world(), boxes, wagon.cargo)) return true;
+            for (var parcel : wagon.mail) if (accepts(train.world(), boxes, parcel)) return true;
+        }
+        return false;
+    }
+
+    private static boolean accepts(World world, List<Counter> boxes, ItemStack parcel) {
+        for (var counter : boxes) {
+            if (!Parcel.matches(counter.box.destination(), Parcel.destination(parcel))) continue;
+            long pos = counter.pos;
+            var port = ItemLookup.find(world, x(pos), y(pos), z(pos), null);
+            if (port != null && port.insert(parcel, true) == 1) return true;
+        }
+        return false;
+    }
+
     static boolean exchange(Train train) {
         var world = train.world();
         var counters = counters(world, train.head().pos());

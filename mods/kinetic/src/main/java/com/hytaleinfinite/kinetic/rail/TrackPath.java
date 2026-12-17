@@ -71,17 +71,19 @@ record TrackPath(Direction front, Direction right) {
             return hop == null ? -1 : hop.remaining;
         }
 
-        boolean reaches(World world, String station) {
+        boolean reaches(Train train, RailSchedule.Visit call) {
+            var world = train.world();
             Rail stop = Railways.at(world, destination);
             if (stop == null && !Railways.loaded(world, destination)) RailTickets.search(world, destination);
-            return stop != null && stop.kind() == STOP && stop.gauge() == gauge && com.hytaleinfinite.kinetic.NamePattern.matches(station, stop.name)
+            return stop != null && stop.gauge() == gauge && RailMail.matches(train, destination, stop, call)
                 && !stop.occupied();
         }
     }
 
     /** Shortest path over loaded, joined rails only. A powered turnout has an operator override. */
     @Nullable
-    static Plan plan(World world, long origin, Direction travel, String station) {
+    static Plan plan(Train train, long origin, Direction travel, RailSchedule.Visit call) {
+        var world = train.world();
         var open = new ArrayDeque<Step>();
         var seen = new HashSet<Entry>();
         Plan waiting = null;
@@ -111,7 +113,7 @@ record TrackPath(Direction front, Direction right) {
             Direction exit = path.exit(rail, from, locked);
             if (exit == null) continue;
             Step step = new Step(entry, exit, previous.distance + 1, previous);
-            if (rail.kind() == STOP && com.hytaleinfinite.kinetic.NamePattern.matches(station, rail.name)) {
+            if (RailMail.matches(train, pos, rail, call)) {
                 Map<Entry, Hop> exits = new HashMap<>();
                 for (Step s = step; s.entry != null; s = s.previous) {
                     exits.put(s.entry, new Hop(s.exit, step.distance - s.distance + 1));
@@ -151,7 +153,7 @@ record TrackPath(Direction front, Direction right) {
         if (order.plan != null && order.plan.gauge() != rail.gauge()) order.plan = null;
         // A save can straddle a joint. Recover the intended turnout before completing the crossing.
         if (order.plan == null && order.next() != null && car.phase > 0) {
-            order.plan = plan(world, train.head().pos(), car.out, order.next().station());
+            order.plan = plan(train, train.head().pos(), car.out, order.next());
         }
         if (order.plan == null) return null;
         Direction to = order.plan.exit(pos, from);
