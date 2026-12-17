@@ -4,7 +4,10 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -43,6 +46,17 @@ record Reading(long value, String unit, String lines) {
         }
         if (mode == Mode.PULSES) {
             return new Reading(sensor.count, "pulses");
+        }
+        if (observer && (mode == Mode.AUTO || mode == Mode.ITEMS)) {
+            var gate = BeltGate.at(world, x, y, z);
+            if (gate != null) return new Reading(gate.count(world, stack -> accepts(sensor, stack)), "passing");
+        }
+        if (observer && (mode == Mode.AUTO || mode == Mode.FLUID)) {
+            String flow = MechanicalPumps.flowing(world, x, y, z);
+            if (flow != null) {
+                var item = flow.isEmpty() ? null : FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), flow);
+                return new Reading(!ItemStack.isEmpty(item) && accepts(sensor, item) ? 1 : 0, "flowing");
+            }
         }
         if (!observer && (mode == Mode.ITEMS || mode == Mode.FLUID || mode.ordinal() > Mode.TEXT.ordinal())) {
             return DisplaySources.report(world, x, y, z, face, sensor);

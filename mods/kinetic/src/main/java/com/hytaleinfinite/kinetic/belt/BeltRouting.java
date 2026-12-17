@@ -74,6 +74,7 @@ public final class BeltRouting {
             if (gate == null) {
                 continue;
             }
+            gate.expire(world);
             Belts.Ride ride = Belts.ride(world, x, y - 1, z);
             gate.travel = travel(ride);
             if (gate.funnel()) {
@@ -167,6 +168,7 @@ public final class BeltRouting {
             if (simulate) return Math.min(size, space);
             int moved = receiver.insert(stack.withQuantity(Math.min(space, size)), false);
             if (moved > 0) {
+                gate.passed(world, stack, moved);
                 pulse(world, x, y, z, gate);
                 gate.ready = world.getTick() + ticks(world, 8);
             }
@@ -201,7 +203,7 @@ public final class BeltRouting {
             moved = transfer(gate, surface, backing, world, x, y, z);
         } else {
             moved = DroppedItems.collect(world, new Vector3d(x, y - .05, z), new Vector3d(x + 1, y + 1, z + 1),
-                new Mouth(backing, gate)) > 0;
+                new Mouth(world, backing, gate)) > 0;
         }
         if (moved) {
             pulse(world, x, y, z, gate);
@@ -233,12 +235,15 @@ public final class BeltRouting {
                 DroppedItems.drop(world, x + .5, y + .25, z + .5, rest.withQuantity(rest.getQuantity() - returned));
             }
         }
+        gate.passed(world, taken, destination == null ? taken.getQuantity() : sent);
         return sent > 0 || destination == null;
     }
 
-    private record Mouth(ItemPort backing, BeltGate gate) implements ItemPort {
+    private record Mouth(World world, ItemPort backing, BeltGate gate) implements ItemPort {
         @Override public int insert(@Nonnull ItemStack item, boolean simulate) {
-            return gate.accepts(null, item) ? backing.insert(item, simulate) : 0;
+            int moved = gate.accepts(null, item) ? backing.insert(item, simulate) : 0;
+            if (!simulate) gate.passed(world, item, moved);
+            return moved;
         }
         @Override public ItemStack extract(int max, @Nonnull Predicate<ItemStack> allowed, boolean simulate) { return null; }
         @Override public boolean canExtract() { return false; }
@@ -249,7 +254,12 @@ public final class BeltRouting {
         int x = BlockPos.x(pos), y = BlockPos.y(pos) + 1, z = BlockPos.z(pos);
         Direction travel = way > 0 ? path.ahead() : path.ahead().opposite();
         if (!gate.funnel()) {
-            return Tunnels.route(world, x, y, z, gate, thing, travel);
+            ItemStack before = thing.items;
+            boolean wait = Tunnels.route(world, x, y, z, gate, thing, travel);
+            // A partially successful split may park its remainder for another pass.
+            int pending = wait && !ItemStack.isEmpty(thing.items) ? thing.items.getQuantity() : 0;
+            gate.passed(world, before, before.getQuantity() - pending);
+            return wait;
         }
         Direction socket = socket(world, x, y, z);
         if (gate.feeding || socket == travel.opposite()) {
@@ -274,6 +284,7 @@ public final class BeltRouting {
         }
         int moved = receiver.insert(load, false);
         if (moved > 0) {
+            gate.passed(world, load, moved);
             thing.items = moved == size ? ItemStack.EMPTY : thing.items.withQuantity(size - moved);
             pulse(world, x, y, z, gate);
         }

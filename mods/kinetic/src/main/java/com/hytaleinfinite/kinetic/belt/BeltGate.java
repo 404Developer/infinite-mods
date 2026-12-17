@@ -14,7 +14,9 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
+import java.util.ArrayDeque;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
 /** Settings live on the attachment. A stack waiting at a gate still belongs to the belt. */
@@ -51,6 +53,27 @@ public final class BeltGate implements Component<ChunkStore> {
     // Ports may test every slot in a vault on each pass. Decode a card only when the sample changes.
     private final ItemStack[] cached = new ItemStack[4];
     private final HandlingFilter[] rules = new HandlingFilter[4];
+    // Only committed transfers are visible. A one-tick delay keeps sampling independent
+    // of the order the belt, arm, observer and funnel systems ran in.
+    private record Pass(long tick, ItemStack stack) {}
+    private final ArrayDeque<Pass> traffic = new ArrayDeque<>(2);
+
+    void expire(World world) {
+        while (!traffic.isEmpty() && traffic.getFirst().tick < world.getTick() - 1L) traffic.removeFirst();
+    }
+
+    void passed(World world, ItemStack item, int quantity) {
+        if (quantity > 0) traffic.addLast(new Pass(world.getTick(), item.withQuantity(quantity)));
+    }
+
+    public long count(World world, Predicate<ItemStack> accepts) {
+        long total = 0;
+        for (var pass : traffic) {
+            if (pass.tick == world.getTick() - 1L && accepts.test(pass.stack)) total += pass.stack.getQuantity();
+        }
+        return total;
+    }
+
     int cursor;
     long ready;
     long movingUntil;

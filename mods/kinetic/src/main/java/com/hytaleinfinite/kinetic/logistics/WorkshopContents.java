@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
@@ -14,6 +15,16 @@ public final class WorkshopContents {
     private WorkshopContents() {}
 
     public static boolean visit(World world, int x, int y, int z, Direction side, Consumer<ItemStack> see) {
+        var chain = ChainNode.at(world, x, y, z);
+        if (chain != null) {
+            if (chain.station()) {
+                chain.received().forEach(see);
+                chain.pending().forEach(see);
+            } else {
+                for (var load : chain.loads()) see.accept(load.cargo());
+            }
+            return true;
+        }
         var basin = Basins.at(world, x, y, z);
         if (basin != null) {
             basin.contents().forEach(see);

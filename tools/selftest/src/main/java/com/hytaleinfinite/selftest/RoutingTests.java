@@ -19,6 +19,8 @@ import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.belt.GatePlacement;
 import com.hytaleinfinite.kinetic.belt.Tunnels;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.signals.LeverInteraction;
 import org.joml.Vector3i;
 
@@ -105,6 +107,7 @@ final class RoutingTests {
                 test.place(x + i - 1, y, z + 2, CHEST, UP);
             }
         }
+        for (int i : new int[]{9, 17}) test.place(x + i, y + 1, z + 2, Instruments.LINK, UP);
         test.place(x + 25, y + 1, z + 4, "Kinetic_Sorting_Tunnel", UP);
         test.place(x, y, z + 8, "Kinetic_Depot", UP);
         test.place(x + 1, y + 1, z + 8, CHEST, UP);
@@ -135,6 +138,10 @@ final class RoutingTests {
     }
 
     private void load() {
+        for (int i : new int[]{9, 17}) {
+            test.expect(Instruments.configure(world, x + i, y + 1, z + 2, 15, Instrument.Port.LEFT,
+                Instrument.Mode.PASSED, 0, "", ""), "read items through tunnel " + (i - 1));
+        }
         test.expect(gate(0, 0).feeding() && gate(0, 0).amount() == 1 && gate(0, 0).powered(),
             "a funnel behind the belt feeds one item at a time and pauses on a signal");
         chest(0, 1, -1).addItemStack(new ItemStack(STICK, 2));
@@ -167,6 +174,8 @@ final class RoutingTests {
     }
 
     private void blocked() {
+        test.expect(Instrument.at(world, x + 17, y + 1, z + 2).value() == 0,
+            "a waiting split does not advance the counter");
         ItemStack onDepot = ItemLookup.find(world, x, y, z + 8, UP).extract(1, s -> true, true);
         test.expect(!ItemStack.isEmpty(onDepot) && STICK.equals(onDepot.getItemId()) && count(1, 1, 8, STICK) == 0,
             "reversing a funnel puts the item on a depot");
@@ -185,6 +194,10 @@ final class RoutingTests {
     }
 
     private void check() {
+        for (int i : new int[]{9, 17}) {
+            long count = Instrument.at(world, x + i, y + 1, z + 2).value();
+            test.expect(count == 6, "the tunnel counts six items once across all three exits · " + i + " · " + count);
+        }
         test.expect(count(1, 1, 8, STICK) == 1, "a depot hands its load back when the funnel is reversed");
         test.expect(end(0) + riding(0) == 2 && count(0, 1, -1, STICK) == 0, "both single loads depart when the signal goes off");
         test.expect(count(4, 1, -1, STICK) == 1 && count(4, 1, -1, IRON) == 4 && count(5, 1, 2, STICK) == 4,

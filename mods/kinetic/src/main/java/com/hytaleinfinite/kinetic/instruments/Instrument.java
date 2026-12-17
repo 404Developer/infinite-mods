@@ -21,11 +21,16 @@ public final class Instrument implements Component<ChunkStore> {
         SIGNAL("Signal strength"), PULSES("Pulse count"), TEXT("Message"),
         ITEM_LIST("Stock list"), FLUID_LIST("Fluids"), NAMES("Line items"), ADDRESS("Address"),
         LOAD("Load %"), CAPACITY("Capacity"), FREE("Free SU"), STRESS_BAR("Load bar"),
-        BOILER("Boiler"), GAUGE("Gauge"), STOPWATCH("Timer");
+        BOILER("Boiler"), GAUGE("Gauge"), STOPWATCH("Timer"),
+        PASSED("Through"), PER_SECOND("Items/sec"), PER_MINUTE("Items/min"), PER_HOUR("Items/hr");
 
         final String label;
 
         Mode(String label) { this.label = label; }
+
+        boolean rate() {
+            return this == PASSED || this == PER_SECOND || this == PER_MINUTE || this == PER_HOUR;
+        }
 
         Mode next(boolean observer) {
             int count = observer ? PULSES.ordinal() : values().length;
@@ -90,6 +95,8 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("World hour during which the clock supplies a signal.").add()
         .append(new KeyedCodec<>("Count", Codec.LONG), (s, v) -> s.count = Math.max(0, v), s -> s.count)
         .documentation("Total rising edges counted by the link.").add()
+        .append(new KeyedCodec<>("Throughput", Codec.LONG), (s, v) -> s.throughput = Math.max(0, v), s -> s.throughput)
+        .documentation("Number of matching items that crossed the measured gate since reset.").add()
         .append(new KeyedCodec<>("High", Codec.BOOLEAN), (s, v) -> s.high = v, s -> s.high)
         .documentation("Last sampled level to prevent a second count on reload.").add()
         .append(new KeyedCodec<>("Latched", Codec.BOOLEAN), (s, v) -> s.latched = v, s -> s.latched)
@@ -137,6 +144,8 @@ public final class Instrument implements Component<ChunkStore> {
     long holdUntil;
     long pulseUntil;
     long elapsed;
+    long throughput;
+    @Nullable ItemRate rate;
     boolean paused;
     @Nullable Reading reading;
     @Nullable Long source;
@@ -197,6 +206,8 @@ public final class Instrument implements Component<ChunkStore> {
         copy.holdUntil = holdUntil;
         copy.pulseUntil = pulseUntil;
         copy.elapsed = elapsed;
+        copy.throughput = throughput;
+        copy.rate = rate == null ? null : rate.copy();
         copy.paused = paused;
         copy.reading = reading;
         copy.source = source;

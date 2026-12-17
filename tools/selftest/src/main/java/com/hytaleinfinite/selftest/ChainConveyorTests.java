@@ -17,6 +17,8 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -582,6 +584,7 @@ final class ChainConveyorTests {
 
     private void fillHooks() {
         var wheel = wheel(2, 26);
+        put(2, 3, 27, Instruments.OBSERVER);
         for (int i = 1; i <= 21; i++) {
             var hand = holding(numbered(i));
             ChainUse.load(world, pos(2, 3, 26), hand, SLOT);
@@ -595,6 +598,9 @@ final class ChainConveyorTests {
     }
 
     private void movingHooks() {
+        var watched = Instrument.at(world, x + 2, y + 3, z + 27);
+        test.expect(watched != null && watched.value() == 20 && watched.output() == 15,
+            "the smart observer sees all twenty occupied hooks on the moving chain");
         var original = wheel(2, 26);
         var frozen = saved(original);
         var loads = frozen.loads();

@@ -116,6 +116,10 @@ public final class Instruments {
             return false;
         }
         s.channel = channel;
+        if (s.port != port || s.mode.rate() != mode.rate()) {
+            s.rate = null;
+            s.throughput = 0;
+        }
         if (s.mode != mode || s.port != port) {
             s.elapsed = 0;
             s.paused = false;
@@ -234,7 +238,12 @@ public final class Instruments {
         s.reading = Reading.measure(world, x(target), y(target), z(target), at.front, s, true, at.input(world));
         if (s.value() > 0) {
             // Brief items crossing the lens remain visible for three tenths of a second.
-            int steps = s.reading.unit().equals("block") ? 3 : 6;
+            int steps = switch (s.reading.unit()) {
+                case "block" -> 3;
+                case "passing" -> 4;
+                case "flowing" -> 1;
+                default -> 6;
+            };
             s.holdUntil = world.getTick() + Math.max(1, (steps * world.getTps() + 19) / 20);
         }
         s.output = world.getTick() < s.holdUntil ? 15 : 0;
@@ -298,7 +307,8 @@ public final class Instruments {
         }
         if (s.paused) {
             s.paused = false;
-            s.count = s.elapsed = 0;
+            s.count = s.elapsed = s.throughput = 0;
+            s.rate = null;
             s.high = input > 0;
             at.save(world);
         }
@@ -311,7 +321,9 @@ public final class Instruments {
             at.save(world);
         }
         long target = BlockPos.offset(at.pos, side);
+        long previous = s.throughput;
         s.reading = Reading.measure(world, x(target), y(target), z(target), side.opposite(), s, false, input);
+        if (previous != s.throughput) at.save(world);
         s.text = s.reading == null ? "" : DisplayText.render(s);
         if (s.reading != null) {
             frame.publish(at.pos, s);

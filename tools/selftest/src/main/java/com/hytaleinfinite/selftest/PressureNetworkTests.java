@@ -13,6 +13,9 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
 import com.hytaleinfinite.kinetic.fluid.GlassSleeve;
 import com.hytaleinfinite.kinetic.fluid.HosePlacement;
 import com.hytaleinfinite.kinetic.fluid.HosePulley;
@@ -83,24 +86,32 @@ final class PressureNetworkTests {
         });
         test.step(90, this::drain);
         test.step(102, () -> {
+            test.expect(Instrument.at(world, x + 12, y + 2, z + 5).output() == 15,
+                "the observer sees a real water transfer on a plain pipe");
             test.expect(feed() < before, "the reopened relay resumes automatically");
             before = feed();
             put(8, 2, 4, "air", UP);
             separate();
         });
         test.step(114, () -> {
+            test.expect(Instrument.at(world, x + 12, y + 2, z + 5).output() == 0,
+                "a disconnected pipe gives no activity at the smart observer");
             held("a broken sight glass interrupts the entire chain");
             put(8, 2, 4, FluidPipe.GLASS, EAST);
             isolate();
         });
         test.step(134, () -> {
             test.expect(feed() < before && flowing(EAST), "the repaired glass carries the original flow");
+            InstrumentUse.adjust(world, x + 12, y + 2, z + 5, false,
+                new com.hypixel.hytale.server.core.inventory.ItemStack("Infinite_Canister_Lava"), false);
             before = feed();
             reverse(4);
             reverse(20);
         });
         test.step(148, () -> {
             test.expect(feed() > before && flowing(WEST), "paired wrench changes send the same water back through the glass");
+            test.expect(Instrument.at(world, x + 12, y + 2, z + 5).output() == 0,
+                "a lava sample ignores water even when the pipe flows in reverse");
             visibleLine("Any", WEST);
             conserve();
             oldPort = port();
@@ -162,6 +173,7 @@ final class PressureNetworkTests {
                 put(i, 2, 4, pipe, EAST);
             }
         }
+        put(12, 2, 5, Instruments.OBSERVER, UP);
         put(24, 2, 4, "Circuitry_Fluid_Tank", UP);
         put(22, 2, 5, FluidPipe.GLASS, SOUTH);
         put(22, 2, 6, TANK, UP);

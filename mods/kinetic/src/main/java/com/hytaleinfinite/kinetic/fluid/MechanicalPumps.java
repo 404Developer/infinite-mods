@@ -57,6 +57,7 @@ public final class MechanicalPumps {
     private final Long2ObjectOpenHashMap<FluidSet> filters = new Long2ObjectOpenHashMap<>();
     private final Long2IntOpenHashMap valveAxes = new Long2IntOpenHashMap();
     private final Long2IntOpenHashMap traffic = new Long2IntOpenHashMap();
+    private final Long2ObjectOpenHashMap<String> flowing = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<PipeWindow> windows = new Long2ObjectOpenHashMap<>();
     private final LongOpenHashSet activeWindows = new LongOpenHashSet();
     private final Long2ObjectOpenHashMap<PumpPath> paths = new Long2ObjectOpenHashMap<>();
@@ -66,6 +67,14 @@ public final class MechanicalPumps {
     private int fraction;
     private int recheck;
     private int priority;
+
+    /** The latest committed liquid through an actual pipe. An idle pipe returns an empty string. */
+    @Nullable
+    public static String flowing(World world, int x, int y, int z) {
+        if (FluidPipe.at(world, x, y, z) == null) return null;
+        var line = WORLDS.get(world);
+        return line == null ? "" : line.flowing.getOrDefault(BlockPos.pack(x, y, z), "");
+    }
 
     private MechanicalPumps() {
         filters.defaultReturnValue(FluidSet.ALL);
@@ -270,6 +279,7 @@ public final class MechanicalPumps {
             }
             if (line.pipes.containsKey(pos)) {
                 line.pipes.remove(pos);
+                line.flowing.remove(pos);
                 line.filters.remove(pos);
                 // Retire the prop on the world thread outside ECS, even for the last pipe.
                 // A same-tick replacement can reuse it if the glass is still on this axis.
@@ -398,6 +408,7 @@ public final class MechanicalPumps {
         while (fraction >= rate) {
             fraction -= rate;
             traffic.clear();
+            flowing.clear();
             if (order.length > 0) {
                 // Snapshot every drive first. Relay direction and speed must not depend on block order.
                 var pressure = new PumpPressure((at, side) -> storage(world, at, side), this::passed);
@@ -417,6 +428,7 @@ public final class MechanicalPumps {
 
     private void passed(long pos, String fluid, Direction direction, int amount) {
         traffic.addTo(pos, amount);
+        if (amount > 0) flowing.put(pos, fluid);
         PipeWindow window = windows.get(pos);
         if (window != null) {
             window.sample(fluid, direction, amount);

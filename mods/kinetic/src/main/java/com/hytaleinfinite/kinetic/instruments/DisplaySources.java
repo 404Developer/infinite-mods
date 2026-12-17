@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
@@ -32,6 +33,21 @@ final class DisplaySources {
             x -= face.dx;
             y -= face.dy;
             z -= face.dz;
+        }
+        if (mode.rate()) {
+            var gate = BeltGate.at(world, x, y, z);
+            if (gate == null) return null;
+            var selection = filter;
+            long moved = gate.count(world, stack -> Reading.accepts(selection, stack));
+            if (link.rate == null) link.rate = new ItemRate();
+            link.rate.sample(world.getTick(), world.getTps(), moved);
+            link.throughput += Math.min(moved, Long.MAX_VALUE - link.throughput);
+            return switch (mode) {
+                case PER_SECOND -> new Reading(link.rate.average(1), "items/s");
+                case PER_MINUTE -> new Reading(link.rate.average(60), "items/min");
+                case PER_HOUR -> new Reading(link.rate.average(3600), "items/h");
+                default -> new Reading(link.throughput, "items passed");
+            };
         }
         return switch (mode) {
             case ITEMS, ITEM_LIST, NAMES, ADDRESS -> stock(world, x, y, z, face, filter, mode);
@@ -111,7 +127,7 @@ final class DisplaySources {
     }
 
     private static String bar(double amount, double max) {
-        int lit = max <= 0 ? 0 : Math.clamp(Math.round(8 * amount / max), 0, 8);
+        int lit = amount <= 0 || max <= 0 ? 0 : amount >= max ? 8 : Math.clamp(Math.round(8 * amount / max), 1, 7);
         return "=".repeat(lit) + ".".repeat(8 - lit);
     }
 

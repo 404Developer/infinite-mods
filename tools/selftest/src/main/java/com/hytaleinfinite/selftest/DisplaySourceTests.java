@@ -3,7 +3,9 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.kinetic.belt.GatePlacement;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.handling.Handling;
@@ -29,6 +31,10 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         test.step(228, this::build);
         test.step(234, this::configure);
         test.step(248, this::read);
+        test.step(250, this::send);
+        test.step(254, () -> test.expect(at(24).value() == 6
+            && Instrument.at(world, x + 24, y, z + 1).output() == 15,
+            "six filtered items count as six and briefly pulse the observer"));
         test.step(266, this::filtered);
         test.step(280, this::pause);
         test.step(299, this::resume);
@@ -36,6 +42,7 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         test.step(313, this::clear);
     }
     private void clear() {
+        Blocks.place(world, x + 24, y - 1, z, "air", UP);
         for (int i = 0; i <= 24; i++) for (int j = -1; j < 4; j++) Blocks.place(world, x + i, y, z + j, "air", UP);
     }
     private void build() {
@@ -47,7 +54,11 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 12, y, z + 1, "Kinetic_Factory_Gauge", UP);
         test.place(x + 16, y, z + 1, "Kinetic_Creative_Motor", EAST);
         test.place(x + 20, y, z + 1, "Kinetic_Basin", UP);
-        for (int i = 0; i <= 20; i += 4) test.place(x + i, y, z + 2, LINK, UP);
+        test.place(x + 24, y - 1, z, "Furniture_Crude_Chest_Small", UP);
+        test.expect(Blocks.place(world, x + 24, y, z, "Kinetic_Filtered_Funnel", GatePlacement.towards(DOWN)),
+            "fit a receiving gate for the display");
+        test.place(x + 24, y, z + 1, OBSERVER, UP);
+        for (int i = 0; i <= 24; i += 4) test.place(x + i, y, z + 2, LINK, UP);
     }
     private Instrument at(int i) { return Instrument.at(world, x + i, y, z + 2); }
     private void mode(int i, Mode mode) {
@@ -73,8 +84,18 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         mode(12, Mode.GAUGE);
         mode(16, Mode.CAPACITY);
         mode(20, Mode.FLUID_LIST);
+        InstrumentUse.adjust(world, x + 24, y, z + 1, false, new ItemStack(COPPER), false);
+        mode(24, Mode.PASSED);
+    }
+    private void send() {
+        test.expect(at(24).value() == 0, "simulating a transfer never increments the count");
+        var inlet = ItemLookup.find(world, x + 24, y, z, UP);
+        test.expect(inlet != null && inlet.insert(new ItemStack(COPPER, 6), false) == 6,
+            "deliver a batch past the smart observer");
     }
     private void read() {
+        var inlet = ItemLookup.find(world, x + 24, y, z, UP);
+        test.expect(inlet != null && inlet.insert(new ItemStack(COPPER, 6), true) == 6, "preview the funnel batch");
         test.expect(at(0).value() == 9 && at(0).text().startsWith("6 ") && at(0).text().contains("|3 "),
             "the stock list sees the basin behind the observer and sorts by count · " + at(0).text());
         test.expect("NORTH YARD".equals(at(4).text()), "a depot reports the parcel address · " + at(4).text());
@@ -89,6 +110,10 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         mode(16, Mode.STRESS_BAR);
     }
     private void filtered() {
+        test.expect(Instrument.at(world, x + 24, y, z + 1).output() == 0, "the four-step funnel pulse expires");
+        var inlet = ItemLookup.find(world, x + 24, y, z, UP);
+        test.expect(inlet != null && inlet.insert(new ItemStack(STICK, 3), false) == 3, "pass a nonmatching batch");
+        mode(24, Mode.PER_MINUTE);
         test.expect(at(0).value() == 3 && at(0).text().startsWith("3 ") && !at(0).text().contains("|"),
             "a filter card restricts a stock list to the three sticks");
         test.expect(at(4).text().contains("|") && at(4).value() == 2, "line mode sees both occupied depots");
@@ -97,6 +122,16 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         mode(16, Mode.FREE);
     }
     private void pause() {
+        test.expect(at(24).value() > 0, "a nonzero average is reported per minute");
+        mode(24, Mode.PER_HOUR);
+        test.later(7, () -> {
+            test.expect(at(24).value() >= 3600, "scale a short count to items per hour");
+            mode(24, Mode.PER_SECOND);
+        });
+        test.later(15, () -> {
+            test.expect(at(24).value() > 0 && at(24).value() <= 6, "report current items per second");
+            mode(24, Mode.PASSED);
+        });
         test.expect(at(0).value() == 3 && at(16).value() > 0, "filtered plain counts and available stress");
         test.expect(at(8).value() >= 1 && at(8).text().startsWith("00:00:"), "a clock drives a seconds timer");
         test.place(x + 8, y, z + 3, "Signals_Constant", UP);
@@ -106,5 +141,8 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
     private void resume() { Blocks.place(world, x + 8, y, z + 3, "air", UP); }
-    private void reset() { test.expect(at(8).value() == 0, "releasing the pause signal resets elapsed time"); }
+    private void reset() {
+        test.expect(at(8).value() == 0, "releasing the pause signal resets elapsed time");
+        test.expect(at(24).value() == 6, "switching rate units preserves totals and ignores the rejected item type");
+    }
 }
