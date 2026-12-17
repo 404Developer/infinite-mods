@@ -941,12 +941,16 @@ def ledger_controls():
       {label(key + "notFound", 0, 48, 260, 18, 18, "#7cfbe3")}
       {label(key + "tryAgain", 0, 88, 260, 18, 15)}
     }}"""
-    yield label(key + "total", 27, 289, 56, 18)
-    yield label("", 82, 288, 75, 19, 16, "#7cfbe3", " #Total")
-    yield label(key + "page", 156, 289, 30, 18)
-    yield button("Previous", "Small", "<", 187, 289)
-    yield label("", 208, 288, 56, 19, 16, "#7cfbe3", " #Page")
-    yield button("Next", "Small", ">", 264, 289)
+    yield f"""Group #StockPager {{
+      LayoutMode: Full;
+      {anchor(0, 288, 312, 21)}
+      {label(key + "total", 27, 1, 56, 18)}
+      {label("", 82, 0, 75, 19, 16, "#7cfbe3", " #Total")}
+      {label(key + "page", 156, 1, 30, 18)}
+      {button("Previous", "Small", "<", 187, 1)}
+      {label("", 208, 0, 56, 19, 16, "#7cfbe3", " #Page")}
+      {button("Next", "Small", ">", 264, 1)}
+    }}"""
     for group, text, pos, w, colour in (
         ("Paused", "paused", 24, 264, "#eecb6a"), ("Online", "connected", 6, 62, "#7cfbe3"),
 
@@ -961,8 +965,31 @@ def ledger_controls():
     yield f"""Group #Order {{
       LayoutMode: Full;
       {anchor(24, 318, 264, 18)}
-      {ledger_input("Search", "search", 0, 0, 264, 48)}
+      {ledger_input("Search", "search", 0, 0, 212, 48)}
+      {button("Categories", "Action", "", 215, -1, dynamic=True)}
     }}"""
+    groups = []
+    for i in range(6):
+        groups.append(f"""Group #GroupRow{i} {{
+        LayoutMode: Full;
+        {anchor(0, 14 + i*30, 312, 28)}
+        Visible: false;
+        {grid("GroupIcon" + str(i), 28, 0)}
+        {label("", 56, 0, 107, 28, 15, "#fffaec", f" #GroupName{i}")}
+        {button("Fold" + str(i), "Action", "", 164, 4, dynamic=True)}
+        {button("Hide" + str(i), "Action", key + "hide", 215, 4)}
+        {button("DropGroup" + str(i), "Small", "-", 266, 4)}
+      }}""")
+    yield f"""Group #CategoryPanel {{
+      LayoutMode: Full;
+      {anchor(0, 87, 312, 195)}
+      Visible: false;
+      {label(key+"categories", 28, 0, 256, 13, 14, "#eecb6a")}
+      {label(key+"categoryHelp", 28, 75, 256, 25, 16, "#7cfbe3", " #GroupHelp")}
+      {" ".join(groups)}
+    }}"""
+    yield button("NewGroup", "Action", key+"newGroup", 26, 288, hidden=True)
+    yield button("ShowAll", "Action", key+"restore", 237, 288, hidden=True)
 
 
 def ledger_input(name, hint, x, y, w, limit):

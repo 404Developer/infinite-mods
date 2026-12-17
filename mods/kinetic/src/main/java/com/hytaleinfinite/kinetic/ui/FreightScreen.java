@@ -16,6 +16,8 @@ import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.freight.StockTuning;
+import com.hytaleinfinite.kinetic.freight.StockCategory;
+import com.hytaleinfinite.kinetic.freight.StockCategory.Mode;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,7 +34,8 @@ public final class FreightScreen extends BlockScreen {
     private static final int[] STEPS = {1, 10, Parcel.LIMIT, 256, 1024, ShoppingListUse.ORDER_LIMIT};
     private static final List<String> BUTTONS = buttonsForRows();
 
-    private record Row(ItemStack sample, String name, int count) {
+    private record Row(ItemStack sample, String name, int count, @Nullable StockCategory folded) {
+        Row(ItemStack sample, String name, int count) { this(sample, name, count, null); }
         String id() { return sample.getItemId(); }
     }
     private static final Comparator<Row> BY_NAME = Comparator.comparing(Row::name, String.CASE_INSENSITIVE_ORDER)
@@ -48,6 +51,8 @@ public final class FreightScreen extends BlockScreen {
     private int cartPage;
     private int step;
     private boolean grid;
+    private boolean grouping;
+    private List<StockCategory> groups = List.of();
     private int page;
     private int pages = 1;
     private int network;
@@ -66,8 +71,11 @@ public final class FreightScreen extends BlockScreen {
 
     private static List<String> buttonsForRows() {
         var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
-            "Access", "Catalogue", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send"));
+            "Access", "Catalogue", "Categories", "NewGroup", "ShowAll", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send"));
         for (int i = 0; i < ROWS; i++) {
+            keys.add("Fold" + i);
+            keys.add("Hide" + i);
+            keys.add("DropGroup" + i);
             keys.add("Pick" + i);
             keys.add("Add" + i);
             keys.add("Less" + i);
@@ -112,18 +120,23 @@ public final class FreightScreen extends BlockScreen {
     @Override @Nonnull protected List<String> previewGrids() { return List.of("Offers"); }
 
     @Override protected void previewClick(@Nonnull String source, int slot, boolean right) {
-        if (!grid || !nearby() || differentNetwork() || slot < 0 || slot >= GRID_SIZE) return;
+        if (!grid || grouping || !nearby() || differentNetwork() || slot < 0 || slot >= GRID_SIZE) return;
         int index = page * GRID_SIZE + slot;
         if (index >= shown.size()) return;
-        var sample = shown.get(index).sample;
-        add(sample, right ? Math.max(1, sample.getItem().getMaxStack()) : STEPS[step]);
+        select(shown.get(index), right);
+    }
+
+    private void select(Row row, boolean stack) {
+        if (row.folded != null) {
+            if (link.displayCategory(playerRef.getUuid(), row.folded, Mode.OPEN)) BlockEntities.markChanged(world, x, y, z);
+        } else add(row.sample, stack ? Math.max(1, row.sample.getItem().getMaxStack()) : STEPS[step]);
     }
 
     @Override @Nonnull protected List<String> textFields() { return List.of("Search", "Destination"); }
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
         return switch (button) {
             case "Send", "Write", "Load", "Access" -> true;
-            default -> button.startsWith("Pick");
+            default -> button.startsWith("Pick") || button.startsWith("Fold") || button.startsWith("Hide") || button.startsWith("DropGroup");
         };
     }
 
@@ -155,7 +168,27 @@ public final class FreightScreen extends BlockScreen {
                 } else link.cycleNetwork(button.equals("Plus") ? 1 : -1);
                 BlockEntities.markChanged(world, x, y, z);
             }
+            case "Categories" -> {
+                grouping = !grouping;
+                page = 0;
+            }
+            case "NewGroup" -> {
+                var bar = hotbar();
+                if (!grouping || bar == null) return;
+                var filter = bar.getInventory().getItemStack(bar.getActiveSlot());
+                if (!link.addCategory(playerRef.getUuid(), filter)) {
+                    notice = groups.size() == StockCategory.LIMIT ? "Six categories per link" : "Hold a new, configured filter";
+                    return;
+                }
+                BlockEntities.markChanged(world, x, y, z);
+            }
+            case "ShowAll" -> {
+                if (!grouping) return;
+                for (var group : groups) link.displayCategory(playerRef.getUuid(), group, Mode.OPEN);
+                BlockEntities.markChanged(world, x, y, z);
+            }
             case "Catalogue" -> {
+                grouping = false;
                 page = grid ? page * GRID_SIZE / ROWS : page * ROWS / GRID_SIZE;
                 grid = !grid;
             }
@@ -178,10 +211,18 @@ public final class FreightScreen extends BlockScreen {
             case "Send" -> send();
             default -> {
                 int row = button.charAt(button.length() - 1) - '0';
-                if (button.startsWith("Pick")) {
-                    if (grid) return;
+                if (button.startsWith("Fold") || button.startsWith("Hide") || button.startsWith("DropGroup")) {
+                    if (!grouping || row >= groups.size()) return;
+                    var selected = groups.get(row);
+                    var owner = playerRef.getUuid();
+                    boolean changed = button.startsWith("DropGroup") ? link.removeCategory(owner, selected)
+                        : link.displayCategory(owner, selected, button.startsWith("Hide") ? Mode.HIDDEN
+                            : selected.mode(owner) == Mode.FOLDED ? Mode.OPEN : Mode.FOLDED);
+                    if (changed) BlockEntities.markChanged(world, x, y, z);
+                } else if (button.startsWith("Pick")) {
+                    if (grid || grouping) return;
                     int index = page * ROWS + row;
-                    if (index < shown.size()) add(shown.get(index).sample, STEPS[step]);
+                    if (index < shown.size()) select(shown.get(index), false);
                 } else {
                     int index = cartPage * ROWS + row;
                     if (index < cart.size()) adjust(index, button.startsWith("Add") ? STEPS[step] : -STEPS[step]);
@@ -305,6 +346,56 @@ public final class FreightScreen extends BlockScreen {
         return name.codePointCount(0, name.length()) <= max ? name : name.substring(0, name.offsetByCodePoints(0, max - 1)) + "…";
     }
 
+    /** First match wins, so overlapping filters cannot duplicate a line or its count. */
+    private List<Row> grouped(List<Row> stock) {
+        if (groups.isEmpty()) return stock;
+        var buckets = new ArrayList<List<Row>>();
+        for (int i = 0; i <= groups.size(); i++) buckets.add(new ArrayList<>());
+        for (var row : stock) {
+            int i = 0;
+            while (i < groups.size() && !groups.get(i).matches(row.sample)) i++;
+            buckets.get(i).add(row);
+        }
+        List<Row> rows = new ArrayList<>();
+        for (int i = 0; i < groups.size(); i++) {
+            var category = groups.get(i);
+            var matches = buckets.get(i);
+            if (matches.isEmpty()) continue;
+            switch (category.mode(playerRef.getUuid())) {
+                case OPEN -> rows.addAll(matches);
+                case HIDDEN -> {}
+                case FOLDED -> {
+                    int amount = Math.clamp(matches.stream().mapToLong(Row::count).sum(), 1, Integer.MAX_VALUE);
+                    rows.add(new Row(category.icon(), "+ " + category.name(), amount, category));
+                }
+            }
+        }
+        rows.addAll(buckets.getLast());
+        return rows;
+    }
+
+    private void showGroups(View view) {
+        var player = playerRef.getUuid();
+        view.text("#CategoriesText", grouping ? "Back" : "Groups");
+        view.visible("#CategoryPanel", grouping);
+        view.visible("#StockPager", !grouping);
+        view.visible("#ShowAll", grouping);
+        boolean edit = link.configurable(player);
+        view.visible("#NewGroup", grouping && edit && groups.size() < StockCategory.LIMIT);
+        if (!grouping) return;
+        view.visible("#GroupHelp", groups.isEmpty());
+        for (int i = 0; i < StockCategory.LIMIT; i++) {
+            var category = i < groups.size() ? groups.get(i) : null;
+            boolean visible = category != null && category.mode(player) != Mode.HIDDEN;
+            view.visible("#GroupRow" + i, visible);
+            if (!visible) continue;
+            view.slots("#GroupIcon" + i, List.of(category.icon()));
+            view.text("#GroupName" + i, shorten(category.name(), 17));
+            view.text("#Fold" + i + "Text", category.mode(player) == Mode.FOLDED ? "Open" : "Fold");
+            view.visible("#DropGroup" + i, edit);
+        }
+    }
+
     @Override protected void show(@Nonnull View view) {
         if (differentNetwork()) {
             resetCart();
@@ -316,34 +407,36 @@ public final class FreightScreen extends BlockScreen {
         }
         paused = link.powered();
         lastScan = world.getTick();
-        shown = link.offers(world, x, y, z, playerRef.getUuid()).stream()
+        groups = link.categories();
+        showGroups(view);
+        shown = grouped(link.offers(world, x, y, z, playerRef.getUuid()).stream()
             .map(offer -> new Row(offer.sample(), name(offer.sample()), offer.count()))
-            .filter(row -> search.matches(row.id(), row.name)).sorted(byCount ? BY_COUNT : BY_NAME).toList();
+            .filter(row -> search.matches(row.id(), row.name)).sorted(byCount ? BY_COUNT : BY_NAME).toList());
         empty = shown.isEmpty();
         pages = Math.max(1, Math.ceilDiv(shown.size(), grid ? GRID_SIZE : ROWS));
         page = Math.min(page, pages - 1);
         view.text("#Network", link.networkLabel());
         view.text("#Page", (page + 1) + " / " + pages);
         view.text("#Total", Format.number(shown.stream().mapToLong(Row::count).sum()));
-        view.visible("#Empty", empty && !search.active());
-        view.visible("#NoResults", empty && search.active());
+        view.visible("#Empty", !grouping && empty && !search.active());
+        view.visible("#NoResults", !grouping && empty && search.active());
         view.visible("#ByName", !byCount);
         view.visible("#ByCount", byCount);
-        view.visible("#Paused", paused);
-        view.visible("#Order", !paused);
+        view.visible("#Paused", paused && !grouping);
+        view.visible("#Order", !paused || grouping);
         view.text("#CatalogueText", grid ? "List" : "Grid");
-        view.visible("#ListCaption", !grid);
-        view.visible("#GridCaption", grid);
-        view.visible("#Offers", grid && !empty);
-        if (grid && !empty) {
+        view.visible("#ListCaption", !grouping && !grid);
+        view.visible("#GridCaption", !grouping && grid);
+        view.visible("#Offers", !grouping && grid && !empty);
+        if (!grouping && grid && !empty) {
             int from = page * GRID_SIZE;
             var stock = shown.subList(from, Math.min(shown.size(), from + GRID_SIZE));
             view.slots("#Offers", stock.stream().map(row -> new ItemStack(row.id(), row.count)).toList());
         }
         for (int i = 0; i < ROWS; i++) {
             int index = page * ROWS + i;
-            view.visible("#Row" + i, !grid && index < shown.size());
-            if (!grid && index < shown.size()) {
+            view.visible("#Row" + i, !grouping && !grid && index < shown.size());
+            if (!grouping && !grid && index < shown.size()) {
                 Row row = shown.get(index);
                 view.text("#Item" + i, shorten(row.name, 25));
                 view.text("#Count" + i, row.count == Integer.MAX_VALUE ? "Infinite" : Format.number(row.count));
@@ -362,7 +455,8 @@ public final class FreightScreen extends BlockScreen {
         view.text("#PartialText", partial ? "Some" : "All");
         view.text("#StepText", "×" + STEPS[step]);
         view.text("#LineTotal", cart.size() + " / " + (materials ? ClipboardBook.limit(true) : Parcel.SLOTS));
-        view.text("#Notice", notice.isEmpty() ? "Load a list or choose stock · All requires every item" : notice);
+        String hint = grouping ? "Hold a filter to add · Fold and hide are personal" : "Load a list or choose stock · All requires every item";
+        view.text("#Notice", notice.isEmpty() ? hint : notice);
         for (int i = 0; i < ROWS; i++) {
             int index = cartPage * ROWS + i;
             view.visible("#Cart" + i, index < cart.size());

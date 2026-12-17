@@ -59,6 +59,10 @@ public final class Freight implements Component<ChunkStore> {
         .documentation("Optional pairing shared by stations copied from the same link.").add()
         .append(new KeyedCodec<>("Network", Codec.INTEGER), (f, v) -> f.network = Math.clamp(v, 1, Parcel.ADDRESSES), f -> f.network)
         .documentation("Stock network, independent of mailing addresses.").add()
+        .append(new KeyedCodec<>("Categories", StockCategory.ARRAY), (f, v) -> {
+            for (var category : v) if (category != null && category.valid()) f.categories.add(category);
+        }, f -> f.categories.isEmpty() ? null : f.categories.toArray(StockCategory[]::new))
+        .documentation("Ordered filters on this link and personal visibility choices.").add()
         .append(new KeyedCodec<>("PrivateNetwork", Codec.STRING),
             (f, v) -> f.owner = v.isEmpty() ? null : UUID.fromString(v), f -> f.owner == null ? "" : f.owner.toString())
         .documentation("Optional private stock network, shared only by stations bound to this player.").add()
@@ -120,6 +124,7 @@ public final class Freight implements Component<ChunkStore> {
     boolean queued;
     int activity;
     boolean incoming;
+    private final List<StockCategory> categories = new ArrayList<>();
     final List<ItemStack> cargo = new ArrayList<>();
     // Guards callback re-entry only during a synchronous stock withdrawal.
     boolean reserving;
@@ -150,6 +155,27 @@ public final class Freight implements Component<ChunkStore> {
         address(n);
         mailName = n == 0 ? name : "";
     }
+    public List<StockCategory> categories() { return List.copyOf(categories); }
+
+    public boolean addCategory(UUID player, ItemStack sample) {
+        if (kind != LINK || !configurable(player) || categories.size() == StockCategory.LIMIT || ItemStack.isEmpty(sample)) return false;
+        var category = new StockCategory(sample);
+        if (!category.valid() || categories.stream().anyMatch(c -> c.same(sample))) return false;
+        if (builder == null) builder = player;
+        categories.add(category);
+        return true;
+    }
+
+    public boolean removeCategory(UUID player, StockCategory selected) {
+        return kind == LINK && configurable(player) && categories.remove(selected);
+    }
+
+    public boolean displayCategory(UUID player, StockCategory selected, StockCategory.Mode mode) {
+        if (kind != LINK || !accessible(player) || !categories.contains(selected)) return false;
+        selected.show(player, mode);
+        return true;
+    }
+
     public int network() { return network; }
     public String networkLabel() { return (group == null ? "" : "K") + network; }
 
@@ -398,6 +424,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.group = group;
         copy.owner = owner;
         copy.builder = builder;
+        for (var category : categories) copy.categories.add(category.copy());
         copy.priority = priority;
         copy.addressed = addressed;
         copy.sample = sample;
