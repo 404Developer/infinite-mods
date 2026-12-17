@@ -80,7 +80,7 @@ record RemoteStandTests(SelfTest test, World world, Vector3i stand) {
                 "the owner can recover the remote with both key settings intact");
             for (int dx = 0; dx <= 2; dx++) test.place(x + dx, y, z, "air", UP);
             test.place(x + 1, y - 1, z, "air", UP);
-            then.run();
+            new DisplayPlacementTests(test, world, stand).run(visitor, then);
         });
     }
 }

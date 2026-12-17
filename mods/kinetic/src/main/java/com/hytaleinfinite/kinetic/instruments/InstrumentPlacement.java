@@ -49,7 +49,7 @@ public final class InstrumentPlacement extends EntityEventSystem<EntityStore, Pl
             return;
         }
         String key = item.getBlockKey();
-        if (!Instruments.WIRELESS.equals(key) && !Instruments.BELL.equals(key)
+        if (!Instruments.WIRELESS.equals(key) && !Instruments.BELL.equals(key) && !Instruments.TUBE.equals(key) && !Instruments.BOARD.equals(key)
             && !Instruments.OBSERVER.equals(key) && !Instruments.SIGN.equals(key) && !Instruments.PLACARD.equals(key)) return;
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         var states = movement == null ? null : movement.getMovementStates();
@@ -65,6 +65,22 @@ public final class InstrumentPlacement extends EntityEventSystem<EntityStore, Pl
     @Nullable
     public static RotationTuple align(World world, Vector3i at, String key, @Nullable Direction outward,
                                       @Nullable RotationTuple intended) {
+        if (Instruments.TUBE.equals(key) || Instruments.BOARD.equals(key)) {
+            // The tube has a ceiling pin, a foot and a rear wall terminal. Keep its lettering upright.
+            for (Direction side : Direction.ALL) {
+                if (Instruments.TUBE.equals(key) && side.dy != 0) continue;
+                int x = at.x + side.dx, y = at.y + side.dy, z = at.z + side.dz;
+                if (!key.equals(Instruments.block(world, x, y, z))) continue;
+                Direction normal = Instruments.front(world, x, y, z);
+                if (side.axis() != normal.axis() && normal.dy == 0) return Blocks.rotation(world, x, y, z);
+            }
+            if (outward == null || outward.dy != 0 || !Instruments.TUBE.equals(key)) return intended;
+            for (var turn : RotationTuple.VALUES) {
+                if (Direction.of(Blocks.rotate(turn, 0, 1, 0)) == Direction.UP
+                    && Direction.of(Blocks.rotate(turn, 0, 0, 1)) == outward) return turn;
+            }
+            return intended;
+        }
         boolean observer = Instruments.OBSERVER.equals(key);
         if (observer) {
             Direction only = null;

@@ -31,6 +31,7 @@ import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.List;
@@ -46,6 +47,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     private static final Set<String> SHAFTS = Set.of(SHAFT, "Kinetic_Encased_Shaft");
     private static final Set<String> RUNS = Set.of(SHAFT, LinearMotion.GANTRY, LinearMotion.POLE);
     private static final Set<String> SAILS = Set.of("Kinetic_Sail", "Kinetic_Sail_Frame");
+    private static final Set<String> PANELS = Set.of(Instruments.BOARD, Instruments.TUBE);
     private static final Set<String> ROWS = Set.of("Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer",
         "Kinetic_Mobile_Drill", "Kinetic_Mobile_Saw", "Kinetic_Mobile_Deployer", "Kinetic_Mobile_Roller",
         "Kinetic_Mobile_Plough", "Kinetic_Mobile_Harvester");
@@ -80,7 +82,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     static boolean material(String id) { return extendsLine(id) || fitting(id); }
 
     private static boolean extendsLine(String id) {
-        return RUNS.contains(id) || SAILS.contains(id) || ROWS.contains(id);
+        return RUNS.contains(id) || SAILS.contains(id) || ROWS.contains(id) || PANELS.contains(id) || LinearMotion.CONTACT.equals(id);
     }
 
     private static boolean joins(String held, String id) {
@@ -134,9 +136,13 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         String held = hand.tool().getItemId();
         var placed = BlockType.getAssetMap().getAsset(held);
         boolean axial = RUNS.contains(held);
-        var front = Direction.of(Blocks.rotate(anchor.rotation(), 0, 1, 0));
+        boolean panel = PANELS.contains(held);
+        boolean contact = LinearMotion.CONTACT.equals(held);
+        var front = Direction.of(panel ? Blocks.rotate(anchor.rotation(), 0, 0, 1) : Blocks.rotate(anchor.rotation(), 0, 1, 0));
         if (hit == null || placed == null) return null;
-        var step = WrenchInteraction.nearestEnd(hit, d -> axial == (d.axis() == front.axis()));
+        var step = contact ? front : WrenchInteraction.nearestEnd(hit, d -> axial == (d.axis() == front.axis())
+            && (!Instruments.TUBE.equals(held) || d.dy == 0));
+        var turn = contact ? RotationTuple.get(Blocks.rotationFacing(front.opposite())) : anchor.rotation();
         if (step == null) return null;
         var cursor = new Vector3i(at);
         for (int n = 1; n <= MAX_RUN; n++) {
@@ -148,12 +154,12 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             if (next.empty()) {
                 if (!BlockMotion.clear(world, pos)
                         || KineticPlacement.decide(world, placed, cursor,
-                            anchor.rotation(), null, null, true).refusal() != null) return null;
-                return new End(cursor, anchor.rotation());
+                            turn, null, null, true).refusal() != null) return null;
+                return new End(cursor, turn);
             }
-            if (!joins(held, next.id())) return null;
-            var nextFront = Direction.of(Blocks.rotate(next.rotation(), 0, 1, 0));
-            if (front.axis() != nextFront.axis() || ROWS.contains(held) && front != nextFront) return null;
+            if (contact || !joins(held, next.id())) return null;
+            var nextFront = Direction.of(panel ? Blocks.rotate(next.rotation(), 0, 0, 1) : Blocks.rotate(next.rotation(), 0, 1, 0));
+            if (front.axis() != nextFront.axis() || (panel || ROWS.contains(held)) && front != nextFront) return null;
         }
         return null;
     }
