@@ -35,6 +35,7 @@ final class Radio {
         final com.hytaleinfinite.api.item.ItemDisplays placards = new com.hytaleinfinite.api.item.ItemDisplays();
         final BoardLetters boards = new BoardLetters();
         final SignLetters signs = new SignLetters();
+        final GaugePanels gauges = new GaugePanels();
         final VeilBell veil = new VeilBell();
         final DisplayPairing pairing = new DisplayPairing();
         final RemoteStand stands = new RemoteStand();

@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.crafting.CraftingParcels;
+import com.hytaleinfinite.kinetic.instruments.GaugePanels;
 import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -60,8 +61,11 @@ public final class StockMarketSystem {
             Arrays.sort(positions);
             for (long pos : positions) {
                 StockMarket market = StockMarket.at(world, x(pos), y(pos), z(pos));
-                if (market != null) tick(world, pos, market);
+                if (market == null) continue;
+                tick(world, pos, market);
+                if (market.kind() == GAUGE) GaugePanels.show(world, pos, market);
             }
+            GaugePanels.finish(world);
         });
     }
 

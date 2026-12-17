@@ -16,6 +16,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.freight.StockMarketSystem;
+import com.hytaleinfinite.kinetic.instruments.GaugePanels;
 import com.hytaleinfinite.kinetic.ui.StockMarketPage;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import java.util.List;
@@ -214,6 +215,9 @@ record StockMarketScreenTests(SelfTest test, World world, ScreenTests screens, i
             player.click("Buy");
         });
         test.later(30, () -> {
+            String readout = GaugePanels.visible(world, x + GAUGE, y, z + 6);
+            test.expect(readout.equals("Red_Light 9/80") && vault(GAUGE).contents().equals(List.of(new ItemStack(GOODS, 9))),
+                "the gauge shows its sample and exact shortage without taking stock · " + readout);
             var counter = StockMarket.at(world, x + SHOP, y, z + 6);
             test.expect("1".equals(player.text("Sales")) && "3".equals(player.text("Current"))
                 && lot.equals(hand.getItemStack((short) 1)) && vault(SHOP).contents().equals(List.of(lot))
@@ -241,7 +245,9 @@ record StockMarketScreenTests(SelfTest test, World world, ScreenTests screens, i
             player.stand(x + 25, y + 1, z + 22);
             player.click("NextAddress");
         });
-        test.later(48, () -> {
+        test.later(51, () -> {
+            test.expect(GaugePanels.visible(world, x + GAUGE, y, z + 6).isEmpty(),
+                "the sample and coloured count disappear out of range");
             var gate = StockMarket.at(world, x + FILTER, y, z + 6);
             test.expect(!player.hasPage() && gate != null && gate.address() == 16,
                 "leaving the counter closes the page and rejects out-of-reach clicks");
