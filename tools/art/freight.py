@@ -539,6 +539,7 @@ def common_item(name, model, block_item=True):
     else:
         # A package gets its identity and contents when a station seals it.
         data["Variant"] = True
+        data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticParcelUse"}]}}
     if not block_item:
         data["MaxStack"] = 1
     return data

@@ -52,6 +52,7 @@ public final class FreightSystem {
         StockTuning.setup(plugin);
         Freight.type = plugin.getChunkStoreRegistry().registerComponent(Freight.class, Freight.ID, Freight.CODEC);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
+        interactions.register(ParcelUse.ID, ParcelUse.class, ParcelUse.CODEC);
         interactions.register("KineticFreightUse", FreightUse.class, FreightUse.CODEC);
         interactions.register("KineticAddressTagUse", AddressTag.class, AddressTag.CODEC);
         ItemLookup.registerProvider(FreightPort::find);

@@ -20,5 +20,15 @@
   "Model": "Items/Infinite/Kinetic/Package_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Package_Held.png",
   "Variant": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticParcelUse"
+        }
+      ]
+    }
+  },
   "MaxStack": 1
 }

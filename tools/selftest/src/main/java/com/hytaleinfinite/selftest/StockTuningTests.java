@@ -157,6 +157,7 @@ final class StockTuningTests {
         slot = (short) Math.max(0, active);
         var before = bar.getInventory().getItemStack(slot);
         if (active < 0) bar.setActiveSlot((byte) slot, actor, store);
+        new ParcelHandTests(test, world).use(visitor);
         clear();
         test.later(5, this::build);
         test.later(11, () -> install(visitor));
