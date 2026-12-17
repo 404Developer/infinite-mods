@@ -1,15 +1,21 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.DriveRules;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import org.bson.BsonDocument;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 /** Separate world run because these checks change the server rules while the world is live. */
 record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
@@ -47,6 +53,39 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
             "dial and probe agree on " + state);
     }
 
+    private void align(String id, Direction initial, Direction expected, boolean crouching) {
+        var type = BlockType.getAssetMap().getAsset("Kinetic_" + id);
+        var turn = RotationTuple.get(Blocks.rotationFacing(initial));
+        var placement = KineticPlacement.decide(world, type, new Vector3i(x + 3, y, z), turn,
+            new Vector3d(x + 3.5, y + 3, z + .5), new Vector3d(0, -1, 0), crouching);
+        var result = placement.rotation() == null ? turn : placement.rotation();
+        if (crouching && (id.equals("Flywheel") || id.equals("Large_Water_Wheel"))) {
+            test.expect(KineticPlacement.NO_ROOM.equals(placement.refusal()), id + " cannot sweep across the shaft when crouching");
+            return;
+        }
+        test.expect(placement.refusal() == null && placement.target() == null && KineticBlock.of(type).front(result) == expected,
+            id + " aligns " + expected + (crouching ? " while crouching" : " at the end of a shaft") + " " + placement);
+    }
+
+    private void alignments() {
+        for (int h = -1; h <= 1; h++) {
+            for (int j = -1; j <= 1; j++) test.place(x + 3, y + h, z + j, "air", Direction.UP);
+        }
+        for (String part : new String[]{"Shaft", "Encased_Shaft", "Flywheel", "Speed_Gauge", "Stress_Gauge",
+                "Cogwheel", "Large_Cogwheel", "Encased_Cogwheel", "Encased_Large_Cogwheel", "Water_Wheel",
+                "Large_Water_Wheel", "Gantry_Shaft", "Crushing_Wheel"}) {
+            align(part, Direction.UP, Direction.EAST, false);
+            align(part, Direction.UP, Direction.UP, true);
+        }
+        align("Gearbox", Direction.EAST, Direction.UP, false);
+        align("Gearbox", Direction.EAST, Direction.EAST, true);
+        align("Gantry_Shaft", Direction.WEST, Direction.WEST, false);
+        test.place(x + 3, y - 1, z, SHAFT, Direction.UP);
+        align("Gearbox", Direction.UP, Direction.SOUTH, false);
+        align("Shaft", Direction.SOUTH, Direction.SOUTH, false);
+        test.place(x + 3, y - 1, z, "air", Direction.UP);
+    }
+
     int schedule() {
         DriveRules original = DriveRules.current();
         DriveRules custom = settings(test);
@@ -74,6 +113,7 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(22, () -> {
             gauge("ReverseBandModerate", "Moderate");
+            alignments();
             KineticSource.set(world, x, y, z + 3, 30);
             var node = networks.node(x + 2, y, z);
             test.expect(node != null && node.speed() == 40 && node.network().stress() == 0

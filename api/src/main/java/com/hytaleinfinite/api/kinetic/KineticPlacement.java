@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
 import com.hypixel.hytale.server.core.asset.type.model.config.Model;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
@@ -267,7 +268,20 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                         }
                     }
                 }
+                case GEARBOX -> {
+                    if (!crouching && look != null) {
+                        front = gearboxAxis(world, at, rotation == null ? null : block.front(rotation));
+                    }
+                }
                 default -> {}
+            }
+            // Leave a chosen mesh, signed face or explicitly printed rotation alone.
+            if (front == null && !crouching && look != null
+                    && (block.shape() == KineticShape.SHAFT || block.shape() == KineticShape.COG
+                        || block.shape() == KineticShape.LARGE_COG)
+                    && (held.getVariantRotation() == VariantRotation.Pipe || held.getVariantRotation() == VariantRotation.DoublePipe)) {
+                Direction axis = shaftAxis(world, at, null);
+                if (axis != null && (rotation == null || block.front(rotation).axis() != axis.axis())) front = axis;
             }
             turned = front == null ? null : RotationTuple.get(Blocks.rotationFacing(front));
         }
@@ -367,6 +381,18 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             }
         }
         return axis != null || look == null ? axis : positive(nearest(look.x, look.y, look.z).axis());
+    }
+
+    /** The gearbox's four ports are in the plane perpendicular to its front. */
+    @Nullable
+    private static Direction gearboxAxis(World world, Vector3i at, @Nullable Direction proposed) {
+        int ports = 0;
+        for (Direction d : Direction.ALL) {
+            if (connectsFrom(world, at, d)) ports |= 1 << d.axis();
+        }
+        if (ports == 0 || ports == 7 || proposed != null && (ports & (1 << proposed.axis())) == 0) return null;
+        if ((ports & (1 << Direction.UP.axis())) == 0) return Direction.UP;
+        return (ports & (1 << Direction.EAST.axis())) == 0 ? Direction.EAST : Direction.SOUTH;
     }
 
     /** Align a transmission with either or both neighbours on one line. At a crossing, aim it. */
