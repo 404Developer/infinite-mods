@@ -307,6 +307,8 @@ gate.funnel = Filtered Funnel
 gate.tunnel = Sorting Tunnel
 gate.feed = Feeding from the container
 gate.collect = Collecting into the container
+gate.retract = Funnel lip retracted
+gate.extend = Funnel lip extended
 
 deathCause.saw = You were caught in a mechanical saw!
 deathCause.drill = You were caught in a drill!

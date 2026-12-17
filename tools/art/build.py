@@ -7805,27 +7805,34 @@ def shutters(name, y, z):
     ])
 
 
-def funnel_model(filtered, state=""):
+def funnel_model(filtered, state="", shape=""):
     _made[0] = 11300
     body = metal(COBALT if filtered else RED)
+    pivot = {"Retracted": -1, "Extended": -10, "Pushing": -11, "Pulling": -8}.get(shape, -6)
     parts = [
         Box("Flange", (0, 16, 14.5), size=(18, 18, 3), paint=metal(STEEL)),
         Box("Socket", (0, 16, 11), size=(14, 14, 4), paint=metal(BRASS)),
         Box("Bell", (0, 15, 7), size=(20, 20, 4), paint=body),
         Box("Throat", (0, 13, 4.5), size=(18, 18, 1), paint=metal(GRAPHITE, 1)),
-        Box("Axle", (0, 18, -6), size=(27, 3, 3), paint=metal(STEEL)),
-        shutters("Flap", 17, -6),
+        Box("Axle", (0, 18, pivot), size=(27, 3, 3), paint=metal(STEEL)),
+        shutters("Flap", 17, pivot),
     ]
     for sign in (-1, 1):
         parts.extend([
-            Box("Cheek", (11 * sign, 12, -1.5), size=(4, 16, 13), paint=body),
-            Box("Brace", (11 * sign, 3, -2), size=(5, 2, 14), paint=metal(BRASS)),
-            Box("Bearing", (14 * sign, 18, -6), size=(2, 5, 5), paint=metal(BRASS)),
-            Box("Pin", (15.5 * sign, 18, -6), size=(1, 3, 3), paint=metal(STEEL)),
-            Box("Edging", (11 * sign, 12, -8.5), size=(3, 13, 1), paint=metal(BRASS)),
+            Box("Cheek", (11 * sign, 12, (pivot + 3) / 2), size=(4, 16, 7 - pivot), paint=body),
+            Box("Brace", (11 * sign, 3, (pivot + 2) / 2), size=(5, 2, 8 - pivot), paint=metal(BRASS)),
+            Box("Bearing", (14 * sign, 18, pivot), size=(2, 5, 5), paint=metal(BRASS)),
+            Box("Pin", (15.5 * sign, 18, pivot), size=(1, 3, 3), paint=metal(STEEL)),
+            Box("Edging", (11 * sign, 12, pivot - 2.5), size=(3, 13, 1), paint=metal(BRASS)),
             Box("Lock", (13.5 * sign, 11, 0), size=(1, 6, 5), paint=metal(STEEL)),
             Box("Rivet", (14.5 * sign, 11, 0), size=(1, 3, 3), paint=metal(BRASS)),
         ])
+    if shape in ("Pushing", "Pulling"):
+        # A loading tray points outwards. Its raised return lips point inwards on a collector.
+        edge = -12 if shape == "Pushing" else -8
+        parts.append(Box("Tongue", (0, 2.5, edge + 2), size=(16, 1, 7), paint=metal(STEEL)))
+        for sign in (-1, 1):
+            parts.append(Box("Guide", (7.5 * sign, 4, edge + 2), size=(1, 2, 7), paint=metal(BRASS)))
     parts += sh.slab("Brim", sh.rounded(28, 17), 20, 22, metal(BRASS), (0, -1.5))
     parts += sh.slab("Cowling", sh.rounded(26, 16), 22, 26, body, (0, -1))
     parts += sh.slab("Crown", sh.rounded(24, 16), 26, 27, body, (0, -1))
@@ -7874,6 +7881,28 @@ def tunnel_model(sorter):
         parts += sh.slab("Hatch", sh.rounded(14, 14), 29, 30, metal(STEEL))
         parts.append(Box("Handle", (0, 31, 0), size=(10, 2, 4), paint=metal(BRASS)))
     return Model(parts)
+
+
+def funnel_shapes(block, base, filtered):
+    states = block["State"]["Definitions"]
+    for shape in ("Retracted", "Extended", "Pushing", "Pulling"):
+        path = base + "_" + shape
+        folder = KINETIC / "Common"
+        for variant in ("", "Feed", "Paused"):
+            model = funnel_model(filtered, variant, shape)
+            model.pack()
+            key = shape + variant
+            name = path + ("_" + variant if variant else "")
+            if not variant:
+                layout = model.to_json()
+                write_small_json(folder / (path + ".blockymodel"), layout)
+            assert model.to_json() == layout
+            save_png(model.texture, folder / (name + ".png"))
+            states[key] = {"CustomModel": path + ".blockymodel",
+                           "CustomModelTexture": [{"Texture": name + ".png", "Weight": 1}]}
+        for motion in ("Receiving", "Sending"):
+            skin = states[shape + ("Feed" if motion == "Sending" else "")]
+            states[shape + motion] = dict(states[motion], **skin)
 
 
 def build_routing():
@@ -7938,6 +7967,8 @@ def build_routing():
             if motion == "Sending":
                 states[motion].update(states["Feed"])
         b["State"] = {"Definitions": states}
+        if not tunnel:
+            funnel_shapes(b, base, advanced)
         write_json(items / f"{item}.json", data)
     _made[0] = made
 

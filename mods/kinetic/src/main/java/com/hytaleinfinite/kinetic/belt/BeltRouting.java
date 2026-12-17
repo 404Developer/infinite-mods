@@ -36,7 +36,7 @@ public final class BeltRouting {
         plugin.getCodecRegistry(Interaction.CODEC).register(GateInteraction.ID, GateInteraction.class, GateInteraction.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, RoutingPage.class, RoutingPage.ID, RoutingPage::open);
         com.hytaleinfinite.api.ui.BlockScreen.register(RoutingPage.ID, RoutingPage::open);
-        WrenchInteraction.register(GateInteraction::reverse);
+        WrenchInteraction.register(GateInteraction::wrench);
         SignalInputs.register("Kinetic_Funnel");
         SignalInputs.register("Kinetic_Filtered_Funnel");
         ItemLookup.registerProvider(BeltRouting::inlet);
@@ -99,6 +99,15 @@ public final class BeltRouting {
             String state = gate.powered ? "Paused" : gate.feeding ? "Feed" : Blocks.DEFAULT_STATE;
             if (gate.moving(world) && !gate.powered) {
                 state = gate.feeding ? "Sending" : "Receiving";
+            }
+            if (gate.funnel() && ride != null) {
+                Direction target = socket(world, x, y, z);
+                if (target != null && target.dy == 0) {
+                    String shape = gate.retracted() ? "Retracted"
+                        : gate.travel == null || gate.travel.axis() != target.axis() ? "Extended"
+                        : gate.feeding ? "Pushing" : "Pulling";
+                    state = Blocks.DEFAULT_STATE.equals(state) ? shape : shape + state;
+                }
             }
             Blocks.setState(world, x, y, z, state);
         }
@@ -303,6 +312,9 @@ public final class BeltRouting {
         }
         if (gate.funnel()) {
             lines.add((gate.feeding ? "From " : "Into ") + socket(world, x, y, z) + (gate.powered ? " · Paused" : ""));
+            if (Belts.ride(world, x, y - 1, z) != null && socket(world, x, y, z).dy == 0) {
+                lines.add((gate.retracted() ? "Retracted" : "Extended") + " · Crouch and right-click with a wrench to adjust");
+            }
         } else {
             lines.add(gate.travel == null ? "Needs a running level belt below" : "Belt moves " + gate.travel);
             if (gate.kind() == BeltGate.Kind.SORTER) {

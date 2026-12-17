@@ -53,7 +53,22 @@ public final class GateInteraction extends BlockInteraction {
         return true;
     }
 
-    static boolean reverse(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i block) {
+    public static boolean wrench(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i block) {
+        var gate = BeltGate.at(world, block.x, block.y, block.z);
+        if (gate == null || !gate.funnel()) return false;
+        var movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
+        if (movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching
+                && Belts.ride(world, block.x, block.y - 1, block.z) != null && BeltRouting.socket(world, block.x, block.y, block.z).dy == 0) {
+            gate.toggleOverhang();
+            BlockEntities.markChanged(world, block.x, block.y, block.z);
+            var ref = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (ref != null) ref.sendMessage(Message.translation(gate.retracted() ? "kinetic.gate.retract" : "kinetic.gate.extend"));
+            return true;
+        }
+        return reverse(world, buffer, player, block);
+    }
+
+    private static boolean reverse(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i block) {
         BeltGate gate = BeltGate.at(world, block.x, block.y, block.z);
         if (gate == null || !gate.funnel()) {
             return false;

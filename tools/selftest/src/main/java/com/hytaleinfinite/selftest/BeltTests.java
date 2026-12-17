@@ -150,6 +150,8 @@ final class BeltTests {
         test.step(from + 51, () -> test.when(() -> inChest(line, y, z0 + 6, WHEAT) == 4 && inChest(line, y, z0 + 6, STICK) == 1, 200, this::checkIntoChest));
         test.step(from + 52, () -> test.when(() -> inChest(slope, y + 3, z0 + 4, STICK) == 1, 200, this::checkUpTheSlope));
         test.step(from + 53, () -> test.when(() -> inChest(pressed, y, z0 + 5, IRON_PLATE) == 3, 400, this::checkPressed));
+        test.step(from + 69, () -> test.expect(Blocks.state(world, ox + 8, y + 2, zr + 6).startsWith("Extended"),
+            "a side-facing belt funnel reaches out above the incline"));
         test.step(from + 73, () -> test.expect(inChest(ox + 9, y + 2, zr + 6, STICK) == 4,
             "a side funnel collects on the incline before the load reaches the top"));
         test.step(from + 80, () -> test.expect(inChest(ox + 26, y + 1, zr + 7, WHEAT) == 5

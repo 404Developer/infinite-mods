@@ -147,6 +147,7 @@ final class RoutingTests {
             "a funnel behind the belt feeds one item at a time and pauses on a signal");
         chest(0, 1, -1).addItemStack(new ItemStack(STICK, 2));
         BeltGate feed = gate(4, 0);
+        test.expect(Blocks.state(world, x + 4, y + 1, z).startsWith("Pushing"), "a feeder behind the belt has a delivery tray");
         test.expect(feed.feeding() && feed.travel() == SOUTH && !gate(4, 2).feeding(), "feed from behind and collect at the side");
         var card = RoutingTools.write(new ItemStack(Handling.FILTER, 1), new HandlingFilter().sample(new ItemStack(STICK, 12)));
         feed.sample(0, card);

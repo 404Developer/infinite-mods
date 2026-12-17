@@ -32,6 +32,8 @@ public final class BeltGate implements Component<ChunkStore> {
         .documentation("Basic or filtered funnel, basic or sorting tunnel.").add()
         .append(new KeyedCodec<>("Flow", Codec.INTEGER), (g, v) -> g.flow = Flow.values()[Math.clamp(v, 0, 2)], g -> g.flow.ordinal())
         .documentation("Automatic, feed the belt, or collect from it.").add()
+        .append(new KeyedCodec<>("Retracted", Codec.BOOLEAN), (g, v) -> g.retracted = v, g -> g.retracted)
+        .documentation("Keep the belt funnel tucked in, independently of the flow direction.").add()
         .append(new KeyedCodec<>("Mode", Codec.INTEGER), (g, v) -> g.mode = Mode.values()[Math.clamp(v, 0, Mode.values().length - 1)], g -> g.mode.ordinal())
         .documentation("How a sorting tunnel chooses exits.").add()
         .append(new KeyedCodec<>("Cursor", Codec.INTEGER), (g, v) -> g.cursor = Math.max(0, v), g -> g.cursor)
@@ -46,6 +48,7 @@ public final class BeltGate implements Component<ChunkStore> {
 
     private Kind kind = Kind.FUNNEL;
     private Flow flow = Flow.AUTO;
+    private boolean retracted;
     private Mode mode = Mode.SPLIT;
     private int amount = 64;
     private boolean exact;
@@ -94,6 +97,8 @@ public final class BeltGate implements Component<ChunkStore> {
     public boolean powered() { return powered; }
     public boolean moving(World world) { return world.getTick() < movingUntil; }
     public Flow flow() { return flow; }
+    public boolean retracted() { return retracted; }
+    void toggleOverhang() { retracted = !retracted; }
     public Mode mode() { return mode; }
     public int amount() { return kind == Kind.FUNNEL ? 1 : amount; }
     public void amount(int value) { amount = Math.clamp(value, 1, 64); }
@@ -152,6 +157,7 @@ public final class BeltGate implements Component<ChunkStore> {
         BeltGate copy = new BeltGate();
         copy.kind = kind;
         copy.flow = flow;
+        copy.retracted = retracted;
         copy.mode = mode;
         copy.amount = amount;
         copy.exact = exact;

@@ -120,6 +120,202 @@
               "Weight": 1
             }
           ]
+        },
+        "Retracted": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "RetractedFeed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted_Feed.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "RetractedPaused": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "RetractedReceiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Filtered_Funnel_Receiving.blockyanim",
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "RetractedSending": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Filtered_Funnel_Sending.blockyanim",
+          "Looping": false,
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted_Feed.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Retracted.blockymodel"
+        },
+        "Extended": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ExtendedFeed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended_Feed.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ExtendedPaused": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ExtendedReceiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Filtered_Funnel_Receiving.blockyanim",
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ExtendedSending": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Filtered_Funnel_Sending.blockyanim",
+          "Looping": false,
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended_Feed.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Extended.blockymodel"
+        },
+        "Pushing": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PushingFeed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing_Feed.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PushingPaused": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PushingReceiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Filtered_Funnel_Receiving.blockyanim",
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PushingSending": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Filtered_Funnel_Sending.blockyanim",
+          "Looping": false,
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing_Feed.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pushing.blockymodel"
+        },
+        "Pulling": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PullingFeed": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling_Feed.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PullingPaused": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling_Paused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PullingReceiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Filtered_Funnel_Receiving.blockyanim",
+          "Looping": false,
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "PullingSending": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Filtered_Funnel_Sending.blockyanim",
+          "Looping": false,
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling_Feed.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Filtered_Funnel_Pulling.blockymodel"
         }
       }
     }

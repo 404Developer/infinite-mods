@@ -268,6 +268,24 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
                 "hand loading sends exactly one matching batch through a funnel into the chest");
             test.expect(!supply(player, at) && count(stock, cargo.getItemId()) == 4, "a handoff respects the funnel cooldown");
             stock.clear();
+            stock.setItemStackForSlot((short) 0, new ItemStack("Infinite_Wrench"));
+            var lip = new Vector3i(x, y + 1, z + 7);
+            test.expect(Blocks.place(world, lip.x, lip.y, lip.z, "Kinetic_Funnel", GatePlacement.towards(Direction.EAST)),
+                "stand a funnel above a loaded belt");
+            var stance = new MovementStates();
+            stance.crouching = true;
+            motion.setMovementStates(stance);
+            store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+                for (int i = 0; i < chunk.size(); i++) if (chunk.getReferenceTo(i).equals(ref))
+                    test.expect(GateInteraction.wrench(world, buffer, ref, lip), "crouching with the wrench changes overhang");
+            });
+        });
+        test.later(146, () -> {
+            var lip = BeltGate.at(world, x, y + 1, z + 7);
+            test.expect(Blocks.state(world, x, y + 1, z + 7).startsWith("Retracted")
+                    && lip.flow() == BeltGate.Flow.AUTO && lip.clone().retracted(), "the visible lip stays retracted without reversing flow");
+            motion.setMovementStates(old);
+            stock.clear();
             if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
             then.run();
         });
