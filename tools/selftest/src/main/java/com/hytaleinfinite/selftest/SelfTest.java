@@ -293,9 +293,6 @@ final class SelfTest {
                         } else finish();
                     });
                 });
-            } else if ("steam".equals(System.getProperty("infinite.test"))) {
-                int last = new SteamTests(this, world, YARD + 2, 98, OZ + 2).schedule();
-                step(last + 5, this::finish);
             } else if ("fan".equals(System.getProperty("infinite.test"))) {
                 step(fans.schedule(32) + 5, () -> {
                     var visitor = new PretendPlayer();
@@ -318,9 +315,11 @@ final class SelfTest {
                         } else finish();
                     });
                 });
-            } else if ("hud".equals(System.getProperty("infinite.test"))) {
+            } else if ("hud".equals(System.getProperty("infinite.test")) || "steam".equals(System.getProperty("infinite.test"))) {
+                int start = "steam".equals(System.getProperty("infinite.test"))
+                    ? new SteamTests(this, world, YARD + 2, 98, OZ + 2).schedule() + 5 : 8;
                 var hud = new GoggleTests(this, world, RAIL_YARD + 9, 182, OZ + 24);
-                step(8, () -> {
+                step(start, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {

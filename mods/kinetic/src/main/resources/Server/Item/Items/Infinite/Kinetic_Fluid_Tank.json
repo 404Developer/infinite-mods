@@ -75,6 +75,366 @@
             }
           ]
         },
+        "Boiler0Water0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler0Water1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler0Water2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler0Water3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler0Water4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler0Water5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler0Water6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler0Water7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler0Water8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler0Water8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler1Water8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler1Water8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler2Water8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler2Water8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler3Water8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler3Water8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water0.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Boiler4Water8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Boiler4Water8.png",
+              "Weight": 1
+            }
+          ]
+        },
         "Fill1": {
           "CustomModelTexture": [
             {

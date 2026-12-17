@@ -18,11 +18,14 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.steam.SteamPlacement;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 /** Observe the actual HUD packets sent to one connected player as the world changes under the reticle. */
 record GoggleTests(SelfTest test, World world, int x, int y, int z) {
@@ -97,19 +100,37 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         test.later(9 * wait, () -> {
             test.expect(text.values().stream().anyMatch(s -> s.contains("1,375") && s.contains("mB")),
                 "a non-drive shows changing liquid contents · " + text);
-            head.setRotation(Rotation3f.lookAt(eye, new Vector3d(x + .5, y + 8, z + 4.5)));
+            test.place(x, y - 1, z, "Kinetic_Burner", Direction.UP);
+            for (int h = 1; h < 4; h++) test.place(x, y + h, z, "Kinetic_Fluid_Tank", Direction.UP);
+            var turn = SteamPlacement.align(world, new Vector3i(x, y + 1, z - 1));
+            test.expect(turn != null && Blocks.place(world, x, y + 1, z - 1, "Kinetic_Steam_Engine", turn),
+                "mount an engine on the far tank wall");
         });
         test.later(10 * wait, () -> {
+            test.expect("BOILER LEVEL 1".equals(text.get("Mode")) && text.getOrDefault("Line0", "").contains("engine")
+                && text.getOrDefault("Line1", "").contains("4 sections") && text.getOrDefault("Line2", "").contains("mB")
+                && text.getOrDefault("Line3", "").contains("Passive") && text.getOrDefault("Line4", "").contains("mB/s"),
+                "goggles update in place with boiler power, size, water, heat and steam · " + text);
+            test.place(x, y + 1, z - 1, "air", Direction.UP);
+        });
+        test.later(11 * wait, () -> {
+            test.expect("WORKSHOP".equals(text.get("Mode")) && KineticTank.at(world, x, y, z).boiler() == null
+                && !Blocks.state(world, x, y, z).startsWith("Boiler"), "removing the engine restores ordinary tank readings · " + text);
+            for (int h = 1; h < 4; h++) test.place(x, y + h, z, "air", Direction.UP);
+            test.place(x, y - 1, z, "air", Direction.UP);
+            head.setRotation(Rotation3f.lookAt(eye, new Vector3d(x + .5, y + 8, z + 4.5)));
+        });
+        test.later(12 * wait, () -> {
             test.expect(manager.getCustomHud(key) == null && text.isEmpty(),
                 "looking away clears the overlay for this wearer · " + text);
             equip(armor, Headgear.charged(new ItemStack(WorkshopKit.HELMET), 73));
         });
-        test.later(11 * wait, () -> {
+        test.later(13 * wait, () -> {
             test.expect(text.getOrDefault("Line0", "").contains("1 min 13 s"), "helmet shows remaining air · " + text);
             equip(armor, null);
             head.setRotation(look);
         });
-        test.later(12 * wait, () -> {
+        test.later(14 * wait, () -> {
             test.expect(manager.getCustomHud(key) == null && text.isEmpty(), "removing the helmet clears the air meter");
             test.place(x, y, z, "air", Direction.UP);
             test.place(x - 1, y, z, "air", Direction.UP);

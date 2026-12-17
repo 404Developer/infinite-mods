@@ -13,7 +13,7 @@ BLOCKS = "Blocks/Infinite/Kinetic"
 
 
 @b.painter
-def pane(face, w, h, seed, level, lava, closed, drain, fluid):
+def pane(face, w, h, seed, level, lava, closed, drain, fluid, pressure):
     """Eight bucket marks beside a coloured sight glass, with highlight and meniscus."""
     img = px.fill(w, h, GRAPHITE, 0)
     px.inset(img, STEEL, 0, 0, w - 1, h - 1, 0, 2)
@@ -44,6 +44,23 @@ def pane(face, w, h, seed, level, lava, closed, drain, fluid):
         if not drain:
             px.put(img, STEEL if y < surface else sheen, 2 if y < surface else 3, x, y)
     mark(img, fluid)
+    if pressure is not None:
+        # Leave the graduated sight strip exposed at left. Each position matches an admission step.
+        for dx in range(-6, 7):
+            for dy in range(-6, 7):
+                radius = dx * dx + dy * dy
+                if radius > 40:
+                    continue
+                material, tone = (GRAPHITE, 0) if radius >= 35 else (
+                    (BRASS, 4 if dx + dy < 0 else 2) if radius >= 23 else (IVORY, 2 if dy < 0 else 1))
+                px.put(img, material, tone, 11 + dx, 8 + dy)
+        ticks = ((-4, 1), (-3, -3), (0, -4), (3, -3), (4, 1))
+        for i, (dx, dy) in enumerate(ticks):
+            px.put(img, TEAL if i == 4 else GRAPHITE, 1, 11 + dx, 8 + dy)
+        dx, dy = ticks[pressure]
+        for step in range(1, 5):
+            px.put(img, RED, 2, 11 + round(step * dx / 4), 8 + round(step * dy / 4))
+        px.put(img, GRAPHITE, 0, 11, 8)
     if drain:
         for top in (4, 9):
             for x in range(6, 14):
@@ -67,7 +84,7 @@ def cap(face, w, h, seed, lava, drain, fluid):
     return img
 
 
-def model(creative, level=0, lava=False, closed=False, drain=False, fluid=""):
+def model(creative, level=0, lava=False, closed=False, drain=False, fluid="", pressure=None):
     b._made[0] = 29000
     enamel = RED if creative else COBALT
     parts = []
@@ -79,7 +96,7 @@ def model(creative, level=0, lava=False, closed=False, drain=False, fluid=""):
     parts += sh.slab("Collar", sh.square_ring(18, 12, steps=(4, 3, 2, 1)), 31, 32, b.metal(BRASS))
     parts.append(Box("Inlet", (0, 31.5, 0), size=(12, 1, 12), paint={"top": cap(lava, drain, fluid), "*": b.plain(STEEL)}))
     parts.append(Box("Drum", (0, 16, 0), size=(24, 18, 24), paint=b.metal(GRAPHITE)))
-    glass = pane(level, lava, closed, drain, fluid)
+    glass = pane(level, lava, closed, drain, fluid, pressure)
     for i in range(4):
         parts.append(Node("Frame", rot=quat("y", i * 90), children=[
             Box("Window", (0, 16, 13), size=(20, 18, 2), paint={"front": glass, "*": b.plain(STEEL)}),
@@ -124,6 +141,9 @@ def tank(creative=False):
             variant(fluid, level=8, fluid=fluid)
     else:
         variant("Covered", closed=True)
+        for pressure in range(5):
+            for level in range(9):
+                variant(f"Boiler{pressure}Water{level}", level=level, pressure=pressure)
         for level in range(1, 9):
             variant(f"Fill{level}", level=level)
             variant(f"Lava{level}", level=level, lava=True)

@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import java.util.ArrayList;
@@ -56,6 +57,10 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         String name = fit(item == null ? id.replace('_', ' ') : Format.name(item, language), 30);
         if (!goggles) return new LensReading(name, "DRIVE WARNING", List.of(warning), -1, true);
 
+        if ("Fluid_Tank".equals(id)) {
+            var tank = KineticTank.at(world, x, y, z);
+            if (tank != null && tank.boiler() != null) return boiler(name, tank);
+        }
         var lines = new ArrayList<String>(LINES);
         int bar = -1;
         String heading = "WORKSHOP";
@@ -81,6 +86,28 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
             lines.add("Connected blocks    " + node.network().size());
         }
         return new LensReading(name, heading, List.copyOf(lines), bar, warning != null);
+    }
+
+    private static LensReading boiler(String name, KineticTank tank) {
+        var panel = tank.boiler();
+        var port = tank.fluidPort(null);
+        int heat = panel.passive() ? 1 : panel.heat();
+        String status = panel.wrongFluid() ? "Drain tank and supply water"
+            : panel.sizeLimit() == 0 ? "Needs at least four sections"
+            : heat == 0 ? "Needs heat below tank"
+            : "Pressure    " + panel.pressure() * 25 + "%   ·   " + Format.number(panel.consumption()) + " mB/s";
+        return new LensReading(name, "BOILER LEVEL " + panel.level(), List.of(
+            panel.engines() + (panel.engines() == 1 ? " engine" : " engines") + "   ·   " + Format.number(panel.supply()) + " SU",
+            "Size    " + meter(KineticTank.sections(port), 72) + "  " + KineticTank.sections(port) + " sections",
+            "Water   " + meter(panel.wrongFluid() ? 0 : port.amount(), port.capacity()) + "  "
+                + (panel.wrongFluid() ? "Wrong fluid" : Format.number(port.amount()) + " mB"),
+            "Heat    " + meter(heat, Math.max(1, panel.sizeLimit())) + "  " + (panel.passive() ? "Passive" : heat + " levels"),
+            status), segments(panel.pressure(), 4), panel.wrongFluid() || panel.level() == 0 || port.amount() == 0);
+    }
+
+    private static String meter(int value, int limit) {
+        int on = Math.clamp(Math.ceilDiv(8L * value, Math.max(1, limit)), 0, 8);
+        return "[" + "|".repeat(on) + "·".repeat(8 - on) + "]";
     }
 
     private static boolean extra(String line) {

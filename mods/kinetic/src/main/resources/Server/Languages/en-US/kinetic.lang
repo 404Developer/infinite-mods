@@ -3,7 +3,7 @@
 items.Kinetic_Shaft.name = Shaft
 items.Kinetic_Shaft.description = Carries rotation in a straight line. Point a shaft at the nearer half to extend a run up to 16 blocks away. Use a casing for a cover. Crouch for ordinary placement. Adds no shaft load.
 items.Kinetic_Fluid_Tank.name = Mechanical Fluid Tank
-items.Kinetic_Fluid_Tank.description = Stores 8,000 mB per block by default. Build square layers up to 3 by 3 and stack up to 32 high by default. Use a compatible container to transfer a full measure. Wrench to cover or reveal the windows. Lava lights open windows.
+items.Kinetic_Fluid_Tank.description = Stores 8,000 mB per block by default. Build square layers up to 3 by 3 and stack up to 32 high by default. Use a compatible container to transfer a full measure. Wrench to cover or reveal the windows. Lava lights open windows. Mount an engine to see pressure dials on the water gauges.
 items.Kinetic_Creative_Fluid_Tank.name = Creative Fluid Tank
 items.Kinetic_Creative_Fluid_Tank.description = Use the wrench to cycle water, lava and drain. Crouch and wrench to switch to industrial fluids or back. Wrench again to cycle within the group. Use a filled container for unlimited supply and simultaneous disposal.
 interactionHints.tank = Press [{key}] with a liquid container

@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.fluid;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.kinetic.steam.BoilerPanel;
 import java.util.List;
 import javax.annotation.Nonnull;
 
@@ -14,6 +15,24 @@ final class TankVolume implements FluidPort {
     private String fluid = "";
     private int total;
     private boolean active = true;
+    BoilerPanel boiler;
+
+    void report(BoilerPanel sample) {
+        if (!active || cells.getFirst().creative) return;
+        if (boiler == null) changes.boilers.add(this);
+        if (boiler == null || boiler.pressure() != sample.pressure() || boiler.wrongFluid() != sample.wrongFluid()) {
+            for (KineticTank cell : cells) changes.draw.add(cell.position);
+        }
+        boiler = sample;
+    }
+
+    boolean expired(long before) {
+        if (!active || boiler == null) return true;
+        if (boiler.tick() >= before) return false;
+        boiler = null;
+        for (KineticTank cell : cells) changes.draw.add(cell.position);
+        return true;
+    }
 
     static void join(List<KineticTank> cells, int width, KineticTanks.Changes changes) {
         TankVolume previous = cells.getFirst().volume;

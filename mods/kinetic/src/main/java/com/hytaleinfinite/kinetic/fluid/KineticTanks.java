@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 
@@ -43,6 +44,7 @@ public final class KineticTanks extends BlockTracker {
 
     static final class Changes {
         final LongOpenHashSet draw = new LongOpenHashSet();
+        final Set<TankVolume> boilers = Collections.newSetFromMap(new WeakHashMap<>());
         boolean rebuild;
         boolean incompatible;
     }
@@ -110,6 +112,13 @@ public final class KineticTanks extends BlockTracker {
         } else {
             String id = volume.amount() == 0 ? "Empty" : FluidContainers.name(volume.fluid());
             lines.add(id + " · " + Format.number(volume.amount()) + " / " + Format.number(volume.capacity()) + " mB");
+            var boiler = volume.boiler;
+            if (boiler != null) {
+                lines.add("Boiler level " + boiler.level() + " · " + boiler.engines() + " engine(s) · "
+                    + Format.number(boiler.supply()) + " SU");
+                lines.add(boiler.wrongFluid() ? "Drain this tank and supply water."
+                    : "Pressure " + boiler.pressure() * 25 + "% · " + Format.number(boiler.consumption()) + " mB/s");
+            }
             int target = KineticTank.sections(volume) * KineticTank.capacityPerSection();
             if (volume.amount() > target) lines.add("Drain below " + Format.number(target) + " mB before refilling.");
             lines.add(volume.width + " × " + volume.width + " · " + volume.height() + " high");
@@ -157,6 +166,11 @@ public final class KineticTanks extends BlockTracker {
             edits.rebuild = false;
             edits.incompatible = false;
             connect(world, edits);
+        }
+        if (!edits.boilers.isEmpty()) {
+            // Allow one complete firing interval even on worlds ticking faster than the boiler.
+            long before = world.getTick() - Math.max(1, Math.ceilDiv(world.getTps(), 20));
+            edits.boilers.removeIf(volume -> volume.expired(before));
         }
         if (!edits.draw.isEmpty()) {
             long[] draw = edits.draw.toLongArray();

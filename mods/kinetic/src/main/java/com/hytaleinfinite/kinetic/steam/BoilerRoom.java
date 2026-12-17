@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Engine;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Gauge;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Whistle;
@@ -100,6 +101,9 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
             factor *= (float) allocated / (step * open);
         }
         Boiler.Load load = engines == 0 ? null : new Boiler.Load(engines, Math.round(requested * ratio), boiler.units(allocated));
+        if (load != null) {
+            KineticTank.report(vessel.port(), BoilerPanel.sample(world.getTick(), boiler, load, allocated));
+        }
         int remaining = load == null ? boiler.pressure() : boiler.remaining(load);
         for (int i = 0; i < group.size(); i++) {
             Fitting fitting = group.get(i);

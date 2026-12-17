@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.mixing.Burners;
@@ -225,6 +226,17 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             "a second engine on one heat shares the same water bill");
         speed(8, 4, 32, "half the rating reaches the first engine");
         speed(9, 4, 32, "the far engine gets an equal share");
+        var sample = KineticTank.at(world, x + 9, y + 1, z + 2).boiler();
+        test.expect(sample != null && sample.engines() == 2 && sample.supply() == output(8, 2, 4) + output(9, 2, 4)
+            && sample.pressure() == 4 && sample.consumption() == 200 && sample.sizeLimit() == 2 && sample.level() == 1,
+            "a far corner reports the exact combined shaft rating, pressure and water rate");
+        test.expect(Blocks.state(world, x + 9, y + 1, z + 2).startsWith("Boiler4Water")
+            && Blocks.state(world, x + 8, y + 2, z + 3).startsWith("Boiler4Water")
+            && Inspector.inspect(world, x + 9, y + 1, z + 3).stream().anyMatch(s -> s.contains("16,384 SU")),
+            "open windows show pressure and the Probe reports total power");
+        test.expect(Blocks.state(world, x + 14, y + 1, z + 3).startsWith("Lava")
+            && KineticTank.at(world, x + 14, y + 1, z + 3).boiler().wrongFluid(),
+            "an incompatible fill keeps the live lava gauge");
         speed(14, 4, 0, "lava cannot boil");
         speed(20, 4, 0, "three sections are too small");
         speed(2, 11, 16, "an unlit burner supplies passive heat");

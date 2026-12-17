@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.steam.BoilerPanel;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -29,6 +30,15 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
 
     public static int capacityPerSection() {
         return KineticSettings.current().tankCapacity();
+    }
+
+    public static void report(FluidPort port, BoilerPanel sample) {
+        if (FluidLookup.identity(port) instanceof TankVolume tank) tank.report(sample);
+    }
+
+    @Nullable
+    public BoilerPanel boiler() {
+        return volume == null ? null : volume.boiler;
     }
 
     public static int sections(FluidPort port) {
@@ -109,6 +119,10 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         }
         if (covered) {
             return "Covered";
+        }
+        BoilerPanel sample = boiler();
+        if (sample != null && !sample.wrongFluid() && (level == 0 || "Water".equals(volume.fluid()))) {
+            return "Boiler" + sample.pressure() + "Water" + level;
         }
         if (level == 0 || volume == null) {
             return Blocks.DEFAULT_STATE;
