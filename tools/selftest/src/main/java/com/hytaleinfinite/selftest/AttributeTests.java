@@ -41,6 +41,9 @@ record AttributeTests(SelfTest test) {
         var copper = new ItemStack("Ingredient_Bar_Copper");
         var stick = new ItemStack("Ingredient_Stick");
         var tool = new ItemStack(Handling.WAND);
+        var bags = only(STORAGE);
+        test.expect(bags.accepts(new ItemStack("Utility_Bag_Seed")) && !bags.accepts(item)
+            && !bags.accepts(new ItemStack("Ingredient_Hide_Light")), "Holds items requires actual container slots");
         var rules = Map.of(WASHABLE, Airing.WASHING.recipes(), CRUSHABLE, MachineRecipes.of("Kinetic_Crushing"),
             SMELTABLE, MachineRecipes.of("Furnace"), MILLABLE, MachineRecipes.of("Kinetic_Millstone"),
             PRESSABLE, MachineRecipes.of("Kinetic_Press"), SMOKABLE, Airing.SMOKING.recipes(),

@@ -15,6 +15,13 @@ import javax.annotation.Nullable;
 public final class Containers {
     private Containers() {}
 
+    /** Even plain materials may have a default container config with zero slots. */
+    public static boolean holdsItems(@Nullable ItemStack stack) {
+        if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
+        var config = stack.getItem().getItemStackContainerConfig();
+        return config != null && config.getCapacity() > 0;
+    }
+
     /** The stacks in a container, in order, without its empty slots. */
     @Nonnull
     public static List<ItemStack> stacks(@Nonnull ItemContainer container) {

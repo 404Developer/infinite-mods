@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.freight.Parcel;
@@ -249,7 +250,7 @@ public final class HandlingFilter {
             case CONSUMABLE -> stack.getItem().isConsumable();
             case FUEL -> stack.getItem().getFuelQuality() > 0;
             case ARMOUR -> stack.getItem().getArmor() != null;
-            case STORAGE -> stack.getItem().getItemStackContainerConfig() != null;
+            case STORAGE -> Containers.holdsItems(stack);
             case LIGHT -> stack.getItem().getLight() != null;
             case WASHABLE -> Airing.WASHING.treats(stack);
             case CRUSHABLE -> MachineRecipes.find(Crushers.CRUSHING, stack) != null

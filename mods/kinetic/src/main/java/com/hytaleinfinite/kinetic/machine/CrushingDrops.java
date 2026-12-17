@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.item.ItemModule;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -46,8 +47,7 @@ public final class CrushingDrops extends DeathSystems.OnDeathSystem {
         var seen = new HashSet<String>();
         for (var drop : ItemModule.get().getRandomItemDrops(table)) {
             if (ItemStack.isEmpty(drop) || !drop.isValid() || drop.getItem() == null || drop.getItem().getMaxStack() <= 1
-                || drop.getMaxDurability() > 0
-                || drop.getItem().getItemStackContainerConfig() != null && drop.getItem().getItemStackContainerConfig().getCapacity() > 0
+                || drop.getMaxDurability() > 0 || Containers.holdsItems(drop)
                 || !seen.add(drop.getItemId())) continue;
             int size = Math.min(cap, drop.getItem().getMaxStack());
             bonus.add(drop.withQuantity(1 + ThreadLocalRandom.current().nextInt(size)));
