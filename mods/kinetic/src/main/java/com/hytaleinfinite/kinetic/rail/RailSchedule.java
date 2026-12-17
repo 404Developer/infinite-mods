@@ -15,6 +15,7 @@ public final class RailSchedule {
     public static final int MAX_WAIT = 3600;
     private static final String ITEM_KEY = "KineticTimetable";
     public static final int NAME_LIMIT = 18;
+    private static final Pattern TRAIN = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ._'-]{0,34}");
     private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ._'-]{0,17}");
 
     private static final Pattern DESTINATION = Pattern.compile("[*\\p{L}\\p{N}][*\\p{L}\\p{N} ._'-]{0,17}");
@@ -108,6 +109,10 @@ public final class RailSchedule {
 
     static String clean(String name) {
         return clean(name, NAME);
+    }
+
+    static String trainName(String name) {
+        return clean(name, TRAIN);
     }
 
     static String destination(String name) {

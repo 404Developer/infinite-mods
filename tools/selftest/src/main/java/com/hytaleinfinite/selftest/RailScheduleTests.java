@@ -21,7 +21,10 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailReports;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailGrade;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
@@ -73,6 +76,7 @@ final class RailScheduleTests {
         hillside();
         test.step(22, this::entry);
         test.step(29, this::reload);
+        test.step(46, this::reports);
         for (int i = 20; i < 325; i++) test.step(i, this::observe);
         test.step(75, this::held);
         test.step(143, this::rear);
@@ -148,7 +152,10 @@ final class RailScheduleTests {
             track(21, k, kind, k == 7 ? SOUTH : NORTH);
         }
         for (int i = 17; i < 21; i++) track(i, 7, i == 17 ? SIGNAL : STRAIGHT, EAST);
-        for (int k = 18; k <= 25; k++) track(9, k, k == 18 || k == 25 ? STOP : k == 22 ? SIGNAL : STRAIGHT, NORTH);
+        for (int k = 18; k <= 25; k++) track(9, k, k == 18 || k == 25 ? STOP : k == 22 ? SIGNAL : k == 20 ? DETECTOR : STRAIGHT, NORTH);
+        place(4, 3, Instruments.LINK);
+        place(4, 13, Instruments.LINK);
+        place(8, 20, Instruments.LINK);
     }
 
     private void use(int i, int k, boolean wagon, boolean crouch, RailOrders.Result result) {
@@ -180,6 +187,10 @@ final class RailScheduleTests {
 
     private void dispatch() {
         name(4, 12, "  Foundry  ");
+        test.expect(Instruments.configure(world, x + 4, y, z + 3, 14, Instrument.Port.FRONT, Instrument.Mode.ARRIVALS, 0, "NOR*47", "")
+            && Instruments.configure(world, x + 4, y, z + 13, 15, Instrument.Port.REAR, Instrument.Mode.TRAIN_STATUS, 0, "", "")
+            && Instruments.configure(world, x + 8, y, z + 20, 16, Instrument.Port.RIGHT, Instrument.Mode.PASSING, 0, "", ""),
+            "read arrivals, current train and passing train with three physical display links");
         name(4, 4, "Harbour");
         test.expect(!RailDispatch.name(world, pos(4, 12), "a\nb") && !RailDispatch.name(world, pos(4, 12), "01234567890123456789")
             && rail(4, 12).name().equals("Foundry"), "reject malformed and oversized station signs without replacing valid names");
@@ -189,7 +200,13 @@ final class RailScheduleTests {
         give(5, 12, bars(IRON, 5));
         for (int i : new int[]{3, 5}) give(i, 4, new ItemStack("Rock_Stone", 1));
         use(4, 12, true, true, PARKED);
+        test.expect(RailDispatch.renameTrain(world, pos(4, 12), "  Northern   Passenger and Cargo No. 47  "),
+            "give a parked train a 35-character name");
         use(4, 12, true, false, COUPLED);
+        test.expect(!RailDispatch.renameTrain(world, pos(4, 12), "a|b")
+            && !RailDispatch.renameTrain(world, pos(4, 12), "a".repeat(36))
+            && "Northern Passenger and Cargo No. 47".equals(rail(4, 12).trainName()),
+            "forming a longer train preserves the name and invalid input cannot overwrite it");
         send(4, 12, true, new Visit("foundry", FILL, 1), new Visit("Harbour", RailSchedule.Action.UNLOAD, 0));
         name(10, 14, "Quarry");
         name(10, 4, "Workshop");
@@ -206,6 +223,7 @@ final class RailScheduleTests {
         name(9, 25, "Bridge");
         use(9, 22, false, false, HOLD);
         use(9, 25, true, true, PARKED);
+        test.expect(RailDispatch.renameTrain(world, pos(9, 25), "River Run"), "name the passing shuttle");
         send(9, 25, false, new Visit("Ferry", VISIT, 0));
     }
 
@@ -213,6 +231,7 @@ final class RailScheduleTests {
         test.expect((rail(17, 7).phase() > 0) != (rail(21, 12).phase() > 0),
             "only one of two trains can reserve the same junction before either enters");
         use(21, 6, true, true, BUSY);
+        test.expect(!RailDispatch.renameTrain(world, pos(4, 12), "Moving"), "unparked cars cannot change names");
         test.expect(!RailDispatch.program(world, pos(4, 12), null), "an unparked train refuses route replacement");
     }
 
@@ -401,9 +420,23 @@ final class RailScheduleTests {
         var type = ChunkStore.REGISTRY.getData().getComponentType("KineticRail");
         test.expect(CabinGlueTests.reload(world, stop, type, null), "restore the station through its registered component codec");
         var restored = RailDispatch.order(world, stop);
+        test.expect("Northern Passenger and Cargo No. 47".equals(rail(4, 12).trainName())
+            && "Northern Passenger and Cargo No. 47".equals(copy.clone().trainName()),
+            "the train name survives saving, cloning and exact component reload");
         test.expect(restored != null && restored != before && restored.remaining() == before.remaining()
             && restored.visits().equals(before.visits()) && restored.repeat() && rail(4, 12).name().equals("Foundry"),
             "reloading a coupled train keeps both tasks and the exact departure countdown");
+    }
+
+    private void reports() {
+        String current = Instrument.at(world, x + 4, y, z + 13).text();
+        test.expect(current.startsWith("NORTHERN PASSENGER AND CARGO NO. 47|1/2 > FOUNDRY|"),
+            "station reads the train name, current schedule row and live status · " + current);
+        var busy = RailReports.arrivals(world, pos(10, 4), "*", "*");
+        var selected = RailReports.arrivals(world, pos(16, 9), "*", "Work*");
+        test.expect(busy.number() == 0 && selected.number() == 1 && selected.lines().contains("Workshop P1")
+            && RailReports.arrivals(world, pos(16, 9), "*", "Qua*").number() == 0,
+            "only the selected namesake lists the incoming service, with destination and platform · " + selected);
     }
 
     private void observe() {
@@ -423,6 +456,9 @@ final class RailScheduleTests {
     }
 
     private void rear() {
+        var detector = Instrument.at(world, x + 8, y, z + 20);
+        test.expect(!rail(9, 20).occupied() && detector.text().equals("RIVER RUN"),
+            "the detector display retains the shuttle name after it has passed · " + detector.text());
         test.expect(rail(9, 18).parked(), "one-trip orders park at the destination without needing cargo");
         use(9, 22, false, false, HOLD);
         send(9, 18, false, new Visit("Bridge", VISIT, 0));
@@ -431,6 +467,9 @@ final class RailScheduleTests {
     }
 
     private void deliver() {
+        var arrival = Instrument.at(world, x + 4, y, z + 3);
+        test.expect(arrival.value() == 1 && arrival.text().equals("NOW NORTHERN PASSENGER AND CARGO NO. 47 > FOUNDRY P1"),
+            "filter a stopping train by wildcard and show its following destination · " + arrival.text());
         test.expect(rail(4, 4).coupled() && rail(4, 4).cargo() != null && rail(4, 5).cargo() != null,
             "a full destination holds both marked cargoes until space opens");
         for (int i : new int[]{3, 5}) {
@@ -466,6 +505,8 @@ final class RailScheduleTests {
         test.expect(rail(9, 25).parked() && rail(9, 22).mode(), "a reverse train passes the unlit side of a held signal");
         test.expect(!overlap && rail(21, 2).parked(), "second service reaches the shared stop without entering an occupied section");
         test.expect(rail(4, 12).coupled() && rail(4, 11).coupled(), "empty pair reverses and returns to the loading station");
+        test.expect("Northern Passenger and Cargo No. 47".equals(rail(4, 12).trainName())
+            && rail(4, 11).trainName().equals(rail(4, 12).trainName()), "both cars carry the name after reversing");
         give(3, 12, bars(COPPER, 3));
     }
 
@@ -557,7 +598,9 @@ final class RailScheduleTests {
         test.later(36, () -> player.click("Tools"));
         test.later(40, () -> player.type("Title", "Copper Local"));
         test.later(44, () -> player.click("Rename"));
-        test.later(48, () -> player.type("Target", "* Pi*r"));
+        test.later(46, () -> player.type("Title", "Marigold Express No. 4"));
+        test.later(48, () -> player.click("TrainName"));
+        test.later(50, () -> player.type("Target", "* Pi*r"));
         test.later(52, () -> player.click("Append"));
         test.later(56, () -> {
             test.expect("2/2".equals(player.text("Page")) && "9".equals(player.text("Number0"))
@@ -587,6 +630,8 @@ final class RailScheduleTests {
         test.later(92, () -> player.click("Start"));
         test.later(96, () -> {
             var order = RailDispatch.order(world, pos);
+            test.expect("Marigold Express No. 4".equals(rail(15, 22).trainName()),
+                "editing the service, copying its card and choosing a starting row keep the independent train name");
             test.expect(order != null && order.title().equals("Copper Local") && order.index() == 8
                 && order.next().equals(new Visit("* Pi*r", VISIT, 2, 95)) && rail(15, 22).parked(),
                 "save from here keeps title, selected call, speed and parking brake");

@@ -34,6 +34,7 @@ public final class TimetablePage extends BlockScreen {
     private String draft = "";
     private int row;
     private String title = "";
+    private String originalName;
     private String titleInput = "";
     private boolean tools;
     private Conditions conditions;
@@ -48,6 +49,7 @@ public final class TimetablePage extends BlockScreen {
         lead = train == null ? null : train.head().wagon();
         cars = train == null ? List.of() : List.copyOf(train.cars());
         names = train == null ? List.of() : RailSections.nearby(train);
+        originalName = lead == null ? "" : lead.trainName;
         installed = lead == null ? null : lead.schedule;
         if (installed != null) {
             title = installed.title();
@@ -70,7 +72,7 @@ public final class TimetablePage extends BlockScreen {
     private static List<String> buttonsForTrip() {
         List<String> keys = new ArrayList<>(List.of("Add", "Remove", "Earlier", "Later", "Previous", "Next",
             "Mode", "Less", "More", "Repeat", "Save", "PrevPage", "NextPage", "Tools", "SetTarget",
-            "Append", "Write", "Read", "Rename", "Start", "Slower", "Faster", "Checks", "Kind", "Compare",
+            "Append", "Write", "Read", "Rename", "TrainName", "Start", "Slower", "Faster", "Checks", "Kind", "Compare",
             "Logic", "AddCheck", "RemoveCheck"));
         for (int i = 0; i < RailWait.LIMIT; i++) keys.add("Check" + i);
         for (int i = 0; i < ROWS; i++) keys.add("Row" + i);
@@ -92,7 +94,7 @@ public final class TimetablePage extends BlockScreen {
         Train train = RailDispatch.editable(world, pos);
         if (lead == null) return rail.name.equals(current) && (!rail.occupied() || train != null);
         // A replaced middle frame, reloaded component or changed gap also invalidates a private draft.
-        return train != null && lead.schedule == installed && cars.equals(train.cars());
+        return train != null && lead.schedule == installed && lead.trainName.equals(originalName) && cars.equals(train.cars());
     }
 
     @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save") : BUTTONS; }
@@ -105,7 +107,7 @@ public final class TimetablePage extends BlockScreen {
             return;
         }
         if (lead != null) {
-            if (field.equals("Title")) titleInput = value.length() > 64 ? "" : value;
+            if (field.equals("Title")) titleInput = value.length() > 64 ? null : value;
             else if (field.equals("Target")) draft = RailSchedule.destination(value);
             return;
         }
@@ -164,9 +166,15 @@ public final class TimetablePage extends BlockScreen {
                 if (!calls.isEmpty()) conditions = new Conditions();
             }
             case "Write", "Read" -> card(key.equals("Write"));
+            case "TrainName" -> {
+                if (RailDispatch.renameTrain(world, pos, titleInput)) {
+                    originalName = lead.trainName;
+                    notice = originalName.isEmpty() ? "Train name cleared" : "Train saved · " + originalName;
+                } else notice = "Use up to 35 characters starting with a letter or number";
+            }
             case "Rename" -> {
                 String name = RailSchedule.clean(titleInput);
-                if (name.isEmpty() && !titleInput.isBlank()) notice = "Use up to 18 letters or numbers for the service";
+                if (titleInput == null || name.isEmpty() && !titleInput.isBlank()) notice = "Use up to 18 letters or numbers for the service";
                 else {
                     title = name;
                     notice = name.isEmpty() ? "Service name cleared" : "Save route to keep this service name";

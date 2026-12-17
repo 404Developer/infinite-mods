@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
@@ -13,6 +14,7 @@ import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.instruments.Instrument.Mode;
 import com.hytaleinfinite.kinetic.logistics.WorkshopContents;
+import com.hytaleinfinite.kinetic.rail.RailReports;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -53,6 +55,15 @@ final class DisplaySources {
             case ITEMS, ITEM_LIST, NAMES, ADDRESS -> stock(world, x, y, z, face, filter, mode);
             case FLUID, FLUID_LIST -> liquids(world, x, y, z, face, filter, mode == Mode.FLUID_LIST);
             case LOAD, CAPACITY, FREE, STRESS_BAR -> network(world, x, y, z, mode);
+            case ARRIVALS, TRAIN_STATUS, PASSING -> {
+                long pos = BlockPos.pack(x, y, z);
+                var report = switch (mode) {
+                    case ARRIVALS -> RailReports.arrivals(world, pos, link.caption, link.litCaption);
+                    case PASSING -> RailReports.passing(world, pos);
+                    default -> RailReports.status(world, pos);
+                };
+                yield report == null ? null : new Reading(report.number(), "trains", report.lines());
+            }
             case BOILER -> boiler(world, x, y, z);
             case GAUGE -> gauge(world, x, y, z);
             case STOPWATCH -> {

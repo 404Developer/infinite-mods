@@ -181,6 +181,9 @@ final class TrainFormation {
         int start = 0, end = cars.size();
         while (start < end && cars.get(start).wagon().spacer) start++;
         while (end > start && cars.get(end - 1).wagon().spacer) end--;
+        // The first named frame sets the identity on a join. Each half retains it on a cut.
+        String name = cars.subList(start, end).stream().filter(c -> !c.wagon().spacer)
+            .map(c -> c.wagon().trainName).filter(s -> !s.isEmpty()).findFirst().orElse("");
         long key = ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE);
         for (int i = 0; i < cars.size(); i++) {
             var car = cars.get(i);
@@ -202,6 +205,7 @@ final class TrainFormation {
             wagon.nextExit = null;
             wagon.reservation = wagon.pendingRoute = null;
             wagon.line = line;
+            wagon.trainName = name;
             wagon.schedule = i == start ? schedule : null;
             wagon.dwell = Wagon.ARRIVING;
             wagon.status = status;
@@ -252,6 +256,7 @@ final class TrainFormation {
         wagon.length = state.length;
         wagon.link = state.link;
         wagon.line = state.line;
+        wagon.trainName = state.trainName;
         wagon.schedule = state.schedule;
         wagon.dwell = state.dwell;
         wagon.boost = state.boost;

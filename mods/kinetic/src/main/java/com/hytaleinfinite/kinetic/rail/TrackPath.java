@@ -57,9 +57,19 @@ record TrackPath(Direction front, Direction right) {
     private record Entry(long pos, Direction from) {}
     private record Step(Entry entry, Direction exit, int distance, Step previous) {}
 
-    record Plan(Map<Entry, Direction> exits, long destination, int gauge, boolean busy) {
+    private record Hop(Direction exit, int remaining) {}
+
+    record Plan(Map<Entry, Hop> exits, long destination, int gauge, boolean busy) {
         int cost() { return exits.size() + (busy ? PLAN_LIMIT : 0); }
-        @Nullable Direction exit(long pos, Direction from) { return exits.get(new Entry(pos, from)); }
+        @Nullable Direction exit(long pos, Direction from) {
+            var hop = exits.get(new Entry(pos, from));
+            return hop == null ? null : hop.exit;
+        }
+
+        int remaining(long pos, Direction from) {
+            var hop = exits.get(new Entry(pos, from));
+            return hop == null ? -1 : hop.remaining;
+        }
 
         boolean reaches(World world, String station) {
             Rail stop = Railways.at(world, destination);
@@ -102,8 +112,10 @@ record TrackPath(Direction front, Direction right) {
             if (exit == null) continue;
             Step step = new Step(entry, exit, previous.distance + 1, previous);
             if (rail.kind() == STOP && com.hytaleinfinite.kinetic.NamePattern.matches(station, rail.name)) {
-                Map<Entry, Direction> exits = new HashMap<>();
-                for (Step s = step; s.entry != null; s = s.previous) exits.put(s.entry, s.exit);
+                Map<Entry, Hop> exits = new HashMap<>();
+                for (Step s = step; s.entry != null; s = s.previous) {
+                    exits.put(s.entry, new Hop(s.exit, step.distance - s.distance + 1));
+                }
                 // Keep the shortest occupied platform as a fallback. A free namesake
                 // beyond a different turnout takes priority in either direction.
                 boolean busy = rail.occupied() || reserved(world, pos, source);

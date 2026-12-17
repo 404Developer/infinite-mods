@@ -119,8 +119,9 @@ def entry(field, placeholder, x, y, w, length=18):
 def options():
     yield label(TEXT+"service", 23, 55, 196, 13, 14, GOLD)
     yield label("", 23, 69, 196, 20, 16, MINT, " #Service")
-    yield entry("Title", "routeName", 23, 91, 196)
-    yield key("Rename", "Action", 66, 113, TEXT+"renameRoute")
+    yield entry("Title", "routeName", 23, 91, 196, 35)
+    yield key("Rename", "Action", 35, 113, TEXT+"renameRoute")
+    yield key("TrainName", "Small", 158, 113, TEXT+"nameTrain")
     yield label("", 23, 135, 196, 20, 16, MINT, " #Selected")
     yield entry("Target", "pattern", 23, 157, 196)
     yield key("SetTarget", "Action", 66, 179, TEXT+"replace")

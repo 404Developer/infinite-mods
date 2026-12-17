@@ -78,6 +78,17 @@ public final class RailDispatch {
         return true;
     }
 
+    public static boolean renameTrain(World world, long pos, String label) {
+        if (!world.isInThread() || label == null || label.length() > 64) return false;
+        String name = RailSchedule.trainName(label);
+        if (name.isEmpty() && !label.isBlank()) return false;
+        Train train = editable(world, pos);
+        if (train == null) return false;
+        for (var car : train.cars()) car.wagon().trainName = name;
+        train.save();
+        return true;
+    }
+
     /** Install a fresh copy on the head. A null order restores numbered-line service. */
     public static boolean program(World world, long pos, @Nullable RailSchedule schedule) {
         return program(world, pos, schedule, 0);
@@ -272,6 +283,7 @@ public final class RailDispatch {
             lines.add((rail.name.isEmpty() ? "Unnamed stop" : rail.name) + " · Crouch-F with timetable to name");
         }
         if (!rail.occupied() || rail.car.spacer) return;
+        if (!rail.trainName().isEmpty()) lines.add("Train · " + rail.trainName());
         var timetable = order(world, pos);
         if (timetable != null && timetable.next() != null) {
             var call = timetable.next();

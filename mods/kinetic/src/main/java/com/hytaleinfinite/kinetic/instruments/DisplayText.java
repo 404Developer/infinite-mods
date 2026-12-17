@@ -9,10 +9,12 @@ final class DisplayText {
 
     private DisplayText() {}
 
-    static String clean(String raw) {
+    static String clean(String raw) { return clean(raw, LIMIT); }
+
+    private static String clean(String raw, int limit) {
         StringBuilder result = new StringBuilder();
         int lines = 1;
-        for (int i = 0; i < Math.min(LIMIT, raw.length()); i++) {
+        for (int i = 0; i < Math.min(limit, raw.length()); i++) {
             char ch = raw.charAt(i);
             if (ch >= 'a' && ch <= 'z') {
                 ch = Character.toUpperCase(ch);
@@ -34,8 +36,12 @@ final class DisplayText {
     /** A single # prints the live value. Double it for a literal number sign. */
     static String render(Instrument link) {
         Reading reading = link.reading;
+        if (reading != null && link.mode == Instrument.Mode.ARRIVALS) {
+            // A station can supply a full name and destination on every row. The editable filter stays at LIMIT.
+            return clean(reading.lines(), LIMIT * LINES);
+        }
         String pattern = link.value() > 0 && !link.litCaption.isEmpty() ? link.litCaption : link.caption;
-        if (reading != null && pattern.isEmpty() && !reading.lines().isEmpty()) return clean(reading.lines());
+        if (reading != null && pattern.isEmpty() && !reading.lines().isEmpty()) return clean(reading.lines(), LIMIT * LINES);
         if (reading == null || pattern.indexOf('#') < 0) {
             return pattern;
         }

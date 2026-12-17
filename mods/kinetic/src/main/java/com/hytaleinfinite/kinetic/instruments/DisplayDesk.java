@@ -150,8 +150,10 @@ final class DisplayDesk extends BlockScreen {
             view.visible("#LineLit" + i, i == link.line);
         }
         String normal = link.mode == Instrument.Mode.TEXT ? "Blank" : "Digits";
+        boolean arrivals = link.mode == Instrument.Mode.ARRIVALS;
+        if (arrivals) normal = "Train *";
         view.text("#Normal", link.caption.isEmpty() ? normal : clip(link.caption));
-        view.text("#High", link.litCaption.isEmpty() ? "Same as normal" : clip(link.litCaption));
+        view.text("#High", link.litCaption.isEmpty() ? (arrivals ? "Destination *" : "Same as normal") : clip(link.litCaption));
         view.text("#Count", draft.length() + " / " + DisplayText.LIMIT);
         var side = link.port.side(front(world, x, y, z));
         var source = Blocks.withoutState(Blocks.type(world, x + side.dx, y + side.dy, z + side.dz));

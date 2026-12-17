@@ -89,6 +89,9 @@ public final class Rail implements Component<ChunkStore> {
     int signalMode;
     int line;
     int delay;
+    // Display state belongs to the loaded track. It is deliberately not persistent.
+    String passingName = "";
+    long passingUntil;
     @Nullable FlexSpan flex;
     @Nullable Wagon car;
 
@@ -148,6 +151,7 @@ public final class Rail implements Component<ChunkStore> {
     public double fuelDistance() { return car == null || car.spacer ? 0 : car.fuel / (double) (2 * Wagon.HALF); }
     @Nullable public ItemStack frame() { return car == null || car.spacer ? null : car.frameItem(); }
     @Nullable public ItemStack fitting() { return car == null || car.spacer ? null : car.fitting; }
+    public String trainName() { return car == null ? "" : car.trainName; }
     public int wagonLine() { return car == null ? 0 : car.line; }
     /** Current travel rate in blocks per second, measured at the leading pivot. */
     public double speed() { return car == null ? 0 : car.drive.speed(); }

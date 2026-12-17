@@ -26,6 +26,8 @@ public final class Wagon {
         .append(new KeyedCodec<>("Fitting", ItemStack.CODEC),
             (w, v) -> w.fitting = ItemStack.isEmpty(v) ? null : v, w -> w.fitting)
         .documentation("A paid passenger seat or driving stand on a bare chassis.").add()
+        .append(new KeyedCodec<>("TrainName", Codec.STRING), (w, v) -> w.trainName = RailSchedule.trainName(v), w -> w.trainName)
+        .documentation("Name of the train, independent of the timetable.").add()
         .append(new KeyedCodec<>("Schedule", RailSchedule.CODEC), (w, v) -> w.schedule = v, w -> w.schedule)
         .documentation("Timetable carried by the leading car.").add()
         .append(new KeyedCodec<>("Cargo", ItemStack.CODEC), (w, v) -> w.cargo = ItemStack.isEmpty(v) ? null : v, w -> w.cargo)
@@ -88,6 +90,7 @@ public final class Wagon {
     ItemStack frame = ItemStack.EMPTY;
     @Nullable ItemStack cargo;
     @Nullable ItemStack fitting;
+    String trainName = "";
     @Nullable RailSchedule schedule;
     @Nullable WagonBody body;
     @Nullable RailWorkshopCargo workshop;
@@ -172,6 +175,7 @@ public final class Wagon {
         copy.fuel = fuel;
         copy.frameCharged = frameCharged;
         copy.fitting = fitting;
+        copy.trainName = trainName;
         copy.schedule = schedule == null ? null : schedule.copy();
         copy.cargo = cargo;
         copy.body = body;
