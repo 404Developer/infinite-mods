@@ -283,7 +283,7 @@ final class FreightTests {
         var order = at(3, 14);
         order.cycleNetwork(NETWORK - 1);
         order.address(11);
-        at(3, 11).address(12);
+        at(3, 11).address("*");
         at(12, 11).address(11);
         at(2, 11).address(11);
         supply(2, 13, new ItemStack(COPPER, 3));
@@ -308,8 +308,20 @@ final class FreightTests {
         tag = Parcel.tune(tag, "Workshop 14");
         test.expect("Workshop 14".equals(Parcel.destination(tag)) && "3".equals(Parcel.destination(Parcel.tune(tag, 3)))
             && Parcel.clean("X".repeat(26)).isEmpty() && Parcel.matches("W*SHOP *4", Parcel.destination(tag))
-            && !Parcel.matches("Shop 14", "*") && !Parcel.matches("W*p 1", Parcel.destination(tag)),
-            "names can be reset to a number and only the receiver expands bounded wildcards");
+            && Parcel.matches("Shop 14", "*") && !Parcel.matches("W*p 1", Parcel.destination(tag)),
+            "names can be reset to a number and both labels expand bounded wildcards");
+        String pattern = "D?ck {East,West} [1-3]*";
+        test.expect(pattern.equals(Parcel.destination(Parcel.tune(tag, pattern)))
+            && Parcel.matches(pattern, "Dock EAST 3") && Parcel.matches("Deck west 17", pattern)
+            && !Parcel.matches(pattern, "Dock East 47") && !Parcel.matches(pattern, "Dock 3")
+            && Parcel.matches("*[!ab5-7]?", "Stock C1") && !Parcel.matches("*[!ab5-7]?", "Stock 61")
+            && Parcel.matches("Bay ?", "Bay 𐐀") && !Parcel.matches("Bay ??", "Bay 𐐀"),
+            "one-character wildcards, choices and inclusive and inverted sets work on either end");
+        test.expect(Parcel.rank("Shop", "*") == 0 && Parcel.rank("?hop", "shop") == 1
+            && Parcel.rank("*", "Shop") == 2 && Parcel.rank("Shop", "store") == -1
+            && List.of("bad[", "[]", "x[!]", "[z-a]", "{one}", "{,two}", "{a,{b,c}}", "{a,*}", "]", "a/b")
+                .stream().allMatch(s -> Parcel.clean(s).isEmpty() && Parcel.tune(fresh, s) == fresh),
+            "routing ranks concrete addresses first and refuses malformed expressions");
         at(2, 5).address(Parcel.destination(tag));
         at(6, 4).address("work*");
         manifest.add(tag);
@@ -358,6 +370,7 @@ final class FreightTests {
     }
 
     private void loadMail() {
+        at(3, 11).address(12);
         var sideways = take(15, 13);
         test.expect(SignalInputs.level(world, x + 14, y + 1, z + 13) == 15
             && Parcel.contents(sideways).equals(List.of(new ItemStack(IRON, 7))),
@@ -422,7 +435,7 @@ final class FreightTests {
         test.expect(press(8, 5), "a packager takes a sealed shipment for forwarding");
         var port = at(2, 11);
         test.expect(port.flight() > 0 && port.elapsed() > 0 && port.contents().size() == 1
-            && at(3, 11).contents().isEmpty(), "the dispatch skips a nearer postbox with the wrong address");
+            && at(3, 11).contents().isEmpty(), "the dispatch prefers a named postbox to a nearer catch-all");
         put(1, 11, SIGNAL);
     }
 

@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
 /** Compose locally and validate again when the player applies the name to the held tag. */
 public final class AddressPage extends HeldItemPage {
     private String draft = "";
-    private String notice = "Use * on receivers to match part of an address";
+    private String notice = "Try Shop ?, Dock [1-3] or {East,West} Hall";
 
     private AddressPage(PlayerRef reader, World world, ItemContainer bar, short slot) {
         super(reader, world, bar, slot, "Kinetic_Address_Tag");
@@ -27,7 +27,7 @@ public final class AddressPage extends HeldItemPage {
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
         draft = Parcel.clean(value);
-        notice = draft.isEmpty() ? "Use letters, numbers, spaces, . - _ ' or *" : "";
+        notice = draft.isEmpty() ? "Check the name, ranges and groups" : "";
     }
 
     @Override protected void click(@Nonnull String key) {

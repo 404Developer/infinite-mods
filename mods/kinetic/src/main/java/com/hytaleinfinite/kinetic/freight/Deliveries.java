@@ -45,11 +45,20 @@ final class Deliveries {
         ItemStack box = port.cargo.getFirst();
         String address = Parcel.destination(box);
         boolean found = false;
-        for (long target : nearby(world, pos, POSTBOX)) {
-            Freight post = FreightSystem.at(world, target);
-            if (post == null || !Parcel.matches(post.destination(), address)) continue;
+        int best = Integer.MAX_VALUE;
+        long target = 0;
+        for (long candidate : nearby(world, pos, POSTBOX)) {
+            Freight post = FreightSystem.at(world, candidate);
+            if (post == null) continue;
+            int rank = Parcel.rank(post.destination(), address);
+            if (rank < 0 || rank >= best) continue;
             found = true;
             if (post.paused() || post.cargo.size() >= MAIL_SLOTS) continue;
+            target = candidate;
+            best = rank;
+            if (rank == 0) break;
+        }
+        if (best != Integer.MAX_VALUE) {
             port.start();
             port.target = target;
             port.flight = STROKE + (int) Math.ceil(2 * Math.sqrt(distanceSquared(pos, target)));

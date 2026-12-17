@@ -83,8 +83,6 @@ record ChainStop(Site tray, Wheel home, int side, double along) {
     int rank(String address, boolean loose) {
         var t = tray.node();
         if (!t.receiving() || t.loose != loose || tray.paused()) return -1;
-        String filter = t.destination();
-        if (!Parcel.matches(filter, address)) return -1;
-        return filter.indexOf('*') < 0 ? 0 : filter.equals("*") ? 2 : 1;
+        return Parcel.rank(t.destination(), address);
     }
 }

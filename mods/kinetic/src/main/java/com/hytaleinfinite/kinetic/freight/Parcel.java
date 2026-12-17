@@ -41,8 +41,7 @@ public final class Parcel {
     public static String clean(@Nullable String name) {
         if (name == null || name.length() > NAME_LENGTH) return "";
         String value = name.strip();
-        return value.codePoints().allMatch(c -> Character.isLetterOrDigit(c) || " *.-_'".indexOf(c) >= 0)
-            ? value : "";
+        return AddressPattern.valid(value) ? value : "";
     }
 
     /** Old numeric tags and train lines keep their integer representation. */
@@ -69,9 +68,19 @@ public final class Parcel {
         return value == 0 ? "" : Integer.toString(value);
     }
 
-    /** Only a receiving filter can expand '*'. Never interpret a sender's label as a pattern. */
+    /** Both tags can route a parcel. Each pattern is tried against the other label as written. */
     public static boolean matches(String filter, String address) {
-        return com.hytaleinfinite.kinetic.NamePattern.matches(filter, address);
+        if (filter.isEmpty() || address.isEmpty() || filter.length() > NAME_LENGTH || address.length() > NAME_LENGTH)
+            return false;
+        if (filter.equalsIgnoreCase(address)) return true;
+        return !AddressPattern.literal(filter) && AddressPattern.fits(filter, address)
+            || !AddressPattern.literal(address) && AddressPattern.fits(address, filter);
+    }
+
+    /** Prefer a concrete destination to a group. A catch-all receives the remaining parcels. */
+    public static int rank(String filter, String address) {
+        if (!matches(filter, address)) return -1;
+        return AddressPattern.literal(filter) ? 0 : filter.equals("*") ? 2 : 1;
     }
 
     /** A fresh tag starts at one. An unlabelled shell from the item catalogue is never valid freight. */
