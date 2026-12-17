@@ -166,6 +166,9 @@ public final class Rail implements Component<ChunkStore> {
     public boolean reversed() { return car != null && car.reversed; }
     public List<ItemStack> mail() { return car == null || car.spacer ? List.of() : List.copyOf(car.mail); }
     @Nullable public ItemStack cargo() { return car == null || car.spacer ? null : car.cargo; }
+    /** 0 follows the track, 1 pauses equipment on turns, 2 holds the direction at assembly. */
+    public int cartRotation() { return car == null ? 0 : car.turnMode; }
+
     @Nullable public WagonBody body() { return car == null || car.spacer ? null : car.body; }
     public String bodyStatus() { return car == null ? "" : car.assembly; }
 

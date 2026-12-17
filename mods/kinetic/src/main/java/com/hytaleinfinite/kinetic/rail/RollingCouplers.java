@@ -203,7 +203,7 @@ final class RollingCouplers {
                 var mate = train.buddy(car.wagon());
                 if (mate == null || !aligned(train, car, mate)) return null;
             }
-            int turns = body.turns(car.wagon().out);
+            int turns = body.turns(car.wagon().bodyFacing());
             for (var part : body.parts()) cells.add(part.at(car.pos(), turns));
         }
         return cells;

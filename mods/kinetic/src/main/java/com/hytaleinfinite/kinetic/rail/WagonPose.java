@@ -76,6 +76,13 @@ record WagonPose(double x, double y, double z, double dx, double dz, double pitc
         return path.onPlane(grade, 0);
     }
 
+    /** A locked load moves horizontally with the axle but stays level and faces its assembly heading. */
+    WagonPose deck(Wagon wagon) {
+        if (wagon.turnMode != Wagon.LOCK || wagon.body == null) return this;
+        var face = wagon.bodyFacing();
+        return new WagonPose(x, y, z, face.dx, face.dz, 0);
+    }
+
     static double radius(int gauge) {
         return gauge == Rail.COMPACT ? COMPACT_RADIUS : BROAD_RADIUS;
     }
@@ -218,7 +225,7 @@ record WagonPose(double x, double y, double z, double dx, double dz, double pitc
     /** A missing second pivot must not swing a displayed body onto the first bogie's tangent. */
     @Nullable
     static WagonPose loadedBody(World world, long pos, Wagon wagon) {
-        if (wagon.buddy == 0) return at(world, pos, wagon);
+        if (wagon.buddy == 0) return at(world, pos, wagon).deck(wagon);
         var other = Train.buddy(world, pos, wagon);
         if (other == null) return null;
         return body(at(world, pos, wagon), at(world, other.pos(), other.wagon()), wagon.buddy);

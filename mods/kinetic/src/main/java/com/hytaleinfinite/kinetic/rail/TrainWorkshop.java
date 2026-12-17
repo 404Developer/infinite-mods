@@ -93,6 +93,7 @@ final class TrainWorkshop {
                 if (FunnelTransit.funnel(part.id())) {
                     var gate = cargo.funnel(part);
                     if (gate == null || cargo.holds().isEmpty()) continue;
+                    if (wagon.turnMode == Wagon.PAUSE && wagon.in != wagon.out.opposite()) continue;
                     if (boxes == null) boxes = TrainJobs.cargo(cargo.holds());
                     if (pose == null) pose = WagonPose.body(train.world(), car.pos(), wagon);
                     var center = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
@@ -116,8 +117,9 @@ final class TrainWorkshop {
         var cargo = RailWorkshopCargo.aboard(car.wagon());
         if (cargo == null) return true;
         var end = path.getLast().body();
-        var way = heading(pose);
-        int turns = body.turns(way);
+        if (car.wagon().turnMode == Wagon.PAUSE && turning(path)) return true;
+        var way = heading(car.wagon().turnMode == Wagon.LOCK ? path.getFirst().chassis() : pose);
+        int turns = body.turns(heading(pose));
         var jobs = TrainJobs.begin(world, way, frame, claimed, cargo.holds(), speed);
         for (int i = 0; i < count; i++) {
             var part = body.parts().get(i);
@@ -144,6 +146,16 @@ final class TrainWorkshop {
     }
 
     /** Exact diagonals always use the X axis so reversing on a bend preserves the physical face. */
+    private static boolean turning(List<WagonClearance.Frame> path) {
+        var first = path.getFirst().body();
+        for (var step : path) {
+            var here = step.body();
+            if (Math.min(Math.abs(here.dx()), Math.abs(here.dz())) > EPS
+                || Math.abs(here.dx() - first.dx()) > EPS || Math.abs(here.dz() - first.dz()) > EPS) return true;
+        }
+        return false;
+    }
+
     static Direction heading(WagonPose pose) {
         double x = pose.dx(), z = pose.dz();
         if (Math.abs(x) + EPS >= Math.abs(z)) return x > 0 ? Direction.EAST : Direction.WEST;

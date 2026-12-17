@@ -192,6 +192,7 @@ final class SelfTest {
                 int last = new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).schedule();
                 last = Math.max(last, new JunctionTests(this, world, MAIN_LINE + 16, 264, OZ + 23).schedule());
                 last = Math.max(last, new ChainSignalTests(this, world, MAIN_LINE + 194, 264, OZ + 22).schedule());
+                last = Math.max(last, new CartWorksTests(this, world, RAIL_YARD + 2, 274, OZ + 2).schedule());
                 last = Math.max(last, new LongCartTests(this, world, MAIN_LINE + 106, 278, OZ + 14).schedule());
                 last = Math.max(last, new RailTests(this, world, WORKS + 2, 66, OZ + 2).schedule());
                 var driver = new RailDriverTests(this, world, RAIL_YARD + 2, 242, OZ + 2);

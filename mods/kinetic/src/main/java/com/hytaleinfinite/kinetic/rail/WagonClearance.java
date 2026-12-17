@@ -46,10 +46,10 @@ final class WagonClearance {
 
     record Frame(WagonPose chassis, WagonPose body) {}
 
-    private record Segment(Track primary, @Nullable Track buddy, int distance) {
+    private record Segment(Wagon wagon, Track primary, @Nullable Track buddy, int distance) {
         Frame at(World world, double phase) {
             var pose = primary.at(world, phase);
-            return new Frame(pose, buddy == null ? pose : WagonPose.body(pose, buddy.at(world, phase), distance));
+            return new Frame(pose, buddy == null ? pose.deck(wagon) : WagonPose.body(pose, buddy.at(world, phase), distance));
         }
 
         void append(World world, List<Frame> frames, int start, int end) {
@@ -108,12 +108,12 @@ final class WagonClearance {
             if (distance != 0 && (mate < 0 || mate >= tracks.length || cars.get(mate).wagon().spacer
                 || cars.get(mate).wagon().buddy != -distance)) return false;
             frames.clear();
-            new Segment(tracks[i], distance == 0 ? null : tracks[mate], distance).append(world, frames, phase, end);
+            new Segment(w, tracks[i], distance == 0 ? null : tracks[mate], distance).append(world, frames, phase, end);
             if (next != null) {
                 // Every follower takes the exact tile its predecessor vacates, including a switch or ramp.
                 var ahead = i == 0 ? next : tracks[i - 1];
                 var other = distance == 0 ? null : mate == 0 ? next : tracks[mate - 1];
-                new Segment(ahead, other, distance).append(world, frames, -HALF, 0);
+                new Segment(w, ahead, other, distance).append(world, frames, -HALF, 0);
             }
             cells.clear();
             if (sweep != null) {

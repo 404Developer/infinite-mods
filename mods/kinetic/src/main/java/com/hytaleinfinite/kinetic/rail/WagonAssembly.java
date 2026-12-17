@@ -111,7 +111,7 @@ final class WagonAssembly {
             body = new WagonBody(car.out, parts, Bonds.capture(world, sources), 0);
             if (!body.complete()) return refuse(car, -3, pivot, "Reconnect the wagon body with glue");
         }
-        int n = body.layout.size(), turns = body.turns(car.out);
+        int n = body.layout.size(), turns = body.turns(car.bodyFacing());
         long[] positions = new long[n];
         Cell[] cells = new Cell[n];
         for (int i = 0; i < n; i++) {

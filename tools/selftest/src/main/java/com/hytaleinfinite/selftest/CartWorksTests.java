@@ -100,7 +100,55 @@ final class CartWorksTests {
         sharedDeck(11, 5, 12);
         test.step(516, this::clear);
         test.step(522, this::sweep);
-        return 523;
+        test.step(528, this::build);
+        test.step(540, this::lockBuild);
+        for (int tick = 608; tick <= 642; tick++) test.step(tick, this::lockedBend);
+        test.step(735, this::lockedArrival);
+        test.step(748, this::clear);
+        test.step(753, this::sweep);
+        return 754;
+    }
+
+    private int lockedFrames;
+    private boolean stayedLevel = true;
+
+    private void lockBuild() {
+        install(start, CartWorks.CART, 18);
+        var paper = stock("Kinetic_Paper", 1);
+        test.expect(paper.equals(use(start, paper, true, CART_PAUSE)) && rail(start).cartRotation() == 1,
+            "Paper selects pause without being consumed");
+        use(start, paper, true, CART_LOCK);
+        var frame = use(start, null, true, RECOVERED);
+        use(start, frame, true, PARKED);
+        var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(start), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.cartRotation() == 2 && frame.equals(saved.frame()), "a locked frame keeps its mode through recovery and reload");
+        put(top(start), WOOD);
+        put(offset(top(start), SOUTH), BRICK);
+        test.expect(Bonds.join(world, top(start), offset(top(start), SOUTH)) == 1, "glue the direction test load");
+        use(start, null, false, FITTED);
+        use(start, paper, true, BUSY);
+    }
+
+    private void lockedBend() {
+        var here = rail(bend);
+        if (here == null || here.body() == null) return;
+        lockedFrames |= 1 << (here.phase() + 6);
+        var props = WagonDisplays.bodyEntities(world, x(bend), y, z(bend));
+        if (props.size() != 2 || pose(props.getFirst()) == null || pose(props.getLast()) == null) {
+            stayedLevel = false;
+            return;
+        }
+        var relative = new Vector3d(pose(props.getLast()).getPosition()).sub(pose(props.getFirst()).getPosition());
+        stayedLevel &= relative.equals(new Vector3d(0, 0, 1), 1e-5);
+    }
+
+    private void lockedArrival() {
+        test.expect(lockedFrames == 4095 && stayedLevel, "a locked cart keeps its wing due south through twelve poses · " + lockedFrames);
+        test.expect(rail(end).parked() && rail(end).body() == null && rail(end).heading() == NORTH
+            && Bonds.linked(world, top(end), offset(top(end), SOUTH)) && air(offset(top(end), EAST)),
+            "a northbound cart restores its load at the original world heading");
+        use(end, stock("Kinetic_Paper", 1), true, CART_ROTATE);
+        test.expect(rail(end).cartRotation() == 0, "set a bare frame back to normal rotation");
     }
 
     /** The beam alone holds the pivots together, leaving the rail gap clear of hardware. */

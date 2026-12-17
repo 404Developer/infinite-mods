@@ -18,6 +18,9 @@ public final class Wagon {
     static final int BOOST = 36;
     static final int CHARGE = 512 * 2 * HALF;
     static final int MAX_CHARGE = CHARGE * 16;
+    private static final String TURN_MODE = "KineticCartRotation";
+    static final int ROTATE = 0, PAUSE = 1, LOCK = 2;
+    int turnMode;
     private static final String FUEL = "KineticRailFuel";
     static final int ARRIVING = -1;
     static final int SERVED = -2;
@@ -138,6 +141,15 @@ public final class Wagon {
         frame = item;
         fuel = 0;
         frameCharged = false;
+        turnMode = ROTATE;
+        if (!ItemStack.isEmpty(item) && CartWorks.cart(this)) {
+            try {
+                Integer value = item.getFromMetadataOrNull(TURN_MODE, Codec.INTEGER);
+                if (value != null && (value == PAUSE || value == LOCK)) turnMode = value;
+            } catch (RuntimeException ignored) {
+                // Older and damaged frames turn normally.
+            }
+        }
         if (ItemStack.isEmpty(item)) return;
         try {
             Integer charge = item.getFromMetadataOrNull(FUEL, Codec.INTEGER);
@@ -148,6 +160,16 @@ public final class Wagon {
         } catch (RuntimeException malformed) {
             // A damaged optional fuel counter must never make the whole wagon unreadable.
         }
+    }
+
+    void cycleTurnMode() {
+        turnMode = (turnMode + 1) % 3;
+        frame = frame.withMetadata(TURN_MODE, Codec.INTEGER, turnMode);
+    }
+
+    /** Reversing the route flips both the body reference and the locked heading together. */
+    Direction bodyFacing() {
+        return turnMode == LOCK && body != null ? body.forward() : out;
     }
 
     ItemStack frameItem() {
@@ -185,6 +207,7 @@ public final class Wagon {
         var copy = new Wagon();
         copy.frame = frame;
         copy.fuel = fuel;
+        copy.turnMode = turnMode;
         copy.frameCharged = frameCharged;
         copy.fitting = fitting;
         copy.trainName = trainName;

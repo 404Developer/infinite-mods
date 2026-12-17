@@ -257,6 +257,14 @@ public final class CartWorks {
         if (rail.broad()) size = (car.extended ? "Long " : "Short ") + size;
         lines.add((bogie ? size + " Bogie" : "Workshop cart")
             + (fitted(car) || car.fitting != null ? "" : " · Up to " + WagonBody.LIMIT + " glued blocks"));
+        if (cart(car)) {
+            String turning = switch (car.turnMode) {
+                case Wagon.PAUSE -> "Pause tools on turns";
+                case Wagon.LOCK -> "Lock build direction";
+                default -> "Rotate with track";
+            };
+            lines.add(turning + (car.parked && car.body == null ? " · Crouch-use Paper to change" : ""));
+        }
         if (!car.parked) return;
         if (bogie && !fitted(car) && car.fitting == null) {
             lines.add("Span two bogies with one glued deck on level straight track to pair them");

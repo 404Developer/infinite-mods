@@ -20,6 +20,7 @@ public final class RailOrders {
         THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
+        CART_ROTATE, CART_PAUSE, CART_LOCK,
         SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
         NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
@@ -100,6 +101,16 @@ public final class RailOrders {
         }
         if (!centered(train)) return Result.BUSY;
         if (empty) return collect(train, pos, rail.car, hand, slot);
+        if (crouching && "Kinetic_Paper".equals(held.getItemId()) && CartWorks.cart(rail.car)) {
+            if (!CartWorks.stopped(train) || rail.car.body != null || rail.car.buddy != 0) return Result.BUSY;
+            rail.car.cycleTurnMode();
+            changed(world, pos, rail);
+            return switch (rail.car.turnMode) {
+                case Wagon.PAUSE -> Result.CART_PAUSE;
+                case Wagon.LOCK -> Result.CART_LOCK;
+                default -> Result.CART_ROTATE;
+            };
+        }
         if (wagon) return couple(train, pos, hand, slot, held, crouching);
         if (line > 0) {
             train.line(line);
