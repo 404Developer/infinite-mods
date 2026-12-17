@@ -18,6 +18,7 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
+import com.hytaleinfinite.kinetic.machine.SawPlants;
 import com.hytaleinfinite.kinetic.machine.TreeFelling;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -51,12 +52,17 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     }
 
     boolean available(long pos) {
+        return available(pos, false);
+    }
+
+    private boolean available(long pos, boolean saw) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         if (y <= 0 || frame.contains(pos) || claimed.contains(pos) || Blocks.sectionRef(world, x, y, z) == null
             || GantryDisplays.hidden(world, pos) || GantryDisplays.sceneryMoving(world, pos)
             || GantryDisplays.mounted(world, pos) || Bearings.swinging(world, pos)
             || KineticNetworks.of(world).isSwept(x, y, z) || Blocks.base(world, x, y, z) != pos
-            || Fluids.fluid(world, x, y, z) != null || BlockMotion.occupied(world, pos)) return false;
+            || Fluids.fluid(world, x, y, z) != null && !(saw && SawPlants.underwater(world, pos))
+            || BlockMotion.occupied(world, pos)) return false;
         var type = block(pos);
         return type != null && !type.isUnknown() && (type == BlockType.EMPTY || Bonds.group(world, pos).length == 1);
     }
@@ -67,7 +73,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
 
     /** A blade cannot take an attached support out from under another build or player. */
     boolean safeCut(long pos, @Nullable LongSet tree, boolean shapeChecked) {
-        if (!available(pos)) return false;
+        if (!available(pos, tree != null)) return false;
         var material = block(pos);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var rules = world.getGameplayConfig().getWorldConfig();
@@ -81,7 +87,8 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
             long near = BlockPos.offset(pos, -d.x(), -d.y(), -d.z());
             var other = block(near);
             if (other == null || other.isUnknown()) return false;
-            if (tree != null && (tree.contains(near) || id(world, near).startsWith("Plant_Leaves_"))) continue;
+            if (tree != null && (tree.contains(near) || id(world, near).startsWith("Plant_Leaves_")
+                || Blocks.origin(world, BlockPos.x(near), BlockPos.y(near), BlockPos.z(near)) == pos)) continue;
             if (BlockMotion.dependsOn(other, Blocks.rotation(world, BlockPos.x(near), BlockPos.y(near), BlockPos.z(near)).index(),
                 side, material)) return false;
         }
@@ -97,7 +104,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     }
 
     boolean canClear(String name, Direction forward, MobileTool tool, long next) {
-        if (tool.done || !available(next)) return false;
+        if (tool.done || !available(next, SAW.equals(name))) return false;
         if (PLOUGH.equals(name) || ROLLER.equals(name)) {
             return new SurfaceWork(this).canClear(name, forward, next, tool.settings.mode(name));
         }
@@ -105,7 +112,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
             case DRILL -> drillable(next);
             case HARVESTER -> ripe(next, block(next)) || wild(next);
             case SAW -> tool.settings.mode(name) == ToolSettings.Mode.PRUNE
-                ? leaves(next) : TreeFelling.trunk(block(next));
+                ? leaves(next) : TreeFelling.trunk(block(next)) || SawPlants.accepts(block(next));
             default -> false;
         };
     }
@@ -199,6 +206,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     private Stroke saw(long pos, MobileTool tool) {
         var mode = tool.settings.mode(SAW);
         if (mode == ToolSettings.Mode.PRUNE) return leaves(pos) ? gather(pos, tool, false) : null;
+        if (SawPlants.pumpkin(block(pos))) return ripe(pos, block(pos)) ? gather(pos, tool, true) : null;
         long[] logs = TreeFelling.plan(world, pos);
         if (logs.length == 0 || logs[logs.length - 1] != pos) return null;
         var timber = new LongOpenHashSet(logs);
@@ -219,7 +227,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
                 if (!WorkshopDrops.gather(world, logs[i], targets[i], freight, false)) return cut;
                 cut = true;
             }
-            if (mode == ToolSettings.Mode.REPLANT
+            if (mode == ToolSettings.Mode.REPLANT && TreeFelling.trunk(targets[targets.length - 1])
                 && !frame.contains(BlockPos.offset(pos, way.opposite()))) {
                 WorkshopSupply.replant(this, pos, trunk);
             }
@@ -242,7 +250,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
             if (frame.contains(BlockPos.offset(pos, way.opposite())) || !available(pos)) return null;
             return WorkshopSupply.plan(this, pos, forward, tool);
         }
-        if (end && forward.axis() == way.axis() || forward == way.opposite() || !available(pos)) return null;
+        if (end && forward.axis() == way.axis() || forward == way.opposite() || !available(pos, SAW.equals(name))) return null;
         return switch (name) {
             case DRILL -> drillable(pos) && MountedMachines.accepts(world, head, pos) ? drill(pos, tool) : null;
             case SAW -> saw(pos, tool);

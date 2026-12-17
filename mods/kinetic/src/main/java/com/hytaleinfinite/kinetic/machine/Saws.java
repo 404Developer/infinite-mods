@@ -53,7 +53,7 @@ public final class Saws {
             return false;
         }
         String id = base.getId();
-        return id.startsWith("Plant_Leaves_") || id.startsWith("Wood_")
+        return SawPlants.accepts(block) || id.startsWith("Plant_Leaves_") || id.startsWith("Wood_")
             && (id.endsWith("_Trunk") || id.endsWith("_Trunk_Full") || id.endsWith("_Roots") || id.contains("_Branch_"));
     }
 
@@ -311,8 +311,8 @@ public final class Saws {
             lines.add("Tree saw: " + saw.drive.progress * 10 + "% through");
             if (face != null) {
                 long root = BlockPos.pack(x + face.dx, y, z + face.dz);
-                int logs = TreeFelling.logs(world, root).length;
-                if (logs > 1) lines.add("Crown cut · " + logs + " wood blocks from the top down");
+                int cells = TreeFelling.plan(world, root).length;
+                if (cells > 1) lines.add("Whole cut · " + cells + " blocks from the top down");
             }
         }
     }

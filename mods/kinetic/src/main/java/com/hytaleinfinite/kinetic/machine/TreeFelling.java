@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.machine;
 
+import com.hypixel.hytale.builtin.adventure.farming.FarmingUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import javax.annotation.Nullable;
+import org.joml.Vector3i;
 
 /** Follow timber from the foot of one living tree. Leaves are evidence, never a route into another tree. */
 public final class TreeFelling {
@@ -99,8 +101,9 @@ public final class TreeFelling {
 
     /** Include leaves nearer this tree than any other stem. Never cross the canopy to select more wood. */
     public static long[] plan(World world, long base) {
+        if (!world.isInThread()) return NONE;
         long[] wood = logs(world, base);
-        if (wood.length == 0) return NONE;
+        if (wood.length == 0) return SawPlants.plan(world, base);
         int limit = KineticSettings.current().treeLimit();
         var distance = new HashMap<Long, Integer>();
         var queue = new ArrayList<Long>();
@@ -150,7 +153,10 @@ public final class TreeFelling {
     /** The stationary head still cuts a lone post. Never propagate through a protected or occupied tree. */
     static boolean cut(World world, long base) {
         long[] plan = plan(world, base);
-        if (plan.length == 0) plan = new long[]{base};
+        if (plan.length == 0) {
+            if (SawPlants.accepts(Blocks.type(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)))) return false;
+            plan = new long[]{base};
+        }
         var rules = world.getGameplayConfig().getWorldConfig();
         if (!rules.isBlockGatheringAllowed()) return false;
         var cutting = new HashSet<Long>();
@@ -160,12 +166,18 @@ public final class TreeFelling {
             var wood = Blocks.type(world, x, y, z);
             if (wood == null || BlockBreaking.hardness(wood) < 0 || !rules.isBlockBreakingAllowed(wood)
                     || Blocks.base(world, x, y, z) != p || KineticNetworks.of(world).isSwept(x, y, z)
-                    || Fluids.fluid(world, x, y, z) != null || attached(world, p, wood, cutting)
+                    || Fluids.fluid(world, x, y, z) != null && !SawPlants.underwater(world, p)
+                    || attached(world, p, wood, cutting)
                     || Bonds.group(world, p).length > 1 || BlockMotion.occupied(world, p)
                     || BlockMotion.occupied(world, BlockPos.offset(p, Direction.UP))) return false;
         }
         for (long p : plan) {
-            if (!BlockBreaking.shatter(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p))) return false;
+            int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
+            if (SawPlants.pumpkin(Blocks.type(world, x, y, z))) {
+                return FarmingUtil.harvest(world.getChunkStore().getStore(), world.getEntityStore().getStore(), null,
+                    new Vector3i(x, y, z));
+            }
+            if (!BlockBreaking.shatter(world, x, y, z)) return false;
         }
         return true;
     }
@@ -179,7 +191,8 @@ public final class TreeFelling {
             int x = BlockPos.x(next), y = BlockPos.y(next), z = BlockPos.z(next);
             var other = Blocks.type(world, x, y, z);
             if (other == null || other.isUnknown()) return true;
-            if (other == BlockType.EMPTY || other.getId().startsWith("Plant_Leaves_")) continue;
+            if (other == BlockType.EMPTY || other.getId().startsWith("Plant_Leaves_")
+                || Blocks.origin(world, x, y, z) == p) continue;
             if (BlockMotion.dependsOn(other, Blocks.rotation(world, x, y, z).index(), face, wood)) return true;
         }
         return false;

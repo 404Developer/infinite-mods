@@ -242,6 +242,7 @@ final class SelfTest {
                 last = Math.max(last, new MechanicalCrafterTests(this, world, OX + 2, 12, OZ + 2).schedule());
                 last = Math.max(last, presses.schedule(24));
                 last = Math.max(last, mixers.schedule(34));
+                last = Math.max(last, new SawPlantTests(this, world, RAIL_YARD + 3, 130, OZ + 21).schedule());
                 last = Math.max(last, drills.schedule(36));
                 last = Math.max(last, crushers.schedule(38));
                 last = Math.max(last, new FieldTests(this, world, OX + 20, DY - 13, OZ + 10).schedule(370));
@@ -847,6 +848,7 @@ final class SelfTest {
         last = Math.max(last, new MobileSurfaceTests(this, world, RAIL_YARD + 2, 306, OZ + 2).schedule());
         last = Math.max(last, new StationaryProductionTests(this, world, RAIL_YARD + 2, 114, OZ + 2).schedule());
         last = Math.max(last, new LinearControlTests(this, world, LIFT_TESTS + 2, 130, OZ + 2).schedule());
+        last = Math.max(last, new SawPlantTests(this, world, RAIL_YARD + 3, 130, OZ + 21).schedule());
         var workshopInstruments = new WorkshopInstrumentTests(this, world, RAIL_YARD + 2, 146, OZ + 2);
         last = Math.max(last, workshopInstruments.schedule());
         screens.visit(workshopInstruments::use);
