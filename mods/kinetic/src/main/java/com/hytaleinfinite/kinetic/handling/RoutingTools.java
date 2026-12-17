@@ -116,7 +116,7 @@ public class RoutingTools extends BlockInteraction {
         if (port == null || !port.canExtract()) {
             return null;
         }
-        var stack = port.extract(1, item -> rule.attribute() || !rule.samples().contains(item.getItemId()), true);
+        var stack = port.extract(1, rule::canSample, true);
         return ItemStack.isEmpty(stack) ? null : rule.sample(stack);
     }
 
@@ -220,6 +220,8 @@ public class RoutingTools extends BlockInteraction {
                 changed = update(context, player, held, titled(next, "Unmarked"), "Mark cleared · F resets the machine's route");
             } else if (!(this instanceof Clear) && ATTRIBUTE.equals(held.getItemId()) && !crouching(entities, entity)) {
                 changed = AttributePage.open(player, entities.getExternalData().getWorld(), context);
+            } else if (!(this instanceof Clear) && FILTER.equals(held.getItemId()) && crouching(entities, entity)) {
+                changed = AttributePage.openList(player, entities.getExternalData().getWorld(), context);
             } else if (!(this instanceof Clear) && writable(held)) {
                 var rule = HandlingFilter.read(held).change(crouching(entities, entity));
                 changed = update(context, player, held, write(held, rule), rule.describe());

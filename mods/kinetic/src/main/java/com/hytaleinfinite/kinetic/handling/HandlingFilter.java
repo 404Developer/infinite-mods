@@ -4,17 +4,18 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.EnumCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-/** A reusable stencil. Machines copy the rule, never a sample stack or its contents. */
+/** An immutable rule. Examples are comparison data only and can never be withdrawn as items. */
 public final class HandlingFilter {
     /** Bit positions are saved on cards and machines. Append new choices at the end. */
     public enum Trait {
@@ -32,13 +33,24 @@ public final class HandlingFilter {
     public static final List<Trait> PROPERTIES = Arrays.stream(Trait.values()).skip(1).toList();
     private static final int MASK = (1 << PROPERTIES.size()) - 1;
     static final String KEY = "HandlingFilter";
-    public static final int LIMIT = 9;
+    public static final int LIMIT = 18;
+    private static final int LEVELS = 4;
+    private static final int MAX_ENTRIES = LIMIT * LEVELS;
 
     public static final BuilderCodec<HandlingFilter> CODEC = BuilderCodec.builder(HandlingFilter.class, HandlingFilter::new)
         .documentation("Item identifiers or a combination of properties to match.")
         .append(new KeyedCodec<>("Samples", Codec.STRING_ARRAY),
-            (f, v) -> f.samples = Arrays.stream(v).filter(s -> !s.isBlank()).distinct().limit(LIMIT).toList(),
-            f -> f.samples.toArray(String[]::new)).documentation("Sample item types.").add()
+            (f, v) -> {
+                if (f.examples.isEmpty()) f.examples = Arrays.stream(v).filter(s -> !s.isBlank()).distinct()
+                    .limit(LIMIT).map(id -> new ItemStack(id, 1)).toList();
+            }, f -> f.samples().toArray(String[]::new)).documentation("Types on earlier cards.").add()
+        .append(new KeyedCodec<>("Examples", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new)),
+            (f, v) -> f.examples = Arrays.stream(v).filter(e -> !ItemStack.isEmpty(e)).limit(LIMIT)
+                .map(e -> e.withQuantity(1)).toList(),
+            f -> f.attribute() || f.examples.isEmpty() ? null : f.examples.toArray(ItemStack[]::new))
+        .documentation("Unit samples, including individual properties and nested rules.").add()
+        .append(new KeyedCodec<>("MatchData", Codec.BOOLEAN), (f, v) -> f.exact = v, f -> f.exact)
+        .documentation("Also compare the item's data and condition.").add()
         .append(new KeyedCodec<>("MailName", Codec.STRING), (f, v) -> f.mailName = Parcel.clean(v), f -> f.mailName)
         .documentation("Destination pattern copied from a tag.").add()
         .append(new KeyedCodec<>("Trait", new EnumCodec<>(Trait.class, EnumCodec.EnumStyle.CAMEL_CASE)),
@@ -55,7 +67,10 @@ public final class HandlingFilter {
         .documentation("Quality of the sampled stack, including an individual override.").add()
         .build();
 
-    private List<String> samples = List.of();
+    private List<ItemStack> examples = List.of();
+    private boolean exact;
+    private record Entry(ItemStack item, HandlingFilter nested) {}
+    private volatile List<Entry> compiled;
     private String mailName = "";
     private Trait trait = Trait.ITEMS;
     private boolean deny;
@@ -66,8 +81,8 @@ public final class HandlingFilter {
 
     public HandlingFilter() {}
 
-    private HandlingFilter(List<String> samples, Trait trait, boolean deny, int enabled, int inverted, boolean all, int quality) {
-        this.samples = samples;
+    private HandlingFilter(List<ItemStack> examples, Trait trait, boolean deny, int enabled, int inverted, boolean all, int quality) {
+        this.examples = examples;
         this.trait = trait;
         this.deny = deny;
         this.enabled = enabled;
@@ -100,46 +115,103 @@ public final class HandlingFilter {
     public int count() { return Integer.bitCount(bits()); }
     public boolean selected(Trait property) { return (bits() & property.bit()) != 0; }
     public boolean inverted(Trait property) { return (inverted & property.bit()) != 0; }
-    public List<String> samples() { return samples; }
+    public List<String> samples() { return examples.stream().map(ItemStack::getItemId).toList(); }
+    public List<ItemStack> examples() { return examples; }
+    public boolean matchData() { return exact; }
     public boolean needsSample() { return !attribute() || selected(Trait.CATEGORY) || selected(Trait.QUALITY); }
 
     public boolean ready() {
         if (!mailName.isEmpty()) return true;
         if (attribute() && bits() == 0) return false;
         if (!needsSample()) return true;
-        if (samples.isEmpty()) return false;
-        if (!attribute()) return true;
-        Item sample = Item.getAssetMap().getAsset(samples.getFirst());
+        if (examples.isEmpty()) return false;
+        if (!attribute()) {
+            if (compiled == null && !compile(LEVELS, new int[]{MAX_ENTRIES})) compiled = List.of();
+            return !compiled.isEmpty();
+        }
+        Item sample = examples.getFirst().getItem();
         return sample != null && (!selected(Trait.CATEGORY)
             || sample.getCategories() != null && sample.getCategories().length > 0);
     }
 
+    /** Bound the work of a card before a belt or an arm begins using it every tick. */
+    private boolean compile(int levels, int[] remaining) {
+        if (attribute() || !mailName.isEmpty()) return ready();
+        if (levels <= 0 || examples.isEmpty() || (remaining[0] -= examples.size()) < 0) return false;
+        var rules = new ArrayList<Entry>(examples.size());
+        for (var example : examples) {
+            var nested = RoutingTools.card(example) ? read(example) : null;
+            if (nested != null && !nested.compile(levels - 1, remaining)) return false;
+            rules.add(new Entry(example, nested));
+        }
+        compiled = List.copyOf(rules);
+        return true;
+    }
+
+    private HandlingFilter copy(List<ItemStack> entries, boolean denied, boolean match) {
+        var result = new HandlingFilter(entries, trait, denied, bits(), inverted, all, attribute() ? quality : -1);
+        result.exact = match;
+        return result;
+    }
+
     public HandlingFilter clear() {
-        return new HandlingFilter(List.of(), trait, deny, bits(), inverted, all, -1);
+        var result = copy(List.of(), deny, exact);
+        result.quality = -1;
+        return result;
+    }
+
+    public HandlingFilter matchData(boolean value) { return copy(examples, deny, value); }
+
+    public HandlingFilter remove(int index) {
+        if (index < 0 || index >= examples.size()) return this;
+        var entries = new ArrayList<>(examples);
+        entries.remove(index);
+        return copy(List.copyOf(entries), deny, exact);
+    }
+
+    private boolean same(ItemStack saved, ItemStack stack) {
+        return saved.getItemId().equals(stack.getItemId()) && (!exact && !RoutingTools.card(saved)
+            || saved.equals(stack.withQuantity(1)));
+    }
+
+    public boolean canSample(ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && (attribute() || examples.size() < LIMIT
+            && examples.stream().noneMatch(e -> same(e, stack)));
     }
 
     public HandlingFilter sample(ItemStack stack) {
-        if (ItemStack.isEmpty(stack)) return this;
-        String id = stack.getItemId();
-        List<String> ids = attribute() ? List.of(id)
-            : Stream.concat(samples.stream(), Stream.of(id)).distinct().limit(LIMIT).toList();
-        return new HandlingFilter(ids, trait, deny, bits(), inverted, all, attribute() ? stack.getQualityIndex() : -1);
+        if (!canSample(stack)) return this;
+        if (attribute()) {
+            return new HandlingFilter(List.of(stack.withQuantity(1)), trait, deny, bits(), inverted, all, stack.getQualityIndex());
+        }
+        var entries = new ArrayList<>(examples);
+        entries.add(stack.withQuantity(1));
+        var result = copy(List.copyOf(entries), deny, exact);
+        return result.ready() ? result : this;
+    }
+
+    private boolean itemMatches(ItemStack stack) {
+        if (!ready()) return false;
+        for (var entry : compiled) {
+            if (entry.nested != null ? entry.nested.accepts(stack) : same(entry.item, stack)) return true;
+        }
+        return false;
     }
 
     public HandlingFilter change(boolean crouch) {
         if (!attribute() || crouch) {
-            return new HandlingFilter(samples, trait, !deny, bits(), inverted, all, quality);
+            return copy(examples, !deny, exact);
         }
         Trait next = PROPERTIES.get(trait.ordinal() % PROPERTIES.size());
-        return new HandlingFilter(samples, next, deny, next.bit(), 0, all, quality);
+        return new HandlingFilter(examples, next, deny, next.bit(), 0, all, quality);
     }
 
     public HandlingFilter toggleAll() {
-        return new HandlingFilter(samples, trait, deny, bits(), inverted, !all, quality);
+        return new HandlingFilter(examples, trait, deny, bits(), inverted, !all, quality);
     }
 
     public HandlingFilter resetProperties() {
-        return new HandlingFilter(samples, trait, deny, 0, 0, all, quality);
+        return new HandlingFilter(examples, trait, deny, 0, 0, all, quality);
     }
 
     /** Ignore, require, exclude, then ignore again. Each press changes just one property. */
@@ -148,13 +220,13 @@ public final class HandlingFilter {
         int bit = property.bit();
         int chosen = inverted(property) ? bits() & ~bit : bits() | bit;
         int negative = selected(property) && !inverted(property) ? inverted | bit : inverted & ~bit;
-        return new HandlingFilter(samples, property, deny, chosen, negative, all, quality);
+        return new HandlingFilter(examples, property, deny, chosen, negative, all, quality);
     }
 
     public boolean test(Trait property, ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
         return switch (property) {
-            case ITEMS -> samples.contains(stack.getItemId());
+            case ITEMS -> !attribute() && mailName.isEmpty() && itemMatches(stack);
             case STACKABLE -> stack.getItem().getMaxStack() > 1;
             case PLACEABLE -> stack.getBlockKey() != null && !stack.getBlockKey().isBlank();
             case TOOL -> stack.getItem().getTool() != null;
@@ -166,7 +238,7 @@ public final class HandlingFilter {
             case STORAGE -> stack.getItem().getItemStackContainerConfig() != null;
             case LIGHT -> stack.getItem().getLight() != null;
             case CATEGORY, QUALITY -> {
-                Item example = samples.isEmpty() ? null : Item.getAssetMap().getAsset(samples.getFirst());
+                Item example = examples.isEmpty() ? null : examples.getFirst().getItem();
                 if (example == null) yield false;
                 if (property == Trait.QUALITY) {
                     yield (quality < 0 ? example.getQualityIndex() : quality) == stack.getQualityIndex();
@@ -194,11 +266,11 @@ public final class HandlingFilter {
         if (!mailName.isEmpty()) return "Mail for " + mailName;
         String prefix = deny ? "Deny " : "Allow ";
         if (attribute() && bits() == 0) return "Right-click to choose properties";
-        String names = samples.stream().map(id -> {
+        String names = samples().stream().map(id -> {
             var item = Item.getAssetMap().getAsset(id);
             return item == null ? id : Format.name(item, I18nModule.DEFAULT_LANGUAGE);
         }).collect(Collectors.joining(", "));
-        if (!attribute()) return prefix + (ready() ? names : "Items · Left click a storage block to sample");
+        if (!attribute()) return prefix + (ready() ? (exact ? "exact · " : "") + names : "Items · Left click a storage block to sample");
         String rules = PROPERTIES.stream().filter(this::selected)
             .map(p -> (inverted(p) ? "no " : "") + p.label)
             .collect(Collectors.joining(all ? " + " : " / "));

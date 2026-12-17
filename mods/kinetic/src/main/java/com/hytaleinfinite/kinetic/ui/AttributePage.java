@@ -14,7 +14,7 @@ import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** The card is edited in its original slot. Every property can be tested against another hotbar item. */
+/** Edit either stencil in its original slot and preview another hotbar item without consuming it. */
 public final class AttributePage extends HeldItemPage {
     private static final List<String> ROWS = List.of("Rule0", "Rule1", "Rule2", "Rule3", "Rule4", "Rule5");
     private static final List<String> BUTTONS = List.of("Rule0", "Rule1", "Rule2", "Rule3", "Rule4", "Rule5",
@@ -23,6 +23,7 @@ public final class AttributePage extends HeldItemPage {
     private HandlingFilter filter;
     private short preview;
     private int page;
+    private String notice = "";
 
     private AttributePage(PlayerRef reader, World world, ItemContainer bar, short slot) {
         super(reader, world, bar, slot, "Kinetic_Attribute_Filter");
@@ -33,6 +34,10 @@ public final class AttributePage extends HeldItemPage {
 
     public static boolean open(PlayerRef reader, World world, @Nullable InteractionContext context) {
         return openItem(reader, world, context, Handling.ATTRIBUTE, AttributePage::new);
+    }
+
+    public static boolean openList(PlayerRef reader, World world, @Nullable InteractionContext context) {
+        return openItem(reader, world, context, Handling.FILTER, AttributePage::new);
     }
 
     @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
@@ -47,6 +52,11 @@ public final class AttributePage extends HeldItemPage {
 
     @Override protected void click(@Nonnull String button) {
         if (!isThere()) return;
+        notice = "";
+        if (!filter.attribute()) {
+            editList(button);
+            return;
+        }
         HandlingFilter next;
         switch (button) {
             case "Earlier", "Later" -> { select("Earlier".equals(button) ? -1 : 1); return; }
@@ -61,10 +71,69 @@ public final class AttributePage extends HeldItemPage {
                 next = filter.cycle(HandlingFilter.PROPERTIES.get(page * ROWS.size() + row));
             }
         }
+        save(next);
+    }
+
+    private void editList(String button) {
+        int pages = (HandlingFilter.LIMIT + ROWS.size() - 1) / ROWS.size();
+        switch (button) {
+            case "Earlier", "Later" -> select("Earlier".equals(button) ? -1 : 1);
+            case "Previous", "Next" -> page = Math.floorMod(page + ("Next".equals(button) ? 1 : -1), pages);
+            case "Sample" -> {
+                var sample = preview == slot ? null : bar.getItemStack(preview);
+                var next = filter.sample(sample);
+                if (next == filter) {
+                    notice = ItemStack.isEmpty(sample) ? "Choose a hotbar item"
+                        : filter.examples().size() >= HandlingFilter.LIMIT ? "Card full"
+                        : !filter.canSample(sample) ? "Already listed" : "Invalid or too deeply nested";
+                } else if (save(next)) {
+                    page = (filter.examples().size() - 1) / ROWS.size();
+                }
+            }
+            case "Reset" -> { if (save(filter.clear())) page = 0; }
+            case "Policy" -> save(filter.change(true));
+            case "Logic" -> save(filter.matchData(!filter.matchData()));
+            default -> {
+                int row = ROWS.indexOf(button);
+                if (row < 0) return;
+                var next = filter.remove(page * ROWS.size() + row);
+                if (next != filter) save(next);
+            }
+        }
+    }
+
+    private boolean save(HandlingFilter next) {
         ItemStack written = RoutingTools.write(held, next);
         if (update(written)) {
             filter = next;
+            return true;
         }
+        return false;
+    }
+
+    private void showList(View view, @Nullable ItemStack example) {
+        view.text("#CardTitle", "Item Filter");
+        view.text("#LeftColumn", "Sample");
+        view.text("#MiddleColumn", "Kind");
+        view.text("#RightColumn", "Edit");
+        view.text("#LogicText", filter.matchData() ? "Exact data" : "Type only");
+        view.text("#Page", (page + 1) + " / " + (HandlingFilter.LIMIT / ROWS.size()));
+        var samples = filter.examples();
+        for (int row = 0; row < ROWS.size(); row++) {
+            int index = page * ROWS.size() + row;
+            var saved = index < samples.size() ? samples.get(index) : null;
+            boolean present = !ItemStack.isEmpty(saved);
+            var name = !present ? "–" : saved.getItem() == null ? saved.getItemId()
+                : Format.name(saved.getItem(), playerRef.getLanguage());
+            view.text("#Property" + row, (index + 1) + " · " + shortName(name));
+            view.text("#Test" + row, !present ? "" : RoutingTools.card(saved) ? "Card" : "Item");
+            view.text("#State" + row, present ? "Remove" : "");
+            view.visible("#Active" + row, present);
+            view.visible("#Rule" + row, present);
+        }
+        String result = !notice.isBlank() ? notice : !filter.ready() ? "Select a sample above"
+            : ItemStack.isEmpty(example) ? "Ready" : filter.accepts(example) ? "Passes" : "Blocked";
+        view.text("#Status", result + " · " + samples.size() + " / " + HandlingFilter.LIMIT + " samples");
     }
 
     private static String shortName(String name) {
@@ -76,8 +145,12 @@ public final class AttributePage extends HeldItemPage {
         boolean empty = ItemStack.isEmpty(example);
         String name = empty ? "Add hotbar items" : shortName(Format.name(example.getItem(), playerRef.getLanguage()));
         view.text("#Preview", empty ? name : (preview + 1) + " · " + name);
-        view.text("#LogicText", filter.all() ? "Match all" : "Match any");
         view.text("#PolicyText", filter.denies() ? "Deny" : "Allow");
+        if (!filter.attribute()) {
+            showList(view, example);
+            return;
+        }
+        view.text("#LogicText", filter.all() ? "Match all" : "Match any");
         view.text("#Page", (page + 1) + " / 2");
         for (int row = 0; row < ROWS.size(); row++) {
             var property = HandlingFilter.PROPERTIES.get(page * ROWS.size() + row);

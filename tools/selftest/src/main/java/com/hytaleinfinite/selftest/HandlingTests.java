@@ -275,6 +275,7 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void tools() {
+        ListFilterTests.rules(test);
         test.expect(bound(WAND, InteractionType.Primary, RoutingTools.class)
             && bound(WAND, InteractionType.Secondary, RoutingTools.Clear.class), "the wand marks and clears once per click");
         for (String id : List.of(FILTER, ATTRIBUTE)) {
