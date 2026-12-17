@@ -147,10 +147,24 @@ record StockMarketScreenTests(SelfTest test, World world, ScreenTests screens, i
                 && "2".equals(player.text("Address")) && "Pulse".equals(player.text("ModeText"))
                 && player.slots("Product").equals(List.of("3 " + GOODS)) && player.seen().contains("#Selected0"),
                 "the owner sets a template, raises the target by seventeen and selects the route and trigger");
-            var guest = InstrumentSnapshot.read(open(InstrumentSnapshot.viewer(), GAUGE));
+            var visitor = InstrumentSnapshot.viewer();
+            var station = StockMarket.at(world, x + GAUGE, y, z + 6);
+            var shared = InstrumentSnapshot.read(open(visitor, GAUGE));
+            test.expect(shared.visible().contains("#Sample") && shared.visible().contains("#Enable")
+                && !shared.visible().contains("#AccessNetwork"), "teammates can configure a public gauge without its privacy switch");
+            station.act(world, x + GAUGE, y, z + 6, hand, (short) 0, visitor.getUuid(), "Lower", station.quote());
+            test.expect(station.target() == 80 && "Owner controls only".equals(station.act(world, x + GAUGE, y, z + 6,
+                hand, (short) 0, visitor.getUuid(), "AccessNetwork", station.quote())) && !station.locked(),
+                "a shared target edit never transfers the lock");
+            station.act(world, x + GAUGE, y, z + 6, hand, (short) 0, player.ref().getUuid(), "AccessNetwork", station.quote());
+            var guest = InstrumentSnapshot.read(open(visitor, GAUGE));
             test.expect("Pulse".equals(guest.labels().get("#ReadMode")) && !guest.visible().contains("#Sample")
                 && !guest.visible().contains("#Enable") && guest.controls().contains("#Copy"),
                 "a visitor can read the mode and copy the list while configuration is locked");
+            test.expect(station.locked() && "Owner controls only".equals(station.act(world, x + GAUGE, y, z + 6,
+                hand, (short) 0, visitor.getUuid(), "Higher", station.quote())) && station.target() == 80,
+                "the live privacy check also rejects stale public buttons");
+            station.act(world, x + GAUGE, y, z + 6, hand, (short) 0, player.ref().getUuid(), "AccessNetwork", station.quote());
             player.click("Bar", 0, true);
             player.click("Lines", 0, false);
             player.click("Pick2");

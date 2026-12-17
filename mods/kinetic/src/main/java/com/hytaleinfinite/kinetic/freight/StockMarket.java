@@ -207,7 +207,15 @@ public final class StockMarket implements Component<ChunkStore> {
         return owner == null && !locked && pending == 0 && waiting == 0 && cargo.isEmpty();
     }
 
-    public boolean editable(UUID player) { return player != null && (owner == null || owner.equals(player)) && (builder == null || builder.equals(player)); }
+    public boolean controlsAccess(UUID player) {
+        UUID manager = builder == null ? owner : builder;
+        return player != null && (manager == null || manager.equals(player));
+    }
+
+    public boolean editable(UUID player) {
+        if (kind == GAUGE && !locked) return player != null;
+        return controlsAccess(player) && (owner == null || owner.equals(player));
+    }
     @Nullable public ItemStack sample() { return sample; }
     @Nullable public ItemStack price() { return price; }
     public String receipt() { return receipt; }

@@ -225,7 +225,7 @@ public final class StockMarketPage extends BlockScreen {
         boolean table = market.kind() == StockMarket.TABLE;
         boolean editing = market.editable(playerRef.getUuid());
         for (String key : controls) {
-            view.visible("#" + key, editing);
+            view.visible("#" + key, editing && (!key.equals("AccessNetwork") || market.controlsAccess(playerRef.getUuid())));
         }
         view.text("#Access", word(editing ? "owner" : table ? "buyer" : "guest"));
         view.text("#State", table ? market.mode() : word(market.enabled() ? "on" : "off"));

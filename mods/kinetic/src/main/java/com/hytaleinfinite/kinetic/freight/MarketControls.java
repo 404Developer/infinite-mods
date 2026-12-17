@@ -86,6 +86,7 @@ final class MarketControls {
             }
             case "AccessNetwork" -> {
                 if (m.kind() != GAUGE) return "Unavailable";
+                if (!m.controlsAccess(player)) return "Owner controls only";
                 if (m.pending > 0) return "Awaiting delivery";
                 m.locked = !m.locked;
                 m.current = 0;
@@ -192,7 +193,8 @@ final class MarketControls {
             }
             default -> { return "Unavailable"; }
         }
-        m.owner = player;
+        // A teammate editing a shared gauge doesn't acquire the right to lock its network.
+        if (m.owner == null) m.owner = m.builder == null ? player : m.builder;
         if (m.kind() == TABLE) m.quote++;
         m.retry = 0;
         m.blocked = "";
