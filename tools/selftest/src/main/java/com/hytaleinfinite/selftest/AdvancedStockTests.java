@@ -39,7 +39,7 @@ final class AdvancedStockTests {
     private static final int[][] CELLS = {
         {2, 5}, {2, 8}, {3, 5}, {3, 6}, {3, 7}, {3, 8}, {3, 9}, {3, 10},
         {8, 5}, {9, 5}, {9, 6}, {11, 5}, {13, 5}, {13, 6}, {16, 5}, {16, 6},
-        {20, 5}, {23, 5}, {23, 6}, {23, 7}
+        {19, 5}, {19, 6}, {19, 7}, {20, 5}, {23, 5}, {23, 6}, {23, 7}
     };
 
     private final SelfTest test;
@@ -47,6 +47,7 @@ final class AdvancedStockTests {
     private final int x, y, z;
     private final SimpleItemContainer owner = new SimpleItemContainer((short) 9);
     private ItemStack parcel;
+    private ItemStack firstTopUp;
     private ItemPort cached;
     private int maximum;
 
@@ -74,6 +75,12 @@ final class AdvancedStockTests {
         test.step(218, this::requestParts);
         test.step(254, this::finishProduct);
         test.step(317, this::checkProduct);
+        test.step(321, this::largeRestock);
+        test.step(365, this::firstRestock);
+        test.step(398, this::restockDelay);
+        test.step(509, this::secondRestock);
+        test.step(554, this::receiveLast);
+        test.step(600, this::receiveFirst);
         test.step(246, this::partial);
         test.step(273, this::pulse);
         test.step(285, this::single);
@@ -125,6 +132,9 @@ final class AdvancedStockTests {
         put(9, 5, StockMarketSystem.BLOCKS.get(TABLE));
         put(9, 6, ItemVault.BLOCK);
         put(11, 5, StockMarketSystem.BLOCKS.get(GAUGE));
+        put(19, 5, StockMarketSystem.BLOCKS.get(GAUGE));
+        put(19, 6, ItemVault.BLOCK);
+        put(19, 7, FreightSystem.BLOCKS.get(Freight.REPACKAGER));
         put(20, 5, StockMarketSystem.BLOCKS.get(FILTER));
         put(23, 5, StockMarketSystem.BLOCKS.get(GAUGE));
         for (int i : new int[]{13, 16, 23}) put(i, 6, ItemVault.BLOCK);
@@ -337,7 +347,7 @@ final class AdvancedStockTests {
         var packed = machine(3, 9).contents();
         test.expect(gauge.pending() == 5 && gauge.current() == 0 && station(3).current() == 1 && packed.size() == 1
             && Parcel.contents(packed.getFirst()).equals(List.of(copper(5))) && Parcel.address(packed.getFirst()) == 16
-            && "Awaiting delivery".equals(act(3, 0, "Request")) && "Switch off to reset".equals(act(3, 0, "Reset")),
+            && "Awaiting delivery".equals(act(3, 0, "Request")),
             "the gauge orders exactly the deficit and keeps one saved pending quantity");
         test.expect(station(23).pending() == 0 && station(23).current() == 2 && machine(23, 7).contents().isEmpty()
             && "Stock short or busy".equals(station(23).status()), "a gauge cannot borrow from the store it is refilling");
@@ -486,6 +496,72 @@ final class AdvancedStockTests {
             && station(11).receipt().equals("Product received"), "products in linked storage finish the recipe promise");
     }
 
+    private int topUpSize() { return Math.min(maximum, Parcel.LIMIT) * Parcel.SLOTS; }
+
+    private void largeRestock() {
+        act(19, 0, "Sample");
+        for (int n = 0; n < 4; n++) act(19, 0, "PrevNetwork");
+        int target = topUpSize() + 16;
+        for (int i = station(19).target(); i + 16 <= target; i += 16) act(19, 0, "More");
+        for (int i = station(19).target(); i < target; i++) act(19, 0, "Higher");
+        for (int i = 0; i < Parcel.SLOTS; i++) supply(23, 6, copper(Math.min(maximum, Parcel.LIMIT)));
+        supply(23, 6, copper(32));
+        act(19, 0, "Enable");
+        test.expect(station(19).target() == target && station(19).network() == 13,
+            "set up a restock larger than a single shipment");
+        var old = new org.bson.BsonDocument("Order", new org.bson.BsonString(UUID.randomUUID().toString()))
+            .append("Pending", new org.bson.BsonInt32(41)).append("Waiting", new org.bson.BsonInt32(4));
+        var upgraded = reload(StockMarket.CODEC.decode(old, new ExtraInfo()));
+        test.expect(upgraded.pending() == 41 && upgraded.shipments() == 1 && upgraded.waiting() == 4,
+            "retain the existing ticket and age from a single-order save");
+        var craft = new org.bson.BsonDocument("Scope", new org.bson.BsonInt32(2))
+            .append("Pending", new org.bson.BsonInt32(400)).append("Expected", new org.bson.BsonInt32(412));
+        test.expect(reload(StockMarket.CODEC.decode(craft, new ExtraInfo())).pending() == 400,
+            "a large production promise is never clipped to a single stack on reload");
+    }
+
+    private void firstRestock() {
+        firstTopUp = take(23, 7, 1);
+        var gauge = reload(station(19));
+        test.expect(gauge.pending() == topUpSize() && gauge.shipments() == 1 && firstTopUp != null
+            && Parcel.contents(firstTopUp).size() == Parcel.SLOTS
+            && Parcel.contents(firstTopUp).stream().allMatch(copper(topUpSize() / Parcel.SLOTS)::equals),
+            "the first restock fills all nine slots with the exact sample variant · " + gauge.pending());
+    }
+
+    private void restockDelay() {
+        test.expect(station(19).shipments() == 1 && machine(23, 7).contents().isEmpty(),
+            "no second automatic restock during the five-second interval");
+    }
+
+    private void secondRestock() {
+        var gauge = reload(station(19));
+        var box = take(23, 7, 1);
+        test.expect(gauge.pending() == gauge.target() && gauge.shipments() == 2 && box != null
+            && Parcel.contents(box).equals(List.of(copper(16))) && "Awaiting delivery".equals(act(19, 0, "Request")),
+            "the second shipment fills only the remaining deficit with the first parcel still away · " + gauge.pending());
+        if (box != null) supply(19, 7, box);
+    }
+
+    private void receiveLast() {
+        var gauge = reload(station(19));
+        test.expect(gauge.pending() == topUpSize() && gauge.shipments() == 1,
+            "receive the later delivery first and keep the older ticket intact · " + gauge.pending());
+        if (firstTopUp != null) supply(19, 7, firstTopUp);
+    }
+
+    private void receiveFirst() {
+        var gauge = station(19);
+        test.expect(gauge.pending() == 0 && gauge.shipments() == 0 && machine(23, 7).contents().isEmpty()
+            && ItemVault.at(world, x + 19, y + 1, z + 6).contents().stream().mapToInt(ItemStack::getQuantity).sum() == gauge.target(),
+            "both deliveries settle exactly once without a third order · " + gauge.pending());
+        act(19, 0, "Higher");
+        act(19, 0, "Request");
+        test.expect(gauge.pending() == 1 && "Old orders may arrive".equals(act(19, 0, "Reset"))
+            && gauge.pending() == 0 && gauge.enabled(), "clear a promise directly with the gauge still running");
+        act(19, 0, "Enable");
+    }
+
     private void partial() {
         var gauge = reload(station(3));
         var unpacker = machine(3, 7);
@@ -532,7 +608,7 @@ final class AdvancedStockTests {
         act(3, 0, "Reset");
         act(3, 0, "Mode");
         test.expect(gauge.pending() == 0 && !gauge.enabled() && "Manual".equals(gauge.mode()),
-            "only the stopped gauge releases a missed delivery record");
+            "reset releases a missed delivery record");
     }
 
     private void replacement() {

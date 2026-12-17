@@ -84,8 +84,18 @@ public final class StockMarket implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Order", Codec.STRING),
             (m, v) -> m.order = v.isEmpty() ? null : UUID.fromString(v),
             m -> m.order == null ? "" : m.order.toString())
-        .documentation("Identifier of the single outstanding top-up.").add()
-        .append(new KeyedCodec<>("Pending", Codec.INTEGER), (m, v) -> m.pending = Math.clamp(v, 0, Parcel.LIMIT), m -> m.pending)
+        .documentation("Ticket in saves made before multi-shipment restocking.").add()
+        .append(new KeyedCodec<>("Deliveries", new ArrayCodec<>(GaugeDelivery.CODEC, n -> {
+            if (n > MAX_TARGET) throw new IllegalArgumentException("Too many outstanding shipments");
+            return new GaugeDelivery[n];
+        })), (m, v) -> {
+            var seen = new java.util.HashSet<UUID>();
+            for (var entry : v) if (entry != null && entry.id != null && entry.quantity > 0 && seen.add(entry.id)) {
+                m.deliveries.add(entry);
+            }
+        }, m -> m.deliveries.toArray(GaugeDelivery[]::new))
+        .documentation("Independent top-ups in transit to the rear store.").add()
+        .append(new KeyedCodec<>("Pending", Codec.INTEGER), (m, v) -> m.pending = Math.max(0, v), m -> m.pending)
         .documentation("Number still awaiting delivery, including partial loads.").add()
         .append(new KeyedCodec<>("PrivateNetwork", Codec.BOOLEAN), (m, v) -> m.locked = v, m -> m.locked)
         .documentation("Use only stock links bound to the gauge owner.").add()
@@ -108,6 +118,14 @@ public final class StockMarket implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Activity", Codec.INTEGER), (m, v) -> m.activity = Math.clamp(v, 0, Freight.STROKE),
             m -> m.activity)
         .documentation("Ticks left in the current stroke.").add()
+        .afterDecode(m -> {
+            if (m.scope != STORE) return;
+            if (m.order != null && m.pending > 0 && m.deliveries.isEmpty()) {
+                m.deliveries.add(new GaugeDelivery(m.order, Math.min(Parcel.LIMIT, m.pending), m.waiting));
+            }
+            m.order = null;
+            m.updateTotals();
+        })
         .build();
 
     private int kind;
@@ -128,6 +146,8 @@ public final class StockMarket implements Component<ChunkStore> {
     final List<ItemStack> lines = new ArrayList<>();
     final List<ItemStack> cargo = new ArrayList<>();
     @Nullable UUID order;
+    final List<GaugeDelivery> deliveries = new ArrayList<>();
+    int restockTicks;
     int pending;
     boolean locked;
     int scope;
@@ -178,6 +198,21 @@ public final class StockMarket implements Component<ChunkStore> {
     public String scope() { return scope == STORE ? "Rear" : scope == NETWORK ? "Network" : "Recipe"; }
     public String timeout() { return timeout == 0 ? "Never" : timeout % 60 != 0 ? timeout + "s" : (timeout / 60) + "m"; }
     public int waiting() { return waiting; }
+    public int shipments() { return deliveries.size(); }
+
+    void dispatched(UUID ticket, int quantity) {
+        if (deliveries.isEmpty()) restartTimer();
+        deliveries.add(new GaugeDelivery(ticket, quantity, 0));
+        pending += quantity;
+    }
+
+    private void updateTotals() {
+        pending = waiting = 0;
+        for (var delivery : deliveries) {
+            pending += delivery.quantity;
+            waiting = Math.max(waiting, delivery.age);
+        }
+    }
 
     void restartTimer() {
         elapsed = waiting = 0;
@@ -185,7 +220,8 @@ public final class StockMarket implements Component<ChunkStore> {
 
     void clearOrder(String message) {
         order = null;
-        pending = expected = retry = 0;
+        deliveries.clear();
+        pending = expected = retry = restockTicks = 0;
         restartTimer();
         receipt = message;
     }
@@ -194,7 +230,13 @@ public final class StockMarket implements Component<ChunkStore> {
     boolean age(int tps) {
         if (pending == 0 || timeout == 0 || ++elapsed < tps) return false;
         elapsed = 0;
-        if (++waiting >= timeout) clearOrder("Expired · late mail may arrive");
+        if (scope == STORE) {
+            if (deliveries.removeIf(d -> ++d.age >= timeout)) {
+                receipt = "Expired · late mail may arrive";
+                restockTicks = retry = 0;
+            }
+            updateTotals();
+        } else if (++waiting >= timeout) clearOrder("Expired · late mail may arrive");
         return true;
     }
     public int activity() { return activity; }
@@ -272,11 +314,14 @@ public final class StockMarket implements Component<ChunkStore> {
     }
 
     boolean received(UUID ticket, ItemStack goods, int accepted) {
-        if (kind != GAUGE || pending <= 0 || !ticket.equals(order) || sample == null
-            || !StockNetwork.matches(sample, goods) || accepted <= 0) return false;
-        restartTimer();
-        pending = Math.max(0, pending - accepted);
-        if (pending == 0) order = null;
+        if (kind != GAUGE || pending <= 0 || sample == null || !StockNetwork.matches(sample, goods) || accepted <= 0)
+            return false;
+        var delivery = deliveries.stream().filter(d -> ticket.equals(d.id)).findFirst().orElse(null);
+        if (delivery == null) return false;
+        delivery.age = 0;
+        delivery.quantity -= accepted;
+        if (delivery.quantity <= 0) deliveries.remove(delivery);
+        updateTotals();
         retry = 0;
         blocked = "";
         receipt = pending == 0 ? "Delivered · address " + destination() : "Delivered part · " + pending + " due";
@@ -312,6 +357,8 @@ public final class StockMarket implements Component<ChunkStore> {
         m.lines.addAll(lines);
         m.cargo.addAll(cargo);
         m.order = order;
+        for (var d : deliveries) m.deliveries.add(new GaugeDelivery(d.id, d.quantity, d.age));
+        m.restockTicks = restockTicks;
         m.pending = pending;
         m.locked = locked;
         m.scope = scope;

@@ -38,7 +38,8 @@ final class MarketControls {
         if (m.kind() == GAUGE && ("Order".equals(action) || "Request".equals(action))) {
             if (m.owner == null) return "Set up the gauge first";
             if (m.paused()) return "Signal pause";
-            if (m.pending > 0) return "Awaiting delivery";
+            if (m.pending > 0 && (m.scope != STORE || "Order".equals(action) || m.pending >= m.target - m.current))
+                return "Awaiting delivery";
             if (m.activity > 0) return "Busy";
             return StockMarketSystem.request(world, pos, m, "Order".equals(action));
         }
@@ -121,6 +122,7 @@ final class MarketControls {
                 }
                 if (!m.enabled() && m.kind() == GAUGE && m.sample == null) return "Set a product";
                 m.switched = !m.switched;
+                m.restockTicks = 0;
                 m.pulse = false;
                 result = m.kind() == TABLE ? m.mode() : m.enabled() ? "Enabled" : "Off";
             }
@@ -143,7 +145,6 @@ final class MarketControls {
             }
             case "Reset" -> {
                 if (m.kind() != GAUGE || m.pending == 0) return "Nothing pending";
-                if (m.enabled()) return "Switch off to reset";
                 m.clearOrder("Tracking cleared");
                 result = "Old orders may arrive";
             }

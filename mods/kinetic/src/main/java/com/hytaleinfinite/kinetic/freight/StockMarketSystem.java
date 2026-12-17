@@ -73,7 +73,7 @@ public final class StockMarketSystem {
         StockMarket m = StockMarket.at(world, x, y, z);
         if (m == null || m.powered == (level > 0)) return;
         m.powered = level > 0;
-        if (m.powered && m.enabled() && m.kind() == GAUGE && m.mode == PULSE && m.pending == 0) {
+        if (m.powered && m.enabled() && m.kind() == GAUGE && m.mode == PULSE && (m.scope == STORE || m.pending == 0)) {
             m.pulse = true;
         }
         m.retry = 0;
@@ -86,6 +86,7 @@ public final class StockMarketSystem {
             FreightSystem.changed(world, pos);
         }
         if (!m.paused()) {
+            if (m.restockTicks > 0 && --m.restockTicks == 0) m.retry = 0;
             if (m.kind() == GAUGE && m.age(Math.max(1, world.getTps()))) FreightSystem.changed(world, pos);
             if (m.activity > 0) {
                 m.activity--;
@@ -94,12 +95,14 @@ public final class StockMarketSystem {
                 m.retry--;
             } else if (m.kind() == FILTER) {
                 new ParcelFilter(world, pos, m, null).tick();
-            } else if (m.kind() == GAUGE && m.scope != NETWORK && m.enabled() && m.pending == 0
+            } else if (m.kind() == GAUGE && m.scope != NETWORK && m.enabled()
+                && (m.scope == STORE ? m.mode != AUTO || m.restockTicks == 0 : m.pending == 0)
                 && (m.mode == AUTO || m.mode == PULSE && m.pulse)) {
                 if (m.pulse) {
                     m.pulse = false;
                     FreightSystem.changed(world, pos);
                 }
+                if (m.scope == STORE && m.mode == AUTO) m.restockTicks = 5 * Math.max(1, world.getTps());
                 request(world, pos, m, false);
             } else {
                 measure(world, pos, m);
@@ -182,8 +185,9 @@ public final class StockMarketSystem {
             if (m.current >= m.target) return "Target reached";
             if (!Parcel.packable(m.sample)) return m.blocked = "Check the sample";
             int limit = Math.min(m.sample.getItem().getMaxStack(), Parcel.LIMIT);
-            int deficit = Math.min(limit, m.target - m.current);
-            int room = stock.canInsert() ? stock.insert(m.sample.withQuantity(deficit), true) : 0;
+            int deficit = Math.min(Parcel.SLOTS * limit, m.target - m.current - m.pending);
+            if (deficit <= 0) return "Awaiting delivery";
+            int room = stock.canInsert() ? stock.insert(m.sample.withQuantity(deficit + m.pending), true) - m.pending : 0;
             if (room <= 0) return m.blocked = "No room in store";
             long back = BlockPos.offset(pos, FreightSystem.front(world, pos).opposite());
             long base = stock.storageBase(Blocks.base(world, x(back), y(back), z(back)));
@@ -204,9 +208,7 @@ public final class StockMarketSystem {
         if (ticket != null) {
             // A manual top-up can land between a rising edge and its scheduled tick.
             m.pulse = false;
-            m.order = ticket.id();
-            m.pending = result.items();
-            m.restartTimer();
+            m.dispatched(ticket.id(), result.items());
         } else if (producing > 0) {
             m.pulse = false;
             int ingredients = lines.stream().mapToInt(ItemStack::getQuantity).sum();
@@ -270,7 +272,7 @@ public final class StockMarketSystem {
                 if (m.outlet()) lines.add("Payment outlet open underneath");
             } else {
                 lines.add("Network " + m.network + " · Address " + m.destination());
-                lines.add("Target " + m.target + " · " + m.pending + " due");
+                lines.add("Target " + m.target + " · " + m.pending + " due" + (m.shipments() > 1 ? " in " + m.shipments() + " orders" : ""));
                 lines.add("Expiry " + m.timeout() + (m.pending > 0 ? " · Waiting " + m.waiting + "s" : ""));
                 if (m.pending > 0) lines.add(m.scope == RECIPE ? "Return products to linked storage"
                     : "Unpack directly into the store · Switch off to reset tracking");

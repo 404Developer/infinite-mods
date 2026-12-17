@@ -350,7 +350,14 @@ final class StockNetwork {
 
     static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
                          @Nullable StockTicket ticket, String product, boolean partial) {
-        if (lines.isEmpty() || !ShoppingListUse.validShipment(lines)) return new Dispatch("Check the list");
+        if (ticket != null) {
+            // An exact-variant restock request can span all nine slots, including metadata-bearing tools.
+            if (lines.size() != 1) return new Dispatch("Check the sample");
+            var line = lines.getFirst();
+            if (!Parcel.packable(line.withQuantity(1)) || line.getQuantity() < 1
+                    || line.getQuantity() > Parcel.SLOTS * Math.min(Parcel.LIMIT, line.getItem().getMaxStack()))
+                return new Dispatch("Check the sample");
+        } else if (lines.isEmpty() || !ShoppingListUse.validShipment(lines)) return new Dispatch("Check the list");
         var origin = FreightSystem.at(world, pos);
         var demand = ticket != null ? Demand.RESTOCK
             : origin != null && origin.kind() == REQUESTER ? Demand.REQUESTER : Demand.PLAYER;
