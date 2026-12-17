@@ -7,7 +7,9 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.kinetic.belt.GatePlacement;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
@@ -113,6 +115,11 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         var card = new ItemStack(Handling.FILTER);
         InstrumentUse.adjust(world, x, y, z + 1, false, RoutingTools.write(card,
             HandlingFilter.read(card).sample(new ItemStack(STICK))), false);
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, new ItemStack(COPPER));
+        var gauge = StockMarket.at(world, x + 12, y, z + 1);
+        gauge.act(world, x + 12, y, z + 1, hand, (short) 0, java.util.UUID.randomUUID(), "Sample", gauge.quote());
+        mode(12, Mode.GAUGE_ROW);
         mode(4, Mode.NAMES);
         mode(16, Mode.STRESS_BAR);
     }
@@ -126,6 +133,8 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(at(4).text().split("[|]").length == 3 && at(4).value() == 3,
             "the same observer reads past two depots to the loaded spring · " + at(4).text());
         test.expect(at(16).text().contains("........") && at(16).value() == 0, "an idle stress bar has eight empty cells");
+        test.expect(at(12).value() == 0 && at(12).text().startsWith("0 LOW ") && at(12).text().contains("COPPER")
+            && !at(12).text().contains("|"), "compact gauge reports fit one row · " + at(12).text());
         mode(0, Mode.ITEMS);
         mode(16, Mode.FREE);
     }

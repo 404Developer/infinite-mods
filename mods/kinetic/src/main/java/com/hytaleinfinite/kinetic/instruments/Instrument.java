@@ -26,7 +26,7 @@ public final class Instrument implements Component<ChunkStore> {
         PASSED("Through"), PER_SECOND("Items/sec"), PER_MINUTE("Items/min"), PER_HOUR("Items/hr"),
         ARRIVALS("Arrivals"), TRAIN_STATUS("Train"), PASSING("Passing"),
         FLOOR("Floor"), SEATED("Seats"), TUBES("Tubes"), NOTES("Notes"),
-        DEATHS("Deaths"), SCORES("Scores"), ARCANE("Arcane power");
+        DEATHS("Deaths"), SCORES("Scores"), ARCANE("Arcane power"), GAUGE_ROW("Gauge row");
 
         final String label;
 

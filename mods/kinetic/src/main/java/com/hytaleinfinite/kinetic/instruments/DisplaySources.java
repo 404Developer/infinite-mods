@@ -108,7 +108,7 @@ final class DisplaySources {
                 yield book == null || book.item() == null ? null : new Reading(book.page() + 1, "page", book.display());
             }
             case BOILER -> boiler(world, x, y, z);
-            case GAUGE -> gauge(world, x, y, z);
+            case GAUGE, GAUGE_ROW -> gauge(world, x, y, z, mode == Mode.GAUGE_ROW);
             case STOPWATCH -> {
                 if (!Instruments.isClock(Instruments.block(world, x, y, z))) yield null;
                 long seconds = link.elapsed / Math.max(1, world.getTps());
@@ -223,11 +223,17 @@ final class DisplaySources {
     }
 
     @Nullable
-    private static Reading gauge(World world, int x, int y, int z) {
+    private static Reading gauge(World world, int x, int y, int z, boolean compact) {
         var gauge = StockMarket.at(world, x, y, z);
         if (gauge == null || gauge.kind() != StockMarket.GAUGE) return null;
         var sample = gauge.sample();
-        return new Reading(gauge.current(), "items", (ItemStack.isEmpty(sample) ? "NO ITEM" : name(sample))
+        String item = ItemStack.isEmpty(sample) ? "NO ITEM" : name(sample);
+        if (compact) {
+            String status = gauge.current() >= gauge.target() ? "OK" : gauge.pending() > 0 ? "DUE" : "LOW";
+            return new Reading(gauge.current(), "items", sample == null ? item
+                : gauge.current() + " " + status + " " + item);
+        }
+        return new Reading(gauge.current(), "items", item
             + "|" + gauge.current() + "/" + gauge.target() + "|" + gauge.status());
     }
 
