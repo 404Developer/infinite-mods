@@ -187,7 +187,7 @@ public final class ChainConveyors extends BlockTracker {
         } else {
             for (int i = 0; i < 4; i++) {
                 if (c.links[i] != 0) lines.add(c.spans[i].label() + " · " + Format.number((float) c.length(i)) + " blocks · "
-                    + ((c.links[i] > 0) == (c.rpm >= 0) ? "Out" : "In"));
+                    + (c.branch < 0 || c.branch == i ? "Both ways" : "In"));
             }
             if (c.connections() == 0) lines.add("Use a spool on this wheel, then another");
             if (c.exit() != null) lines.add("Towards " + c.exit() + " · " + Math.round(100 * c.distance()

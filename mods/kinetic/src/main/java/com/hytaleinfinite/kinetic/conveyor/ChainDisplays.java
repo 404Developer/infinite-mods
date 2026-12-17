@@ -100,9 +100,12 @@ public final class ChainDisplays {
     }
 
     private static Vector3d attachment(Site at, ChainHook hook) {
-        if (hook.exit < 0 || at.node().spans[hook.exit] == null)
-            return new Vector3d(at.x() + .5, at.y() + 20.0 / 32, at.z() + .5 + RADIUS);
-        double across = at.node().links[hook.exit] < 0 ? -RADIUS : RADIUS;
+        if (hook.exit < 0 || at.node().spans[hook.exit] == null) {
+            double angle = at.node().visuals.travel / RADIUS;
+            return new Vector3d(at.x() + .5 + Math.sin(angle) * RADIUS, at.y() + 20.0 / 32,
+                at.z() + .5 + Math.cos(angle) * RADIUS);
+        }
+        double across = hook.strand < 0 ? -RADIUS : RADIUS;
         return at.node().spans[hook.exit].point(at, hook.distance, across);
     }
 

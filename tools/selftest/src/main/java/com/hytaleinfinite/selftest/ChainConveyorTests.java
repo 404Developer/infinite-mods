@@ -65,6 +65,8 @@ final class ChainConveyorTests {
         test.step(135, this::enable);
         test.step(146, this::climb);
         test.step(207, this::hilltop);
+        test.step(218, this::exchange);
+        test.step(245, this::orbit);
         test.step(142, this::unpin);
         test.step(150, this::unblock);
         test.step(163, this::inFlight);
@@ -72,7 +74,8 @@ final class ChainConveyorTests {
         test.step(179, this::resume);
         test.step(265, this::received);
         test.step(278, this::turnBack);
-        test.step(301, this::returned);
+        test.step(284, this::returned);
+        test.step(303, this::routedAgain);
         test.step(352, this::backPressure);
         test.step(366, this::makeRoom);
         test.step(455, this::finish);
@@ -86,7 +89,7 @@ final class ChainConveyorTests {
         for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {18, 27, 3, 12}, {4, 20, 22, 22}, {18, 25, 15, 17}, {7, 15, 14, 20}, {2, 27, 25, 27}}) {
             for (int i = r[0]; i <= r[1]; i++) {
                 for (int j = r[2]; j <= r[3]; j++) {
-                    for (int h = 0; h <= 9; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
+                    for (int h = 0; h <= 10; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
                 }
             }
         }
@@ -141,6 +144,10 @@ final class ChainConveyorTests {
         put(4, 4, 22, MOTOR);
         put(10, 4, 8, POWER);
         put(7, 3, 5, WHEEL);
+        put(7, 4, 5, MOTOR);
+        put(7, 2, 5, STATION);
+        put(7, 2, 11, STATION);
+        put(19, 2, 4, STATION);
         put(7, 3, 11, WHEEL);
         put(19, 3, 4, WHEEL);
         put(19, 4, 4, MOTOR);
@@ -247,13 +254,25 @@ final class ChainConveyorTests {
         var old = ChainNode.CODEC.decode(legacy, new ExtraInfo());
         test.expect(saved(old).spoolsOwned() == 1 && old.connections() == 1,
             "a legacy 31-block span still refunds only the one spool actually used");
+        ChainUse.tune(world, pos(19, 2, 4), Parcel.tune(new ItemStack(Parcel.TAG), "*"));
         speed(19, 4, 128);
+        ChainUse.load(world, pos(25, 9, 12), holding(numbered(4)), SLOT);
+        ChainUse.tune(world, pos(7, 2, 11), Parcel.tune(new ItemStack(Parcel.TAG), "House *"));
+        speed(7, 5, 128);
+        for (int i = 1; i <= 20; i++) {
+            ChainUse.load(world, pos(7, 3, 5), holding(numbered(i)), SLOT);
+            ChainUse.load(world, pos(7, 3, 11), holding(parcel(i)), SLOT);
+        }
         ChainUse.load(world, from, holding(parcel(8)), SLOT);
     }
 
     private void climb() {
         var point = ChainDisplays.hook(world, x + 19, y + 3, z + 4);
         var current = wheel(19, 4);
+        var down = ChainDisplays.hook(world, x + 25, y + 9, z + 12);
+        test.expect(down != null && point != null && Math.abs(point.x + down.x - (x * 2 + 45)) < .001
+                && Math.abs(point.z + down.z - (z * 2 + 17)) < .001 && tray(19, 4).cargo() == null,
+            "a nearer catch-all leaves addressed mail for the uphill stop and two opposite strands run together");
         double u = current.distance() / Math.sqrt(136);
         test.expect(point != null && u > 0 && u < 1 && Math.abs(point.y - (y + 3.63 + 6 * u)) < .001
             && Math.abs(point.x - (x + 19.5 + 6 * u - .25)) < .001
@@ -266,9 +285,41 @@ final class ChainConveyorTests {
         test.expect(parcel(8).equals(port(25, 8, 12, EAST).extract(1, Parcel::box, false))
             && wheel(19, 4).transfers() == 1 && wheel(19, 4).loadCount() == 0,
             "one intact parcel reaches the raised station through a wall without colliding with the other line");
+        test.expect(numbered(4).equals(trayPort(19, 4).extract(1, Parcel::box, false))
+                && shaft(25, 9, 12).speed() == 128,
+            "the unmatched return parcel reaches the catch-all on the same powered line");
         unlink(world, pos(25, 9, 12), NORTH);
+        ChainUse.load(world, pos(25, 9, 12), holding(numbered(5)), SLOT);
         test.expect(wheel(19, 4).spoolsOwned() == 3 && wheel(19, 4).connections() == 1,
             "unlinking from the high end leaves its neighbour's other socket paid");
+    }
+
+    private Vector3d waiting;
+
+    private void exchange() {
+        var north = wheel(7, 5);
+        var south = wheel(7, 11);
+        var all = new java.util.ArrayList<ItemStack>();
+        for (var hook : north.loads()) all.add(hook.cargo());
+        for (var hook : south.loads()) all.add(hook.cargo());
+        all.add(tray(7, 5).cargo());
+        all.add(tray(7, 11).cargo());
+        boolean exact = all.size() == 40;
+        for (int i = 1; i <= 20; i++) exact &= all.remove(numbered(i)) && all.remove(parcel(i));
+        test.expect(exact && all.isEmpty() && north.loadCount() == 19 && south.loadCount() == 19
+                && parcel(1).equals(tray(7, 5).cargo()) && numbered(1).equals(tray(7, 11).cargo()),
+            "two completely full wheels exchange their first hooks and conserve all forty different loads");
+        // The newly isolated upper wheel has no drive. Connect its own motor before checking the orbit.
+        put(25, 10, 12, MOTOR);
+        KineticSource.set(world, x + 25, y + 10, z + 12, -64);
+        waiting = ChainDisplays.hook(world, x + 25, y + 9, z + 12);
+    }
+
+    private void orbit() {
+        var point = ChainDisplays.hook(world, x + 25, y + 9, z + 12);
+        test.expect(point != null && waiting != null && point.distance(waiting) > .02
+                && numbered(5).equals(ChainNode.at(world, x + 25, y + 9, z + 12).cargo()),
+            "an unmatched hand-loaded hook circles on its powered wheel without consuming the parcel");
     }
 
     private KineticNetworks.Node shaft(int i, int h, int j) {
@@ -296,7 +347,7 @@ final class ChainConveyorTests {
             "the far junction transmits through its bottom axle when the line resumes");
         test.expect("Running0".equals(state(10, 8)) && mail.equals(tray(4, 8).cargo()) && wheel(10, 8).rpm() == 128,
             "the north pin shows on the turning hub and holds southbound shipments at the sender");
-        for (int i = 0; i < 3; i++) wrench(10, 3, 8, false);
+        for (int i = 0; i < 4; i++) wrench(10, 3, 8, false);
         put(6, 2, 8, STONE);
     }
 
@@ -357,19 +408,27 @@ final class ChainConveyorTests {
         test.expect(trayPort(20, 22).insert(batch(6), false) == 6, "the former receiving tray can now send");
     }
 
+    private double outbound;
+
     private void turnBack() {
         var c = wheel(20, 22);
         test.expect("RunningBack".equals(state(20, 22)) && c.exit() == WEST && c.distance() > 0
             && ChainDisplays.shown(world, x + 20, y + 3, z + 22).stream().anyMatch(s -> ChainDisplays.LOAD.equals(s.getItemId())),
             "reversing the shaft sends a visible loose crate west");
+        outbound = c.distance();
         speed(4, 22, 128);
     }
 
     private void returned() {
         var c = wheel(20, 22);
-        test.expect(c.exit() == null && c.distance() == 0 && batch(6).equals(c.cargo()) && wheel(4, 22).cargo() == null,
-            "mid-span reversal brings the same six items home without handing off a copy");
-        speed(4, 22, -128);
+        test.expect(c.distance() < outbound && batch(6).equals(c.cargo()) && wheel(4, 22).cargo() == null,
+            "mid-span reversal brings the same six items back along the original strand");
+    }
+
+    private void routedAgain() {
+        var c = wheel(20, 22);
+        test.expect(c.distance() > 0 && c.exit() == WEST && c.rpm() == 128 && batch(6).equals(c.cargo()),
+            "the returning hook finds the other strand and resumes without another reversal");
     }
 
     private void backPressure() {
@@ -393,7 +452,7 @@ final class ChainConveyorTests {
         put(20, 2, 22, "air");
         test.expect(!stale.canInsert() && stale.insert(batch(1), false) == 0, "cached ports close when their tray goes away");
         put(20, 4, 22, MOTOR);
-        speed(20, 22, 64);
+        speed(20, 22, -64);
         var hand = holding(parcel(9));
         ChainUse.load(world, pos(19, 3, 16), hand, SLOT);
         put(19, 3, 16, "air");

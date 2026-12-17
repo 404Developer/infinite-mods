@@ -89,7 +89,7 @@ public final class ChainUse extends BlockInteraction {
             c.stroke = 0;
         } else if (c.kind == ChainNode.JUNCTION) {
             int next = c.branch + 1;
-            while (next < 4 && (c.links[next] == 0 || (c.links[next] > 0) != (c.rpm >= 0))) next++;
+            while (next < 4 && c.links[next] == 0) next++;
             c.branch = next == 4 ? -1 : next;
         } else {
             return setting(c) + " · Crouch + wrench near a chain to release it";

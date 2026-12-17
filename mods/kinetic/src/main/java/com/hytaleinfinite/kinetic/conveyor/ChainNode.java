@@ -115,6 +115,10 @@ public final class ChainNode implements Component<ChunkStore> {
             exit = -1;
             distance = 0;
         }
+        for (var hook : hooks) {
+            if (hook.exit < 0 || links[hook.exit] == 0) hook.dock();
+            else if (hook.strand == 0) hook.strand = Long.signum(links[hook.exit]);
+        }
     }
 
     public int address() { return Parcel.number(destination()); }

@@ -18,6 +18,8 @@ final class ChainHook {
         .documentation("Address at dispatch, independent of later station edits.").add()
         .append(new KeyedCodec<>("Exit", Codec.INTEGER), (h, n) -> h.exit = Math.clamp(n, -1, 3), h -> h.exit)
         .documentation("The link used by this hook, or -1 at the wheel.").add()
+        .append(new KeyedCodec<>("Strand", Codec.INTEGER), (h, n) -> h.strand = Integer.signum(n), h -> h.strand)
+        .documentation("Signed wheel rotation when this load departed.").add()
         .append(new KeyedCodec<>("Travel", Codec.DOUBLE), (h, n) -> h.distance = Double.isFinite(n)
             ? Math.clamp(n, 0, ChainConveyors.RANGE) : 0, h -> h.distance)
         .documentation("Distance from the owner, measured in blocks.").add()
@@ -31,6 +33,7 @@ final class ChainHook {
     ItemStack cargo;
     String destination = "";
     int exit = -1;
+    int strand;
     double distance;
 
     private ChainHook() {}
@@ -45,12 +48,14 @@ final class ChainHook {
 
     void dock() {
         exit = -1;
+        strand = 0;
         distance = 0;
     }
 
     ChainHook copy() {
         var copy = new ChainHook(cargo, destination);
         copy.exit = exit;
+        copy.strand = strand;
         copy.distance = distance;
         return copy;
     }
