@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -143,12 +144,14 @@ final class ElevatorCabin {
             && Math.abs(b.max.x - 1) < 1e-7 && Math.abs(b.max.y - 1) < 1e-7 && Math.abs(b.max.z - 1) < 1e-7;
     }
 
-    /** No inventories, attachments requiring support, or devices with state to reconstruct. */
+    /** Only registered controls can bring block data into a moving cabin. */
     static boolean movable(World world, long pos) {
         BlockType type = Elevators.type(world, pos);
         return type != null && (!type.hasSupport() || type.shouldIgnoreSupportWhenPlaced())
-            && type.getBlockEntity() == null && Blocks.withoutState(type).getBlockEntity() == null
             && !KineticNetworks.of(world).isSwept(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))
-            && BlockMotion.movable(world, pos);
+            && (MountedControl.handles(Blocks.withoutState(type).getId())
+                ? BlockMotion.carryable(world, pos) && MountedControl.capture(world, pos) != null
+                : type.getBlockEntity() == null && Blocks.withoutState(type).getBlockEntity() == null
+                    && BlockMotion.movable(world, pos));
     }
 }

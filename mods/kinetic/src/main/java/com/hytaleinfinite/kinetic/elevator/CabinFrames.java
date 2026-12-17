@@ -6,7 +6,10 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.instruments.BellTravel;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -76,11 +79,16 @@ public final class CabinFrames {
     }
 
     boolean tile(World world, long owner, int bit, long pos, double centerY, ElevatorStop stop) {
+        return tile(world, owner, bit, pos, centerY, stop.original, stop.rotation);
+    }
+
+    private boolean tile(World world, long owner, int bit, long pos, double centerY, String model, int rotation) {
         var slot = new Slot(owner, bit);
         var tiles = TILES.computeIfAbsent(world, ignored -> new HashMap<>());
         var prop = tiles.computeIfAbsent(slot, ignored -> new BlockProp());
         var center = new Vector3d(BlockPos.x(pos) + .5, centerY, BlockPos.z(pos) + .5);
-        if (!prop.move(world, stop.original, stop.rotation, center, 0)) return false;
+        if (Instruments.BELL.equals(model)) BellTravel.show(world, pos, center);
+        if (!prop.move(world, model, rotation, center, 0)) return false;
         shown.add(slot);
         return true;
     }
@@ -103,6 +111,11 @@ public final class CabinFrames {
                     && tile(world, deck.pulley(), bit + 9, pos, y, stop)) {
                     masked.add(pos);
                 }
+                continue;
+            }
+            if (MountedControl.handles(name)) {
+                int rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
+                if (tile(world, deck.pulley(), bit + 9, pos, y, name, rotation)) masked.add(pos);
                 continue;
             }
             ItemStack model = MODELS.get(name);

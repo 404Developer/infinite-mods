@@ -52,6 +52,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.elevator.LandingPage;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.elevator.Elevator;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
@@ -305,6 +306,8 @@ final class ElevatorTests {
         test.place(cargo.cx, y + LOW + 1, cargo.cz - 1, STONE, Direction.EAST);
         cargo.put(0, LOW + 2, -1, ADHESIVE);
         cargo.put(0, LOW + 2, 0, ANCHOR);
+        cargo.put(1, LOW + 2, -1, Instruments.BELL);
+        InstrumentUse.adjust(world, cargo.cx + 1, y + LOW + 2, cargo.cz - 1, false, null, true);
         cargo.put(0, HIGH + 1, -1, "Rock_Basalt");
         protectedLoad.put(-1, LOW, -1, ADHESIVE);
         protectedLoad.put(-1, LOW + 1, -1, CHEST);
@@ -448,6 +451,9 @@ final class ElevatorTests {
                 && cargo.count(0, -1, ADHESIVE) == 2 && cargo.count(0, -1, STONE) == 1 && cargo.count(0, 0, ANCHOR) == 1
                 && Blocks.rotate(Blocks.rotation(world, cargo.cx, y + feet + 1, cargo.cz - 1), 0, 1, 0).x == 1,
             label + " keeps the rotated post, two adhesive blocks and one cable anchor at " + feet);
+        var bell = Instrument.at(world, cargo.cx + 1, y + feet + 2, cargo.cz - 1);
+        test.expect(bell != null && bell.tone() != Instrument.Tone.MIDDLE && (inTransit || bell.count() > 0),
+            label + " preserves the tuned upper bell and rings on arrival · " + (bell == null ? -1 : bell.count()));
         var view = new ElevatorDisplayTests(world, cargo.cx, y, cargo.cz);
         String state = cargo.state(0, feet + 2, 0);
         test.expect((inTransit ? "Sliding" : Blocks.DEFAULT_STATE).equals(state)
@@ -462,9 +468,9 @@ final class ElevatorTests {
         checkRoof("Obstructed cabin", true);
         var saved = Elevator.CODEC.encode(cargo.lift(), new ExtraInfo()).asDocument();
         var restored = Elevator.CODEC.decode(saved, new ExtraInfo());
-        test.expect(restored != null && saved.containsKey("Bonded") && Integer.bitCount(saved.getInt32("Bonded").getValue()) == 4
+        test.expect(restored != null && saved.containsKey("Bonded") && Integer.bitCount(saved.getInt32("Bonded").getValue()) == 5
                 && saved.equals(Elevator.CODEC.encode(restored.clone(), new ExtraInfo())),
-            "the interrupted journey retains precisely the four secured cargo positions on reload");
+            "the interrupted journey retains precisely the five secured cargo positions on reload");
         // A new block touches the adhesive roof after departure. It must not be taken as cargo.
         cargoHeight = cargo.lift().height();
         cargoRoof = cargo.panel() + 3;

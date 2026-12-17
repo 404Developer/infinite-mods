@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponen
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
@@ -150,7 +151,8 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
             String name = id(world, pos);
             if (bit == 4 && !CONTROLS.equals(name)) return "Check the elevator controls";
             if (bit != 4 && !PLATFORM.equals(name)) {
-                if ((joined & 1L << bit) == 0 || !ElevatorCabin.movable(world, pos) || !ElevatorCabin.full(world, pos)) {
+                if ((joined & 1L << bit) == 0 || MountedControl.handles(name)
+                    || !ElevatorCabin.movable(world, pos) || !ElevatorCabin.full(world, pos)) {
                     return "Use intact full building blocks for the glued floor";
                 }
                 custom |= 1L << bit;
@@ -190,7 +192,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                 } else if (!ElevatorCabin.movable(world, from)) {
                     return "Use intact building blocks for the cabin and remove attachments";
                 } else if ((joined != 0 || controls.glue != 0) && !CabinFrames.parts().contains(block)
-                        && ElevatorCabin.full(world, from)) {
+                        && !MountedControl.handles(block) && ElevatorCabin.full(world, from)) {
                     custom |= 1L << (h * 9 + bit);
                 }
                 if (!usable(from, false) || attached(from, 0)) {
