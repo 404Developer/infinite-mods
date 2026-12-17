@@ -33,6 +33,7 @@ record ChassisTests(SelfTest test, World world, int ox, int oy, int oz) {
         test.step(185, this::testRadius);
         test.step(190, this::replace);
         test.step(194, this::cut);
+        test.step(201, this::powered);
         test.step(263, this::clear);
         return 265;
     }
@@ -67,6 +68,29 @@ record ChassisTests(SelfTest test, World world, int ox, int oy, int oz) {
         test.place(ox + 3, oy - 1, oz + 4, "Rock_Stone", UP);
         test.place(ox + 2, oy, oz + 3, LinearMotion.CONTROL, NORTH);
         test.later(4, this::control);
+    }
+
+    private void powered() {
+        long panel = cell(-4, 4);
+        long[] load = {cell(-4, 5), panel};
+        test.place(ox - 4, oy, oz + 5, "Rock_Stone", UP);
+        test.place(ox - 4, oy, oz + 4, LinearMotion.CONTROL, NORTH);
+        test.place(ox - 4, oy, oz + 3, "Signals_Constant", UP);
+        test.later(5, () -> {
+            test.expect(LinearMotion.paused(world, load), "a powered master panel stops the load without a button press");
+            MotionControl.select(world, panel, MobileWorkshop.SAW);
+            test.expect(!LinearMotion.paused(world, load) && MobileWorkshop.SAW.equals(MotionControl.disabledTool(world, panel)),
+                "a signal on a selected panel disables just the saws");
+            test.place(ox - 4, oy, oz + 3, "air", UP);
+        });
+        test.later(10, () -> {
+            test.expect(MotionControl.disabledTool(world, panel) == null, "removing power releases a tool interlock");
+            LinearMotion.adjust(world, x(panel), y(panel), z(panel), false);
+            test.place(ox - 4, oy, oz + 3, "Signals_Constant", UP);
+        });
+        test.later(15, () -> test.place(ox - 4, oy, oz + 3, "air", UP));
+        test.later(20, () -> test.expect(MobileWorkshop.SAW.equals(MotionControl.disabledTool(world, panel)),
+            "a signal cycle leaves a manual tool pause in place"));
     }
 
     private void control() {

@@ -724,6 +724,7 @@ def emit(name, body, hit, craft, *, poses=(), states=None, loaded=None, rotation
     if states:
         block["State"] = {"Definitions": states}
         if name == "Motion_Control":
+            block["BlockEntity"] = {"Components": {"InfiniteFixture": {}}}
             setting(block, key, "motionControl")
         elif "Full" in states:
             fluid = name == "Mobile_Tank"

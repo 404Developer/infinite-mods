@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -37,6 +38,7 @@ public final class MotionControl extends BlockInteraction {
 
     static void setup(KineticPlugin plugin) {
         BlockMotion.registerRebuildable(CONTROL);
+        SignalInputs.register(CONTROL);
         plugin.getCodecRegistry(Interaction.CODEC).register(CONTROL, MotionControl.class, CODEC);
     }
 
@@ -62,6 +64,12 @@ public final class MotionControl extends BlockInteraction {
         if (!CONTROL.equals(id(world, pos))) return false;
         String state = Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return PAUSED.equals(state) || SLIDING_PAUSED.equals(state);
+    }
+
+    // Signal power is a momentary interlock. Only the button belongs to the
+    // saved state, including when the animation masks or unmasks this block.
+    private static boolean stopped(World world, long panel) {
+        return CONTROL.equals(id(world, panel)) && (signal(world, panel) || paused(world, panel));
     }
 
     /** A panel on cargo can switch all tools of one kind. Drive-mounted panels stay master brakes. */
@@ -92,17 +100,17 @@ public final class MotionControl extends BlockInteraction {
 
     @Nullable
     public static String disabledTool(World world, long panel) {
-        return paused(world, panel) ? selection(world, panel) : null;
+        return stopped(world, panel) ? selection(world, panel) : null;
     }
 
     static boolean stopsLoad(World world, long panel) {
-        return paused(world, panel) && selection(world, panel) == null;
+        return stopped(world, panel) && selection(world, panel) == null;
     }
 
     static boolean brakes(World world, long base) {
         for (Direction side : Direction.ALL) {
             long panel = BlockPos.offset(base, side);
-            if (paused(world, panel) && facing(world, panel) == side) return true;
+            if (stopped(world, panel) && facing(world, panel) == side) return true;
         }
         return false;
     }
@@ -153,14 +161,17 @@ public final class MotionControl extends BlockInteraction {
     }
 
     static void inspect(World world, long panel, List<String> lines) {
-        boolean stopped = paused(world, panel);
+        boolean stopped = stopped(world, panel);
+        if (signal(world, panel)) {
+            lines.add(paused(world, panel) ? "Signal and manual pause" : "Signal pause · resumes when power clears");
+        }
         String filter = selection(world, panel);
         if (filter != null) {
             lines.add(filter.replace("Kinetic_", "").replace('_', ' ') + (stopped ? " · paused" : " · enabled"));
             lines.add("F switches only this kind of tool · use the same sample while enabled to clear");
             return;
         }
-        lines.add(stopped ? "Paused · F to assemble and resume" : "Enabled · F to pause and edit");
+        lines.add(paused(world, panel) ? "Paused · F to release button" : "Button enabled · F to pause and edit");
         String support = id(world, mount(world, panel));
         if (isActuator(support)) {
             lines.add("Drive brake · crouch and wrench while paused to remove the arm or cable");

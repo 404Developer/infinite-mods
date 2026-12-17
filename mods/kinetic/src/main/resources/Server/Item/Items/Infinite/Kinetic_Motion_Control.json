@@ -63,6 +63,11 @@
         }
       }
     },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteFixture": {}
+      }
+    },
     "InteractionHint": "kinetic.interactionHints.motionControl",
     "Interactions": {
       "Use": {
