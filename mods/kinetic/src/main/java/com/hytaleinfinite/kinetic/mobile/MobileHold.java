@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
@@ -50,7 +51,32 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         .documentation("One pending pickup at the committed destination of a moving chest.").add()
         .build();
 
-    final SimpleItemContainer items = new SimpleItemContainer(SLOTS);
+    final SimpleItemContainer items;
+    private final boolean ordinary;
+
+    public MobileHold() {
+        items = new SimpleItemContainer(SLOTS);
+        ordinary = false;
+    }
+
+    private MobileHold(SimpleItemContainer contents) {
+        items = contents;
+        ordinary = true;
+    }
+
+    /** A view of the actual slots, never an extra block component. */
+    @Nullable
+    static MobileHold onBuild(World world, long pos) {
+        var own = at(world, pos);
+        if (own != null) return own;
+        var storage = BlockMotion.storage(world, pos);
+        return storage == null ? null : new MobileHold(storage);
+    }
+
+    boolean attached(World world, long pos) {
+        return ordinary ? BlockMotion.storage(world, pos) == items : at(world, pos) == this;
+    }
+
     final FluidStore liquid = new FluidStore(CAPACITY);
     boolean tank;
     boolean loading;
@@ -157,6 +183,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
 
     @Override
     public MobileHold clone() {
+        if (ordinary) return new MobileHold(items.clone());
         var copy = new MobileHold();
         copy.tank = tank;
         copy.collectOnArrival = collectOnArrival;

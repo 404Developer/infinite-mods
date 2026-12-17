@@ -50,7 +50,7 @@ final class DockLink {
     static void connect(World world, TrainJobs.Head from, long peer, MobileTool station, Docking.Cargo cargo) {
         var previous = station.link;
         if (previous != null && previous.arm == from.tool() && previous.peer == peer && previous.head == from.pos()
-                && previous.face == from.face() && previous.cargo.holds().equals(cargo.holds())) return;
+                && previous.face == from.face() && previous.cargo.sameSlots(cargo)) return;
         if (previous != null) previous.close();
         if (from.tool().link != null) from.tool().link.close();
         var link = new DockLink(world, from, peer, station, cargo);

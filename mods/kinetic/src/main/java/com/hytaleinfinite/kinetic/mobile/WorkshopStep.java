@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.mobile;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -96,6 +97,7 @@ public final class WorkshopStep {
         var disabled = new HashSet<String>();
         List<Long> heads = new ArrayList<>();
         List<Long> holds = new ArrayList<>();
+        List<MobileHold> stores = new ArrayList<>();
         List<MobileHold> tanks = new ArrayList<>();
         List<ItemContainer> boxes = new ArrayList<>();
         boolean waitForSpace = false;
@@ -110,12 +112,13 @@ public final class WorkshopStep {
             if (LinearMotion.CONTROL.equals(name)) {
                 String filter = MotionControl.disabledTool(world, pos);
                 if (filter != null) disabled.add(filter);
-            } else if (cargo(name)) {
-                var hold = MobileHold.at(world, pos);
+            } else if (cargo(name) || BlockMotion.storageTemplate(BlockType.getAssetMap().getAsset(block)) != null) {
+                var hold = MobileHold.onBuild(world, pos);
                 if (hold == null || hold.inTransit || hold.retired) {
                     return BLOCKED;
                 }
                 holds.add(pos);
+                stores.add(hold);
                 if (hold.tank) tanks.add(hold);
                 else {
                     boxes.add(hold.items);
@@ -130,11 +133,11 @@ public final class WorkshopStep {
         }
         if (!disabled.isEmpty()) heads.removeIf(pos -> disabled.contains(MountedMachines.operation(id(world, pos))));
         // A dock can clear a full store before a cut, even when the departure lane is blocked.
-        for (long pos : holds) {
-            var hold = MobileHold.at(world, pos);
-            if (!hold.tank) collect(world, pos, hold);
+        for (int i = 0; i < holds.size(); i++) {
+            var hold = stores.get(i);
+            if (!hold.tank) collect(world, holds.get(i), hold);
         }
-        var station = new Docking(world, frame, holds, way);
+        var station = new Docking(world, frame, holds, stores, way);
         boolean busy = false;
         for (long pos : heads) {
             String name = MountedMachines.operation(id(world, pos));

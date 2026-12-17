@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RequiredBlockFaceSupport;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -96,6 +98,25 @@ public final class BlockMotion {
     public static boolean carryable(@Nonnull World world, long pos) {
         Cell cell = read(world, pos, true);
         return cell != null && (cell.container || cell.block().movable());
+    }
+
+    /** The template alone does not guarantee that a particular box is closed or safe to take. */
+    @Nullable
+    public static ItemContainerBlock storageTemplate(@Nullable BlockType type) {
+        var base = Blocks.withoutState(type);
+        if (base == null || base.getBench() != null) return null;
+        var data = base.getBlockEntity();
+        if (data == null || data.getArchetype().count() != 1
+                || !data.getArchetype().contains(ItemContainerBlock.getComponentType())) return null;
+        var template = data.getComponent(ItemContainerBlock.getComponentType());
+        return template != null && (template.getDroplist() == null || template.getDroplist().isBlank()) ? template : null;
+    }
+
+    /** Borrow the live slots of a closed box on the world thread. Reacquire after every move. */
+    @Nullable
+    public static SimpleItemContainer storage(World world, long pos) {
+        Cell cell = read(world, pos, true);
+        return cell != null && cell.container ? StorageTransfer.storage(world, pos) : null;
     }
 
     /** Whether a player or creature intersects this cell. Use this before extending a head. */

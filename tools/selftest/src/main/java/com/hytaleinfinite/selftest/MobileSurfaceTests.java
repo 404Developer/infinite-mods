@@ -51,6 +51,7 @@ final class MobileSurfaceTests {
         test.step(0, this::clear);
         new RollerBedTests(test, world, x + 19, y + 13, z + 14).schedule();
         new DockReachTests(test, world, x + 2, y + 12, z + 9).schedule();
+        new WorkshopChestTests(test, world, x + 14, y + 10, z + 15).schedule();
         test.step(10, this::build);
         test.step(18, this::stock);
         test.step(25, this::start);

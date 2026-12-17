@@ -40,13 +40,8 @@ final class StorageTransfer {
                 || !block.getWindows().isEmpty() || block.getItemContainer() == null) return null;
         BlockType type = Blocks.type(world, x, y, z);
         if (type == null || type.isState() && !"CloseWindow".equals(type.getCurrentInteractionState())) return null;
-        var base = Blocks.withoutState(type);
-        var data = base.getBlockEntity();
-        if (data == null || base.getBench() != null || data.getArchetype().count() != 1
-                || !data.getArchetype().contains(ItemContainerBlock.getComponentType())
-                || Blocks.spaces(world, x, y, z).length != 1) return null;
-        var template = data.getComponent(ItemContainerBlock.getComponentType());
-        if (template.getDroplist() != null && !template.getDroplist().isBlank()
+        var template = BlockMotion.storageTemplate(type);
+        if (template == null || Blocks.spaces(world, x, y, z).length != 1
                 || block.getCapacity() != template.getCapacity()
                 || block.isStayOpenWhenEmpty() != template.isStayOpenWhenEmpty()) return null;
         return block.getItemContainer();
