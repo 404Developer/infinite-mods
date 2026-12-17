@@ -196,6 +196,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("BulkCutting", Codec.BOOLEAN),
             (s, v) -> s.bulkCutting = v, s -> s.bulkCutting)
         .documentation("Saw a stack of identical jobs in a single trip when the products fit.").add()
+        .append(new KeyedCodec<>("CrushingBonus", Codec.INTEGER),
+            (s, v) -> s.crushingBonus = Math.clamp(v, 0, 8), s -> s.crushingBonus)
+        .documentation("Maximum extra items per distinct stackable material rolled for a crushing kill. Set zero to disable.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -289,6 +292,8 @@ public final class KineticSettings {
     private boolean bulkPressing;
     private boolean bulkCutting;
 
+    private int crushingBonus = 2;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -340,6 +345,7 @@ public final class KineticSettings {
     public int crushingDamage() { return crushingDamage; }
     public boolean bulkPressing() { return bulkPressing; }
     public boolean bulkCutting() { return bulkCutting; }
+    public int crushingBonus() { return crushingBonus; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

@@ -71,6 +71,7 @@ import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitches;
 import com.hytaleinfinite.kinetic.machine.Crushers;
+import com.hytaleinfinite.kinetic.machine.CrushingDrops;
 import com.hytaleinfinite.kinetic.machine.CrushingWheel;
 import com.hytaleinfinite.kinetic.machine.Drill;
 import com.hytaleinfinite.kinetic.machine.Drills;
@@ -181,6 +182,7 @@ public final class KineticPlugin extends JavaPlugin {
         harvesterType = getChunkStoreRegistry().registerComponent(Harvester.class, Harvester.ID, Harvester.CODEC);
         crushingWheelType = getChunkStoreRegistry().registerComponent(CrushingWheel.class, CrushingWheel.ID, CrushingWheel.CODEC);
         ItemLookup.registerProvider(Crushers::port);
+        getEntityStoreRegistry().registerSystem(new CrushingDrops());
         depotType = getChunkStoreRegistry().registerComponent(Depot.class, Depot.ID, Depot.CODEC);
         ItemLookup.registerComponent(depotType);
         chuteType = getChunkStoreRegistry().registerComponent(Chute.class, Chute.ID, Chute.CODEC);

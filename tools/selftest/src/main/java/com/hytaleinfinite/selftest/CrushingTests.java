@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
@@ -15,6 +16,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -130,6 +132,8 @@ final class CrushingTests {
         test.step(at + 72, this::checkResting);
         test.step(at + 73, () -> turn(still, -RPM, RPM));
         test.step(at + 77, this::checkStarted);
+        for (int i = 0; i < 6; i++) test.step(at + 86 + 8 * i, this::animal);
+        test.step(at + 275, this::drops);
         test.step(at + 210, this::checkCrushed);
         test.step(at + 211, this::loadWheat);
         test.step(at + 211, this::loadOreBlock);
@@ -550,6 +554,24 @@ final class CrushingTests {
             }
             then.run();
         });
+    }
+
+    private void animal() {
+        turn2(hurt, -RPM, RPM);
+        var store = world.getEntityStore().getStore();
+        var bird = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(hurt + 1.5, y + .15, z2 + .5), new Rotation3f());
+        if (!test.expect(bird != null && bird.first().isValid(), "a creature enters the live crushing gap")) return;
+        var stats = store.getComponent(bird.first(), EntityStatMap.getComponentType());
+        stats.setStatValue(DefaultEntityStatTypes.getHealth(), 1);
+    }
+
+    private void drops() {
+        turn2(hurt, 0, 0);
+        var materials = lying(new Vector3d(hurt - 2, y - 3, z2 - 3), new Vector3d(hurt + 5, y + 2, z2 + 3));
+        int meat = materials.getOrDefault("Food_Chicken_Raw", 0);
+        int hide = materials.getOrDefault("Ingredient_Hide_Light", 0);
+        test.expect(meat >= 12 && meat <= 24 && hide >= 12 && hide <= 24,
+            "six verified crushing kills each add one bounded roll to normal drops · " + materials);
     }
 
     private void turn2(int x, float west, float east) {
