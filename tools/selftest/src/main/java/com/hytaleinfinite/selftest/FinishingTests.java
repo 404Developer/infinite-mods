@@ -188,7 +188,8 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
                     if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
                     visitor.stand(before.x, before.y, before.z);
                     head.setRotation(rotation);
-                    new PolishingTests(test, world, x, y, z).use(visitor, then);
+                    new PolishingTests(test, world, x, y, z).use(visitor,
+                        () -> new BacktankTests(test, world, x + 9, y + 2, z + 4).use(visitor, then));
                 });
             });
         });

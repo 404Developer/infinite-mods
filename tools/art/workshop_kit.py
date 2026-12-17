@@ -785,6 +785,8 @@ def build():
         particles()
         toolboxes()
         posted_clipboard()
+        import diving
+        diving.build()
         build_screen()
     finally:
         b._made[0] = seed

@@ -44,6 +44,7 @@ public final class WorkshopKit {
     private WorkshopKit() {}
 
     public static void setup(JavaPlugin plugin) {
+        Backtank.setup(plugin);
         var chunks = plugin.getChunkStoreRegistry();
         PostedClipboard.type = chunks.registerComponent(PostedClipboard.class, "KineticPostedClipboard", PostedClipboard.CODEC);
         Toolbox.type = chunks.registerComponent(Toolbox.class, Toolbox.ID, Toolbox.CODEC);
@@ -63,6 +64,7 @@ public final class WorkshopKit {
     }
 
     public static void start(JavaPlugin plugin) {
+        Backtank.start(plugin);
         var tracker = new BlockTracker(Toolbox.type) {};
         var chunks = plugin.getChunkStoreRegistry();
         chunks.registerSystem(tracker);

@@ -21,7 +21,7 @@ final class GoggleHud extends CustomUIHud {
         this.reading = reading;
     }
 
-    static void refresh(World world, Ref<EntityStore> ref, PlayerRef viewer, boolean goggles, int air) {
+    static void refresh(World world, Ref<EntityStore> ref, PlayerRef viewer, boolean goggles, int air, int capacity, boolean tank) {
         var store = ref.getStore();
         var player = store.getComponent(ref, Player.getComponentType());
         if (player == null) return;
@@ -31,7 +31,7 @@ final class GoggleHud extends CustomUIHud {
         LensReading next = null;
         if (player.getPageManager().getCustomPage() == null) {
             if (air >= 0) {
-                next = LensReading.air(air);
+                next = LensReading.air(air, capacity, tank);
             } else if (goggles || config.hoverWarnings()) {
                 var aim = WorkshopAim.find(world, ref, config.gogglesRange());
                 if (aim != null) {

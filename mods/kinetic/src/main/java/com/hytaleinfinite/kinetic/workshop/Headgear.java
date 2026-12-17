@@ -24,7 +24,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** The air supply travels with the helmet. The instrument readout is private to its wearer. */
+/** Air travels with a wearable tank or the helmet reserve. The instrument readout is private to its wearer. */
 public final class Headgear {
     public static final int CAPACITY = 900;
     public static final short HEAD = (short) ItemArmorSlot.Head.getValue();
@@ -38,12 +38,16 @@ public final class Headgear {
         return stack.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(item.getTranslationMessage(), details));
     }
 
+    public static int capacity(ItemStack supply) {
+        return CAPACITY;
+    }
+
     public static int air(@Nullable ItemStack helmet) {
-        if (ItemStack.isEmpty(helmet) || !WorkshopKit.HELMET.equals(helmet.getItemId())) {
+        if (ItemStack.isEmpty(helmet) || !WorkshopKit.HELMET.equals(helmet.getItemId()) && !Backtank.valid(helmet)) {
             return 0;
         }
         Integer value = helmet.getFromMetadataOrNull(AIR, Codec.INTEGER);
-        return value == null ? 0 : Math.clamp(value, 0, CAPACITY);
+        return value == null ? 0 : Math.clamp(value, 0, capacity(helmet));
     }
 
     private static Message meter(int seconds) {
@@ -51,8 +55,12 @@ public final class Headgear {
     }
 
     public static ItemStack charged(ItemStack helmet, int seconds) {
-        int value = Math.clamp(seconds, 0, CAPACITY);
-        return describe(helmet.withMetadata(AIR, Codec.INTEGER, value), meter(value));
+        int value = Math.clamp(seconds, 0, capacity(helmet));
+        var stack = helmet.withMetadata(AIR, Codec.INTEGER, value);
+        var display = helmet.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+        if (display == null || display.getName() == null) return describe(stack, meter(value));
+        var details = Message.join(meter(value), Message.raw("\n"), helmet.getItem().getDescriptionTranslationMessage());
+        return stack.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(display.getName(), details));
     }
 
     static boolean fill(WorkshopUse.Hand hand, Vector3i at) {
@@ -95,18 +103,24 @@ public final class Headgear {
         var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType());
         ItemStack hat = armor == null || armor.getInventory().getCapacity() <= HEAD ? null : armor.getInventory().getItemStack(HEAD);
         String id = ItemStack.isEmpty(hat) || hat.getMaxDurability() > 0 && hat.isBroken() ? "" : hat.getItemId();
-        GoggleHud.refresh(world, ref, player, WorkshopKit.GOGGLES.equals(id), WorkshopKit.HELMET.equals(id) ? air(hat) : -1);
-        if (WorkshopKit.HELMET.equals(id) && session.nextBreath <= world.getTick()) {
+        boolean diving = WorkshopKit.HELMET.equals(id);
+        ItemStack tank = !diving || armor.getInventory().getCapacity() <= Backtank.CHEST
+            ? null : armor.getInventory().getItemStack(Backtank.CHEST);
+        boolean connected = Backtank.valid(tank) && !tank.isBroken() && air(tank) > 0;
+        ItemStack supply = connected ? tank : hat;
+        GoggleHud.refresh(world, ref, player, WorkshopKit.GOGGLES.equals(id), diving ? air(supply) : -1,
+            diving ? capacity(supply) : CAPACITY, connected);
+        if (diving && session.nextBreath <= world.getTick()) {
             int rate = Math.max(1, world.getTps());
             // Preserve one-second spacing even when the sample interval doesn't divide the tick rate.
             session.nextBreath = (session.nextBreath + rate > world.getTick() ? session.nextBreath : world.getTick()) + rate;
-            breathe(world, ref, player, armor.getInventory(), hat);
+            breathe(world, ref, player, armor.getInventory(), connected ? Backtank.CHEST : HEAD, supply);
         }
     }
 
     /** Refill native oxygen only in water, only when short, and after paying for the breath. */
-    private static void breathe(World world, Ref<EntityStore> ref, PlayerRef player, ItemContainer armor, ItemStack helmet) {
-        int remaining = air(helmet);
+    private static void breathe(World world, Ref<EntityStore> ref, PlayerRef player, ItemContainer armor, short slot, ItemStack supply) {
+        int remaining = air(supply);
         if (remaining <= 0 || ref.getStore().getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative) {
             return;
         }
@@ -126,11 +140,11 @@ public final class Headgear {
             return;
         }
         remaining--;
-        if (!WorkshopKit.replace(armor, HEAD, helmet, charged(helmet, remaining))) {
+        if (!WorkshopKit.replace(armor, slot, supply, charged(supply, remaining))) {
             return;
         }
         stats.maximizeStatValue(oxygen);
-        if (remaining == 0 || remaining == 10 || remaining == 60 || remaining % 300 == 0) {
+        if (remaining == 0 || remaining == 10 || remaining == 60 || remaining == capacity(supply) / 10 || remaining % 300 == 0) {
             player.sendMessage(remaining == 0 ? Message.translation("kinetic.workshop.emptyAir") : meter(remaining));
         }
         if (remaining % 3 == 0) {

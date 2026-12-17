@@ -1,0 +1,57 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mounted_Copper_Backtank.name",
+    "Description": "kinetic.items.Kinetic_Mounted_Copper_Backtank.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mounted_Copper_Backtank.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mounted_Copper_Backtank_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mounted_Copper_Backtank_Held.png",
+  "Scale": 1.0,
+  "Variant": true,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Workshop/Mounted_Copper_Backtank.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Workshop/Mounted_Copper_Backtank.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "HitboxType": "Kinetic_Mounted_Copper_Backtank",
+    "InteractionHitboxType": "Kinetic_Mounted_Copper_Backtank",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBacktank": {},
+        "InfiniteKinetic": {
+          "Shape": "Face",
+          "Impact": 4
+        }
+      }
+    }
+  }
+}

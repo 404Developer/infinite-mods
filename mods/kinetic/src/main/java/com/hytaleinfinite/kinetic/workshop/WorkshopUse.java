@@ -138,7 +138,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         boolean cage = EmberCage.ID.equals(id);
         if (cage && !freehand || freehand && !cage && !WorkshopKit.CLOTH.equals(id)) return false;
         int span = switch (id) {
-            case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD, EmberCage.ID -> world.getTps() / 2;
+            case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD, EmberCage.ID, Backtank.COPPER, Backtank.ADAMANTITE -> world.getTps() / 2;
             case CopperWork.WAX, WorkshopKit.CLOTH, WorkshopKit.HELMET -> world.getTps();
             default -> CasingWork.FINISHES.containsKey(id) ? world.getTps() / 4 : -1;
         };
@@ -161,12 +161,14 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             if (id.equals(WorkshopKit.CLIPBOARD)) return ClipboardPage.open(hand);
             return hand.fail(switch (id) {
                 case WorkshopKit.GRIP -> "reach";
+                case Backtank.COPPER, Backtank.ADAMANTITE -> "blocked";
                 case WorkshopKit.HELMET -> "turn";
                 case CopperWork.WAX -> "finish";
                 default -> CasingWork.FINISHES.containsKey(id) ? "strip" : "polish";
             });
         }
         return switch (id) {
+            case Backtank.COPPER, Backtank.ADAMANTITE -> Backtank.place(hand, target);
             case WorkshopKit.HELMET -> Headgear.fill(hand, target);
             case WorkshopKit.GRIP -> ExtensionGrip.use(hand, target);
             case CopperWork.WAX -> CopperWork.use(hand, target);

@@ -6,10 +6,8 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
-import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
-import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
@@ -17,17 +15,12 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
-import com.hytaleinfinite.api.item.ContainerPort;
-import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
-import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import java.util.List;
 import java.util.function.Consumer;
 import javax.annotation.Nonnull;
@@ -129,48 +122,10 @@ public final class PostedClipboard implements Component<ChunkStore> {
     }
 
     static boolean post(WorkshopUse.Hand hand, Vector3i wall) {
-        if (hand.context() != null) {
-            hand.world().execute(() -> post(hand.detached(), wall));
-            return true;
-        }
-        var world = hand.world();
-        var ref = WorkshopKit.live(world, hand.player());
-        if (ref == null || !hand.holding() || !valid(hand.item()) || !hand.crouch()
-            || !wall.equals(WorkshopAim.find(world, ref, 6))) return false;
-        var block = Blocks.type(world, wall.x, wall.y, wall.z);
-        var hit = BlockHit.of(world, ref.getStore(), ref, wall);
-        if (block == null || block.getMaterial() != BlockMaterial.Solid || hit == null
-            || hit.x() == 0 && hit.y() == 0 && hit.z() == 0) return hand.fail("blocked");
-        var face = hit.face();
-        var target = new Vector3i(wall).add(face.dx, face.dy, face.dz);
-        long key = BlockPos.pack(target.x, target.y, target.z);
-        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed() || !BlockMotion.clear(world, key))
-            return hand.fail("blocked");
-        var r = rotation(face);
-        var unit = new ItemStack(ID);
-        var place = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(target), r);
-        LiveMirror.generated(ref, place);
-        if (place.isCancelled() || !target.equals(place.getTargetBlock()) || !r.equals(place.getRotation())
-            || !unit.equals(place.getItemInHand()) || !hand.holding() || !wall.equals(WorkshopAim.find(world, ref, 6))
-            || block != Blocks.type(world, wall.x, wall.y, wall.z) || !BlockMotion.clear(world, key))
-            return hand.fail("blocked");
-        if (!hand.replace(ItemStack.EMPTY)) return false;
-        boolean attached = false;
-        try {
-            if (!BlockMotion.clear(world, key) || !Blocks.place(world, target.x, target.y, target.z, ID, r))
-                return hand.fail("blocked");
-            var mount = at(world, target.x, target.y, target.z);
-            attached = mount != null && mount.write(world, target.x, target.y, target.z, null, hand.item());
-            if (!attached) {
-                Blocks.place(world, target.x, target.y, target.z, "air", Direction.UP);
-                return hand.fail("blocked");
-            }
-            hand.feedback(target, "Clipboard", "Mark", .6);
-            return true;
-        } finally {
-            if (!attached && ContainerPort.of(hand.bar()).insert(hand.item(), false) == 0)
-                DroppedItems.scatter(world, target.x, target.y, target.z, List.of(hand.item()));
-        }
+        return valid(hand.item()) && MountedTool.place(hand, wall, ID, true, (world, x, y, z, item) -> {
+            var mount = at(world, x, y, z);
+            return mount != null && mount.write(world, x, y, z, null, item);
+        });
     }
 
     public static final class Use extends BlockInteraction {

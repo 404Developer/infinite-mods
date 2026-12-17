@@ -43,11 +43,11 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
     String line(int index) { return index < lines.size() ? lines.get(index) : ""; }
     int height() { return lines.size() <= 1 ? 1 : lines.size() <= 3 ? 2 : 3; }
 
-    static LensReading air(int seconds) {
-        int remaining = Math.clamp(seconds, 0, Headgear.CAPACITY);
-        return new LensReading("Diving Helmet", "AIR RESERVE",
+    static LensReading air(int seconds, int capacity, boolean tank) {
+        int remaining = Math.clamp(seconds, 0, capacity);
+        return new LensReading(tank ? "Backtank" : "Diving Helmet", "AIR RESERVE",
             List.of("%d min %02d s remaining".formatted(remaining / 60, remaining % 60)),
-            segments(remaining, Headgear.CAPACITY), remaining <= 30);
+            segments(remaining, capacity), remaining <= capacity / 10);
     }
 
     @Nullable

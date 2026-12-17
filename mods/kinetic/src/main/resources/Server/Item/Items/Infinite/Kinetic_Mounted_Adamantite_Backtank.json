@@ -1,0 +1,57 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Mounted_Adamantite_Backtank.name",
+    "Description": "kinetic.items.Kinetic_Mounted_Adamantite_Backtank.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Mounted_Adamantite_Backtank.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Mounted_Adamantite_Backtank_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Mounted_Adamantite_Backtank_Held.png",
+  "Scale": 1.0,
+  "Variant": true,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Workshop/Mounted_Adamantite_Backtank.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Workshop/Mounted_Adamantite_Backtank.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#2B2E33",
+    "HitboxType": "Kinetic_Mounted_Adamantite_Backtank",
+    "InteractionHitboxType": "Kinetic_Mounted_Adamantite_Backtank",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticBacktank": {},
+        "InfiniteKinetic": {
+          "Shape": "Face",
+          "Impact": 4
+        }
+      }
+    }
+  }
+}
