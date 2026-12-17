@@ -110,6 +110,8 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     public boolean powered() { return smart && powered; }
     public boolean rising() { return air > 0; }
     public float airflow() { return air; }
+    public boolean blocked() { return blocked; }
+    public int travelTicks() { return Math.max(2, Math.round(Chutes.FALL_TICKS / (1 + Math.abs(air) / 128))); }
     public boolean gathering() { return gathering && exact() && items != null && items.getQuantity() < amount(); }
     @Nullable public HandlingFilter filter() { return smart ? filter : null; }
     public boolean falling() { return falling && !powered() && !blocked && items != null; }
@@ -169,8 +171,7 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         items = items == null ? stack : items.withQuantity(items.getQuantity() + stack.getQuantity());
         gathering = exact() && items.getQuantity() < amount();
         falling = !gathering;
-        int ticks = Math.max(2, Math.round(Chutes.FALL_TICKS / (1 + Math.abs(air) / 128)));
-        wait = gathering ? 0 : ticks * drop();
+        wait = gathering ? 0 : travelTicks() * drop();
     }
 
     int receive(ItemStack stack, boolean simulate, boolean internal) {

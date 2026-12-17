@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
@@ -187,6 +188,19 @@ public final class Chutes {
         display(world, windows.toLongArray());
     }
 
+    /** A short trace down an exposed side. Faster fans send more frequent puffs. */
+    static void trace(World world, Chute chute, int x, int y, int z) {
+        if (chute.airflow() == 0 || chute.powered() || chute.blocked() || chute.sealed()
+                || world.getPlayerCount() == 0) return;
+        int period = 4 + 2 * chute.travelTicks();
+        long tick = world.getTick() + 7L * x + 11L * y + 13L * z;
+        if (Math.floorMod(tick, period) != 0) return;
+        double side = (Math.floorDiv(tick, period) & 1) == 0 ? .91 : .09;
+        var at = new Vector3d(x + side, y + (chute.rising() ? .05 : .95), z + .5);
+        ParticleUtil.spawnParticleEffect(chute.rising() ? "Kinetic_Fan_Air_Up_Slow" : "Kinetic_Fan_Air_Down_Slow",
+            at, world.getEntityStore().getStore());
+    }
+
     private static void display(World world, long[] windows) {
         WINDOWS.keep(world, windows);
         for (long pos : windows) {
@@ -196,7 +210,7 @@ public final class Chutes {
                 WINDOWS.show(world, pos);
                 continue;
             }
-            double duration = Math.max(2, Math.round(FALL_TICKS / (1 + Math.abs(chute.airflow()) / 128)));
+            double duration = chute.travelTicks();
             double progress = chute.falling() ? Math.clamp(1 - chute.wait / duration, 0, 1) : .5;
             double height = .25 + (chute.rising() ? 1 : -1) * (progress - .5) * .24;
             var center = new Vector3d(x + .5, y + height, z + .5);

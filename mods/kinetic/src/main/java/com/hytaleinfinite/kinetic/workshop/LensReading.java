@@ -10,6 +10,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.logistics.Chute;
+import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import java.util.ArrayList;
@@ -78,6 +80,10 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
                 return new LensReading(name, "ASSEMBLY STOP", List.copyOf(details), -1, true);
             }
         }
+        if ("Chute".equals(id) || "Smart_Chute".equals(id)) {
+            var chute = Chutes.at(world, x, y, z);
+            if (chute != null) return chute(world, name, chute, crouching);
+        }
         if ("Fluid_Tank".equals(id)) {
             var tank = KineticTank.at(world, x, y, z);
             if (tank != null && tank.boiler() != null) return boiler(name, tank);
@@ -108,6 +114,26 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         }
         return new LensReading(name, heading, List.copyOf(lines), bar, warning != null,
             node == null ? DriveRules.Tier.NONE : DriveRules.current().tier(node.speed()));
+    }
+
+    private static LensReading chute(World world, String name, Chute chute, boolean details) {
+        String heading = chute.airflow() == 0 ? "GRAVITY"
+            : (chute.rising() ? "UPDRAFT" : "DOWNDRAFT") + "    ·    " + Format.number(Math.abs(chute.airflow())) + " RPM";
+        var lines = new ArrayList<String>();
+        boolean stopped = chute.powered() || chute.blocked();
+        lines.add(chute.powered() ? "Paused by signal" : chute.blocked() ? "Outlet blocked"
+            : "Travel    " + Format.number((float) world.getTps() / chute.travelTicks()) + " blocks/s");
+        int count = chute.isEmpty() ? 0 : chute.items().getQuantity();
+        lines.add(chute.isEmpty() ? "Empty" : fit(Format.items(chute.items()), 41));
+        if (chute.gathering()) lines.add("Gathering    " + count + " / " + chute.amount());
+        else if (chute.smart()) lines.add((chute.exact() ? "Exactly " : "Up to ") + chute.amount() + " per load");
+        if (details) {
+            lines.add("Outlet    " + chute.outlet() + (chute.drop() > 1 ? "    ·    2 down" : ""));
+            lines.add("Sides    " + chute.cover());
+            if (chute.smart()) lines.add(fit(chute.filter() != null ? chute.filter().describe()
+                : chute.sample() == null ? "Any item" : "Matching " + Format.items(chute.sample()), 41));
+        }
+        return new LensReading(name, heading, List.copyOf(lines), segments(count, chute.amount()), stopped);
     }
 
     private static LensReading boiler(String name, KineticTank tank) {

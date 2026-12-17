@@ -1,6 +1,13 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.kinetic.workshop.Headgear;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import org.joml.Vector3d;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
@@ -86,6 +93,8 @@ record ChuteUseTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(retrieve(visitor, x) && retrieve(visitor, x + 2) && sample.equals(bar.getInventory().getItemStack((short) 0)),
                 "fit both steel casings without consuming the sample");
         });
+        var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType()).getInventory();
+        var hat = armor.getItemStack(Headgear.HEAD);
         test.later(35, () -> {
             test.expect("Steel".equals(Blocks.state(world, x, y, z))
                 && "PausedSteel".equals(Blocks.state(world, x + 2, y, z))
@@ -97,6 +106,31 @@ record ChuteUseTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(Chutes.cover(world, x, y, z, Chute.Cover.OPEN) && cargo.equals(plain.port(Direction.SOUTH).extract(64, s -> true, false)),
                 "removing the casing opens the sides again");
             bag.clear();
+            test.place(x, y + 1, z, "Kinetic_Fan", Direction.DOWN);
+            test.place(x, y + 2, z, "Kinetic_Creative_Motor", Direction.DOWN);
+            visitor.stand(x + .5, y - 1, z + 3.5);
+            store.getComponent(ref, HeadRotation.getComponentType()).setRotation(
+                Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(x + .5, y + .5, z + .5)));
+            armor.setItemStackForSlot(Headgear.HEAD, new ItemStack(WorkshopKit.GOGGLES), false);
+        });
+        test.later(40, () -> {
+            visitor.forgetParticles();
+            test.expect(KineticSource.set(world, x, y + 2, z, -128), "draw air upward through the chute");
+        });
+        test.later(70, () -> {
+            var hud = visitor.instruments;
+            test.expect(hud.getOrDefault("Mode", "").contains("UPDRAFT") && hud.getOrDefault("Mode", "").contains("128 RPM")
+                && hud.getOrDefault("Line0", "").contains("blocks/s"), "goggles show signed chute flow and travel rate " + hud);
+            test.expect(visitor.particles().stream().anyMatch(p -> p.startsWith("Kinetic_Fan_Air_Up_Slow ")),
+                "a fan behind an open chute sends rising wisps to the watcher");
+            visitor.forgetParticles();
+            test.expect(KineticSource.set(world, x, y + 2, z, 128), "turn the fan to blow down the chute");
+        });
+        test.later(100, () -> {
+            test.expect(visitor.instruments.getOrDefault("Mode", "").contains("DOWNDRAFT")
+                && visitor.particles().stream().anyMatch(p -> p.startsWith("Kinetic_Fan_Air_Down_Slow ")), "the display and air reverse together");
+            if (hat == null) armor.removeItemStackFromSlot(Headgear.HEAD, false);
+            else armor.setItemStackForSlot(Headgear.HEAD, hat, false);
             then.run();
         });
     }

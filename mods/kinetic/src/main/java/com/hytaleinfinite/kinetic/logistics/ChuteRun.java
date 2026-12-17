@@ -69,6 +69,7 @@ final class ChuteRun {
         push = lower == null ? bottomFan : lower.push / lower.upper.size();
         chute.air = Math.clamp(pull + push, -256f, 256f);
         chute.sideOutput = chute.rising() ? topFan != 0 : bottomFan != 0;
+        Chutes.trace(world, chute, x, y, z);
     }
 
     private boolean closed() { return chute.powered() || chute.blocked; }
