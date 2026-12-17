@@ -5,7 +5,10 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -41,6 +44,7 @@ final class TubeTests {
     private final int x, y, z;
     private long started;
     private ItemPort cached;
+    private Ref<EntityStore> loose;
 
     TubeTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -59,6 +63,24 @@ final class TubeTests {
         test.step(58, this::jammed);
         test.step(74, this::recover);
         test.step(117, this::delivered);
+        test.step(120, () -> put(7, 19, POWER));
+        test.step(125, () -> {
+            test.expect(tube(6, 19).powered(), "close the idle hopper with a signal");
+            DroppedItems.drop(world, x + 6.5, y + 1.15, z + 19.5, new ItemStack(IRON, 1));
+        });
+        test.step(129, () -> {
+            test.expect(contents(tube(6, 19)) == 0 && sweep(6, 19) == 1,
+                "a signal lock keeps a fresh loose stack outside the hopper");
+            put(7, 19, "air");
+        });
+        test.step(136, this::fastDrop);
+        test.step(169, () -> {
+            int delivered = count(6, -1, 19, IRON), held = contents(tube(6, 19));
+            test.expect(delivered == 1 && held == 0 && !loose.isValid(),
+                "a stack crossing the entire mouth in one physics step is delivered exactly once"
+                    + (delivered == 1 && held == 0 && !loose.isValid() ? "" : " · delivered " + delivered
+                        + ", held " + held + ", loose " + loose.isValid()));
+        });
         test.step(171, this::finish);
         test.step(215, () -> test.expect(count(6, 0, 1, STICK) == 2 && Blocks.DEFAULT_STATE.equals(state(4, 1)),
             "clearing the filter admits remaining stock"));
@@ -226,7 +248,7 @@ final class TubeTests {
             && !port(2, 19, DOWN).canExtract(), "a powered hopper closes both ports and never accepts side input");
         ItemLookup.find(world, x + 2, y + 1, z + 19, DOWN).insert(iron, false);
         sweep(6, 19);
-        DroppedItems.drop(world, x + 6.5, y + 1.15, z + 19.5, stick.withQuantity(2));
+        loose = DroppedItems.spawn(world, new Vector3d(x + 6.5, y + 1.15, z + 19.5), new Vector3d(), stick.withQuantity(2));
         for (int i : new int[]{10, 15, 20, 24}) {
             stock(i, 19, STICK, i == 10 ? 3 : 1);
         }
@@ -247,14 +269,20 @@ final class TubeTests {
     private void inFlight() {
         long age = SignalNetwork.of(world).stepCount() - started;
         boolean exact = age > 0 && age < 10;
+        var progress = new StringBuilder();
         for (Direction d : ALL) {
             int i = 2 + 4 * d.ordinal();
-            exact &= tube(i, 4).progress() == age && Tubes.showing(world, x + i, y, z + 4, IRON);
+            int ticks = tube(i, 4).progress();
+            boolean visible = Tubes.showing(world, x + i, y, z + 4, IRON);
+            progress.append(' ').append(d).append('=').append(ticks).append(visible ? "" : " hidden");
+            exact &= ticks == age && visible;
         }
-        test.expect(exact && sweep(2, 4) == 0, "all six bores show real progress at the same speed without pickup copies");
+        test.expect(exact && sweep(2, 4) == 0, "all six bores show real progress at the same speed without pickup copies"
+            + (exact ? "" : " · expected " + age + " steps at " + world.getTps() + " TPS, got" + progress));
         Tube sample = saved(tube(2, 4));
         test.expect(sample.progress() == age && contents(sample) == 1 && contents(tube(2, 4).clone()) == 1,
-            "save and copy a parcel between the intake and outlet");
+            "save and copy a parcel between the intake and outlet"
+                + (sample.progress() == age ? "" : " · expected " + age + " steps, saved " + sample.progress()));
         var read = SignalReadings.read(world, x + 2, y, z + 4, SignalReadings.Kind.ITEMS);
         test.expect(read != null && read.level() == 15, "a comparator sees a loaded tube");
         test.expect("Link48".equals(state(3, 1)) && "On".equals(state(4, 1))
@@ -324,8 +352,22 @@ final class TubeTests {
             "both interrupted paths recover without loss or duplication");
         test.expect(count(13, 0, 10, STICK) == 1 && contents(tube(13, 8)) == 0,
             "reroute to a longer branch when the nearest inventory fills after departure");
-        test.expect(count(2, -1, 19, IRON) == 3 && count(6, -1, 19, STICK) == 2,
-            "an unlocked hopper drains its chest and an open hopper collects loose items");
+        int iron = count(2, -1, 19, IRON);
+        test.expect(iron == 3, "an unlocked hopper drains its chest"
+            + (iron == 3 ? "" : " · delivered " + iron + ", held " + contents(tube(2, 19)) + ", source " + count(2, 1, 19, IRON)));
+        int sticks = count(6, -1, 19, STICK);
+        var pose = loose == null || !loose.isValid() ? null : loose.getStore().getComponent(loose, TransformComponent.getComponentType());
+        test.expect(sticks == 2 && pose == null, "an open hopper collects the loose stack once"
+            + (sticks == 2 && pose == null ? "" : " · delivered " + sticks + ", held " + contents(tube(6, 19))
+                + ", loose " + (pose == null ? "gone" : new Vector3d(pose.getPosition()).sub(x + 6.5, y, z + 19.5))));
+    }
+
+    private void fastDrop() {
+        var item = DroppedItems.spawn(world, new Vector3d(x + 6.5, y + 1.15, z + 19.5), new Vector3d(), new ItemStack(IRON, 1));
+        if (!test.expect(item != null && item.isValid() && !tube(6, 19).powered(), "drop at an open hopper")) return;
+        loose = item;
+        var pose = item.getStore().getComponent(item, TransformComponent.getComponentType());
+        if (pose != null) pose.setPosition(new Vector3d(x + 6.5, y + .32, z + 19.5));
     }
 
     private void finish() {

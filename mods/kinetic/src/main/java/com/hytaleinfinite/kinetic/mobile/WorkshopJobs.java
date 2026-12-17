@@ -103,7 +103,15 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         var target = block(pos);
         if (target == null || target.isState()) return false;
         String name = target.getId();
-        return (STONE.contains(name) || name.startsWith("Ore_")) && safeCut(pos, null, false);
+        boolean natural = STONE.contains(name) || name.startsWith("Ore_")
+            || name.startsWith("Rock_") && name.endsWith("_Cobble")
+            || switch (name) {
+                case "Rock_Aqua", "Rock_Calcite", "Rock_Chalk", "Rock_Dawnstone", "Rock_Ice",
+                    "Rock_Kenolite", "Rock_Lime", "Rock_Salt", "Rock_Sandstone_Red", "Rock_Sandstone_White",
+                    "Soil_Mud", "Soil_Snow", "Soil_Snow_Block", "Soil_Sand_Red", "Soil_Sand_White" -> true;
+                default -> false;
+            };
+        return natural && safeCut(pos, null, false);
     }
 
     private boolean leaves(long pos) {

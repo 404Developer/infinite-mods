@@ -73,7 +73,7 @@ final class WorkshopDrops extends RefSystem<EntityStore> {
 
     private static boolean reserve(ContainerPort test, BlockType type, boolean crop, int cells) {
         var gathering = type.getGathering();
-        if (gathering == null || test.into().isEmpty()) {
+        if (gathering == null) {
             return false;
         }
         String item;
@@ -106,6 +106,8 @@ final class WorkshopDrops extends RefSystem<EntityStore> {
         } else {
             possible.add(new ItemStack(item == null || item.isBlank() ? type.getId() : item, count));
         }
+        // A bare tool leaves its actual drops in the world. A fitted store must fit the entire stroke.
+        if (test.into().isEmpty()) return true;
         for (int i = 0; i < cells; i++) {
             for (var stack : possible) {
                 if (test.insert(stack, false) != stack.getQuantity()) {

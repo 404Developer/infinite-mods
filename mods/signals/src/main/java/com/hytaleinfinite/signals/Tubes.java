@@ -71,6 +71,7 @@ public final class Tubes {
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Tube.type, Tube::contents) {});
         plugin.getEntityStoreRegistry().registerSystem(new TubePlacement());
+        plugin.getEntityStoreRegistry().registerSystem(new HopperDrops());
         WorldTicks.register(world -> WORLDS.computeIfAbsent(world, ignored -> new Tubes()).tick(world, tracker));
     }
 

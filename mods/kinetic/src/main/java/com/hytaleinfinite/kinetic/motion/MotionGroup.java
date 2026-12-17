@@ -1,7 +1,5 @@
 package com.hytaleinfinite.kinetic.motion;
 
-import com.hytaleinfinite.kinetic.KineticSettings;
-
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -9,6 +7,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
@@ -23,7 +22,6 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 
 /** A bounded flood of actual attachments. Ordinary touching faces alone never glue a whole wall together. */
 public final class MotionGroup {
-    static int reach() { return KineticSettings.current().chassisReach(); }
     private static final int PUSH = 16;
     private static final long[] NONE = new long[0];
 
@@ -163,9 +161,12 @@ public final class MotionGroup {
             boolean chassis = CHASSIS.equals(name);
             boolean radial = RADIAL.equals(name);
             Direction forward = facing(world, pos);
-            if (chassis && !row(pos, forward)) {
-                return NONE;
+            if (chassis) {
+                var setting = Chassis.get(world, pos, false);
+                if (setting.faces().front() && !row(pos, forward, setting.limit())
+                        || setting.faces().back() && !row(pos, forward.opposite(), setting.limit())) return NONE;
             }
+            if (radial && !disc(pos, forward, Chassis.get(world, pos, true).limit())) return NONE;
             for (Direction side : Direction.ALL) {
                 long near = BlockPos.offset(pos, side);
                 if (excluded(near) || blocks.contains(near)) {
@@ -194,14 +195,16 @@ public final class MotionGroup {
                     continue;
                 }
                 boolean joins = ADHESIVE.equals(name) || ADHESIVE.equals(neighbour)
-                    || (radial || RADIAL.equals(neighbour)) && side.dy == 0
+                    || RADIAL.equals(neighbour) && side.axis() != facing(world, near).axis()
                     || (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && forward == side
                     || workshop && MobileWorkshop.attachment(name) && MobileWorkshop.attachment(neighbour)
                         && (!MobileWorkshop.tool(name) || forward != side)
                         && (!MobileWorkshop.tool(neighbour) || facing(world, near) != side.opposite());
                 if (CHASSIS.equals(neighbour)) {
                     Direction axle = facing(world, near);
-                    joins |= axle == side.opposite() || chassis && axle.axis() == forward.axis() && side.axis() != axle.axis();
+                    var faces = Chassis.get(world, near, false).faces();
+                    joins |= axle == side.opposite() && faces.front() || axle == side && faces.back()
+                        || chassis && axle.axis() == forward.axis() && side.axis() != axle.axis();
                 }
                 if (joins && !add(near)) {
                     return NONE;
@@ -211,8 +214,32 @@ public final class MotionGroup {
         return blocks.toLongArray();
     }
 
-    private boolean row(long pos, Direction forward) {
-        for (int i = 0; i < reach(); i++) {
+    /** A radial chassis picks up connected cells in its own plane, out to its selected radius. */
+    private boolean disc(long hub, Direction normal, int radius) {
+        var queue = new LongArrayFIFOQueue();
+        var visited = new LongOpenHashSet();
+        queue.enqueue(hub);
+        visited.add(hub);
+        while (!queue.isEmpty()) {
+            long current = queue.dequeueLong();
+            for (Direction side : Direction.ALL) {
+                if (side.axis() == normal.axis()) continue;
+                long next = BlockPos.offset(current, side);
+                if (excluded(next) || !visited.add(next)) continue;
+                int x = BlockPos.x(next) - BlockPos.x(hub), y = BlockPos.y(next) - BlockPos.y(hub);
+                int z = BlockPos.z(next) - BlockPos.z(hub);
+                if (x * x + y * y + z * z > radius * radius || empty(world, next)) continue;
+                String name = id(world, next);
+                if (STICKER.equals(name) || CONTACT.equals(name) || BlockMotion.path(world, next)) continue;
+                if (!add(next)) return false;
+                if (!MobileWorkshop.tool(name)) queue.enqueue(next);
+            }
+        }
+        return true;
+    }
+
+    private boolean row(long pos, Direction forward, int reach) {
+        for (int i = 0; i < reach; i++) {
             pos = BlockPos.offset(pos, forward);
             if (excluded(pos) || empty(world, pos) || BlockMotion.path(world, pos)) {
                 break;

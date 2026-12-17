@@ -58,6 +58,8 @@ public final class LinearMotion {
     public static void setup(KineticPlugin plugin) {
         GantryDisplays.setup();
         MotionControl.setup(plugin);
+        MotionSettings.setup(plugin);
+        Chassis.setup(plugin);
         Blocks.onReplaced(Stroke::detached);
         var registry = plugin.getChunkStoreRegistry();
         LinearDrive.type = registry.registerComponent(LinearDrive.class, LinearDrive.ID, LinearDrive.CODEC);
@@ -136,7 +138,7 @@ public final class LinearMotion {
     /** A paused panel travels with its own assembly and never brakes an unrelated carriage. */
     public static boolean paused(World world, long[] load) {
         for (long pos : load) {
-            if (MotionControl.paused(world, pos)) return true;
+            if (MotionControl.stopsLoad(world, pos)) return true;
         }
         return false;
     }
@@ -280,6 +282,9 @@ public final class LinearMotion {
     public static Message adjust(World world, int x, int y, int z, boolean crouching) {
         long pos = BlockPos.pack(x, y, z);
         String name = id(world, pos);
+        if (CHASSIS.equals(name) || RADIAL.equals(name)) {
+            return Chassis.adjust(world, pos, RADIAL.equals(name), crouching);
+        }
         if (CONTROL.equals(name)) {
             return MotionControl.adjust(world, pos, crouching);
         }
@@ -340,7 +345,15 @@ public final class LinearMotion {
                 return;
             }
             case POLE -> lines.add("Extends piston travel by one · align behind the drive");
-            case CHASSIS -> lines.add("Carries up to " + MotionGroup.reach() + " blocks " + facing(world, pos) + " · joins parallel chassis");
+            case CHASSIS, RADIAL -> {
+                var setting = Chassis.get(world, pos, RADIAL.equals(name));
+                lines.add(setting.radial() ? "Pickup radius · " + setting.limit()
+                    : "Reach · " + setting.limit() + " · " + setting.faces().label() + " · front " + facing(world, pos));
+                lines.add("Wrench to extend · crouch and wrench to shorten");
+                lines.add(setting.radial() ? "F to restore full radius · crouch + F to copy settings"
+                    : "F for front, both or back · crouch + F to copy settings");
+                return;
+            }
             case ADHESIVE -> lines.add("Bonds the load on all six sides");
             case CARRIAGE, MobileWorkshop.CAR -> {
                 if (MobileWorkshop.CAR.equals(name)) {

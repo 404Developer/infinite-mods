@@ -84,7 +84,8 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = -2; i <= 2; i++) {
             for (int h = -2; h <= 2; h++) {
                 int r = Math.max(Math.abs(i), Math.abs(h));
-                if (r == 2) put(5 + i, 5 + h, 4, Math.abs(i * h) == 4 ? FRAME : "Kinetic_Sail", SOUTH);
+                if (r == 2) put(5 + i, 5 + h, 4, Math.abs(i * h) == 4 ? FRAME
+                    : h == 0 ? "Cloth_Block_Wool_Blue" : "Kinetic_Sail", SOUTH);
                 else if (i == 0 || h == 0) put(5 + i, 5 + h, 4, WOOD, UP);
             }
         }
@@ -149,7 +150,7 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
 
     private void start() {
         test.expect(Windmills.use(world, x + 5, y + 5, z + 3) == null && mill().isTurning() && mill().sailCount() == 16
-            && mill().rotorSize() == 21, "rotor generates only from sails and bare sail frames");
+            && mill().rotorSize() == 21, "rotor counts sails, wool and bare frames without counting its spokes");
         test.expect(Bearings.toggle(world, x + ARM, y + 2, z + 5) && pulse(), "rotary arm starts from a stationary output");
         test.expect(Bearings.toggle(world, x + CLOCK, y + 1, z + 6) && clock().twoHands() && clock().size() == 7,
             "rotor clock attaches both native hands");

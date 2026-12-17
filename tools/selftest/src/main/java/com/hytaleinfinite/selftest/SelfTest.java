@@ -174,6 +174,9 @@ final class SelfTest {
             if ("motion".equals(System.getProperty("infinite.test"))) {
                 var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
                 int last = Math.max(motion.schedule(), crushers.schedule(38));
+                last = Math.max(last, new RotationTests(this, world, RAIL_YARD + 2, 290, OZ + 2).schedule());
+                last = Math.max(last, new TubeTests(this, world, YARD + 2, 164, OZ + 2).schedule());
+                last = Math.max(last, new ChassisTests(this, world, LAB + 15, 92, OZ + 11).schedule());
                 last = Math.max(last, new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule());
                 last = Math.max(last, new AxialBearingTests(this, world, LAB, 92, OZ).schedule());
                 last = Math.max(last, new GlueDoorTests(this, world, MOVING + 2, 130, OZ + 2).schedule());
@@ -412,6 +415,7 @@ final class SelfTest {
         last = Math.max(last, new LinearMotionTests(this, world, LAB + 2, 66, OZ + 2).schedule());
         last = Math.max(last, new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule());
         last = Math.max(last, new AxialBearingTests(this, world, LAB, 92, OZ).schedule());
+        last = Math.max(last, new ChassisTests(this, world, LAB + 15, 92, OZ + 11).schedule());
         last = Math.max(last, new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule());
         last = Math.max(last, new FreightTests(this, world, LAB + 2, 114, OZ + 2).schedule());
         screens.freight = new FreightScreenTests(this, world, screens, LAB + 2, 114, OZ + 2);

@@ -591,6 +591,9 @@ def emit(name, body, hit, craft=None, *, mechanism=None, rack_part=False, gantry
     else:
         item["Categories"] = ["Infinite.Machines"]
         item["Recipe"] = craft
+    if name == "Linear_Chassis":
+        block["InteractionHint"] = "kinetic.interactionHints.chassis"
+        block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_Chassis"}]}}
     if rack_part or gantry_load:
         sliding_items(name, body, item)
     if components:

@@ -232,6 +232,9 @@ def machine(name, kind, base, iron, bronze, components):
             "InteractionHint": "kinetic.interactionHints." + hint,
             "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_UseBearing"}]}},
         })
+    else:
+        block["InteractionHint"] = "kinetic.interactionHints.chassis"
+        block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_Chassis"}]}}
     save_png(b.render_icon(body, yaw=-38, pitch=30, margin=.045), COMMON / item["Icon"])
     write_json(ITEMS / f"Items/Infinite/{key}.json", item)
 

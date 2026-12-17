@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.BondGraph.Cell;
+import com.hytaleinfinite.kinetic.motion.MotionSettings;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.rail.Railways;
@@ -172,6 +173,7 @@ public final class Bonds implements Resource<ChunkStore> {
 
     /** Submit the entire source to target mapping once, immediately after a successful block move. */
     public static void relocate(World world, long[] from, long[] to) {
+        MotionSettings.relocate(world, from, to);
         Bonds bonds = of(world);
         if (bonds != null) bonds.graph.relocate(view(world), from, to);
     }

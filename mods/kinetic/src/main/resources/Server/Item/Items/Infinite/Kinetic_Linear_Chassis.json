@@ -47,6 +47,17 @@
           "DrawType": "Empty"
         }
       }
+    },
+    "InteractionHint": "kinetic.interactionHints.chassis",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Kinetic_Chassis"
+          }
+        ]
+      }
     }
   },
   "Categories": [

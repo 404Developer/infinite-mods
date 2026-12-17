@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -49,7 +50,9 @@ public final class MotionControl extends BlockInteraction {
         if (player == null || transform == null || transform.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 144) {
             return false;
         }
-        var message = adjust(world, BlockPos.pack(at.x, at.y, at.z), false);
+        long panel = BlockPos.pack(at.x, at.y, at.z);
+        var message = !ItemStack.isEmpty(held) && MobileWorkshop.tool(held.getItemId())
+            ? select(world, panel, held.getItemId()) : adjust(world, panel, false);
         if (message == null) return false;
         player.sendMessage(message);
         return true;
@@ -59,6 +62,41 @@ public final class MotionControl extends BlockInteraction {
         if (!CONTROL.equals(id(world, pos))) return false;
         String state = Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return PAUSED.equals(state) || SLIDING_PAUSED.equals(state);
+    }
+
+    /** A panel on cargo can switch all tools of one kind. Drive-mounted panels stay master brakes. */
+    @Nullable
+    public static Message select(World world, long panel, String sample) {
+        if (!CONTROL.equals(id(world, panel)) || sample == null || !MobileWorkshop.tool(sample)) return null;
+        var saved = MotionSettings.of(world);
+        if (saved == null || fixed(world, panel)) return Message.translation(KEYS + "panelCargo");
+        if (paused(world, panel)) return Message.translation(KEYS + "panelEnable");
+        sound(world, panel);
+        if (sample.equals(saved.panels.get(panel))) {
+            saved.panels.remove(panel);
+            return Message.translation(KEYS + "panelAll");
+        }
+        saved.panels.put(panel, sample);
+        return toolMessage("panelSelect", sample);
+    }
+
+    private static Message toolMessage(String key, String name) {
+        return Message.translation(KEYS + key).param("tool", Message.translation("kinetic.items." + name + ".name"));
+    }
+
+    @Nullable
+    private static String selection(World world, long panel) {
+        var saved = MotionSettings.of(world);
+        return saved == null ? null : saved.panels.get(panel);
+    }
+
+    @Nullable
+    public static String disabledTool(World world, long panel) {
+        return paused(world, panel) ? selection(world, panel) : null;
+    }
+
+    static boolean stopsLoad(World world, long panel) {
+        return paused(world, panel) && selection(world, panel) == null;
     }
 
     static boolean brakes(World world, long base) {
@@ -109,11 +147,19 @@ public final class MotionControl extends BlockInteraction {
         if (moving) next = stopped ? GantryDisplays.SLIDING : SLIDING_PAUSED;
         if (!Blocks.setState(world, BlockPos.x(panel), BlockPos.y(panel), BlockPos.z(panel), next)) return null;
         sound(world, panel);
+        String filter = selection(world, panel);
+        if (filter != null) return toolMessage(stopped ? "toolRun" : "toolStop", filter);
         return Message.translation(KEYS + (stopped ? "panelRun" : "panelStop"));
     }
 
     static void inspect(World world, long panel, List<String> lines) {
         boolean stopped = paused(world, panel);
+        String filter = selection(world, panel);
+        if (filter != null) {
+            lines.add(filter.replace("Kinetic_", "").replace('_', ' ') + (stopped ? " · paused" : " · enabled"));
+            lines.add("F switches only this kind of tool · use the same sample while enabled to clear");
+            return;
+        }
         lines.add(stopped ? "Paused · F to assemble and resume" : "Enabled · F to pause and edit");
         String support = id(world, mount(world, panel));
         if (isActuator(support)) {
@@ -122,6 +168,7 @@ public final class MotionControl extends BlockInteraction {
             lines.add("Shaft brake · stops every carriage on this screw");
         } else {
             lines.add("Load brake · attach the back to cargo or a carriage");
+            lines.add("F with a mobile tool or portable interface selects just that kind");
         }
     }
 }

@@ -569,7 +569,7 @@ public final class Windmills {
         } else {
             lines.add("Stopped: use it to take up the sails in front of it and turn " + way
                 + " (it needs " + LEAST_SAILS + " at least)");
-            lines.add("Glue sails and spokes to the block directly in front for a custom rotor");
+            lines.add("Glue sails, wool and spokes to the block in front for a custom rotor");
         }
     }
 

@@ -279,7 +279,7 @@ final class Gantry {
     private record Load(long[] cells, String[] names, long[] vacated, Direction side, int section) {
         boolean stopped(World world) {
             for (int i = 0; i < cells.length; i++) {
-                if (CONTROL.equals(names[i]) && MotionControl.paused(world, cells[i])) return true;
+                if (CONTROL.equals(names[i]) && MotionControl.stopsLoad(world, cells[i])) return true;
             }
             return false;
         }

@@ -74,23 +74,24 @@ public final class DroppedItems {
         Store<EntityStore> store = world.getEntityStore().getStore();
         int total = 0;
         for (Ref<EntityStore> ref : lying(store, min, max)) {
-            ItemComponent item = store.getComponent(ref, ItemComponent.getComponentType());
-            ItemStack stack = item == null ? null : item.getItemStack();
-            if (ItemStack.isEmpty(stack) || store.getComponent(ref, PickupItemComponent.getComponentType()) != null) {
-                continue;
-            }
-            int taken = port.insert(stack, false);
-            if (taken <= 0) {
-                continue;
-            }
-            total += taken;
-            if (taken >= stack.getQuantity()) {
-                store.removeEntity(ref, RemoveReason.REMOVE);
-            } else {
-                item.setItemStack(stack.withQuantity(stack.getQuantity() - taken));
-            }
+            total += collect(world, ref, port);
         }
         return total;
+    }
+
+    /** Collect one already identified loose stack, even before the spatial index catches up. */
+    public static int collect(@Nonnull World world, @Nonnull Ref<EntityStore> ref, @Nonnull ItemPort port) {
+        var store = world.getEntityStore().getStore();
+        if (!ref.isValid() || ref.getStore() != store || store.getComponent(ref, PreventPickup.getComponentType()) != null
+                || store.getComponent(ref, PickupItemComponent.getComponentType()) != null) return 0;
+        var item = store.getComponent(ref, ItemComponent.getComponentType());
+        var stack = item == null ? null : item.getItemStack();
+        if (ItemStack.isEmpty(stack)) return 0;
+        int taken = port.insert(stack, false);
+        if (taken <= 0) return 0;
+        if (taken >= stack.getQuantity()) store.removeEntity(ref, RemoveReason.REMOVE);
+        else item.setItemStack(stack.withQuantity(stack.getQuantity() - taken));
+        return taken;
     }
 
     /**

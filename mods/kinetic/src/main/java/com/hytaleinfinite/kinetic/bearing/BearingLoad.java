@@ -11,6 +11,7 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
+import com.hytaleinfinite.kinetic.motion.Chassis;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
@@ -153,9 +154,10 @@ final class BearingLoad {
         var settings = KineticSettings.current();
         int extent = settings.bearingHeight();
         int radius = settings.bearingRadius();
-        boolean[] radial = new boolean[extent + 1];
+        int[] radial = new int[extent + 1];
         for (int i = height; i <= (clock ? height : extent); i++) {
-            radial[i] = Bearings.CHASSIS.equals(block(world, frame.offset(pivot, 0, i, 0)));
+            long hub = frame.offset(pivot, 0, i, 0);
+            if (Bearings.CHASSIS.equals(block(world, hub))) radial[i] = Chassis.get(world, hub, true).limit();
         }
         queue.add(root);
         while (!queue.isEmpty()) {
@@ -193,14 +195,9 @@ final class BearingLoad {
             }
             Direction end = LINEAR.equals(name) ? face(world, pos) : null;
             if (end != null && (!clock || end.axis() != axis.axis())) {
-                long tip = pos;
-                for (int i = 0; i < radius; i++) {
-                    tip = BlockPos.offset(tip, end);
-                    if (distance(pivot, tip, axis) <= 0 || block(world, tip) == null) {
-                        break;
-                    }
-                    queue.addLast(tip);
-                }
+                var setting = Chassis.get(world, pos, false);
+                if (setting.faces().front()) row(world, pivot, pos, axis, end, setting.limit(), queue);
+                if (setting.faces().back()) row(world, pivot, pos, axis, end.opposite(), setting.limit(), queue);
             }
             for (Direction d : Direction.ALL) {
                 boolean axial = d.axis() == axis.axis();
@@ -224,14 +221,35 @@ final class BearingLoad {
                 }
                 boolean hub = Bearings.CHASSIS.equals(name);
                 if (GLUE.equals(name) || GLUE.equals(adjacent)
-                    || !axial && (radial[dy] || hub)
+                    || !axial && (hub || radial[dy] > 0 && inRadius(pivot, next, frame, radial[dy]))
                     || axial && hub && Bearings.CHASSIS.equals(adjacent)
-                    || LINEAR.equals(adjacent) && (face(world, next) == d.opposite() || end != null && end.axis() == face(world, next).axis())) {
+                    || LINEAR.equals(adjacent) && joinsLinear(world, next, d, end)) {
                     queue.addLast(next);
                 }
             }
         }
         return new BearingLoad(selected);
+    }
+
+    private static void row(World world, long pivot, long pos, Direction axis, Direction toward, int reach, ArrayDeque<Long> queue) {
+        for (int i = 0; i < reach; i++) {
+            pos = BlockPos.offset(pos, toward);
+            if (distance(pivot, pos, axis) <= 0 || block(world, pos) == null) break;
+            queue.addLast(pos);
+            if (MobileWorkshop.tool(block(world, pos))) break;
+        }
+    }
+
+    private static boolean inRadius(long pivot, long pos, AxialRotation frame, int radius) {
+        int x = distance(pivot, pos, frame.right()), z = distance(pivot, pos, frame.forward());
+        return x * x + z * z <= radius * radius;
+    }
+
+    private static boolean joinsLinear(World world, long next, Direction side, @Nullable Direction end) {
+        Direction axle = face(world, next);
+        var faces = Chassis.get(world, next, false).faces();
+        return axle == side.opposite() && faces.front() || axle == side && faces.back()
+            || end != null && end.axis() == axle.axis() && side.axis() != axle.axis();
     }
 
     @Nullable

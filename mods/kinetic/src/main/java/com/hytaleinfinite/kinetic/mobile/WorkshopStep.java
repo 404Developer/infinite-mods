@@ -9,9 +9,12 @@ import com.hytaleinfinite.api.world.AxialRotation;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.motion.MotionControl;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import org.joml.Vector3d;
 
@@ -77,6 +80,7 @@ public final class WorkshopStep {
                                 boolean step, long tip, Spin spin) {
         var frame = new LongOpenHashSet(payload);
         if (frame.isEmpty() || frame.size() != payload.length || frame.size() > BlockMotion.MAX_BLOCKS) return BLOCKED;
+        var disabled = new HashSet<String>();
         List<Long> heads = new ArrayList<>();
         List<Long> holds = new ArrayList<>();
         List<MobileHold> tanks = new ArrayList<>();
@@ -86,7 +90,10 @@ public final class WorkshopStep {
                 return BLOCKED;
             }
             String name = id(world, pos);
-            if (cargo(name)) {
+            if (LinearMotion.CONTROL.equals(name)) {
+                String filter = MotionControl.disabledTool(world, pos);
+                if (filter != null) disabled.add(filter);
+            } else if (cargo(name)) {
                 var hold = MobileHold.at(world, pos);
                 if (hold == null || hold.inTransit || hold.retired) {
                     return BLOCKED;
@@ -101,6 +108,7 @@ public final class WorkshopStep {
                 heads.add(pos);
             }
         }
+        if (!disabled.isEmpty()) heads.removeIf(pos -> disabled.contains(id(world, pos)));
         // A dock can clear a full store before a cut, even when the departure lane is blocked.
         for (long pos : holds) {
             var hold = MobileHold.at(world, pos);
@@ -127,7 +135,7 @@ public final class WorkshopStep {
                     return BLOCKED;
                 }
                 if (next != tip && !frame.contains(next) && !BlockMotion.landing(world, pos, next)
-                    && !jobs.canClear(pos, next)) {
+                    && (disabled.contains(id(world, pos)) || !jobs.canClear(pos, next))) {
                     return BLOCKED;
                 }
             }

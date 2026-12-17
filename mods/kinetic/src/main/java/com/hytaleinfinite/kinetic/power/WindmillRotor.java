@@ -138,8 +138,10 @@ final class WindmillRotor {
         var sails = new LongArrayList();
         for (var part : parts) {
             long pos = part.at(pivot);
-            var block = KineticBlock.of(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
-            if (block != null && block.carried()) sails.add(pos);
+            var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            var block = KineticBlock.of(type);
+            if (block != null && block.carried() || type != null && type.getId().startsWith("Cloth_Block_Wool_")
+                    && type.isCubeDrawType()) sails.add(pos);
         }
         return sails.toLongArray();
     }
