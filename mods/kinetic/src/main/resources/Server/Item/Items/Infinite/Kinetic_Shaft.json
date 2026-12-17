@@ -73,6 +73,27 @@
       "Definitions": {
         "Reverse": {
           "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "Fitted": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Shaft.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft"
+        },
+        "ReverseFitted": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Shaft.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
         }
       }
     }

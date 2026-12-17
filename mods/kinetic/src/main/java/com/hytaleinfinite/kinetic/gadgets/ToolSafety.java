@@ -73,7 +73,9 @@ final class ToolSafety {
         var drive = KineticBlock.of(old.type());
         var section = Blocks.section(world, x, y, z);
         var ref = Blocks.sectionRef(world, x, y, z);
-        if (drive == null || drive.wide() || net.speed(x, y, z) != 0 || section == null || ref == null
+        if (drive == null || !edit.after().empty() && KineticPlacement.decide(world, old.type(), at,
+                edit.after().rotation(), null, null, true).refusal() != null
+                || net.speed(x, y, z) != 0 || section == null || ref == null
                 || section.getFiller(x, y, z) != FillerBlockUtil.NO_FILLER || Fluids.fluid(world, x, y, z) != null
                 || Assemblies.base(world, pos) != pos || Assemblies.parts(world, pos).length != 0) return false;
         var health = world.getChunkStore().getStore().getComponent(ref, BlockHealthModule.get().getBlockHealthSectionComponentType());

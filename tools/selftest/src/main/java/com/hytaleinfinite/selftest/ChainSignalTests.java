@@ -101,7 +101,8 @@ record ChainSignalTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(lamp() && at(2, 0).occupied() && at(2, 0).phase() == 0,
             "a wagon in the exit section keeps the entire chain red");
         test.place(x + 2, y, z - 1, "Signals_Constant", UP);
-        use(14, 0, null, true, RECOVERED);
+        // Allow the asynchronous signal sampler to register the new left-side hold before removing the wagon.
+        test.later(7, () -> use(14, 0, null, true, RECOVERED));
     }
 
     private void oneWay() {

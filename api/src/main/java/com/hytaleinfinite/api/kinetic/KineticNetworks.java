@@ -1209,7 +1209,7 @@ public final class KineticNetworks {
      * @param chain the axis and current ratio of the two side sprockets, or null for other blocks
      */
     private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed,
-                        RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles,
+                        RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles, boolean fitted,
                         @Nullable KineticChain.Drive chain) {
         boolean open() {
             return shifted && shape() == KineticShape.CLUTCH || shape() == KineticShape.SEQUENCER && control.setting() == 0;
@@ -1224,7 +1224,7 @@ public final class KineticNetworks {
                 return chain.variant();
             }
             if (shape() != KineticShape.SEQUENCER) {
-                return shifted ? "Shifted" : axles.variant();
+                return fitted ? "Fitted" + axles.variant() : shifted ? "Shifted" : axles.variant();
             }
             return switch (control.setting()) {
                 case 1 -> "";
@@ -1285,7 +1285,7 @@ public final class KineticNetworks {
         KineticControl control = KineticControl.read(block.shape(), world, x, y, z);
         GearAxles axles = block.shape().isGear() ? GearAxles.of(type) : GearAxles.FIXED;
         KineticChain.Drive chain = block.shape().isChain() ? KineticChain.read(world, x, y, z, block.shape(), rotation) : null;
-        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control, axles, chain);
+        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control, axles, GearAxles.fitted(type), chain);
     }
 
     /** A neighbour's turn expressed about the clutch's front, including a gearbox's side ratio. */

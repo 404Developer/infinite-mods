@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -24,7 +25,10 @@ import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.kinetic.GearAxles;
+import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -32,6 +36,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
+import com.hytaleinfinite.kinetic.power.EnclosedDrives;
 import com.hytaleinfinite.signals.LeverInteraction;
 import java.util.ArrayList;
 import java.util.List;
@@ -460,6 +465,101 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(open + 18 + world.getTps() / 2, () -> {
             test.expect(paired(Blocks.DEFAULT_STATE) && solid(), "door seals after the last occupant leaves");
+            fittings(visitor, bar, hand, motion, head, click, restore);
+        });
+    }
+
+    private void fittings(PretendPlayer visitor, ItemContainer bar, short hand, MovementStatesComponent motion,
+                          HeadRotation head, int click, Runnable restore) {
+        var ref = visitor.ref().getReference();
+        var at = new Vector3i(x + 7, y + 4, z + 22);
+        var shaft = new Vector3i(at).add(1, 0, 0);
+        var end = new Vector3i(at).add(4, 0, 0);
+        var cog = "Kinetic_Large_Cogwheel";
+        var caseStack = new ItemStack("Kinetic_Riveted_Casing", 3);
+        var drive = RotationTuple.get(Blocks.rotationFacing(Direction.EAST));
+        var side = RotationTuple.get(Blocks.rotationFacing(Direction.UP));
+        var south = new Vector3i(0, 0, 1);
+        stance(motion, false);
+        for (int i = -1; i < 6; i++) {
+            test.place(at.x + i, at.y, at.z, switch (i) {
+                case -1 -> "Kinetic_Creative_Motor";
+                case 0 -> cog;
+                case 1, 3 -> SHAFT;
+                case 2 -> "Kinetic_Encased_Shaft";
+                default -> "air";
+            }, Direction.EAST);
+        }
+        put(7, 1, 26, STONE);
+        put(8, 1, 26, STONE);
+        visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);
+        slot(bar, hand, caseStack);
+        java.util.function.BiFunction<Vector3i, Double, PlaceBlockEvent> place = (from, fraction) -> {
+            var eye = BlockHit.eye(ref.getStore(), ref);
+            head.setRotation(Rotation3f.lookAt(eye, new Vector3d(from.x + fraction, from.y + .5, from.z + .5)));
+            var event = new PlaceBlockEvent(world.getChunkStore(), bar.getItemStack(hand), new Vector3i(from).add(south), side);
+            ref.getStore().invoke(ref, event);
+            return event;
+        };
+        test.later(click, () -> {
+            test.expect(KineticSource.set(world, at.x - 1, at.y, at.z, 18), "start the mixed shaft run");
+            test.expect(place.apply(at, .5).isCancelled(), "use a block placement to cover the large cog");
+        });
+        test.later(click * 2, () -> {
+            var type = Blocks.type(world, at.x, at.y, at.z);
+            test.expect(GearAxles.fitted(type) && GearAxles.of(type) == GearAxles.BOTH
+                    && caseStack.equals(bar.getItemStack(hand)) && cog.equals(Blocks.withoutState(type).getId()),
+                "a fitted cog exposes both axles, keeps its item identity and leaves all casings in hand · "
+                    + Blocks.state(world, at.x, at.y, at.z));
+            test.expectSpeed(at.x + 3, at.y, at.z, 18, "the new cover keeps the far shaft turning");
+            test.expect(EnclosedDrives.toggle(world, at.x, at.y, at.z, Direction.EAST), "close the fitted output only");
+        });
+        test.later(click * 3, () -> {
+            test.expectSpeed(at.x + 3, at.y, at.z, 0, "the closed fitted end isolates the shaft");
+            test.expectSpeed(at.x, at.y, at.z, 18, "the fitted gear keeps its input");
+            test.expect(KineticSource.set(world, at.x - 1, at.y, at.z, -18), "reverse the fitted gear");
+        });
+        test.later(click * 4, () -> {
+            test.expect("ReverseFittedAxleBack".equals(Blocks.state(world, at.x, at.y, at.z))
+                    && EnclosedDrives.toggle(world, at.x, at.y, at.z, Direction.EAST),
+                "reversal preserves both the cover and the blanked end · " + Blocks.state(world, at.x, at.y, at.z));
+            visitor.stand(shaft.x + .5, shaft.y - 2, shaft.z + 4.5);
+            test.expect(place.apply(shaft, .5).isCancelled(), "fit a turning shaft with the same casing");
+        });
+        test.later(click * 5, () -> {
+            test.expectSpeed(at.x + 3, at.y, at.z, -18, "reopened gear transmits reverse power");
+            test.expect("ReverseFitted".equals(Blocks.state(world, shaft.x, shaft.y, shaft.z))
+                    && caseStack.equals(bar.getItemStack(hand)), "the fitted shaft carries rotation and consumes no casing · "
+                        + Blocks.state(world, shaft.x, shaft.y, shaft.z) + " · " + bar.getItemStack(hand));
+            slot(bar, hand, new ItemStack(SHAFT, 4));
+            visitor.forgetParticles();
+            var event = place.apply(shaft, .72);
+            test.expect(!event.isCancelled() && end.equals(event.getTargetBlock()) && drive.equals(event.getRotation()),
+                "a shaft placed on a fitted run continues through an enclosed shaft to the first free cell · "
+                    + event.getTargetBlock() + " " + event.getRotation());
+        });
+        test.later(click * 7, () -> {
+            test.expect(visitor.particles().stream().anyMatch(s -> s.startsWith("Kinetic_Blueprint_Outline " + (end.x + .5))),
+                "the player receives a private outline at the end of the shaft run");
+            test.place(end.x, end.y, end.z, STONE, Direction.UP);
+            test.expect(place.apply(shaft, .72).isCancelled(), "the helper never skips a wall");
+            stance(motion, true);
+            var event = place.apply(shaft, .72);
+            test.expect(!event.isCancelled() && new Vector3i(shaft).add(south).equals(event.getTargetBlock())
+                    && side.equals(event.getRotation()), "crouch to place an independent shaft");
+            slot(bar, hand, new ItemStack(WrenchInteraction.ID));
+            click(visitor, shaft, false, "strip the cover from a turning shaft");
+        });
+        test.later(click * 8, () -> {
+            test.expect("Reverse".equals(Blocks.state(world, shaft.x, shaft.y, shaft.z)),
+                "the wrench leaves the original shaft, still reversed");
+            click(visitor, at, false, "strip the cover from the large cog");
+        });
+        test.later(click * 9, () -> {
+            test.expect("Reverse".equals(Blocks.state(world, at.x, at.y, at.z)), "expose the original cog again");
+            test.expectSpeed(at.x + 3, at.y, at.z, -18, "neither stripping action interrupts the axle");
+            stance(motion, false);
+            for (int i = -1; i < 6; i++) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
             restore.run();
         });
     }

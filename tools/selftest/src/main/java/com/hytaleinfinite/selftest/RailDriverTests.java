@@ -719,8 +719,11 @@ final class RailDriverTests {
             "after walking away, Ahead continues a full block in twelve ticks"));
         test.later(166, () -> {
             test.expect(clear(actor), "removing the chair releases the rider and deletes the pivot");
-            platform(player, LINE, 8.5);
-            movingPassenger(player, actor, then);
+            // Wait until a mount three ticks later will be one step from the joint.
+            test.when(() -> cab() > 6 && at(cab(), LINE).phase() == 2, 16, () -> {
+                platform(player, LINE, cab() - .5);
+                movingPassenger(player, actor, then);
+            });
         });
     }
 
@@ -733,11 +736,13 @@ final class RailDriverTests {
             + " · coach " + coach + " · uses " + hit.events + " · accepted " + hit.used);
     }
 
+    private int landing;
+
     private boolean besideLine(Ref<EntityStore> actor) {
         var feet = actor.getStore().getComponent(actor, TransformComponent.getComponentType()).getPosition();
         int i = (int) Math.floor(feet.x), j = (int) Math.floor(feet.z);
         var movement = actor.getStore().getComponent(actor, MovementStatesComponent.getComponentType());
-        return !movement.getMovementStates().passenger && feet.distanceSquared(x + 10.5, y, z + LINE + 1.5) < .0001
+        return !movement.getMovementStates().passenger && feet.distanceSquared(x + landing + .5, y, z + LINE + 1.5) < .0001
             && Blocks.type(world, i, y - 1, j) == BlockType.getAssetMap().getAsset("Rock_Stone")
             && Blocks.type(world, i, y, j) == BlockType.EMPTY && Blocks.type(world, i, y + 1, j) == BlockType.EMPTY;
     }
@@ -759,10 +764,11 @@ final class RailDriverTests {
         test.later(20, () -> {
             test.expect(chair(actor, EAST, 1) && facing(actor, NORTH) && Math.abs(position(actor) - releasedAt - 1) < .001,
                 "the moving passenger keeps free look and the same pivot for a full block");
-            // The chair is above column 9. The first safe landing lies one column ahead on the south side.
-            put(9, -1, LINE - 1, "air");
-            put(9, -1, LINE + 1, "air");
-            put(10, -1, LINE - 1, "air");
+            // Remove both platforms under the coach. The first safe landing is a column ahead on the south side.
+            landing = cab();
+            put(landing - 1, -1, LINE - 1, "air");
+            put(landing - 1, -1, LINE + 1, "air");
+            put(landing, -1, LINE - 1, "air");
             releasedAt = cabPosition(LINE);
             crouch(actor, true);
         });

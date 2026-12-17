@@ -62,6 +62,7 @@ public final class Gadgets {
     }
 
     public static void start(JavaPlugin plugin) {
+        plugin.getEntityStoreRegistry().registerSystem(new DriveFittings());
         WorkshopDoor.start(plugin);
         WorldTicks.register(Gadgets::tick);
     }
@@ -168,7 +169,7 @@ public final class Gadgets {
     private static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary) {
         String id = hand.tool().getItemId();
         boolean wrench = WrenchInteraction.ID.equals(id);
-        if (wrench ? primary : !GadgetSettings.known(id)) return false;
+        if (wrench ? primary : !GadgetSettings.known(id) && (primary || !DriveFittings.casing(id))) return false;
         World world = hand.world();
         var session = hand.ref().getStore().getResource(sessions).players.computeIfAbsent(hand.ref(), key -> new Session());
         if (session.pending != null || world.getTick() < session.next) return false;
@@ -192,6 +193,7 @@ public final class Gadgets {
 
     // Inventory changes and cancellable block events run outside ECS command processing.
     private static void tick(World world) {
+        DriveFittings.preview(world);
         var store = world.getEntityStore().getStore();
         var players = store.getResource(sessions).players;
         if (players.isEmpty()) return;
@@ -232,8 +234,10 @@ public final class Gadgets {
         var at = aim.block();
         var previous = session.preview;
         session.preview = null;
-        if (!hand.valid() || !GadgetHand.visible(world, hand.ref(), at)
-                || !request.anchor.equals(ToolPlan.block(world, aim.pos()))) return;
+        if (!hand.valid() || !GadgetHand.visible(world, hand.ref(), at)) return;
+        var current = ToolPlan.block(world, aim.pos());
+        if (current == null || !request.anchor.equals(current) && !DriveFittings.sameDrive(request.anchor, current)) return;
+        if (DriveFittings.handle(hand, aim, current)) return;
         var settings = GadgetSettings.read(hand.tool());
         boolean wrench = WrenchInteraction.ID.equals(settings.id());
         if (!wrench && (request.primary || hand.crouch())) {

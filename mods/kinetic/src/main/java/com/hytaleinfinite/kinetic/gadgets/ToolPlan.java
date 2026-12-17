@@ -26,7 +26,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         "Rock_Stone", "Rock_Granite", "Rock_Basalt", "Rock_Marble", "Rock_Slate", "Rock_Sandstone",
         "Rock_Quartzite", "Rock_Shale", "Rock_Volcanic", "Rock_Limestone", "Rock_Stone_Cobble");
     private static final Set<String> DRIVE = Set.of("Kinetic_Shaft", "Kinetic_Cogwheel", "Kinetic_Gearbox",
-        "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel");
+        "Kinetic_Large_Cogwheel", "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel");
     private static final Set<String> TRIM = Set.of("Kinetic_Riveted_Stairs", "Kinetic_Riveted_Pillar",
         "Kinetic_Riveted_Brace", "Kinetic_Riveted_Girder", "Kinetic_Riveted_Pane", "Kinetic_Riveted_Window",
         "Kinetic_Riveted_Casing", "Kinetic_Riveted_Vent", "Kinetic_Riveted_Grate", "Kinetic_Riveted_Walkway",

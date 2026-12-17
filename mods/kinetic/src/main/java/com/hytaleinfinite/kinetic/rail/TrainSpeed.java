@@ -60,7 +60,12 @@ final class TrainSpeed {
         var head = train.head();
         var world = train.world();
         var forward = head.wagon().out;
-        if (head.rail().flex() != null || head.wagon().grade != 0 || head.wagon().in != forward.opposite()) return 0;
+        // An articulated train leaves a bend only once the last wheels are clear.
+        // Accelerating when just the nose is on straight rail snaps the trailing frames around the corner.
+        for (var car : train.cars()) {
+            if (car.rail().flex() != null || car.wagon().grade != 0
+                    || car.wagon().in != car.wagon().out.opposite()) return 0;
+        }
         long pos = head.pos();
         for (int i = 0; i < limit; i++) {
             pos = BlockPos.offset(pos, forward);

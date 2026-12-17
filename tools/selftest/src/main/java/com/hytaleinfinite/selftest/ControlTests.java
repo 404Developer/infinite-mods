@@ -96,8 +96,8 @@ final class ControlTests {
         BlockType controller = BlockType.getAssetMap().getAsset(CONTROLLER);
         var under = KineticPlacement.decide(world, controller, below, RotationTuple.get(RotationTuple.NONE_INDEX), null, null, false);
         test.expect(under.refusal() == null, "the controller fits when the large cog is there first");
-        test.expect(KineticPlacement.decide(world, BlockType.getAssetMap().getAsset(MOTOR), below, along, null, null, false).refusal() != null,
-            "the large cog still keeps room beside an ordinary machine");
+        test.expect(KineticPlacement.decide(world, BlockType.getAssetMap().getAsset(MOTOR), below, along, null, null, false).refusal() == null,
+            "a large cog permits ordinary machines against its rim");
         test.place(x + 2, y, z + 9, CONTROLLER, Direction.UP);
         test.place(x + 3, y, z + 9, SHAFT, Direction.EAST);
         test.place(x + 4, y, z + 9, CONTROLLER, Direction.UP);

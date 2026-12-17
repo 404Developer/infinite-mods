@@ -18,11 +18,19 @@ public final class EnclosedDrives {
     private EnclosedDrives() {}
 
     public static void setup() {
+        GearAxles.registerCover("Kinetic_Shaft");
+        GearAxles.registerCover("Kinetic_Cogwheel");
+        GearAxles.registerCover("Kinetic_Large_Cogwheel");
         GearAxles.register("Kinetic_Encased_Cogwheel");
         GearAxles.register("Kinetic_Encased_Large_Cogwheel");
         Inspector.register(EnclosedDrives::inspect);
         WrenchInteraction.register((world, buffer, player, block) -> {
-            if (GearAxles.of(Blocks.type(world, block.x, block.y, block.z)) == GearAxles.FIXED) {
+            var type = Blocks.type(world, block.x, block.y, block.z);
+            if (GearAxles.fitted(type)) {
+                var motion = buffer.getComponent(player, com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent.getComponentType());
+                if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) return false;
+            }
+            if (GearAxles.of(type) == GearAxles.FIXED) {
                 return false;
             }
             BlockHit hit = BlockHit.of(world, buffer, player, block);
@@ -43,7 +51,8 @@ public final class EnclosedDrives {
         }
         GearAxles next = axles.toggle(face == front);
         String reverse = KineticAnimation.REVERSE_STATE;
-        String state = (Blocks.state(world, x, y, z).startsWith(reverse) ? reverse : "") + next.variant();
+        String state = (Blocks.state(world, x, y, z).startsWith(reverse) ? reverse : "")
+            + (GearAxles.fitted(type) ? "Fitted" : "") + next.variant();
         if (!Blocks.setState(world, x, y, z, state.isEmpty() ? Blocks.DEFAULT_STATE : state)) {
             return false;
         }
@@ -55,6 +64,7 @@ public final class EnclosedDrives {
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         BlockType type = Blocks.type(world, x, y, z);
         GearAxles axles = GearAxles.of(type);
+        if (GearAxles.fitted(type)) lines.add("Fitted cover · Crouch and wrench to remove");
         if (axles == GearAxles.FIXED) {
             return;
         }

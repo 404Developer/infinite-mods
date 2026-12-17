@@ -29,7 +29,7 @@ public final class WorkshopAim {
     }
 
     @Nullable
-    static Vector3i find(World world, Ref<EntityStore> ref, int limit) {
+    public static Vector3i find(World world, Ref<EntityStore> ref, int limit) {
         var head = ref.getStore().getComponent(ref, HeadRotation.getComponentType());
         var eye = BlockHit.eye(ref.getStore(), ref);
         return head == null || eye == null ? null : trace(world, eye, new Vector3d(head.getDirection()), limit);

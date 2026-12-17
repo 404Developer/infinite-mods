@@ -1,0 +1,195 @@
+package com.hytaleinfinite.kinetic.gadgets;
+
+import com.hypixel.hytale.component.ArchetypeChunk;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.dependency.Dependency;
+import com.hypixel.hytale.component.dependency.Order;
+import com.hypixel.hytale.component.dependency.SystemDependency;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.kinetic.GearAxles;
+import com.hytaleinfinite.api.kinetic.KineticAnimation;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.belt.BeltBuilder;
+import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
+import java.util.List;
+import java.util.Set;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+/** Place a shaft at the end of a run or use a reusable casing on the drive under the cursor. */
+public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
+    private static final String SHAFT = "Kinetic_Shaft";
+    private static final Set<String> SHAFTS = Set.of(SHAFT, "Kinetic_Encased_Shaft");
+    private static final Set<String> BARE = Set.of(SHAFT, "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel");
+    private static final Set<String> CASINGS = Set.of("Kinetic_Riveted_Casing", "Kinetic_Steel_Casing",
+        "Kinetic_Verdigris_Casing", "Kinetic_Porcelain_Casing", "Kinetic_Gilt_Casing", "Kinetic_Lacquer_Casing");
+    private static final int MAX_RUN = 16;
+
+    DriveFittings() { super(PlaceBlockEvent.class); }
+
+    @Override
+    public Set<Dependency<EntityStore>> getDependencies() {
+        return Set.of(new SystemDependency<>(Order.AFTER, BeltBuilder.ShaftPlacing.class),
+            new SystemDependency<>(Order.BEFORE, KineticPlacement.class));
+    }
+
+    @Override
+    public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
+
+    static boolean casing(String id) { return CASINGS.contains(id); }
+    static boolean material(String id) { return SHAFT.equals(id) || casing(id); }
+
+    @Override
+    public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                       @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
+        var stack = event.getItemInHand();
+        var target = event.getTargetBlock();
+        if (event.isCancelled() || KineticPlacement.planned(event) || !event.getChunkGrid().isMainChunkGrid()
+                || target == null || ItemStack.isEmpty(stack) || !material(stack.getItemId())) return;
+        var world = store.getExternalData().getWorld();
+        var viewer = chunk.getComponent(index, PlayerRef.getComponentType());
+        var hand = viewer == null ? null : GadgetHand.read(world, viewer);
+        if (hand == null || hand.crouch() || !hand.ref().equals(chunk.getReferenceTo(index))
+                || !stack.getItemId().equals(hand.tool().getItemId())) return;
+        var at = KineticPlacement.clicked(world, buffer, hand.ref(), target);
+        if (at == null || !GadgetHand.visible(world, hand.ref(), at)) return;
+        var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
+        if (anchor == null || anchor.empty()) return;
+        if (SHAFT.equals(stack.getItemId())) {
+            if (!SHAFTS.contains(anchor.id())) return;
+            var end = extension(hand, at, anchor);
+            if (end == null) event.setCancelled(true);
+            else {
+                // Keep the native placement, charge and permission checks, including creative mode.
+                event.setTargetBlock(end.at());
+                event.setRotation(end.rotation());
+                if (target.equals(end.at())) return;
+            }
+        } else {
+            if (!BARE.contains(anchor.id())) return;
+            event.setCancelled(true);
+            if (!GearAxles.fitted(anchor.type())) Gadgets.use(world, viewer, at, false);
+        }
+        Blocks.resend(world, target.x, target.y, target.z);
+    }
+
+    private record End(Vector3i at, RotationTuple rotation) {}
+
+    @Nullable
+    private static End extension(GadgetHand hand, Vector3i at, ToolPlan.Block anchor) {
+        var world = hand.world();
+        var ref = hand.ref();
+        var hit = BlockHit.of(world, ref.getStore(), ref, at);
+        var drive = KineticBlock.of(anchor.type());
+        var front = drive == null ? null : drive.front(anchor.rotation());
+        if (hit == null || front == null) return null;
+        var step = WrenchInteraction.nearestEnd(hit, d -> d.axis() == front.axis());
+        if (step == null) return null;
+        var cursor = new Vector3i(at);
+        for (int n = 1; n <= MAX_RUN; n++) {
+            cursor.add(step.dx, step.dy, step.dz);
+            if (!ToolPlan.loaded(world, cursor.x, cursor.y, cursor.z)) return null;
+            long pos = BlockPos.pack(cursor.x, cursor.y, cursor.z);
+            var next = ToolPlan.block(world, pos);
+            if (next == null) return null;
+            if (next.empty()) {
+                if (!BlockMotion.clear(world, pos)
+                        || KineticPlacement.decide(world, Blocks.withoutState(anchor.type()), cursor,
+                            anchor.rotation(), null, null, true).refusal() != null) return null;
+                return new End(cursor, anchor.rotation());
+            }
+            if (!SHAFTS.contains(next.id())) return null;
+            var nextDrive = KineticBlock.of(next.type());
+            var nextFront = nextDrive == null ? null : nextDrive.front(next.rotation());
+            if (nextFront == null || nextFront.axis() != step.axis()) return null;
+        }
+        return null;
+    }
+
+    static void preview(World world) {
+        if (world.getTick() % Math.max(1, world.getTps() / 3) != 0) return;
+        for (var player : world.getPlayerRefs()) {
+            var hand = GadgetHand.read(world, player);
+            if (hand == null || hand.crouch() || !SHAFT.equals(hand.tool().getItemId())) continue;
+            var at = WorkshopAim.find(world, hand.ref(), 8);
+            if (at == null) continue;
+            var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
+            if (anchor == null || anchor.empty() || !SHAFTS.contains(anchor.id())) continue;
+            var end = extension(hand, at, anchor);
+            if (end == null) continue;
+            var p = end.at();
+            ParticleUtil.spawnParticleEffect("Kinetic_Blueprint_Outline", new Vector3d(p.x + .5, p.y + .5, p.z + .5),
+                List.of(hand.ref()), hand.ref().getStore());
+        }
+    }
+
+    /** A direction change can switch the animation between the click and the deferred action. */
+    static boolean sameDrive(ToolPlan.Block expected, ToolPlan.Block live) {
+        return BARE.contains(expected.id()) && expected.id().equals(live.id()) && expected.rotation().equals(live.rotation())
+            && GearAxles.fitted(expected.type()) == GearAxles.fitted(live.type())
+            && GearAxles.of(expected.type()) == GearAxles.of(live.type());
+    }
+
+    static boolean handle(GadgetHand hand, GadgetHand.Aim aim, ToolPlan.Block drive) {
+        boolean fit = casing(hand.tool().getItemId());
+        if (!fit && !(WrenchInteraction.ID.equals(hand.tool().getItemId()) && hand.crouch()
+                && GearAxles.fitted(drive.type()))) return false;
+        if (fit && (hand.crouch() || GearAxles.fitted(drive.type()) || !BARE.contains(drive.id()))) return true;
+        var world = hand.world();
+        var at = aim.block();
+        if (!safe(hand, aim, drive, fit)) return true;
+        var ref = hand.ref();
+        if (fit) {
+            var event = new PlaceBlockEvent(world.getChunkStore(), hand.tool(), new Vector3i(at), drive.rotation());
+            LiveMirror.generated(ref, event);
+            if (event.isCancelled() || !at.equals(event.getTargetBlock())
+                    || !drive.rotation().equals(event.getRotation()) || !hand.tool().equals(event.getItemInHand())) return true;
+        } else {
+            var event = new BreakBlockEvent(world.getChunkStore(), hand.tool(), new Vector3i(at), drive.type());
+            ref.getStore().invoke(ref, event);
+            if (event.isCancelled() || !at.equals(event.getTargetBlock())
+                    || drive.type() != event.getBlockType() || !hand.tool().equals(event.getItemInHand())) return true;
+        }
+        if (!safe(hand, aim, drive, fit)) return true;
+        var reverse = KineticAnimation.REVERSE_STATE;
+        String state = Blocks.state(world, at.x, at.y, at.z).startsWith(reverse) ? reverse : "";
+        if (fit) state += SHAFT.equals(drive.id()) ? "Fitted" : "FittedAxleBoth";
+        if (Blocks.setState(world, at.x, at.y, at.z, state.isEmpty() ? Blocks.DEFAULT_STATE : state)) {
+            KineticNetworks.of(world).controlChanged(at.x, at.y, at.z);
+            Gadgets.sound(world, aim.pos(), "Shift");
+            hand.tell(fit ? "Cover fitted · Crouch and wrench to remove." : "Cover removed.");
+        }
+        return true;
+    }
+
+    private static boolean safe(GadgetHand hand, GadgetHand.Aim aim, ToolPlan.Block drive, boolean fit) {
+        var world = hand.world();
+        var at = aim.block();
+        var rules = world.getGameplayConfig().getWorldConfig();
+        var net = KineticNetworks.of(world);
+        return hand.valid() && (fit ? rules.isBlockPlacementAllowed() : rules.isBlockBreakingAllowed(drive.type()))
+            && drive.equals(ToolPlan.block(world, aim.pos())) && BlockMotion.intact(world, aim.pos())
+            && !net.isSwept(at.x, at.y, at.z) && !net.isCarried(at.x, at.y, at.z) && net.carrying(at.x, at.y, at.z) == null
+            && GadgetHand.visible(world, hand.ref(), at);
+    }
+}

@@ -240,12 +240,12 @@ record BogieSizeTests(SelfTest test, World world, int x, int y, int z) {
                         label + "a reserved cell cannot take another car at " + d);
                 }
                 use(0, null, false, RELEASED);
-            });
-            // Brake during the second arrival so the train rolls to its exact centre before the cut.
-            test.step(start + 75, () -> {
-                visible(-2, front);
-                visible(-2 + gap, rear);
-                use(-2, null, false, PARKED);
+                // The run-up depends on the length of clear straight ahead of the locomotive.
+                test.when(() -> rail(-2).occupied(), 24, () -> {
+                    visible(-2, front);
+                    visible(-2 + gap, rear);
+                    use(-2, null, false, PARKED);
+                });
             });
             test.step(start + 82, () -> {
                 coupled(-2, gap, front, rear);

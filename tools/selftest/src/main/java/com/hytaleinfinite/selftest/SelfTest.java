@@ -189,6 +189,8 @@ final class SelfTest {
                 last = Math.max(last, new JunctionTests(this, world, MAIN_LINE + 16, 264, OZ + 23).schedule());
                 last = Math.max(last, new ChainSignalTests(this, world, MAIN_LINE + 194, 264, OZ + 22).schedule());
                 last = Math.max(last, new RailTests(this, world, WORKS + 2, 66, OZ + 2).schedule());
+                var driver = new RailDriverTests(this, world, RAIL_YARD + 2, 242, OZ + 2);
+                last = Math.max(last, driver.schedule());
                 var timetable = new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2);
                 last = Math.max(last, timetable.schedule());
                 last = Math.max(last, new StandardTrainTests(this, world, ROUTE_TESTS, 34, OZ).schedule());
@@ -197,6 +199,8 @@ final class SelfTest {
                 last = Math.max(last, new RailGradeTests(this, world, BOARDING_TESTS, 274, OZ).schedule());
                 last = Math.max(last, new CouplerTests(this, world, ROUTE_TESTS, 98, OZ).schedule());
                 last = Math.max(last, new BodyLinkTests(this, world, ROUTE_TESTS, 258, OZ).schedule());
+                last = Math.max(last, new TrainAssemblyTests(this, world, BOARDING_TESTS, 34, OZ).schedule());
+                last = Math.max(last, new BogieSizeTests(this, world, ROLLING_STOCK, 162, OZ).schedule());
                 last = Math.max(last, new AdjacentCouplingTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
                 last = Math.max(last, new GaugeCouplingTests(this, world, ROUTE_TESTS, 66, OZ).schedule());
                 step(last + 5, () -> {
@@ -204,7 +208,20 @@ final class SelfTest {
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect a timetable editor")) {
-                            later(15, () -> timetable.use(visitor, this::finish));
+                            later(15, () -> timetable.use(visitor, () -> driver.use(visitor, this::finish)));
+                        } else finish();
+                    });
+                });
+            } else if ("drive".equals(System.getProperty("infinite.test"))) {
+                var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
+                int last = Math.max(gadgets.schedule(),
+                    new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(80));
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a workshop mechanic")) {
+                            later(15, () -> gadgets.use(visitor, this::finish));
                         } else finish();
                     });
                 });
@@ -1378,17 +1395,23 @@ final class SelfTest {
         place(mx, OY, mz, "air", Direction.UP);
 
         // Room for wide blocks, and for the blocks round them.
-        expectRefused("Kinetic_Large_Cogwheel", OX + 7, OY, PZ + 2, Direction.UP, KineticPlacement.NO_ROOM,
-            "a large cog needs the blocks round it clear");
+        expectRefused("Kinetic_Large_Cogwheel", OX + 7, OY, PZ + 2, Direction.UP, null,
+            "a large cog can be built beside a stone corner");
         expectRefused("Kinetic_Water_Wheel", OX + 8, OY + 1, PZ + 3, Direction.SOUTH, KineticPlacement.NO_ROOM,
             "and so does a water wheel");
-        expectRefused("Rock_Stone", lx + 1, OY, lz, Direction.UP, KineticPlacement.IN_THE_WAY,
-            "nothing can be built where a large cog's wheel turns");
-        expectRefused("Kinetic_Speed_Gauge", lx + 1, OY, lz - 1, Direction.UP, KineticPlacement.IN_THE_WAY,
-            "not even a gauge at its corner");
+        expectRefused("Rock_Stone", lx + 1, OY, lz, Direction.UP, null,
+            "a wall can stand against the rim of a large cog");
+        expectRefused("Kinetic_Cogwheel", lx + 1, OY, lz, Direction.UP, KineticPlacement.IN_THE_WAY,
+            "the teeth of a small parallel cog still cannot cut into the large gear");
+        expectRefused("Kinetic_Large_Cogwheel", lx + 1, OY, lz, Direction.UP, KineticPlacement.NO_ROOM,
+            "adjacent large gears cannot overlap");
+        expectRefused("Kinetic_Cogwheel", lx + 1, OY, lz, Direction.SOUTH, null,
+            "an adjacent small cog on a perpendicular axis is independent");
+        expectRefused("Kinetic_Speed_Gauge", lx + 1, OY, lz - 1, Direction.UP, null,
+            "a gauge can stand at its corner");
         expectRefused("Kinetic_Shaft", lx + 1, OY, lz - 1, Direction.UP, null, "but a shaft can stand at its corner");
         expectRefused("Kinetic_Millstone", lx + 1, OY, lz - 1, Direction.UP, null, "and so can a millstone, to mesh with it");
-        expectRefused("Kinetic_Chute", lx + 1, OY, lz - 1, Direction.UP, KineticPlacement.IN_THE_WAY, "but a chute can't");
+        expectRefused("Kinetic_Chute", lx + 1, OY, lz - 1, Direction.UP, null, "transport can run alongside the gear");
         expectRefused("Rock_Stone", lx + 1, OY + 1, lz, Direction.UP, null, "and anything above it");
 
         // A water wheel's paddles sweep even its corners, east of row W.
@@ -1416,8 +1439,8 @@ final class SelfTest {
 
         // A large cog's teeth reach only partway into the blocks round it: two can share one.
         place(wx, OY + 2, WZ, "Kinetic_Large_Cogwheel", Direction.EAST);
-        expectRefused("Kinetic_Millstone", wx, OY + 1, WZ + 1, Direction.UP, KineticPlacement.IN_THE_WAY,
-            "a millstone can't stand at the corner of a large cog that turns upright: they wouldn't mesh");
+        expectRefused("Kinetic_Millstone", wx, OY + 1, WZ + 1, Direction.UP, null,
+            "a millstone may stand beside an upright cog without meshing with it");
         expectRefused("Kinetic_Large_Cogwheel", wx, OY + 2, WZ + 2, Direction.EAST, null,
             "two large cogs can share a block between them, their teeth clear of each other");
         expectRefused("Kinetic_Water_Wheel", wx, OY + 2, WZ + 2, Direction.EAST, KineticPlacement.WHEELS_MEET,

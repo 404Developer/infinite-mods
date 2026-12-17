@@ -58,12 +58,8 @@ import org.joml.Vector3i;
  *   <li>A machine that works from above ({@link KineticBlock#overhead()}), put on the worktop or
  *       other {@link com.hytaleinfinite.api.item.Workplace} it would work on, goes a block higher,
  *       where it works.
- *   <li>A {@link KineticBlock#wide() wide} block needs the blocks within its sweep radius across its axis
- *       clear: air or fluid, or at the corners a cog or shaft, which its wheel passes, unless it
- *       {@link KineticBlock#sweepsCorners() sweeps its corners} too. And nothing else can be built
- *       into them while it stands. A machine with a cog round it ({@link KineticShape#BACK_COG},
- *       {@link KineticShape#FACE_COG})
- *       can stand at a corner too, if its axis is the same, so that the two mesh.
+ *   <li>Large cogs can sit flush against building blocks and machinery. Gear teeth still require
+ *       compatible spacing. Paddles and other swept wheels keep their full clearance.
  *   <li>Two wide blocks can't share any of the blocks round them if either sweeps its corners: a
  *       water wheel's paddles fill them. Large cogs' teeth reach only partway into them, so two
  *       can share one, and at right angles they mesh there.
@@ -83,7 +79,6 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     public static final String WHEELS_MEET = "infinite.placement.wheelsMeet";
     public static final String SWEPT = "infinite.placement.swept";
 
-    /** How far from the middle of a gear's face, across its axis, its axle reaches. */
     private static final ScopedValue<PlaceBlockEvent> PLANNED = ScopedValue.newInstance();
 
     /** Keep the selected orientation through our placement helpers. The ordinary player event still
@@ -94,6 +89,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
 
     public static boolean planned(PlaceBlockEvent event) { return PLANNED.isBound() && PLANNED.get() == event; }
 
+    /** How far from the middle of a gear's face, across its axis, its axle reaches. */
     private static final double AXLE = 0.2;
     /** Where a player's eyes are above their feet when their model doesn't say. */
     private static final double EYE_HEIGHT = 1.6;
@@ -629,6 +625,9 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                         frontOf(world, there, at.x, at.y - 1, at.z), block.shape(), front)) {
                     continue;
                 }
+                if (block.shape() == KineticShape.LARGE_COG
+                        && besideCog(there, frontOf(world, there, at.x + d[0], at.y + d[1], at.z + d[2]),
+                            axis, steps, d[1])) continue;
                 if (steps == 2 * radius && !block.sweepsCorners()
                     && fitsCorner(there, frontOf(world, there, at.x + d[0], at.y + d[1], at.z + d[2]), axis)) {
                     continue;
@@ -659,6 +658,8 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                             && KineticNetworks.couples(block.shape(), front, other.shape(), otherFront)) {
                         continue;
                     }
+                    if (other.shape() == KineticShape.LARGE_COG
+                            && besideCog(block, front, otherFront.axis(), steps, -dy)) continue;
                     if (steps == 2 * other.sweepRadius() && !other.sweepsCorners() && fitsCorner(block, front, otherFront.axis())) {
                         continue; // a cog or shaft at its corner, clear of its wheel
                     }
@@ -734,6 +735,16 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             }
         }
         return out;
+    }
+
+    /** Apply the same rule whichever neighbour was placed first. A controller directly below a
+     * large cog has already had its coupling checked. Ordinary blocks have no meshing surface. */
+    private static boolean besideCog(@Nullable KineticBlock neighbour, @Nullable Direction front,
+                                     int axis, int steps, int dy) {
+        if (neighbour == null) return true;
+        if (neighbour.wide()) return false;
+        if (neighbour.shape() == KineticShape.CONTROLLER && dy == -1 && steps == 1) return false;
+        return !neighbour.shape().isGear() || steps == 2 || front != null && front.axis() != axis;
     }
 
     /**

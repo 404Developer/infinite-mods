@@ -15,6 +15,7 @@ public enum GearAxles {
     BOTH("AxleBoth", true, true);
 
     private static final Set<String> ADJUSTABLE = new HashSet<>();
+    private static final Set<String> FITTABLE = new HashSet<>();
     private final String variant;
     private final boolean front;
     private final boolean back;
@@ -30,15 +31,25 @@ public enum GearAxles {
         ADJUSTABLE.add(block);
     }
 
+    /** Fitted covers use a state of the bare drive. A cover is decorative and never a second drop. */
+    public static void registerCover(String block) { FITTABLE.add(block); }
+
+    public static boolean fitted(@Nullable BlockType type) {
+        if (type == null || !type.isState()) return false;
+        String state = type.getCurrentInteractionState();
+        return state != null && (state.startsWith("Fitted") || state.startsWith("ReverseFitted"))
+            && FITTABLE.contains(Blocks.withoutState(type).getId());
+    }
+
     public static GearAxles of(@Nullable BlockType type) {
         BlockType base = Blocks.withoutState(type);
-        if (base == null || !ADJUSTABLE.contains(base.getId())) {
+        if (base == null || !ADJUSTABLE.contains(base.getId()) && (!fitted(type) || base.getBlockForState("FittedAxleBoth") == null)) {
             return FIXED;
         }
         return switch (type.getCurrentInteractionState()) {
-            case "AxleFront", "ReverseAxleFront" -> FRONT;
-            case "AxleBack", "ReverseAxleBack" -> BACK;
-            case "AxleBoth", "ReverseAxleBoth" -> BOTH;
+            case "AxleFront", "ReverseAxleFront", "FittedAxleFront", "ReverseFittedAxleFront" -> FRONT;
+            case "AxleBack", "ReverseAxleBack", "FittedAxleBack", "ReverseFittedAxleBack" -> BACK;
+            case "AxleBoth", "ReverseAxleBoth", "FittedAxleBoth", "ReverseFittedAxleBoth" -> BOTH;
             case null, default -> CLOSED;
         };
     }

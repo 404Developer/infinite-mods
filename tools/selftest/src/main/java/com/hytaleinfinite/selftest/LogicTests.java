@@ -317,7 +317,7 @@ final class LogicTests {
     }
 
     private void quiet() {
-        test.expect(signals.solveCount() == idle, "idle logic and inventory checks do not re-solve wiring");
+        test.expect(signals.solveCount() == idle, "idle logic and inventory checks do not re-solve wiring · " + idle + " to " + signals.solveCount());
     }
 
     void walk(PretendPlayer player, Runnable then) {
