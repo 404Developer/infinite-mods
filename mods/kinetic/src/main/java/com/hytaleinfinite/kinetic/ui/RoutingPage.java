@@ -44,7 +44,12 @@ public final class RoutingPage extends BlockScreen {
         var store = block.getStore();
         Vector3i pos = BlockEntities.position(block, store);
         World world = store.getExternalData().getWorld();
-        BeltGate gate = pos == null ? null : BeltGate.at(world, pos.x, pos.y, pos.z);
+        return pos == null ? null : open(player, world, pos);
+    }
+
+    @Nullable
+    public static RoutingPage open(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i pos) {
+        BeltGate gate = BeltGate.at(world, pos.x, pos.y, pos.z);
         return gate == null || gate.kind() != BeltGate.Kind.FILTERED && gate.kind() != BeltGate.Kind.SORTER
             ? null : new RoutingPage(player, world, pos, gate);
     }

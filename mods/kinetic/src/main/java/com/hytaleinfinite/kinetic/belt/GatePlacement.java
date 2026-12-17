@@ -54,7 +54,8 @@ public final class GatePlacement extends EntityEventSystem<EntityStore, PlaceBlo
         // Placing on the belt itself also works if a chest is already beside the space.
         if ((side == null || side == Direction.DOWN) && Belts.at(world, pos.x, pos.y - 1, pos.z) != null) {
             for (Direction d : BeltGate.SIDES) {
-                if (ItemLookup.find(world, pos.x + d.dx, pos.y, pos.z + d.dz, d.opposite()) != null) {
+                if (Belts.at(world, pos.x + d.dx, pos.y, pos.z + d.dz) == null
+                        && ItemLookup.find(world, pos.x + d.dx, pos.y, pos.z + d.dz, d.opposite()) != null) {
                     side = d;
                     break;
                 }

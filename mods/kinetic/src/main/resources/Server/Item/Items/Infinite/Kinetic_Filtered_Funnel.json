@@ -78,16 +78,13 @@
       }
     },
     "VariantRotation": "DoublePipe",
-    "InteractionHint": "kinetic.interactionHints.routing",
+    "InteractionHint": "kinetic.interactionHints.feedFunnel",
     "Interactions": {
       "Use": {
         "RequireNewClick": true,
         "Interactions": [
           {
-            "Type": "OpenCustomUI",
-            "Page": {
-              "Id": "Kinetic_Routing"
-            }
+            "Type": "Kinetic_Funnel_Flow"
           }
         ]
       }

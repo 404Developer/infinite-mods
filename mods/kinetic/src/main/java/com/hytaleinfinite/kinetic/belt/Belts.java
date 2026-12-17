@@ -244,10 +244,10 @@ public final class Belts {
         int block = (int) (way > 0 ? Math.ceil(thing.at - 0.5) : Math.floor(thing.at - 0.5));
         double middle = block + 0.5;
         thing.aside -= thing.aside * Math.min(1, far * 2);
-        if ((to - middle) * way >= 0 && block >= 0 && block < path.length() && block != thing.done && !path.slopes()) {
+        if ((to - middle) * way >= 0 && block >= 0 && block < path.length() && block != thing.done) {
             long pos = path.block(block);
             BeltGate gate = BeltGate.at(world, BlockPos.x(pos), BlockPos.y(pos) + 1, BlockPos.z(pos));
-            if (gate != null) {
+            if (gate != null && (!path.slopes() || gate.funnel())) {
                 boolean arrived = thing.at != middle;
                 ItemStack before = thing.items;
                 thing.at = middle;
@@ -258,7 +258,7 @@ public final class Belts {
                 }
                 return arrived || before != thing.items;
             }
-            if (isUnderMachine(world, pos, thing.items)) {
+            if (!path.slopes() && isUnderMachine(world, pos, thing.items)) {
                 thing.at = middle;
                 thing.waits = WAIT;
                 return true;

@@ -2,6 +2,12 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -16,6 +22,9 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.belt.GateInteraction;
+import com.hytaleinfinite.kinetic.belt.GatePlacement;
 import com.hytaleinfinite.kinetic.gadgets.BeltTools;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import java.util.ArrayList;
@@ -238,9 +247,43 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintRed") && part(8, Belt.Kind.MIDDLE, 4, 6)
                     && Belts.things(world, x, y, z + 4).equals(java.util.List.of(cargo)), "crouch-wrench lifts a casing without splitting the belt");
             stock.clear();
+            var at = new Vector3i(x + 4, y + 1, z + 8);
+            player.stand(at.x + .5, y + 1, at.z - 1.5);
+            test.place(at.x, y, at.z, "Furniture_Crude_Chest_Small", Direction.UP);
+            test.expect(Blocks.place(world, at.x, at.y, at.z, "Kinetic_Filtered_Funnel", GatePlacement.towards(Direction.DOWN)),
+                "a filtered funnel lies on a chest");
+            store.getComponent(ref, InventoryComponent.Hotbar.getComponentType()).setActiveSlot((byte) 0, ref, store);
+            var gate = BeltGate.at(world, at.x, at.y, at.z);
+            gate.sample(0, cargo);
+            gate.amount(3);
+            if (!gate.exact()) gate.toggleExact();
+            var chest = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, at.x, y, at.z).getItemContainer();
+            stock.setItemStackForSlot((short) 0, new ItemStack("Ingredient_Stick", 5));
+            test.expect(!supply(player, at) && count(stock, "Ingredient_Stick") == 5 && count(chest, "Ingredient_Stick") == 0
+                && gate.flow() == BeltGate.Flow.AUTO, "wrong hand cargo stays with the player and does not reverse the funnel");
+            stock.setItemStackForSlot((short) 0, cargo.withQuantity(2));
+            test.expect(!supply(player, at) && count(stock, cargo.getItemId()) == 2, "a short exact batch stays in the hand");
+            stock.setItemStackForSlot((short) 0, cargo);
+            test.expect(supply(player, at) && count(stock, cargo.getItemId()) == 4 && count(chest, cargo.getItemId()) == 3,
+                "hand loading sends exactly one matching batch through a funnel into the chest");
+            test.expect(!supply(player, at) && count(stock, cargo.getItemId()) == 4, "a handoff respects the funnel cooldown");
+            stock.clear();
             if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
             then.run();
         });
+    }
+
+    private boolean supply(PretendPlayer visitor, Vector3i at) {
+        var ref = visitor.ref().getReference();
+        boolean[] sent = new boolean[1];
+        ref.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) if (chunk.getReferenceTo(i).equals(ref)) {
+                var manager = buffer.getComponent(ref, InteractionModule.get().getInteractionManagerComponent());
+                var context = InteractionContext.forInteraction(manager, ref, InteractionType.Use, buffer);
+                sent[0] = GateInteraction.use(world, buffer, context, context.getHeldItem(), at);
+            }
+        });
+        return sent[0];
     }
 
     private static long markers(PretendPlayer player, String effect) {

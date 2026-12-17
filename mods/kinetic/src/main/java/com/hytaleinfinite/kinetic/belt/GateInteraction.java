@@ -5,13 +5,18 @@ import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.Hands;
+import com.hytaleinfinite.kinetic.ui.RoutingPage;
+import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -19,12 +24,33 @@ import org.joml.Vector3i;
 public final class GateInteraction extends BlockInteraction {
     static final String ID = "Kinetic_Funnel_Flow";
     static final BuilderCodec<GateInteraction> CODEC = BuilderCodec.builder(GateInteraction.class,
-        GateInteraction::new, SimpleBlockInteraction.CODEC).documentation("Reverse a funnel.").build();
+        GateInteraction::new, SimpleBlockInteraction.CODEC).documentation("Feed or adjust a funnel.").build();
 
     @Override
     protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
             @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
-        return context.getEntity() != null && reverse(world, buffer, context.getEntity(), block);
+        return use(world, buffer, context, held, block);
+    }
+
+    public static boolean use(World world, CommandBuffer<EntityStore> buffer, InteractionContext context,
+                              @Nullable ItemStack held, Vector3i block) {
+        var actor = context.getEntity();
+        var gate = BeltGate.at(world, block.x, block.y, block.z);
+        if (actor == null || gate == null || !gate.funnel()) return false;
+        var movement = buffer.getComponent(actor, MovementStatesComponent.getComponentType());
+        boolean crouch = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
+        if (ItemStack.isEmpty(held) || crouch) {
+            return gate.kind() == BeltGate.Kind.FILTERED
+                ? BlockScreen.open(RoutingPage.ID, actor, buffer.getStore(), world, block) : reverse(world, buffer, actor, block);
+        }
+        var hand = context.getHeldItemContainer();
+        short slot = context.getHeldItemSlot();
+        if (hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) return false;
+        var receiver = BeltRouting.inlet(world, block.x, block.y, block.z, null);
+        int sent = receiver == null ? 0 : receiver.insert(held, false);
+        if (sent <= 0) return false;
+        Hands.swap(buffer, context, actor, held, sent, List.of(), block);
+        return true;
     }
 
     static boolean reverse(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i block) {

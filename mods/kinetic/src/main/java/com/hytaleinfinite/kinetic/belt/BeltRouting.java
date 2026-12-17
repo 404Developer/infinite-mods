@@ -35,6 +35,7 @@ public final class BeltRouting {
         BeltGate.type = plugin.getChunkStoreRegistry().registerComponent(BeltGate.class, "KineticBeltGate", BeltGate.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register(GateInteraction.ID, GateInteraction.class, GateInteraction.CODEC);
         OpenCustomUIInteraction.registerBlockEntityCustomPage(plugin, RoutingPage.class, RoutingPage.ID, RoutingPage::open);
+        com.hytaleinfinite.api.ui.BlockScreen.register(RoutingPage.ID, RoutingPage::open);
         WrenchInteraction.register(GateInteraction::reverse);
         SignalInputs.register("Kinetic_Funnel");
         SignalInputs.register("Kinetic_Filtered_Funnel");
@@ -54,7 +55,11 @@ public final class BeltRouting {
     }
 
     static Direction travel(Belts.Ride ride) {
-        if (ride == null || ride.path().slopes()) {
+        return ride != null && !ride.path().slopes() ? along(ride) : null;
+    }
+
+    private static Direction along(Belts.Ride ride) {
+        if (ride == null) {
             return null;
         }
         int way = ride.way();
@@ -76,7 +81,7 @@ public final class BeltRouting {
             }
             gate.expire(world);
             Belts.Ride ride = Belts.ride(world, x, y - 1, z);
-            gate.travel = travel(ride);
+            gate.travel = gate.funnel() ? along(ride) : travel(ride);
             if (gate.funnel()) {
                 Direction target = socket(world, x, y, z);
                 gate.powered = SignalInputs.level(world, x, y, z) > 0;
@@ -119,7 +124,7 @@ public final class BeltRouting {
     }
 
     /** The same collecting lip can be fed by a belt end, an arm or another item outlet. */
-    private static ItemPort inlet(World world, int x, int y, int z, Direction side) {
+    static ItemPort inlet(World world, int x, int y, int z, Direction side) {
         var gate = BeltGate.at(world, x, y, z);
         if (gate == null || !gate.funnel()) return null;
         var target = socket(world, x, y, z);
@@ -131,7 +136,7 @@ public final class BeltRouting {
         private ItemPort backing() {
             if (!world.isInThread() || gate.transferring || BeltGate.at(world, x, y, z) != gate || socket(world, x, y, z) != target
                     || gate.flow() == BeltGate.Flow.FEED || gate.flow() == BeltGate.Flow.AUTO
-                        && (target == Direction.UP || travel(Belts.ride(world, x, y - 1, z)) == target.opposite())
+                        && (target == Direction.UP || along(Belts.ride(world, x, y - 1, z)) == target.opposite())
                     || world.getTick() < gate.ready || SignalInputs.level(world, x, y, z) > 0) return null;
             return inventory(world, x, y, z, target);
         }

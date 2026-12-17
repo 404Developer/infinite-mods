@@ -150,6 +150,8 @@ final class BeltTests {
         test.step(from + 51, () -> test.when(() -> inChest(line, y, z0 + 6, WHEAT) == 4 && inChest(line, y, z0 + 6, STICK) == 1, 200, this::checkIntoChest));
         test.step(from + 52, () -> test.when(() -> inChest(slope, y + 3, z0 + 4, STICK) == 1, 200, this::checkUpTheSlope));
         test.step(from + 53, () -> test.when(() -> inChest(pressed, y, z0 + 5, IRON_PLATE) == 3, 400, this::checkPressed));
+        test.step(from + 73, () -> test.expect(inChest(ox + 9, y + 2, zr + 6, STICK) == 4,
+            "a side funnel collects on the incline before the load reaches the top"));
         test.step(from + 80, () -> test.expect(inChest(ox + 26, y + 1, zr + 7, WHEAT) == 5
             && Belts.things(world, ox + 25, y, zr + 5).isEmpty(), "a rising chute lifts the remaining stack from a moving belt into its side chest"));
         test.step(from + 132, () -> insert(line, "Signals_Lever", 1));
@@ -253,6 +255,11 @@ final class BeltTests {
         test.place(ox + 25, y + 2, zr + 7, "Kinetic_Fan", Direction.DOWN);
         test.place(ox + 25, y + 3, zr + 7, MOTOR, Direction.DOWN);
         test.place(ox + 26, y + 1, zr + 7, CHEST, Direction.UP);
+        test.place(ox + 7, y, zr + 5, MOTOR, Direction.EAST);
+        belt(ox + 8, y, zr + 5, y + 3, zr + 8);
+        test.place(ox + 9, y + 2, zr + 6, CHEST, Direction.UP);
+        test.expect(Blocks.place(world, ox + 8, y + 2, zr + 6, "Kinetic_Funnel",
+            com.hytaleinfinite.kinetic.belt.GatePlacement.towards(Direction.EAST)), "attach a side funnel to the middle of a slope");
         test.log("built the belts");
     }
 
@@ -286,6 +293,7 @@ final class BeltTests {
     }
 
     private void speedUp() {
+        KineticSource.set(world, ox + 7, y, zr + 5, 64);
         KineticSource.set(world, ox + 24, y, zr + 5, 64);
         KineticSource.set(world, ox + 25, y + 3, zr + 7, -128);
         KineticSource.set(world, line - 1, y, z0, 64);
@@ -419,6 +427,8 @@ final class BeltTests {
         test.expect(Belts.port(world, built, y, z0, Direction.UP) == null, "there's no belt where there's only shafts");
         test.expect(top != null && top.canExtract() && new ItemStack(WHEAT, 2).equals(top.extract(2, s -> true, true))
             && top.extract(64, s -> s.getItemId().equals(STICK), false) == null, "a belt port previews the requested count on its own block");
+        var incline = ItemLookup.find(world, ox + 8, y, zr + 5, Direction.UP);
+        test.expect(incline != null && incline.insert(new ItemStack(STICK, 4), false) == 4, "load the sloped collection run");
         var input = ItemLookup.find(world, ox + 25, y, zr + 5, Direction.UP);
         var bottom = ItemLookup.find(world, ox + 25, y, zr + 5, Direction.DOWN);
         var next = ItemLookup.find(world, ox + 25, y, zr + 6, Direction.UP);
