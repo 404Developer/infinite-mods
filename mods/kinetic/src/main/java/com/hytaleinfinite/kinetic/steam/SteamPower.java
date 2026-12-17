@@ -27,6 +27,7 @@ import javax.annotation.Nullable;
 /** Controls and instrumentation for fittings mounted on a fluid tank. */
 public final class SteamPower {
     public static final String ENGINE = "Kinetic_Steam_Engine";
+    public static final String EXTENSION = "Kinetic_Whistle_Extension";
     public static final String WHISTLE = "Kinetic_Steam_Whistle";
     public static final String GAUGE = "Kinetic_Boiler_Gauge";
 
@@ -103,8 +104,9 @@ public final class SteamPower {
     public static String adjust(World world, int x, int y, int z, boolean backwards) {
         SteamPart part = at(world, x, y, z);
         if (part == null) {
-            return null;
+            return WhistlePipes.piece(world, x, y, z) ? WhistlePipes.adjust(world, x, y, z) : null;
         }
+        if (part instanceof Whistle whistle) WhistlePipes.listen(world, x, y, z, whistle);
         String change = part.adjust(backwards);
         BlockEntities.markChanged(world, x, y, z);
         return change;
@@ -113,6 +115,7 @@ public final class SteamPower {
     @Nullable
     public static String changeRegister(World world, int x, int y, int z, boolean backwards) {
         if (!(at(world, x, y, z) instanceof Whistle whistle)) return null;
+        WhistlePipes.listen(world, x, y, z, whistle);
         String change = whistle.changeRegister(backwards);
         BlockEntities.markChanged(world, x, y, z);
         return change;
@@ -140,6 +143,11 @@ public final class SteamPower {
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        if (WhistlePipes.piece(world, x, y, z)) {
+            lines.add("Whistle Extension · " + ("Short".equals(Blocks.state(world, x, y, z)) ? "Half" : "Full"));
+            lines.add("Wrench the last section to change its length.");
+            return;
+        }
         SteamPart part = at(world, x, y, z);
         if (part == null) {
             return;
@@ -154,7 +162,9 @@ public final class SteamPower {
             String state = whistle.blowing ? "Sounding"
                 : SignalInputs.level(world, x, y, z) == 0 ? "Waiting for a signal" : "Waiting for heat";
             lines.add(whistle.pitch() + " · " + state);
-            lines.add("Use to change register. Wrench to tune. Crouch to reverse either control.");
+            lines.add(whistle.length > 0
+                ? "Wrench the end to tune. Use the base to change register."
+                : "Use to change register. Wrench to tune. Crouch to reverse either control.");
         } else if (part instanceof Gauge gauge) {
             var reading = boiler.reading(gauge.mode);
             lines.add(gauge.label() + " " + reading.percent() + "% · Front signal " + reading.level() + " / 15");

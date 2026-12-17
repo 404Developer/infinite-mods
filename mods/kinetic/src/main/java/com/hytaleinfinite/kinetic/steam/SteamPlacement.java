@@ -49,7 +49,8 @@ public final class SteamPlacement extends EntityEventSystem<EntityStore, PlaceBl
             return;
         }
         String key = item.getBlockKey();
-        if (!SteamPower.ENGINE.equals(key) && !SteamPower.WHISTLE.equals(key) && !SteamPower.GAUGE.equals(key)) {
+        if (!SteamPower.ENGINE.equals(key) && !SteamPower.WHISTLE.equals(key) && !SteamPower.GAUGE.equals(key)
+                && !SteamPower.EXTENSION.equals(key)) {
             return;
         }
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());
@@ -58,7 +59,8 @@ public final class SteamPlacement extends EntityEventSystem<EntityStore, PlaceBl
             var world = store.getExternalData().getWorld();
             var hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), at);
             Direction outward = hit == null ? null : Direction.of(at.x - hit.x, at.y - hit.y, at.z - hit.z);
-            RotationTuple face = outward == null || !allowed(key, outward)
+            RotationTuple face = SteamPower.EXTENSION.equals(key) ? WhistlePipes.align(world, at, outward)
+                : outward == null || !allowed(key, outward)
                 || KineticTank.at(world, hit.x, hit.y, hit.z) == null ? align(world, at, key) : turn(outward);
             if (face != null) {
                 event.setRotation(face);
@@ -78,6 +80,7 @@ public final class SteamPlacement extends EntityEventSystem<EntityStore, PlaceBl
 
     @Nullable
     public static RotationTuple align(World world, Vector3i at, String key) {
+        if (SteamPower.EXTENSION.equals(key)) return WhistlePipes.align(world, at, null);
         Direction chosen = null;
         for (Direction face : Direction.ALL) {
             if (!allowed(key, face) || KineticTank.at(world, at.x - face.dx, at.y - face.dy, at.z - face.dz) == null) continue;

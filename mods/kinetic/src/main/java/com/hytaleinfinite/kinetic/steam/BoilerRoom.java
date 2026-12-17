@@ -55,6 +55,7 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
             boolean fits = front.dy == 0 || part instanceof Engine || part instanceof Whistle && front.dy > 0;
             part.vessel = fits ? Vessel.behind(world, x, y, z, front, part.vessel) : null;
             int signal = part instanceof Gauge ? 0 : SignalInputs.level(world, x, y, z);
+            if (part instanceof Whistle whistle) WhistlePipes.listen(world, x, y, z, whistle);
             if (part instanceof Whistle whistle && whistle.triggered) {
                 signal = Math.max(1, signal);
                 whistle.triggered = false;
@@ -154,6 +155,16 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
                 if (!blowing) {
                     whistle.soundDelay = 0;
                 } else if (whistle.soundDelay == 0) {
+                    if (whistle.length > 0) {
+                        var axis = whistle.axis;
+                        int offset = Math.ceilDiv(whistle.length, 2);
+                        x += axis.dx * offset;
+                        y += axis.dy * offset;
+                        z += axis.dz * offset;
+                        ParticleUtil.spawnParticleEffect("Kinetic_Whistle_Steam",
+                            new Vector3d(x + .5, y + .5, z + .5).add(new Vector3d(axis.dx, axis.dy, axis.dz)
+                                .mul((whistle.length & 1) == 0 ? .51 : .01)), world.getEntityStore().getStore());
+                    }
                     play(world, x, y, z, whistle.tone());
                     whistle.soundDelay = 7;
                 } else {

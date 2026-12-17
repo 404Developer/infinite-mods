@@ -399,7 +399,7 @@ def item(name, mesh, inputs, look, states, yaw, pitch, drive=None):
         },
         "BlockType": {
             "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent",
-            "VariantRotation": "Pipe" if name in ("Steam_Engine", "Steam_Whistle") else "NESW",
+            "VariantRotation": "Pipe" if name in ("Steam_Engine", "Steam_Whistle", "Whistle_Extension") else "NESW",
             **look,
             "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#C08922",
             "Gathering": {"Breaking": {"GatherType": "Benches"}},
@@ -407,6 +407,8 @@ def item(name, mesh, inputs, look, states, yaw, pitch, drive=None):
             "State": {"Definitions": states},
         },
     }
+    if name == "Whistle_Extension":
+        del data["BlockType"]["BlockEntity"]
     if name == "Steam_Whistle":
         data["BlockType"].update(InteractionHint="kinetic.interactionHints.whistle", Interactions={
             "Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWhistleUse"}]},
@@ -435,6 +437,29 @@ def build_engine():
     item(name, mesh, [("Kinetic_Plate_Gold", 1), ("Kinetic_Plate_Copper", 4),
                       ("Kinetic_Shaft", 1), ("Kinetic_Precision_Drive", 1)],
          look, states, -32, 16, {"Shape": "Face", "Axis": "Z", "Capacity": 256, "Crank": True})
+
+
+def build_extension():
+    def pipe(short):
+        b._made[0] = 48450
+        h = 16 if short else 32
+        mesh = Model([
+            *casting("Cuff", sh.disc(12), 0, 2, COPPER),
+            *casting("Foot", sh.disc(14), 2, 4, BRASS),
+            *sh.slab("Tube", sh.disc(10), 4, h - 6, {"*": striped(COPPER if short else BRASS)}),
+            *casting("Band", sh.disc(12), h - 6, h - 4, TEAL if short else COBALT),
+            *casting("Flare", sh.ring(12, 8), h - 4, h - 2, COPPER),
+            *sh.slab("Throat", sh.disc(8), h - 4, h - 3, b.metal(GRAPHITE, 0)),
+            *casting("Mouth", sh.ring(14, 8), h - 2, h, BRASS),
+        ])
+        suffix = "Whistle_Extension" + ("_Short" if short else "")
+        look = {"CustomModel": geometry(suffix, mesh), "CustomModelTexture": skin(suffix, mesh),
+                "HitboxType": bounds(suffix, [((-7, 0, -7), (7, 4, 7)), ((-5, 4, -5), (5, h - 6, 5)),
+                                              ((-7, h - 6, -7), (7, h, 7))])}
+        return mesh, look
+    mesh, look = pipe(False)
+    item("Whistle_Extension", mesh, [("Kinetic_Plate_Copper", 1), ("Kinetic_Brass_Ferrule", 1)],
+         look, {"Short": pipe(True)[1]}, -31, 25)
 
 
 def build_whistle():
@@ -511,6 +536,7 @@ def build_steam_power():
     try:
         build_engine()
         build_whistle()
+        build_extension()
         build_gauge()
     finally:
         b._made[0] = seed

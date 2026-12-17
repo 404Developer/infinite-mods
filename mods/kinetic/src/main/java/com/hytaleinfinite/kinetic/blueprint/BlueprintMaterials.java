@@ -41,7 +41,7 @@ final class BlueprintMaterials {
         "Repackager", "Rotation_Speed_Controller", "Sail", "Sail_Frame",
         "Sequenced_Gearshift", "Shaft", "Smart_Chute", "Smart_Observer",
         "Sorting_Tunnel", "Speed_Gauge", "Spout", "Steam_Engine",
-        "Steam_Whistle", "Sticker", "Stress_Gauge", "Symmetry_Mirror",
+        "Steam_Whistle", "Whistle_Extension", "Sticker", "Stress_Gauge", "Symmetry_Mirror",
         "Threshold_Switch", "Timer", "Toggle_Latch", "Turntable",
         "Valve_Handle", "Weighted_Ejector", "Windmill_Bearing", "Wireless_Link",
         "Workshop_Bell");

@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 
 /** Only the controls and a share of the paid steam follow a fitting through a save. */
 public abstract class SteamPart implements Component<ChunkStore> {
@@ -81,15 +82,22 @@ public abstract class SteamPart implements Component<ChunkStore> {
         boolean triggered;
         boolean blowing;
         int soundDelay;
+        // Rebuilt from loaded neighbours. The manually selected note remains saved.
+        int length;
+        Direction axis;
+
+        private int selected() { return length == 0 ? note : NOTES.length - length; }
 
         String pitch() {
+            int note = selected();
             String register = band < 0 ? "Low" : band > 0 ? "High" : "Middle";
             return NOTES[note - 1] + (4 + band + (note == NOTES.length ? 1 : 0))
-                + " · " + register + " · Note " + note + " / " + NOTES.length;
+                + " · " + register + " · Note " + note + " / " + NOTES.length
+                + (length > 0 ? " · " + length / 2.0 + " extensions" : "");
         }
 
         String tone() {
-            return "SFX_Kinetic_Whistle_" + (band < 0 ? "Low_" : band > 0 ? "High_" : "") + note;
+            return "SFX_Kinetic_Whistle_" + (band < 0 ? "Low_" : band > 0 ? "High_" : "") + selected();
         }
 
         String changeRegister(boolean backwards) {
@@ -99,11 +107,13 @@ public abstract class SteamPart implements Component<ChunkStore> {
         }
 
         String state() {
+            if (length > 0) return blowing ? "Blowing1" : Blocks.DEFAULT_STATE;
             return blowing ? "Blowing" + note : note == 1 ? Blocks.DEFAULT_STATE : "Note" + note;
         }
 
         @Override
         String adjust(boolean backwards) {
+            if (length > 0) return changeRegister(backwards);
             note = 1 + Math.floorMod(note - 1 + (backwards ? -1 : 1), NOTES.length);
             soundDelay = 0;
             return "Steam Whistle · " + pitch();

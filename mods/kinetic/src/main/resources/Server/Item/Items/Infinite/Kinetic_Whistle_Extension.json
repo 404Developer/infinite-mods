@@ -1,0 +1,84 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Whistle_Extension.name",
+    "Description": "kinetic.items.Kinetic_Whistle_Extension.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Whistle_Extension.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Whistle_Extension_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Whistle_Extension_Held.png",
+  "Scale": 1.0,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Brass_Ferrule",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "Pipe",
+    "CustomModel": "Blocks/Infinite/Kinetic/Steam/Whistle_Extension.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Steam/Whistle_Extension.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Whistle_Extension",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#C08922",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Short": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Whistle_Extension_Short.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Whistle_Extension_Short.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Whistle_Extension_Short"
+        }
+      }
+    }
+  }
+}

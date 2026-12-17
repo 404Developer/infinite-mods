@@ -301,6 +301,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         test.expect("Blowing1".equals(Blocks.state(world, x + 20, y + 2, z + 17)),
             "a top whistle also reacts to a signal over its unfilled tank");
         continuousFeed();
+        extensions();
         speed(2, 5, -30, "signal eight partly closes the reversed engine");
         speed(8, 4, 0, "a full signal shuts one engine");
         speed(9, 4, 64, "its share is now available to its neighbour");
@@ -330,6 +331,36 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         T copy = codec.decode(data, new ExtraInfo());
         test.expect(data.asDocument().containsKey(setting) && data.asDocument().getNumber("Steam").intValue() > 0
             && data.equals(codec.encode(copy, new ExtraInfo())), "save and reload steam with " + setting);
+    }
+
+    private void extensions() {
+        int wx = x + 20, wy = y + 1, wz = z + 18;
+        var top = Blocks.rotation(world, wx, wy + 1, wz - 1);
+        var end = Blocks.rotate(top, 0, 1, 0);
+        test.expect(top.equals(SteamPlacement.align(world, new Vector3i(wx, wy + 1, wz - 1).add(end), SteamPower.EXTENSION)),
+            "a top whistle takes extensions along its horizontal mouth");
+        String manual = SteamPower.adjust(world, wx, wy, wz, false);
+        test.expect(manual != null && manual.contains("Note 2 / 13"), "set the short whistle's own tuning");
+        for (int i = 1; i <= 6; i++) {
+            var at = new Vector3i(wx, wy + i, wz);
+            var face = SteamPlacement.align(world, at, SteamPower.EXTENSION);
+            test.expect(face != null && Direction.of(Blocks.rotate(face, 0, 1, 0)) == UP
+                && Blocks.place(world, wx, wy + i, wz, SteamPower.EXTENSION, face), "fit extension " + i);
+            String note = SteamPower.changeRegister(world, wx, wy, wz, false);
+            test.expect(note != null && note.contains("Note " + (13 - 2 * i) + " / 13"), "full extension " + i + " · " + note);
+            String shorten = SteamPower.adjust(world, wx, wy + i, wz, false);
+            String half = SteamPower.adjust(world, wx, wy, wz, true);
+            test.expect(shorten != null && shorten.contains("Half") && half != null && half.contains("Middle")
+                && half.contains("Note " + (14 - 2 * i) + " / 13"), "half extension " + i + " · " + half);
+            SteamPower.adjust(world, wx, wy + i, wz, false);
+        }
+        test.later(6, () -> {
+            test.expect(Inspector.inspect(world, wx, wy, wz).stream().anyMatch(s -> s.contains("6.0 extensions") && s.contains("Sounding")),
+                "a live six-section whistle reports its sounding pitch");
+            for (int i = 6; i > 0; i--) Blocks.place(world, wx, wy + i, wz, "air", UP);
+            test.later(5, () -> test.expect("Blowing2".equals(Blocks.state(world, wx, wy, wz)),
+                "removing all tubes restores manual tuning"));
+        });
     }
 
     private void continuousFeed() {
