@@ -89,7 +89,7 @@ public final class CabinFrames {
         var tiles = TILES.computeIfAbsent(world, ignored -> new HashMap<>());
         var prop = tiles.computeIfAbsent(slot, ignored -> new BlockProp());
         var center = new Vector3d(BlockPos.x(pos) + .5, centerY, BlockPos.z(pos) + .5);
-        if (Instruments.BELL.equals(model)) BellTravel.show(world, pos, center);
+        if (Instruments.isBell(model)) BellTravel.show(world, pos, center);
         if (LinearMotion.CONTACT.equals(model)) MovingContacts.show(world, pos, center, null);
         if (!prop.move(world, model, rotation, center, 0)) return false;
         shown.add(slot);

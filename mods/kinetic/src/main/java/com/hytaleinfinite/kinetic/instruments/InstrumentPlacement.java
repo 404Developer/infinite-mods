@@ -58,7 +58,7 @@ public final class InstrumentPlacement extends EntityEventSystem<EntityStore, Pl
             }
             return;
         }
-        if (!Instruments.WIRELESS.equals(key) && !Instruments.BELL.equals(key) && !Instruments.TUBE.equals(key) && !Instruments.BOARD.equals(key)
+        if (!Instruments.WIRELESS.equals(key) && !Instruments.isBell(key) && !Instruments.TUBE.equals(key) && !Instruments.BOARD.equals(key)
             && !Instruments.OBSERVER.equals(key) && !Instruments.SIGN.equals(key) && !Instruments.PLACARD.equals(key)) return;
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         var states = movement == null ? null : movement.getMovementStates();

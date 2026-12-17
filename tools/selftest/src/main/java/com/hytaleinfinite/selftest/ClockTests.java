@@ -55,6 +55,7 @@ record ClockTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y, z - 1, "air", UP);
             time.setGameTime0(original);
         });
-        return settle + 29;
+        test.step(settle + 31, () -> new VeilBellTests(test, world, x, y, z).run());
+        return settle + 33;
     }
 }

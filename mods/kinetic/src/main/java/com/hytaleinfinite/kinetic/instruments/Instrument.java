@@ -181,6 +181,7 @@ public final class Instrument implements Component<ChunkStore> {
     long holdUntil;
     long pulseUntil;
     @Nullable BellTravel.Sample travel;
+    long veilReady;
     long clockMinute = Long.MIN_VALUE;
     long nextTickSound;
     boolean tock;
@@ -212,6 +213,7 @@ public final class Instrument implements Component<ChunkStore> {
     public long value() { return reading == null ? -1 : reading.value(); }
     public Mode mode() { return mode; }
     public long count() { return count; }
+    public long nextSurvey() { return veilReady; }
     public int alarm() { return alarm; }
     public String filter() { return filter; }
     @Nullable public HandlingFilter rule() { return rule; }
@@ -278,6 +280,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.holdUntil = holdUntil;
         copy.pulseUntil = pulseUntil;
         copy.travel = travel;
+        copy.veilReady = veilReady;
         copy.clockMinute = clockMinute;
         copy.nextTickSound = nextTickSound;
         copy.tock = tock;

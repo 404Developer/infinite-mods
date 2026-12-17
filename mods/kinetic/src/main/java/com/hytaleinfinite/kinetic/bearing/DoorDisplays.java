@@ -56,7 +56,7 @@ public final class DoorDisplays {
                 long cell = cells[i];
                 var center = new Vector3d(BlockPos.x(cell) + .5, BlockPos.y(cell) + .5, BlockPos.z(cell) + .5);
                 center.sub(origin).rotate(rotation).add(origin);
-                if (Instruments.BELL.equals(ids[i])) BellTravel.show(world, cell, center);
+                if (Instruments.isBell(ids[i])) BellTravel.show(world, cell, center);
                 if (LinearMotion.CONTACT.equals(ids[i])) MovingContacts.show(world, cell, center, rotation);
                 if (ids[i] == null || !parts[i].move(world, ids[i], rotations[i], center, radians, axis)) {
                     return false;

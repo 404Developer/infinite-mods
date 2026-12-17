@@ -330,7 +330,7 @@ public final class GantryDisplays {
                 prop.frame = scene.frame;
                 scene.current.put(pos, prop);
                 var center = center(pos).add(axis.dx * offset, axis.dy * offset, axis.dz * offset);
-                if (Instruments.BELL.equals(name)) BellTravel.show(world, pos, center);
+                if (Instruments.isBell(name)) BellTravel.show(world, pos, center);
                 if (LinearMotion.CONTACT.equals(name)) MovingContacts.show(world, pos, center, null);
                 if (!prop.move(world, pos, name, center, moving) || !prop.setParked(world, false)) {
                     return;

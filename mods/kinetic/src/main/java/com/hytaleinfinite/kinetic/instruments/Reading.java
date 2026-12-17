@@ -68,7 +68,7 @@ record Reading(long value, String unit, String lines) {
         String id = block.getId();
         String filter = sensor.filter;
         if (mode == Mode.AUTO) {
-            if (!observer && (id.equals(Instruments.OBSERVER) || Instruments.isClock(id) || id.equals(Instruments.BELL))) {
+            if (!observer && (id.equals(Instruments.OBSERVER) || Instruments.isClock(id) || Instruments.isBell(id))) {
                 Instrument other = Instrument.at(world, x, y, z);
                 return other == null ? null : other.reading;
             }

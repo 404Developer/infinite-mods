@@ -49,6 +49,9 @@ public final class Instruments {
     public static final String PLACARD = "Kinetic_Item_Placard";
     public static final String SIGN = "Kinetic_Workshop_Sign";
     public static final String BELL = "Kinetic_Workshop_Bell";
+    public static final String VEIL = "Kinetic_Veil_Bell";
+
+    public static boolean isBell(String id) { return BELL.equals(id) || VEIL.equals(id); }
 
     private Instruments() {}
 
@@ -62,7 +65,7 @@ public final class Instruments {
         BlockScreen.register(SIGN, SignPage::open);
         BlockScreen.register(RemoteControl.ITEM, RemoteDesk::open);
         Radio.setup(plugin);
-        for (var id : List.of(WIRELESS, OBSERVER, LINK, BOARD, TUBE, LAMP, CLOCK, SURPRISE, SIGN, BELL)) {
+        for (var id : List.of(WIRELESS, OBSERVER, LINK, BOARD, TUBE, LAMP, CLOCK, SURPRISE, SIGN, BELL, VEIL)) {
             MountedControl.register(id, MountedControl.Kind.INSTRUMENT);
         }
         WrenchInteraction.register(InstrumentUse::wrench);
@@ -70,10 +73,10 @@ public final class Instruments {
         SignalInputs.register(WIRELESS);
         SignalInputs.register(LINK); // Links select one of the six settled face readings.
         SignalInputs.register(TUBE);
-        for (String id : List.of(OBSERVER, LAMP, BELL)) {
+        for (String id : List.of(OBSERVER, LAMP, BELL, VEIL)) {
             SignalInputs.registerDirectional(id, false);
         }
-        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, SURPRISE, BELL, PLACARD, STAND)) {
+        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, SURPRISE, BELL, VEIL, PLACARD, STAND)) {
             SignalOutputs.register(id, (world, x, y, z) -> {
                 Instrument s = Instrument.at(world, x, y, z);
                 if (s != null && WIRELESS.equals(id)) {
@@ -87,7 +90,7 @@ public final class Instruments {
                     case OBSERVER -> SignalOutputs.Output.except(level, front(world, x, y, z).opposite());
                     case STAND -> new SignalOutputs.Output(0, null, 0, null, level);
                     case PLACARD -> new SignalOutputs.Output(level, null, 0, front(world, x, y, z).opposite());
-                    case BELL -> new SignalOutputs.Output(level, null, 0,
+                    case BELL, VEIL -> new SignalOutputs.Output(level, null, 0,
                         Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)));
                     case CLOCK, SURPRISE -> new SignalOutputs.Output(level, Direction.DOWN);
                     case LAMP -> new SignalOutputs.Output(level, null, s == null ? 0 : s.lampMask, null, s == null ? 0 : s.lampLevel);
@@ -258,7 +261,7 @@ public final class Instruments {
                 case SIGN -> Radio.spectrum(world).signs.show(world, pos, s.sign);
                 case CLOCK, SURPRISE -> clock(world, at);
                 case OBSERVER -> observe(world, at);
-                case BELL -> bell(world, at);
+                case BELL, VEIL -> bell(world, at);
             }
         }
         placards.keep(world, mounted.toLongArray());
@@ -403,6 +406,7 @@ public final class Instruments {
         s.output = 15;
         at.save(world);
         InstrumentUse.sound(world, x, y, z, s.tone.sound);
+        if (VEIL.equals(at.id)) VeilBell.ring(world, s, x, y, z);
     }
 
     private static void link(World world, Station at, Radio frame) {
@@ -457,7 +461,7 @@ public final class Instruments {
                 yield s.mode.label + " · Filter " + name + " · Crouch + F to change reading";
             }
             case LINK -> channel + " · " + s.mode.label + (s.paused ? " · Paused" : "") + " · " + (s.line == 0 ? "Whole sign" : "Row " + s.line);
-            case BELL -> s.tone.label + " chime · F to ring · Wrench to tune";
+            case BELL, VEIL -> s.tone.label + " chime · F to ring · Wrench to tune";
             case BOARD -> s.twoLines ? channel + " · " + s.digits + " columns · Lines " + s.row + "–" + (s.row + 1)
                 : channel + " · " + (s.digits / 2) + " × " + s.height + " · Row " + s.row + " · F to tune sign";
             case LAMP -> channel + " · " + s.colour + " · Lights at " + Format.number(Instrument.LIMITS[s.limit]);
@@ -491,7 +495,7 @@ public final class Instruments {
                 lines.add("Source " + s.port.side(front) + (s.reading == null ? " unavailable" : " · Range 64"));
                 lines.add(Format.number(s.count) + " pulses · Wrench to reset");
             }
-            case BELL -> lines.add("Trigger " + front.opposite() + " · One-second output " + s.output + " / 15");
+            case BELL, VEIL -> lines.add("Trigger " + front.opposite() + " · One-second output " + s.output + " / 15");
             case LAMP -> lines.add("Output " + s.output + " · Comparator " + s.lampLevel + " · Wrench toggles · Crouch + wrench for colour");
             case CLOCK, SURPRISE -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
             case BOARD, TUBE -> {

@@ -35,6 +35,7 @@ final class Radio {
         final com.hytaleinfinite.api.item.ItemDisplays placards = new com.hytaleinfinite.api.item.ItemDisplays();
         final BoardLetters boards = new BoardLetters();
         final SignLetters signs = new SignLetters();
+        final VeilBell veil = new VeilBell();
         final DisplayPairing pairing = new DisplayPairing();
         final RemoteStand stands = new RemoteStand();
         final RemoteKeys keys = new RemoteKeys();
@@ -120,6 +121,7 @@ final class Radio {
     static void sample(World world, Radio frame) {
         var state = spectrum(world);
         state.pairing.tick(world);
+        state.veil.tick(world);
         state.stands.check(world);
         state.keys.sample(world, frame);
         state.clicks.sample(world.getTick(), frame);

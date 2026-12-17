@@ -1,0 +1,77 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Veil_Bell.name",
+    "Description": "kinetic.items.Kinetic_Veil_Bell.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Veil_Bell.png",
+  "IconProperties": {
+    "Scale": 0.74,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -6
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Veil_Bell_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Veil_Bell_Held.png",
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "DoublePipe",
+    "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Veil_Bell.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Instruments/Veil_Bell.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Veil_Bell",
+    "State": {
+      "Definitions": {
+        "Ringing": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Instruments/Veil_Bell_Ring.blockyanim",
+          "Looping": false,
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Veil_Bell_Ringing.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#C08922",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticInstrument": {}
+      }
+    },
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticInstrument"
+          }
+        ]
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.instrument"
+  }
+}

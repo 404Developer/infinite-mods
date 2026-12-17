@@ -99,7 +99,7 @@ public final class InstrumentUse extends BlockInteraction {
             if (result == null) {
                 return false;
             }
-            if (BELL.equals(id) && !crouch) {
+            if (isBell(id) && !crouch) {
                 return true;
             }
             player.sendMessage(Message.raw(result));
@@ -175,7 +175,7 @@ public final class InstrumentUse extends BlockInteraction {
                     s.mode = s.mode.next(false);
                 }
             }
-            case BELL -> {
+            case BELL, VEIL -> {
                 if (wrench || crouch) {
                     var tones = Instrument.Tone.values();
                     s.tone = tones[Math.floorMod(s.tone.ordinal() + (crouch ? -1 : 1), tones.length)];

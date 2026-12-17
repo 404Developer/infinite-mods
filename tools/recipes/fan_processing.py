@@ -134,6 +134,7 @@ def fan_processing(recipe) -> dict[str, dict]:
         process("Haunting", "Soil_Grass" + suffix, "Soil_Grass_Burnt" + suffix)
     process("Haunting", "Plant_Fruit_Berries_Red", "Plant_Fruit_Pinkberry")
     process("Haunting", "Soil_Hive", "Soil_Hive_Corrupted")
+    process("Haunting", "Kinetic_Workshop_Bell", "Kinetic_Veil_Bell")
     for cap, glow in (("Brown", "Orange"), ("Green", "Green"), ("Red", "Red"), ("White", "Blue"), ("Poison", "Violet")):
         process("Haunting", "Plant_Crop_Mushroom_Cap_" + cap, "Plant_Crop_Mushroom_Glowing_" + glow)
 

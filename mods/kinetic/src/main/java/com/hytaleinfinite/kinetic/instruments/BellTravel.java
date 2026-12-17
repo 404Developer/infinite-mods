@@ -13,7 +13,11 @@ public final class BellTravel {
 
     public static void show(World world, long cell, Vector3dc center) {
         var bell = Instrument.at(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
-        if (bell != null && sample(world, bell, center)) changed(world, cell);
+        if (bell == null) return;
+        if (sample(world, bell, center)) changed(world, cell);
+        if (Instruments.VEIL.equals(Instruments.block(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)))) {
+            VeilBell.carried(world, bell, center);
+        }
     }
 
     public static boolean sample(World world, Instrument bell, Vector3dc center) {

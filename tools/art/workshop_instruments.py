@@ -10,10 +10,12 @@ from infinite_art.pixel import AMBER, BRASS, CABLE_RED, COBALT, COPPER, EMERALD,
 
 
 BELL = "Workshop_Bell"
+VEIL = "Veil_Bell"
 TERRAIN = "Terrain_Tool"
 GUIDE = "Building_Guide"
 PICKUP = "Pickup_Tool"
 MATERIALS = {
+    VEIL: [("Kinetic_Workshop_Bell", 1)],
     BELL: [("Kinetic_Plate_Bronze", 2), ("Kinetic_Shaft", 1), ("Kinetic_Plate_Iron", 1)],
     TERRAIN: [("Kinetic_Gearbox", 1), ("Kinetic_Plate_Iron", 2), ("Kinetic_Control_Circuit", 1)],
     GUIDE: [("Kinetic_Polished_Lens", 1), ("Kinetic_Plate_Bronze", 2), ("Kinetic_Control_Circuit", 1)],
@@ -63,14 +65,15 @@ BELL_BOXES = [
 
 
 @b.spatial
-def cast(face, w, h, where, seed, radius):
+def cast(face, w, h, where, seed, radius, veil):
+    bronze = TEAL if veil else BRASS
     """Broad highlights run down the casting, across the seams between voxel steps."""
     x, y, z = b.Frame((0, 27, 3)).local(where)
     r = np.hypot(x, z)
     if face == "bottom":
-        return px.image(BRASS, np.where(r > radius - .9, 1, 0))
+        return px.image(bronze, np.where(r > radius - .9, 1, 0))
     if face == "top":
-        return px.image(BRASS, np.where(r > radius - .95, 4, 2))
+        return px.image(bronze, np.where(r > radius - .95, 4, 2))
     across = b.wall_u(face, x, z) / radius
     t = np.where(across < -.65, 2, np.where(across < .25, 3, 2))
     t += ((across > -.5) & (across < -.24)) | ((across > .60) & (across < .78))
@@ -78,28 +81,29 @@ def cast(face, w, h, where, seed, radius):
     t[0] += 1
     t[-1] -= 1
     tones = np.where(r < radius - 1, 1, t)
-    bowl = px.image(BRASS, tones)
+    bowl = px.image(bronze, tones)
     if radius == 7:
         # Inlaid copper scroll around the shoulder.
         stripe = (y < -9) & (y > -10) & (r > 6)
-        bowl[stripe, :3] = COPPER(1)
+        bowl[stripe, :3] = IVORY(3) if veil else COPPER(1)
     return bowl
 
 
-def bell(live):
+def bell(live, veil=False):
+    lens = (EMERALD if live else TEAL) if veil else (AMBER if live else RED)
     parts = controls.base(28, 26, (-1,), live)
     parts.extend([
         Box("Shoe", (0, 7, -10), size=(14, 2, 6), paint=b.metal(BRASS)),
-        Box("Standard", (0, 16.5, -10.5), size=(10, 17, 5), paint=b.metal(COBALT)),
+        Box("Standard", (0, 16.5, -10.5), size=(10, 17, 5), paint=b.metal(GRAPHITE if veil else COBALT)),
         Box("Grille", (0, 16, -13.5), size=(8, 12, 1), paint={"back": controls.vents(), "*": b.plain(STEEL)}),
-        Box("Crosshead", (0, 27, -10), size=(12, 4, 8), paint=b.metal(COBALT)),
+        Box("Crosshead", (0, 27, -10), size=(12, 4, 8), paint=b.metal(GRAPHITE if veil else COBALT)),
         Box("Cap", (0, 29.5, -10), size=(10, 1, 7), paint=b.metal(BRASS)),
         Box("Bushing", (0, 27, -4.5), size=(7, 4, 3), paint=b.metal(STEEL)),
         Box("Pin", (0, 27, -1), size=(3, 3, 4), paint=b.metal(BRASS)),
-        *sh.slab("Pilot", sh.disc(6), 30, 32, controls.glass(AMBER if live else RED), (0, -10),
+        *sh.slab("Pilot", sh.disc(6), 30, 32, controls.glass(lens), (0, -10),
                  shading="fullbright"),
         Box("Inlay", (0, 4.5, 12.5), size=(10, 3, 1), paint=b.metal(BRASS)),
-        Box("Status", (0, 4.5, 13.5), size=(8, 1, 1), paint=b.solid(AMBER if live else RED, 4 if live else 1),
+        Box("Status", (0, 4.5, 13.5), size=(8, 1, 1), paint=b.solid(lens, 4 if live else 1),
             shading="fullbright"),
     ])
     for side, x in (("West", -1), ("East", 1)):
@@ -108,7 +112,7 @@ def bell(live):
             Box("Lug" + side, (x * 6.5, 27, -10), size=(1, 3, 4), paint=b.metal(COPPER)),
         ]
     shell = [
-        Box("Bail", (0, -.5, 0), size=(5, 5, 4), paint=b.metal(RED)),
+        Box("Bail", (0, -.5, 0), size=(5, 5, 4), paint=b.metal(TEAL if veil else RED)),
         Box("Boss", (0, 0, 2.5), size=(4, 4, 1), paint=b.metal(BRASS)),
         Box("Bolt", (0, 0, 3.5), size=(2, 2, 1), paint=b.metal(STEEL)),
     ]
@@ -116,27 +120,27 @@ def bell(live):
         ("Shoulder", 10, 0, -5, -3), ("Dome", 12, 8, -7, -5), ("Waist", 14, 10, -11, -7),
         ("Skirt", 16, 12, -13, -11), ("Lip", 20, 14, -16, -13),
     ):
-        shell += sh.slab(name, sh.ring(d, opening), low, high, cast(d // 2))
+        shell += sh.slab(name, sh.ring(d, opening), low, high, cast(d // 2, veil))
     shell.extend([
         Box("EyeFront", (0, -6, 1.5), size=(3, 2, 1), paint=b.metal(STEEL)),
         Box("EyeBack", (0, -6, -1.5), size=(3, 2, 1), paint=b.metal(STEEL)),
     ])
     shell.append(Node("Clapper", (0, -6, 0), children=[
         Box("Stem", (0, -4.5, 0), size=(2, 9, 2), paint=b.metal(GRAPHITE)),
-        *sh.slab("Bead", sh.rounded(5, 5, (1,)), -13, -9, b.metal(RED)),
+        *sh.slab("Bead", sh.rounded(5, 5, (1,)), -13, -9, b.metal(TEAL if veil else RED)),
         Box("Stud", (0, -13.5, 0), size=(3, 1, 3), paint=b.metal(BRASS)),
     ]))
     return Model([*parts, Node("Bell", (0, 27, 3), children=shell)])
 
 
-def build_bell():
-    key = "Kinetic_" + BELL
+def build_bell(name=BELL):
+    key = "Kinetic_" + name
     common = b.KINETIC / "Common"
     server = b.KINETIC / "Server/Item"
-    path = controls.BASE + "/" + BELL
+    path = controls.BASE + "/" + name
     for live in (False, True):
         b._made[0] = 73100
-        model = bell(live)
+        model = bell(live, name == VEIL)
         model.pack()
         suffix = "_Ringing" if live else ""
         poses = [{"Bell": quat("z", a), "Clapper": quat("z", c)} for _, a, c in RING[1:-1]]
@@ -153,7 +157,9 @@ def build_bell():
         "Bell": rock("z", [(t, a) for t, a, _ in RING]),
         "Clapper": rock("z", [(t, c) for t, _, c in RING]),
     }))
-    data = item(BELL, resting, resting)
+    data = item(name, resting, resting)
+    if name == VEIL:
+        data.pop("Recipe")  # Imbued by a Fan over a Veil Brazier.
     data.update(Categories=["Infinite.Signals"], PlayerAnimationsId="Block", BlockType={
         "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe",
         "CustomModel": path + ".blockymodel", "CustomModelTexture": [{"Texture": path + ".png", "Weight": 1}],
@@ -432,6 +438,7 @@ def build_workshop_instruments():
     seed = b._made[0]
     try:
         build_bell()
+        build_bell(VEIL)
         adjust = gesture("Gadget_Adjust")
         for i, (name, make) in enumerate(TOOLS.items()):
             b._made[0] = 73200 + 100 * i
