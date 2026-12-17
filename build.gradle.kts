@@ -326,7 +326,10 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        require(suite in setOf("full", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift")) { "Unknown self-test selection: $suite" }
+        val suites = listOf("full", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift")
+        require(suite in suites) { "Unknown self-test selection: $suite" }
+        // Each scenario has its own world, log and loopback port beside a running full suite.
+        val testPort = 55299 + suites.indexOf(suite)
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
         val work = java.nio.file.Files.createTempDirectory(root.toPath(), "world-").toFile()
         val config = work.resolve("universe/worlds/default/config.json")
@@ -352,7 +355,7 @@ tasks.register("selfTest") {
                 "--assets", "${hytaleHome.get()}/Assets.zip",
                 "--disable-sentry",
                 // Loopback only: nothing outside this computer can reach the test server.
-                "--bind", "127.0.0.1:55299",
+                "--bind", "127.0.0.1:$testPort",
             ).directory(work).redirectErrorStream(true).redirectOutput(log).start()
             process.outputStream.close()
             if (!process.waitFor(10, java.util.concurrent.TimeUnit.MINUTES)) {
