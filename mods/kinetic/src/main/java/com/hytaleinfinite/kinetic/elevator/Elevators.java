@@ -277,14 +277,14 @@ public final class Elevators {
             lift.selected = -1;
         }
         dirty(world, base);
-        return Message.translation(MESSAGES + (lift.docked(wanted) ? "here" : "queued")).param("floor", lift.number(wanted));
+        return Message.translation(MESSAGES + (lift.docked(wanted) ? "here" : "queued")).param("floor", lift.floorLabel(lift.number(wanted)));
     }
 
     private static Message select(World world, long base, Elevator lift) {
         int floor = lift.cycle();
         dirty(world, base);
         return floor == 0 ? Message.translation(MESSAGES + "noFloor")
-            : Message.translation(MESSAGES + "select").param("floor", floor);
+            : Message.translation(MESSAGES + "select").param("floor", lift.floorLabel(floor));
     }
 
     @Nullable
@@ -334,7 +334,7 @@ public final class Elevators {
         }
         int level = lift.number(INDICATOR.equals(name) ? y - 1 : y);
         if (CONTACT.equals(name) || INDICATOR.equals(name) || GATE.equals(name)) {
-            lines.add(level == 0 ? "Fit a call contact at this landing" : lift.floorName(level) + " · Y " + lift.floors[level - 1]);
+            lines.add(level == 0 ? "Fit a call contact at this landing" : lift.floorLabel(level) + " · Y " + lift.floors[level - 1]);
             if (CONTACT.equals(name)) lines.add("F with a timetable to name this floor");
         }
         lines.add(lift.status);
@@ -348,12 +348,12 @@ public final class Elevators {
         }
         if (lift.connected) {
             int chosen = lift.number(lift.choice());
-            lines.add((lift.floor() > 0 ? "Floor " + lift.floor() : "Between floors") + " · " + lift.stops() + " stops");
+            lines.add((lift.floor() > 0 ? "Floor " + lift.floorLabel(lift.floor()) : "Between floors") + " · " + lift.stops() + " stops");
             if (lift.destination() > 0) {
                 lines.add("Going to " + lift.destination() + " · " + lift.requests.size() + " calls");
             }
             if (chosen != 0 && CONTROLS.equals(name)) {
-                lines.add("F for floor " + chosen + " · crouch and use the controls to select");
+                lines.add("F for floor " + lift.floorLabel(chosen) + " · crouch and use the controls to select");
             }
         }
         if (PULLEY.equals(name)) {

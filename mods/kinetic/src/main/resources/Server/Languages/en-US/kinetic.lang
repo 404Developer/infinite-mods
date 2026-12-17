@@ -565,6 +565,7 @@ items.Kinetic_Address_Tag.description = Right-click for numbers 1 to 16. Crouch 
 customUI.landing.sign = Elevator floor
 customUI.landing.current = Current floor
 customUI.landing.placeholder = e.g. Foundry
+customUI.landing.code = Code
 customUI.landing.rename = Save floor
 customUI.address.sign = Address Tag
 customUI.address.current = Current address

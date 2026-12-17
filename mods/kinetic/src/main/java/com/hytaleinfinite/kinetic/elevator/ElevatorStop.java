@@ -17,6 +17,8 @@ public final class ElevatorStop implements Component<ChunkStore> {
     static final long NONE = Long.MIN_VALUE;
     static ComponentType<ChunkStore, ElevatorStop> type;
     public static final BuilderCodec<ElevatorStop> CODEC = BuilderCodec.builder(ElevatorStop.class, ElevatorStop::new)
+        .append(new KeyedCodec<>("Code", Codec.STRING), (s, v) -> s.code = LandingPage.code(v), s -> s.code)
+        .documentation("Optional short floor code on this call contact.").add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (s, v) -> s.name = LandingPage.clean(v), s -> s.name)
         .documentation("Optional landing name on a call contact.").add()
         .append(new KeyedCodec<>("High", Codec.BOOLEAN), (s, v) -> s.high = v, s -> s.high)
@@ -36,6 +38,7 @@ public final class ElevatorStop implements Component<ChunkStore> {
         .build();
 
     String name = "";
+    String code = "";
     long carrier = NONE;
     boolean high;
     int glue;
@@ -66,6 +69,7 @@ public final class ElevatorStop implements Component<ChunkStore> {
     public ElevatorStop clone() {
         ElevatorStop copy = new ElevatorStop();
         copy.name = name;
+        copy.code = code;
         copy.high = high;
         copy.carrier = carrier;
         copy.glue = glue;

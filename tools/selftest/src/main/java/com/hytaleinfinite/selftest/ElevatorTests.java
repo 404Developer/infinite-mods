@@ -562,23 +562,29 @@ final class ElevatorTests {
             return;
         }
         player.open(page);
-        test.later(4, () -> player.type("Entry", "Foundry"));
+        test.later(4, () -> {
+            player.type("Entry", "Foundry");
+            player.type("Code", "f1");
+        });
         test.later(8, () -> player.click("Save"));
         test.later(13, () -> {
-            test.expect("Foundry".equals(player.text("Current")) && link != null && link.value() == 1 && "FOUNDRY".equals(link.text()),
+            test.expect("F1 · Foundry".equals(player.text("Current")) && link != null && link.value() == 1 && "FOUNDRY".equals(link.text()),
                 "the sign names a contact and its linked board without changing the number");
+            test.expect(Instruments.configure(world, block.x, block.y, block.z + 1, 16,
+                Instrument.Port.REAR, Instrument.Mode.FLOOR_CODE, 0, "", ""), "switch to the compact landing code");
             player.type("Entry", "invalid|two");
         });
         test.later(17, () -> player.click("Save"));
         test.later(21, () -> {
-            test.expect("Foundry".equals(player.text("Current")), "a floor name cannot inject another display line");
+            test.expect("F1 · Foundry".equals(player.text("Current")), "a floor name cannot inject another display line");
             player.dismiss();
             test.expect(CabinGlueTests.reload(world, BlockPos.pack(block.x, block.y, block.z),
                 ChunkStore.REGISTRY.getData().getComponentType("KineticElevatorStop"), null), "reload the named contact");
         });
         test.later(26, () -> {
-            test.expect("Foundry".equals(visitor.lift().floorName(1)) && visitor.lift().calls().length == 0,
-                "the name survives a component reload without calling the elevator");
+            test.expect("Foundry".equals(visitor.lift().floorName(1)) && "F1".equals(visitor.lift().floorCode(1))
+                && visitor.lift().calls().length == 0 && link != null && link.value() == 1 && "F1".equals(link.text()),
+                "both names survive a component reload and the compact display keeps floor one");
             proceed.run();
         });
     }

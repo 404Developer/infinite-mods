@@ -68,10 +68,14 @@ final class DisplaySources {
                 };
                 yield report == null ? null : new Reading(report.number(), "trains", report.lines());
             }
-            case FLOOR -> {
+            case FLOOR, FLOOR_CODE -> {
                 var lift = Elevators.serving(world, BlockPos.pack(x, y, z));
                 if (lift == null) yield null;
                 int floor = lift.floor();
+                if (mode == Mode.FLOOR_CODE) {
+                    int shown = floor == 0 ? lift.destination() : floor;
+                    yield new Reading(floor, "floor", shown == 0 ? "-" : lift.floorCode(shown));
+                }
                 String name = floor != 0 ? lift.floorName(floor)
                     : lift.destination() != 0 ? "> " + lift.floorName(lift.destination()) : "BETWEEN FLOORS";
                 yield new Reading(floor, "floor", name);

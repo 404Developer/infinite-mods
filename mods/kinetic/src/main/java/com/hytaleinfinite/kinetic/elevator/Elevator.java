@@ -64,6 +64,7 @@ public final class Elevator implements Component<ChunkStore> {
     // Observations and acceleration are re-established on the first loaded tick.
     int[] floors = new int[0];
     final java.util.Map<Integer, String> names = new java.util.HashMap<>();
+    final java.util.Map<Integer, String> codes = new java.util.HashMap<>();
     boolean connected;
     double velocity;
     private Trip trip;
@@ -104,6 +105,17 @@ public final class Elevator implements Component<ChunkStore> {
         if (number < 1 || number > floors.length) return "";
         return names.getOrDefault(floors[number - 1], "Floor " + number);
     }
+    public String floorCode(int number) {
+        if (number < 1 || number > floors.length) return "";
+        return codes.getOrDefault(floors[number - 1], Integer.toString(number));
+    }
+
+    String floorLabel(int number) {
+        if (number < 1 || number > floors.length) return Integer.toString(number);
+        int y = floors[number - 1];
+        return floorCode(number) + (names.containsKey(y) ? " · " + names.get(y) : "");
+    }
+
     public int destination() { return requests.isEmpty() ? 0 : number(requests.getFirst()); }
 
     int number(int y) {

@@ -22,8 +22,10 @@ public final class LandingPage extends BlockScreen {
     private final ElevatorStop contact;
     private final long pos;
     private String expected;
+    private String expectedCode;
     private String entry;
-    private String notice = "Up to 18 characters · Save an empty name to clear";
+    private String shortEntry;
+    private String notice = "Name up to 18 characters · Code up to 4 letters or digits";
 
     static void setup() { BlockScreen.register(ID, LandingPage::open); }
 
@@ -33,11 +35,18 @@ public final class LandingPage extends BlockScreen {
         return NAME.matcher(name).matches() ? name : "";
     }
 
+    static String code(String raw) {
+        if (raw == null || raw.length() > 64) return "";
+        var value = raw.strip().toUpperCase(java.util.Locale.ROOT);
+        return value.matches("[\\p{L}\\p{N}]{1,4}") ? value : "";
+    }
+
     private LandingPage(PlayerRef player, World world, Vector3i block, ElevatorStop contact) {
         super(player, world, block, "Pages/Infinite/" + ID + ".ui");
         this.contact = contact;
         pos = BlockPos.pack(x, y, z);
-        expected = contact.name;
+        expected = entry = contact.name;
+        expectedCode = shortEntry = contact.code;
     }
 
     @Nullable
@@ -52,7 +61,7 @@ public final class LandingPage extends BlockScreen {
         var ref = playerRef.getReference();
         if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()
             || contact != ElevatorStop.at(world, pos) || !Elevators.CONTACT.equals(Elevators.id(world, pos))
-            || !contact.name.equals(expected)) return false;
+            || !contact.name.equals(expected) || !contact.code.equals(expectedCode)) return false;
         var store = ref.getStore();
         var pose = store.getComponent(ref, TransformComponent.getComponentType());
         var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
@@ -64,10 +73,11 @@ public final class LandingPage extends BlockScreen {
     }
 
     @Override @Nonnull protected List<String> buttons() { return List.of("Save"); }
-    @Override @Nonnull protected List<String> textFields() { return List.of("Entry"); }
+    @Override @Nonnull protected List<String> textFields() { return List.of("Entry", "Code"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
-        entry = value.length() > 64 ? null : value;
+        if ("Code".equals(field)) shortEntry = value.length() > 64 ? null : value;
+        else entry = value.length() > 64 ? null : value;
     }
 
     @Override protected void click(@Nonnull String button) {
@@ -77,13 +87,20 @@ public final class LandingPage extends BlockScreen {
             notice = "Enter a short floor name starting with a letter or number";
             return;
         }
+        String code = code(shortEntry);
+        if (shortEntry == null || code.isEmpty() && !shortEntry.isBlank()) {
+            notice = "Use up to 4 letters or digits for the floor code";
+            return;
+        }
+        expectedCode = contact.code = code;
         expected = contact.name = name;
         Elevators.dirty(world, pos);
-        notice = name.isEmpty() ? "Floor number restored" : "Floor name saved";
+        notice = name.isEmpty() && code.isEmpty() ? "Floor number restored" : "Landing saved";
     }
 
     @Override protected void show(@Nonnull View view) {
-        view.text("#Current", expected.isEmpty() ? "Numbered" : expected);
+        view.text("#Current", (expectedCode.isEmpty() ? "" : expectedCode + " · ")
+            + (expected.isEmpty() ? "Numbered" : expected));
         view.text("#Notice", notice);
     }
 }

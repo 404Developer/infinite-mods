@@ -206,17 +206,19 @@ def route_panel():
     yield key("Save", "Commit", 240, 248)
 
 
-def sign():
+def sign(landing=False):
     yield label("", 24, 60, 166, 24, 18, MINT, " #Current")
     yield label(TEXT+"current", 214, 59, 88, 25, 15, WHITE)
     yield f"""TextField #Entry {{
-      {anchor(23, 91, 168, 22)}
+      {anchor(23, 91, 121 if landing else 168, 22)}
       Padding: (Left: 10, Right: 10);
       Style: (FontSize: 18, TextColor: {WHITE});
       PlaceholderStyle: (FontSize: 16, TextColor: #adbdc9);
       PlaceholderText: {TEXT}placeholder;
       MaxLength: 18;
     }}"""
+    if landing:
+        yield entry("Code", "code", 149, 92, 42, 4)
     yield key("Save", "Commit", 203, 91, TEXT+"rename")
 
 
@@ -271,7 +273,8 @@ $C.@PageOverlay {{
 """
         (ROOT / f"{title}.ui").write_text(layout, encoding="utf-8", newline="\n")
         if naming:
-            landing = layout.replace("kinetic.customUI.timetable.", "kinetic.customUI.landing.")
+            landing = layout.replace("\n\n    ".join(sign()), "\n\n    ".join(sign(landing=True)))
+            landing = landing.replace("kinetic.customUI.timetable.", "kinetic.customUI.landing.")
             (ROOT / "Kinetic_Landing_Name.ui").write_text(landing, encoding="utf-8", newline="\n")
             tag = layout.replace(key("Save", "Commit", 203, 91, TEXT+"rename"),
                                  key("Save", "Add", 203, 91, TEXT+"rename") + "\n\n    " +

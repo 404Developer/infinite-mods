@@ -133,12 +133,21 @@ $C.@PageOverlay {
     }
 
     TextField #Entry {
-      Anchor: (Left: 46, Top: 182, Width: 336, Height: 44);
+      Anchor: (Left: 46, Top: 182, Width: 242, Height: 44);
       Padding: (Left: 10, Right: 10);
       Style: (FontSize: 18, TextColor: #fff3da);
       PlaceholderStyle: (FontSize: 16, TextColor: #adbdc9);
       PlaceholderText: %kinetic.customUI.landing.placeholder;
       MaxLength: 18;
+    }
+
+    TextField #Code {
+      Anchor: (Left: 298, Top: 184, Width: 84, Height: 40);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.landing.code;
+      MaxLength: 4;
     }
 
     Button #Save {
