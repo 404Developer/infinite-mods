@@ -2143,6 +2143,7 @@ BELT_SLOPE = Frame((0, 16, 0), quat("x", -45))
 BELT_SIDES = (("R", 1, "+X"), ("L", -1, "-X"))
 
 _rubber: dict[tuple, object] = {}
+BELT_SURFACE = GRAPHITE
 
 
 def rubber(start: float, period: int):
@@ -2162,7 +2163,7 @@ def rubber(start: float, period: int):
         t = np.where(row == 2, 0, t)
         t = np.where((u == 1) | (u == w - 2), np.minimum(t, 2), t)
         t = np.where((u == 0) | (u == w - 1), 0, t)
-        return px.image(GRAPHITE, t)
+        return px.image(BELT_SURFACE, t)
 
     return _rubber.setdefault((start, period), paint)
 
@@ -2503,6 +2504,8 @@ def build_belt() -> None:
     outline.save(KINETIC, "/Kinetic", "Kinetic_Belt_Route", "Shaft", EMERALD, 3, .57)
     outline.save(KINETIC, "/Kinetic", "Kinetic_Belt_Blocked", "Shaft", RED, 3, .57)
     _made[0] = made
+    from belt_finishes import belts
+    belts()
 
 
 # --- the fan -------------------------------------------------------------------------------------

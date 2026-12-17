@@ -24,7 +24,12 @@ public record BeltChange(Map<Long, Part> before, Map<Long, Part> after, int belt
     private static final String INCOMPLETE = "Load the whole belt before changing it.";
     private static final String OCCUPIED = "Leave the next space clear or line up a matching shaft or belt end.";
 
-    public record Part(String id, RotationTuple rotation, BeltPath path, int index) {
+    public record Part(String id, RotationTuple rotation, BeltPath path, int index, String finish) {
+        Part(String id, RotationTuple rotation, BeltPath path, int index) {
+            this(id, rotation, path, index, "");
+        }
+
+        Part with(String style) { return new Part(id, rotation, path, index, style); }
         boolean head() { return index == 0; }
         public boolean empty() { return "air".equals(id); }
     }
@@ -58,7 +63,7 @@ public record BeltChange(Map<Long, Part> before, Map<Long, Part> after, int belt
             if (type == null || !p.equals(path(w, at, b)) || b.index() != i || !type.getId().equals(BeltBuilder.id(p, b.kind()))
                     || (i == 0) != (b.kind() == Belt.Kind.START) || (i == p.length() - 1) != (b.kind() == Belt.Kind.END)
                     || i != 0 && !b.things.isEmpty()) return false;
-            var part = new Part(type.getId(), Blocks.rotation(w, at.x, at.y, at.z), p, i);
+            var part = new Part(type.getId(), Blocks.rotation(w, at.x, at.y, at.z), p, i, BeltFinish.read(w, at.x, at.y, at.z));
             if (before.put(p.block(i), part) != null) return false;
             if (b.kind().hasShaft()) shafts.add(p.block(i));
         }
@@ -141,7 +146,36 @@ public record BeltChange(Map<Long, Part> before, Map<Long, Part> after, int belt
             line(after, axles, slice(p, cut, n - cut));
         }
         if (!before.keySet().equals(after.keySet())) return refuse(INCOMPLETE);
+        String colour = before.get(p.block(i)).finish();
+        after.replaceAll((pos, part) -> part.path() == null ? part : part.with(colour));
         return new BeltChange(Map.copyOf(before), Map.copyOf(after), count(after) - count(before), axles.size() - start, null);
+    }
+
+    public static BeltChange decorate(World world, Vector3i at, String colour) {
+        var p = path(world, at, Belts.at(world, at.x, at.y, at.z));
+        Map<Long, Part> before = new LinkedHashMap<>(), after = new LinkedHashMap<>();
+        if (p == null || !collect(world, p, before, new HashSet<>())) return refuse(INCOMPLETE);
+        before.forEach((pos, part) -> after.put(pos, part.with(colour)));
+        return new BeltChange(Map.copyOf(before), Map.copyOf(after), 0, 0, null);
+    }
+
+    public boolean decorate(World world) {
+        var attempted = new ArrayList<Long>();
+        boolean complete = false;
+        try {
+            for (var entry : after.entrySet()) {
+                long pos = entry.getKey();
+                if (!matches(world, pos, before.get(pos), true)) return false;
+                attempted.add(pos);
+                if (!BeltFinish.set(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), entry.getValue().finish())) return false;
+            }
+            complete = true;
+            return true;
+        } finally {
+            if (!complete) for (long pos : attempted.reversed()) {
+                BeltFinish.set(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), before.get(pos).finish());
+            }
+        }
     }
 
     private static Part loose(BeltPath p) {
@@ -199,7 +233,7 @@ public record BeltChange(Map<Long, Part> before, Map<Long, Part> after, int belt
         if (type == null || !type.getId().equals(part.id()) || !part.rotation().equals(Blocks.rotation(w, x, y, z))) return false;
         if (part.path() == null || !checkPath) return true;
         Belt b = belt(w, pos);
-        return b != null && !b.gone && b.index() == part.index() && part.path().equals(b.path(w, x, y, z));
+        return b != null && !b.gone && part.finish().equals(BeltFinish.read(w, x, y, z)) && b.index() == part.index() && part.path().equals(b.path(w, x, y, z));
     }
 
     private static boolean write(World w, long pos, Part part) {
@@ -220,6 +254,7 @@ public record BeltChange(Map<Long, Part> before, Map<Long, Part> after, int belt
             if (b == null) return false;
             b.join(part.index(), part.path().length());
             b.gone = false;
+            if (!BeltFinish.set(w, x, y, z, part.finish())) return false;
             Belts.changed(w, new Vector3i(x, y, z));
         }
         KineticNetworks.of(w).markDirtyAround(x, y, z);

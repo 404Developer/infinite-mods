@@ -6,10 +6,12 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.kinetic.Hands;
+import com.hytaleinfinite.kinetic.gadgets.BeltTools;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -48,6 +50,8 @@ public final class BeltUseInteraction extends BlockInteraction {
         if (entity == null) {
             return false;
         }
+        var player = commandBuffer.getComponent(entity, PlayerRef.getComponentType());
+        if (player != null && !ItemStack.isEmpty(held) && BeltTools.decorate(world, player, block, held)) return true;
         List<ItemStack> taken = new ArrayList<>();
         int put = Belts.use(world, block.x, block.y, block.z, held, taken);
         Hands.swap(commandBuffer, context, entity, held, put, taken, block);

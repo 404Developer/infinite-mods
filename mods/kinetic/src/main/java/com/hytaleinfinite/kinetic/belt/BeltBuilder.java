@@ -397,8 +397,10 @@ public final class BeltBuilder {
         if (path == null || block.kind() != (shaft ? Belt.Kind.MIDDLE : Belt.Kind.PULLEY)) {
             return false;
         }
+        String finish = BeltFinish.read(world, x, y, z);
         block.gone = true; // Changed for another, not broken: the rest of the belt stays.
         put(world, path, Blocks.rotation(world, x, y, z), shaft ? Belt.Kind.PULLEY : Belt.Kind.MIDDLE, block.index());
+        BeltFinish.set(world, x, y, z, finish);
         return true;
     }
 

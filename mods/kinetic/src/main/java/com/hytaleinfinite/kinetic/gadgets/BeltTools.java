@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
@@ -27,6 +28,38 @@ public final class BeltTools {
         var plan = BeltChange.plan(world, at, extend);
         if (plan.refusal() != null) hand.tell(plan.refusal());
         else world.execute(() -> edit(hand, at, extend, plan));
+        return true;
+    }
+
+    private static final String WOOL = "Cloth_Block_Wool_";
+
+    static boolean swatch(ItemStack item) {
+        if (item.getItemId().startsWith(WOOL) && PowerPaint.sample(item.getItemId())) return true;
+        var measure = LiquidMeasure.drain(item);
+        return measure != null && "Water".equals(measure.liquid());
+    }
+
+    /** Crouch to carry a swatch on the belt as ordinary freight. */
+    public static boolean decorate(World world, PlayerRef player, Vector3i target, ItemStack held) {
+        if (ItemStack.isEmpty(held) || !swatch(held)) return false;
+        var hand = GadgetHand.read(world, player);
+        if (hand == null || !held.equals(hand.tool()) || hand.crouch() || !GadgetHand.visible(world, hand.ref(), target)) return false;
+        var at = new Vector3i(target);
+        String id = held.getItemId();
+        String colour = id.startsWith(WOOL) ? "Tint" + id.substring(WOOL.length()).replace("_", "") : "";
+        var plan = BeltChange.decorate(world, at, colour);
+        if (plan.refusal() != null) hand.tell(plan.refusal());
+        else world.execute(() -> {
+            if (!hand.valid() || !plan.equals(BeltChange.decorate(world, at, colour))) return;
+            for (var entry : plan.after().entrySet()) {
+                if (!permit(hand, entry.getKey(), entry.getValue())) {
+                    hand.tell("You need permission to colour the whole belt.");
+                    return;
+                }
+            }
+            if (hand.valid() && GadgetHand.visible(world, hand.ref(), at) && plan.equals(BeltChange.decorate(world, at, colour))
+                    && plan.decorate(world)) Gadgets.sound(world, BlockPos.pack(at.x, at.y, at.z), "Shift");
+        });
         return true;
     }
 

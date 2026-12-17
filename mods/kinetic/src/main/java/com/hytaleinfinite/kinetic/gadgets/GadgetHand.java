@@ -43,7 +43,8 @@ record GadgetHand(World world, PlayerRef player, Ref<EntityStore> ref, ItemConta
         var bar = hotbar.getInventory();
         var tool = bar.getItemStack(slot);
         if (ItemStack.isEmpty(tool) || tool.getQuantity() != 1 && !DriveFittings.material(tool.getItemId())
-                && !com.hytaleinfinite.kinetic.belt.BeltBuilder.ITEM.equals(tool.getItemId()) && !PowerPaint.sample(tool.getItemId())) return null;
+                && !com.hytaleinfinite.kinetic.belt.BeltBuilder.ITEM.equals(tool.getItemId()) && !PowerPaint.sample(tool.getItemId())
+                && !BeltTools.swatch(tool)) return null;
         var movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
         var states = movement == null ? null : movement.getMovementStates();
         return new GadgetHand(world, player, ref, bar, slot, tool, body.getGameMode() == GameMode.Creative,

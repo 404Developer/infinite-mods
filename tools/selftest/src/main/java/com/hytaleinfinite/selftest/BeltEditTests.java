@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.gadgets.BeltTools;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import java.util.ArrayList;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
@@ -165,6 +166,34 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
         test.later(60, () -> {
             test.expect(part(8, Belt.Kind.END, 4, 5) && Belts.things(world, x, y, z + 4).equals(java.util.List.of(cargo)),
                 "a loaded end cannot be removed from under a stack");
+            player.stand(x + .5, y + 1, z + 6.5);
+            store.getComponent(ref, InventoryComponent.Hotbar.getComponentType()).setActiveSlot((byte) 0, ref, store);
+            var wool = new ItemStack("Cloth_Block_Wool_Blue_Light", 5);
+            stock.setItemStackForSlot((short) 0, wool);
+            test.expect(BeltTools.decorate(world, player.ref(), here(6), wool), "use wool on a loaded belt");
+        });
+        test.later(65, () -> {
+            for (int i = 4; i <= 8; i++) test.expect(Blocks.state(world, x, y, z + i).endsWith("TintBlueLight"),
+                "wool colours every installed belt shape at " + i);
+            test.expect(Belts.things(world, x, y, z + 4).equals(java.util.List.of(cargo))
+                && count(stock, "Cloth_Block_Wool_Blue_Light") == 5, "colour keeps cargo and the wool sample");
+            test.expect(BeltBuilder.setShaft(world, x, y, z + 5, true)
+                && Blocks.state(world, x, y, z + 5).endsWith("TintBlueLight"), "a new pulley keeps its belt colour");
+            stock.setItemStackForSlot((short) 0, new ItemStack(BeltBuilder.ITEM, 2));
+            click(player, 8, true);
+        });
+        test.later(70, () -> {
+            test.expect(part(9, Belt.Kind.END, 5, 6) && Blocks.state(world, x, y, z + 9).endsWith("TintBlueLight"),
+                "the new end matches the old tread after an extension");
+            var water = new ItemStack("Infinite_Canister_Water");
+            stock.setItemStackForSlot((short) 0, water);
+            test.expect(BeltTools.decorate(world, player.ref(), here(8), water), "rinse a dyed belt with water");
+        });
+        test.later(75, () -> {
+            for (int i = 4; i <= 9; i++) test.expect(!Blocks.state(world, x, y, z + i).contains("Tint"),
+                "the original tread returns at " + i);
+            test.expect(Belts.things(world, x, y, z + 4).equals(java.util.List.of(cargo))
+                && count(stock, "Infinite_Canister_Water") == 1, "washing leaves the water container and cargo in place");
             stock.clear();
             if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
             then.run();
