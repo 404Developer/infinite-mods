@@ -100,7 +100,7 @@ final class WagonAssembly {
                 if (type == null) return refuse(car, -4, pos, "Waiting for blocks to load");
                 // A full tank or a working head keeps its base item. The cargo owns its live state.
                 var base = Blocks.withoutState(type);
-                if (base != null && MobileWorkshop.attachment(base.getId())) type = base;
+                if (base != null && RailWorkshopCargo.attachment(base.getId())) type = base;
                 var item = material(type);
                 if (item == null) return refuse(car, -3, pos, "Use a building block or mobile attachment");
                 int rotation = Blocks.rotation(world, x(pos), y(pos), z(pos)).index();
@@ -144,6 +144,8 @@ final class WagonAssembly {
         for (int i = 0; i < n; i++) {
             long pos = positions[i];
             if (networks.isSwept(x(pos), y(pos), z(pos))) return refuse(car, -4, pos, "Moving machinery");
+            if (BlockMotion.storageTemplate(cells[i].type) != null && !footprint.contains(offset(pos, Direction.DOWN)))
+                return refuse(car, -3, pos, "Glue a full floor under the chest");
             if (before.get(i)) {
                 if (!cells[i].matches(world, true)) return refuse(car, -4, pos, "Block or orientation changed");
                 long above = offset(pos, Direction.UP);
@@ -154,6 +156,9 @@ final class WagonAssembly {
                         || !release && !footprint.contains(above) && BlockMotion.occupied(world, above)) {
                     return refuse(car, -4, pos, "Move away from the body");
                 }
+                if (BlockMotion.storageTemplate(cells[i].type) != null
+                        && !BlockMotion.canStand(world, pos, cells[i].type, RotationTuple.get(cells[i].rotation)))
+                    return refuse(car, -3, pos, "Glue a full floor under the chest");
                 String issue = movementIssue(world, pos, body.layout.get(i).id());
                 if (issue != null) return refuse(car, release ? -4 : -3, pos, issue);
                 if (supports(world, cells[i], footprint)) return refuse(car, -4, pos, "Check attachments beside this block");
@@ -180,16 +185,19 @@ final class WagonAssembly {
     @Nullable
     private static Item material(@Nullable BlockType type) {
         if (type == null || type.isUnknown() || type.isState()
-                || type.getBlockEntity() != null && !MobileWorkshop.attachment(type.getId())
-                || type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()) return null;
+                || type.getBlockEntity() != null && !RailWorkshopCargo.attachment(type.getId())
+                || type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
+                    && BlockMotion.storageTemplate(type) == null) return null;
         Item item = Item.getAssetMap().getAsset(type.getId());
         if (item == null) item = type.getItem();
         return item != null && !item.isState() && item.hasBlockType() && type.getId().equals(item.getBlockId()) ? item : null;
     }
 
-    /** Only mobile holds can move a live inventory. Ordinary blocks keep the normal motion checks. */
+    /** Check closed storage, work heads and ordinary blocks against their own movement rules. */
     @Nullable
     private static String movementIssue(World world, long pos, String id) {
+        if (RailWorkshopCargo.ordinary(id))
+            return BlockMotion.storage(world, pos) == null ? "Close the chest and collect any pending loot" : null;
         if (!MobileWorkshop.attachment(id)) return BlockMotion.movable(world, pos) ? null : "Block cannot move";
         if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
         if (!Bonds.selectable(world, pos)) return "Check for damaged or moving equipment";
@@ -233,7 +241,7 @@ final class WagonAssembly {
     private record Cell(long pos, BlockType type, int index, int rotation, BlockSection section) {
         boolean present() {
             int actual = section.get(x(pos), y(pos), z(pos));
-            return actual == index || MobileWorkshop.attachment(type.getId())
+            return actual == index || RailWorkshopCargo.attachment(type.getId())
                 && Blocks.withoutState(BlockType.getAssetMap().getAsset(actual)) == type;
         }
 
@@ -287,7 +295,9 @@ final class WagonAssembly {
             // write must never be able to break an already filled tank and also recall its cargo.
             if (complete && release && car.workshop != null) {
                 for (int i = touched.nextSetBit(0); i >= 0; i = touched.nextSetBit(i + 1)) {
-                    if (!cargo.put(world, positions[i], body.layout.get(i))) {
+                    if (BlockMotion.storageTemplate(cells[i].type) != null
+                            && !BlockMotion.canStand(world, positions[i], cells[i].type, RotationTuple.get(cells[i].rotation))
+                            || !cargo.put(world, positions[i], body.layout.get(i))) {
                         complete = false;
                         break;
                     }

@@ -15,8 +15,10 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -76,6 +78,13 @@ final class TrainDockTests {
             test.step(finish + 6, trip::recover);
             test.step(finish + 10, trip::clear);
         }
+        var ordinary = new Trip(14, NORTH, false);
+        test.step(0, ordinary::clearChest);
+        test.step(4, ordinary::chestTrack);
+        test.step(13, ordinary::packChest);
+        test.step(22, () -> use(ordinary.rail(START), null, false, RELEASED));
+        test.step(finish, ordinary::unpackChest);
+        test.step(finish + 10, ordinary::clearChest);
         return finish + 14;
     }
 
@@ -150,6 +159,74 @@ final class TrainDockTests {
             put(cell(DOCK, 2, 3), FLUID, side.opposite());
             put(box, CHEST, UP);
             put(vessel, TANK, UP);
+        }
+
+        private short lastSlot;
+
+        private void chestTrack() {
+            var east = Arrays.stream(RotationTuple.VALUES)
+                .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
+                    && Direction.of(Blocks.rotate(r, 0, 0, -1)) == EAST).findFirst().orElseThrow();
+            for (int i = START - 1; i <= END; i++) {
+                put(offset(rail(i), DOWN), "Rock_Stone", UP);
+                test.expect(Blocks.place(world, ox + i, oy, oz + lane, Railways.track(gauge).get(Rail.STRAIGHT), east),
+                    "lay track for an ordinary chest wagon");
+            }
+        }
+
+        private void packChest() {
+            long home = rail(START), floor = offset(home, UP), chest = offset(floor, UP);
+            test.expect(ItemStack.isEmpty(use(home, frame, true, PARKED)), "park an empty chest wagon");
+            put(floor, "Rock_Stone", UP);
+            put(chest, "Furniture_Crude_Chest_Small", UP);
+            test.expect(BlockMotion.movable(world, floor), "dry floor under cargo · "
+                + Blocks.type(world, x(floor), y(floor), z(floor)).getId()
+                + " · " + Fluids.fluid(world, x(floor), y(floor), z(floor)));
+            var slots = BlockMotion.storage(world, chest);
+            if (!test.expect(slots != null, "closed ordinary box on a full wagon floor")) return;
+            lastSlot = (short) (slots.getCapacity() - 1);
+            slots.setItemStackForSlot(lastSlot, parcel);
+            test.expect(Bonds.join(world, floor, chest) == 1, "attach an ordinary chest to its wagon floor");
+            int n = WagonBody.attach(world, home, false);
+            test.expect(n == 2 && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
+            reload(home, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
+            var cargo = RailWorkshopCargo.aboard(at(home));
+            test.expect(cargo != null && cargo.holds().size() == 1 && cargo.holds().getFirst().ordinary()
+                && cargo.holds().getFirst().contents().equals(List.of(parcel))
+                && cargo.holds().getFirst().slots() == lastSlot + 1, "wagon reload keeps the original inventory and metadata");
+        }
+
+        private void unpackChest() {
+            long end = rail(END), floor = offset(end, UP), chest = offset(floor, UP);
+            var r = at(end);
+            if (!test.expect(r != null && r.occupied() && r.phase() == 0, "ordinary storage travels to the end of the track")) return;
+            if (!r.parked()) use(end, null, false, PARKED);
+            var cargo = RailWorkshopCargo.aboard(at(end));
+            if (!test.expect(cargo != null && cargo.holds().size() == 1, "the travelling chest remains aboard")) return;
+            var handle = cargo.holds().getFirst().port(null);
+            put(chest, "Rock_Stone", UP);
+            test.expect(WagonBody.attach(world, end, true) < 0 && cargo.holds().getFirst().contents().equals(List.of(parcel)),
+                "a blocked set-down keeps the original parcel aboard");
+            put(chest, "air", UP);
+            int n = WagonBody.attach(world, end, true);
+            var slots = BlockMotion.storage(world, chest);
+            if (!test.expect(n == 2 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
+            test.expect(parcel.equals(slots.getItemStack(lastSlot)), "a marked stack returns to its last slot · " + slots.getItemStack(lastSlot));
+            test.expect(Containers.stacks(slots).equals(List.of(parcel)), "the set-down chest holds only the original parcel");
+            test.expect(!handle.canExtract(), "a set-down wagon retires the former cargo port");
+            slots.clear();
+            test.expect(Bonds.release(world, floor) == 1, "ordinary storage stays attached to its floor");
+            test.expect(frame.equals(use(end, null, true, RECOVERED)), "recover the empty chest wagon once");
+        }
+
+        private void clearChest() {
+            for (int i = START - 2; i <= END + 1; i++) for (int h = 3; h >= -1; h--) {
+                for (int j = -2; j <= 2; j++) {
+                    long p = cell(i, h, j);
+                    if (Blocks.type(world, x(p), y(p), z(p)) != BlockType.EMPTY) put(p, "air", UP);
+                    if (Fluids.fluid(world, x(p), y(p), z(p)) != null) Fluids.set(world, x(p), y(p), z(p), null, 0);
+                }
+            }
         }
 
         private void fill(long p, int n) {

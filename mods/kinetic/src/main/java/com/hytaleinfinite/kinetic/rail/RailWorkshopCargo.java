@@ -4,8 +4,13 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
@@ -27,8 +32,14 @@ public final class RailWorkshopCargo {
             .documentation("Stationary block belonging to this attachment.").add()
             .append(new KeyedCodec<>("Tool", MobileTool.CODEC), (m, v) -> m.tool = v, m -> m.tool)
             .documentation("Work head settings and completed visit.").add()
-            .append(new KeyedCodec<>("Hold", MobileHold.CODEC), (m, v) -> m.hold = v, m -> m.hold)
+            .append(new KeyedCodec<>("Hold", MobileHold.CODEC), (m, v) -> m.hold = v,
+                m -> m.hold != null && m.hold.ordinary() ? null : m.hold)
             .documentation("Chest or tank with its transfer direction and contents.").add()
+            .append(new KeyedCodec<>("Box", SimpleItemContainer.CODEC), (m, v) -> {
+                if (m.hold != null) throw new IllegalArgumentException("Wagon entry has two inventories");
+                m.hold = MobileHold.carriedBox(v);
+            }, m -> m.hold == null ? null : m.hold.boxSnapshot())
+            .documentation("A closed ordinary storage block with its original slots.").add()
             .build();
 
         private long offset;
@@ -48,6 +59,10 @@ public final class RailWorkshopCargo {
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
             if (tool != null) return hold == null && MobileWorkshop.tool(id);
+            if (hold != null && hold.ordinary()) {
+                var template = BlockMotion.storageTemplate(BlockType.getAssetMap().getAsset(id));
+                return template != null && template.getCapacity() == hold.slots();
+            }
             return hold != null && (hold.tank() ? MobileWorkshop.TANK : MobileWorkshop.CHEST).equals(id)
                 && (hold.tank() ? hold.contents().isEmpty() : hold.amount() == 0);
         }
@@ -137,11 +152,19 @@ public final class RailWorkshopCargo {
         return drops;
     }
 
+    static boolean ordinary(String id) {
+        return BlockMotion.storageTemplate(BlockType.getAssetMap().getAsset(id)) != null;
+    }
+
+    static boolean attachment(String id) {
+        return MobileWorkshop.attachment(id) || ordinary(id);
+    }
+
     /** Refuse a mismatched manifest before changing a single cell. */
     static boolean matches(WagonBody body, @Nullable RailWorkshopCargo cargo) {
         int count = 0;
         for (var part : body.parts()) {
-            if (!MobileWorkshop.attachment(part.id())) continue;
+            if (!attachment(part.id())) continue;
             var mount = cargo == null ? null : cargo.mounts.get(part.local());
             if (mount == null || !mount.id.equals(part.id())) return false;
             count++;
@@ -162,8 +185,19 @@ public final class RailWorkshopCargo {
         /** Reserve before removing the real block, including when undoing a failed set-down. */
         boolean take(World world, long pos, Part part) {
             String id = part.id();
-            if (!MobileWorkshop.attachment(id)) return true;
+            if (!attachment(id)) return true;
             long key = part.local();
+            if (ordinary(id)) {
+                var slots = BlockMotion.storage(world, pos);
+                if (slots == null) return false;
+                if (pending.containsKey(key)) return slots.isEmpty();
+                var mount = new Mount(key, id, null, MobileHold.carriedBox(slots));
+                if (!mount.valid()) return false;
+                pending.put(key, mount);
+                slots.clear();
+                BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                return true;
+            }
             if (MobileWorkshop.tool(id)) {
                 if (pending.containsKey(key)) return true;
                 var source = MobileTool.at(world, pos);
@@ -195,7 +229,12 @@ public final class RailWorkshopCargo {
             long key = part.local();
             var entry = pending.get(key);
             if (entry == null) return true;
-            if (entry.hold != null) {
+            if (entry.hold != null && entry.hold.ordinary()) {
+                var slots = BlockMotion.storage(world, pos);
+                if (slots == null || !slots.isEmpty() || slots.getCapacity() != entry.hold.slots()) return false;
+                Containers.copy(entry.hold.boxSnapshot(), slots);
+                BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            } else if (entry.hold != null) {
                 var lease = locked.get(key);
                 boolean kept = lease != null
                     && MobileHold.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == lease.original;

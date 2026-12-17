@@ -64,6 +64,18 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         ordinary = true;
     }
 
+    /** Detached ordinary storage keeps the original slot count on a wagon. */
+    public static MobileHold carriedBox(SimpleItemContainer contents) {
+        return new MobileHold(contents.clone());
+    }
+
+    public boolean ordinary() { return ordinary; }
+    public short slots() { return items.getCapacity(); }
+
+    @Nullable public SimpleItemContainer boxSnapshot() {
+        return ordinary ? items.clone() : null;
+    }
+
     /** A view of the actual slots, never an extra block component. */
     @Nullable
     static MobileHold onBuild(World world, long pos) {
