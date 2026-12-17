@@ -39,6 +39,8 @@ public final class WrenchInteraction extends BlockInteraction {
         .builder(WrenchInteraction.class, WrenchInteraction::new, SimpleBlockInteraction.CODEC)
         .append(new KeyedCodec<>("Turn", Codec.BOOLEAN), (i, v) -> i.turn = v, i -> i.turn)
         .documentation("Use the physical turn or pickup action independently from machine settings.").add()
+        .append(new KeyedCodec<>("Menu", Codec.BOOLEAN), (i, v) -> i.menu = v, i -> i.menu)
+        .documentation("Open the direction selector for supported parts.").add()
         .documentation("Turns a machine or sets what the selected side of a block does.")
         .build();
 
@@ -54,7 +56,9 @@ public final class WrenchInteraction extends BlockInteraction {
     private static final List<Use> USES = new CopyOnWriteArrayList<>();
     private static final List<Use> TURNS = new CopyOnWriteArrayList<>();
     private static final ConcurrentHashMap<String, Part> PARTS = new ConcurrentHashMap<>();
+    private static final List<Use> MENUS = new CopyOnWriteArrayList<>();
     private boolean turn;
+    private boolean menu;
 
     /** A single-cell fitting which holds no cargo and drops exactly its base item. The
      * physical action still checks occupancy, attachments, item recovery and player events.
@@ -71,6 +75,10 @@ public final class WrenchInteraction extends BlockInteraction {
     @Nullable
     public static Part part(String id) {
         return id == null ? null : PARTS.get(id);
+    }
+
+    public static void registerMenu(@Nonnull Use use) {
+        MENUS.add(use);
     }
 
     public static void registerTurn(@Nonnull Use use) {
@@ -95,12 +103,12 @@ public final class WrenchInteraction extends BlockInteraction {
         if (hit == null) {
             return false;
         }
-        for (Use use : turn ? TURNS : USES) {
+        for (Use use : menu ? MENUS : turn ? TURNS : USES) {
             if (use.use(world, commandBuffer, entity, block)) {
                 return true;
             }
         }
-        if (turn) return false;
+        if (turn || menu) return false;
         SideMode mode = use(world, block.x, block.y, block.z, hit);
         if (mode != null) {
             player.sendMessage(Message.translation(MESSAGES + switch (mode) {

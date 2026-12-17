@@ -1,0 +1,124 @@
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 500, Height: 356);
+    Group { Anchor: (Left: 0, Top: 0, Width: 500, Height: 356); Background: #0d1720; }
+    Group { Anchor: (Left: 4, Top: 4, Width: 492, Height: 348); Background: #ad7a3b; }
+    Group { Anchor: (Left: 8, Top: 8, Width: 484, Height: 340); Background: #253745; }
+    Group { Anchor: (Left: 14, Top: 14, Width: 472, Height: 68); Background: #172732; }
+    Label {
+      Anchor: (Left: 56, Top: 18, Width: 388, Height: 28);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.wrench.face;
+    }
+    Label #Part {
+      Anchor: (Left: 56, Top: 46, Width: 388, Height: 30);
+      Style: (FontSize: 20, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Close {
+      Anchor: (Left: 440, Top: 32, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+    Group { Anchor: (Left: 96, Top: 212, Width: 308, Height: 4); Background: #ad7a3b; }
+    Group { Anchor: (Left: 248, Top: 134, Width: 4, Height: 166); Background: #ad7a3b; }
+    Label #Level {
+      Anchor: (Left: 180, Top: 188, Width: 140, Height: 52);
+      Background: #172732;
+      Style: (FontSize: 16, TextColor: #d7e5ec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.wrench.level;
+    }
+    Button #NORTH {
+      Anchor: (Left: 180, Top: 100, Width: 140, Height: 52);
+      Style: (
+        Default: (Background: #14232e),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 140, Height: 52);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.wrench.north;
+      }
+    }
+    Button #SOUTH {
+      Anchor: (Left: 180, Top: 276, Width: 140, Height: 52);
+      Style: (
+        Default: (Background: #14232e),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 140, Height: 52);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.wrench.south;
+      }
+    }
+    Button #WEST {
+      Anchor: (Left: 34, Top: 188, Width: 140, Height: 52);
+      Style: (
+        Default: (Background: #14232e),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 140, Height: 52);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.wrench.west;
+      }
+    }
+    Button #EAST {
+      Anchor: (Left: 326, Top: 188, Width: 140, Height: 52);
+      Style: (
+        Default: (Background: #14232e),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 140, Height: 52);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.wrench.east;
+      }
+    }
+    Button #UP {
+      Anchor: (Left: 180, Top: 158, Width: 140, Height: 52);
+      Style: (
+        Default: (Background: #144748),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 140, Height: 52);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.wrench.up;
+      }
+    }
+    Button #DOWN {
+      Anchor: (Left: 180, Top: 218, Width: 140, Height: 52);
+      Style: (
+        Default: (Background: #144748),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 140, Height: 52);
+        Style: (FontSize: 18, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.wrench.down;
+      }
+    }
+  }
+}

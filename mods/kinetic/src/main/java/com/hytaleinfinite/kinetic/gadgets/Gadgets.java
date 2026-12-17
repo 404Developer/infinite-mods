@@ -23,7 +23,9 @@ import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.HashMap;
 import java.util.Map;
@@ -48,6 +50,9 @@ public final class Gadgets {
         registry.register("KineticGadgetAdjust", Adjust.class, Adjust.CODEC);
         registry.register("KineticGadgetUse", Use.class, Use.CODEC);
         registry.register("KineticWorkshopDoorUse", DoorUse.class, DoorUse.CODEC);
+        BlockScreen.register(WrenchPage.ID, WrenchPage::open);
+        WrenchInteraction.registerMenu((world, buffer, actor, at) ->
+            BlockScreen.open(WrenchPage.ID, actor, buffer.getStore(), world, at));
         WrenchInteraction.register(Gadgets::wrench);
         WrenchInteraction.registerTurn((world, buffer, actor, at) -> {
             var player = buffer.getComponent(actor, PlayerRef.getComponentType());
@@ -173,6 +178,10 @@ public final class Gadgets {
     }
 
     private static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary) {
+        return enqueue(hand, at, primary, null);
+    }
+
+    static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary, @Nullable Direction chosen) {
         String id = hand.tool().getItemId();
         boolean wrench = WrenchInteraction.ID.equals(id);
         if (!wrench && !GadgetSettings.known(id) && (primary || !DriveFittings.fitting(id))) return false;
@@ -190,6 +199,10 @@ public final class Gadgets {
         }
         var aim = hand.aim(at);
         if (aim == null) return false;
+        if (chosen != null) {
+            if (!wrench || !primary || hand.crouch()) return false;
+            aim = new GadgetHand.Aim(aim.pos(), aim.face(), aim.forward(), chosen);
+        }
         var anchor = ToolPlan.block(world, aim.pos());
         if (anchor == null || anchor.empty() || wrench && !ToolPlan.wrenchable(anchor.id())) return false;
         session.pending = new Request(hand, aim, primary, anchor);
@@ -249,7 +262,7 @@ public final class Gadgets {
             if (!WrenchInteraction.ID.equals(hand.tool().getItemId()) || WrenchParts.secondary(current.id())
                     || !request.anchor.id().equals(current.id()) || !request.anchor.rotation().equals(current.rotation())) return;
         }
-        if (DriveFittings.handle(hand, aim, current, request.primary)) return;
+        if (aim.chosen() == null && DriveFittings.handle(hand, aim, current, request.primary)) return;
         var settings = GadgetSettings.read(hand.tool());
         boolean wrench = WrenchInteraction.ID.equals(settings.id());
         if (!wrench && (request.primary || hand.crouch())) {

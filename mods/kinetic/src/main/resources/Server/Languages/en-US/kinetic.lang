@@ -1445,3 +1445,12 @@ track.preview = Rails needed for this line · {count}
 track.ready = Right-click the far rail or clear ground to build.
 track.short = Gather more plain rails of this size.
 track.free = Right-click the far end to build for free. Crouch and press F to cancel.
+
+wrench.face = Choose a direction
+wrench.level = Level base
+wrench.north = North
+wrench.south = South
+wrench.west = West
+wrench.east = East
+wrench.up = Up
+wrench.down = Down

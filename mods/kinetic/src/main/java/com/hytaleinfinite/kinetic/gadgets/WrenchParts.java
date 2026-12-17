@@ -90,16 +90,33 @@ final class WrenchParts {
         return split > 8 && FINISHES.contains(id.substring(8, split)) && TRIM.contains(id.substring(split + 1));
     }
 
+    private static boolean level(ToolPlan.Block block) {
+        if ("Kinetic_Mechanical_Bearing".equals(block.id()) || "Kinetic_Clockwork_Bearing".equals(block.id())) return false;
+        var variant = Blocks.withoutState(block.type()).getVariantRotation();
+        return variant == VariantRotation.NESW || variant == VariantRotation.None;
+    }
+
+    /** Local +Y is the working end of axial parts. Level machines keep their base down. */
+    @Nullable
+    static RotationTuple orient(ToolPlan.Block block, Direction chosen) {
+        if (!matches(block.id()) || WrenchInteraction.part(block.id()) != null) return null;
+        if (!level(block)) return RotationTuple.get(Blocks.rotationFacing(chosen));
+        if (chosen.dy != 0) return null;
+        for (var rotation : RotationTuple.VALUES) {
+            if (rotation.pitch() == Rotation.None && rotation.roll() == Rotation.None
+                    && Direction.of(Blocks.rotate(rotation, 0, 0, -1)) == chosen) return rotation;
+        }
+        return null;
+    }
+
     /** Rotate about the clicked face. Clicking along a shaft would merely spin its model, so in
      * that case tip the axis over. Machines with a level base turn in their mounting plane. */
     @Nullable
     static RotationTuple turn(ToolPlan.Block block, Direction face) {
         var part = WrenchInteraction.part(block.id());
         if (part != null) return part.turn(block.type(), block.rotation());
-        var type = Blocks.withoutState(block.type());
         var old = block.rotation();
-        var rotation = type.getVariantRotation();
-        if (rotation == VariantRotation.NESW || rotation == VariantRotation.None) {
+        if (level(block)) {
             return RotationTuple.of(old.yaw().add(Rotation.Ninety), old.pitch(), old.roll());
         }
         var shaft = Direction.of(Blocks.rotate(old, 0, 1, 0));

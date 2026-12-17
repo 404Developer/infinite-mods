@@ -93,10 +93,10 @@ record GadgetHand(World world, PlayerRef player, Ref<EntityStore> ref, ItemConta
         double dx = at.x + .5 - eye.x, dz = at.z + .5 - eye.z;
         Direction forward = Math.abs(dx) > Math.abs(dz) ? dx < 0 ? Direction.WEST : Direction.EAST
             : dz < 0 ? Direction.NORTH : Direction.SOUTH;
-        return new Aim(BlockPos.pack(at.x, at.y, at.z), hit.face(), forward);
+        return new Aim(BlockPos.pack(at.x, at.y, at.z), hit.face(), forward, null);
     }
 
-    record Aim(long pos, Direction face, Direction forward) {
+    record Aim(long pos, Direction face, Direction forward, @Nullable Direction chosen) {
         Vector3i block() { return new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)); }
     }
 }

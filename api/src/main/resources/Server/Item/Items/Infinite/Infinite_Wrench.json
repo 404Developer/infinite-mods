@@ -33,6 +33,15 @@
         }
       ]
     },
+    "Ability1": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Infinite_Wrench",
+          "Menu": true
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "Interactions": [

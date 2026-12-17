@@ -51,7 +51,7 @@ items.Infinite_Canister_Lava.description = Carries 1,000 mB of lava. Right-click
 items.Infinite_Probe.name = Infinite Probe
 items.Infinite_Probe.description = Right-click a block to read its speed, stress and stored energy.
 items.Infinite_Wrench.name = Infinite Wrench
-items.Infinite_Wrench.description = Left-click to turn compatible parts. Crouch and left-click to pick them up. Right-click for machine settings, energy sides, pipe joints, flow or splitter outputs.
+items.Infinite_Wrench.description = Left-click to turn compatible parts. Crouch and left-click to pick them up. Right-click for machine settings, energy sides, pipe joints, flow or splitter outputs. Use Ability 1 with Kinetic to choose a direction.
 
 placement.noRoom = Not enough room: this needs the blocks around its axle clear.
 placement.inTheWay = A wheel beside this spot turns through it.

@@ -77,7 +77,10 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         if (WrenchInteraction.ID.equals(settings.id())) {
             if (!wrenchable(target.id())) return null;
             label = (hand.crouch() ? "Dismantle " : "Rotate ") + GadgetSettings.name(target.id());
-            var rotation = hand.crouch() ? null : WrenchParts.turn(target, aim.face());
+            if (aim.chosen() != null && hand.crouch()) return null;
+            var rotation = hand.crouch() ? null : aim.chosen() != null
+                ? WrenchParts.orient(target, aim.chosen()) : WrenchParts.turn(target, aim.face());
+            if (aim.chosen() != null && (rotation == null || rotation.equals(target.rotation()))) return null;
             if (rotation == null && !hand.crouch()) {
                 hand.tell("This fitting has no turn. Crouch and left-click with the wrench to collect it.");
                 return null;

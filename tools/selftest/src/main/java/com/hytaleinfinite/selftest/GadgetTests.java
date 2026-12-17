@@ -40,7 +40,9 @@ import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import com.hytaleinfinite.kinetic.gadgets.WrenchPage;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.power.EnclosedDrives;
 import com.hytaleinfinite.signals.LeverInteraction;
@@ -675,7 +677,8 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         });
         String[] parts = {"Clutch", "Gearshift", "Chain_Drive", "Adjustable_Chain_Drive", "Speed_Gauge", "Stress_Gauge",
             "Press", "Fan", "Mechanical_Saw", "Rotation_Speed_Controller", "Drill", "Gilt_Brace", "Steel_Pillar",
-            "Porcelain_Window", "Verdigris_Grate", "Lacquer_Stairs"};
+            "Porcelain_Window", "Verdigris_Grate", "Lacquer_Stairs", "Mechanical_Piston", "Sticky_Mechanical_Piston",
+            "Gantry_Shaft", "Rope_Pulley", "Mechanical_Bearing", "Clockwork_Bearing", "Windmill_Bearing"};
         test.later(6 * delay, () -> {
             test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, Deployer.BLOCK) == prior + 1,
                 "one empty hand returns exactly one machine");
@@ -696,7 +699,28 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 test.place(at.x, at.y, at.z, "air", Direction.UP);
             });
         }
-        test.later((8 + 2 * parts.length) * delay, () -> collectParts(visitor, at, motion, bag, delay, restore));
+        int wheel = (8 + 2 * parts.length) * delay;
+        test.later(wheel, () -> {
+            visitor.keepUp(true);
+            test.place(at.x, at.y, at.z, "Kinetic_Mechanical_Piston", Direction.UP);
+        });
+        test.later(wheel + delay, () -> test.expect(BlockScreen.open(WrenchPage.ID, ref, ref.getStore(), world, at),
+            "open the wrench direction selector"));
+        test.later(wheel + delay + 2, () -> visitor.click("EAST"));
+        test.later(wheel + 2 * delay, () -> {
+            test.expect(Direction.of(Blocks.rotate(Blocks.rotation(world, at.x, at.y, at.z), 0, 1, 0)) == Direction.EAST,
+                "choose the exact working end of the piston");
+            test.expect(BlockScreen.open(WrenchPage.ID, ref, ref.getStore(), world, at), "reopen the direction selector");
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+            test.place(at.x, at.y, at.z, SHAFT, Direction.UP);
+            visitor.click("WEST");
+        });
+        test.later(wheel + 3 * delay, () -> {
+            test.expect(RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
+                "a selection cannot turn the part that replaced the piston");
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+            collectParts(visitor, at, motion, bag, delay, restore);
+        });
     }
 
     private void collectParts(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
