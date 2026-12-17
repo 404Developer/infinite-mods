@@ -279,7 +279,16 @@ final class SelfTest {
                 last = Math.max(last, new LakeTests(this, world, LIFT_TESTS + 6, 258, OZ + 6).schedule());
                 last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
                 last = Math.max(last, new PressureNetworkTests(this, world, RAIL_YARD + 2, 210, OZ + 2).schedule());
-                step(last + 5, this::finish);
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a tank operator")) {
+                            var tanks = new FluidHandTests(this, world, LIFT_TESTS + 4, 260, OZ + 4);
+                            later(15, () -> tanks.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("steam".equals(System.getProperty("infinite.test"))) {
                 int last = new SteamTests(this, world, YARD + 2, 98, OZ + 2).schedule();
                 step(last + 5, this::finish);
@@ -660,6 +669,7 @@ final class SelfTest {
         var stores = new IndustrialStorageTests(this, world, WORKS + 2, 210, OZ + 2);
         last = Math.max(last, stores.schedule());
         screens.visit(stores::use);
+        screens.visit(new FluidHandTests(this, world, LIFT_TESTS + 4, 260, OZ + 4)::use);
         var storage = new StorageScreenTests(this, world, screens, WORKS + 2, 226, OZ + 2);
         last = Math.max(last, storage.schedule());
         screens.visit(storage::use);

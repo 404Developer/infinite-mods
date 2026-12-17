@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hytaleinfinite.api.item.ContainerPort;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -77,6 +79,35 @@ public final class FluidContainers {
         }
         String id = key.substring(EMPTY.length() + 1);
         return !skin(id).equals("Sample") ? id : "";
+    }
+
+    /** Exchange one canister against a stable tank on its owning thread. With a stack,
+     * reserve a second slot for the return before debiting either side. */
+    public static boolean exchange(FluidPort tank, ItemContainer items, short slot, ItemStack held, ItemContainer inventory) {
+        if (ItemStack.isEmpty(held) || slot < 0 || slot >= items.getCapacity()) return false;
+        boolean drain = empty(held);
+        String id = drain ? tank.fluid() : fluid(held);
+        int volume = VOLUME;
+        if (id.isEmpty() || (drain ? tank.extract(id, volume, true) : tank.insert(id, volume, true)) != volume) {
+            return false;
+        }
+        var result = drain ? fill(held, id) : drain(held);
+        if (result == null || !held.equals(items.getItemStack(slot))) return false;
+        if (held.getQuantity() == 1) {
+            if (!items.replaceItemStackInSlot(slot, held, result).succeeded()) return false;
+        } else {
+            var target = ContainerPort.of(inventory);
+            if (target.insert(result, true) != 1 || !items.removeItemStackFromSlot(slot, 1).succeeded()) {
+                return false;
+            }
+            if (target.insert(result, false) != 1) {
+                items.setItemStackForSlot(slot, held, false);
+                return false;
+            }
+        }
+        if (drain) tank.extract(id, volume, false);
+        else tank.insert(id, volume, false);
+        return true;
     }
 
     /** Preview the result for one empty canister. Reserve room before consuming either input. */

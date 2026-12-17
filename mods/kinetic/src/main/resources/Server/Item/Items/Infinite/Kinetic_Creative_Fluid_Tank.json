@@ -42,6 +42,17 @@
     "BlockSoundSetId": "Metal",
     "BlockParticleSetId": "Metal",
     "ParticleColor": "#B21E1E",
+    "InteractionHint": "kinetic.interactionHints.tank",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticTankUse"
+          }
+        ]
+      }
+    },
     "Gathering": {
       "Breaking": {
         "GatherType": "Benches"

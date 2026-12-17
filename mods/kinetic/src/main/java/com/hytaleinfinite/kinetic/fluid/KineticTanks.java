@@ -57,6 +57,7 @@ public final class KineticTanks extends BlockTracker {
         KineticTank.type = plugin.getChunkStoreRegistry().registerComponent(
             KineticTank.class, KineticTank.ID, KineticTank.CODEC);
         FluidLookup.registerComponent(KineticTank.type);
+        TankUse.register(plugin);
         Inspector.register(KineticTanks::inspect);
         WrenchInteraction.register((world, buffer, player, pos) -> {
             var tank = KineticTank.at(world, pos.x, pos.y, pos.z);
@@ -103,6 +104,8 @@ public final class KineticTanks extends BlockTracker {
         TankVolume volume = tank.volume;
         if (tank.creative) {
             lines.add(volume.canExtract() ? "Unlimited " + FluidContainers.name(volume.fluid()) : "Drain · accepts any fluid");
+            lines.add(tank.sample.isEmpty() ? "Use a filled canister to set a supply that also drains."
+                : "Sampled supply · also drains all incoming fluids");
             lines.add("Use the Infinite Wrench to cycle fluids. Crouch to switch groups.");
         } else {
             String id = volume.amount() == 0 ? "Empty" : FluidContainers.name(volume.fluid());

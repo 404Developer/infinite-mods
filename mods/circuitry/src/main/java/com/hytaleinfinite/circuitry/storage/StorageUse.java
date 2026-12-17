@@ -17,7 +17,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
-import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.side.SideMode;
@@ -146,29 +145,7 @@ public final class StorageUse extends BlockInteraction {
 
     /** Reserve space for the return before opening the valve. One canister must transfer in full. */
     static boolean exchange(PortableTank tank, Hand hand, ItemContainer inventory) {
-        boolean drain = FluidContainers.empty(hand.held);
-        String id = drain ? tank.fluid() : FluidContainers.fluid(hand.held);
-        int volume = FluidContainers.VOLUME;
-        if (id.isEmpty() || (drain ? tank.extract(id, volume, true) : tank.insert(id, volume, true)) != volume) {
-            return false;
-        }
-        var result = drain ? FluidContainers.fill(hand.held, id) : FluidContainers.drain(hand.held);
-        if (result == null || !hand.held.equals(hand.items.getItemStack(hand.slot))) return false;
-        if (hand.held.getQuantity() == 1) {
-            if (!hand.items.replaceItemStackInSlot(hand.slot, hand.held, result).succeeded()) return false;
-        } else {
-            var target = ContainerPort.of(inventory);
-            if (target.insert(result, true) != 1 || !hand.items.removeItemStackFromSlot(hand.slot, 1).succeeded()) {
-                return false;
-            }
-            if (target.insert(result, false) != 1) {
-                hand.items.setItemStackForSlot(hand.slot, hand.held, false);
-                return false;
-            }
-        }
-        if (drain) tank.extract(id, volume, false);
-        else tank.insert(id, volume, false);
-        return true;
+        return FluidContainers.exchange(tank, hand.items, hand.slot, hand.held, inventory);
     }
 
     static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> ref, Vector3i pos) {

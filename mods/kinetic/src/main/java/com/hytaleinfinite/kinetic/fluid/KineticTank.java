@@ -46,6 +46,9 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         .documentation("Provides endless fluid or drains a line.").add()
         .append(new KeyedCodec<>("Selection", Codec.INTEGER), (t, v) -> t.selection = Math.clamp(v, 0, MODES.size() - 1), t -> t.selection)
         .documentation("Creative fluid or drain selection.").add()
+        .append(new KeyedCodec<>("Sample", Codec.STRING),
+            (t, v) -> t.sample = v.isBlank() || v.length() > 128 ? "" : v, t -> t.sample)
+        .documentation("A sampled creative supply also accepts incoming fluids.").add()
         .append(new KeyedCodec<>("Covered", Codec.BOOLEAN), (t, v) -> t.covered = v, t -> t.covered)
         .documentation("Whether the shutters cover the windows.").add()
         .append(new KeyedCodec<>("Contents", FluidStore.CODEC), (t, v) -> t.share.set(v.fluid(), v.amount()), t -> t.share)
@@ -55,6 +58,7 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
     boolean creative;
     boolean covered;
     int selection;
+    String sample = "";
     // Old saves can hold more than the current setting. The volume enforces the live limit.
     final FluidStore share = new FluidStore(KineticSettings.MAX_TANK_CAPACITY);
 
@@ -81,10 +85,15 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
     }
 
     String mode() {
-        return MODES.get(selection);
+        return sample.isEmpty() ? MODES.get(selection) : sample;
     }
 
     void select(boolean alternate) {
+        if (!sample.isEmpty()) {
+            sample = "";
+            selection = alternate ? BASIC : 0;
+            return;
+        }
         if (alternate) {
             selection = selection < BASIC ? BASIC : 0;
         } else {
@@ -95,7 +104,8 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
 
     String state() {
         if (creative) {
-            return selection == 0 ? Blocks.DEFAULT_STATE : mode();
+            if (sample.isEmpty()) return selection == 0 ? Blocks.DEFAULT_STATE : mode();
+            return "Water".equals(sample) ? Blocks.DEFAULT_STATE : FluidContainers.skin(sample);
         }
         if (covered) {
             return "Covered";
@@ -112,6 +122,7 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         KineticTank copy = new KineticTank();
         copy.creative = creative;
         copy.selection = selection;
+        copy.sample = sample;
         copy.covered = covered;
         copy.share.set(share.fluid(), share.amount());
         return copy;

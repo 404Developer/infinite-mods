@@ -38,9 +38,10 @@ final class TankVolume implements FluidPort {
                 fluid = cell.share.fluid();
                 total += cell.share.amount();
             }
-            if (cell.covered != bottom.covered || cell.selection != bottom.selection) {
+            if (cell.covered != bottom.covered || cell.selection != bottom.selection || !cell.sample.equals(bottom.sample)) {
                 cell.covered = bottom.covered;
                 cell.selection = bottom.selection;
+                cell.sample = bottom.sample;
                 changed(cell);
             }
         }
@@ -56,6 +57,16 @@ final class TankVolume implements FluidPort {
     private void changed(KineticTank cell) {
         cell.info.markNeedsSaving();
         changes.draw.add(cell.position);
+    }
+
+    boolean sample(String liquid) {
+        if (!active || !cells.getFirst().creative || liquid.isEmpty()) return false;
+        for (KineticTank cell : cells) {
+            cell.selection = 0;
+            cell.sample = liquid;
+            changed(cell);
+        }
+        return true;
     }
 
     void wrench(boolean alternate) {
@@ -135,7 +146,9 @@ final class TankVolume implements FluidPort {
 
     @Override
     public boolean canInsert() {
-        return active && (!cells.getFirst().creative || cells.getFirst().selection == 2);
+        if (!active) return false;
+        KineticTank first = cells.getFirst();
+        return !first.creative || first.selection == 2 || !first.sample.isEmpty();
     }
 
     @Override

@@ -141,6 +141,8 @@ def tank(creative=False):
             "CustomModel": base + ".blockymodel", "CustomModelTexture": texture(), "HitboxType": key,
             "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal",
             "ParticleColor": "#B21E1E" if creative else "#123D8F",
+            "InteractionHint": "kinetic.interactionHints.tank",
+            "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticTankUse"}]}},
             "Gathering": {"Breaking": {"GatherType": "Benches"}},
             "BlockEntity": {"Components": {"KineticTank": {"Creative": creative}}},
             "State": {"Definitions": states},
