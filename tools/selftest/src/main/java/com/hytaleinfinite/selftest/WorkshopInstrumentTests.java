@@ -485,6 +485,47 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
                 visitor.dismiss();
             }
         });
+        short left = (short) ((slot + 1) % 9), right = (short) ((slot + 2) % 9);
+        var oldLeft = inventory.getItemStack(left);
+        var oldRight = inventory.getItemStack(right);
+        var firstItem = new ItemStack(STICK, 3);
+        var secondItem = new ItemStack("Ingredient_Bar_Iron", 5);
+        test.later(63, () -> {
+            inventory.setItemStackForSlot(left, firstItem, false);
+            inventory.setItemStackForSlot(right, secondItem, false);
+            inventory.setItemStackForSlot(slot, new ItemStack(RemoteControl.ITEM, 1), false);
+            test.expect(BlockScreen.open(RemoteControl.ITEM, ref, store, world, link), "open both frequency slots");
+        });
+        test.later(67, () -> {
+            visitor.click("Key3");
+            visitor.click("Hotbar", left, false);
+            visitor.click("Hotbar", right, true);
+        });
+        test.later(72, () -> {
+            var key = RemoteControl.frequency(inventory.getItemStack(slot), 3);
+            test.expect(key.first().equals(STICK) && key.second().equals(secondItem.getItemId())
+                && visitor.text("FirstName").equals("Stick") && visitor.text("SecondName").equals("Bar Iron"),
+                "two hotbar clicks fill consecutive examples on the selected key · " + key);
+            visitor.click("Sample0", 0, false);
+        });
+        test.later(76, () -> {
+            var key = RemoteControl.frequency(inventory.getItemStack(slot), 3);
+            test.expect(key.first().isEmpty() && key.second().equals(secondItem.getItemId()),
+                "clearing a sample preserves the other half of the pair");
+            visitor.click("First");
+            visitor.click("Hotbar", left, false);
+            visitor.click("Ch16");
+        });
+        test.later(81, () -> {
+            var key = RemoteControl.frequency(inventory.getItemStack(slot), 3);
+            test.expect(key.number() == 16 && firstItem.equals(inventory.getItemStack(left))
+                && secondItem.equals(inventory.getItemStack(right)), "return to channel 16 without moving either sample");
+            visitor.click("Close");
+            if (ItemStack.isEmpty(oldLeft)) inventory.removeItemStackFromSlot(left, false);
+            else inventory.setItemStackForSlot(left, oldLeft, false);
+            if (ItemStack.isEmpty(oldRight)) inventory.removeItemStackFromSlot(right, false);
+            else inventory.setItemStackForSlot(right, oldRight, false);
+        });
         int begin = 64 + 2 * world.getTps();
         var handset = RemoteControl.tuned(RemoteControl.select(
             RemoteControl.tuned(new ItemStack(RemoteControl.ITEM, 1), 14), 1), 12);

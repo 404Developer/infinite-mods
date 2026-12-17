@@ -5,7 +5,10 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 548, Height: 600);
+    Anchor: (Width: 1156, Height: 600);
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 548, Height: 600);
     Background: "Kinetic_Signal_Desk/Kinetic_Remote_Desk.png";
 
     Label {
@@ -668,6 +671,141 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
         Sounds: $C.@ButtonsCancel
       );
+    }
+    }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 560, Top: 0, Width: 596, Height: 600);
+      Background: #102942;
+      Label {
+      Anchor: (Left: 24, Top: 16, Width: 544, Height: 38);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.pair;
+    }
+
+      Button #First {
+      Anchor: (Left: 36, Top: 62, Width: 250, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Preset.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/PresetHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/PresetPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 246, Height: 36);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.first;
+      }
+      Group #FirstActive {
+        Anchor: (Left: 6, Top: 30, Width: 238, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+      ItemGrid #Sample0 {
+      Anchor: (Left: 132, Top: 108, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+      Label #FirstName {
+      Anchor: (Left: 32, Top: 164, Width: 258, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+      Button #Second {
+      Anchor: (Left: 308, Top: 62, Width: 250, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Preset.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/PresetHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/PresetPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: -2, Width: 246, Height: 36);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.second;
+      }
+      Group #SecondActive {
+        Anchor: (Left: 6, Top: 30, Width: 238, Height: 4);
+        Background: "Kinetic_Signal_Desk/Live.png";
+        Visible: false;
+      }
+    }
+
+      ItemGrid #Sample1 {
+      Anchor: (Left: 404, Top: 108, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+
+      Label #SecondName {
+      Anchor: (Left: 304, Top: 164, Width: 258, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #88f0e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+      Label {
+      Anchor: (Left: 16, Top: 200, Width: 564, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.sample;
+    }
+
+      ItemGrid #Storage {
+      Anchor: (Left: 30, Top: 236, Width: 536, Height: 236);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+      ItemGrid #Hotbar {
+      Anchor: (Left: 30, Top: 488, Width: 536, Height: 56);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
+    }
+
+      Label {
+      Anchor: (Left: 16, Top: 556, Width: 564, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.desk.restore;
+    }
     }
   }
 }

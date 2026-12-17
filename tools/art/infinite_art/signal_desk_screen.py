@@ -232,6 +232,20 @@ def remote():
     yield label(WORDS+"controls", 19, 273, 236, 15, 15, GOLD)
 
 
+def pair_panel():
+    from .routing_screen import grid
+    yield label(WORDS + "pair", 12, 8, 272, 19, 19, GOLD)
+    for i, name in enumerate(("First", "Second")):
+        x = 18 + 136*i
+        yield button(name, "Preset", WORDS + name.lower(), x, 31, name + "Active")
+        yield grid("Sample" + str(i), x + 48, 54)
+        yield label("", x - 2, 82, 129, 16, 15, AQUA, " #" + name + "Name")
+    yield label(WORDS + "sample", 8, 100, 282, 14, 14, WHITE)
+    yield grid("Storage", 15, 118, 9, 118)
+    yield grid("Hotbar", 15, 244, 9)
+    yield label(WORDS + "restore", 8, 278, 282, 14, 14, GOLD)
+
+
 def save_all(folder):
     parts = folder / PARTS
     for kind in CAPS:
@@ -276,6 +290,22 @@ $C.@PageOverlay {{
         Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
         Sounds: $C.@ButtonsCancel
       );
+    }}
+  }}
+}}
+"""
+        if name == REMOTE:
+            keys = "\n\n      ".join(pair_panel())
+            ui = ui.replace(f"Anchor: (Width: {w*2}, Height: {h*2});", f"""Anchor: (Width: {(w+304)*2}, Height: {h*2});
+    Group {{
+      LayoutMode: Full;
+      {anchor(0, 0, w, h)}""", 1)
+            ui = ui.removesuffix("  }\n}\n") + f"""    }}
+    Group {{
+      LayoutMode: Full;
+      {anchor(w + 6, 0, 298, h)}
+      Background: #102942;
+      {keys}
     }}
   }}
 }}
