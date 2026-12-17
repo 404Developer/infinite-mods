@@ -33,6 +33,7 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(0, this::clear);
         new ThresholdUnitTests(test, world, x, y, z + 13).schedule();
+        new DisplaySourceTests(test, world, x, y, z + 18).schedule();
         test.step(245, this::build);
         test.step(253, this::charge);
         test.step(264, this::sides);

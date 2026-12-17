@@ -4,9 +4,6 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
-import com.hytaleinfinite.api.fluid.FluidContainers;
-import com.hytaleinfinite.api.fluid.FluidLookup;
-import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
@@ -15,7 +12,9 @@ import com.hytaleinfinite.kinetic.instruments.Instrument.Mode;
 import javax.annotation.Nullable;
 
 /** A value stays in its native units until it reaches the display. Null means no source, distinct from zero. */
-record Reading(long value, String unit) {
+record Reading(long value, String unit, String lines) {
+    Reading(long value, String unit) { this(value, unit, ""); }
+
     static Reading signal(int level) {
         return new Reading(level, "signal");
     }
@@ -44,6 +43,9 @@ record Reading(long value, String unit) {
         }
         if (mode == Mode.PULSES) {
             return new Reading(sensor.count, "pulses");
+        }
+        if (!observer && (mode == Mode.ITEMS || mode == Mode.FLUID || mode.ordinal() > Mode.TEXT.ordinal())) {
+            return DisplaySources.report(world, x, y, z, face, sensor);
         }
         var block = Blocks.withoutState(Blocks.type(world, x, y, z));
         if (block == null || Blocks.isClear(block)) {
@@ -119,37 +121,12 @@ record Reading(long value, String unit) {
 
     @Nullable
     private static Reading fluid(World world, int x, int y, int z, Direction face, Instrument sensor) {
-        var port = FluidLookup.find(world, x, y, z, face);
-        if (port == null || port.capacity() == 0) {
-            return null;
-        }
-        boolean match = matches(sensor, FluidContainers.EMPTY + "_" + port.fluid());
-        return new Reading(match ? port.amount() : 0, "mB " + FluidContainers.name(port.fluid()));
+        return DisplaySources.liquids(world, x, y, z, face, sensor, false);
     }
 
     @Nullable
     private static Reading items(World world, int x, int y, int z, Direction face, Instrument sensor) {
-        // The open stacks on a belt or depot can be busy, and so absent from an extraction port.
-        var open = ItemLookup.open(world, x, y, z);
-        if (open != null) {
-            long count = 0;
-            for (var stack : open.lying()) {
-                count += quantity(stack.stack(), sensor);
-            }
-            return new Reading(count, "items");
-        }
-        var port = ItemLookup.find(world, x, y, z, face);
-        if (port == null || !port.canExtract()) {
-            return null;
-        }
-        // Visit each offered stack once. Declining every stack lets the port continue to its last
-        // slot, even across joined vault sections. Simulation cannot roll loot or transfer stock.
-        long[] count = {0};
-        port.extract(1, stack -> {
-            count[0] += quantity(stack, sensor);
-            return false;
-        }, true);
-        return new Reading(count[0], "items");
+        return DisplaySources.stock(world, x, y, z, face, sensor, Mode.ITEMS);
     }
 
     private static boolean matches(Instrument sensor, String id) {
@@ -157,10 +134,8 @@ record Reading(long value, String unit) {
         return Item.getAssetMap().getAsset(id) != null && sensor.rule.accepts(new ItemStack(id, 1));
     }
 
-    private static int quantity(ItemStack stack, Instrument sensor) {
-        if (ItemStack.isEmpty(stack)) return 0;
-        boolean match = sensor.rule == null ? sensor.filter.isEmpty() || sensor.filter.equals(stack.getItemId())
+    static boolean accepts(Instrument sensor, ItemStack stack) {
+        return sensor.rule == null ? sensor.filter.isEmpty() || sensor.filter.equals(stack.getItemId())
             : sensor.rule.accepts(stack);
-        return match ? stack.getQuantity() : 0;
     }
 }

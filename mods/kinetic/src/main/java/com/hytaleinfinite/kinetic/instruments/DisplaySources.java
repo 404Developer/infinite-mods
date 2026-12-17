@@ -1,0 +1,155 @@
+package com.hytaleinfinite.kinetic.instruments;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.freight.StockMarket;
+import com.hytaleinfinite.kinetic.instruments.Instrument.Mode;
+import com.hytaleinfinite.kinetic.logistics.WorkshopContents;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+import javax.annotation.Nullable;
+
+/** Longer reports carry both a number for meters and a caption for letter displays. */
+final class DisplaySources {
+    private DisplaySources() {}
+
+    @Nullable
+    static Reading report(World world, int x, int y, int z, Direction face, Instrument link) {
+        Mode mode = link.mode;
+        Instrument filter = link;
+        if (Instruments.OBSERVER.equals(Instruments.block(world, x, y, z))) {
+            filter = Instrument.at(world, x, y, z);
+            if (filter == null) return null;
+            face = Instruments.front(world, x, y, z);
+            x -= face.dx;
+            y -= face.dy;
+            z -= face.dz;
+        }
+        return switch (mode) {
+            case ITEMS, ITEM_LIST, NAMES, ADDRESS -> stock(world, x, y, z, face, filter, mode);
+            case FLUID, FLUID_LIST -> liquids(world, x, y, z, face, filter, mode == Mode.FLUID_LIST);
+            case LOAD, CAPACITY, FREE, STRESS_BAR -> network(world, x, y, z, mode);
+            case BOILER -> boiler(world, x, y, z);
+            case GAUGE -> gauge(world, x, y, z);
+            case STOPWATCH -> {
+                if (!Instruments.CLOCK.equals(Instruments.block(world, x, y, z))) yield null;
+                long seconds = link.elapsed / Math.max(1, world.getTps());
+                yield new Reading(seconds, "seconds", Reading.two(seconds / 3600) + ":" +
+                    Reading.two((seconds / 60) % 60) + ":" + Reading.two(seconds % 60));
+            }
+            default -> null;
+        };
+    }
+
+    private static String name(ItemStack stack) {
+        return DisplayText.clean(Format.name(stack.getItem(), "en-US")).replace('|', ' ');
+    }
+
+    private static String top(Map<String, Long> counts, String unit) {
+        if (counts.isEmpty()) return "EMPTY";
+        return counts.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed()
+                .thenComparing(Map.Entry.comparingByKey()))
+            .limit(DisplayText.LINES).map(entry -> entry.getValue() + unit + " " + entry.getKey())
+            .collect(Collectors.joining("|"));
+    }
+
+    @Nullable
+    static Reading stock(World world, int x, int y, int z, Direction face, Instrument filter, Mode mode) {
+        long[] count = {0};
+        var names = new LinkedHashMap<String, Long>();
+        boolean found = false;
+        for (int i = 0; i < (mode == Mode.NAMES ? 32 : 1); i++) {
+            if (!WorkshopContents.visit(world, x - i * face.dx, y - i * face.dy, z - i * face.dz, face, stack -> {
+                if (ItemStack.isEmpty(stack) || !Reading.accepts(filter, stack)) return;
+                if (mode == Mode.ADDRESS) {
+                    if (!Parcel.box(stack)) return;
+                    String destination = Parcel.destination(stack);
+                    names.put(destination.isEmpty() ? "UNADDRESSED" : destination, 1L);
+                } else if (mode == Mode.ITEM_LIST || mode == Mode.NAMES) {
+                    names.merge(name(stack), (long) stack.getQuantity(), Long::sum);
+                }
+                count[0] += stack.getQuantity();
+            })) break;
+            found = true;
+        }
+        if (!found) return null;
+        String lines = switch (mode) {
+            case ITEM_LIST -> top(names, "");
+            case NAMES, ADDRESS -> names.isEmpty() ? "EMPTY" : names.keySet().stream()
+                .limit(DisplayText.LINES).collect(Collectors.joining("|"));
+            default -> "";
+        };
+        return new Reading(count[0], mode == Mode.ADDRESS ? "parcels" : "items", lines);
+    }
+
+    @Nullable
+    static Reading liquids(World world, int x, int y, int z, Direction face, Instrument filter, boolean list) {
+        long amount = 0, capacity = 0;
+        var fluids = new LinkedHashMap<String, Long>();
+        for (var port : FluidLookup.findAll(world, x, y, z, face)) {
+            capacity += port.capacity();
+            if (port.amount() <= 0) continue;
+            String id = port.fluid();
+            if (!filter.filter.isEmpty() || filter.rule != null) {
+                var sample = FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), id);
+                if (sample == null || !Reading.accepts(filter, sample)) continue;
+            }
+            amount += port.amount();
+            fluids.merge(FluidContainers.name(id), (long) port.amount(), Long::sum);
+        }
+        if (capacity == 0) return null;
+        String unit = fluids.size() == 1 ? "mB " + fluids.keySet().iterator().next() : "mB";
+        return new Reading(amount, unit, list ? top(fluids, "MB") : "");
+    }
+
+    private static String bar(double amount, double max) {
+        int lit = max <= 0 ? 0 : Math.clamp(Math.round(8 * amount / max), 0, 8);
+        return "=".repeat(lit) + ".".repeat(8 - lit);
+    }
+
+    @Nullable
+    private static Reading network(World world, int x, int y, int z, Mode mode) {
+        var node = KineticNetworks.of(world).node(x, y, z);
+        if (node == null) return null;
+        var drive = node.network();
+        double capacity = drive.capacity(), used = drive.stress();
+        int percent = capacity <= 0 ? (used == 0 ? 0 : 100) : (int) Math.round(used * 100 / capacity);
+        return switch (mode) {
+            case CAPACITY -> new Reading(Math.round(capacity), "SU capacity");
+            case FREE -> new Reading(Math.max(0, Math.round(capacity - used)), "SU free");
+            case STRESS_BAR -> new Reading(percent, "% load", bar(used, capacity) + " " + percent + "%");
+            default -> new Reading(percent, "% load");
+        };
+    }
+
+    @Nullable
+    private static Reading gauge(World world, int x, int y, int z) {
+        var gauge = StockMarket.at(world, x, y, z);
+        if (gauge == null || gauge.kind() != StockMarket.GAUGE) return null;
+        var sample = gauge.sample();
+        return new Reading(gauge.current(), "items", (ItemStack.isEmpty(sample) ? "NO ITEM" : name(sample))
+            + "|" + gauge.current() + "/" + gauge.target() + "|" + gauge.status());
+    }
+
+    @Nullable
+    private static Reading boiler(World world, int x, int y, int z) {
+        var tank = KineticTank.at(world, x, y, z);
+        var panel = tank == null ? null : tank.boiler();
+        if (panel == null) return null;
+        var water = FluidLookup.find(world, x, y, z, null);
+        if (water == null) return null;
+        String state = panel.wrongFluid() ? "WRONG LIQUID" : panel.level() == 0 ? "IDLE"
+            : panel.passive() ? "PASSIVE" : "LEVEL " + panel.level();
+        return new Reading(panel.level(), "boiler level", state + "|SIZE " + bar(panel.sizeLimit(), 18)
+            + "|WATER " + bar(panel.wrongFluid() ? 0 : water.amount(), water.capacity())
+            + "|HEAT " + bar(panel.heat(), 18));
+    }
+}

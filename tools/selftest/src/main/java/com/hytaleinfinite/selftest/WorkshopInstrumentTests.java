@@ -328,7 +328,14 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             }
             test.expect(BlockScreen.open(LINK, ref, store, world, link), "open the display link at arm's length");
         });
-        test.later(10, () -> {
+        test.later(9, () -> {
+            visitor.click("Modes");
+            visitor.click("Mode1");
+        });
+        test.later(11, () -> {
+            test.expect(at(19, 0, 21).mode() == Mode.FLUID_LIST && "Fluids".equals(visitor.text("ModeText1")),
+                "the second display page selects a fluid report · " + at(19, 0, 21).mode() + " · " + visitor.text("ModeText1"));
+            visitor.click("Modes");
             visitor.click("Mode10");
             visitor.click("Side4");
             visitor.click("Line5");

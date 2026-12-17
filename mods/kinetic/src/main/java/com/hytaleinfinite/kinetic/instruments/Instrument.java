@@ -18,7 +18,10 @@ public final class Instrument implements Component<ChunkStore> {
     public enum Mode {
         AUTO("Automatic"), ITEMS("Item count"), FLUID("Fluid amount"), ENERGY("Energy"),
         RPM("Speed"), STRESS("Stress load"), ACTIVITY("Machine activity"), FILL("Fullness"),
-        SIGNAL("Signal strength"), PULSES("Pulse count"), TEXT("Message");
+        SIGNAL("Signal strength"), PULSES("Pulse count"), TEXT("Message"),
+        ITEM_LIST("Stock list"), FLUID_LIST("Fluids"), NAMES("Line items"), ADDRESS("Address"),
+        LOAD("Load %"), CAPACITY("Capacity"), FREE("Free SU"), STRESS_BAR("Load bar"),
+        BOILER("Boiler"), GAUGE("Gauge"), STOPWATCH("Timer");
 
         final String label;
 
@@ -70,7 +73,7 @@ public final class Instrument implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Channel", Codec.INTEGER), (s, v) -> s.channel = Math.clamp(v, 1, CHANNELS), s -> s.channel)
         .documentation("Wireless or display channel. The two networks are separate.").add()
         .append(new KeyedCodec<>("Receiving", Codec.BOOLEAN), (s, v) -> s.receiving = v, s -> s.receiving)
-        .documentation("A receiving link emits a signal from the front.").add()
+        .documentation("A receiving link emits a signal on every face.").add()
         .append(new KeyedCodec<>("Mode", new EnumCodec<>(Mode.class, EnumCodec.EnumStyle.CAMEL_CASE)),
             (s, v) -> s.mode = v, s -> s.mode)
         .documentation("Quantity measured by an observer or display link.").add()
@@ -133,6 +136,8 @@ public final class Instrument implements Component<ChunkStore> {
     long sampleBy;
     long holdUntil;
     long pulseUntil;
+    long elapsed;
+    boolean paused;
     @Nullable Reading reading;
     @Nullable Long source;
     int digits;
@@ -191,6 +196,8 @@ public final class Instrument implements Component<ChunkStore> {
         copy.selectLamp = selectLamp;
         copy.holdUntil = holdUntil;
         copy.pulseUntil = pulseUntil;
+        copy.elapsed = elapsed;
+        copy.paused = paused;
         copy.reading = reading;
         copy.source = source;
         copy.digits = digits;

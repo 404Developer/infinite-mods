@@ -1,0 +1,110 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instrument.Mode;
+import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.mixing.Basins;
+import java.util.List;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.instruments.Instruments.*;
+
+/** Data behind six real links, including frame ordering, physical filters and the pause input. */
+record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String COPPER = "Ingredient_Bar_Copper";
+    private static final String STICK = "Ingredient_Stick";
+    void schedule() {
+        test.step(0, this::clear);
+        test.step(228, this::build);
+        test.step(234, this::configure);
+        test.step(248, this::read);
+        test.step(266, this::filtered);
+        test.step(280, this::pause);
+        test.step(299, this::resume);
+        test.step(309, this::reset);
+        test.step(313, this::clear);
+    }
+    private void clear() {
+        for (int i = 0; i <= 24; i++) for (int j = -1; j < 4; j++) Blocks.place(world, x + i, y, z + j, "air", UP);
+    }
+    private void build() {
+        test.place(x, y, z, "Kinetic_Basin", UP);
+        test.place(x, y, z + 1, OBSERVER, UP);
+        test.place(x + 4, y, z + 1, "Kinetic_Depot", UP);
+        test.place(x + 4, y, z, "Kinetic_Depot", UP);
+        test.place(x + 8, y, z + 1, CLOCK, UP);
+        test.place(x + 12, y, z + 1, "Kinetic_Factory_Gauge", UP);
+        test.place(x + 16, y, z + 1, "Kinetic_Creative_Motor", EAST);
+        test.place(x + 20, y, z + 1, "Kinetic_Basin", UP);
+        for (int i = 0; i <= 20; i += 4) test.place(x + i, y, z + 2, LINK, UP);
+    }
+    private Instrument at(int i) { return Instrument.at(world, x + i, y, z + 2); }
+    private void mode(int i, Mode mode) {
+        test.expect(Instruments.configure(world, x + i, y, z + 2, 15, Instrument.Port.REAR, mode, 0, "", ""),
+            "program report " + mode);
+    }
+    private void configure() {
+        var basin = Basins.at(world, x, y, z);
+        basin.insert(new ItemStack(COPPER, 6), false);
+        basin.insert(new ItemStack(STICK, 3), false);
+        Depots.at(world, x + 4, y, z + 1).port(UP).insert(Parcel.seal(List.of(new ItemStack(COPPER)), "North Yard"), false);
+        Depots.at(world, x + 4, y, z).port(UP).insert(new ItemStack(STICK), false);
+        KineticSource.set(world, x + 16, y, z + 1, 64);
+        for (var port : FluidLookup.findAll(world, x + 20, y, z + 1, SOUTH)) {
+            if (port.insert("Water", 500, false) != 0) break;
+        }
+        for (var port : FluidLookup.findAll(world, x + 20, y, z + 1, SOUTH)) {
+            if (port.insert("Lava", 250, false) != 0) break;
+        }
+        mode(0, Mode.ITEM_LIST);
+        mode(4, Mode.ADDRESS);
+        mode(8, Mode.STOPWATCH);
+        mode(12, Mode.GAUGE);
+        mode(16, Mode.CAPACITY);
+        mode(20, Mode.FLUID_LIST);
+    }
+    private void read() {
+        test.expect(at(0).value() == 9 && at(0).text().startsWith("6 ") && at(0).text().contains("|3 "),
+            "the stock list sees the basin behind the observer and sorts by count · " + at(0).text());
+        test.expect("NORTH YARD".equals(at(4).text()), "a depot reports the parcel address · " + at(4).text());
+        test.expect(at(12).text().startsWith("NO ITEM|0/"), "an unset factory gauge reports its target and status");
+        test.expect(at(16).value() > 0, "read the creative motor's stress capacity");
+        test.expect(at(20).value() == 750 && at(20).text().equals("500MB WATER|250MB LAVA"),
+            "the fluid list shows each input separately · " + at(20).text());
+        var card = new ItemStack(Handling.FILTER);
+        InstrumentUse.adjust(world, x, y, z + 1, false, RoutingTools.write(card,
+            HandlingFilter.read(card).sample(new ItemStack(STICK))), false);
+        mode(4, Mode.NAMES);
+        mode(16, Mode.STRESS_BAR);
+    }
+    private void filtered() {
+        test.expect(at(0).value() == 3 && at(0).text().startsWith("3 ") && !at(0).text().contains("|"),
+            "a filter card restricts a stock list to the three sticks");
+        test.expect(at(4).text().contains("|") && at(4).value() == 2, "line mode sees both occupied depots");
+        test.expect(at(16).text().contains("........") && at(16).value() == 0, "an idle stress bar has eight empty cells");
+        mode(0, Mode.ITEMS);
+        mode(16, Mode.FREE);
+    }
+    private void pause() {
+        test.expect(at(0).value() == 3 && at(16).value() > 0, "filtered plain counts and available stress");
+        test.expect(at(8).value() >= 1 && at(8).text().startsWith("00:00:"), "a clock drives a seconds timer");
+        test.place(x + 8, y, z + 3, "Signals_Constant", UP);
+        test.later(5, () -> {
+            long paused = at(8).value();
+            test.later(11, () -> test.expect(at(8).value() == paused, "the opposite face freezes a display report"));
+        });
+    }
+    private void resume() { Blocks.place(world, x + 8, y, z + 3, "air", UP); }
+    private void reset() { test.expect(at(8).value() == 0, "releasing the pause signal resets elapsed time"); }
+}

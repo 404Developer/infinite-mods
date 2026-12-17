@@ -35,6 +35,7 @@ final class DisplayText {
     static String render(Instrument link) {
         Reading reading = link.reading;
         String pattern = link.value() > 0 && !link.litCaption.isEmpty() ? link.litCaption : link.caption;
+        if (reading != null && pattern.isEmpty() && !reading.lines().isEmpty()) return clean(reading.lines());
         if (reading == null || pattern.indexOf('#') < 0) {
             return pattern;
         }

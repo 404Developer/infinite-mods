@@ -116,6 +116,10 @@ public final class Instruments {
             return false;
         }
         s.channel = channel;
+        if (s.mode != mode || s.port != port) {
+            s.elapsed = 0;
+            s.paused = false;
+        }
         s.port = port;
         s.mode = mode;
         s.line = line;
@@ -285,6 +289,20 @@ public final class Instruments {
         Instrument s = at.device;
         Direction side = s.port.side(at.front);
         int input = SignalInputs.level(world, x(at.pos), y(at.pos), z(at.pos), side);
+        // Use the opposite port for control. A powered source must still reach the counter.
+        boolean paused = SignalInputs.level(world, x(at.pos), y(at.pos), z(at.pos), side.opposite()) > 0;
+        if (paused) {
+            s.paused = true;
+            if (s.reading != null) frame.publish(at.pos, s);
+            return;
+        }
+        if (s.paused) {
+            s.paused = false;
+            s.count = s.elapsed = 0;
+            s.high = input > 0;
+            at.save(world);
+        }
+        if (s.mode == Instrument.Mode.STOPWATCH && s.elapsed < Long.MAX_VALUE) s.elapsed++;
         if ((input > 0) != s.high) {
             s.high = input > 0;
             if (s.high && s.count < Long.MAX_VALUE) {
@@ -310,7 +328,7 @@ public final class Instruments {
                 String name = s.rule != null ? s.rule.describe() : item == null ? "Any" : Format.name(item, I18nModule.DEFAULT_LANGUAGE);
                 yield s.mode.label + " · Filter " + name + " · Crouch + F to change reading";
             }
-            case LINK -> channel + " · " + s.mode.label + " · " + (s.line == 0 ? "Whole sign" : "Row " + s.line);
+            case LINK -> channel + " · " + s.mode.label + (s.paused ? " · Paused" : "") + " · " + (s.line == 0 ? "Whole sign" : "Row " + s.line);
             case BELL -> s.tone.label + " chime · F to ring · Wrench to tune";
             case BOARD -> channel + " · " + (s.digits / 2) + " × " + s.height + " · Row " + s.row + " · F to tune sign";
             case LAMP -> channel + " · " + s.colour + " · Lights at " + Format.number(Instrument.LIMITS[s.limit]);

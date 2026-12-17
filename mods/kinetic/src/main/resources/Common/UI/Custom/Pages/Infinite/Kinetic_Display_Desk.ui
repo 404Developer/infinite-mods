@@ -160,10 +160,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText0 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode0;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit0 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -180,10 +180,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText1 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode1;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit1 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -200,10 +200,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText2 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode2;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit2 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -220,10 +220,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText3 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode3;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit3 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -240,10 +240,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText4 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode4;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit4 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -260,10 +260,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText5 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode5;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit5 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -280,10 +280,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText6 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode6;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit6 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -300,10 +300,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText7 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode7;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit7 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -320,10 +320,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText8 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode8;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit8 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -340,10 +340,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #ModeText9 {
         Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode9;
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit9 {
         Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
@@ -353,22 +353,37 @@ $C.@PageOverlay {
     }
 
     Button #Mode10 {
-      Anchor: (Left: 456, Top: 220, Width: 204, Height: 34);
+      Anchor: (Left: 456, Top: 220, Width: 100, Height: 34);
       Style: (
-        Default: (Background: "Kinetic_Signal_Desk/Message.png"),
-        Hovered: (Background: "Kinetic_Signal_Desk/MessageHovered.png"),
-        Pressed: (Background: "Kinetic_Signal_Desk/MessagePressed.png"),
+        Default: (Background: "Kinetic_Signal_Desk/Measure.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/MeasureHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/MeasurePressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
-        Anchor: (Left: 2, Top: -2, Width: 200, Height: 32);
-        Style: (FontSize: 15, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: %kinetic.customUI.desk.mode10;
+      Label #ModeText10 {
+        Anchor: (Left: 2, Top: -2, Width: 96, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #341e05, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
       Group #ModeLit10 {
-        Anchor: (Left: 6, Top: 26, Width: 192, Height: 4);
+        Anchor: (Left: 6, Top: 26, Width: 88, Height: 4);
         Background: "Kinetic_Signal_Desk/Press.png";
         Visible: false;
+      }
+    }
+
+    Button #Modes {
+      Anchor: (Left: 560, Top: 220, Width: 100, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/Face.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/FaceHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/FacePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ModePage {
+        Anchor: (Left: 2, Top: 0, Width: 96, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "";
       }
     }
 

@@ -194,8 +194,8 @@ def display():
     for i in range(6):
         yield button(f"Side{i}", "Face", WORDS+f"side{i}", 20+52*i, 69, f"SideLit{i}")
     for i in range(11):
-        yield button(f"Mode{i}", "Measure" if i < 10 else "Message", WORDS+f"mode{i}",
-                     20+52*(i % 6), 91+19*(i//6), f"ModeLit{i}")
+        yield button(f"Mode{i}", "Measure", "", 20+52*(i % 6), 91+19*(i//6), f"ModeLit{i}", f"ModeText{i}", 14)
+    yield button("Modes", "Face", "", 280, 110, dynamic="ModePage", size=14)
     yield label(WORDS+"channel", 19, 131, 51, 17, 15, GOLD)
     yield label(WORDS+"row", 19, 150, 51, 17, 15, GOLD)
     for i in range(1, 17):
@@ -240,12 +240,18 @@ def save_all(folder):
     save(px.fill(4, 2, TEAL, 3), parts / "Live@2x.png")
     save(px.fill(4, 2, RED, 3), parts / "Press@2x.png")
     save(lamp(TEAL), parts / "Online@2x.png")
+    write_layouts(folder, True)
+
+
+def write_layouts(folder, artwork=False):
+    parts = folder / PARTS
     for name, title, front, controls in (
         (DISPLAY, "displayTitle", display_face, display),
         (REMOTE, "remoteTitle", remote_face, remote),
     ):
         w, h = PANELS[name]
-        save(front(), parts / f"{name}@2x.png")
+        if artwork:
+            save(front(), parts / f"{name}@2x.png")
         heading = label(WORDS+title, w//2-64, 21, 128, 16, 19, DARK)
         rows = "\n\n    ".join(controls())
         ui = f"""// tools/art/infinite_art/signal_desk_screen.py

@@ -25,6 +25,8 @@ import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.steam.SteamPart;
 import com.hytaleinfinite.kinetic.steam.SteamPlacement;
 import com.hytaleinfinite.kinetic.steam.SteamPower;
@@ -107,6 +109,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         }
         put(8, 0, 2, BURNER);
         put(9, 0, 3, BURNER);
+        put(10, 1, 2, Instruments.LINK);
         column(14, 3, 4, TANK);
         column(20, 3, 3, TANK);
         column(2, 10, 4, TANK);
@@ -157,6 +160,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void prime() {
+        test.expect(Instruments.configure(world, x + 10, y + 1, z + 2, 15, Instrument.Port.LEFT,
+            Instrument.Mode.BOILER, 0, "", ""), "a boiler report faces the far window");
         test.expect(MechanicalPumps.reverse(world, x + 3, y + 2, z + 19), "point the feed pump north into the boiler");
         test.expect(port(2, 3).capacity() == 32_000 && port(9, 3).capacity() == 64_000, "joined tank volumes");
         var turn = SteamPlacement.align(world, new Vector3i(x + 1, y + 2, z + 3));
@@ -229,6 +234,10 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             "a second engine on one heat shares the same water bill");
         speed(8, 4, 32, "half the rating reaches the first engine");
         speed(9, 4, 32, "the far engine gets an equal share");
+        var display = Instrument.at(world, x + 10, y + 1, z + 2);
+        test.expect(display != null && display.text().startsWith("LEVEL 1|SIZE ")
+            && display.text().contains("|WATER ") && display.text().contains("|HEAT "),
+            "the boiler link publishes size, water and heat bars under its status · " + (display == null ? "" : display.text()));
         var sample = KineticTank.at(world, x + 9, y + 1, z + 2).boiler();
         test.expect(sample != null && sample.engines() == 2 && sample.supply() == output(8, 2, 4) + output(9, 2, 4)
             && sample.pressure() == 4 && sample.consumption() == 200 && sample.sizeLimit() == 2 && sample.level() == 1,

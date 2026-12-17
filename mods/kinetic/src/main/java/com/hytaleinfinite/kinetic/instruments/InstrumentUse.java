@@ -124,7 +124,7 @@ public final class InstrumentUse extends BlockInteraction {
             }
             case LINK -> {
                 if (wrench) {
-                    s.count = 0;
+                    s.count = s.elapsed = 0;
                 } else if (crouch) {
                     s.channel = Instrument.tune(s.channel, false);
                 } else {

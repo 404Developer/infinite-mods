@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.instruments;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
@@ -17,13 +18,16 @@ import static com.hytaleinfinite.kinetic.instruments.Instruments.*;
 
 /** Draft text belongs to one viewer. Each button edits one property of the live link. */
 final class DisplayDesk extends BlockScreen {
+    private static final int PAGE_SIZE = 11;
     private static final List<String> BUTTONS = keys();
+    private int page;
     private final Instrument link;
     private String draft = "";
 
     private DisplayDesk(PlayerRef player, World world, Vector3i pos, Instrument link) {
         super(player, world, pos, "Pages/Infinite/Kinetic_Display_Desk.ui");
         this.link = link;
+        page = link.mode.ordinal() / PAGE_SIZE;
     }
 
     private static List<String> keys() {
@@ -31,9 +35,8 @@ final class DisplayDesk extends BlockScreen {
         for (var port : Instrument.Port.values()) {
             buttons.add("Side" + port.ordinal());
         }
-        for (var mode : Instrument.Mode.values()) {
-            buttons.add("Mode" + mode.ordinal());
-        }
+        buttons.add("Modes");
+        for (int i = 0; i < PAGE_SIZE; i++) buttons.add("Mode" + i);
         for (int i = 1; i <= Instrument.CHANNELS; i++) {
             buttons.add("Ch" + i);
         }
@@ -79,6 +82,10 @@ final class DisplayDesk extends BlockScreen {
         if (!BUTTONS.contains(button)) {
             return;
         }
+        if ("Modes".equals(button)) {
+            page = (page + 1) % Math.ceilDiv(Instrument.Mode.values().length, PAGE_SIZE);
+            return;
+        }
         int channel = link.channel, line = link.line;
         var port = link.port;
         var mode = link.mode;
@@ -107,7 +114,11 @@ final class DisplayDesk extends BlockScreen {
                     int index = Integer.parseInt(button.substring(4));
                     switch (button.substring(0, 4)) {
                         case "Line" -> line = index;
-                        case "Mode" -> mode = Instrument.Mode.values()[index];
+                        case "Mode" -> {
+                            int choice = page * PAGE_SIZE + index;
+                            if (choice >= Instrument.Mode.values().length) return;
+                            mode = Instrument.Mode.values()[choice];
+                        }
                         case "Side" -> port = Instrument.Port.values()[index];
                     }
                 }
@@ -121,8 +132,16 @@ final class DisplayDesk extends BlockScreen {
         for (var port : Instrument.Port.values()) {
             view.visible("#SideLit" + port.ordinal(), port == link.port);
         }
-        for (var mode : Instrument.Mode.values()) {
-            view.visible("#ModeLit" + mode.ordinal(), mode == link.mode);
+        Instrument.Mode[] modes = Instrument.Mode.values();
+        view.text("#ModePage", "More " + (page + 1) + "/" + Math.ceilDiv(modes.length, PAGE_SIZE));
+        for (int i = 0; i < PAGE_SIZE; i++) {
+            int choice = page * PAGE_SIZE + i;
+            view.visible("#Mode" + i, choice < modes.length);
+            if (choice >= modes.length) continue;
+            var mode = modes[choice];
+            String title = I18nModule.get().getMessage(playerRef.getLanguage(), "kinetic.customUI.desk.mode" + choice);
+            view.text("#ModeText" + i, title == null ? mode.label : title);
+            view.visible("#ModeLit" + i, mode == link.mode);
         }
         for (int i = 1; i <= Instrument.CHANNELS; i++) {
             view.visible("#Tuned" + i, i == link.channel);
@@ -147,7 +166,7 @@ final class DisplayDesk extends BlockScreen {
 
     @Override
     protected void showLive(@Nonnull View view) {
-        view.text("#LiveValue", link.reading == null ? "No source" : clip(link.reading.label()));
+        view.text("#LiveValue", link.paused ? "Paused" : link.reading == null ? "No source" : clip(link.reading.label()));
         view.visible("#Online", link.reading != null);
         String preview = DisplayText.line(link.text, 1);
         if (link.reading != null && link.text.isEmpty() && link.mode != Instrument.Mode.TEXT) {
