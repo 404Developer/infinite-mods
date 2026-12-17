@@ -39,8 +39,18 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(6, this::build);
         test.step(10, this::load);
         test.step(130, this::check);
-        test.step(135, this::clear);
-        test.step(141, this::recoverTools);
+        var returned = new SimpleItemContainer((short) 64);
+        test.step(131, () -> {
+            // Dismantle the deployers but leave a floor under the drops while the item index catches up.
+            for (int i = 0; i <= TOOLS.size(); i++) {
+                Blocks.place(world, x + i * 3, y + 3, z, "air", UP);
+            }
+        });
+        for (int at = 132; at <= 142; at++) test.step(at, () -> recoverTools(returned));
+        test.step(142, () -> {
+            checkTools(returned);
+            clear();
+        });
         test.step(143, this::tables);
         test.step(148, this::feed);
         test.step(273, this::cases);
@@ -97,11 +107,12 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
-    private void recoverTools() {
-        // Dismantling the deployers drops their spare plates straight over the next test's depots.
-        var bag = new SimpleItemContainer((short) 64);
+    private void recoverTools(SimpleItemContainer bag) {
         DroppedItems.collect(world, new Vector3d(x - 2, y - 1, z - 2),
             new Vector3d(x + 3 * TOOLS.size() + 3, y + 7, z + 3), ContainerPort.of(bag));
+    }
+
+    private void checkTools(SimpleItemContainer bag) {
         var saved = Containers.stacks(bag);
         for (String tool : TOOLS) {
             int count = saved.stream().filter(stack -> tool.equals(stack.getItemId())).mapToInt(ItemStack::getQuantity).sum();

@@ -373,9 +373,11 @@ tasks.register("selfTest") {
                 "--bind", "127.0.0.1:$testPort",
             ).directory(work).redirectErrorStream(true).redirectOutput(log).start()
             process.outputStream.close()
-            if (!process.waitFor(10, java.util.concurrent.TimeUnit.MINUTES)) {
+            // The combined server also boots all mods and walks the player scenarios in sequence.
+            val timeoutMinutes = if (scenario == "full") 30L else 10L
+            if (!process.waitFor(timeoutMinutes, java.util.concurrent.TimeUnit.MINUTES)) {
                 process.destroyForcibly()
-                throw GradleException("The self-test did not finish in 10 minutes; log: $log")
+                throw GradleException("The self-test did not finish in $timeoutMinutes minutes. See $log")
             }
             val colour = Regex("\u001B\\[[0-9;]*m")
             val lines = log.readLines().map { it.replace(colour, "") }.filter { "[SelfTest]" in it }

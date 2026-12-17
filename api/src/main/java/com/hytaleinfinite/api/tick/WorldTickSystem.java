@@ -4,13 +4,32 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.system.tick.TickingSystem;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 
-/** Once per tick of each world's block store, queues {@link WorldTicks} on the world's thread. */
+/** Queue at most one outstanding simulation step per world, outside the block store write lock. */
 public final class WorldTickSystem extends TickingSystem<ChunkStore> {
+    // Under load the world task queue can span multiple physical frames. Replaying old steps in
+    // a burst would advance machines repeatedly against the very same entity and spatial indexes.
+    private final Set<World> pending = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
     @Override
     public void tick(float dt, int index, @Nonnull Store<ChunkStore> store) {
         World world = store.getExternalData().getWorld();
-        world.execute(() -> WorldTicks.run(world));
+        if (!pending.add(world)) return;
+        try {
+            world.execute(() -> {
+                try {
+                    WorldTicks.run(world);
+                } finally {
+                    pending.remove(world);
+                }
+            });
+        } catch (RuntimeException rejected) {
+            pending.remove(world);
+            throw rejected;
+        }
     }
 }
