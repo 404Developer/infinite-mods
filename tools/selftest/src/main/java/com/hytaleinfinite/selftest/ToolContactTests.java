@@ -1,6 +1,9 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -16,6 +19,49 @@ import java.util.List;
 import static com.hytaleinfinite.api.world.Direction.*;
 
 record ToolContactTests(SelfTest test, World world, int x, int y, int z) {
+    private void canvas(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var stats = store.getComponent(ref, EntityStatMap.getComponentType());
+        int health = DefaultEntityStatTypes.getHealth();
+        var states = com.hytaleinfinite.api.entity.Pushing.states(store, ref);
+        boolean crouch = states.crouching;
+        states.crouching = false;
+        player.forgetPushes();
+        test.place(x, y, z, "Kinetic_Sail", UP);
+        player.stand(x + .5, y + 19.0 / 32, z + .5);
+        float before = stats.get(health).get();
+        var cause = DamageCause.getAssetMap().getAsset("Fall");
+        var fall = new Damage(Damage.NULL_SOURCE, cause, 12);
+        DamageSystems.executeDamage(ref, store, fall);
+        test.later(4, () -> {
+            test.expect(fall.isCancelled() && stats.get(health).get() == before
+                    && player.pushes().stream().anyMatch(v -> v.y > 1),
+                "a stopped canvas cancels fall damage and returns a small upward impulse · " + player.pushes());
+            player.forgetPushes();
+            player.stand(x + .5, y + 19.0 / 32, z + .5);
+            states.crouching = true;
+            var soft = new Damage(Damage.NULL_SOURCE, cause, 10);
+            DamageSystems.executeDamage(ref, store, soft);
+            test.later(4, () -> {
+                test.expect(soft.isCancelled() && stats.get(health).get() == before && player.pushes().isEmpty(),
+                    "a crouching builder lands without bouncing");
+                states.crouching = crouch;
+                test.place(x, y, z, "Kinetic_Sail_Frame", UP);
+                var frame = new Damage(Damage.NULL_SOURCE, cause, 6);
+                DamageSystems.executeDamage(ref, store, frame);
+                test.later(4, () -> {
+                    test.expect(!frame.isCancelled() && stats.get(health).get() < before,
+                        "a bare frame cannot cushion the same fall");
+                    stats.maximizeStatValue(health);
+                    player.stand(x + 3.5, y, z + .5);
+                    test.place(x, y, z, "air", UP);
+                    then.run();
+                });
+            });
+        });
+    }
+
     void use(PretendPlayer player, Runnable then) {
         var ref = player.ref().getReference();
         var store = ref.getStore();
@@ -64,7 +110,7 @@ record ToolContactTests(SelfTest test, World world, int x, int y, int z) {
                             "a plough sends an upward and forward impulse without hurting the player · " + player.pushes());
                         player.stand(x + 3.5, y, z + .5);
                         test.place(x, y, z, "air", UP);
-                        new CargoPageTests(test, world, x, y, z).use(player, then);
+                        canvas(player, () -> new CargoPageTests(test, world, x, y, z).use(player, then));
                     });
                 });
             });

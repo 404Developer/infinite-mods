@@ -103,6 +103,7 @@ import com.hytaleinfinite.kinetic.power.SpeedController;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
 import com.hytaleinfinite.kinetic.power.WaterWheel;
 import com.hytaleinfinite.kinetic.power.WaterWheels;
+import com.hytaleinfinite.kinetic.power.CanvasLanding;
 import com.hytaleinfinite.kinetic.power.Windmill;
 import com.hytaleinfinite.kinetic.power.WindmillInteraction;
 import com.hytaleinfinite.kinetic.power.Windmills;
@@ -281,6 +282,7 @@ public final class KineticPlugin extends JavaPlugin {
         BlockTracker windmills = new BlockTracker(windmillType) {};
         getChunkStoreRegistry().registerSystem(windmills);
         getChunkStoreRegistry().registerSystem(new Windmills.Breaking(windmillType));
+        getEntityStoreRegistry().registerSystem(new CanvasLanding());
         Windmills turning = new Windmills(windmillType, windmills);
         WorldTicks.register(turning::tick);
         Inspector.register(Windmills::inspect);
