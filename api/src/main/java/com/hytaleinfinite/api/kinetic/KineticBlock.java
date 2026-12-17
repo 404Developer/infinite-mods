@@ -93,6 +93,8 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("SweepRadius", Codec.INTEGER), (b, v) -> b.sweepRadius = v, b -> b.sweepRadius)
         .documentation("How many blocks a Wide wheel reaches from its centre. One by default for a 3 by 3 wheel, two for a 5 by 5 wheel.")
         .add()
+        .append(new KeyedCodec<>("Paddles", Codec.BOOLEAN), (b, v) -> b.paddles = v, b -> b.paddles)
+        .documentation("Paddle wheels may touch each other along a common axle only.").add()
         .append(new KeyedCodec<>("SweepsCorners", Codec.BOOLEAN), (b, v) -> b.sweepsCorners = v, b -> b.sweepsCorners)
         .documentation("Whether a Wide block's model also sweeps through the four blocks at its corners, as a water wheel's paddles do: then those must be clear too, with no cog or shaft there, and it shares none of the blocks round it with another wide block, as two large cogs can.")
         .add()
@@ -167,6 +169,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private boolean wide;
     private int sweepRadius = 1;
     private boolean sweepsCorners;
+    private boolean paddles;
     private String sound;
     private float soundEvery = DEFAULT_SOUND_EVERY;
     private SoundBySpeed soundBySpeed = SoundBySpeed.PITCH;
@@ -196,6 +199,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         wide = other.wide;
         sweepRadius = other.sweepRadius;
         sweepsCorners = other.sweepsCorners;
+        paddles = other.paddles;
         sound = other.sound;
         soundEvery = other.soundEvery;
         soundBySpeed = other.soundBySpeed;
@@ -325,6 +329,8 @@ public final class KineticBlock implements Component<ChunkStore> {
     public boolean sweepsCorners() {
         return wide && sweepsCorners;
     }
+
+    public boolean paddles() { return paddles; }
 
     /** The sound event the block makes while it turns, or null if it's quiet. */
     @Nullable

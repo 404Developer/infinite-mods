@@ -698,6 +698,11 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     int y = at.y + dy;
                     int z = at.z + dz;
                     KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+                    if (steps == 1 && block != null && block.paddles() && other != null && other.paddles()) {
+                        var axle = frontOf(world, other, x, y, z);
+                        if (front == null || axle == null || axle.axis() != front.axis()
+                                || dx * front.dx + dy * front.dy + dz * front.dz == 0) return WHEELS_MEET;
+                    }
                     if (other == null || Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) > other.sweepRadius()) {
                         continue;
                     }

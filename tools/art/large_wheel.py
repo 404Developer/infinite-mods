@@ -1,4 +1,4 @@
-"""Build the five-block water wheel and its static inventory miniature."""
+"""Build the one-block and three-block paddle wheels."""
 
 import json
 import math
@@ -43,9 +43,9 @@ def bucket(face, w, h, seed):
 
 
 def wheel() -> Model:
-    """Twin shrouds on eight steel spokes each. A paddle tip clears the next block by three texels."""
+    """Twin shrouds on eight steel spokes each. A paddle tip clears the next block by two texels."""
     sh = art.sh
-    inner, outer = 49, 63
+    inner, outer = 27, 37
     span = math.ceil(2 * outer * math.tan(math.pi / PADDLES))
     plate = sh.rounded(26, 26, (3, 2, 1))
     face = art.brass_face(art.Outline(plate, art.ROTOR, hole=art.hole_of(26, art.SHAFT)),
@@ -77,14 +77,36 @@ def wheel() -> Model:
             parts.append(Box(f"Clamp_{side}_{i}", pos=sh.turned((outer, y, 0), a),
                              rot=quat("y", a), size=(7, 5, 7), paint=clamp))
             if i % 2 == 0:
-                parts.append(Box(f"Arm_{side}_{i}", pos=sh.turned((32, y - sign * .2, 0), a),
-                                 rot=quat("y", a), size=(46, 2, 6), paint=steel))
-                parts.append(Box(f"Brace_{side}_{i}", pos=sh.turned((36, y, 0), a),
-                                 rot=quat("y", a), size=(7, 4, 8), paint=brace))
+                parts.append(Box(f"Arm_{side}_{i}", pos=sh.turned((19, y - sign * .2, 0), a),
+                                 rot=quat("y", a), size=(24, 2, 5), paint=steel))
+                parts.append(Box(f"Brace_{side}_{i}", pos=sh.turned((22, y, 0), a),
+                                 rot=quat("y", a), size=(6, 4, 6), paint=brace))
             if sign == 1:
-                parts.append(Box(f"Paddle_{i}", pos=sh.turned((62, 0, 0), a),
-                                 rot=quat("y", a), size=(30, 27, 4), paint=paddle))
+                parts.append(Box(f"Paddle_{i}", pos=sh.turned((37, 0, 0), a),
+                                 rot=quat("y", a), size=(18, 27, 4), paint=paddle))
     return Model([art.rotor(*parts)])
+
+
+def small_wheel():
+    saved = art._made[0]
+    art._made[0] = 1760
+    try:
+        model = art.water_wheel_model()
+        hit = [((-14, 2, -14), (14, 30, 14)), ((-4, 0, -4), (4, 32, 4))]
+        art.block(art.KINETIC, "Kinetic", "Water_Wheel", "Kinetic_Water_Wheel", model, hit, px.KINETIC,
+                  icon_rotation=art.tilt("z", -90), poses=art.spin_poses({art.anim.ROTOR: ("y", 1)}))
+
+        def wheel_item(block):
+            block["ParticleColor"] = "#b21e1e"
+            drive = block["BlockEntity"]["Components"]["InfiniteKinetic"]
+            drive.update(Wide=False, SweepsCorners=False, Paddles=True, Sound="SFX_Kinetic_Water_Wheel",
+                         SoundBySpeed="Pitch", SoundEvery=1.4)
+            block["State"] = {"Definitions": {"Reverse": {
+                "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"}}}
+
+        art.edit_item(art.KINETIC, "Kinetic_Water_Wheel", wheel_item)
+    finally:
+        art._made[0] = saved
 
 
 def main():
@@ -106,10 +128,11 @@ def main():
     block["CustomModel"] = f"Blocks/Infinite/Kinetic/{NAME}.blockymodel"
     block["CustomModelTexture"][0]["Texture"] = f"Blocks/Infinite/Kinetic/{NAME}.png"
     components = block["BlockEntity"]["Components"]
-    components["InfiniteKinetic"].update(Capacity=128, SweepRadius=2)
+    components["InfiniteKinetic"].update(Capacity=128, Wide=True, SweepsCorners=True, SweepRadius=1, Paddles=True)
     components["KineticWaterWheel"]["Speed"] = 4
     write_json(items / f"{ITEM}.json", data)
 
 
 if __name__ == "__main__":
+    small_wheel()
     main()

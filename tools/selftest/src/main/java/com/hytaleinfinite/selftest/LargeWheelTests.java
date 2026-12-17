@@ -44,20 +44,30 @@ final class LargeWheelTests {
     }
 
     private void build() {
+        test.place(x, y - 1, z + 1, SHAFT, Direction.EAST);
+        placement(LARGE, 0, 0, 0, Direction.EAST, KineticPlacement.NO_ROOM, "the three-block wheel needs its corner");
+        placement(SMALL, 0, 0, 0, Direction.EAST, null, "a one-block wheel fits beside a corner");
+        test.place(x, y - 1, z + 1, "air", Direction.UP);
         test.place(x, y - 2, z + 2, SHAFT, Direction.EAST);
-        placement(LARGE, 0, 0, 0, Direction.EAST, KineticPlacement.NO_ROOM, "the far corner needs clearance");
-        placement(SMALL, 0, 0, 0, Direction.EAST, null, "a small wheel still fits here");
+        placement(LARGE, 0, 0, 0, Direction.EAST, null, "a shaft beyond the three by three is clear");
         test.place(x, y - 2, z + 2, "air", Direction.UP);
-        placement(LARGE, 0, 0, 0, Direction.EAST, null, "the whole five by five is clear");
+        test.place(x, y, z, SMALL, Direction.EAST);
+        placement(SHAFT, 0, 1, 0, Direction.UP, null, "a small wheel does not occupy a neighbouring cell");
+        placement(SMALL, 0, 0, 1, Direction.EAST, KineticPlacement.WHEELS_MEET, "side by side paddles cannot touch");
+        placement(SMALL, 0, 1, 0, Direction.EAST, KineticPlacement.WHEELS_MEET, "stacked paddles cannot touch");
+        placement(SMALL, 1, 0, 0, Direction.SOUTH, KineticPlacement.WHEELS_MEET, "wheels must share the axle");
+        placement(SMALL, -1, 0, 0, Direction.WEST, null, "small wheels can share an axle");
+        placement(SMALL, 0, 0, 2, Direction.EAST, null, "two wheels can share one stream");
+        test.place(x, y, z, "air", Direction.UP);
         test.place(x, y, z, LARGE, Direction.EAST);
-        placement(SHAFT, 0, -2, 2, Direction.EAST, KineticPlacement.IN_THE_WAY, "no shaft in the outer corner");
-        placement(SHAFT, 0, 2, 0, Direction.EAST, KineticPlacement.IN_THE_WAY, "no shaft in the outer rim");
+        placement(SHAFT, 0, -1, 1, Direction.EAST, KineticPlacement.IN_THE_WAY, "no shaft in the outer corner");
+        placement(SHAFT, 0, 1, 0, Direction.EAST, KineticPlacement.IN_THE_WAY, "no shaft in the outer rim");
         placement(SHAFT, -1, 0, 0, Direction.EAST, null, "a shaft can join the axle");
-        placement(SMALL, 0, 0, 3, Direction.EAST, KineticPlacement.WHEELS_MEET, "the small wheel would overlap");
-        placement(SMALL, 0, 0, 4, Direction.EAST, null, "the small wheel runs clear");
-        placement(LARGE, 0, 0, 4, Direction.EAST, KineticPlacement.WHEELS_MEET, "two outer rims would overlap");
-        placement(LARGE, 0, 0, 5, Direction.EAST, null, "five blocks apart runs clear");
-        placement(LARGE, 2, 0, 2, Direction.SOUTH, KineticPlacement.WHEELS_MEET, "crossed wheels meet at their tips");
+        placement(SMALL, 0, 0, 1, Direction.EAST, KineticPlacement.WHEELS_MEET, "the small wheel would overlap");
+        placement(SMALL, 0, 0, 2, Direction.EAST, null, "the small wheel runs clear");
+        placement(LARGE, 0, 0, 2, Direction.EAST, KineticPlacement.WHEELS_MEET, "two outer rims would overlap");
+        placement(LARGE, 0, 0, 3, Direction.EAST, null, "three blocks apart runs clear");
+        placement(LARGE, 1, 0, 1, Direction.SOUTH, KineticPlacement.WHEELS_MEET, "crossed wheels meet at their tips");
         placement(LARGE, 1, 0, 0, Direction.EAST, null, "matching wheels may share an axle");
         test.place(x - 1, y, z, SHAFT, Direction.EAST);
 

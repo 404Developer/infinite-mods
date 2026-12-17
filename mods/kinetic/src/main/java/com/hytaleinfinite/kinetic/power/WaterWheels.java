@@ -61,7 +61,8 @@ public final class WaterWheels {
             return 0;
         }
         KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
-        int radius = block == null ? 1 : Math.max(1, block.sweepRadius());
+        // The liquid runs immediately outside the physical paddles.
+        int radius = block == null ? 1 : 1 + block.sweepRadius();
         int turn = 0;
         for (Direction side : Direction.ALL) {
             if (side.axis() == front.axis()) {

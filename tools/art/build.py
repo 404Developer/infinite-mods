@@ -1506,13 +1506,13 @@ def crank_model() -> Model:
     )
 
 
-WHEEL_PADDLES = 12
-WHEEL_SHROUD = (30, 38)  # each shroud's inner and outer edge, from the axle: inside, two blocks across
+WHEEL_PADDLES = 8
+WHEEL_SHROUD = (7, 12)
 WHEEL_SHROUD_Y = (11, 14)  # each shroud's faces, along the axle from the wheel's middle
-WHEEL_ARM = 7.5  # how far each of a shroud's four arms runs from the axle, framing the hub: their sides between texels, clear of the plate's
-WHEEL_PADDLE = (26, 46)  # each paddle's reach from the axle: out to the far side of the blocks round it
-WHEEL_PADDLE_W = 27  # each paddle's width along the axle, just inside the shrouds' faces
-WHEEL_HUB, WHEEL_PLATE = 14, 22  # across the hub, and the square plate over the arms' crossings
+WHEEL_ARM = 3.5  # how far each of a shroud's four arms runs from the axle, framing the hub: their sides between texels, clear of the plate's
+WHEEL_PADDLE = (6, 15)
+WHEEL_PADDLE_W = 26  # each paddle's width along the axle, just inside the shrouds' faces
+PADDLE_HUB, WHEEL_PLATE = 10, 12  # across the hub, and the square plate over the arms' crossings
 
 
 @spatial
@@ -1572,11 +1572,7 @@ def clamp_paint(face, w, h, seed, ramp=STEEL):
 
 
 def water_wheel_model() -> Model:
-    """The water wheel, three blocks across: twelve red enamel paddles capped in brass reach out
-    from between two shrouds, broad red enamel rings trimmed in brass, steel clamps holding each
-    paddle at the rim. On each shroud four steel arms cross in a square round the hub, under a
-    bolted brass plate. Inside its shrouds the wheel is two blocks across; its paddles sweep through
-    all eight blocks round it, and the water flowing there."""
+    """A one-block paddle wheel. Each brass cap runs just inside the channel wall."""
     r_in, r_out = WHEEL_SHROUD
     y_in, y_out = WHEEL_SHROUD_Y
     # The boards meet at the paddles; each is long enough to reach the next at the outer edge.
@@ -1587,11 +1583,8 @@ def water_wheel_model() -> Model:
     arm_len = 2 * math.floor(math.sqrt(((r_in + r_out) / 2) ** 2 - WHEEL_ARM**2))
     plate = sh.rounded(WHEEL_PLATE, WHEEL_PLATE, (2, 1))
     k = WHEEL_ARM
-    # A bolt through each crossing of the arms, under the plate.
-    near, far = int(k - 1.5), int(-k - 1.5)
-    bolts = [(near, near), (far, near), (near, far), (far, far)]
-    plate_face = brass_face(Outline(plate, ROTOR, hole=hole_of(WHEEL_PLATE, SHAFT)), bolts=bolts)
-    hub = sh.disc(WHEEL_HUB)
+    plate_face = brass_face(Outline(plate, ROTOR, hole=hole_of(WHEEL_PLATE, SHAFT)), bolts=[])
+    hub = sh.disc(PADDLE_HUB)
     parts = [
         *shaft_parts(shadows=((y_out + 0.5, 1), (-y_out - 1.5, 0))),
         # The hub runs into the plates, which hide its ends.
@@ -1606,7 +1599,7 @@ def water_wheel_model() -> Model:
         for j, (along, off) in enumerate((("x", k), ("x", -k), ("z", k), ("z", -k))):
             # Set half a texel into the shroud's faces, so theirs never meet its boards' in a plane.
             size = (arm_len, y_out - y_in - 1, 4) if along == "x" else (4, y_out - y_in - 1, arm_len)
-            pos = (0, y, off) if along == "x" else (off, y, 0)
+            pos = (0, y, off) if along == "x" else (off, y - sign * .2, 0)
             parts.append(Box(f"Arm_{side}_{j}", pos=pos, size=size, paint=arm, faces=("front", "back", "top", "bottom") if along == "x" else ("left", "right", "top", "bottom")))
         for n in range(WHEEL_PADDLES):
             a = 180 / WHEEL_PADDLES + 360 * n / WHEEL_PADDLES
@@ -4083,17 +4076,8 @@ def build_kinetic():
 
     edit_item(KINETIC, "Kinetic_Hand_Crank", crank_item)
 
-    block(KINETIC, "Kinetic", "Water_Wheel", "Kinetic_Water_Wheel", water_wheel_model(), [((-16, 2, -16), (16, 30, 16)), ((-4, 0, -4), (4, 32, 4))], ramps, icon_rotation=tilt("z", -90), poses=ROTOR_POSES)
-
-    def wheel_item(b):
-        b["ParticleColor"] = "#b21e1e"
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["Wide"] = True
-        b["BlockEntity"]["Components"]["InfiniteKinetic"]["SweepsCorners"] = True
-        # One sound, pitched by speed: a new one every 1.4 seconds overlaps the last well.
-        turning_sound(b, "SFX_Kinetic_Water_Wheel", by_speed="Pitch", every=1.4)
-        b["State"] = {"Definitions": spin_states("Blocks/Infinite/Rotor_Spin.blockyanim")}
-
-    edit_item(KINETIC, "Kinetic_Water_Wheel", wheel_item)
+    from large_wheel import small_wheel
+    small_wheel()
 
     block(KINETIC, "Kinetic", "Millstone", "Kinetic_Millstone", millstone_model(), [((-16, 0, -16), (16, 32, 16))], ramps, poses=ROTOR_POSES)
     block(KINETIC, "Kinetic", "Chute", "Kinetic_Chute", chute_model(), [((-14, 16, -14), (14, 32, 14)), ((-10, 0, -10), (10, 16, 10))], ramps)

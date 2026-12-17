@@ -75,7 +75,8 @@
           "SweepsCorners": true,
           "SoundBySpeed": "Pitch",
           "SoundEvery": 1.4,
-          "SweepRadius": 2
+          "Paddles": true,
+          "SweepRadius": 1
         },
         "InfiniteKineticSource": {
           "Speed": 0
@@ -95,5 +96,5 @@
   },
   "Model": "Items/Infinite/Kinetic/Large_Water_Wheel_Held.blockymodel",
   "Texture": "Items/Infinite/Kinetic/Large_Water_Wheel_Held.png",
-  "Scale": 0.207792
+  "Scale": 0.347826
 }
