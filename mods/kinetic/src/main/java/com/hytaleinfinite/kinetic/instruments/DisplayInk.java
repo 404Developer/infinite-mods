@@ -6,7 +6,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 
 /** The cloth swatch stays in the player's hand. */
-final class DisplayInk {
+public final class DisplayInk {
     private static final String WOOL = "Cloth_Block_Wool_";
     private static final Set<String> COLOURS = Set.of("Black", "Blue", "Blue_Light", "Cyan", "Cyan_Light",
         "Gray", "Gray_Light", "Green", "Green_Light", "Orange", "Orange_Light", "Pink", "Pink_Light",
@@ -14,7 +14,7 @@ final class DisplayInk {
 
     private DisplayInk() {}
 
-    static String clean(String name) { return COLOURS.contains(name) ? name : ""; }
+    public static String clean(String name) { return COLOURS.contains(name) ? name : ""; }
 
     @Nullable static String swatch(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack)) return null;

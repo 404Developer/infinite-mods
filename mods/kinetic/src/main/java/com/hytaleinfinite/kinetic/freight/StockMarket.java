@@ -40,6 +40,8 @@ public final class StockMarket implements Component<ChunkStore> {
         .documentation("An automatic restocker, sale table or address filter.")
         .append(new KeyedCodec<>("Kind", Codec.INTEGER), (m, v) -> m.kind = Math.clamp(v, GAUGE, FILTER), m -> m.kind)
         .documentation("Gauge, table or filter.").add()
+        .append(new KeyedCodec<>("Cloth", Codec.STRING), (m, v) -> m.cloth = MarketCloth.finish(v), m -> m.cloth)
+        .documentation("Fabric or metal on a flat sale counter. Empty for a freestanding stall.").add()
         .append(new KeyedCodec<>("Owner", Codec.STRING),
             (m, v) -> m.owner = v.isEmpty() ? null : UUID.fromString(v),
             m -> m.owner == null ? "" : m.owner.toString())
@@ -133,6 +135,7 @@ public final class StockMarket implements Component<ChunkStore> {
         .build();
 
     private int kind;
+    String cloth = "";
     @Nullable UUID owner;
     @Nullable UUID builder;
     @Nullable UUID group;
@@ -183,6 +186,7 @@ public final class StockMarket implements Component<ChunkStore> {
     }
 
     public int kind() { return kind; }
+    public String cloth() { return cloth; }
     public int network() { return network; }
     public String networkLabel() { return (group == null ? "" : "K") + network; }
     public int address() { return mailName.isEmpty() ? address : 0; }
@@ -346,6 +350,7 @@ public final class StockMarket implements Component<ChunkStore> {
     public StockMarket clone() {
         var m = new StockMarket();
         m.kind = kind;
+        m.cloth = cloth;
         m.owner = owner;
         m.builder = builder;
         m.network = network;

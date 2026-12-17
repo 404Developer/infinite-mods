@@ -208,6 +208,7 @@ MACHINES = (
 )
 RECIPES = {
     "Factory_Gauge": [("Kinetic_Stock_Requester", 1), ("Kinetic_Plate_Bronze", 2), ("Kinetic_Cogwheel", 1)],
+    "Market_Cloth": [("Ingredient_Fibre", 4), ("Kinetic_Plate_Copper", 1), ("Kinetic_Paper", 1)],
     "Sale_Table": [("Kinetic_Item_Vault", 1), ("Kinetic_Plate_Copper", 2), ("Wood_Planks", 3), ("Ingredient_Fibre", 2)],
     "Parcel_Filter": [("Kinetic_Address_Tag", 1), ("Kinetic_Plate_Bronze", 2), ("Kinetic_Cogwheel", 1)],
     "Shopping_List": [("Ingredient_Fibre", 3), ("Ingredient_Stick", 1), ("Kinetic_Plate_Copper", 1)],
@@ -217,6 +218,7 @@ RECIPES = {
 def item(name, model):
     data = f.common_item(name, model, name != "Shopping_List")
     data.pop("Variant", None)
+    data.pop("Interactions", None)
     data.update(Categories=["Infinite.Logistics"], Recipe={
         "Input": [{("ResourceTypeId" if part == "Wood_Planks" else "ItemId"): part, "Quantity": quantity}
                   for part, quantity in RECIPES[name]],
@@ -270,6 +272,69 @@ def machine(kind, name, make, bounds):
     f.save_item(name, data, bounds)
 
 
+@b.painter
+def weave(face, w, h, seed, ramp):
+    cloth = px.fill(w, h, ramp, 2)
+    for y in range(h):
+        for x in range(w):
+            stitch = (x + y) % 4 == 0
+            band = x % 16 in (7, 8) or y % 16 in (7, 8)
+            if band or stitch:
+                px.put(cloth, ramp, 3 if stitch else 1, x, y)
+    return cloth
+
+
+def market_cloth():
+    """Share the woven surface between sixteen layouts. Fold the hem out of sight at each join."""
+    from power_colours import WOOL, material
+    name = "Market_Cloth"
+    path = f.FOLDER + name
+    common = b.KINETIC / "Common"
+    states = {}
+    fabrics = {colour: material(colour, code) for colour, code in WOOL.items()}
+    fabrics.update(Red=RED, Iron=STEEL, Bronze=BRASS, Copper=COPPER)
+    seed = b._made[0]
+    for tint, cloth in fabrics.items():
+        b._made[0] = 82300
+        parts = [Box("Fabric", (0, 1, 0), size=(32, 2, 32),
+                     paint={"*": weave(cloth)})]
+        for side, dx, dz in [("North", 0, -1), ("East", 1, 0), ("South", 0, 1), ("West", -1, 0)]:
+            hem = block("Hem" + side, (15 * dx, 2.5, 15 * dz), (2, 1, 28) if dx else (32, 1, 2), BRASS)
+            thread = block("Thread" + side, (13.5 * dx, 2.5, 13.5 * dz),
+                           (1, 1, 26) if dx else (26, 1, 1), IVORY)
+            parts.append(Node(side, children=[hem, thread]))
+        model = Model(parts)
+        model.pack()
+        fabric = tint.replace("_", "")
+        skin = path if tint == "Red" else path + "_" + fabric
+        save_png(model.texture, common / (skin + ".png"))
+        for mask in range(16):
+            mesh = path if not mask else path + "_Join" + str(mask)
+            if tint == "Red":
+                for i, edge in enumerate(parts[1:]):
+                    for trim in edge.children:
+                        trim.hidden = bool(mask & (1 << i))
+                b.write_small_json(common / (mesh + ".blockymodel"), model.to_json())
+            if tint == "Red" and mask == 0:
+                data = item(name, model)
+            else:
+                states[f"Cloth{fabric}Join{mask}"] = {"CustomModel": mesh + ".blockymodel",
+                                                       "CustomModelTexture": f.skin(skin)}
+    b._made[0] = seed
+    data["Tags"] = {"Infinite": ["ItemPort"]}
+    data["BlockType"] = {
+        "BlockEntity": {"Components": {"KineticStockMarket": {"Kind": 1, "Cloth": "Red"}}},
+        "InteractionHitboxType": "Kinetic_" + name,
+        "State": {"Definitions": states},
+        "ParticleColor": "#BA2D35",
+        "InteractionHint": "kinetic.interactionHints.stockMarket",
+        "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [
+            {"Type": "OpenCustomUI", "Page": {"Id": "Kinetic_Stock_Market"}},
+        ]}},
+    }
+    f.save_item(name, data, [((-16, 0, -16), (16, 3, 16))])
+
+
 def build_stock_market():
     from infinite_art.stock_market_screen import build_screen
 
@@ -277,6 +342,7 @@ def build_stock_market():
     try:
         for kind, (name, make, bounds) in enumerate(MACHINES):
             machine(kind, name, make, bounds)
+        market_cloth()
         b._made[0] = 81000
         data = item("Shopping_List", shopping_list())
         data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticShoppingListUse"}]}}

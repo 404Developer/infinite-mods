@@ -247,7 +247,7 @@ final class WrenchParts {
                 var freight = Freight.at(world, x, y, z);
                 yield freight != null && freight.canDismantle();
             }
-            case "Kinetic_Factory_Gauge", "Kinetic_Parcel_Filter", "Kinetic_Sale_Table" -> {
+            case "Kinetic_Factory_Gauge", "Kinetic_Parcel_Filter", "Kinetic_Sale_Table", "Kinetic_Market_Cloth" -> {
                 var market = StockMarket.at(world, x, y, z);
                 yield market != null && market.canDismantle();
             }

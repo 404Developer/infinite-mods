@@ -74,6 +74,12 @@ final class MarketControls {
                 m.switched = false;
                 result = "Price " + amount + " · Reopen to sell";
             }
+            case "Finish" -> {
+                String colour = MarketCloth.swatch(held);
+                if (m.kind() != TABLE || m.cloth.isEmpty() || colour.isEmpty()) return "Choose wool or a metal plate";
+                m.cloth = colour;
+                result = "Finish · " + colour.replace('_', ' ');
+            }
             case "Outlet" -> {
                 if (m.kind() != TABLE) return "Unavailable";
                 m.outlet = !m.outlet;

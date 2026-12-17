@@ -34,7 +34,7 @@ import static com.hytaleinfinite.kinetic.freight.StockMarket.*;
 
 /** Loaded stores only. Settle orders, port traffic and player transactions on the same world thread. */
 public final class StockMarketSystem {
-    public static final List<String> BLOCKS = List.of("Kinetic_Factory_Gauge", "Kinetic_Sale_Table", "Kinetic_Parcel_Filter");
+    public static final List<String> BLOCKS = List.of("Kinetic_Factory_Gauge", "Kinetic_Sale_Table", "Kinetic_Parcel_Filter", MarketCloth.ID);
     private static final int PERIOD = 30;
 
     private StockMarketSystem() {}
@@ -59,13 +59,19 @@ public final class StockMarketSystem {
         WorldTicks.register(world -> {
             long[] positions = tracker.positions(world);
             Arrays.sort(positions);
+            var counters = world.getTick() % 5 == 0 ? new it.unimi.dsi.fastutil.longs.LongArrayList() : null;
             for (long pos : positions) {
                 StockMarket market = StockMarket.at(world, x(pos), y(pos), z(pos));
                 if (market == null) continue;
                 tick(world, pos, market);
                 if (market.kind() == GAUGE) GaugePanels.show(world, pos, market);
+                if (counters != null && market.kind() == TABLE && (market.sample != null || !market.lines.isEmpty())) {
+                    counters.add(pos);
+                    MarketCloth.show(world, pos, market);
+                }
             }
             GaugePanels.finish(world);
+            if (counters != null) MarketCloth.finishFrame(world, counters.toLongArray());
         });
     }
 
@@ -110,7 +116,9 @@ public final class StockMarketSystem {
                 measure(world, pos, m);
             }
         }
-        String state = m.paused() ? "Paused" : m.activity > 0 ? "Active"
+        if (!m.cloth.isEmpty() && world.getTick() % 5 != 0) return;
+        String state = !m.cloth.isEmpty() ? MarketCloth.state(world, pos, m.cloth)
+            : m.paused() ? "Paused" : m.activity > 0 ? "Active"
             : !m.blocked.isEmpty() || m.kind() == TABLE && !m.paymentFits() ? "Blocked"
             : m.satisfied() ? "Loaded" : Blocks.DEFAULT_STATE;
         Blocks.setState(world, x(pos), y(pos), z(pos), state);

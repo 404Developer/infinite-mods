@@ -175,10 +175,19 @@ public final class StockTuning implements Resource<EntityStore> {
             var held = bar.getInventory().getItemStack(slot);
             if (ItemStack.isEmpty(held)) return;
             boolean pairing = "Kinetic_Paper".equals(held.getItemId()) && FreightUse.crouching(buffer, ref);
-            if (!pairing && !ITEMS.contains(held.getItemId())) return;
+            boolean tint = !MarketCloth.swatch(held).isEmpty() && FreightUse.crouching(buffer, ref);
+            if (!tint && !pairing && !ITEMS.contains(held.getItemId())) return;
             var player = FreightUse.nearby(buffer, ref, at);
             if (player == null || !ref.equals(player.getReference()) || !ref.equals(event.getContext().getEntity())) return;
             var world = store.getExternalData().getWorld();
+            if (tint) {
+                var counter = StockMarket.at(world, at.x, at.y, at.z);
+                if (counter == null || counter.cloth().isEmpty()) return;
+                event.setCancelled(true);
+                player.sendMessage(Message.raw(counter.act(world, at.x, at.y, at.z, bar.getInventory(), slot,
+                    player.getUuid(), "Finish", counter.quote())));
+                return;
+            }
             var source = Freight.at(world, at.x, at.y, at.z);
             if (pairing) {
                 var gauge = StockMarket.at(world, at.x, at.y, at.z);

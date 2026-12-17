@@ -1,0 +1,3408 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Market_Cloth.name",
+    "Description": "kinetic.items.Kinetic_Market_Cloth.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Market_Cloth.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Market_Cloth_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Market_Cloth_Held.png",
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Paper",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Market_Cloth",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#BA2D35",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticStockMarket": {
+          "Kind": 1,
+          "Cloth": "Red"
+        }
+      }
+    },
+    "InteractionHitboxType": "Kinetic_Market_Cloth",
+    "State": {
+      "Definitions": {
+        "ClothBlackJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlackJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Black.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Blue.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBlueLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_BlueLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Cyan.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCyanLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_CyanLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Gray.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGrayLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GrayLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Green.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothGreenLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_GreenLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Orange.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothOrangeLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_OrangeLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Pink.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPinkLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PinkLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Purple.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothPurpleLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_PurpleLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothRedLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_RedLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothWhiteJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_White.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Yellow.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothYellowLightJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_YellowLight.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothIronJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Iron.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothBronzeJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Bronze.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin0": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin5": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join5.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin6": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join6.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin7": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join7.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin8": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join8.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin9": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join9.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin10": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join10.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin11": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join11.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin12": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join12.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join13.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin14": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join14.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ClothCopperJoin15": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Join15.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Market_Cloth_Copper.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.stockMarket",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "OpenCustomUI",
+            "Page": {
+              "Id": "Kinetic_Stock_Market"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
