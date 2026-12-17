@@ -65,6 +65,7 @@ public final class Instruments {
         BlockScreen.register(SIGN, SignPage::open);
         BlockScreen.register(RemoteControl.ITEM, RemoteDesk::open);
         Radio.setup(plugin);
+        WorkshopScores.setup(plugin);
         for (var id : List.of(WIRELESS, OBSERVER, LINK, BOARD, TUBE, LAMP, CLOCK, SURPRISE, SIGN, BELL, VEIL)) {
             MountedControl.register(id, MountedControl.Kind.INSTRUMENT);
         }

@@ -286,7 +286,8 @@ final class SelfTest {
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect a remote operator")) {
-                            later(15, () -> instruments.use(visitor, this::finish));
+                            later(15, () -> instruments.use(visitor, () ->
+                                new ScoreTests(this, world, YARD + 8, 153, OZ + 9).run(visitor, this::finish)));
                         } else finish();
                     });
                 });

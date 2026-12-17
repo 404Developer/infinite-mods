@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.elevator.Elevators;
@@ -93,6 +94,9 @@ final class DisplaySources {
                     : Long.toString(tube.value())) : tube.text;
                 yield new Reading(tube.value(), "tube", text);
             }
+            case DEATHS -> new Reading(WorkshopScores.of(world).deaths(), "deaths");
+            case SCORES -> WorkshopScores.of(world).report(world, x, y, z);
+            case ARCANE -> arcane(world, x, y, z);
             case NOTES -> {
                 if (Instruments.SIGN.equals(Instruments.block(world, x, y, z))) {
                     var sign = Instrument.at(world, x, y, z);
@@ -113,6 +117,28 @@ final class DisplaySources {
             }
             default -> null;
         };
+    }
+
+    /** The arcane reading measures open library space, independently of the bench's crafting recipes. */
+    @Nullable
+    private static Reading arcane(World world, int x, int y, int z) {
+        long bench = Blocks.base(world, x, y, z);
+        x = BlockPos.x(bench);
+        y = BlockPos.y(bench);
+        z = BlockPos.z(bench);
+        if (!"Bench_Arcane".equals(Instruments.block(world, x, y, z))) return null;
+        var shelves = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) != 2) continue;
+            for (int h = y; h <= y + 1; h++) {
+                int bx = x + dx / 2, bz = z + dz / 2;
+                if (!Blocks.isClear(Blocks.type(world, bx, h, bz)) && Blocks.base(world, bx, h, bz) != bench) continue;
+                long pos = Blocks.base(world, x + dx, h, z + dz);
+                String id = Instruments.block(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                if (id.startsWith("Furniture_") && (id.contains("Bookshelf") || id.contains("Bookcase"))) shelves.add(pos);
+            }
+        }
+        return new Reading(Math.min(15, shelves.size()), "arcane power");
     }
 
     private static String name(ItemStack stack) {

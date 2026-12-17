@@ -25,7 +25,8 @@ public final class Instrument implements Component<ChunkStore> {
         BOILER("Boiler"), GAUGE("Gauge"), STOPWATCH("Timer"),
         PASSED("Through"), PER_SECOND("Items/sec"), PER_MINUTE("Items/min"), PER_HOUR("Items/hr"),
         ARRIVALS("Arrivals"), TRAIN_STATUS("Train"), PASSING("Passing"),
-        FLOOR("Floor"), SEATED("Seats"), TUBES("Tubes"), NOTES("Notes");
+        FLOOR("Floor"), SEATED("Seats"), TUBES("Tubes"), NOTES("Notes"),
+        DEATHS("Deaths"), SCORES("Scores"), ARCANE("Arcane power");
 
         final String label;
 

@@ -429,6 +429,7 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
                 "the second display page selects a fluid report · " + at(19, 0, 21).mode() + " · " + visitor.text("ModeText1"));
             visitor.click("Modes");
             visitor.click("Modes");
+            visitor.click("Modes");
             visitor.click("Mode10");
             visitor.click("Side4");
             for (int i = 1; i < 8; i++) visitor.click("Rows");
