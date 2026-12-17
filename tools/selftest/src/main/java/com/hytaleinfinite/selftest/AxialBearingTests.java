@@ -28,7 +28,51 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
         test.step(0, this::rotations);
         for (Direction axis : Direction.ALL) rig(axis);
         workshop();
+        spacedClock();
         return 168;
+    }
+
+    /** Two separate hubs, a loose block in the gap, and an out-of-range third hand. */
+    private void spacedClock() {
+        int x = ox + 12, y = oy, z = oz + 26;
+        long pivot = pack(x, y, z);
+        var frame = AxialRotation.about(Direction.EAST);
+        Runnable clear = () -> {
+            for (int i = -1; i <= 17; i++) for (int u = -2; u <= 2; u++) for (int v = -2; v <= 2; v++) {
+                long pos = frame.offset(pivot, u, i, v);
+                if (!Blocks.isClear(Blocks.type(world, x(pos), y(pos), z(pos)))) put(pos, "air", Direction.UP);
+            }
+        };
+        test.step(9, () -> {
+            clear.run();
+            put(pivot, Bearings.CLOCKWORK, Direction.EAST);
+            put(offset(pivot, Direction.WEST), "Kinetic_Creative_Motor", Direction.EAST);
+            for (int i : new int[]{5, 16, 17}) {
+                put(frame.offset(pivot, 0, i, 0), Bearings.CHASSIS, Direction.EAST);
+                put(frame.offset(pivot, 1, i, 0), STONE, Direction.UP);
+            }
+            put(frame.offset(pivot, 0, 9, 0), STONE, Direction.UP);
+        });
+        test.step(16, () -> {
+            test.expect(KineticSource.set(world, x - 1, y, z, 32) && Bearings.toggle(world, x, y, z),
+                "the east-facing clock finds hands at five and sixteen along its spindle");
+            var clock = Bearing.at(world, x, y, z);
+            test.expect(clock != null && clock.twoHands() && clock.size() == 4,
+                "skip the loose block between marked hubs");
+        });
+        test.step(101, () -> {
+            var clock = Bearing.at(world, x, y, z);
+            test.expect(clock != null && clock.twoHands() && clock.size() == 4
+                && at(frame.offset(pivot, 0, 9, 0), STONE) && at(frame.offset(pivot, 1, 17, 0), STONE)
+                && Bearings.toggle(world, x, y, z), "spaced clock hands turn independently and release on their own layers");
+            clear.run();
+            put(pivot, Bearings.CLOCKWORK, Direction.EAST);
+            put(frame.offset(pivot, 0, 17, 0), Bearings.CHASSIS, Direction.EAST);
+        });
+        test.step(109, () -> {
+            test.expect(!Bearings.toggle(world, x, y, z), "the seventeenth layer cannot be selected by a clock");
+            clear.run();
+        });
     }
 
     private int cobble(long pos) {

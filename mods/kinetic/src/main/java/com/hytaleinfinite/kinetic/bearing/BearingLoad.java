@@ -131,6 +131,23 @@ final class BearingLoad {
             && dx * dx + dz * dz <= RADIUS * RADIUS;
     }
 
+    /** Find the next flat hand on a clock spindle. Only a marked hub can bridge an air gap. */
+    static int nextHand(World world, long pivot, int start) {
+        var frame = AxialRotation.about(face(world, pivot));
+        int extent = Math.min(16, KineticSettings.current().bearingHeight());
+        for (int height = start; height <= extent; height++) {
+            long root = frame.offset(pivot, 0, height, 0);
+            if (Blocks.type(world, BlockPos.x(root), BlockPos.y(root), BlockPos.z(root)) == null) break;
+            String center = block(world, root);
+            if (center == null) continue;
+            if (height == 1 || Bearings.CHASSIS.equals(center) || GLUE.equals(center)) return height;
+            long[] hand = Bonds.group(world, root);
+            if (hand.length == 0) return -1;
+            if (hand.length > 1) return height;
+        }
+        return 0;
+    }
+
     /** The attached coordinates are always spindle-local. Chassis can also pick up bonded branches. */
     @Nullable
     static BearingLoad attach(World world, long pivot, int height, boolean clock) {
@@ -138,13 +155,6 @@ final class BearingLoad {
         var frame = AxialRotation.about(axis);
         long root = frame.offset(pivot, 0, height, 0);
         String center = block(world, root);
-        if (height == 2 && !Bearings.CHASSIS.equals(center) && !GLUE.equals(center)) {
-            // An explicit glue joint is also a hub. Never annex a loose ceiling block.
-            if (center == null) return EMPTY;
-            long[] hand = Bonds.group(world, root);
-            if (hand.length == 0) return null;
-            if (hand.length == 1) return EMPTY;
-        }
         if (center == null) {
             return null;
         }

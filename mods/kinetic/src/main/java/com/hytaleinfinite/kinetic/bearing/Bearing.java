@@ -182,9 +182,13 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             return true;
         }
         boolean clock = kind == Kind.CLOCKWORK;
-        BearingLoad a = BearingLoad.attach(world, pos, 1, clock);
-        BearingLoad b = clock ? BearingLoad.attach(world, pos, 2, true) : BearingLoad.EMPTY;
-        if (a == null || b == null) {
+        int first = clock ? BearingLoad.nextHand(world, pos, 1) : 1;
+        if (first <= 0) return false;
+        int second = clock ? BearingLoad.nextHand(world, pos, first + 1) : 0;
+        if (second < 0) return false;
+        BearingLoad a = BearingLoad.attach(world, pos, first, clock);
+        BearingLoad b = second > 0 ? BearingLoad.attach(world, pos, second, true) : BearingLoad.EMPTY;
+        if (a == null || b == null || a.size() + b.size() > com.hytaleinfinite.kinetic.KineticSettings.current().movingBlocks()) {
             return false;
         }
         lower.set(a);

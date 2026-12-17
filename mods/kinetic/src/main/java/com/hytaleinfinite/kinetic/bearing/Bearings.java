@@ -234,7 +234,7 @@ public final class Bearings {
                 ? "Glue a build on the spindle face or use a radial chassis, then press F"
                 : "Glue each hand separately in front of the hub or use radial chassis");
             if (part.kind() == Bearing.Kind.CLOCKWORK) {
-                lines.add("Hands point up on a wall or north on a flat dial · one hub per hand");
+                lines.add("Hands face up on walls or north on dials · first two hubs within 16 blocks");
             }
         }
         if (part.door()) {
