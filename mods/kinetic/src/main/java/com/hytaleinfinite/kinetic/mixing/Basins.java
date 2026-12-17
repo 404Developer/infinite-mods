@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.machine.Presses;
@@ -144,8 +145,11 @@ public final class Basins {
         for (Direction way : WAYS) {
             int bx = x + way.dx;
             int bz = z + way.dz;
-            if (Blocks.isClear(Blocks.type(world, bx, y, bz))
-                && (at(world, bx, y - 1, bz) != null || Depots.at(world, bx, y - 1, bz) != null || Belts.port(world, bx, y - 1, bz, way.opposite()) != null)) {
+            if (!Blocks.isClear(Blocks.type(world, bx, y, bz))) continue;
+            var gate = BeltGate.at(world, bx, y - 1, bz);
+            if (at(world, bx, y - 1, bz) != null || Depots.at(world, bx, y - 1, bz) != null
+                    || Belts.port(world, bx, y - 1, bz, way.opposite()) != null
+                    || gate != null && gate.funnel() && ItemLookup.find(world, bx, y - 1, bz, way.opposite()) != null) {
                 return way;
             }
         }
@@ -188,7 +192,7 @@ public final class Basins {
         if (basin == null) {
             return false;
         }
-        basin.filter(sample);
+        if (!basin.filter(sample)) return false;
         BlockEntities.markChanged(world, x, y, z);
         return true;
     }

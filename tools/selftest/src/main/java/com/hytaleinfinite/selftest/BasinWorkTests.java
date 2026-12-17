@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -15,7 +16,11 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.GatePlacement;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.mixing.Basin;
 import com.hytaleinfinite.kinetic.mixing.Basins;
@@ -101,6 +106,10 @@ final class BasinWorkTests {
             "the basin has a liquid surface");
         test.place(x + 5, y + 1, z + 2, "Kinetic_Basin", UP);
         test.place(x + 6, y, z + 2, "Kinetic_Basin", UP);
+        test.place(x + 12, y + 1, z + 2, "Kinetic_Basin", UP);
+        test.place(x + 14, y, z + 2, "Kinetic_Basin", UP);
+        test.expect(Blocks.place(world, x + 13, y, z + 2, "Kinetic_Funnel", GatePlacement.towards(EAST)),
+            "put a collecting funnel between two basins");
         recipes();
     }
 
@@ -233,6 +242,36 @@ final class BasinWorkTests {
         test.expect(fluid(0, EAST).insert(WATER, 1000, false) == 1000, "prime the dough line");
         test.expect(LeverInteraction.use(world, x + DRAIN, y, z + 1), "pause the wet press at its basin");
         hand();
+        chain();
+    }
+
+    private void chain() {
+        var mud = Mixes.of(new Mixer()).stream().filter(m -> "Kinetic_Liquid_Mixing_Mud".equals(m.recipe().getId()))
+            .findFirst().orElseThrow();
+        var drain = Mixes.compacting().stream().filter(m -> "Kinetic_Compacting_Drain_Mud".equals(m.recipe().getId()))
+            .findFirst().orElseThrow();
+        var basin = Basins.at(world, x + HAND, y, z);
+        var list = new ItemStack(Handling.FILTER);
+        var attribute = new ItemStack(Handling.ATTRIBUTE);
+        var samples = HandlingFilter.read(list).sample(new ItemStack(MUD)).sample(new ItemStack(IRON));
+        var deny = RoutingTools.write(list, samples.change(true));
+        basin.insert(new ItemStack(MUD, 4), false);
+        test.expect(Basins.filter(world, x + HAND, y, z, new ItemStack(LiquidMeasure.WATER))
+            && Mixes.make(drain, basin, drain.heat()), "a native water bucket selects the liquid output of a press");
+        test.expect(Basins.filter(world, x + HAND, y, z, deny) && !Basins.filter(world, x + HAND, y, z, list)
+            && !Mixes.make(mud, saved(HAND), mud.heat()), "an incomplete card cannot replace a saved deny list");
+        test.expect(Basins.filter(world, x + HAND, y, z, RoutingTools.write(list, samples))
+            && Mixes.make(mud, saved(HAND), mud.heat()), "a saved allow list matches a recipe using both kinds of finished product");
+        var nonStackable = RoutingTools.write(attribute, HandlingFilter.read(attribute).change(true));
+        test.expect(Basins.filter(world, x + HAND, y, z, nonStackable) && !Mixes.make(mud, saved(HAND), mud.heat())
+            && Basins.filter(world, x + HAND, y, z, attribute) && Mixes.make(mud, basin, mud.heat())
+            && basin.fluidPort(EAST).amount() == 0 && count(HAND, MUD) == 4 && count(HAND, DIRT) == 0,
+            "an attribute filter lets a later mixer use the press products without a return belt");
+        Basins.filter(world, x + HAND, y, z, null);
+        var upper = Basins.at(world, x + 12, y + 1, z + 2);
+        upper.insert(new ItemStack(DIRT, 4), false);
+        upper.fluidPort(WEST).insert(WATER, 1000, false);
+        test.expect(upper.spout() == EAST && Mixes.make(mud, upper, mud.heat()), "an automatic spout selects a collecting funnel");
     }
 
     private void hand() {
@@ -319,6 +358,9 @@ final class BasinWorkTests {
     }
 
     private void finish() {
+        test.expect(Basins.at(world, x + 14, y, z + 2).inputs().stream()
+                .filter(s -> MUD.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum() == 4,
+            "the collecting funnel receives the whole batch from a basin one step up");
         test.expect(count(DOUGH, "Ingredient_Dough") == 1 && count(DOUGH, FLOUR) == 0
             && fluid(0, EAST).amount() + fluid(DOUGH, NORTH).amount() == 0
             && fluid(DOUGH, WEST).extract("Tar", 150, false) == 150, "a real pipe bypasses the occupied feed to deliver one bucket for dough");

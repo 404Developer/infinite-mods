@@ -40,23 +40,6 @@ public final class Mixes {
             this(recipe, ingredients, heat, pace, size, List.of(), List.of(), List.copyOf(CraftingManager.getOutputItemStacks(recipe)));
         }
 
-        boolean selected(String filter) {
-            if (filter.isEmpty()) {
-                return true;
-            }
-            for (ItemStack stack : made) {
-                if (filter.equals(stack.getItemId())) {
-                    return true;
-                }
-            }
-            for (Liquid liquid : give) {
-                if (filter.equals(FluidContainers.EMPTY + "_" + liquid.id())) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         public String describe() {
             List<String> products = new ArrayList<>();
             made.forEach(stack -> products.add(Format.items(stack)));
@@ -205,7 +188,7 @@ public final class Mixes {
         if (!basin.hasInputs() || !basin.isPoured()) {
             return null;
         }
-        List<ItemStack> inputs = basin.inputs();
+        List<ItemStack> inputs = basin.batch();
         for (Mix mix : mixes) {
             if (heat.suffices(mix.heat()) && plan(mix, basin, inputs) != null) {
                 return mix;
@@ -221,23 +204,23 @@ public final class Mixes {
 
     /** A mixer can wait with its head down for heat if the same batch is still here. */
     static boolean ready(Mix mix, Basin basin) {
-        return plan(mix, basin, basin.inputs()) != null;
+        return plan(mix, basin, basin.batch()) != null;
     }
 
     /** One preflight for recipe selection, progress, and the final transaction. */
     @Nullable
     private static int[] plan(Mix mix, Basin basin, List<ItemStack> inputs) {
-        if (!basin.isPoured() || !mix.selected(basin.filter()) || !basin.fluids.has(mix.take())
+        if (!basin.isPoured() || !basin.selects(mix) || !basin.fluids.has(mix.take())
                 || !basin.fluids.fits(mix.take(), mix.give())) {
             return null;
         }
         int[] taken = MachineRecipes.take(mix.ingredients(), inputs);
-        return taken != null && basin.hasRoomFor(mix.made()) ? taken : null;
+        return taken != null && basin.hasRoomFor(mix.made(), taken) ? taken : null;
     }
 
     /** Recheck the entire batch at the instant of impact or completion. */
     public static boolean make(@Nonnull Mix mix, @Nonnull Basin basin, @Nonnull MachineRecipes.Heat heat) {
-        int[] taken = heat.suffices(mix.heat()) ? plan(mix, basin, basin.inputs()) : null;
+        int[] taken = heat.suffices(mix.heat()) ? plan(mix, basin, basin.batch()) : null;
         if (taken == null) {
             return false;
         }
@@ -256,10 +239,10 @@ public final class Mixes {
         if (ready != null) {
             return (press ? "To compact: " : "To mix: ") + ready.describe();
         }
-        List<ItemStack> inputs = basin.inputs();
+        List<ItemStack> inputs = basin.batch();
         String missing = null;
         for (Mix mix : recipes) {
-            if (!mix.selected(basin.filter()) || MachineRecipes.take(mix.ingredients(), inputs) == null) {
+            if (!basin.selects(mix) || MachineRecipes.take(mix.ingredients(), inputs) == null) {
                 continue;
             }
             if (!basin.fluids.has(mix.take())) {

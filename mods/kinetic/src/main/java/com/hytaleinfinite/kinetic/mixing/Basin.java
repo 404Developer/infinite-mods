@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -20,6 +21,8 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.item.Workplace;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -59,6 +62,10 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         .documentation("Two liquid inputs and two liquid products.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), (b, v) -> b.filter = v, Basin::filter)
         .documentation("Only make recipes with this item or its liquid among the products.").add()
+        .append(new KeyedCodec<>("ProductRule", HandlingFilter.CODEC), (b, v) -> b.rule = v, b -> b.rule)
+        .documentation("Optional item list or attribute filter copied from a card.").add()
+        .append(new KeyedCodec<>("LiquidProduct", Codec.STRING), (b, v) -> b.liquidFilter = v, b -> b.liquidFilter)
+        .documentation("Exact liquid copied from a filled container.").add()
         .append(new KeyedCodec<>("Outlet", Codec.STRING), (b, v) -> b.route = parse(v), b -> b.route.name())
         .documentation("UP for automatic routing, DOWN to hold, or a horizontal outlet.").add()
         .build();
@@ -68,6 +75,8 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
     private final SimpleItemContainer pouring = new SimpleItemContainer(SLOTS);
     final BasinFluids fluids = new BasinFluids();
     private String filter = "";
+    private String liquidFilter = "";
+    @Nullable private HandlingFilter rule;
     Direction route = Direction.UP;
     double turn;
     /** Which way its spout points, if it has one out: toward a belt or depot a block lower beside it. */
@@ -82,6 +91,8 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         Containers.copy(other.pouring, pouring);
         fluids.copyFrom(other.fluids);
         filter = other.filter;
+        liquidFilter = other.liquidFilter;
+        rule = other.rule;
         route = other.route;
     }
 
@@ -122,8 +133,34 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         return filter;
     }
 
-    void filter(@Nullable ItemStack sample) {
+    boolean filter(@Nullable ItemStack sample) {
+        var card = RoutingTools.card(sample) ? HandlingFilter.read(sample) : null;
+        if (card != null && !card.ready()) return false;
+        rule = card;
         filter = ItemStack.isEmpty(sample) ? "" : sample.getItemId();
+        var liquid = LiquidMeasure.drain(sample);
+        liquidFilter = liquid == null ? "" : liquid.liquid();
+        return true;
+    }
+
+    boolean selects(Mixes.Mix mix) {
+        if (rule == null) {
+            if (filter.isEmpty()) return true;
+            for (var stack : mix.made()) if (filter.equals(stack.getItemId())) return true;
+            for (var liquid : mix.give()) {
+                if (liquid.id().equals(liquidFilter) || liquidFilter.isEmpty()
+                        && filter.equals(FluidContainers.EMPTY + "_" + liquid.id())) return true;
+            }
+            return false;
+        }
+        // Allow lists need one matching product. Deny lists veto a batch containing any denied product.
+        boolean deny = rule.denies();
+        for (var stack : mix.made()) if (rule.accepts(stack) != deny) return !deny;
+        for (var liquid : mix.give()) {
+            var container = FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), liquid.id());
+            if (container != null && rule.accepts(container) != deny) return !deny;
+        }
+        return deny;
     }
 
     /** Which way its spout points; null if it has none out, and keeps what's made. */
@@ -179,23 +216,45 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         return stacks;
     }
 
-    /** Whether it holds anything to mix. */
-    boolean hasInputs() {
-        return !input.isEmpty() || fluids.hasFeed();
+    /** Products still in the bowl are eligible after incoming items. The spout queue is committed. */
+    List<ItemStack> batch() {
+        var stacks = inputs();
+        if (!output.isEmpty()) {
+            for (short slot = 0; slot < SLOTS; slot++) {
+                var item = output.getItemStack(slot);
+                stacks.add(item == null ? ItemStack.EMPTY : item);
+            }
+        }
+        return stacks;
     }
 
-    /** Takes away so many of what it holds to mix, a count for each place (see {@link #inputs}). */
+    boolean hasInputs() {
+        return !input.isEmpty() || !output.isEmpty() || fluids.hasFeed();
+    }
+
+    /** Counts use the same order as batch(). */
     void use(@Nonnull int[] counts) {
-        for (short slot = 0; slot < SLOTS && slot < counts.length; slot++) {
+        for (short slot = 0; slot < counts.length; slot++) {
             if (counts[slot] > 0) {
-                input.removeItemStackFromSlot(slot, counts[slot]);
+                (slot < SLOTS ? input : output).removeItemStackFromSlot((short) (slot % SLOTS), counts[slot]);
             }
         }
     }
 
-    /** Whether there's room for these things being made: among what's been made, or to pour out. */
-    boolean hasRoomFor(@Nonnull List<ItemStack> made) {
-        return made.isEmpty() || (spout == null ? output : pouring).canAddItemStacks(made);
+    boolean hasRoomFor(@Nonnull List<ItemStack> made, int[] counts) {
+        if (made.isEmpty()) return true;
+        if (spout != null) return pouring.canAddItemStacks(made);
+        if (output.canAddItemStacks(made)) return true;
+        SimpleItemContainer trial = null;
+        for (short slot = 0; slot + SLOTS < counts.length; slot++) {
+            if (counts[slot + SLOTS] == 0) continue;
+            if (trial == null) {
+                trial = new SimpleItemContainer(SLOTS);
+                Containers.copy(output, trial);
+            }
+            trial.removeItemStackFromSlot(slot, counts[slot + SLOTS]);
+        }
+        return trial != null && trial.canAddItemStacks(made);
     }
 
     /** Takes in what's been made: to keep, or to pour out. */
@@ -320,7 +379,9 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
     void inspect(@Nonnull List<String> lines) {
         List<ItemStack> held = Containers.stacks(input);
         if (route != Direction.UP) lines.add("Outlet · " + outlet() + " · wrench again for automatic");
-        if (!filter.isEmpty()) {
+        if (rule != null) lines.add("Product filter · " + rule.describe());
+        else if (!liquidFilter.isEmpty()) lines.add("Product filter · " + FluidContainers.name(liquidFilter));
+        else if (!filter.isEmpty()) {
             var sample = Item.getAssetMap().getAsset(filter);
             lines.add("Product filter · " + (sample == null ? filter : Format.name(sample, I18nModule.DEFAULT_LANGUAGE)));
         }
