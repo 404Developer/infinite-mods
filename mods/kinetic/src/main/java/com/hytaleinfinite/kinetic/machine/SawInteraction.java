@@ -15,6 +15,8 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Hands;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -76,6 +78,9 @@ public final class SawInteraction extends BlockInteraction {
                     player.sendMessage(Message.translation("kinetic.saw.filterInvalid"));
                 } else if (ItemStack.isEmpty(held)) {
                     player.sendMessage(Message.translation("kinetic.saw.filterCleared"));
+                } else if (RoutingTools.card(held)) {
+                    player.sendMessage(Message.raw("Saw products · "
+                        + HandlingFilter.read(held).describe()));
                 } else {
                     player.sendMessage(Message.translation("kinetic.saw.filterSet")
                         .param("product", Format.name(held.getItem(), player.getLanguage())));

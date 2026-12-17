@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -43,13 +44,18 @@ public final class SawCuts {
 
     /** Use the recipe list's stable order, including cuts added by packs. */
     public static List<CraftingRecipe> matching(@Nullable ItemStack stack, String filter) {
+        return matching(stack, filter, null);
+    }
+
+    static List<CraftingRecipe> matching(@Nullable ItemStack stack, String filter, @Nullable HandlingFilter rule) {
         List<CraftingRecipe> choices = new ArrayList<>();
         for (CraftingRecipe recipe : MachineRecipes.of(Saw.RECIPES)) {
             MaterialQuantity output = product(recipe);
             if (output == null || !filter.isEmpty() && !filter.equals(output.getItemId())) {
                 continue;
             }
-            if (single(recipe) && (stack == null || CraftingManager.matches(recipe.getInput()[0], stack))) {
+            if (single(recipe) && (stack == null || CraftingManager.matches(recipe.getInput()[0], stack))
+                && (rule == null || rule.accepts(output.toItemStack()))) {
                 choices.add(recipe);
             }
         }

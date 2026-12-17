@@ -13,6 +13,9 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.machine.Saw;
 import com.hytaleinfinite.kinetic.machine.Saws;
 import java.util.ArrayList;
@@ -40,6 +43,7 @@ record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, this::clear);
         test.step(220, this::build);
         test.step(229, this::power);
+        test.step(234, this::rules);
         test.step(240, this::load);
         test.step(267, this::startStone);
         test.step(307, this::blocked);
@@ -130,6 +134,42 @@ record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
 
     private static ItemStack markedBoard() {
         return new ItemStack(PLANKS, 1, new BsonDocument("Lot", new BsonString("Oak")));
+    }
+
+    private void rules() {
+        var target = at(1, 3);
+        ItemStack half = new ItemStack(SLAB), stairs = new ItemStack(STAIRS);
+        var products = new HandlingFilter().sample(half).sample(stairs);
+        var card = RoutingTools.write(new ItemStack(Handling.FILTER), products);
+        test.expect(Saws.filter(world, target, card) && saw(1).rule().samples().equals(List.of(SLAB, STAIRS))
+            && !Saws.filter(world, target, new ItemStack(Handling.FILTER)),
+            "copy a product list onto the stopped saw and reject a blank card");
+        var picked = new java.util.HashSet<String>();
+        var stone = new ItemStack(STONE);
+        for (int i = 0; i < 4; i++) {
+            var hand = new ArrayList<ItemStack>();
+            test.expect(port(1, 3).insert(stone, false) == 1 && saw(1).planned() != null,
+                "a listed product can be selected from stone");
+            if (saw(1).planned() != null) picked.add(saw(1).planned().getItemId());
+            Saws.use(world, target, null, hand);
+            test.expect(hand.equals(List.of(stone)), "retrieve the uncut stone with no sample payout");
+        }
+        test.expect(picked.equals(java.util.Set.of(SLAB, STAIRS)), "a list cycles only its matching products");
+        var attr = new ItemStack(Handling.ATTRIBUTE);
+        var named = HandlingFilter.read(attr).resetProperties().cycle(HandlingFilter.Trait.NAME).sample(half);
+        test.expect(Saws.filter(world, target, RoutingTools.write(attr, named))
+            && port(1, 3).insert(stone, false) == 1 && half.withQuantity(2).equals(saw(1).planned()),
+            "an attribute card selects the product by name");
+        var saved = Saw.CODEC.decode(Saw.CODEC.encode(saw(1), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.rule() != null && saved.rule().attribute() && saved.rule().accepts(half)
+            && !saved.rule().accepts(stairs) && saved.clone().rule().accepts(half),
+            "a saved saw retains its attribute rule");
+        test.expect(Saws.filter(world, target, RoutingTools.write(new ItemStack(Handling.FILTER), products.change(false)))
+            && half.withQuantity(2).equals(saw(1).planned()), "changing to a deny list leaves the running job alone");
+        Saws.use(world, target, null, new ArrayList<>());
+        test.expect(port(1, 3).insert(stone, false) == 1 && !products.accepts(saw(1).planned())
+            && Saws.filter(world, target, null) && saw(1).rule() == null, "the deny list excludes both results until cleared");
+        Saws.use(world, target, null, new ArrayList<>());
     }
 
     private void load() {

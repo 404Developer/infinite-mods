@@ -250,12 +250,13 @@ public final class Saws {
 
     private static void inspectTable(Saw saw, List<String> lines) {
         if (saw.filter().isEmpty()) {
-            lines.add("Cuts cycle. Crouch + F with a finished piece to choose one.");
+            lines.add("Cuts cycle. Crouch + F with a finished piece or filter card.");
         } else {
-            var recipes = SawCuts.making(saw.filter());
+            var recipes = saw.choices(null);
             String stock = recipes.stream().map(r -> r.getInput()[0].getItemId()).filter(Objects::nonNull)
                 .distinct().limit(3).map(Saws::name).collect(Collectors.joining(" or "));
-            lines.add("Filter set to " + name(saw.filter()) + " · Crouch + F empty-handed to clear");
+            String filter = saw.rule() == null ? name(saw.filter()) : saw.rule().describe();
+            lines.add("Filter set to " + filter + " · Crouch + F empty-handed to clear");
             if (recipes.isEmpty()) {
                 lines.add("Recipe unavailable. Items pass through unchanged.");
             } else if (!stock.isEmpty()) {

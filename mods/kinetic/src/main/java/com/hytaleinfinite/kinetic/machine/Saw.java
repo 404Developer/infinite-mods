@@ -12,6 +12,8 @@ import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
@@ -33,6 +35,8 @@ public final class Saw implements Component<ChunkStore> {
         .documentation("Feed already paid toward the next whole step, in RPM steps.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), Saw::setSampleId, Saw::filter)
         .documentation("Desired product. An empty filter cycles through all matching cuts.").add()
+        .append(new KeyedCodec<>("ProductRule", HandlingFilter.CODEC), (s, v) -> s.rule = v, s -> s.rule)
+        .documentation("An installed list or attribute filter tests the primary product.").add()
         .append(new KeyedCodec<>("Selection", Codec.INTEGER), (s, v) -> s.selection = v, s -> s.selection)
         .documentation("Last choice in the ordered list of matching recipes.").add()
         .append(new KeyedCodec<>("Job", Codec.STRING), (s, v) -> s.job = v, s -> s.job)
@@ -47,6 +51,7 @@ public final class Saw implements Component<ChunkStore> {
     final SimpleItemContainer load = new SimpleItemContainer((short) Parcel.SLOTS);
     private final ContainerPort products = new ContainerPort(List.of(), List.of(load));
     @Nullable ItemStack sample;
+    @Nullable private HandlingFilter rule;
     int selection;
     @Nullable private String job;
     private int duration;
@@ -62,6 +67,7 @@ public final class Saw implements Component<ChunkStore> {
         copy.drive = drive.clone();
         Containers.copy(load, copy.load);
         copy.sample = sample;
+        copy.rule = rule;
         copy.selection = selection;
         copy.job = job;
         copy.duration = duration;
@@ -95,11 +101,22 @@ public final class Saw implements Component<ChunkStore> {
         sample = id.isEmpty() ? null : new ItemStack(id, 1);
     }
 
+    @Nullable public HandlingFilter rule() { return rule; }
+
+    List<CraftingRecipe> choices(@Nullable ItemStack stock) {
+        return rule == null ? SawCuts.matching(stock, filter()) : SawCuts.matching(stock, "", rule);
+    }
+
     boolean setFilter(@Nullable ItemStack held) {
         String next = ItemStack.isEmpty(held) ? "" : held.getItemId();
-        if (!next.isEmpty() && SawCuts.making(next).isEmpty()) {
+        HandlingFilter card = null;
+        if (Handling.FILTER.equals(next) || Handling.ATTRIBUTE.equals(next)) {
+            card = HandlingFilter.read(held);
+            if (!card.ready() || SawCuts.matching(null, "", card).isEmpty()) return false;
+        } else if (!next.isEmpty() && SawCuts.making(next).isEmpty()) {
             return false;
         }
+        rule = card;
         setSampleId(next);
         return true;
     }
@@ -121,7 +138,7 @@ public final class Saw implements Component<ChunkStore> {
         }
         if (!simulate) {
             ItemStack one = stack.withQuantity(1);
-            List<CraftingRecipe> choices = Parcel.box(one) ? List.of() : SawCuts.matching(one, filter());
+            List<CraftingRecipe> choices = Parcel.box(one) ? List.of() : choices(one);
             CraftingRecipe recipe = null;
             if (!choices.isEmpty()) {
                 // Only a real intake advances the selection. Filter edits affect the following item.
