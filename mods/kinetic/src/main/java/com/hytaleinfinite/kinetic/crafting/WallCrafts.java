@@ -14,9 +14,10 @@ import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 
-/** Unordered bench recipes. One real ingredient per face and exactly one finished stack at the outlet. */
+/** Wall pack layouts and unordered bench recipes. One real ingredient per face and exactly one finished stack at the outlet. */
 public final class WallCrafts {
-    private record Job(List<MaterialQuantity> costs, ItemStack made) {}
+    private record Job(List<MaterialQuantity> costs, ItemStack made, List<String> rows,
+                       List<MaterialQuantity> units) {}
 
     private record Index(long revision, boolean automatic, Map<Integer, List<Job>> bySize, List<CraftingRecipe> recipes) {}
     private static volatile Index known;
@@ -34,13 +35,15 @@ public final class WallCrafts {
         if (current != null && current.revision == revision && current.automatic == automatic) return current;
         var bySize = new HashMap<Integer, List<Job>>();
         var recipes = new ArrayList<CraftingRecipe>();
-        if (automatic) {
-            for (var recipe : MachineRecipes.automatic(BenchType.Crafting)) {
-                var job = prepare(recipe);
-                if (job == null) continue;
-                bySize.computeIfAbsent(job.costs().size(), k -> new ArrayList<>()).add(job);
-                recipes.add(recipe);
-            }
+        var installed = new ArrayList<>(MachineRecipes.of(MechanicalCrafters.BLOCK));
+        if (automatic) installed.addAll(MachineRecipes.automatic(BenchType.Crafting));
+        var seen = new java.util.HashSet<String>();
+        for (var recipe : installed) {
+            if (!seen.add(recipe.getId())) continue;
+            var job = prepare(recipe);
+            if (job == null) continue;
+            bySize.computeIfAbsent(job.costs().size(), k -> new ArrayList<>()).add(job);
+            recipes.add(recipe);
         }
         known = current = new Index(revision, automatic, bySize, List.copyOf(recipes));
         return current;
@@ -55,14 +58,18 @@ public final class WallCrafts {
         var made = outputs[0].toItemStack();
         if (ItemStack.isEmpty(made) || !made.isValid() || made.getItem() == null
             || made.getQuantity() > made.getItem().getMaxStack()) return null;
+        var rows = WallLayout.rows(recipe);
+        if (rows == null) return null;
+        List<MaterialQuantity> units = new ArrayList<>();
         List<MaterialQuantity> costs = new ArrayList<>();
         for (var amount : MachineRecipes.ingredients(recipe)) {
             int n = amount.getQuantity();
             if (n <= 0 || n > 81 - costs.size() || amount.getMetadata() != null && !amount.getMetadata().isEmpty()) return null;
             var one = amount.clone(1);
+            units.add(one);
             for (int i = 0; i < n; i++) costs.add(one);
         }
-        return costs.isEmpty() ? null : new Job(List.copyOf(costs), made);
+        return costs.isEmpty() ? null : new Job(List.copyOf(costs), made, rows, List.copyOf(units));
     }
 
     /** Rematch an earlier resource if an overlapping or more specific requirement needs its slot. */
@@ -81,11 +88,26 @@ public final class WallCrafts {
 
     @Nullable
     public static ItemStack find(List<ItemStack> goods, String product) {
+        return find(goods, product, List.of(), 0);
+    }
+
+    @Nullable
+    public static ItemStack layout(List<ItemStack> cells, int width, String product) {
+        if (width < 1 || width > 9 || cells.isEmpty() || cells.size() % width != 0 || cells.size() / width > 9) return null;
+        return find(cells.stream().filter(stack -> !ItemStack.isEmpty(stack)).toList(), product, cells, width);
+    }
+
+    @Nullable
+    private static ItemStack find(List<ItemStack> goods, String product, List<ItemStack> cells, int width) {
         if (goods.isEmpty() || goods.size() > 81) return null;
         for (var stack : goods) if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1 || !stack.isValid()) return null;
         int[] slots = new int[goods.size()], seen = new int[goods.size()];
         jobs: for (var job : index().bySize.getOrDefault(goods.size(), List.of())) {
             if (!product.isEmpty() && !job.made().getItemId().equals(product)) continue;
+            if (!job.rows().isEmpty()) {
+                if (WallLayout.matches(job.rows(), job.units(), cells, width)) return job.made();
+                continue;
+            }
             Arrays.fill(slots, -1);
             Arrays.fill(seen, 0);
             for (int i = 0; i < goods.size(); i++) {
@@ -97,14 +119,14 @@ public final class WallCrafts {
     }
 
     /** A busy or unmatched wall can see the same complete set of slots for many world ticks. */
-    record Match(long revision, String product, List<ItemStack> goods, @Nullable ItemStack made) {}
+    record Match(long revision, String product, int width, List<ItemStack> cells, @Nullable ItemStack made) {}
 
     @Nullable
-    static ItemStack resolve(MechanicalCrafter outlet, List<ItemStack> goods) {
+    static ItemStack resolve(MechanicalCrafter outlet, List<ItemStack> cells, int width) {
         var old = outlet.match;
         long revision = MachineRecipes.revision();
-        if (old == null || old.revision != revision || !outlet.product.equals(old.product) || !old.goods.equals(goods)) {
-            outlet.match = new Match(revision, outlet.product, List.copyOf(goods), find(goods, outlet.product));
+        if (old == null || old.revision != revision || !outlet.product.equals(old.product) || old.width != width || !old.cells.equals(cells)) {
+            outlet.match = new Match(revision, outlet.product, width, List.copyOf(cells), layout(cells, width, outlet.product));
         }
         return outlet.match.made;
     }

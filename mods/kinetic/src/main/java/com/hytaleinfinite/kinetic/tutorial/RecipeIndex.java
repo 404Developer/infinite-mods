@@ -12,6 +12,7 @@ import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
 import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
 import com.hytaleinfinite.kinetic.crafting.WallCrafts;
+import com.hytaleinfinite.kinetic.crafting.WallLayout;
 import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.machine.SawCuts;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
@@ -84,8 +85,25 @@ public final class RecipeIndex {
         }
         for (var pattern : MechanicalRecipes.patterns()) addPattern(list, pattern);
         for (var recipe : WallCrafts.recipes()) {
-            add(list, Group.WALL, recipe,
-                "Any order · one item per face. Crouch + F with a product on the last arrow to choose the result.");
+            var rows = WallLayout.rows(recipe);
+            if (rows == null) continue;
+            if (rows.isEmpty()) {
+                add(list, Group.WALL, recipe,
+                    "Any order · one item per face. Crouch + F with a product on the last arrow to choose the result.");
+            } else {
+                var grid = new ArrayList<List<Part>>();
+                var input = MachineRecipes.ingredients(recipe);
+                for (String row : rows) {
+                    var cells = new ArrayList<Part>();
+                    for (char c : row.toCharArray()) {
+                        cells.add(c == '0' ? Part.EMPTY : part(input.get(c - 'A').clone(1), false));
+                    }
+                    grid.add(List.copyOf(cells));
+                }
+                list.add(BookRecipe.create(Group.WALL, recipe.getId(), Group.WALL.machine,
+                    "Front view · cover blanks. Mirrored layouts also work.",
+                    input.stream().map(q -> part(q, false)).toList(), List.of(part(recipe.getOutputs()[0], true)), grid));
+            }
         }
         for (var pair : DepotTools.FINISHES.entrySet()) {
             list.add(BookRecipe.create(Group.POLISH, pair.getKey(), Group.POLISH.machine,

@@ -245,9 +245,12 @@ final class CraftingWall {
         if (pattern != null && (product.isEmpty() || product.equals(pattern.output()))) {
             result = new ItemStack(pattern.output(), pattern.count());
         } else {
-            var goods = new ArrayList<ItemStack>(filled);
-            for (Face face : group) if (face.block.item() != null) goods.add(face.block.item());
-            result = WallCrafts.resolve(end.block, goods);
+            var cells = new ItemStack[width * height];
+            Arrays.fill(cells, ItemStack.EMPTY);
+            for (Face face : group) {
+                if (face.block.item() != null) cells[(face.row - top) * width + face.column - left] = face.block.item();
+            }
+            result = WallCrafts.resolve(end.block, Arrays.asList(cells), width);
         }
         if (result != null) key = 31 * key + result.hashCode();
         if (key == 0) {

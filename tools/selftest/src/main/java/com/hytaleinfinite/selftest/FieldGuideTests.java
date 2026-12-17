@@ -71,6 +71,11 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
                 && entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.SAW
                     && r.matches(BookRecipe.Match.PRODUCT, "Wood_Blackwood_Planks", new String[0])),
             "sequenced steps and saw stock are indexed by their real products");
+        test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.WALL && r.layout().size() == 2
+            && r.layout().getFirst().getFirst().alternatives() != null
+            && r.layout().get(1).get(1).quantity() == 0 && r.outputs().getFirst().quantity() == 2
+            && r.matches(BookRecipe.Match.PRODUCT, "Kinetic_Wooden_Bracket", new String[0])),
+            "a wall recipe from a pack shows its corner, plank alternatives and two brackets");
         test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.WALL && r.layout().size() == 5)
                 && entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.WALL
                     && r.matches(BookRecipe.Match.USE, "Wood_Hardwood_Planks", new String[0])),

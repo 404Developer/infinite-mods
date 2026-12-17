@@ -52,7 +52,8 @@ final class MechanicalCrafterTests {
     private final Rig interruption = new Rig(8, 17, SOUTH, "i", "p");
     private final Rig openings = new Rig(14, 17, SOUTH, "6I", "6C");
     private final Rig bench = new Rig(20, 17, SOUTH, "XXX", "XXX", "XXX");
-    private final List<Rig> rigs = List.of(single, cog, row, sparse, flywheel, wheel, wide, sideways, pumps, interruption, openings, bench);
+    private final Rig bracket = new Rig(25, 17, SOUTH, "AB", "B.");
+    private final List<Rig> rigs = List.of(single, cog, row, sparse, flywheel, wheel, wide, sideways, pumps, interruption, openings, bench, bracket);
     private double paused;
 
     MechanicalCrafterTests(SelfTest test, World world, int x, int y, int z) {
@@ -128,6 +129,16 @@ final class MechanicalCrafterTests {
     }
 
     private void supply() {
+        var board = new ItemStack("Wood_Tropicalwood_Planks");
+        var stick = new ItemStack(STICK);
+        String result = "Kinetic_Wooden_Bracket";
+        test.expect(one(WallCrafts.layout(List.of(stick, board, ItemStack.EMPTY, stick), 2, result), result, 2)
+            && WallCrafts.layout(List.of(board, stick, ItemStack.EMPTY, stick), 2, result) == null
+            && WallCrafts.find(List.of(board, stick, stick), result) == null,
+            "a wall recipe from a pack accepts a mirrored wood group and requires the correct corner");
+        bracket.coverBlanks();
+        test.expect(bracket.port(0, 0).insert(board, false) == 1 && bracket.port(0, 1).insert(stick, false) == 1
+            && bracket.port(1, 0).insert(stick, false) == 1, "feed a shaped pack recipe with a covered corner");
         var supplies = new ArrayList<ItemStack>();
         for (int j = 0; j < 9; j++) {
             var unit = new ItemStack(j % 3 == 0 ? "Rock_Stone" : "Wood_Oak_Trunk");
@@ -235,6 +246,7 @@ final class MechanicalCrafterTests {
         sparse.fill(false);
         sparse.signal(15, 15);
         bench.collect("Bench_Builders", 1);
+        bracket.collect("Kinetic_Wooden_Bracket", 2);
         row.collect(DEPOT, 1);
         test.expect(MechanicalCrafters.select(world, row.bx(1), row.by(0), row.bz(1), null),
             "release the product filter before loading the next pattern");
