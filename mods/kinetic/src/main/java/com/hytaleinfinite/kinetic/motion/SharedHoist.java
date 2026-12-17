@@ -92,6 +92,7 @@ final class SharedHoist {
             if (!other.tripped) other.issue = null;
             if (!available(world, line.base())) return stop(lead, line.base(), "Check pulley power");
             if (other.tripped || !line.intact()) return stop(lead, line.base(), "Check the other cable");
+            if (other.stopMode != drive.stopMode) return stop(lead, line.base(), "Match the pulley stop modes");
             if (other.release != drive.release) return stop(lead, line.base(), "Set release on every hook");
             if (Math.abs(drive.travel - other.travel) > 1e-8) {
                 // Independent hooks may have landed partway through different winding steps.
@@ -174,7 +175,8 @@ final class SharedHoist {
         for (var line : others) {
             var other = line.drive();
             if (other.tripped) continue;
-            boolean dirty = step != 0 || other.travel != drive.travel;
+            boolean dirty = step != 0 || other.travel != drive.travel || other.placed != drive.placed;
+            other.placed = drive.placed;
             other.status = drive.status;
             other.issue = drive.issue;
             other.travel = drive.travel;
@@ -188,7 +190,9 @@ final class SharedHoist {
                 if (other.length == 0) other.release = false;
             }
             if (dirty) changed(world, line.base());
-            if (other.travel != 0 || PistonDisplays.moving(world, lead.base())) {
+            if (other.placed()) {
+                PistonDisplays.release(world, line.base());
+            } else if (other.travel != 0 || PistonDisplays.moving(world, lead.base())) {
                 PistonDisplays.cable(world, line.base(), other);
             } else if (PistonDisplays.viewed(world, line.base()) || MotionControl.fitted(world, line.base())) {
                 PistonDisplays.hold(world, line.base(), Direction.DOWN, other, PULLEY);

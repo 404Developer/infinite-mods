@@ -54,11 +54,34 @@ public final class MotionControl extends BlockInteraction {
             return false;
         }
         long panel = BlockPos.pack(at.x, at.y, at.z);
+        if (!ItemStack.isEmpty(held) && "Kinetic_Paper".equals(held.getItemId())) {
+            if (!com.hytaleinfinite.kinetic.Hands.holding(context, held)) return false;
+            String choice = placement(world, panel);
+            if (choice != null) {
+                player.sendMessage(Message.raw(choice));
+                return true;
+            }
+        }
         var message = !ItemStack.isEmpty(held) && MobileWorkshop.head(held.getItemId())
             ? select(world, panel, held.getItemId()) : adjust(world, panel, false);
         if (message == null) return false;
         player.sendMessage(message);
         return true;
+    }
+
+    /** A paper sample changes only the stop setting, leaving the brake and stroke intact. */
+    @Nullable
+    public static String placement(World world, long panel) {
+        if (!CONTROL.equals(id(world, panel))) return null;
+        long base = mount(world, panel);
+        if (!isActuator(id(world, base))) return null;
+        var drive = LinearDrive.at(world, base);
+        if (drive == null) return null;
+        drive.stopMode = drive.stopMode.next();
+        drive.placed = LinearDrive.FREE;
+        changed(world, base);
+        sound(world, panel);
+        return drive.stopMode.label();
     }
 
     static boolean paused(World world, long pos) {
@@ -177,6 +200,8 @@ public final class MotionControl extends BlockInteraction {
         String support = id(world, mount(world, panel));
         if (isActuator(support)) {
             lines.add("Drive brake · crouch and wrench while paused to remove the arm or cable");
+            var drive = LinearDrive.at(world, mount(world, panel));
+            if (drive != null) lines.add(drive.stopMode.label() + " · F with Paper to change");
         } else if (GANTRY.equals(support)) {
             lines.add("Shaft brake · stops every carriage on this screw");
         } else {

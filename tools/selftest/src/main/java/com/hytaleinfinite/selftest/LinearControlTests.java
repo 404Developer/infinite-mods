@@ -31,6 +31,8 @@ import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionGroup;
+import com.hytaleinfinite.kinetic.motion.MotionControl;
+import com.hytaleinfinite.kinetic.motion.StopMode;
 import com.hytaleinfinite.kinetic.motion.MotionPlacement;
 import java.util.List;
 import org.joml.Vector3d;
@@ -68,6 +70,7 @@ final class LinearControlTests {
 
     int schedule() {
         test.step(0, this::clear);
+        stopModes();
         test.step(12, this::build);
         test.step(12, this::buildTools);
         test.step(21, this::start);
@@ -258,6 +261,58 @@ final class LinearControlTests {
             var port = ItemLookup.find(world, x + p[0], y + p[1], z + p[2], UP);
             if (port != null) port.extract(64, s -> true, false);
         }
+    }
+
+    private void stopModes() {
+        test.step(12, () -> {
+            for (int j = 1; j <= 3; j++) put(10, 7, j, POLE, SOUTH);
+            var at = new Vector3i(x + 10, y + 7, z + 4);
+            test.expect(Blocks.place(world, at.x, at.y, at.z, STICKY, MotionPlacement.align(world, at, STICKY, SOUTH)),
+                "fit an independent landing test piston");
+            put(9, 7, 4, MOTOR, EAST);
+            put(11, 7, 4, CONTROL, EAST);
+            put(10, 7, 5, STONE, UP);
+            put(10, 7, 7, WALL, UP);
+            test.expect(Blocks.place(world, x + 19, y + 9, z + 3, PULLEY, RotationTuple.NONE), "fit home placement drum");
+            put(18, 9, 3, MOTOR, EAST);
+            put(19, 9, 4, CONTROL, SOUTH);
+            put(19, 8, 3, STONE, UP);
+        });
+        test.step(21, () -> {
+            test.expect("Place at stops".equals(MotionControl.placement(world, pos(11, 7, 4)))
+                && "Place at stops".equals(MotionControl.placement(world, pos(19, 9, 4)))
+                && "Place near start".equals(MotionControl.placement(world, pos(19, 9, 4))), "set independent landing modes on fixed panels");
+            wrench(19, 9, 3, true);
+            wrench(19, 9, 3, true);
+            speed(9, 7, 4, 128);
+            speed(18, 9, 3, 128);
+        });
+        test.step(67, () -> {
+            var arm = LinearDrive.at(world, x + 10, y + 7, z + 4);
+            var rope = LinearDrive.at(world, x + 19, y + 9, z + 3);
+            var saved = LinearDrive.CODEC.decode(LinearDrive.CODEC.encode(arm.clone(), new ExtraInfo()), new ExtraInfo());
+            test.expect(arm.placed() && arm.position() == 1 && saved.placed() && saved.stopMode() == StopMode.PLACE
+                && parkedDisplays(world, x + 10, y + 7, z + 4).isEmpty() && is(10, 7, 6, STONE),
+                "blocked piston places the physical load and saves its latch · " + arm.status() + " " + arm.position());
+            test.expect(!rope.placed() && rope.length() == 2 && rope.stopMode() == StopMode.HOME,
+                "a home-only pulley keeps its outlying load attached");
+            remove(10, 7, 7);
+            speed(18, 9, 3, -128);
+        });
+        test.step(90, () -> {
+            test.expect(is(10, 7, 6, STONE), "constant power does not restart a placed piston when the obstruction clears");
+            speed(9, 7, 4, 0);
+        });
+        test.step(101, () -> {
+            var rope = LinearDrive.at(world, x + 19, y + 9, z + 3);
+            test.expect(rope.placed() && rope.position() == 0 && is(19, 8, 3, STONE), "a home-only pulley places on its return");
+            speed(9, 7, 4, 128);
+        });
+        test.step(138, () -> {
+            var arm = LinearDrive.at(world, x + 10, y + 7, z + 4);
+            test.expect(arm.placed() && arm.length() == 3 && is(10, 7, 8, STONE),
+                "restarting the shaft reassembles and lands the piston at its limit");
+        });
     }
 
     private void build() {

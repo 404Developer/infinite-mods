@@ -33,6 +33,15 @@ public record AssemblyIssue(String reason, String block, long pos) {
         drive.issue = new AssemblyIssue(reason, name, pos);
     }
 
+    /** Only a physical obstruction ends a stroke. Unloaded sections and temporary claims just wait. */
+    boolean obstruction() {
+        return switch (reason) {
+            case "Path blocked", "Cannot move", "Rack blocked", "Head obstructed", "Outside the world",
+                "Check support and attachments", "Attached to the drive" -> true;
+            default -> false;
+        };
+    }
+
     public String location() {
         return "X " + BlockPos.x(pos) + "  Y " + BlockPos.y(pos) + "  Z " + BlockPos.z(pos);
     }

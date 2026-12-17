@@ -437,6 +437,7 @@ public final class LinearMotion {
                 lines.add(drive.release ? "Returning empty" : "Crouch and wrench a section to leave the load");
             }
             lines.add("Crouch with wrench to set stop · " + drive.stop(name));
+            lines.add(drive.stopMode.label() + " · F with Paper on a fitted Motion Control");
         } else if (STICKER.equals(name)) {
             lines.add((drive.held ? "Gripping " : "Released ") + facing(world, pos) + " · pulse or wrench to toggle");
             return;

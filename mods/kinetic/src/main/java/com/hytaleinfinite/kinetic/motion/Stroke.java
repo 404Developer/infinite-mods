@@ -82,11 +82,26 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         drive.dismantled = false;
         float speed = rpm(world, base);
         boolean paused = signal(world, base) || team != null && team.paused();
+        double rate = team == null ? drive.distance(speed, world.getTps()) : team.rate();
+        int direction = paused ? 0 : (int) Math.signum(rate);
+        if (drive.placed()) {
+            if (drive.placed == direction) {
+                drive.status = "Placed · reverse or restart the shaft";
+                return;
+            }
+            drive.placed = LinearDrive.FREE;
+            changed(world, base);
+        }
+        // A signal holds the exact angle. Loss of shaft power settles a selected landing.
+        if (!paused && direction == 0 && drive.canPlace()) {
+            park(claimed);
+            return;
+        }
+        drive.atLimit = false;
         double before = drive.position();
         if (!PULLEY.equals(name)) {
             AssemblyIssue.watching(drive).run(() -> PistonRack.tick(this, paused, speed, claimed));
         } else {
-            double rate = team == null ? drive.distance(speed, world.getTps()) : team.rate();
             if (paused || rate == 0) {
                 drive.status = paused ? "Signal brake" : "Stopped";
             } else {
@@ -98,6 +113,11 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
                 PistonDisplays.cable(world, base, drive);
             }
         }
+        if (drive.travel == 0 && drive.canPlace() && !drive.tripped && !paused
+                && (drive.atLimit && !drive.workStop || drive.issue != null && drive.issue.obstruction())) {
+            place(direction);
+            return;
+        }
         if (drive.travel == 0 && !PistonDisplays.moving(world, base)) {
             hold(claimed);
         } else if (drive.cargo != null && drive.travel <= 0) {
@@ -106,6 +126,17 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             drive.cargo.reveal(world);
             drive.cargo = null;
         }
+    }
+
+    /** Leave the real, editable blocks on the grid. A constant drive cannot reassemble a jam every tick. */
+    private void place(int direction) {
+        if (drive.cargo != null) drive.cargo.reveal(world);
+        drive.cargo = null;
+        drive.resumeLoad = 0;
+        drive.placed = direction;
+        drive.status = "Placed · reverse or restart the shaft";
+        PistonDisplays.release(world, base);
+        changed(world, base);
     }
 
     private void settle(String status) {
@@ -152,7 +183,8 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             changed(world, base);
         }
         if (drive.travel == 0) {
-            if (!drive.dismantled) hold(claimed);
+            if (!drive.dismantled && !drive.canPlace()) hold(claimed);
+            else if (!drive.dismantled && (!drive.placed() || drive.placed != 0)) place(0);
             return;
         }
         if (PULLEY.equals(name)) {
@@ -286,6 +318,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
 
     /** Visit the last side-facing station once, without advancing the arm past its stop. */
     void atLimit(LongSet claimed, boolean outward) {
+        drive.atLimit = true;
         if (!drive.workStop || drive.travel != 0 || drive.release) return;
         long tip = offset(base, face, drive.length);
         long front = BlockPos.offset(tip, face);
@@ -488,6 +521,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         drive.release = false;
         drive.tripped = false;
         drive.dismantled = true;
+        drive.placed = LinearDrive.FREE;
         drive.issue = null;
         drive.status = MotionControl.STOP;
         changed(world, base);

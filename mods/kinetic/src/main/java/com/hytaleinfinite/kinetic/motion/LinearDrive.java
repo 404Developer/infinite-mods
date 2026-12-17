@@ -21,6 +21,10 @@ public final class LinearDrive implements Component<ChunkStore> {
     public static final BuilderCodec<LinearDrive> CODEC = BuilderCodec.builder(LinearDrive.class, LinearDrive::new)
         .append(new KeyedCodec<>("Length", Codec.INTEGER), (d, v) -> d.length = Math.clamp(v, 0, MAX_ROPE), d -> d.length)
         .documentation("Number of complete sections out in front of the drive.").add()
+        .append(new KeyedCodec<>("StopMode", Codec.STRING), (d, v) -> d.stopMode = StopMode.read(v), d -> d.stopMode.name())
+        .documentation("Leave the load attached, place at every stop, or place only at home.").add()
+        .append(new KeyedCodec<>("Placed", Codec.INTEGER), (d, v) -> d.placed = Math.clamp(v, -1, 2), d -> d.placed)
+        .documentation("Last placed direction. Two means no landing is latched.").add()
         .append(new KeyedCodec<>("Limit", Codec.INTEGER), (d, v) -> d.limit = Math.clamp(v, 1, MAX_ROPE), d -> d.limit)
         .documentation("Travel stop set with the wrench.").add()
         .append(new KeyedCodec<>("Travel", Codec.DOUBLE), (d, v) -> d.travel = Double.isFinite(v) && Math.abs(v) < 1 ? v : 0, d -> d.travel)
@@ -50,6 +54,17 @@ public final class LinearDrive implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Powered", Codec.BOOLEAN), (d, v) -> d.powered = v, d -> d.powered)
         .documentation("Last sampled control level for edge detection.").add()
         .build();
+
+    StopMode stopMode = StopMode.HOLD;
+    static final int FREE = 2;
+    int placed = FREE;
+    boolean atLimit;
+    public boolean placed() { return placed != FREE; }
+    public StopMode stopMode() { return stopMode; }
+
+    boolean canPlace() {
+        return stopMode == StopMode.PLACE || stopMode == StopMode.HOME && length == 0 && Math.abs(travel) <= .25;
+    }
 
     int length;
     int limit = MAX;
@@ -152,6 +167,8 @@ public final class LinearDrive implements Component<ChunkStore> {
     public LinearDrive clone() {
         LinearDrive copy = new LinearDrive();
         copy.length = length;
+        copy.stopMode = stopMode;
+        copy.placed = placed;
         copy.limit = limit;
         copy.travel = travel;
         copy.stock = stock;
