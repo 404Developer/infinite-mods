@@ -317,7 +317,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long[] to = MotionGroup.commit(world, cells, way);
         drive.workStop = MotionGroup.tools(world, to);
         if (drive.workStop) {
-            for (long pos : to) WorkshopStep.arrived(world, pos);
+            WorkshopStep.arrived(world, to);
         }
         drive.cargo = new StrokeLoad(world, cells, to, pushing);
     }

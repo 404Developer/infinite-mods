@@ -166,6 +166,11 @@ public final class BeltGate implements Component<ChunkStore> {
     @Override
     public BeltGate clone() {
         BeltGate copy = new BeltGate();
+        copyTo(copy);
+        return copy;
+    }
+
+    void copyTo(BeltGate copy) {
         copy.kind = kind;
         copy.flow = flow;
         copy.retracted = retracted;
@@ -174,7 +179,7 @@ public final class BeltGate implements Component<ChunkStore> {
         copy.amount = amount;
         copy.exact = exact;
         copy.cursor = cursor;
+        copy.samples.clear();
         Containers.copy(samples, copy.samples);
-        return copy;
     }
 }

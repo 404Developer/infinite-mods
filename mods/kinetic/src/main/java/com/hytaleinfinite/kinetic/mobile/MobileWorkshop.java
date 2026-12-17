@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -57,7 +58,8 @@ public final class MobileWorkshop {
 
     /** Block-based carriers retain shaft machines in their original form, including their settings. */
     public static boolean head(String name) { return tool(MountedMachines.operation(name)); }
-    public static boolean mounted(String name) { return head(name) || cargo(name); }
+    public static boolean worker(String name) { return head(name) || FunnelTransit.funnel(name); }
+    public static boolean mounted(String name) { return worker(name) || cargo(name); }
 
     /** Translate a preflighted load. The carrier finalizes the visit only after fitting its head. */
     public static boolean translate(World world, long[] payload, Direction way) {
@@ -69,7 +71,9 @@ public final class MobileWorkshop {
         if (moves.size() != payload.length) return false;
         for (long pos : payload) if (moves.get(pos) == null) return false;
         if (!HoldMove.transfer(world, payload, moves::get, axis, step, true)) return false;
-        for (long pos : payload) WorkshopStep.arrived(world, moves.get(pos));
+        long[] arrived = new long[payload.length];
+        for (int i = 0; i < arrived.length; i++) arrived[i] = moves.get(payload[i]);
+        WorkshopStep.arrived(world, arrived);
         return true;
     }
 

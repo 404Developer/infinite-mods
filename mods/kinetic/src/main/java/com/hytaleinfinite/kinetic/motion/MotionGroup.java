@@ -161,7 +161,7 @@ public final class MotionGroup {
             }
         }
         blocks.add(pos);
-        hasTool |= MobileWorkshop.head(name);
+        hasTool |= MobileWorkshop.worker(name);
         pending.enqueue(pos);
         return true;
     }
@@ -304,7 +304,7 @@ public final class MotionGroup {
 
     static boolean tools(World world, long[] cells) {
         for (long pos : cells) {
-            if (MobileWorkshop.head(id(world, pos))) return true;
+            if (MobileWorkshop.worker(id(world, pos))) return true;
         }
         return false;
     }

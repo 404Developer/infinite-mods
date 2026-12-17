@@ -43,6 +43,7 @@ public final class BeltRouting {
         SignalInputs.register("Kinetic_Funnel");
         SignalInputs.register("Kinetic_Filtered_Funnel");
         ItemLookup.registerProvider(BeltRouting::inlet);
+        FunnelTransit.setup();
         Inspector.register(BeltRouting::inspect);
     }
 
@@ -95,7 +96,7 @@ public final class BeltRouting {
                 };
                 if (gate.powered) {
                     gate.ready = 0;
-                } else if (world.getTick() >= gate.ready) {
+                } else if (world.getTick() >= gate.ready && !FunnelTransit.inMotion(world, pos)) {
                     funnel(world, x, y, z, gate, target, ride);
                 }
             }
@@ -232,7 +233,7 @@ public final class BeltRouting {
     }
 
     /** Probe both ends before removal. Never take an exact batch unless the entire load fits. */
-    private static boolean transfer(BeltGate gate, ItemPort source, ItemPort destination, World world, int x, int y, int z) {
+    static boolean transfer(BeltGate gate, ItemPort source, ItemPort destination, World world, int x, int y, int z) {
         int limit = gate.amount();
         ItemStack offered = source.extract(limit, s -> gate.accepts(null, s) && (!gate.exact() || s.getQuantity() >= limit), true);
         if (ItemStack.isEmpty(offered) || gate.exact() && offered.getQuantity() < limit) {

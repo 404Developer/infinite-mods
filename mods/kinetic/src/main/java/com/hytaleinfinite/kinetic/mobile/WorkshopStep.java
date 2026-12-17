@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.AxialRotation;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionControl;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
@@ -47,12 +48,13 @@ public final class WorkshopStep {
         var visit = prepare(world, payload, way, claimed, end, step, payload[0], LongSet.of(), blocksPerSecond);
         if (!visit.ready()) return visit;
         if (!HoldMove.translate(world, payload, way, true)) return BLOCKED;
-        for (long pos : payload) {
-            long next = BlockPos.offset(pos, way);
-            claimed.add(pos);
-            claimed.add(next);
-            arrived(world, next);
+        long[] to = new long[payload.length];
+        for (int i = 0; i < payload.length; i++) {
+            to[i] = BlockPos.offset(payload[i], way);
+            claimed.add(payload[i]);
+            claimed.add(to[i]);
         }
+        arrived(world, to);
         return new Result("Workshop moving " + way, true, false);
     }
 
@@ -214,8 +216,32 @@ public final class WorkshopStep {
     }
 
     /** Only a successful carrier commit starts a fresh visit. A failed cap leaves paid work completed. */
-    public static void arrived(World world, long pos) {
-        String name = id(world, pos);
+    public static void arrived(World world, long[] payload) {
+        List<Long> funnels = null;
+        for (long pos : payload) {
+            String name = id(world, pos);
+            if (FunnelTransit.funnel(name)) {
+                if (funnels == null) funnels = new ArrayList<>();
+                funnels.add(pos);
+            } else arrived(world, pos, name);
+        }
+        if (funnels == null) return;
+        var boxes = new ArrayList<ItemContainer>();
+        var locations = new ArrayList<Long>();
+        for (long pos : payload) {
+            var hold = MobileHold.onBuild(world, pos);
+            if (hold == null || hold.tank || hold.retired || hold.inTransit) continue;
+            boxes.add(hold.items);
+            locations.add(pos);
+        }
+        if (boxes.isEmpty()) return;
+        var port = new ContainerPort(boxes, boxes);
+        boolean moved = false;
+        for (long pos : funnels) moved |= FunnelTransit.arrived(world, pos, port);
+        if (moved) for (long pos : locations) changed(world, pos);
+    }
+
+    private static void arrived(World world, long pos, String name) {
         if (CHEST.equals(name)) {
             var hold = MobileHold.at(world, pos);
             if (hold == null || hold.retired || hold.inTransit) return;
