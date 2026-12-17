@@ -6,6 +6,7 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -40,11 +41,15 @@ public final class HosePulleys extends BlockTracker {
         FluidLookup.registerComponent(HosePulley.type);
         Inspector.register(HosePulleys::inspect);
         WrenchInteraction.register((world, buffer, entity, pos) -> {
-            if (!toggleBasin(world, pos.x, pos.y, pos.z)) return false;
+            var movement = buffer.getComponent(entity, MovementStatesComponent.getComponentType());
+            var states = movement == null ? null : movement.getMovementStates();
+            if (!(states != null && states.crouching ? toggleSpread(world, pos.x, pos.y, pos.z)
+                    : toggleBasin(world, pos.x, pos.y, pos.z))) return false;
             PlayerRef player = buffer.getComponent(entity, PlayerRef.getComponentType());
             var hose = HosePulley.at(world, pos.x, pos.y, pos.z);
             if (player != null && hose != null) {
-                player.sendMessage(Message.translation(hose.basin() ? "kinetic.hose.basin" : "kinetic.hose.nozzle"));
+                player.sendMessage(Message.translation(hose.basin() ? "kinetic.hose.basin"
+                    : hose.spread() ? "kinetic.hose.spread" : "kinetic.hose.nozzle"));
             }
             return true;
         });
@@ -54,6 +59,14 @@ public final class HosePulleys extends BlockTracker {
         var hose = HosePulley.at(world, x, y, z);
         if (hose == null) return false;
         hose.toggleBasin();
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
+    public static boolean toggleSpread(World world, int x, int y, int z) {
+        var hose = HosePulley.at(world, x, y, z);
+        if (hose == null) return false;
+        hose.toggleSpread();
         BlockEntities.markChanged(world, x, y, z);
         return true;
     }
@@ -116,13 +129,16 @@ public final class HosePulleys extends BlockTracker {
         lines.add("Hose · " + Math.round(hose.depth() * 10) / 10.0 + " blocks · " + status);
         lines.add("Pipe " + hose.socket() + " · Shaft " + hose.socket().opposite());
         lines.add(hose.basin() ? "Basin · finite sources · wrench for nozzle"
+            : hose.spread() ? "Spread · open fill · crouch and wrench for nozzle"
             : "Nozzle · " + (hose.endless() ? "Endless supply" : "Finite sources") + " · wrench for a finite basin");
         if (!hose.basin()) {
             var settings = KineticSettings.current();
+            if (!hose.spread()) lines.add("Crouch and wrench for open filling.");
             lines.add("Endless threshold · " + settings.hoseThreshold() + " connected sources");
         }
         if (hose.settled()) {
-            lines.add("Nozzle Y " + hose.tip() + (hose.basin() ? " · drain from here up, fill to here" : " · fill here"));
+            lines.add("Nozzle Y " + hose.tip() + (hose.basin() ? " · drain from here up, fill to here"
+                : hose.spread() ? " · spread out and down" : " · fill here"));
             if (!hose.fillStatus().isEmpty()) lines.add(hose.fillStatus());
         } else {
             lines.add("Lower with positive RPM. Reverse to raise. Stop to pump.");

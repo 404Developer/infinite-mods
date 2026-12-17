@@ -37,11 +37,16 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         .append(new KeyedCodec<>("Contents", FluidStore.CODEC), (h, c) -> h.buffer.set(c.fluid(), c.amount()), h -> h.buffer)
         .documentation("Liquid between the socket and the nozzle.").add()
         .append(new KeyedCodec<>("Basin", Codec.BOOLEAN), (h, value) -> h.basin = value, HosePulley::basin)
-        .documentation("Move finite buckets through a connected basin.").add().build();
+        .documentation("Move finite buckets through a connected basin.").add()
+        .append(new KeyedCodec<>("Spread", Codec.BOOLEAN), (h, value) -> h.spread = value, HosePulley::spread)
+        .documentation("Allow open filling outwards and down from the nozzle.").add()
+        .afterDecode(h -> { if (h.basin) h.spread = false; }).build();
 
     private final FluidStore buffer = new FluidStore(1_500);
     private double depth;
     private boolean basin;
+    private boolean spread;
+    private HoseSpread front;
     private World world;
     private int x, y, z;
     private Direction socket;
@@ -60,6 +65,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
     public double depth() { return depth; }
     public int buffered() { return buffer.amount(); }
     public boolean basin() { return basin; }
+    public boolean spread() { return spread; }
     String stored() { return buffer.fluid(); }
     Direction socket() { return socket; }
     boolean settled() { return settled; }
@@ -71,6 +77,16 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
 
     void toggleBasin() {
         basin = !basin;
+        spread = false;
+        front = null;
+        pool = null;
+        fill = null;
+    }
+
+    void toggleSpread() {
+        spread = !spread;
+        basin = false;
+        front = null;
         pool = null;
         fill = null;
     }
@@ -78,9 +94,10 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
     String fillStatus() {
         if (fill == null) return "";
         return switch (fill.result()) {
-            case FULL -> "Full up to the nozzle";
+            case SEARCHING -> "Surveying the fill area";
+            case FULL -> spread ? "No reachable space below the nozzle" : "Full up to the nozzle";
             case OPEN -> "Seal the floor and walls with full blocks. Check for other liquids.";
-            case TOO_LARGE -> "Check for a leak or use a smaller basin.";
+            case TOO_LARGE -> spread ? "Open fill limit reached" : "Check for a leak or use a smaller basin.";
             case OCCUPIED -> "Waiting for the next cell to clear";
             case READY -> "Filling at Y " + BlockPos.y(fill.pos());
         };
@@ -88,6 +105,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
 
     void detach() {
         world = null;
+        front = null;
         socket = null;
         settled = false;
         pool = null;
@@ -122,6 +140,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         boolean changed = depth != before;
         settled = depth >= 1 && (!changed || speed == 0);
         if (changed || !settled) {
+            front = null;
             pool = null;
             fill = null;
         }
@@ -245,7 +264,18 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         int accepted = Math.min(BUCKET - buffer.amount(), amount);
         boolean complete = buffer.amount() + accepted == BUCKET;
         long target = BlockPos.pack(x, tip(), z);
-        if (basin) {
+        if (spread) {
+            var atTip = Fluids.fluid(world, x, tip(), z);
+            if (atTip != null && !id.equals(WorldLiquids.liquid(atTip))) {
+                front = null;
+                fill = null;
+                return 0;
+            }
+            if (front == null || !front.matches(target, id)) front = new HoseSpread(target, id);
+            fill = front.find(world);
+            if (!fill.ready()) return 0;
+            target = fill.pos();
+        } else if (basin) {
             // Incomplete buckets can share a short-lived survey. Recheck every wall before placing a source.
             if (fill == null || complete || !id.equals(filling) || world.getTick() >= checkAt) {
                 fill = HoseBasin.find(world, target, id);
@@ -287,6 +317,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
                 return 0;
             }
             buffer.set(id, held + BUCKET - drawn);
+            front = null;
             fill = null;
             splash();
         }
@@ -298,6 +329,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         HosePulley copy = new HosePulley();
         copy.depth = depth;
         copy.basin = basin;
+        copy.spread = spread;
         copy.buffer.set(buffer.fluid(), buffer.amount());
         return copy;
     }

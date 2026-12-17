@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
@@ -16,16 +17,13 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 
 /** A pour is legal only after inspecting the whole enclosure, including its floor and rim. */
 final class HoseBasin {
-    static final int LIMIT = 1_024;
-    static final int RADIUS = 32;
-
     enum Cell { EMPTY, FULL, WALL, UNSAFE }
     @FunctionalInterface
     interface View {
         Cell read(long pos);
     }
 
-    enum Result { READY, FULL, TOO_LARGE, OPEN, OCCUPIED }
+    enum Result { SEARCHING, READY, FULL, TOO_LARGE, OPEN, OCCUPIED }
     record Target(Result result, long pos) {
         boolean ready() { return result == Result.READY; }
     }
@@ -57,13 +55,15 @@ final class HoseBasin {
         queue.add(nozzle);
         Target target = new Target(Result.FULL, 0);
         int count = 0;
+        int radius = KineticSettings.current().hoseRange();
+        int limit = KineticSettings.current().hoseFillLimit();
         for (int i = 0; i < queue.size(); i++) {
             long pos = queue.getLong(i);
             Cell cell = view.read(pos);
             if (cell == Cell.WALL && i != 0) continue;
             if (cell == Cell.UNSAFE || cell == Cell.WALL || y(pos) <= 0) return new Target(Result.OPEN, 0);
-            if (++count > LIMIT || Math.abs(x(pos) - x(nozzle)) > RADIUS
-                || Math.abs(z(pos) - z(nozzle)) > RADIUS || y(nozzle) - y(pos) > RADIUS) {
+            if (++count > limit || Math.abs(x(pos) - x(nozzle)) > radius
+                || Math.abs(z(pos) - z(nozzle)) > radius || y(nozzle) - y(pos) > radius) {
                 return new Target(Result.TOO_LARGE, 0);
             }
             if (cell == Cell.EMPTY && (!target.ready() || y(pos) < y(target.pos))) {

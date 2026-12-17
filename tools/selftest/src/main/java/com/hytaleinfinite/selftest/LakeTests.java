@@ -84,11 +84,46 @@ record LakeTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 0; i <= 2; i++) Fluids.set(world, x + i, y, z, null, 0);
             Blocks.place(world, x + 2, y, z, "air", UP);
             Blocks.place(world, x + 2, y - 1, z, "air", UP);
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                Blocks.place(world, x + dx, y - 1, z + dz, "air", UP);
+                test.place(x + dx, y - 2, z + dz, "Rock_Stone", UP);
+            }
+            test.place(x, y - 2, z, "Soil_Grass", UP);
+            test.place(x, y - 1, z, "Plant_Grass_Lush", UP);
+            test.expect(HosePulleys.toggleSpread(world, x, y + 25, z) && hose().spread() && !hose().basin(),
+                "crouching control selects open spreading");
+        });
+        test.step(refresh + 86, () -> {
+            var copy = HosePulley.CODEC.decode(HosePulley.CODEC.encode(hose(), new ExtraInfo()), new ExtraInfo());
+            test.expect(copy.spread() && copy.clone().spread(), "open fill mode persists");
+            test.expect(hose().insert("Water", 1_000, true) == 1_000 && hose().buffered() == 0
+                && Fluids.fluid(world, x, y - 1, z) == null && hose().insert("Water", 999, false) == 999,
+                "open fill simulation and a partial bucket leave the floor dry");
+            Fluids.set(world, x, y, z, "Lava_Source", 1);
+            test.expect(hose().insert("Water", 1, false) == 0 && hose().buffered() == 999,
+                "a different liquid arriving at the nozzle blocks payment, even after a preview");
+            Fluids.set(world, x, y, z, null, 0);
+            test.expect(hose().insert("Water", 1, false) == 1 && hose().buffered() == 0
+                && Fluids.isSource(Fluids.fluid(world, x, y - 1, z))
+                && "Plant_Grass_Lush".equals(Blocks.type(world, x, y - 1, z).getId()),
+                "open fill descends to the floor without removing the plant");
+            int buckets = 1;
+            for (int i = 0; i < 4; i++) buckets += hose().insert("Water", 1_000, false) / 1_000;
+            int placed = 0;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                if (Fluids.isSource(Fluids.fluid(world, x + dx, y - 1, z + dz))) placed++;
+                Fluids.set(world, x + dx, y - 1, z + dz, null, 0);
+                Blocks.place(world, x + dx, y - 2, z + dz, "air", UP);
+            }
+            test.expect(buckets == 5 && placed == 5 && Fluids.fluid(world, x, y, z) == null,
+                "five buckets spread across an open floor before raising the level");
+            test.expect(HosePulleys.toggleSpread(world, x, y + 25, z) && !hose().spread() && !hose().basin(),
+                "stop open filling and return to nozzle mode");
             Blocks.place(world, x, y + 25, z, "air", UP);
             Blocks.place(world, x, y + 25, z - 1, "air", UP);
             Blocks.place(world, x, y - 1, z, "air", UP);
         });
-        return refresh + 86;
+        return refresh + 90;
     }
 
     private void setup() {

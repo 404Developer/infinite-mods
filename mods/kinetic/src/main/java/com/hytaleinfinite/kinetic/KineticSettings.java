@@ -82,6 +82,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("PlaceFluidSources", Codec.BOOLEAN),
             (s, v) -> s.placeFluidSources = v, s -> s.placeFluidSources)
         .documentation("Allow Kinetic plumbing to place liquid source blocks in the world.").add()
+        .append(new KeyedCodec<>("HoseFillLimit", Codec.INTEGER),
+            (s, v) -> s.hoseFillLimit = Math.clamp(v, 1, 100000), s -> s.hoseFillLimit)
+        .documentation("Maximum cells in one open fill or sealed basin survey.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -114,6 +117,8 @@ public final class KineticSettings {
     private boolean hoseDisposal = true;
     private boolean placeFluidSources = true;
 
+    private int hoseFillLimit = 10000;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -127,6 +132,7 @@ public final class KineticSettings {
     public boolean singleSourceWater() { return singleSourceWater; }
     public boolean hoseDisposal() { return hoseDisposal; }
     public boolean placeFluidSources() { return placeFluidSources; }
+    public int hoseFillLimit() { return hoseFillLimit; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
