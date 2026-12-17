@@ -1,15 +1,26 @@
 package com.hytaleinfinite.kinetic.workshop;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.ItemArmorSlot;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.signal.SignalReadings;
@@ -28,6 +39,8 @@ import org.joml.Vector3i;
 public final class Backtank implements Component<ChunkStore> {
     public static final String COPPER = "Kinetic_Copper_Backtank";
     public static final String ADAMANTITE = "Kinetic_Adamantite_Backtank";
+    public static final String RUNE = "Kinetic_Capacity_Rune";
+    private static final String CAPACITY = "KineticCapacity";
     public static final short CHEST = (short) ItemArmorSlot.Chest.getValue();
     private static ComponentType<ChunkStore, Backtank> type;
     public static final BuilderCodec<Backtank> CODEC = BuilderCodec.builder(Backtank.class, Backtank::new)
@@ -50,6 +63,52 @@ public final class Backtank implements Component<ChunkStore> {
     public static boolean valid(@Nullable ItemStack item) {
         return !ItemStack.isEmpty(item) && item.getQuantity() == 1
             && (COPPER.equals(item.getItemId()) || ADAMANTITE.equals(item.getItemId()));
+    }
+
+    public static int rank(@Nullable ItemStack tank) {
+        if (!valid(tank)) return 0;
+        var level = tank.getFromMetadataOrNull(CAPACITY, Codec.INTEGER);
+        return level == null ? 0 : Math.clamp(level, 0, 3);
+    }
+
+    public static final class Use extends BlockInteraction {
+        static final BuilderCodec<Use> CODEC = BuilderCodec.builder(Use.class, Use::new, SimpleBlockInteraction.CODEC)
+            .documentation("Read and edit a backtank and fit Capacity Runes.").build();
+
+        @Override protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
+                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+            var ref = context.getEntity();
+            var player = ref == null ? null : entities.getComponent(ref, PlayerRef.getComponentType());
+            if (player == null) return false;
+            var target = new Vector3i(block);
+            world.execute(() -> use(world, player, target));
+            return true;
+        }
+    }
+
+    public static boolean use(World world, PlayerRef player, Vector3i target) {
+        var ref = world.isInThread() ? WorkshopKit.live(world, player) : null;
+        if (ref == null || !WorkshopAim.visible(world, ref, target)) return false;
+        var stand = at(world, target.x, target.y, target.z);
+        var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        if (stand == null || stand.tank == null || bar == null || bar.getActiveSlot() < 0
+            || bar.getActiveSlot() >= bar.getInventory().getCapacity()) return false;
+        var items = bar.getInventory();
+        short slot = bar.getActiveSlot();
+        var held = items.getItemStack(slot);
+        int level = rank(stand.tank);
+        if (!ItemStack.isEmpty(held) && RUNE.equals(held.getItemId()) && level < 3) {
+            var upgraded = stand.tank.withMetadata(CAPACITY, Codec.INTEGER, level + 1);
+            upgraded = Headgear.charged(upgraded, Headgear.air(stand.tank));
+            if (ref.getStore().getComponent(ref, Player.getComponentType()).getGameMode() != GameMode.Creative
+                && !items.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()) return false;
+            stand.tank = upgraded;
+            BlockEntities.markChanged(world, target.x, target.y, target.z);
+            WorkshopKit.sound(world, "Air_Fill", target.x + .5, target.y + .5, target.z + .5);
+        }
+        player.sendMessage(Message.translation("kinetic.workshop.airLevel")
+            .param("air", Headgear.air(stand.tank)).param("capacity", Headgear.capacity(stand.tank)));
+        return true;
     }
 
     static void setup(JavaPlugin plugin) {

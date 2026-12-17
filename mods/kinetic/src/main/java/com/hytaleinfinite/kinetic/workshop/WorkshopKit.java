@@ -50,6 +50,7 @@ public final class WorkshopKit {
         Toolbox.type = chunks.registerComponent(Toolbox.class, Toolbox.ID, Toolbox.CODEC);
         sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
+        interactions.register("KineticBacktankUse", Backtank.Use.class, Backtank.Use.CODEC);
         interactions.register("KineticPostedUse", PostedClipboard.Use.class, PostedClipboard.Use.CODEC);
         interactions.register("KineticToolboxUse", ToolboxUse.class, ToolboxUse.CODEC);
         interactions.register("KineticWorkshopUse", WorkshopUse.class, WorkshopUse.CODEC);

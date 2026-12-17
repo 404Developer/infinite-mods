@@ -39,7 +39,7 @@ public final class Headgear {
     }
 
     public static int capacity(ItemStack supply) {
-        return CAPACITY;
+        return CAPACITY + 300 * Backtank.rank(supply);
     }
 
     public static int air(@Nullable ItemStack helmet) {
@@ -50,17 +50,24 @@ public final class Headgear {
         return value == null ? 0 : Math.clamp(value, 0, capacity(helmet));
     }
 
-    private static Message meter(int seconds) {
+    static Message meter(int seconds) {
         return Message.translation("kinetic.workshop.air").param("minutes", seconds / 60).param("seconds", seconds % 60);
     }
 
-    public static ItemStack charged(ItemStack helmet, int seconds) {
-        int value = Math.clamp(seconds, 0, capacity(helmet));
-        var stack = helmet.withMetadata(AIR, Codec.INTEGER, value);
-        var display = helmet.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
-        if (display == null || display.getName() == null) return describe(stack, meter(value));
-        var details = Message.join(meter(value), Message.raw("\n"), helmet.getItem().getDescriptionTranslationMessage());
-        return stack.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(display.getName(), details));
+    public static ItemStack charged(ItemStack supply, int seconds) {
+        int value = Math.clamp(seconds, 0, capacity(supply));
+        var stack = supply.withMetadata(AIR, Codec.INTEGER, value);
+        var display = supply.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
+        var name = display != null && display.getName() != null ? display.getName() : supply.getItem().getTranslationMessage();
+        var details = supply.getItem().getDescriptionTranslationMessage();
+        int rank = Backtank.rank(supply);
+        if (rank > 0) {
+            var bonus = Message.translation("kinetic.workshop.capacity").param("rank", "I".repeat(rank))
+                .param("minutes", capacity(supply) / 60).color("#84efdd");
+            details = Message.join(bonus, Message.raw("\n"), details);
+        }
+        return stack.withMetadata(ItemDisplayMetadata.KEYED_CODEC,
+            new ItemDisplayMetadata(name, Message.join(meter(value), Message.raw("\n"), details)));
     }
 
     static boolean fill(WorkshopUse.Hand hand, Vector3i at) {

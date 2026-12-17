@@ -104,15 +104,37 @@ def tanks():
             "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": metal.hex[2],
             "HitboxType": key, "InteractionHitboxType": key,
             "Gathering": {"Breaking": {"GatherType": "Benches", "DropList": "Empty"}},
+            "InteractionHint": "kinetic.interactionHints.backtank",
+            "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticBacktankUse"}]}},
             "BlockEntity": {"Components": {"KineticBacktank": {}, "InfiniteKinetic": {"Shape": "Face", "Impact": 4}}},
         }
         write_json(ITEMS / f"{key}.json", data)
+
+
+def rune():
+    b._made[0] = 73880
+    name = "Capacity_Rune"
+    RECIPES[name] = [("Kinetic_Plate_Gold", 1), ("Ingredient_Crystal_Blue", 1), ("Kinetic_Polished_Lens", 1)]
+    parts = [
+        *shell("Blank", 18, 18, 3, 6, BRASS, steps=(3, 1)),
+        *shell("Face", 16, 16, 6, 7, COBALT, steps=(3, 1)),
+        part("Stem", (0, 7.5, 0), (2, 1, 6), IVORY),
+        part("Base", (0, 7.5, 4), (10, 1, 2), TEAL),
+        part("Bar", (0, 7.5, -4), (6, 1, 2), IVORY),
+    ]
+    for s in (-1, 1):
+        parts += [part("Wing", (s * 4, 7.5, -2), (2, 1, 2), IVORY),
+                  part("Dot", (s * 5, 7.5, 1), (2, 1, 2), TEAL)]
+    data = item(name, identify(Model(parts)), "Materials", -24, 61)
+    data.update(MaxStack=16, PlayerAnimationsId="Item", Tags={"Type": ["Ingredient"]})
+    write_json(ITEMS / f"Kinetic_{name}.json", data)
 
 
 def build():
     seed = b._made[0]
     try:
         tanks()
+        rune()
     finally:
         b._made[0] = seed
 

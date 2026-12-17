@@ -44,6 +44,17 @@
         "DropList": "Empty"
       }
     },
+    "InteractionHint": "kinetic.interactionHints.backtank",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticBacktankUse"
+          }
+        ]
+      }
+    },
     "BlockEntity": {
       "Components": {
         "KineticBacktank": {},
