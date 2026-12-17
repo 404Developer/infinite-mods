@@ -161,11 +161,14 @@ public final class KineticNetworks {
         private final float stress;
         private final float capacity;
         private final LongList blocks;
+        private final long firstTooFast;
         private final double driveAt;
         private final double since;
         private final double turnsPerSecond;
 
-        Network(Status status, float stress, float capacity, LongList blocks, double driveAt, double since, double turnsPerSecond) {
+        Network(Status status, float stress, float capacity, LongList blocks, double driveAt, double since,
+                double turnsPerSecond, long firstTooFast) {
+            this.firstTooFast = firstTooFast;
             this.status = status;
             this.stress = stress;
             this.capacity = capacity;
@@ -173,6 +176,12 @@ public final class KineticNetworks {
             this.driveAt = driveAt;
             this.since = since;
             this.turnsPerSecond = turnsPerSecond;
+        }
+
+        /** First member beyond the server limit in traversal order. Only valid when the status is TOO_FAST. */
+        public long firstTooFast() {
+            if (status != Status.TOO_FAST) throw new IllegalStateException("This drive has no overspeed fault");
+            return firstTooFast;
         }
 
         public Status status() {
@@ -1449,12 +1458,14 @@ public final class KineticNetworks {
         float capacity = 0;
         float stress = 0;
         boolean tooFast = false;
+        long firstTooFast = 0;
         if (anySource) {
             for (int i = 0; i < order.size(); i++) {
                 long pos = order.getLong(i);
                 Part part = walk.parts.get(pos);
                 float rpm = Math.abs(rootSpeed * walk.ratios.get(pos));
-                if (rpm > KineticSource.maxSpeed() * (1 + EPSILON)) {
+                if (!tooFast && rpm > KineticSource.maxSpeed() * (1 + EPSILON)) {
+                    firstTooFast = pos;
                     tooFast = true;
                 }
                 // A source carries stress for the speed it's set to, even if a faster one drives it.
@@ -1482,7 +1493,7 @@ public final class KineticNetworks {
         double seconds = KineticAnimation.seconds();
         double drive = carriedDrive(walk, flipped, seconds, 0, order.size());
         Network network = new Network(status, stress, capacity, LongLists.unmodifiable(order),
-            drive, seconds, turning ? rootSpeed / 60.0 : 0);
+            drive, seconds, turning ? rootSpeed / 60.0 : 0, firstTooFast);
         int stressReading = KineticAnimation.stressLevel(network);
 
         // Every block is sent its angle at this one moment, the unchanged ones too: each player's

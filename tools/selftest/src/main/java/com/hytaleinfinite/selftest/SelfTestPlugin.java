@@ -30,6 +30,7 @@ public final class SelfTestPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new QuarryCoverTests.BreakProbe());
         getEntityStoreRegistry().registerSystem(new DeployerPermissionTests.Placement());
         getEntityStoreRegistry().registerSystem(new DeployerPermissionTests.Break());
+        getEntityStoreRegistry().registerSystem(new DriveFaultTests.Protection());
         getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, event -> {
             if (started.compareAndSet(false, true)) {
                 World world = event.getWorld();

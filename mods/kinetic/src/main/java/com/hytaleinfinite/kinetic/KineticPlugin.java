@@ -94,6 +94,7 @@ import com.hytaleinfinite.kinetic.mixing.Mixer;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.power.CrankInteraction;
 import com.hytaleinfinite.kinetic.power.DriveEffects;
+import com.hytaleinfinite.kinetic.gadgets.DriveFaults;
 import com.hytaleinfinite.kinetic.power.Dynamo;
 import com.hytaleinfinite.kinetic.power.DynamoTicker;
 import com.hytaleinfinite.kinetic.power.EnclosedDrives;
@@ -190,6 +191,7 @@ public final class KineticPlugin extends JavaPlugin {
         KineticTanks.setup(this);
         FluidValves.setup(this);
         Deployers.setup(this);
+        DriveFaults.setup(this);
         MechanicalCrafters.setup(this);
         ItemVaults.setup(this);
         FillingStations.setup(this);
@@ -332,6 +334,7 @@ public final class KineticPlugin extends JavaPlugin {
         Inspector.register(Crushers::inspect);
 
         Deployers.start(this);
+        DriveFaults.start(this);
         MechanicalCrafters.start(this);
         ItemVaults.start(this);
         Handling.start(this);

@@ -163,6 +163,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CrankStaminaCost", Codec.DOUBLE),
             (s, v) -> s.crankStaminaCost = Double.isFinite(v) ? Math.clamp(v, 0, 10) : .32, s -> s.crankStaminaCost)
         .documentation("Stamina spent per successful hand crank input outside Creative. Set to zero for free use.").add()
+        .append(new KeyedCodec<>("BreakOnDriveFault", Codec.BOOLEAN),
+            (s, v) -> s.breakOnDriveFault = v, s -> s.breakOnDriveFault)
+        .documentation("Drop a permitted drive part if a new placement jams the drive or exceeds the rotation limit.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -239,6 +242,8 @@ public final class KineticSettings {
             impacts, capacities);
     }
 
+    private boolean breakOnDriveFault = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -279,6 +284,7 @@ public final class KineticSettings {
     public int minimumSails() { return minimumSails; }
     public int sailsPerRpm() { return sailsPerRpm; }
     public int windmillMaxRpm() { return windmillMaxRpm; }
+    public boolean breakOnDriveFault() { return breakOnDriveFault; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

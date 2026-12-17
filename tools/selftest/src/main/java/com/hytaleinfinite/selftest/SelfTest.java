@@ -383,7 +383,16 @@ final class SelfTest {
                 });
             } else if ("rules".equals(System.getProperty("infinite.test"))) {
                 int last = new DriveRuleTests(this, world, LAB + 2, 98, OZ + 2).schedule();
-                step(last + 5, this::finish);
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the drive builder")) {
+                            var faults = new DriveFaultTests(this, world, LAB + 3, 134, OZ + 4);
+                            later(12, () -> faults.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("motion".equals(System.getProperty("infinite.test"))) {
                 var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
                 int last = Math.max(motion.schedule(), crushers.schedule(38));
