@@ -1,0 +1,65 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Posted_Clipboard.name",
+    "Description": "kinetic.items.Kinetic_Posted_Clipboard.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Posted_Clipboard.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Posted_Clipboard_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Posted_Clipboard_Held.png",
+  "Scale": 1.066667,
+  "Variant": true,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "DoublePipe",
+    "CustomModel": "Blocks/Infinite/Kinetic/Workshop/Posted_Clipboard.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Workshop/Posted_Clipboard.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "HitboxType": "Kinetic_Posted_Clipboard",
+    "InteractionHitboxType": "Kinetic_Posted_Clipboard",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticPostedClipboard": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.clipboard",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticPostedUse"
+          }
+        ]
+      }
+    }
+  }
+}

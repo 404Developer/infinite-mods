@@ -45,9 +45,11 @@ public final class WorkshopKit {
 
     public static void setup(JavaPlugin plugin) {
         var chunks = plugin.getChunkStoreRegistry();
+        PostedClipboard.type = chunks.registerComponent(PostedClipboard.class, "KineticPostedClipboard", PostedClipboard.CODEC);
         Toolbox.type = chunks.registerComponent(Toolbox.class, Toolbox.ID, Toolbox.CODEC);
         sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
+        interactions.register("KineticPostedUse", PostedClipboard.Use.class, PostedClipboard.Use.CODEC);
         interactions.register("KineticToolboxUse", ToolboxUse.class, ToolboxUse.CODEC);
         interactions.register("KineticWorkshopUse", WorkshopUse.class, WorkshopUse.CODEC);
         ItemLookup.registerComponent(Toolbox.type);
@@ -64,6 +66,9 @@ public final class WorkshopKit {
         var tracker = new BlockTracker(Toolbox.type) {};
         var chunks = plugin.getChunkStoreRegistry();
         chunks.registerSystem(tracker);
+        PostedClipboard.tracker = new BlockTracker(PostedClipboard.type) {};
+        chunks.registerSystem(PostedClipboard.tracker);
+        chunks.registerSystem(new ScatterOnBreak<>(PostedClipboard.type, PostedClipboard::contents) {});
         chunks.registerSystem(new ScatterOnBreak<>(Toolbox.type, Toolbox::contents) {});
         WorldTicks.register(world -> {
             ToolboxUse.animate(world, tracker);

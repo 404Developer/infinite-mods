@@ -1,0 +1,132 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.AddressBook;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
+import java.util.List;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+/** Use each mounting face, edit the last board in place and take the actual marked item back. */
+record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
+    private static final List<Direction> FACES = List.of(Direction.UP, Direction.DOWN, Direction.NORTH,
+        Direction.SOUTH, Direction.WEST, Direction.EAST);
+
+    void use(PretendPlayer visitor, Runnable then) {
+        visitor.keepUp(true);
+        // The previous fixtures in this bay held real stock. Isolate drops before mounting any boards.
+        DroppedItems.collect(world, new Vector3d(x - 4, y - 6, z - 4), new Vector3d(x + 5, y + 5, z + 5),
+            ContainerPort.of(new SimpleItemContainer((short) 32)));
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var home = new Vector3d(store.getComponent(ref, TransformComponent.getComponentType()).getPosition());
+        var look = new Rotation3f(head.getRotation());
+        var motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var stance = motion.getMovementStates();
+        var hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var bar = hotbar.getInventory();
+        byte active = hotbar.getActiveSlot();
+        short slot = (short) Math.max(0, active);
+        var before = bar.getItemStack(slot);
+        if (active < 0) hotbar.setActiveSlot((byte) slot, ref, store);
+        var sneaking = new MovementStates();
+        sneaking.crouching = true;
+        var board = AddressBook.record(new ItemStack(WorkshopKit.CLIPBOARD), "Workshop west")
+            .withMetadata("WorkStamp", Codec.INTEGER, 117);
+        Blocks.place(world, x, y, z, "Rock_Stone", Direction.UP);
+        int step = 4;
+        for (var face : FACES) {
+            var target = new Vector3i(x + face.dx, y + face.dy, z + face.dz);
+            test.later(step, () -> {
+                motion.setMovementStates(sneaking);
+                double height = BlockHit.eye(store, ref).y - store.getComponent(ref, TransformComponent.getComponentType()).getPosition().y;
+                visitor.stand(x + .5 + face.dx * 4, y + .5 + face.dy * 4 - height, z + .5 + face.dz * 4);
+                head.setRotation(Rotation3f.lookAt(-face.dx + .001, -face.dy, -face.dz));
+                bar.setItemStackForSlot(slot, board, false);
+                boolean posted = WorkshopUse.activate(world, visitor.ref());
+                var p = PostedClipboard.at(world, target.x, target.y, target.z);
+                var r = Blocks.rotation(world, target.x, target.y, target.z);
+                test.expect(posted && p != null && board.equals(p.item()) && ItemStack.isEmpty(bar.getItemStack(slot))
+                    && Direction.of(Blocks.rotate(r, 0, 1, 0)) == face
+                    && (face.dy != 0 || Direction.of(Blocks.rotate(r, 0, 0, 1)) == Direction.UP),
+                    "post the entire clipboard with the writing side out and clip upright · " + face);
+            });
+            if (face != Direction.EAST) {
+                test.later(step + 3, () -> Blocks.place(world, target.x, target.y, target.z, "air", Direction.UP));
+                test.later(step + 8, () -> recover(board));
+            }
+            step += Math.max(12, world.getTps() / 2 + 2);
+        }
+        var at = new Vector3i(x + 1, y, z);
+        test.later(step, () -> {
+            motion.setMovementStates(stance);
+            test.expect(AddressBook.collect(visitor.ref(), slot).contains("Workshop west"),
+                "a nearby posted clipboard contributes an address even with an empty hand");
+            test.expect(PostedClipboard.open(world, visitor.ref(), at), "open a shared work order on the wall");
+        });
+        test.later(step + 5, () -> {
+            if (!visitor.hasPage()) return;
+            visitor.type("Draft", "Prepare spare shafts");
+            visitor.click("Add");
+        });
+        test.later(step + 10, () -> {
+            if (!visitor.hasPage()) return;
+            test.expect("Prepare spare shafts".equals(visitor.text("Note1")), "write to the mounted clipboard");
+            bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.CLIPBOARD), false);
+            visitor.click("Share");
+        });
+        test.later(step + 15, () -> {
+            if (visitor.hasPage()) visitor.dismiss();
+            var post = PostedClipboard.at(world, at.x, at.y, at.z);
+            if (post != null) {
+                var saved = PostedClipboard.CODEC.decode(PostedClipboard.CODEC.encode(post, new ExtraInfo()), new ExtraInfo());
+                test.expect(saved.item().equals(post.item()) && ClipboardBook.lines(saved.item(), false).size() == 2
+                    && ClipboardBook.lines(saved.item(), false).equals(ClipboardBook.lines(bar.getItemStack(slot), false))
+                    && bar.getItemStack(slot).getFromMetadataOrNull("WorkStamp", Codec.INTEGER) == null,
+                    "a mounted board saves private marks while its held copy gets just the public notes");
+            }
+            visitor.stand(x + 35.5, y, z);
+            test.expect(!AddressBook.collect(visitor.ref(), slot).contains("Workshop west")
+                && !PostedClipboard.open(world, visitor.ref(), at), "a distant board grants no address or editing access");
+            Blocks.place(world, at.x, at.y, at.z, "air", Direction.UP);
+            Blocks.place(world, x, y, z, "air", Direction.UP);
+        });
+        test.later(step + 21, () -> {
+            var changed = ClipboardBook.write(board, false, List.of(new ClipboardBook.Line("#Workshop west", false),
+                new ClipboardBook.Line("Prepare spare shafts", false)));
+            recover(changed);
+            if (ItemStack.isEmpty(before)) bar.removeItemStackFromSlot(slot, false);
+            else bar.setItemStackForSlot(slot, before, false);
+            if (active < 0) hotbar.setActiveSlot(active, ref, store);
+            head.setRotation(look);
+            visitor.stand(home.x, home.y, home.z);
+            then.run();
+        });
+    }
+
+    private void recover(ItemStack expected) {
+        var out = ContainerPort.of(new SimpleItemContainer((short) 3));
+        int count = DroppedItems.collect(world, new Vector3d(x - 3, y - 5, z - 3), new Vector3d(x + 4, y + 4, z + 4), out);
+        test.expect(count == 1 && expected.equals(out.extract(1, item -> true, false)),
+            "taking a clipboard down restores the one marked item and latest notes");
+    }
+}

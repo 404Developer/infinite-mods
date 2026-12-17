@@ -1,7 +1,10 @@
 package com.hytaleinfinite.kinetic.workshop;
 
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,6 +20,8 @@ public final class ClipboardPage extends BlockScreen {
     private static final int ROWS = 4;
 
     private WorkshopUse.Hand hand;
+    private final PostedClipboard posted;
+    private ItemStack current;
     private int selected;
     private int page;
     private boolean supplies;
@@ -28,6 +33,24 @@ public final class ClipboardPage extends BlockScreen {
     private ClipboardPage(WorkshopUse.Hand hand) {
         super(hand.player(), hand.world(), new Vector3i(), "Pages/Infinite/Kinetic_Work_Clipboard.ui");
         this.hand = hand;
+        posted = null;
+        current = hand.item();
+    }
+
+    private ClipboardPage(World world, PlayerRef reader, Vector3i target, PostedClipboard board) {
+        super(reader, world, target, "Pages/Infinite/Kinetic_Work_Clipboard.ui");
+        posted = board;
+        current = board.item();
+        hint = "Shared notes · Changes are visible to everyone";
+    }
+
+    static boolean open(World world, PlayerRef reader, Vector3i target, PostedClipboard board) {
+        var ref = WorkshopKit.live(world, reader);
+        if (ref == null) return false;
+        var pages = ref.getStore().getComponent(ref, Player.getComponentType()).getPageManager();
+        if (pages.getCustomPage() != null) return false;
+        pages.openCustomPage(ref, ref.getStore(), new ClipboardPage(world, reader, target, board));
+        return true;
     }
 
     static boolean open(WorkshopUse.Hand hand) {
@@ -46,13 +69,31 @@ public final class ClipboardPage extends BlockScreen {
         return true;
     }
 
-    @Override protected boolean isThere() { return hand.holding(); }
+    @Override protected boolean isThere() {
+        if (posted == null) return hand.holding();
+        var ref = WorkshopKit.live(world, playerRef);
+        return ref != null && PostedClipboard.at(world, x, y, z) == posted
+            && WorkshopAim.visible(world, ref, new Vector3i(x, y, z));
+    }
+
+    private boolean refresh() {
+        if (posted == null || posted.item() == current) return false;
+        current = posted.item();
+        removing = false;
+        selected = page = 0;
+        hint = "Shared notes changed · Select the line again";
+        return true;
+    }
+
+    @Override protected void showLive(@Nonnull View view) {
+        if (refresh()) show(view);
+    }
     @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
     @Override @Nonnull protected List<String> textFields() { return List.of("Draft"); }
 
     @Override
     protected boolean requiresCurrentView(@Nonnull String name) {
-        return name.equals("Remove") || name.equals("Share") || name.equals("Write");
+        return posted != null || name.equals("Remove") || name.equals("Share") || name.equals("Write");
     }
 
     @Override
@@ -69,29 +110,35 @@ public final class ClipboardPage extends BlockScreen {
     }
 
     private void commit(ItemStack updated, String message) {
-        if (!isThere() || !hand.replace(updated)) {
+        if (!isThere() || !(posted == null ? hand.replace(updated) : posted.write(world, x, y, z, current, updated))) {
             hint = "Clipboard changed · Reopen the page";
             return;
         }
-        hand = new WorkshopUse.Hand(world, playerRef, hand.bar(), hand.slot(), updated, hand.creative(), hand.crouch(), null);
+        current = updated;
+        if (posted == null) hand = new WorkshopUse.Hand(world, playerRef, hand.bar(), hand.slot(), updated,
+            hand.creative(), hand.crouch(), null);
         hint = message;
     }
 
     private void share() {
-        var bar = hand.bar();
-        short slot = (short) ((hand.slot() + 1) % bar.getCapacity());
+        var ref = WorkshopKit.live(world, playerRef);
+        if (ref == null) return;
+        var hotbar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        if (hotbar == null || hotbar.getActiveSlot() < 0) return;
+        var bar = hotbar.getInventory();
+        short slot = posted == null ? (short) ((hand.slot() + 1) % bar.getCapacity()) : hotbar.getActiveSlot();
         var other = bar.getItemStack(slot);
-        var copy = ClipboardBook.share(hand.item(), other);
-        if (slot == hand.slot() || copy == null || !WorkshopKit.replace(bar, slot, other, copy)) {
-            hint = "Put a blank clipboard in the next hotbar slot";
+        var copy = ClipboardBook.share(current, other);
+        if (posted == null && slot == hand.slot() || copy == null || !WorkshopKit.replace(bar, slot, other, copy)) {
+            hint = posted == null ? "Put a blank clipboard in the next hotbar slot" : "Hold a blank clipboard to take a copy";
             return;
         }
-        hint = "Shared all three pages with the next clipboard";
+        hint = posted == null ? "Shared all three pages with the next clipboard" : "Shared all three pages with your clipboard";
     }
 
     @Override
     protected void click(@Nonnull String button) {
-        if (!isThere() || !BUTTONS.contains(button)) return;
+        if (!isThere() || !BUTTONS.contains(button) || refresh()) return;
         boolean confirmed = removing;
         removing = false;
         if (button.equals("Notes") || button.equals("Supplies") || button.equals("Settings")) {
@@ -108,8 +155,8 @@ public final class ClipboardPage extends BlockScreen {
             return;
         }
 
-        var profiles = ClipboardBook.profiles(hand.item());
-        var lines = new ArrayList<>(ClipboardBook.lines(hand.item(), supplies));
+        var profiles = ClipboardBook.profiles(current);
+        var lines = new ArrayList<>(ClipboardBook.lines(current, supplies));
         int size = settings ? profiles.size() : lines.size();
         if (button.equals("Next") || button.equals("Previous")) {
             int pages = Math.max(1, Math.ceilDiv(size, ROWS));
@@ -122,12 +169,12 @@ public final class ClipboardPage extends BlockScreen {
             if (index >= size) return;
             select(index, size);
             if (settings || button.startsWith("Row")) {
-                hint = settings ? profiles.get(index).line(hand.item()) : "Line " + (index + 1) + " selected";
+                hint = settings ? profiles.get(index).line(current) : "Line " + (index + 1) + " selected";
                 return;
             }
             var before = lines.get(index);
             lines.set(index, new ClipboardBook.Line(before.text(), !before.done()));
-            commit(ClipboardBook.write(hand.item(), supplies, lines), before.done() ? "Reopened" : "Checked off");
+            commit(ClipboardBook.write(current, supplies, lines), before.done() ? "Reopened" : "Checked off");
             return;
         }
         if (button.equals("Remove") && size > 0) {
@@ -137,10 +184,10 @@ public final class ClipboardPage extends BlockScreen {
                 return;
             }
             if (settings) {
-                commit(profiles.get(selected).forget(hand.item()), "Removed this preset");
+                commit(profiles.get(selected).forget(current), "Removed this preset");
             } else {
                 lines.remove(selected);
-                commit(ClipboardBook.write(hand.item(), supplies, lines), "Removed one line");
+                commit(ClipboardBook.write(current, supplies, lines), "Removed one line");
             }
             select(selected, size - 1);
             return;
@@ -172,7 +219,7 @@ public final class ClipboardPage extends BlockScreen {
         } else {
             return;
         }
-        commit(ClipboardBook.write(hand.item(), supplies, lines), "Saved line " + (selected + 1));
+        commit(ClipboardBook.write(current, supplies, lines), "Saved line " + (selected + 1));
     }
 
     private static String fit(String text, int limit) {
@@ -181,8 +228,9 @@ public final class ClipboardPage extends BlockScreen {
 
     @Override
     protected void show(@Nonnull View view) {
-        var profiles = ClipboardBook.profiles(hand.item());
-        var lines = ClipboardBook.lines(hand.item(), supplies);
+        refresh();
+        var profiles = ClipboardBook.profiles(current);
+        var lines = ClipboardBook.lines(current, supplies);
         int size = settings ? profiles.size() : lines.size();
         String title = settings ? "Machine settings" : supplies ? "Missing supplies" : "Workshop notes";
         view.text("#Title", title + " · " + size);
@@ -202,7 +250,7 @@ public final class ClipboardPage extends BlockScreen {
             view.visible("#Check" + i, !settings);
             view.visible("#Checked" + i, !settings && lines.get(index).done());
             view.text("#Number" + i, Integer.toString(index + 1));
-            view.text("#Note" + i, settings ? fit(profiles.get(index).line(hand.item()), 44) : lines.get(index).text());
+            view.text("#Note" + i, settings ? fit(profiles.get(index).line(current), 44) : lines.get(index).text());
         }
     }
 }

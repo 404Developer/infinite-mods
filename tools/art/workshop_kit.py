@@ -748,6 +748,33 @@ def toolboxes():
         write_json(ITEMS / f"Kinetic_{name}.json", data)
 
 
+def posted_clipboard():
+    b._made[0] = 73620
+    key = "Kinetic_Posted_Clipboard"
+    # The board's writing surface points along local +Y, the clip toward +Z.
+    model = Model([Node("Board", (0, 0, -11), children=clipboard().nodes[0].children[0].children)])
+    data = item("Posted_Clipboard", model, "Tools", 161, 68, box=True)
+    del data["Categories"]
+    data["Variant"] = True
+    path = BLOCKS + "Posted_Clipboard"
+    b.write_small_json(COMMON / (path + ".blockymodel"), model.to_json())
+    save_png(model.texture, COMMON / (path + ".png"))
+    write_json(ROOT / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", hitbox_json([
+        ((-11, 0, -15), (11, 5, 15)), ((-6, 5, 7), (6, 7, 14)), ((8, 5, -7), (12, 7, 10))
+    ]))
+    data["BlockType"] = {
+        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe",
+        "CustomModel": path + ".blockymodel", "CustomModelTexture": [{"Texture": path + ".png", "Weight": 1}],
+        "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": COPPER.hex[2],
+        "HitboxType": key, "InteractionHitboxType": key,
+        "Gathering": {"Breaking": {"GatherType": "Benches", "DropList": "Empty"}},
+        "BlockEntity": {"Components": {"KineticPostedClipboard": {}}},
+        "InteractionHint": "kinetic.interactionHints.clipboard",
+        "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticPostedUse"}]}},
+    }
+    write_json(ITEMS / f"{key}.json", data)
+
+
 def build():
     from infinite_art.clipboard_screen import build_screen
 
@@ -757,6 +784,7 @@ def build():
         equipment()
         particles()
         toolboxes()
+        posted_clipboard()
         build_screen()
     finally:
         b._made[0] = seed

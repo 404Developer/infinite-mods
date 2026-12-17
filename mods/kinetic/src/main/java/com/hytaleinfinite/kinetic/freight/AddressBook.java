@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +30,7 @@ public final class AddressBook {
             if (Parcel.TAG.equals(item.getItemId())) book.add(Parcel.destination(item));
             else book.read(item);
         }
+        if (book.names.size() < LIMIT) PostedClipboard.nearby(reader, book::read);
         return List.copyOf(book.names.values());
     }
 

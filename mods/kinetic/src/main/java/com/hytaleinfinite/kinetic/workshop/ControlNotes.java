@@ -308,7 +308,8 @@ public enum ControlNotes {
     static boolean use(WorkshopUse.Hand hand, Vector3i target) {
         var type = at(hand.world(), target);
         if (type == null) {
-            var address = hand.crouch() ? "" : AddressBook.at(hand.world(), target.x, target.y, target.z);
+            if (hand.crouch()) return PostedClipboard.post(hand, target);
+            var address = AddressBook.at(hand.world(), target.x, target.y, target.z);
             if (address.isEmpty()) return ClipboardPage.open(hand);
             var updated = AddressBook.record(hand.item(), address);
             if (updated.equals(hand.item())) return ClipboardPage.open(hand);

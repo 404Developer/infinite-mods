@@ -227,7 +227,7 @@ final class StockTuningTests {
                 test.later(39, () -> {
                     sent();
                     clear();
-                    test.later(5, then);
+                    test.later(5, () -> new PostedClipboardTests(test, world, x, y, z).use(visitor, then));
                 });
             });
         });
