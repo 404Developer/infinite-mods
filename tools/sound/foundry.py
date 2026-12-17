@@ -122,7 +122,18 @@ def page(rng):
                   (.231, rub(rng, .066, 206, 1482, 15), .39))
 
 
+def clockwork():
+    for i, (name, pitch) in enumerate((("Tick", 1190), ("Tock", 720))):
+        rng = np.random.default_rng(53700 + i)
+        clip = action(.1, (0, strike(rng, pitch, .006), .33), (.013, strike(rng, pitch * .53, .012), .66))
+        file = f"{b.SOUNDS}/Clock_{name}.ogg"
+        b.write_ogg(b.KINETIC / "Common" / file, level(clip, -36))
+        b.write_event("SFX_Kinetic_Clock_" + name, [file], "SFX_Attn_Quiet", -9,
+                      pitch=0, max_instance=3, wobble_db=0, folder=b.EVENTS)
+
+
 def kinetic():
+    clockwork()
     def write(name, seed, sound, db=-26.5, takes=3, fixed_pitch=False):
         files = []
         for i in range(takes):

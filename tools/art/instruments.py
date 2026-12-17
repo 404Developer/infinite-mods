@@ -690,8 +690,34 @@ def hours(face, w, h, where, seed):
     return img
 
 
+SONGBIRDS = {"Sunfinch": 0, "Moonowl": 6}
+
+
+def songbird(night):
+    plumage, bib = (TEAL, IVORY) if night else (RED, AMBER)
+    parts = [
+        Box("Belly", (0, 0, 0), size=(6, 5, 4), paint=b.metal(plumage)),
+        Box("Breast", (0, -.5, 2.5), size=(4, 4, 1), paint=b.metal(bib)),
+        Box("Head", (0, 4.5, .5), size=(8 if night else 6, 4, 5), paint=b.metal(plumage)),
+        Box("Bill", (0, 3.5, 3.5), size=(2, 1, 3), paint=b.metal(BRASS)),
+        Box("Perch", (0, -4, 0), size=(14, 1, 4), paint=b.metal(BRASS)),
+        Box("Slide", (0, -4, -4), size=(6, 1, 4), paint=b.metal(STEEL)),
+    ]
+    for side in (-1, 1):
+        parts += [
+            Box(f"Claw{side}", (side * 1.5, -3, 1), size=(1, 1, 3), paint=b.metal(COPPER)),
+            Box(f"Wing{side}", (side * 4, 0, 0), size=(2, 4, 3), paint=b.metal(COBALT if night else COPPER)),
+            Box(f"Mask{side}", (side * 2, 5, 3.5), size=(2, 2, 1), paint=b.metal(IVORY)),
+            Box(f"Eye{side}", (side * 1.5, 4.5, 4.5), size=(1, 1, 1),
+                paint=b.solid(AMBER if night else GRAPHITE, 3), shading="fullbright"),
+        ]
+        if night:
+            parts.append(Box(f"Tuft{side}", (side * 3, 7, 0), size=(2, 1, 2), paint=b.metal(TEAL)))
+    return Node("Singer", (0, 21, 13), children=parts)
+
+
 def clock(state):
-    hour = int(state[4:]) if state else 0
+    hour = SONGBIRDS[state] if state in SONGBIRDS else int(state[4:]) if state else 0
     frame = b.Frame((0, 16, 0), sh.FACING["+Z"])
     end = b.bar_end(frame)
     axle = sh.slab("Spindle", b.SHAFT, -16, -9, {"top": end, "bottom": end, "*": b.shaft_wall(frame)})
@@ -732,6 +758,8 @@ def clock(state):
             Box(f"Cuff{side}", (9 * side, 5, 0), size=(6, 2, 10), paint=b.metal(BRASS)),
             Box(f"Inlay{side}", (9 * side, 9, 4.5), size=(2, 6, 1), paint=b.metal(BRASS)),
         ]
+    if state in SONGBIRDS:
+        parts.append(songbird(state == "Moonowl"))
     return parts
 
 
@@ -784,7 +812,7 @@ BLOCKS = {
     TUBE: (tube, [f"Value{i}" for i in range(10)] + [f"Value{i:02d}" for i in range(100)]
            + ["ValueRed", "ValueAmber", "ValueGreen"] + ["Glyph" + key for key in GLYPHS], "Value7"),
     LAMP: (lamp, list(LENSES)[1:], "Amber"),
-    CLOCK: (clock, [f"Hour{i}" for i in range(1, 12)], "Hour2"),
+    CLOCK: (clock, [f"Hour{i}" for i in range(1, 12)] + list(SONGBIRDS), "Hour2"),
     SIGN: (workshop_sign, [], ""),
     PLACARD: (item_placard, ["On"], "On"),
     STAND: (control_stand, ["On"], ""),
@@ -881,16 +909,24 @@ def build_block(name):
         else:
             assert models[geometry] == mesh, label
         b.write_report(label, model, RAMPS, poses(name) if state in ("", "Receive") else ())
-        skin = name if name == CLOCK else label
-        if name != CLOCK or not state:
+        singer = name == CLOCK and state in SONGBIRDS
+        skin = name if name == CLOCK and not singer else label
+        if name != CLOCK or not state or singer:
             save_png(model.texture, COMMON / f"{BASE}/{skin}.png")
-            if name == CLOCK:
+            if name == CLOCK and not state:
                 clock_texture = model.texture
         else:
             assert np.array_equal(clock_texture, model.texture)
         look = {"CustomModelTexture": [{"Texture": f"{BASE}/{skin}.png", "Weight": 1}]}
         if not state or geometry != name:
             look["CustomModel"] = f"{BASE}/{geometry}.blockymodel"
+        if singer:
+            chirp = f"{BASE}/Clock_Chime.blockyanim"
+            motion = movement(CLOCK)
+            motion["nodeAnimations"]["Singer"] = anim._track(position=[
+                anim._offset(t, (0, height, 0)) for t, height in ((0, 0), (10, 2), (18, 0), (24, 1), (30, 0), (52, 0))])
+            write_json(COMMON / chirp, motion)
+            look.update(CustomModelAnimation=chirp, CustomModelAnimationSpeed=0, Looping=True)
         if name == RADIO and state.endswith("On"):
             look.update(CustomModelAnimation=path, Looping=True)
         if name == RADIO and state.startswith("Receive"):

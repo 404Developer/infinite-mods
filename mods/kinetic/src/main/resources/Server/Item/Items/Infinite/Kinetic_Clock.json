@@ -164,6 +164,30 @@
             }
           ],
           "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Clock_Hour11.blockymodel"
+        },
+        "Sunfinch": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Clock_Sunfinch.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Clock_Sunfinch.blockymodel",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Instruments/Clock_Chime.blockyanim",
+          "CustomModelAnimationSpeed": 0,
+          "Looping": true
+        },
+        "Moonowl": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Clock_Moonowl.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Clock_Moonowl.blockymodel",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Instruments/Clock_Chime.blockyanim",
+          "CustomModelAnimationSpeed": 0,
+          "Looping": true
         }
       }
     },

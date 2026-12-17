@@ -287,15 +287,47 @@ public final class Instruments {
     private static void clock(World world, Station at) {
         Instrument s = at.device;
         if (at.rpm(world) == 0) {
+            if (s.song != 0) {
+                at.show(world, s.song == 1 ? Blocks.DEFAULT_STATE : "Hour6");
+                s.song = 0;
+            }
             s.reading = null;
             s.output = 0;
+            s.nextTickSound = 0;
             return; // A stopped hand stays where it was.
         }
         var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType()).getGameDateTime();
         int h = time.getHour();
+        long now = world.getTick();
+        int rate = Math.max(1, world.getTps());
+        long minute = 60L * h + time.getMinute(), stamp = 1440 * time.toLocalDate().toEpochDay() + minute;
+        // Catch a short jump across a minute boundary without replaying a whole night's chimes on wake.
+        long skipped = s.reading == null || stamp <= s.clockMinute ? 0 : Math.min(3, stamp - s.clockMinute);
+        if (s.clockMinute != stamp) {
+            for (int singer = 1; singer <= 2; singer++) {
+                long age = minute - (singer == 1 ? 720 : 1111);
+                if (age == 0 || age > 0 && age < skipped) {
+                    s.song = singer;
+                    s.holdUntil = now + 2L * rate;
+                    InstrumentUse.sound(world, x(at.pos), y(at.pos), z(at.pos),
+                        singer == 1 ? Instrument.Tone.HIGH.sound : Instrument.Tone.LOW.sound);
+                }
+            }
+            s.clockMinute = stamp;
+        }
+        if (s.song != 0 && now >= s.holdUntil) s.song = 0;
+        if (now >= s.nextTickSound) {
+            if (s.song == 0 && s.nextTickSound != 0) {
+                InstrumentUse.sound(world, x(at.pos), y(at.pos), z(at.pos),
+                    s.tock ? "SFX_Kinetic_Clock_Tock" : "SFX_Kinetic_Clock_Tick");
+                s.tock = !s.tock;
+            }
+            s.nextTickSound = now + rate;
+        }
         s.reading = new Reading(h * 100L + time.getMinute(), "time");
         s.output = s.alarm == h ? 15 : 0;
-        at.show(world, h % 12 == 0 ? Blocks.DEFAULT_STATE : "Hour" + (h % 12));
+        at.show(world, s.song == 1 ? "Sunfinch" : s.song == 2 ? "Moonowl"
+            : h % 12 == 0 ? Blocks.DEFAULT_STATE : "Hour" + (h % 12));
     }
 
     private static void observe(World world, Station at) {

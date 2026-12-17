@@ -180,6 +180,10 @@ public final class Instrument implements Component<ChunkStore> {
     long sampleBy;
     long holdUntil;
     long pulseUntil;
+    long clockMinute = Long.MIN_VALUE;
+    long nextTickSound;
+    boolean tock;
+    int song;
     long elapsed;
     long throughput;
     @Nullable ItemRate rate;
@@ -267,6 +271,10 @@ public final class Instrument implements Component<ChunkStore> {
         copy.selectLamp = selectLamp;
         copy.holdUntil = holdUntil;
         copy.pulseUntil = pulseUntil;
+        copy.clockMinute = clockMinute;
+        copy.nextTickSound = nextTickSound;
+        copy.tock = tock;
+        copy.song = song;
         copy.elapsed = elapsed;
         copy.throughput = throughput;
         copy.rate = rate == null ? null : rate.copy();
