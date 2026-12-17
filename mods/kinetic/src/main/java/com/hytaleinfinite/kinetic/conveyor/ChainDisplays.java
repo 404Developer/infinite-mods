@@ -34,7 +34,8 @@ public final class ChainDisplays {
     private long position;
     private int spans;
     private Shown[] parts;
-    private ItemStack marker, crate;
+    private ItemStack marker;
+    private final java.util.Map<String, ItemStack> crates = new java.util.HashMap<>();
     private double travel;
     private float rate;
     private String variant;
@@ -85,7 +86,7 @@ public final class ChainDisplays {
         for (int i = 0; i < 4; i++) {
             if ((mask & 1 << i) != 0) size += at.node().length(i);
         }
-        parts = new Shown[size + Integer.bitCount(mask) * 2 + 1];
+        parts = new Shown[size + Integer.bitCount(mask) * 2 + ChainNode.CAPACITY];
         spans = 0;
         ItemStack link = new ItemStack(SPAN, 1);
         for (int i = 0; i < 4; i++) {
@@ -100,19 +101,19 @@ public final class ChainDisplays {
     @Nullable
     public static Vector3d hook(World world, int x, int y, int z) {
         var c = ChainNode.at(world, x, y, z);
-        return c == null || c.station() || c.cargo == null ? null : attachment(new Site(world, BlockPos.pack(x, y, z), c));
+        return c == null || c.hooks.isEmpty() ? null
+            : attachment(new Site(world, BlockPos.pack(x, y, z), c), c.hooks.getFirst());
     }
 
-    private static Vector3d attachment(Site at) {
-        var c = at.node();
-        Direction d = c.exit < 0 ? Direction.EAST : c.exit();
-        double across = c.exit >= 0 && c.links[c.exit] < 0 ? -RADIUS : RADIUS;
-        return point(at, d, c.distance, across);
+    private static Vector3d attachment(Site at, ChainHook hook) {
+        Direction d = hook.exit < 0 ? Direction.EAST : hook.direction();
+        double across = hook.exit >= 0 && at.node().links[hook.exit] < 0 ? -RADIUS : RADIUS;
+        return point(at, d, hook.distance, across);
     }
 
     void draw(Site at, int visible, String state) {
         var c = at.node();
-        boolean showHook = c.exit < 0 || (visible & 1 << c.exit) != 0;
+        int available = visible;
         int shape = 0;
         for (int i = 0; i < 4; i++) {
             if (c.links[i] <= 0) visible &= ~(1 << i);
@@ -129,16 +130,21 @@ public final class ChainDisplays {
                 parts[cursor++] = tracer(at, i, c.length(i) + BEND);
             }
         }
-        Shown hook = null;
-        if (c.cargo != null && showHook) {
-            Vector3d point = attachment(at);
+        int cursor = parts.length - ChainNode.CAPACITY;
+        boolean docked = false;
+        for (var hook : c.hooks) {
+            if (hook.exit < 0) {
+                if (docked) continue;
+                docked = true; // Staged hooks share the same waiting point. Draw it only once.
+            } else if ((available & 1 << hook.exit) == 0) continue;
+            Vector3d point = attachment(at, hook);
             if (Blocks.sectionRef(at.world(), (int) Math.floor(point.x), at.y(), (int) Math.floor(point.z)) != null) {
-                String id = Parcel.LARGE.equals(c.cargo.getItemId()) ? LARGE : Parcel.box(c.cargo) ? HOOK : LOAD;
-                if (crate == null || !id.equals(crate.getItemId())) crate = new ItemStack(id, 1);
-                hook = new Shown(crate, point, c.exit < 0 ? 0 : yaw(c.exit()), 2f);
+                String id = Parcel.LARGE.equals(hook.cargo.getItemId()) ? LARGE : Parcel.box(hook.cargo) ? HOOK : LOAD;
+                var crate = crates.computeIfAbsent(id, key -> new ItemStack(key, 1));
+                parts[cursor++] = new Shown(crate, point, hook.exit < 0 ? 0 : yaw(hook.direction()), 2f);
             }
         }
-        parts[parts.length - 1] = hook;
+        java.util.Arrays.fill(parts, cursor, parts.length, null);
         DISPLAYS.show(at.world(), at.pos(), parts);
         rotate(at, state);
     }

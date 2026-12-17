@@ -381,7 +381,7 @@ public final class GuideBook {
 
         lesson("chain", "Chain deliveries", Section.SUPPLY, Scene.BELT,
             "spool station shipping overhead",
-            "Leave a clear level run. Check direction before sending a load.",
+            "Each wheel owns 20 hooks. A station holds one stack. Leave a clear level run.",
             step("Chain_Conveyor", "Wheels",
                 "Place two wheels in line at the same height. Space them 2 to 32 blocks apart."),
             step("Chain_Spool", "Join",

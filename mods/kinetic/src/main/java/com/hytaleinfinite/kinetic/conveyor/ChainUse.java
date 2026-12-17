@@ -137,16 +137,13 @@ public final class ChainUse extends BlockInteraction {
         var c = at.node();
         var item = hand.getItemStack(slot);
         if (at.paused()) return "Paused by signal";
-        if (c.cargo != null) return "Already loaded";
+        if (!c.room()) return c.station() ? "Already loaded" : "All 20 hooks are occupied";
         if (c.station() && !c.sending) return "This tray receives · Wrench to send";
         if (!ChainNode.accepts(item, c.station() && c.loose))
             return c.station() && c.loose ? "This tray takes ordinary items" : "Hold a sealed, addressed parcel";
         if (!hand.removeItemStackFromSlot(slot, item, item.getQuantity()).succeeded()) return "Check the held item";
-        c.cargo = item;
-        if (!c.station()) {
-            c.address(Parcel.destination(item));
-            c.dock();
-        }
+        if (c.station()) c.cargo = item;
+        else c.hooks.add(new ChainHook(item, Parcel.destination(item)));
         at.save();
         at.sound();
         return "Loaded for address " + c.destination(item);
@@ -174,7 +171,7 @@ public final class ChainUse extends BlockInteraction {
                 result = load(world, at.pos(), hand, slot);
             }
             context.setHeldItem(hand.getItemStack(slot));
-        } else if (c.cargo != null && (crouch || c.station())) {
+        } else if (c.cargo() != null && (crouch || c.station())) {
             var stack = c.take();
             c.stroke = 0;
             at.save();
@@ -184,7 +181,7 @@ public final class ChainUse extends BlockInteraction {
         } else if (c.station() && !crouch) {
             result = tune(world, at.pos(), null);
         } else {
-            result = setting(c) + " · " + c.status + (c.cargo == null ? "" : " · Crouch + F to recover");
+            result = setting(c) + " · " + c.status + (c.cargo() == null ? "" : " · " + c.loadCount() + " loaded · Crouch + F to recover");
         }
         player.sendMessage(Message.raw(result));
         return true;

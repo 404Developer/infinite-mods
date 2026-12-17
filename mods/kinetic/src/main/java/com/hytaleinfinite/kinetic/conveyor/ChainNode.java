@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.conveyor;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -17,8 +18,11 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 
-/** Each wheel owns one hook, including its whole trip to the next wheel. Stations own a separate tray. */
+/** Wheels own their departing loads. A station has one separate tray. */
 public final class ChainNode implements Component<ChunkStore> {
+    public static final int CAPACITY = 20;
+    public record Load(ItemStack cargo, String destination, @Nullable Direction exit, double distance) {}
+
     static final String ID = "KineticChainConveyor";
     static final int WHEEL = 0, JUNCTION = 1, STATION = 2;
     static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
@@ -53,10 +57,16 @@ public final class ChainNode implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Travel", Codec.DOUBLE),
             (c, v) -> c.distance = Double.isFinite(v) ? Math.clamp(v, 0, ChainConveyors.RANGE) : 0, c -> c.distance)
         .documentation("Blocks already travelled from the owning wheel.").add()
+        .append(new KeyedCodec<>("Hooks", new ArrayCodec<>(ChainHook.CODEC, size -> {
+            if (size > CAPACITY) throw new IllegalArgumentException("Too many chain loads");
+            return new ChainHook[size];
+        })), (c, v) -> c.hooks.addAll(List.of(v)), c -> c.hooks.toArray(ChainHook[]::new))
+        .documentation("Independent hook positions in dispatch order.").add()
         .append(new KeyedCodec<>("Stroke", Codec.INTEGER), (c, v) -> c.stroke = Math.clamp(v, 0, ChainLine.STROKE), c -> c.stroke)
         .documentation("Ticks remaining before the tray can make another transfer.").add()
         .append(new KeyedCodec<>("Transfers", Codec.LONG), (c, v) -> c.transfers = Math.max(0, v), c -> c.transfers)
         .documentation("Loads handed over at this point.").add()
+        .afterDecode(ChainNode::restore)
         .build();
 
     int kind;
@@ -66,9 +76,10 @@ public final class ChainNode implements Component<ChunkStore> {
     boolean loose;
     int address = 1;
     String mailName = "";
-    ItemStack cargo;
-    int exit = -1;
-    double distance;
+    final ArrayList<ChainHook> hooks = new ArrayList<>();
+    ItemStack cargo; // Station tray, also the legacy single-hook field until restore.
+    private int exit = -1;
+    private double distance;
     long transfers;
     int stroke;
 
@@ -85,8 +96,29 @@ public final class ChainNode implements Component<ChunkStore> {
     public boolean station() { return kind == STATION; }
     public boolean sending() { return sending; }
     public boolean loose() { return loose; }
-    public int address() { return mailName.isEmpty() ? address : 0; }
-    public String destination() { return mailName.isEmpty() ? Integer.toString(address) : mailName; }
+    private void restore() {
+        for (var hook : hooks) if (ItemStack.isEmpty(hook.cargo)) throw new IllegalArgumentException("Missing hook cargo");
+        if (station()) {
+            if (!hooks.isEmpty()) throw new IllegalArgumentException("Unexpected hooks under a wheel");
+            return;
+        }
+        if (cargo != null) {
+            if (hooks.size() == CAPACITY) throw new IllegalArgumentException("Extra legacy load");
+            var old = new ChainHook(cargo, destination(cargo));
+            old.exit = exit;
+            old.distance = exit < 0 ? 0 : distance;
+            hooks.addFirst(old);
+            cargo = null;
+            exit = -1;
+            distance = 0;
+        }
+    }
+
+    public int address() { return Parcel.number(destination()); }
+    public String destination() {
+        if (!hooks.isEmpty()) return hooks.getFirst().destination;
+        return mailName.isEmpty() ? Integer.toString(address) : mailName;
+    }
 
     public void address(String name) {
         name = Parcel.clean(name);
@@ -95,13 +127,19 @@ public final class ChainNode implements Component<ChunkStore> {
         address = Math.max(1, n);
         mailName = n == 0 ? name : "";
     }
-    @Nullable public ItemStack cargo() { return cargo; }
-    public double distance() { return distance; }
+    @Nullable public ItemStack cargo() { return hooks.isEmpty() ? cargo : hooks.getFirst().cargo; }
+    public double distance() { return hooks.isEmpty() ? 0 : hooks.getFirst().distance; }
+    public int loadCount() { return station() ? cargo == null ? 0 : 1 : hooks.size(); }
+    public List<Load> loads() {
+        return hooks.stream().map(h -> new Load(h.cargo, h.destination, h.direction(), h.distance)).toList();
+    }
+
+    boolean room() { return station() ? cargo == null : hooks.size() < CAPACITY; }
     public long transfers() { return transfers; }
     public float rpm() { return rpm; }
     public String status() { return status; }
     @Nullable public Direction branch() { return branch < 0 ? null : SIDES[branch]; }
-    @Nullable public Direction exit() { return exit < 0 ? null : SIDES[exit]; }
+    @Nullable public Direction exit() { return hooks.isEmpty() ? null : hooks.getFirst().direction(); }
 
     public int connections() {
         int count = 0;
@@ -128,20 +166,15 @@ public final class ChainNode implements Component<ChunkStore> {
 
     void detach(int side) {
         links[side] = 0;
-        if (exit == side) dock();
+        for (var hook : hooks) if (hook.exit == side) hook.dock();
         if (branch == side) branch = -1;
-    }
-
-    void dock() {
-        exit = -1;
-        distance = 0;
     }
 
     @Nullable
     ItemStack take() {
+        if (!hooks.isEmpty()) return hooks.removeFirst().cargo;
         var held = cargo;
         cargo = null;
-        dock();
         return held;
     }
 
@@ -159,6 +192,7 @@ public final class ChainNode implements Component<ChunkStore> {
     List<ItemStack> contents() {
         List<ItemStack> out = new ArrayList<>();
         if (cargo != null) out.add(cargo);
+        for (var hook : hooks) out.add(hook.cargo);
         int spools = 0;
         for (long link : links) {
             if (link > 0) spools++;
@@ -178,6 +212,7 @@ public final class ChainNode implements Component<ChunkStore> {
         copy.address = address;
         copy.mailName = mailName;
         copy.cargo = cargo;
+        for (var hook : hooks) copy.hooks.add(hook.copy());
         copy.exit = exit;
         copy.distance = distance;
         copy.transfers = transfers;

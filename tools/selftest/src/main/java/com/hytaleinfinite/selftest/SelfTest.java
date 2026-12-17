@@ -241,6 +241,9 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("chain".equals(System.getProperty("infinite.test"))) {
+                int last = new ChainConveyorTests(this, world, WORKS + 2, 18, OZ + 2).schedule();
+                step(last + 5, this::finish);
             } else if ("guide".equals(System.getProperty("infinite.test"))) {
                 step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
                 var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);

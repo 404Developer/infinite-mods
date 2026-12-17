@@ -20,6 +20,7 @@ import javax.annotation.Nullable;
 /** One world tick. Settle the drive, move existing hooks, then route waiting loads in stable block order. */
 final class ChainLine {
     static final int STROKE = 24;
+    private static final double SPACING = .85;
     private final World world;
     private final List<Wheel> wheels = new ArrayList<>();
     private final List<Site> trays = new ArrayList<>();
@@ -122,7 +123,7 @@ final class ChainLine {
 
     private void connect(Wheel w) {
         var c = w.node;
-        if (c.cargo == null || c.exit >= 0 && c.links[c.exit] == 0) c.dock();
+        for (var hook : c.hooks) if (hook.exit >= 0 && c.links[hook.exit] == 0) hook.dock();
         for (int i = 0; i < 4; i++) {
             if (c.links[i] == 0) continue;
             long pos = c.other(w.at.pos(), i);
@@ -185,7 +186,7 @@ final class ChainLine {
         }
         if (group.size() > KineticNetworks.MAX_NETWORK_SIZE) fault = "Split this line into smaller runs";
         // Direct hubs are charged by the shaft network. Charge the remaining hubs against its headroom.
-        if (fault == null && remote * 2 * Math.abs(rpm) > spare + .0001f) fault = "Overloaded · Add drive capacity";
+        if (fault == null && remote * Math.abs(rpm) > spare + .0001f) fault = "Overloaded · Add drive capacity";
         for (Wheel w : group) {
             w.paused = paused;
             w.jammed = fault != null;
@@ -198,46 +199,70 @@ final class ChainLine {
 
     private void advance(Wheel w) {
         var c = w.node;
-        if (c.rpm == 0 || c.cargo == null || c.exit < 0) return;
-        Wheel next = w.peers[c.exit];
-        if (next == null) {
-            w.waitFor("Waiting for the next wheel to load");
-            return;
-        }
+        if (c.rpm == 0 || c.hooks.isEmpty()) return;
         double step = ChainDisplays.step(world, c.rpm);
-        if ((c.links[c.exit] > 0) != (c.rpm > 0)) {
-            // Reversing brings the same hook home. Its cargo never changes owners partway through a span.
-            c.distance -= step;
-            if (c.distance <= 0) c.dock();
-            c.status = "Returning";
-            w.at.save();
-            return;
+        boolean changed = false;
+        // Each lane advances from front to back. Arrival order on the wheel need not be
+        // distance order after an exit was blocked or a returning hook docked.
+        for (int side = 0; side < 4; side++) {
+            var lane = new ArrayList<ChainHook>();
+            for (var hook : c.hooks) if (hook.exit == side) lane.add(hook);
+            if (lane.isEmpty()) continue;
+            var next = w.peers[side];
+            if (next == null) {
+                w.waitFor("Waiting for the next wheel to load");
+                continue;
+            }
+            if ((c.links[side] > 0) != (c.rpm > 0)) {
+                for (var hook : lane) {
+                    hook.distance -= step;
+                    if (hook.distance <= 0) hook.dock();
+                }
+                c.status = "Returning";
+                changed = true;
+                continue;
+            }
+            lane.sort((a, b) -> Double.compare(b.distance, a.distance));
+            int length = c.length(side);
+            double end = length;
+            for (var hook : lane) {
+                if (!next.node.room()) end = Math.min(end, length - SPACING);
+                if (hook.distance < end) {
+                    hook.distance = Math.min(end, hook.distance + step);
+                    changed = true;
+                    c.status = "Moving";
+                } else if (end == length - SPACING) {
+                    w.waitFor("Next wheel full");
+                }
+                if (hook.distance >= length && next.node.room()) {
+                    c.hooks.remove(hook);
+                    hook.dock();
+                    next.node.hooks.add(hook);
+                    next.at.save();
+                    c.transfers++;
+                    changed = true;
+                    end = length - SPACING;
+                } else {
+                    end = Math.max(0, hook.distance - SPACING);
+                }
+            }
         }
-        int length = c.length(c.exit);
-        double end = next.node.cargo == null ? length : length - .8;
-        if (c.distance >= end) {
-            w.waitFor("Next hook occupied");
-            return;
-        }
-        c.distance = Math.min(end, c.distance + step);
-        c.status = "Moving";
-        if (c.distance >= length) {
-            next.node.address(c.destination());
-            next.node.cargo = c.take();
-            next.node.dock();
-            next.at.save();
-            c.transfers++;
-        }
-        w.at.save();
+        if (changed) w.at.save();
     }
 
     private void receive(Wheel w) {
         var c = w.node;
-        if (c.cargo == null || c.exit >= 0 || !w.receiver(c.destination(), !Parcel.box(c.cargo))) return;
+        if (w.tray == null || c.hooks.isEmpty()) return;
         var t = w.tray.node();
         if (t.cargo != null || t.stroke > 0) return;
-        t.cargo = c.take();
-        dock(w, "Received");
+        for (int i = 0; i < c.hooks.size(); i++) {
+            var hook = c.hooks.get(i);
+            if (hook.exit < 0 && w.receiver(hook.destination, !Parcel.box(hook.cargo))) {
+                t.cargo = c.hooks.remove(i).cargo;
+                dock(w, "Received");
+                return;
+            }
+        }
     }
 
     private void dock(Wheel w, String status) {
@@ -252,34 +277,40 @@ final class ChainLine {
 
     private void dispatch(Wheel w) {
         var c = w.node;
-        if (c.rpm == 0 || c.exit >= 0) return;
-        if (c.cargo == null && w.tray != null) {
+        if (c.rpm == 0) return;
+        if (c.room() && w.tray != null) {
             var t = w.tray.node();
             if (t.sending && !w.tray.paused() && t.stroke == 0) {
                 if (t.cargo == null && due(w.tray))
                     ChainPort.pull(w.tray, s -> route(w, t.destination(s), t.loose) != null);
-                if (t.cargo == null) return;
-                String address = t.destination(t.cargo);
-                if (route(w, address, t.loose) == null) {
-                    t.status = "No open route to " + address;
-                    w.waitFor(t.status);
-                    return;
+                if (t.cargo != null) {
+                    String address = t.destination(t.cargo);
+                    if (route(w, address, t.loose) == null) {
+                        t.status = "No open route to " + address;
+                        w.waitFor(t.status);
+                    } else {
+                        c.hooks.add(new ChainHook(t.take(), address));
+                        dock(w, "Sent");
+                    }
                 }
-                c.address(address);
-                c.cargo = t.take();
-                dock(w, "Sent");
             }
         }
-        if (c.cargo == null) return;
-        Integer side = route(w, c.destination(), !Parcel.box(c.cargo));
-        if (side == null || side < 0) {
-            w.waitFor("Waiting for an open receiver at " + c.destination());
-            return;
+        // A waiting parcel must not obstruct useful work on a different branch.
+        int busy = 0;
+        for (var hook : c.hooks) if (hook.exit >= 0 && hook.distance < SPACING) busy |= 1 << hook.exit;
+        for (var hook : c.hooks) {
+            if (hook.exit >= 0) continue;
+            Integer side = route(w, hook.destination, !Parcel.box(hook.cargo));
+            if (side == null || side < 0) {
+                w.waitFor("Waiting for an open receiver at " + hook.destination);
+            } else if ((busy & 1 << side) == 0) {
+                hook.exit = side;
+                hook.distance = 0;
+                busy |= 1 << side;
+                if (!w.waiting) c.status = "Departing";
+                w.at.save();
+            }
         }
-        c.exit = side;
-        c.distance = 0;
-        c.status = "Departing";
-        w.at.save();
     }
 
     @Nullable

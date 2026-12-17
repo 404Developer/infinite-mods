@@ -56,6 +56,11 @@ final class ChainConveyorTests {
         test.step(114, this::clear);
         test.step(120, this::build);
         test.step(126, this::connect);
+        test.step(127, this::fillHooks);
+        test.step(210, this::movingHooks);
+        test.step(340, this::queuedHooks);
+        test.step(365, this::breakQueue);
+        test.step(373, this::recoverQueue);
         test.step(135, this::enable);
         test.step(142, this::unpin);
         test.step(150, this::unblock);
@@ -75,7 +80,7 @@ final class ChainConveyorTests {
     }
 
     private void clear() {
-        for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {4, 20, 22, 22}, {18, 25, 15, 17}}) {
+        for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {4, 20, 22, 22}, {18, 25, 15, 17}, {2, 27, 25, 27}}) {
             for (int i = r[0]; i <= r[1]; i++) {
                 for (int j = r[2]; j <= r[3]; j++) {
                     for (int h = 0; h <= 4; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
@@ -130,6 +135,11 @@ final class ChainConveyorTests {
         put(10, 4, 8, POWER);
         put(7, 3, 5, WHEEL);
         put(7, 3, 11, WHEEL);
+        put(2, 3, 26, WHEEL);
+        put(2, 4, 26, MOTOR);
+        put(26, 3, 26, WHEEL);
+        put(26, 2, 26, STATION);
+        for (int i = 25; i <= 27; i++) for (int j = 25; j <= 27; j++) put(i, 1, j, STONE);
         put(19, 3, 16, WHEEL);
         put(24, 3, 16, WHEEL);
         for (int i = 18; i <= 25; i++) {
@@ -160,6 +170,9 @@ final class ChainConveyorTests {
         test.expect(spools.getItemStack(SLOT).getQuantity() == 2 && wheel(10, 8).connections() == 4
             && wheel(4, 8).connections() == 1 && wheel(7, 5).connections() == 0,
             "four sockets and six paid runs reject duplicate, crossing and diagonal attempts without charging");
+        join(2, 26, 26, 26);
+        speed(2, 26, 128);
+        ChainUse.tune(world, pos(26, 2, 26), Parcel.tune(new ItemStack(Parcel.TAG), "House *"));
         speed(4, 8, 128);
         speed(4, 22, 128);
         wrench(4, 2, 8, false);
@@ -224,7 +237,7 @@ final class ChainConveyorTests {
             && shown.stream().filter(s -> ChainDisplays.LINK.equals(s.getItemId())).count() == 2
             && shown.stream().anyMatch(s -> ChainDisplays.LARGE.equals(s.getItemId())),
             "six visible sections, two moving links and a large hanging box depict the run");
-        test.expect(SignalReadings.read(world, x + 4, y + 3, z + 8, SignalReadings.Kind.ITEMS).level() == 15
+        test.expect(SignalReadings.read(world, x + 4, y + 3, z + 8, SignalReadings.Kind.ITEMS).level() == 1
             && Inspector.inspect(world, x + 4, y + 3, z + 8).stream().anyMatch(s -> s.contains("Address Dock Two")),
             "the Probe and item reading describe the actual travelling load");
         put(10, 4, 8, POWER);
@@ -296,6 +309,77 @@ final class ChainConveyorTests {
         ChainUse.load(world, pos(19, 3, 16), hand, SLOT);
         put(19, 3, 16, "air");
         unlink(world, pos(16, 3, 8), WEST);
+    }
+
+    private static ItemStack numbered(int n) { return Parcel.seal(List.of(batch(n)), "House " + n); }
+
+    private void fillHooks() {
+        var wheel = wheel(2, 26);
+        for (int i = 1; i <= 21; i++) {
+            var hand = holding(numbered(i));
+            ChainUse.load(world, pos(2, 3, 26), hand, SLOT);
+            test.expect(i <= 20 ? ItemStack.isEmpty(hand.getItemStack(SLOT)) && wheel.loadCount() == i
+                    : numbered(i).equals(hand.getItemStack(SLOT)) && wheel.loadCount() == 20,
+                "a wheel spends exactly the first twenty sealed parcels · " + i);
+        }
+        var signal = SignalReadings.read(world, x + 2, y + 3, z + 26, SignalReadings.Kind.ITEMS);
+        test.expect(signal.amount() == 20 && signal.capacity() == 20 && signal.level() == 15,
+            "item signal measures used hooks against wheel capacity");
+    }
+
+    private void movingHooks() {
+        var original = wheel(2, 26);
+        var frozen = saved(original);
+        var loads = frozen.loads();
+        boolean ordered = loads.size() == 20;
+        double before = 25;
+        for (int i = 0; i < loads.size(); i++) {
+            var load = loads.get(i);
+            ordered &= load.exit() == EAST && load.distance() > 0 && before - load.distance() >= .84
+                && load.cargo().equals(numbered(i + 1)) && load.destination().equals("House " + (i + 1));
+            before = load.distance();
+        }
+        long hooks = ChainDisplays.shown(world, x + 2, y + 3, z + 26).stream()
+            .filter(s -> ChainDisplays.HOOK.equals(s.getItemId())).count();
+        test.expect(ordered && hooks == 20 && original.loads().equals(loads),
+            "twenty spaced hooks keep their own label, distance and visible load · " + hooks);
+        var old = ChainNode.CODEC.encode(original, new ExtraInfo()).asDocument();
+        old.remove("Hooks");
+        old.put("Cargo", ItemStack.CODEC.encode(numbered(3), new ExtraInfo()));
+        old.put("Exit", new org.bson.BsonInt32(1));
+        old.put("Travel", new org.bson.BsonDouble(7.125));
+        var imported = ChainNode.CODEC.decode(old, new ExtraInfo());
+        test.expect(imported.loadCount() == 1 && numbered(3).equals(imported.cargo()) && imported.exit() == EAST
+                && imported.distance() == 7.125 && imported.destination().equals("House 3")
+                && saved(imported).loads().equals(imported.loads()),
+            "the former single-load save imports into one travelling hook without replay");
+    }
+
+    private void queuedHooks() {
+        var start = wheel(2, 26);
+        var end = wheel(26, 26);
+        test.expect(start.loadCount() == 0 && start.transfers() == 20 && end.loadCount() == 19
+                && tray(26, 26).transfers() == 1 && numbered(1).equals(trayPort(26, 26).extract(1, Parcel::box, false)),
+            "a full receiving tray queues the other nineteen loads on the wheel");
+    }
+
+    private void breakQueue() {
+        test.expect(numbered(2).equals(trayPort(26, 26).extract(1, Parcel::box, false)) && wheel(26, 26).loadCount() == 18,
+            "the next queued load arrives once in order");
+        put(26, 3, 26, "air");
+    }
+
+    private void recoverQueue() {
+        var inventory = ContainerPort.of(new SimpleItemContainer((short) 24));
+        DroppedItems.collect(world, new Vector3d(x + 24, y, z + 24), new Vector3d(x + 29, y + 9, z + 29), inventory);
+        boolean recovered = true;
+        for (int i = 3; i <= 20; i++) {
+            var wanted = numbered(i);
+            recovered &= wanted.equals(inventory.extract(1, wanted::equals, false));
+        }
+        test.expect(recovered && inventory.extract(2, Parcel::box, false) == null
+                && ChainDisplays.shown(world, x + 26, y + 3, z + 26).isEmpty(),
+            "a broken queue returns each of its eighteen remaining parcels once and clears its visuals");
     }
 
     private void breakCheck() {

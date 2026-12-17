@@ -183,7 +183,8 @@ public final class ChainConveyors extends BlockTracker {
         var c = ChainNode.at(world, x, y, z);
         if (c == null) return null;
         return switch (kind) {
-            case ITEMS -> new SignalReadings.Reading(kind, c.cargo == null ? 0 : c.cargo.getQuantity(),
+            case ITEMS -> !c.station() ? new SignalReadings.Reading(kind, c.loadCount(), ChainNode.CAPACITY)
+                : new SignalReadings.Reading(kind, c.cargo == null ? 0 : c.cargo.getQuantity(),
                 c.cargo != null && c.cargo.getItem() != null && !Parcel.box(c.cargo) ? c.cargo.getItem().getMaxStack() : 1);
             case ACTIVITY -> new SignalReadings.Reading(kind, c.station() ? (c.stroke > 0 ? 1 : 0) : c.rpm == 0 ? 0 : 1, 1);
             default -> null;
@@ -202,6 +203,7 @@ public final class ChainConveyors extends BlockTracker {
         if (c == null) return;
         lines.add(setting(c));
         lines.add(c.status);
+        if (!c.station()) lines.add("Hooks · " + c.loadCount() + " / " + ChainNode.CAPACITY);
         if (c.station()) {
             lines.add("Wrench to swap direction · Crouch + wrench for cargo type");
             lines.add("F with a tag sets address · Inventory below");
@@ -211,10 +213,11 @@ public final class ChainConveyors extends BlockTracker {
                     + ((c.links[i] > 0) == (c.rpm >= 0) ? "Out" : "In"));
             }
             if (c.connections() == 0) lines.add("Use a spool on this wheel, then another");
-            if (c.exit >= 0) lines.add("Towards " + c.exit() + " · " + Math.round(100 * c.distance / c.length(c.exit)) + "%");
+            if (c.exit() != null) lines.add("Towards " + c.exit() + " · " + Math.round(100 * c.distance()
+                / c.length(index(c.exit()))) + "%");
         }
-        if (c.cargo != null) {
-            lines.add(Format.items(c.cargo) + " · Address " + c.destination(c.cargo));
+        if (c.cargo() != null) {
+            lines.add(Format.items(c.cargo()) + " · Address " + c.destination(c.cargo()));
             lines.add("Crouch + F with an empty hand to recover");
         }
         lines.add("Transfers · " + Format.number(c.transfers));
