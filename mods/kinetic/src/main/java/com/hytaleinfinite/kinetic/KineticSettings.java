@@ -190,6 +190,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CrushingDamage", Codec.INTEGER),
             (s, v) -> s.crushingDamage = Math.clamp(v, 0, 1000), s -> s.crushingDamage)
         .documentation("Damage per hit between active wheels. Zero disables damage while retaining motion.").add()
+        .append(new KeyedCodec<>("BulkPressing", Codec.BOOLEAN),
+            (s, v) -> s.bulkPressing = v, s -> s.bulkPressing)
+        .documentation("Press as many whole jobs as fit on the belt, depot or ground in one stroke.").add()
+        .append(new KeyedCodec<>("BulkCutting", Codec.BOOLEAN),
+            (s, v) -> s.bulkCutting = v, s -> s.bulkCutting)
+        .documentation("Saw a stack of identical jobs in a single trip when the products fit.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -280,6 +286,9 @@ public final class KineticSettings {
     private int fanProcessingTicks = 225;
     private int crushingDamage = 20;
 
+    private boolean bulkPressing;
+    private boolean bulkCutting;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -329,6 +338,8 @@ public final class KineticSettings {
     public int fanRange() { return fanRange; }
     public int fanProcessingTicks() { return fanProcessingTicks; }
     public int crushingDamage() { return crushingDamage; }
+    public boolean bulkPressing() { return bulkPressing; }
+    public boolean bulkCutting() { return bulkCutting; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

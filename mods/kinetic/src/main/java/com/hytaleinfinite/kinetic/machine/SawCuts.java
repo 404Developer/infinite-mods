@@ -107,7 +107,7 @@ public final class SawCuts {
 
     /** Recheck the saved job against the current pack. A removed cut lets the input through. */
     @Nullable
-    static CraftingRecipe resume(@Nullable ItemStack stack, @Nullable String id) {
+    static CraftingRecipe resume(@Nullable ItemStack stack, @Nullable String id, int jobs) {
         if (ItemStack.isEmpty(stack) || "".equals(id)) {
             return null;
         }
@@ -117,6 +117,6 @@ public final class SawCuts {
             return choices.size() == 1 && needed(choices.getFirst()) == stack.getQuantity() ? choices.getFirst() : null;
         }
         CraftingRecipe recipe = cuts().byId.get(id);
-        return recipe != null && needed(recipe) == stack.getQuantity() && accepts(recipe, stack) ? recipe : null;
+        return recipe != null && (long) needed(recipe) * jobs == stack.getQuantity() && accepts(recipe, stack) ? recipe : null;
     }
 }

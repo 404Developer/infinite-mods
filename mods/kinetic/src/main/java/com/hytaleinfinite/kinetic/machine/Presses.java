@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.mixing.Basin;
 import com.hytaleinfinite.kinetic.mixing.BasinSurface;
@@ -133,7 +134,21 @@ public final class Presses {
 
     private static boolean make(Worktop top, CraftingRecipe recipe, boolean simulate) {
         if (DriveAssembly.press(recipe, top.held())) return DriveAssembly.make(top, simulate);
-        return top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), simulate);
+        int cost = Press.needed(recipe);
+        var output = CraftingManager.getOutputItemStacks(recipe);
+        if (!KineticSettings.current().bulkPressing()) return top.make(cost, output, simulate);
+        int high = ProcessingBatch.jobs(recipe, top.held(), cost, 9);
+        if (high < 1) return false;
+        var made = ProcessingBatch.pressed(output, high);
+        if (top.make(high * cost, made, true)) return simulate || top.make(high * cost, made, false);
+        // A partially full depot can still make a smaller batch without spilling.
+        int low = 0;
+        while (low + 1 < high) {
+            int mid = (low + high) / 2;
+            if (top.make(mid * cost, ProcessingBatch.pressed(output, mid), true)) low = mid;
+            else high = mid;
+        }
+        return low > 0 && (simulate || top.make(low * cost, ProcessingBatch.pressed(output, low), false));
     }
 
     /** A press's ram comes down on what's under it. */
@@ -189,7 +204,7 @@ public final class Presses {
         }
         if (!simulate) {
             var outputs = DriveAssembly.press(lying.recipe, lying.input) ? List.of(DriveAssembly.pressed(lying.input))
-                : CraftingManager.getOutputItemStacks(lying.recipe);
+                : ProcessingBatch.pressed(CraftingManager.getOutputItemStacks(lying.recipe), lying.jobs);
             for (ItemStack made : outputs) {
                 DroppedItems.drop(world, x + 0.5, y - 0.9, z + 0.5, made);
             }
@@ -204,6 +219,7 @@ public final class Presses {
         @Nullable
         private CraftingRecipe recipe;
         private ItemStack input;
+        private int jobs = 1;
 
         private Lying(Press press, boolean simulate) {
             this.press = press;
@@ -218,7 +234,10 @@ public final class Presses {
             }
             recipe = found;
             input = stack;
-            return simulate ? 0 : Press.needed(found);
+            if (KineticSettings.current().bulkPressing() && !DriveAssembly.press(found, stack)) {
+                jobs = ProcessingBatch.jobs(found, stack, Press.needed(found), 9);
+            }
+            return simulate ? 0 : jobs * Press.needed(found);
         }
 
         @Override

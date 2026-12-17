@@ -10,12 +10,11 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
-import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
 /** A rear-driven tree saw, or a through-driven table carrying one job past the blade. */
@@ -41,6 +40,8 @@ public final class Saw implements Component<ChunkStore> {
         .documentation("Last choice in the ordered list of matching recipes.").add()
         .append(new KeyedCodec<>("Job", Codec.STRING), (s, v) -> s.job = v, s -> s.job)
         .documentation("Recipe chosen at entry. Empty means pass through unchanged.").add()
+        .append(new KeyedCodec<>("Jobs", Codec.INTEGER), (s, v) -> s.jobs = Math.clamp(v, 1, 999), s -> s.jobs)
+        .documentation("Whole batches chosen at intake. A changed recipe never spends a different cost.").add()
         .append(new KeyedCodec<>("Duration", Codec.INTEGER), (s, v) -> s.duration = v, s -> s.duration)
         .documentation("Length of the current trip to the blade in steps.").add()
         .append(new KeyedCodec<>("Timber", Drill.CODEC), (s, v) -> s.drive = v, s -> s.drive)
@@ -54,6 +55,7 @@ public final class Saw implements Component<ChunkStore> {
     @Nullable private HandlingFilter rule;
     int selection;
     @Nullable private String job;
+    private int jobs = 1;
     private int duration;
     boolean cut;
     int remaining;
@@ -71,6 +73,7 @@ public final class Saw implements Component<ChunkStore> {
         copy.selection = selection;
         copy.job = job;
         copy.duration = duration;
+        copy.jobs = jobs;
         copy.cut = cut;
         copy.remaining = remaining;
         copy.remainder = remainder;
@@ -129,8 +132,10 @@ public final class Saw implements Component<ChunkStore> {
     /** The output that's due at the blade. Looking never advances the next selection or rolls a yield. */
     @Nullable
     public ItemStack planned() {
-        CraftingRecipe recipe = cut ? null : SawCuts.resume(first(), job);
-        return recipe == null ? null : SawCuts.product(recipe).toItemStack();
+        CraftingRecipe recipe = cut ? null : SawCuts.resume(first(), job, jobs);
+        if (recipe == null) return null;
+        var output = SawCuts.product(recipe).toItemStack();
+        return output.withQuantity(Math.multiplyExact(output.getQuantity(), jobs));
     }
 
     int insert(@Nullable ItemStack stack, boolean simulate) {
@@ -140,10 +145,15 @@ public final class Saw implements Component<ChunkStore> {
         List<CraftingRecipe> choices = Parcel.box(stack) ? List.of() : choices(stack);
         int next = selection < 0 || selection >= choices.size() - 1 ? 0 : selection + 1;
         CraftingRecipe recipe = choices.isEmpty() ? null : choices.get(next);
-        int count = recipe == null ? 1 : SawCuts.needed(recipe);
-        if (stack.getQuantity() < count) return 0;
+        int cost = recipe == null ? 1 : SawCuts.needed(recipe);
+        if (stack.getQuantity() < cost) return 0;
+        int batches = recipe == null || !KineticSettings.current().bulkCutting() ? 1
+            : ProcessingBatch.jobs(recipe, stack, cost, load.getCapacity());
+        if (batches < 1) return 0;
+        int count = cost * batches;
         if (!simulate) {
             if (recipe != null) selection = next;
+            jobs = batches;
             load.setItemStackForSlot((short) 0, stack.withQuantity(count), false);
             job = recipe == null ? "" : recipe.getId();
             duration = stepsToBlade(recipe);
@@ -157,6 +167,7 @@ public final class Saw implements Component<ChunkStore> {
     void clear() {
         load.clear();
         job = null;
+        jobs = 1;
         cut = false;
         duration = remaining = 0;
         remainder = 0;
@@ -171,7 +182,7 @@ public final class Saw implements Component<ChunkStore> {
         if (cut) {
             return .5 * (1 - (remaining - remainder / 24) / EXIT);
         }
-        int steps = duration > 0 ? duration : stepsToBlade(SawCuts.resume(stack, job));
+        int steps = duration > 0 ? duration : stepsToBlade(SawCuts.resume(stack, job, jobs));
         return -.5 * (remaining - remainder / 24) / steps;
     }
 
@@ -184,7 +195,7 @@ public final class Saw implements Component<ChunkStore> {
         if (cut || remaining >= 5) {
             return false;
         }
-        CraftingRecipe recipe = SawCuts.resume(first(), job);
+        CraftingRecipe recipe = SawCuts.resume(first(), job, jobs);
         boolean processed = false;
         if (Parcel.box(first())) {
             // Each validated manifest line already fits one slot. Preserve order and metadata.
@@ -195,7 +206,7 @@ public final class Saw implements Component<ChunkStore> {
                 processed = true;
             }
         } else if (recipe != null) {
-            List<ItemStack> result = MachineRecipes.made(recipe, ThreadLocalRandom.current());
+            List<ItemStack> result = ProcessingBatch.cut(recipe, jobs);
             if (new SimpleItemContainer(load.getCapacity()).canAddItemStacks(result)) {
                 load.clear();
                 load.addItemStacks(result);

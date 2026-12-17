@@ -4,20 +4,30 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.fan.Airing;
+import com.hytaleinfinite.kinetic.logistics.Depot;
+import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.machine.Crushers;
+import com.hytaleinfinite.kinetic.machine.Saw;
+import com.hytaleinfinite.kinetic.machine.Saws;
 import com.hytaleinfinite.kinetic.machine.SawCuts;
 import com.hytaleinfinite.kinetic.mixing.Mixer;
 import com.hytaleinfinite.kinetic.mixing.Mixes;
+import java.util.List;
 import org.bson.BsonDocument;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 
@@ -44,7 +54,71 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
             KineticSource.set(world, x + 6, y, z - 1, 64);
         });
         test.step(43, this::inspect);
-        return 45;
+        test.step(9, this::bulkBuild);
+        test.step(22, this::bulkStart);
+        test.step(66, this::bulkCheck);
+        return 68;
+    }
+
+    private static final String IRON = "Ingredient_Bar_Iron", PLATE = "Kinetic_Plate_Iron";
+
+    private void bulkBuild() {
+        test.place(x + 10, y, z + 2, MOTOR, EAST);
+        test.place(x + 11, y, z + 2, "Kinetic_Mechanical_Saw", UP);
+        test.place(x + 11, y, z + 1, "Kinetic_Depot", UP);
+        for (int i : new int[]{9, 12, 15}) {
+            test.place(x + i, y, z + 7, i == 15 ? "Rock_Stone" : "Kinetic_Depot", UP);
+            test.place(x + i, y + 2, z + 7, "Kinetic_Press", UP);
+            test.place(x + i + 1, y + 2, z + 7, MOTOR, WEST);
+        }
+    }
+
+    private void bulkStart() {
+        var at = new Vector3i(x + 11, y, z + 2);
+        var stock = new ItemStack("Rock_Stone", 11);
+        var saw = ItemLookup.find(world, at.x, at.y, at.z, UP);
+        test.expect(Saws.filter(world, at, new ItemStack("Rock_Stone_Half"))
+            && saw.insert(stock, true) == 11 && Saws.at(world, at.x, at.y, at.z).contents().isEmpty()
+            && saw.insert(stock, false) == 11, "simulate then admit eleven whole cuts in one trip");
+        var saved = Saw.CODEC.decode(Saw.CODEC.encode(Saws.at(world, at.x, at.y, at.z), new ExtraInfo()), new ExtraInfo());
+        test.expect(new ItemStack("Rock_Stone_Half", 22).equals(saved.planned()),
+            "the saved work order still plans twenty-two halves");
+        KineticSource.set(world, x + 10, y, z + 2, 128);
+        var plate = new ItemStack(PLATE);
+        int max = plate.getItem().getMaxStack();
+        for (int i : new int[]{9, 12, 15}) {
+            KineticSource.set(world, x + i + 1, y + 2, z + 7, 128);
+            if (i == 15) {
+                DroppedItems.drop(world, x + i + .5, y + 1.2, z + 7.5, new ItemStack(IRON, 13));
+                continue;
+            }
+            var top = Depots.at(world, x + i, y, z + 7);
+            var port = ItemLookup.find(world, x + i, y, z + 7, UP);
+            if (i == 12) {
+                var products = List.of(plate.withQuantity(max), plate.withQuantity(max), plate.withQuantity(max), plate.withQuantity(max - 3));
+                test.expect(port.insert(new ItemStack(IRON), false) == 1 && top.make(1, products, false),
+                    "leave only three product spaces on a depot");
+            }
+            test.expect(port.insert(new ItemStack(IRON, 11), false) == 11, "load eleven bars on depot " + i);
+        }
+    }
+
+    private void bulkCheck() {
+        var product = Depots.at(world, x + 11, y, z + 1).held();
+        test.expect(new ItemStack("Rock_Stone_Half", 22).equals(product), "one saw pass delivers the entire stack · " + product);
+        var normal = Depots.at(world, x + 9, y, z + 7);
+        test.expect(normal.contents().equals(List.of(new ItemStack(PLATE, 11))),
+            "press all eleven on an empty depot in one stroke · " + normal.contents());
+        var full = Depots.at(world, x + 12, y, z + 7);
+        test.expect(new ItemStack(IRON, 8).equals(full.held()) && full.contents().stream()
+            .filter(s -> PLATE.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum()
+                == Depot.MADE_SLOTS * new ItemStack(PLATE).getItem().getMaxStack(),
+            "spend only three bars and hold the other eight at a full discharge · " + full.contents());
+        var store = world.getEntityStore().getStore();
+        int count = DroppedItems.within(world, new Vector3d(x + 14, y, z + 6), new Vector3d(x + 17, y + 2, z + 9))
+            .stream().map(ref -> store.getComponent(ref, ItemComponent.getComponentType()).getItemStack())
+            .filter(s -> PLATE.equals(s.getItemId())).mapToInt(ItemStack::getQuantity).sum();
+        test.expect(count == 13, "one floor stroke handles all thirteen bars · " + count);
     }
 
     private void inspect() {
