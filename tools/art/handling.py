@@ -605,6 +605,17 @@ def build_tool(name):
     write_json(SERVER / f"Items/Infinite/{key}.json", data)
 
 
+def dance_pose(t):
+    # Two short nods per side, then turn through the chest of the frame on the next downbeat.
+    phase = math.tau * t / 96
+    wave = .5 - .5 * math.cos(phase * 4)
+    pose = arm_pose(6 + 10 * wave, 72 * math.sin(phase), .65, .10)
+    pose["Swivel"] = quat("y", 72 * math.sin(phase))
+    pose["LeftJaw"] = (-2 * wave, 0, 0)
+    pose["RightJaw"] = (2 * wave, 0, 0)
+    return pose
+
+
 def animation_states(name):
     if name == ARM:
         for direction, yaw in DIRECTIONS.items():
@@ -612,6 +623,7 @@ def animation_states(name):
                 state = direction + ("2" if distance == 2 else "")
                 poses = [arm_pose(t, yaw, distance) for t in range(REACH + 1)]
                 yield state, motion(poses, REACH, [("Drive", "z", 1), ("Follower", "z", -1)])
+        yield "Dance", motion([dance_pose(t) for t in range(97)], 96, [("Drive", "z", 2), ("Follower", "z", -2)])
         from arm_reaches import clips
         yield from clips(arm_pose, REACH)
     else:
@@ -623,6 +635,8 @@ def animation_states(name):
 
 def trial_poses(name):
     if name == ARM:
+        for t in range(0, 96, 6):
+            yield dance_pose(t)
         for frame in (3, 10, 15, 24, 30):
             angle = frame * 360 / REACH
             yield {**arm_pose(frame, 90, 2), "Drive": quat("z", angle), "Follower": quat("z", -angle)}
@@ -686,7 +700,7 @@ def working(name, seed, mesh):
             animation = f"{BASE}/{name}_{state}.blockyanim"
             b.write_small_json(COMMON / animation, clip)
             look.update(CustomModelAnimation=animation, Looping=name == ARM,
-                        CustomModelAnimationSpeed=0 if name == ARM else 1)
+                        CustomModelAnimationSpeed=0 if name == ARM and state != "Dance" else 1)
         states[state] = look
     if name == ARM:
         fitted = name + "_Goggles"

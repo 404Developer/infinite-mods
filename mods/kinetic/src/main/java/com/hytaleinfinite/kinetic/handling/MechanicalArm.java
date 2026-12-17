@@ -1,6 +1,9 @@
 package com.hytaleinfinite.kinetic.handling;
 
+import com.hypixel.hytale.builtin.audio.components.MusicEmitterBlock;
+import com.hypixel.hytale.builtin.audio.components.MusicPlayerBlock;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockFrames;
@@ -197,6 +200,20 @@ final class MechanicalArm {
         }
     }
 
+    /** Listen only to loaded player blocks on the delivery route, never a nearby ambient track. */
+    private static boolean music(Station at) {
+        var route = at.unit().outputs;
+        World world = at.world();
+        for (int i = route.nextSetBit(0); i >= 0; i = route.nextSetBit(i + 1)) {
+            long p = ArmReach.position(at, i);
+            int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
+            if (Blocks.sectionRef(world, x, y, z) == null) continue;
+            if (BlockModule.getComponent(MusicPlayerBlock.getComponentType(), world, x, y, z) != null
+                && BlockModule.getComponent(MusicEmitterBlock.getComponentType(), world, x, y, z) != null) return true;
+        }
+        return false;
+    }
+
     static void tick(Station at, boolean locked) {
         var h = at.unit();
         if (!locked) {
@@ -226,8 +243,16 @@ final class MechanicalArm {
         var frames = BlockFrames.of(at.world());
         if (h.stage == IDLE) {
             frames.letGo(at.x(), at.y(), at.z());
-            at.state(h.goggles ? "Goggles" : Blocks.DEFAULT_STATE);
+            if (locked || h.cargo != null || at.rpm() == 0 || h.outputs.isEmpty()) h.dancing = false;
+            else if (at.due()) h.dancing = music(at);
+            if (h.dancing) {
+                h.status = "Dancing";
+                at.state(h.goggles ? "GogglesDance" : "Dance");
+            } else {
+                at.state(h.goggles ? "Goggles" : Blocks.DEFAULT_STATE);
+            }
         } else {
+            h.dancing = false;
             String state = (h.goggles ? "Goggles" : "") + ArmReach.state(h.port);
             boolean changed = !state.equals(Blocks.state(at.world(), at.x(), at.y(), at.z()));
             at.state(state);

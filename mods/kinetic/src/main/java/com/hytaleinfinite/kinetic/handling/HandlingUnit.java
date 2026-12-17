@@ -138,6 +138,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     EjectorRiders riders;
     boolean goggles;
     boolean watchingBelt;
+    boolean dancing;
     String status = "Idle";
 
     @Nullable

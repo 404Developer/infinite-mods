@@ -44,9 +44,21 @@ record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
                 "arm goggles follow the moving gripper and save separately from the filter · " + state);
         });
         test.step(49, this::fullReach);
-        test.step(86, () -> music(true));
+        test.step(86, () -> {
+            music(true);
+            var arm = HandlingUnit.at(world, x + 16, y, z);
+            test.expect(arm.delivered() == 1 && "Dancing".equals(arm.status())
+                && "Dance".equals(Blocks.state(world, x + 16, y, z)),
+                "the music route yields to real work and then dances with an empty hand");
+            HandlingUse.adjust(world, x + 16, y, z, GOGGLES, true, false);
+        });
+        test.step(106, () -> test.expect("GogglesDance".equals(Blocks.state(world, x + 16, y, z)),
+            "fit the goggles without stopping the dance"));
         test.step(162, this::quiet);
-        test.step(199, () -> music(false));
+        test.step(199, () -> {
+            music(false);
+            test.expect("Goggles".equals(Blocks.state(world, x + 16, y, z)), "removing the cylinder folds the arm");
+        });
         test.step(137, this::check);
         test.step(140, () -> {
             test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 12, y, z)),
@@ -107,6 +119,7 @@ record CoveredArmTests(SelfTest test, World world, int x, int y, int z) {
             HandlingUse.adjust(world, bx, y, z, TOOL, false, false);
             select(bx, BlockPos.pack(bx, y, z - 2), false);
             select(bx, BlockPos.pack(bx, y, z + 2), true);
+            if (i == 1) select(bx, BlockPos.pack(bx + 2, y, z), true);
             var input = ItemLookup.find(world, bx, y, z - 2, UP);
             test.expect(input != null && input.insert(i == 0 ? new ItemStack("Ingredient_Charcoal") : IRON, false) == 1,
                 "load the arm opposite a covered " + MACHINES[i]);
