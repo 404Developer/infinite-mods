@@ -23,7 +23,7 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
     static final int LINES = 6;
     static final int SEGMENTS = 12;
     private static final Set<String> INSTRUMENTS = Set.of(
-        "Fluid_Tank", "Creative_Fluid_Tank", "Fluid_Valve", "Mechanical_Pump", "Hose_Pulley", "Spout", "Item_Drain",
+        "Filtered_Fluid_Pipe", "Industrial_Filter", "Fluid_Tank", "Creative_Fluid_Tank", "Fluid_Valve", "Mechanical_Pump", "Hose_Pulley", "Spout", "Item_Drain",
         "Basin", "Mixer", "Burner", "Steam_Engine", "Steam_Whistle", "Boiler_Gauge", "Millstone", "Crushing_Wheel",
         "Mechanical_Arm", "Weighted_Ejector", "Item_Hatch", "Deployer", "Press", "Drill", "Mechanical_Saw", "Harvester",
         "Fan", "Depot", "Funnel", "Filtered_Funnel", "Belt_Tunnel", "Sorting_Tunnel", "Chute", "Smart_Chute",

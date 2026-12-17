@@ -4,7 +4,7 @@ import json
 
 import build as b
 import kinetic_pipes as pipe
-from industrial_fluids import GLYPHS, LIQUIDS, ACCENTS
+from industrial_fluids import GLYPHS, LIQUIDS, PORTABLE, ACCENTS
 from infinite_art import pixel as px, shapes as sh
 from infinite_art.model import Box, Model, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
@@ -13,7 +13,7 @@ from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEE
 ITEM = "Kinetic_Filtered_Fluid_Pipe"
 ITEMS = pipe.SERVER / "Items/Infinite"
 FOLDER = pipe.FOLDER + "/Filtered"
-MODES = {"Any": IVORY, "Water": TEAL, "Lava": RED}
+MODES = {"Any": IVORY, "Water": TEAL, "Lava": RED, "Sample": PORTABLE["Sample"][0]}
 
 
 @b.painter
@@ -41,6 +41,13 @@ def window(face, w, h, seed, mode):
                     px.put(img, IVORY, 3 if y < 5 else 1, x, y)
                 elif (x + y) % 4 == 1:
                     px.put(img, STEEL, 1, x, y)
+    elif mode == "Sample":
+        # A stoppered violet sample vial. The sleeve stays visible on a six-way joint.
+        px.rect(img, BRASS, 3, 3, 1, 6, 2)
+        px.rect(img, IVORY, 2, 3, 3, 6, 4)
+        px.rect(img, IVORY, 3, 2, 4, 7, 8)
+        px.rect(img, MODES["Sample"], 2, 3, 5, 6, 7)
+        px.put(img, MODES["Sample"], 4, 3, 5)
     elif mode in LIQUIDS:
         # Contrasting markings distinguish oil grades even on a dimly lit pipe.
         colour = LIQUIDS[mode][0]
@@ -134,8 +141,10 @@ def make_filter(name, modes, initial):
     item["Recipe"].update(Input=[{"ItemId": key, "Quantity": 1} for key in recipe], OutputQuantity=1)
     block = item["BlockType"]
     block.update(BlockEntity={"Components": {"KineticFluidPipe": {"Filter": initial}}})
+    block.update(InteractionHint="kinetic.interactionHints.filter",
+                 Interactions={"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticTankUse"}]}})
     states = {}
-    for mode in modes:
+    for mode in dict.fromkeys([*modes, "Sample"]):
         texture = f"{FOLDER}/{mode}.png"
         for mask, model in enumerate(models(mode)):
             if mask == 0:

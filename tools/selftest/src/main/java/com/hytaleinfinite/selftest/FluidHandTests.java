@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
 import com.hytaleinfinite.kinetic.fluid.TankUse;
@@ -36,6 +37,7 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
         }
         test.place(x + 3, y, z, "Kinetic_Item_Drain", UP);
         test.place(x + 4, y, z, "Kinetic_Spout", UP);
+        test.place(x + 5, y, z, "Kinetic_Industrial_Filter", UP);
         test.later(4, () -> {
             var tank = FluidLookup.find(world, x, y, z, UP);
             var creative = FluidLookup.find(world, x + 2, y, z, UP);
@@ -85,6 +87,9 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
                 "direct drain use exchanges milk instantly and returns its proper bucket");
             test.expect(TankUse.use(world, ref, spout) && TankUse.use(world, ref, spout) && milk.equals(items.getItemStack(slot)),
                 "a spout exchanges a full measure in both directions by hand");
+            test.expect(TankUse.use(world, ref, new Vector3i(x + 5, y, z)) && milk.equals(items.getItemStack(slot))
+                && "Milk".equals(FluidPipe.at(world, x + 5, y, z).selected()),
+                "a filled bucket programs an industrial filter without being spent");
             items.setItemStackForSlot(slot, empty, false);
             visitor.stand(x + 24, y, z + 1);
             test.expect(!TankUse.use(world, ref, source) && FluidContainers.empty(items.getItemStack(slot)), "reject remote tank use");
@@ -101,6 +106,7 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
                 }
                 Blocks.place(world, x + 3, y, z, "air", UP);
                 Blocks.place(world, x + 4, y, z, "air", UP);
+                Blocks.place(world, x + 5, y, z, "air", UP);
                 test.later(2, then);
             });
         });

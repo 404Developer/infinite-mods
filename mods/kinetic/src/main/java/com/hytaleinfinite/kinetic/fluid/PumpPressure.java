@@ -20,12 +20,12 @@ import java.util.Set;
 final class PumpPressure implements PumpPath.Flow {
     private static final int MAX_DRIVES = 64;
 
-    private record Drive(MechanicalPump pump, int rate, Direction outlet, List<Tap> intake, List<Tap> discharge, int bypass) {
+    private record Drive(MechanicalPump pump, int rate, Direction outlet, List<Tap> intake, List<Tap> discharge, FluidSet bypass) {
         int remaining() { return rate - pump.moved; }
 
         boolean accepts(String fluid) {
             return remaining() > 0 && (pump.moved == 0 || pump.fluid.equals(fluid))
-                && (FluidPipe.kind(fluid) & bypass) == 0;
+                && !bypass.allows(fluid);
         }
     }
 
@@ -90,7 +90,7 @@ final class PumpPressure implements PumpPath.Flow {
     }
 
     void add(long pos, MechanicalPump pump, PumpPath path, boolean reverse, int rate) {
-        if (path.bypass() == FluidPipe.ALL) {
+        if (path.bypass().equals(FluidSet.ALL)) {
             pump.status = "Inlet and outlet joined";
             return;
         }

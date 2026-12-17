@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
@@ -51,7 +52,7 @@ public final class MechanicalPumps {
     private final LongOpenHashSet pumps = new LongOpenHashSet();
     private final LongOpenHashSet valves = new LongOpenHashSet();
     private final Long2IntOpenHashMap pipes = new Long2IntOpenHashMap();
-    private final Long2IntOpenHashMap filters = new Long2IntOpenHashMap();
+    private final Long2ObjectOpenHashMap<FluidSet> filters = new Long2ObjectOpenHashMap<>();
     private final Long2IntOpenHashMap valveAxes = new Long2IntOpenHashMap();
     private final Long2IntOpenHashMap traffic = new Long2IntOpenHashMap();
     private final Long2ObjectOpenHashMap<PipeWindow> windows = new Long2ObjectOpenHashMap<>();
@@ -65,7 +66,7 @@ public final class MechanicalPumps {
     private int priority;
 
     private MechanicalPumps() {
-        filters.defaultReturnValue(FluidPipe.ALL);
+        filters.defaultReturnValue(FluidSet.ALL);
     }
 
     private static MechanicalPumps of(World world) {
@@ -158,6 +159,14 @@ public final class MechanicalPumps {
         pipe.toggle(face);
         BlockEntities.markChanged(world, x, y, z);
         of(world).refresh(BlockPos.pack(x, y, z));
+        return true;
+    }
+
+    public static boolean sample(World world, int x, int y, int z, String fluid) {
+        FluidPipe pipe = FluidPipe.at(world, x, y, z);
+        if (pipe == null || !pipe.sample(fluid)) return false;
+        BlockEntities.markChanged(world, x, y, z);
+        of(world).edits.add(BlockPos.pack(x, y, z));
         return true;
     }
 
@@ -323,9 +332,9 @@ public final class MechanicalPumps {
                     mask |= FluidPipe.bit(side);
                 }
             }
-            int allowed = pipe.filter().allowed;
-            int previous = allowed == FluidPipe.ALL ? filters.remove(pos) : filters.put(pos, allowed);
-            if (pipes.put(pos, mask) != mask || previous != allowed) {
+            var allowed = pipe.allowed();
+            var previous = allowed == FluidSet.ALL ? filters.remove(pos) : filters.put(pos, allowed);
+            if (pipes.put(pos, mask) != mask || !previous.equals(allowed)) {
                 paths.clear();
             }
             if (pipe.glass()) {
@@ -465,7 +474,7 @@ public final class MechanicalPumps {
         FluidPipe pipe = FluidPipe.at(world, x, y, z);
         if (pipe != null) {
             if (pipe.filter() != FluidPipe.Filter.PLAIN) {
-                lines.add("Fluid filter · " + pipe.filter().label);
+                lines.add("Fluid filter · " + FluidContainers.name(pipe.selected()));
                 lines.add("Wrench the center to change the filter or an end to toggle the connection.");
             }
             MechanicalPumps network = of(world);

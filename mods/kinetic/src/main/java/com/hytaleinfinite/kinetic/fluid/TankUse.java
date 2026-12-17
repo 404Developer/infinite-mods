@@ -58,7 +58,6 @@ public final class TankUse extends BlockInteraction {
         var drain = tank == null ? ItemDrain.at(world, at.x, at.y, at.z) : null;
         if (drain != null && drain.item() != null) return false;
         FluidPort storage = tank != null ? tank.volume : drain != null ? drain.tank : Spout.at(world, at.x, at.y, at.z);
-        if (storage == null) return false;
         var items = bar.getInventory();
         short slot = bar.getActiveSlot();
         if (slot < 0 || slot >= items.getCapacity()) return false;
@@ -67,6 +66,11 @@ public final class TankUse extends BlockInteraction {
                 || context.getHeldItemSlot() != slot || !held.equals(context.getHeldItem()))) return false;
         var measure = LiquidMeasure.drain(held);
         String sample = measure == null ? "" : measure.liquid();
+        if (storage == null) {
+            if (sample.isEmpty() || !MechanicalPumps.sample(world, at.x, at.y, at.z, sample)) return false;
+            player.sendMessage(Message.translation("kinetic.pipe.sample").param("fluid", FluidContainers.name(sample)));
+            return true;
+        }
         if (tank != null && !sample.isEmpty() && tank.volume.sample(sample)) {
             player.sendMessage(Message.translation("kinetic.tank.sample").param("fluid", FluidContainers.name(sample)));
             return true;

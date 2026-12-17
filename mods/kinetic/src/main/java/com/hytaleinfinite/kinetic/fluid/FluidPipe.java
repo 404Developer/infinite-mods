@@ -21,24 +21,19 @@ public final class FluidPipe implements Component<ChunkStore> {
     public static final String FILTERED = "Kinetic_Filtered_Fluid_Pipe";
     public static final String GLASS = "Kinetic_Glass_Fluid_Pipe";
     public static final String ENCASED = "Kinetic_Encased_Fluid_Pipe";
-    // Track unknown fluids too. Unrestricted routes must keep carrying other mods' fluids.
-    private static final int OTHER = 1 << 8;
-    static final int ALL = (OTHER << 1) - 1;
     private static final byte[][] LOCAL_MASKS = localMasks();
 
     public enum Filter {
-        PLAIN("", ALL), ANY("Any", ALL), WATER("Water", 1), LAVA("Lava", 2),
-        CRUDE("CrudeOil", 4), HEAVY("HeavyOil", 8), NAPHTHA("Naphtha", 16),
-        DIESEL("Diesel", 32), BIOFUEL("Biofuel", 64), STEAM("Steam", 128);
+        PLAIN(""), ANY("Any"), WATER("Water"), LAVA("Lava"),
+        CRUDE("CrudeOil"), HEAVY("HeavyOil"), NAPHTHA("Naphtha"),
+        DIESEL("Diesel"), BIOFUEL("Biofuel"), STEAM("Steam");
 
         private static final Filter[] ENTRIES = values();
 
         public final String label;
-        final int allowed;
 
-        Filter(String label, int allowed) {
+        Filter(String label) {
             this.label = label;
-            this.allowed = allowed;
         }
 
         static Filter read(String label) {
@@ -49,11 +44,6 @@ public final class FluidPipe implements Component<ChunkStore> {
             }
             return PLAIN;
         }
-    }
-
-    static int kind(String fluid) {
-        Filter filter = Filter.read(fluid);
-        return filter == Filter.PLAIN || filter == Filter.ANY ? OTHER : filter.allowed;
     }
 
     static final String ID = "KineticFluidPipe";
@@ -67,7 +57,9 @@ public final class FluidPipe implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Encased", Codec.BOOLEAN), (p, v) -> p.encased = v, p -> p.encased)
         .documentation("The wrench selects the clicked face of a full casing.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), (p, v) -> p.filter = Filter.read(v), p -> p.filter.label)
-        .documentation("Selected liquid or Any for a filter. Omit on a plain pipe.").add().build();
+        .documentation("Selected liquid or Any for a filter. Omit on a plain pipe.").add()
+        .append(new KeyedCodec<>("Sample", Codec.STRING), (p, v) -> p.sample = v, p -> p.sample)
+        .documentation("Exact fluid selected with a container, cleared by the wrench.").add().build();
 
     private int closed;
     private boolean glass;
@@ -75,6 +67,7 @@ public final class FluidPipe implements Component<ChunkStore> {
     // The world saves rotation on the block itself.
     private Direction front = Direction.UP;
     private Filter filter = Filter.PLAIN;
+    private String sample = "";
 
     @Nullable
     public static FluidPipe at(World world, int x, int y, int z) {
@@ -119,7 +112,26 @@ public final class FluidPipe implements Component<ChunkStore> {
         return extent < 9.5 / 32 || cap == null || open(cap);
     }
 
+    public String selected() {
+        return sample.isEmpty() ? filter.label : sample;
+    }
+
+    FluidSet allowed() {
+        if (!sample.isEmpty()) return FluidSet.only(sample);
+        return filter == Filter.PLAIN || filter == Filter.ANY ? FluidSet.ALL : FluidSet.only(filter.label);
+    }
+
+    boolean sample(String fluid) {
+        if (filter == Filter.PLAIN || fluid.isEmpty()) return false;
+        sample = fluid;
+        return true;
+    }
+
     boolean cycle() {
+        if (!sample.isEmpty()) {
+            sample = "";
+            return true;
+        }
         filter = switch (filter) {
             case PLAIN -> Filter.PLAIN;
             case ANY -> Filter.WATER;
@@ -164,7 +176,7 @@ public final class FluidPipe implements Component<ChunkStore> {
     /** Routing, wrench clicks and the saved closed faces all stay in world coordinates. */
     String jointState(RotationTuple rotation, int connections) {
         int local = LOCAL_MASKS[rotation.index()][connections];
-        return (filter == Filter.PLAIN ? "Pipe" : filter.label) + local;
+        return (!sample.isEmpty() ? "Sample" : filter == Filter.PLAIN ? "Pipe" : filter.label) + local;
     }
 
     @Override
@@ -175,6 +187,7 @@ public final class FluidPipe implements Component<ChunkStore> {
         copy.encased = encased;
         copy.front = front;
         copy.filter = filter;
+        copy.sample = sample;
         return copy;
     }
 }

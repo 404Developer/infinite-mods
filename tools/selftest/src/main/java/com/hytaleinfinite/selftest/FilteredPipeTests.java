@@ -40,7 +40,9 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.step(302, this::returned);
         test.step(315, this::blocked);
         test.step(343, this::finish);
-        return 344;
+        test.step(365, this::replaceSample);
+        test.step(384, this::passed);
+        return 385;
     }
 
     private void clear() {
@@ -244,6 +246,31 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(FluidLookup.find(world, x + 7, y + 1, z + 8, EAST).amount() == 0
             && amount(11, 8) == FluidContainers.VOLUME && "Water".equals(port(11, 8).fluid()),
             "the water filter passes exactly one charge from the item drain to the spout");
+        test.expect(port(4, 4).extract("Water", 288, false) == 288
+            && port(1, 2).insert("Tar_Void", 128, false) == 128, "prime a fresh charge for sample filters");
+        test.expect(MechanicalPumps.sample(world, x + 2, y + 1, z + 2, "Tar_Void")
+            && MechanicalPumps.sample(world, x + 4, y + 1, z + 3, "Tar")
+            && !MechanicalPumps.sample(world, x + 4, y + 1, z + 2, "Tar_Void"),
+            "only a filter can store a liquid sample");
+    }
+
+    private void replaceSample() {
+        test.expect(amount(4, 4) == 0 && amount(1, 2) == 128
+            && Inspector.inspect(world, x + 2, y + 1, z + 2).contains("Fluid filter · Void Tar")
+            && "Sample48".equals(Blocks.state(world, x + 2, y + 1, z + 2)),
+            "two distinct samples outside the dial presets never match");
+        var pipe = FluidPipe.at(world, x + 2, y + 1, z + 2);
+        var saved = FluidPipe.CODEC.decode(FluidPipe.CODEC.encode(pipe.clone(), new ExtraInfo()), new ExtraInfo());
+        test.expect("Tar_Void".equals(saved.selected()) && MechanicalPumps.sample(world, x + 4, y + 1, z + 3, "Tar_Void"),
+            "exact samples survive a clone and reload and can be copied to a live branch");
+    }
+
+    private void passed() {
+        test.expect(amount(4, 4) == 128 && amount(1, 2) == 0 && "Tar_Void".equals(port(4, 4).fluid()),
+            "a matching new sample reopens the route and transfers exactly once");
+        cycle(2, 2, 1);
+        test.expect("Any".equals(FluidPipe.at(world, x + 2, y + 1, z + 2).selected()),
+            "the first center click restores the prior dial setting");
         clear();
     }
 }
