@@ -169,6 +169,11 @@ public final class MobileWorkshop {
             }
             var before = MobileTool.at(world, pos);
             if (before == null) return null;
+            if (socket(name) && crouching) {
+                before.settings = before.settings.withMode(before.reverseSignal() ? "" : "REVERSE");
+                changed(world, pos);
+                return Message.translation(before.reverseSignal() ? "kinetic.mobile.reverseSignal" : "kinetic.mobile.disableSignal");
+            }
             var settings = before.settings;
             Direction next = Direction.ALL[(face(world, pos).ordinal() + 1) % Direction.ALL.length];
             if (HoldMove.write(world, pos, name, Blocks.rotationFacing(next))) {
@@ -238,13 +243,14 @@ public final class MobileWorkshop {
                 lines.add(ToolSettings.controls(name));
             } else {
                 lines.add(switch (name) {
-                    case DRILL -> "Cut natural stone, soil and ore · bring a Mobile Chest";
-                    case HARVESTER -> "Aim at ripe crops · harvest and replant";
-                    default -> "Face a matching port across one air block · storage behind fixed port";
+                    case DRILL -> "Cut breakable blocks · bring a Mobile Chest";
+                    case HARVESTER -> "Gather ripe crops and berries · trim wild foliage";
+                    default -> "Face a matching port across one or two air blocks · storage behind fixed port";
                 });
             }
             if (socket(name)) {
-                lines.add("Power fixed port to reverse the hold's setting");
+                lines.add((tool != null && tool.reverseSignal() ? "Signal reverses transfer" : "Signal disables docking")
+                    + " · crouch + wrench to change");
             }
             if (tool != null && !tool.status.isEmpty()) {
                 lines.add(tool.status);

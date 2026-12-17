@@ -218,7 +218,10 @@ final class TrainWorkshop {
             var head = mount.head;
             if (!MobileWorkshop.socket(head.name()) || head.tool().done()) continue;
             var holds = mount.car.wagon().workshop.holds();
-            boolean waiting = TrainDock.pause(world, head, mount.way, frame, holds);
+            var car = mount.car;
+            boolean waiting = TrainDock.pause(world, head, mount.way, frame, holds,
+                () -> Railways.at(world, car.pos()) == car.rail() && car.rail().car == car.wagon(),
+                () -> car.save(world));
             if (waiting || head.tool().done()) mount.car.save(world);
             if (waiting) {
                 reason = head.tool().status().isBlank() ? "Transferring cargo" : head.tool().status();
@@ -235,7 +238,7 @@ final class TrainWorkshop {
         for (var mount : mounts) {
             var head = mount.head;
             long pos = head.pos();
-            int distance = MobileWorkshop.socket(head.name()) ? 3 : head.tool().extended() ? 2 : 1;
+            int distance = MobileWorkshop.socket(head.name()) ? 4 : head.tool().extended() ? 2 : 1;
             for (int i = 0; i < distance; i++) {
                 pos = offset(pos, head.face());
                 reach.add(pos);

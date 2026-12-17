@@ -100,6 +100,8 @@ public final class MobileTool implements Component<ChunkStore> {
         target = status = "";
     }
 
+    boolean reverseSignal() { return "REVERSE".equals(settings.operation()); }
+
     public boolean done() { return done; }
     public String status() { return status; }
     public String operation(String name) { return ToolSettings.configurable(name) ? settings.mode(name).name() : ""; }

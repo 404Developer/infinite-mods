@@ -121,6 +121,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("RollerDepth", Codec.INTEGER),
             (s, v) -> s.rollerDepth = Math.clamp(v, 1, 32), s -> s.rollerDepth)
         .documentation("Maximum dry gap a roller can fill above a solid foundation, in blocks.").add()
+        .append(new KeyedCodec<>("InterfaceIdleTicks", Codec.INTEGER),
+            (s, v) -> s.interfaceIdleTicks = Math.clamp(v, 1, 1200), s -> s.interfaceIdleTicks)
+        .documentation("Ticks to hold a dock open after its last successful transfer.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -176,6 +179,8 @@ public final class KineticSettings {
 
     private int rollerDepth = 12;
 
+    private int interfaceIdleTicks = 60;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -202,6 +207,7 @@ public final class KineticSettings {
     public boolean harvestWildPlants() { return harvestWildPlants; }
     public boolean movingToolContact() { return movingToolContact; }
     public int rollerDepth() { return rollerDepth; }
+    public int interfaceIdleTicks() { return interfaceIdleTicks; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

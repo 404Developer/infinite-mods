@@ -11,7 +11,9 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import java.util.function.BooleanSupplier;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
 
@@ -25,38 +27,47 @@ public final class TrainDock {
 
     private TrainDock() {}
 
-    /** Called on the world thread, once per mounted socket before leaving a level cell.
-     * The caller saves the train while waiting and resets the head after a successful departure. */
-    public static boolean pause(World world, TrainJobs.Head head, Direction way, LongSet frame, List<MobileHold> holds) {
+    public static boolean pause(World world, TrainJobs.Head head, Direction way, LongSet frame, List<MobileHold> holds,
+                                BooleanSupplier valid, Runnable save) {
+        return head.face().dy == 0 && way.dy == 0 && pause(world, head, way, frame,
+            new Docking.Cargo(List.copyOf(holds), valid, save));
+    }
+
+    /** A station can reach across one or two unobstructed cells. Both carriers use
+     * the same timing and apply the same checks before touching real inventory. */
+    static boolean pause(World world, TrainJobs.Head head, Direction way, LongSet frame, Docking.Cargo cargo) {
         if (!world.isInThread()) return true;
         var arm = head.tool();
         var face = head.face();
-        if (arm.done || !socket(head.name()) || !frame.contains(head.pos()) || face.dy != 0 || way.dy != 0) return false;
+        if (arm.done || !socket(head.name()) || !frame.contains(head.pos())) return false;
         long gap = offset(head.pos(), face);
         long peer = offset(gap, face);
+        if (!loaded(world, head.pos()) || !loaded(world, gap) || !loaded(world, peer)) return arm.travel != null;
+        if (frame.contains(gap) || !BlockMotion.clear(world, gap)) return disconnect(arm);
+        if (!head.name().equals(id(world, peer)) && !frame.contains(peer) && BlockMotion.clear(world, peer)) {
+            peer = offset(peer, face);
+            if (!loaded(world, peer)) return arm.travel != null;
+        }
         long rear = offset(peer, face);
-        if (!loaded(world, head.pos()) || !loaded(world, gap) || !loaded(world, peer)) {
-            // No known station should mean no stop at a chunk boundary. An active visit can resume.
-            return arm.travel != null;
-        }
         if (!head.name().equals(id(world, peer)) || face(world, peer) != face.opposite()
-                || frame.contains(gap) || frame.contains(peer) || frame.contains(rear)
-                || moving(world, peer) || !BlockMotion.clear(world, gap)) {
-            if (arm.travel != null) arm.reset();
-            return false;
-        }
+                || frame.contains(peer) || frame.contains(rear) || moving(world, peer)) return disconnect(arm);
         var station = MobileTool.at(world, peer);
         if (station == null || !loaded(world, rear)) {
             arm.status = "Waiting for station";
             return true;
         }
-
+        boolean powered = SignalInputs.level(world, x(peer), y(peer), z(peer)) > 0;
+        if (powered && !station.reverseSignal()) {
+            disconnect(arm);
+            station.status = "Disabled by signal";
+            return false;
+        }
         long tick = world.getTick();
-        int tps = world.getTps();
-        int extend = Math.max(1, tps / 5);
+        int tps = world.getTps(), extend = Math.max(1, tps / 5);
         if (arm.travel == null) {
+            if (arm.until > tick && MobileTool.at(world, head.pos()) == arm) return true;
             arm.travel = way;
-            arm.reversed = SignalInputs.level(world, x(peer), y(peer), z(peer)) > 0;
+            arm.reversed = powered;
             arm.started = tick;
             arm.last = arm.next = tick + extend;
             play(world, head.pos(), "SFX_Kinetic_Dock");
@@ -69,12 +80,11 @@ public final class TrainDock {
         }
         arm.seen = tick;
         boolean fluid = FLUID.equals(head.name());
-        int idle = arm.transferred == 0 ? Math.max(1, 3 * tps / 10) : 3 * tps;
-        if (arm.travel != way || tick - arm.started >= 5L * tps || tick - arm.last >= idle) {
+        if (arm.travel != way || tick - arm.last >= KineticSettings.current().interfaceIdleTicks()) {
             arm.done = true;
             arm.show(Blocks.DEFAULT_STATE, 0);
             station.show(Blocks.DEFAULT_STATE, 0);
-            arm.status = station.status = arm.transferred == 0 ? "No compatible transfer · check rear storage"
+            arm.status = station.status = arm.transferred == 0 ? "No compatible transfer"
                 : "Transferred " + arm.transferred + (fluid ? " mB" : " items");
             return false;
         }
@@ -84,14 +94,20 @@ public final class TrainDock {
         station.show(action, tick + 2);
         if (tick >= arm.next) {
             arm.next = tick + Math.max(1, tps / 15);
-            int moved = pulse(world, rear, face.opposite(), frame, holds, arm, fluid);
+            int moved = pulse(world, rear, face.opposite(), frame, cargo.holds(), arm, fluid);
             if (moved > 0) {
                 arm.transferred += moved;
                 arm.last = tick;
+                cargo.save().run();
             }
         }
         arm.status = station.status = "Docked · " + arm.transferred + (fluid ? " mB" : " items");
         return true;
+    }
+
+    private static boolean disconnect(MobileTool arm) {
+        if (arm.travel != null) arm.reset();
+        return false;
     }
 
     private static boolean loaded(World world, long pos) {

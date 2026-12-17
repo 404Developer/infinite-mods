@@ -471,6 +471,8 @@ final class MobileWorkshopTests {
         test.expect(BlockMotion.movable(world, BlockPos.pack(x + 3, y + 4, z + 10))
             && BlockMotion.movable(world, BlockPos.pack(x + 2, y + 4, z + 4)),
             "rebuildable mobile drill and coupling travel with a workshop");
+        test.expect(MobileWorkshop.adjust(world, x + 18, y + 4, z + 9, true) != null,
+            "configure the powered station to reverse transfer");
         insert(2, 5, BAR, 7);
         fill(2, 5, "Water", 1375);
         fill(5, 1, "Water", 7000);
