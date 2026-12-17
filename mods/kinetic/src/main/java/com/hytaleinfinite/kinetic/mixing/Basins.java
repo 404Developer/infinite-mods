@@ -87,11 +87,11 @@ public final class Basins {
             if (manual && !Blocks.isClear(Blocks.type(world, x + spout.dx, y, z + spout.dz))) spout = null;
             ItemPort into = spout == null ? null : ItemLookup.find(world, x + spout.dx, y - 1, z + spout.dz, spout.opposite());
             boolean changed = !basin.isPoured() && basin.pour(into);
-            if (manual && spout != null) {
-                if (into != null && into.canInsert()) changed |= basin.flush(into);
-                if (basin.fluids.amount() > 0) {
-                    var target = FluidLookup.find(world, x + spout.dx, y - 1, z + spout.dz, spout.opposite());
-                    if (target != null) changed |= basin.fluids.pour(target);
+            if (spout != null) {
+                if (manual && into != null && into.canInsert()) changed |= basin.flush(into);
+                if (basin.fluids.amount() > 0 && (manual || at(world, x + spout.dx, y - 1, z + spout.dz) != null)) {
+                    var targets = FluidLookup.findAll(world, x + spout.dx, y - 1, z + spout.dz, spout.opposite());
+                    changed |= basin.fluids.pour(targets);
                 }
             }
             if (Math.floorMod(tick + (pos ^ (pos >>> 32)), LOOK_EVERY) == 0) {
@@ -145,7 +145,7 @@ public final class Basins {
             int bx = x + way.dx;
             int bz = z + way.dz;
             if (Blocks.isClear(Blocks.type(world, bx, y, bz))
-                && (Depots.at(world, bx, y - 1, bz) != null || Belts.port(world, bx, y - 1, bz, way.opposite()) != null)) {
+                && (at(world, bx, y - 1, bz) != null || Depots.at(world, bx, y - 1, bz) != null || Belts.port(world, bx, y - 1, bz, way.opposite()) != null)) {
                 return way;
             }
         }

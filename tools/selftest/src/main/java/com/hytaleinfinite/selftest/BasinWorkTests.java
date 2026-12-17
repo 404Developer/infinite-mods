@@ -99,6 +99,8 @@ final class BasinWorkTests {
         test.place(x + DRAIN, y, z + 1, "Signals_Lever", UP);
         test.expect(ParticleSystem.getAssetMap().getAsset("Kinetic_Basin_Surface") != null,
             "the basin has a liquid surface");
+        test.place(x + 5, y + 1, z + 2, "Kinetic_Basin", UP);
+        test.place(x + 6, y, z + 2, "Kinetic_Basin", UP);
         recipes();
     }
 
@@ -120,6 +122,19 @@ final class BasinWorkTests {
         }
         test.expect(failed.isEmpty(), "each batch takes its exact ingredients and yields all its products once " + failed);
         fullItemOutput(compact);
+        var quench = liquid.stream().filter(m -> m.recipe().getId().endsWith("_Quench")).findFirst().orElseThrow();
+        var funnel = compact.stream().filter(m -> m.recipe().getId().equals("Kinetic_Compacting_Funnel")).findFirst().orElseThrow();
+        var chain = new Basin();
+        chain.fluidPort(WEST).insert("Water", 500, false);
+        chain.fluidPort(NORTH).insert("Lava", 500, false);
+        test.expect(Mixes.make(quench, chain, quench.heat()), "finish an upstream liquid product");
+        chain.insert(new ItemStack("Kinetic_Plate_Iron"), false);
+        chain.insert(new ItemStack("Ingredient_Fibre"), false);
+        test.expect(!Mixes.make(funnel, chain, funnel.heat()) && chain.fluidPort(EAST).amount() == 500,
+            "partial consumption cannot mix steam with condensate or spend the ingredients");
+        test.expect(chain.fluidPort(EAST).extract("Steam", 250, false) == 250 && Mixes.make(funnel, chain, funnel.heat())
+            && chain.fluidPort(EAST).amount() == 250 && WATER.equals(chain.fluidPort(EAST).fluid()),
+            "a second recipe uses the remaining steam in place and replaces it with water");
     }
 
     /** Fill nine slots with distinct products before attempting a job with both kinds of output. */
@@ -199,6 +214,22 @@ final class BasinWorkTests {
         }
         KineticSource.set(world, x, y, z - 1, -128);
         KineticSource.set(world, x + 9, y, z - 1, 0);
+        test.expect(fluid(DOUGH, WEST).insert("Tar", 150, false) == 150,
+            "reserve the facing input before pumping in a second liquid");
+        var upper = Basins.at(world, x + 5, y + 1, z + 2);
+        var lower = Basins.at(world, x + 6, y, z + 2);
+        upper.fluidPort(WEST).insert("Lava", 500, false);
+        upper.fluidPort(NORTH).insert(WATER, 500, false);
+        lower.fluidPort(WEST).insert("Milk", 250, false);
+        var quench = Mixes.of(new Mixer()).stream().filter(m -> m.recipe().getId().equals("Kinetic_Liquid_Mixing_Quench"))
+            .findFirst().orElseThrow();
+        test.expect(Mixes.make(quench, upper, quench.heat()), "quench in an upper basin with an automatic spout");
+        for (var side : Direction.ALL) {
+            var ports = FluidLookup.findAll(world, x + 5, y + 1, z + 2, side);
+            test.expect(ports.size() == 4 && ports.stream().filter(FluidPort::canInsert).count() == 2
+                && ports.stream().anyMatch(p -> "Steam".equals(p.fluid()) && p.amount() == 500),
+                "all four reservoirs are accessible from " + side);
+        }
         test.expect(fluid(0, EAST).insert(WATER, 1000, false) == 1000, "prime the dough line");
         test.expect(LeverInteraction.use(world, x + DRAIN, y, z + 1), "pause the wet press at its basin");
         hand();
@@ -225,6 +256,11 @@ final class BasinWorkTests {
     }
 
     private void load() {
+        var upper = Basins.at(world, x + 5, y + 1, z + 2);
+        var lower = Basins.at(world, x + 6, y, z + 2);
+        test.expect(upper.fluidPort(EAST).amount() == 0 && lower.fluidPort(WEST).amount() == 250
+            && lower.fluidPort(NORTH).amount() == 500 && lower.fluidPort(NORTH).fluid().equals("Steam"),
+            "the spout passes liquid into the other feed of a basin one step down without a wrench");
         items(DOUGH).insert(new ItemStack(FLOUR, 1), false);
         test.expect(lines(DOUGH, 2, "mB Water"), "the mixer explains how much water is missing");
         items(DRY).insert(new ItemStack(IRON, 4), false);
@@ -284,7 +320,8 @@ final class BasinWorkTests {
 
     private void finish() {
         test.expect(count(DOUGH, "Ingredient_Dough") == 1 && count(DOUGH, FLOUR) == 0
-            && fluid(0, EAST).amount() + fluid(DOUGH, WEST).amount() == 0, "a real pipe delivers one bucket for dough");
+            && fluid(0, EAST).amount() + fluid(DOUGH, NORTH).amount() == 0
+            && fluid(DOUGH, WEST).extract("Tar", 150, false) == 150, "a real pipe bypasses the occupied feed to deliver one bucket for dough");
         test.expect(count(DRY, "Rock_Sandstone") == 1 && count(DRY, "Soil_Sand") == 0, "clearing a filter resumes work");
         test.expect(count(FIRE, CLAY) == 4 && count(FIRE, RAW) == 0, "the heated press finishes its waiting batch");
         test.expect(count(MASH, CORN) == 0 && count(MASH, "Ingredient_Fibre") == 1

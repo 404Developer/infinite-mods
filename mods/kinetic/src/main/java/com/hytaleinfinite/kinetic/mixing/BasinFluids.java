@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
-/** The two feeds can be swapped or split across tanks. Products have fixed outlets for routing. */
+/** Two fillable inputs and two output reservoirs. A coupling on any face reaches all four. */
 final class BasinFluids {
     static final BuilderCodec<BasinFluids> CODEC = BuilderCodec.builder(BasinFluids.class, BasinFluids::new)
         .append(new KeyedCodec<>("West", FluidStore.CODEC), (b, v) -> restore(b.west, v), b -> b.west)
@@ -55,20 +55,37 @@ final class BasinFluids {
         };
     }
 
+    List<FluidPort> ports(@Nullable Direction side) {
+        return switch (side) {
+            case NORTH -> List.of(north, west, east.output(), south.output());
+            case EAST, DOWN -> List.of(east.output(), south.output(), west, north);
+            case SOUTH -> List.of(south.output(), east.output(), north, west);
+            case null, default -> List.of(west, north, east.output(), south.output());
+        };
+    }
+
     boolean hasFeed() {
-        return west.amount() > 0 || north.amount() > 0;
+        return amount() > 0;
     }
 
     /** The directed spout drains finished liquid only. A full receiver leaves the balance in place. */
-    boolean pour(FluidPort sink) {
-        if (!sink.canInsert()) return false;
+    boolean pour(List<FluidPort> sinks) {
         for (FluidStore product : products) {
             if (product.amount() <= 0) continue;
             String fluid = product.fluid();
-            int sent = sink.insert(fluid, Math.min(250, product.amount()), false);
-            if (sent > 0) {
-                product.extract(fluid, sent, false);
-                return true;
+            FluidPort receiver = null;
+            int budget = Math.min(250, product.amount());
+            for (var sink : sinks) {
+                if (!sink.canInsert() || sink.insert(fluid, budget, true) <= 0) continue;
+                if (receiver == null || fluid.equals(sink.fluid())) receiver = sink;
+                if (fluid.equals(sink.fluid())) break;
+            }
+            if (receiver != null) {
+                int sent = receiver.insert(fluid, budget, false);
+                if (sent > 0) {
+                    product.extract(fluid, sent, false);
+                    return true;
+                }
             }
         }
         return false;
@@ -92,7 +109,8 @@ final class BasinFluids {
     }
 
     int available(String fluid) {
-        return west.extract(fluid, VOLUME, true) + north.extract(fluid, VOLUME, true);
+        return west.extract(fluid, VOLUME, true) + north.extract(fluid, VOLUME, true)
+            + east.extract(fluid, VOLUME, true) + south.extract(fluid, VOLUME, true);
     }
 
     boolean has(List<Mixes.Liquid> ingredients) {
@@ -104,7 +122,17 @@ final class BasinFluids {
         return true;
     }
 
-    boolean fits(List<Mixes.Liquid> made) {
+    boolean fits(List<Mixes.Liquid> ingredients, List<Mixes.Liquid> made) {
+        if (room(made)) return true;
+        if (ingredients.isEmpty()) return false;
+        // The new batch may replace a product it consumes. Never empty real tanks during selection.
+        var trial = new BasinFluids();
+        trial.copyFrom(this);
+        trial.consume(ingredients);
+        return trial.room(made);
+    }
+
+    private boolean room(List<Mixes.Liquid> made) {
         for (int i = 0; i < made.size(); i++) {
             var liquid = made.get(i);
             if (products.get(i).insert(liquid.id(), liquid.amount(), true) != liquid.amount()) {
@@ -114,12 +142,20 @@ final class BasinFluids {
         return true;
     }
 
+    private void consume(List<Mixes.Liquid> ingredients) {
+        for (var liquid : ingredients) {
+            String id = liquid.id();
+            int needed = liquid.amount();
+            needed -= east.extract(id, needed, false);
+            needed -= south.extract(id, needed, false);
+            needed -= west.extract(id, needed, false);
+            if (needed > 0) north.extract(id, needed, false);
+        }
+    }
+
     /** The caller checks both sides together with all the item slots on the world thread. */
     void process(List<Mixes.Liquid> ingredients, List<Mixes.Liquid> made) {
-        for (var liquid : ingredients) {
-            int first = west.extract(liquid.id(), liquid.amount(), false);
-            north.extract(liquid.id(), liquid.amount() - first, false);
-        }
+        consume(ingredients);
         for (int i = 0; i < made.size(); i++) {
             var liquid = made.get(i);
             products.get(i).insert(liquid.id(), liquid.amount(), false);

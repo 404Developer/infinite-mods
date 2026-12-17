@@ -228,7 +228,7 @@ public final class Mixes {
     @Nullable
     private static int[] plan(Mix mix, Basin basin, List<ItemStack> inputs) {
         if (!basin.isPoured() || !mix.selected(basin.filter()) || !basin.fluids.has(mix.take())
-                || !basin.fluids.fits(mix.give())) {
+                || !basin.fluids.fits(mix.take(), mix.give())) {
             return null;
         }
         int[] taken = MachineRecipes.take(mix.ingredients(), inputs);
@@ -279,7 +279,7 @@ public final class Mixes {
                 String how = mix.heat() == MachineRecipes.Heat.SUPERHEATED ? "heating fiercely" : "heating";
                 return "The basin needs " + how + ", to " + (press ? "compact" : "mix") + " what's in it";
             }
-            return basin.fluids.fits(mix.give()) ? "Make room for items · " + mix.describe()
+            return basin.fluids.fits(mix.take(), mix.give()) ? "Make room for items · " + mix.describe()
                 : "Pump out liquid products · " + mix.describe();
         }
         if (missing != null) {

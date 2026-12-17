@@ -112,6 +112,11 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         return fluids.port(side);
     }
 
+    @Override
+    public List<FluidPort> fluidPorts(@Nullable Direction side) {
+        return fluids.ports(side);
+    }
+
     @Nonnull
     public String filter() {
         return filter;

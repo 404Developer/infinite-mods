@@ -119,12 +119,13 @@ final class PumpPressure implements PumpPath.Flow {
         var sources = new ArrayList<Feed>();
         for (Tap tap : drive.intake) {
             if (drives.containsKey(tap.pos())) continue;
-            var source = ports.find(tap.pos(), tap.face());
-            if (source == null || !tap.supplies(source.port(), drive.bypass)) continue;
-            String id = source.port().fluid();
-            if (id.isEmpty() || !drive.accepts(id) || !tap.clear(this, id, true)) continue;
-            if (!fluids.contains(id)) fluids.add(id);
-            sources.add(new Feed(tap, source));
+            for (var source : ports.find(tap.pos(), tap.face())) {
+                if (!tap.supplies(source.port(), drive.bypass)) continue;
+                String id = source.port().fluid();
+                if (id.isEmpty() || !drive.accepts(id) || !tap.clear(this, id, true)) continue;
+                if (!fluids.contains(id)) fluids.add(id);
+                sources.add(new Feed(tap, source));
+            }
         }
         if (sources.isEmpty()) {
             if (pump.moved == 0) pump.status = "No supply";
@@ -178,12 +179,19 @@ final class PumpPressure implements PumpPath.Flow {
                     }
                     continue;
                 }
-                var sink = ports.find(tap.pos(), tap.face());
-                if (sink == null || !sink.port().canInsert() || seen.contains(sink.identity())) continue;
-                int amount = sink.port().insert(fluid, Math.min(limit, branch.free), true);
-                if (amount > 0) {
-                    seen.add(sink.identity());
-                    out.add(new Share(tap, sink, branch, amount));
+                // Top up a matching reservoir before occupying another. One coupling receives one share.
+                Share best = null;
+                for (var sink : ports.find(tap.pos(), tap.face())) {
+                    if (!sink.port().canInsert() || seen.contains(sink.identity())) continue;
+                    int amount = sink.port().insert(fluid, Math.min(limit, branch.free), true);
+                    if (amount <= 0) continue;
+                    boolean match = fluid.equals(sink.port().fluid());
+                    if (best == null || match) best = new Share(tap, sink, branch, amount);
+                    if (match) break;
+                }
+                if (best != null) {
+                    seen.add(best.storage.identity());
+                    out.add(best);
                 }
             }
         }

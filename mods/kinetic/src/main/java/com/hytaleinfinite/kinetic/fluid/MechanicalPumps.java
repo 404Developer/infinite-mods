@@ -35,6 +35,7 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -450,17 +451,17 @@ public final class MechanicalPumps {
 
     /** Tank sections can share one reservoir even when each is a separate placed block. */
     @Nullable
-    private static PumpPath.Storage storage(World world, long at, Direction side) {
+    private static List<PumpPath.Storage> storage(World world, long at, Direction side) {
         int x = x(at), y = y(at), z = z(at);
-        var port = FluidLookup.find(world, x, y, z, side);
-        if (port == null) {
-            return null;
-        }
+        var ports = FluidLookup.findAll(world, x, y, z, side);
+        if (ports.isEmpty()) return List.of();
         KineticTank tank = KineticTank.at(world, x, y, z);
         HosePulley hose = tank == null ? HosePulley.at(world, x, y, z) : null;
-        if (hose != null) return new PumpPath.Storage(hose, port);
-        Object identity = tank != null && tank.volume != null ? tank.volume : Blocks.base(world, x, y, z);
-        return new PumpPath.Storage(identity, port);
+        Object identity = hose != null ? hose : tank != null && tank.volume != null ? tank.volume : Blocks.base(world, x, y, z);
+        if (ports.size() == 1) return List.of(new PumpPath.Storage(identity, ports.getFirst()));
+        var options = new ArrayList<PumpPath.Storage>(ports.size());
+        for (var port : ports) options.add(new PumpPath.Storage(identity, port));
+        return options;
     }
 
     /** After switching the arrow, resume at the same tooth phase as the driving gear. */

@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nonnull;
@@ -40,6 +41,25 @@ public final class FluidLookup {
             }
         }
         return null;
+    }
+
+    /** Every reservoir behind a shared coupling. The returned ports have the same save behavior as find. */
+    @Nonnull
+    public static List<FluidPort> findAll(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
+        long base = Blocks.base(world, x, y, z);
+        int bx = BlockPos.x(base), by = BlockPos.y(base), bz = BlockPos.z(base);
+        if (!Assemblies.isReady(world, bx, by, bz)) return List.of();
+        for (var type : COMPONENTS) {
+            if (BlockEntities.get(type, world, bx, by, bz) instanceof FluidPorts ports) {
+                var raw = ports.fluidPorts(side);
+                if (raw.isEmpty()) return List.of();
+                if (raw.size() == 1) return List.of(new Saved(raw.getFirst(), world, bx, by, bz));
+                var result = new ArrayList<FluidPort>(raw.size());
+                for (var port : raw) result.add(new Saved(port, world, bx, by, bz));
+                return result;
+            }
+        }
+        return List.of();
     }
 
     /** Moves only what both ports agree to, with no intermediate buffer. */

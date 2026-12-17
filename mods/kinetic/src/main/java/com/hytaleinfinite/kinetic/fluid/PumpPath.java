@@ -10,7 +10,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import javax.annotation.Nullable;
 
 /** Cached pipe paths contain coordinates only. Resolve every storage face again before moving fluid. */
 record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, FluidSet bypass) {
@@ -18,7 +17,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, FluidSet bypas
 
     @FunctionalInterface
     interface Ports {
-        @Nullable Storage find(long pos, Direction face);
+        List<Storage> find(long pos, Direction face);
     }
 
     @FunctionalInterface
