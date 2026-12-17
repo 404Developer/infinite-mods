@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.machine;
 
 import com.hypixel.hytale.builtin.adventure.farming.FarmingUtil;
+import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -11,18 +12,25 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import java.util.List;
 import org.joml.Vector3i;
 
 /** Side shafts let a row of heads share a drive. Each checks the crop at the front of its reel. */
 public final class Harvester implements Component<ChunkStore> {
     public static final String ID = "KineticHarvester";
-    public static final BuilderCodec<Harvester> CODEC = BuilderCodec.builder(Harvester.class, Harvester::new).build();
+    public static final BuilderCodec<Harvester> CODEC = BuilderCodec.builder(Harvester.class, Harvester::new)
+        .append(new KeyedCodec<>("Mounted", MobileTool.CODEC), (h, v) -> h.head = v, h -> h.head)
+        .documentation("Whether the mounted harvester already worked at the current stop.").add()
+        .build();
+    MobileTool head = new MobileTool();
     private static final int CHECK_EVERY = 5;
 
     @Override
     public Harvester clone() {
-        return new Harvester();
+        var copy = new Harvester();
+        copy.head = head.clone();
+        return copy;
     }
 
     private static Direction facing(World world, int x, int y, int z) {

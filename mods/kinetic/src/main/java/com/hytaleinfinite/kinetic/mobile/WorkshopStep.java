@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionControl;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
@@ -95,7 +96,10 @@ public final class WorkshopStep {
             if (claimed.contains(pos)) {
                 return BLOCKED;
             }
-            String name = id(world, pos);
+            String block = id(world, pos);
+            if (MountedMachines.SAW.equals(block) && !MountedMachines.emptySaw(world, pos))
+                return new Result("Empty the saw table before moving", false, false);
+            String name = MountedMachines.operation(block);
             if (LinearMotion.CONTROL.equals(name)) {
                 String filter = MotionControl.disabledTool(world, pos);
                 if (filter != null) disabled.add(filter);
@@ -114,7 +118,7 @@ public final class WorkshopStep {
                 heads.add(pos);
             }
         }
-        if (!disabled.isEmpty()) heads.removeIf(pos -> disabled.contains(id(world, pos)));
+        if (!disabled.isEmpty()) heads.removeIf(pos -> disabled.contains(MountedMachines.operation(id(world, pos))));
         // A dock can clear a full store before a cut, even when the departure lane is blocked.
         for (long pos : holds) {
             var hold = MobileHold.at(world, pos);
@@ -123,7 +127,7 @@ public final class WorkshopStep {
         var station = new Docking(world, frame, holds, way);
         boolean busy = false;
         for (long pos : heads) {
-            String name = id(world, pos);
+            String name = MountedMachines.operation(id(world, pos));
             if (socket(name)) {
                 busy |= station.pause(pos, name, MobileTool.at(world, pos));
             }
@@ -141,14 +145,14 @@ public final class WorkshopStep {
                     return BLOCKED;
                 }
                 if (next != tip && !retreating.contains(next) && !frame.contains(next) && !BlockMotion.landing(world, pos, next)
-                    && (disabled.contains(id(world, pos)) || !jobs.canClear(pos, next))) {
+                    && (disabled.contains(MountedMachines.operation(id(world, pos))) || !jobs.canClear(pos, next))) {
                     return BLOCKED;
                 }
             }
         }
         boolean worked = false;
         for (long pos : heads) {
-            String name = id(world, pos);
+            String name = MountedMachines.operation(id(world, pos));
             if (!socket(name)) {
                 var tool = MobileTool.at(world, pos);
                 boolean complete = tool.done;
@@ -173,7 +177,7 @@ public final class WorkshopStep {
         // A refused or partial cut must not allow any part to overwrite what is still there.
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
-            if (next != tip && !frame.contains(next) && !BlockMotion.landing(world, pos, next)) {
+            if (next != tip && !retreating.contains(next) && !frame.contains(next) && !BlockMotion.landing(world, pos, next)) {
                 return BLOCKED;
             }
         }
@@ -188,7 +192,7 @@ public final class WorkshopStep {
             if (hold == null || hold.retired || hold.inTransit) return;
             hold.collectOnArrival = true;
             changed(world, pos);
-        } else if (tool(name)) {
+        } else if (head(name)) {
             var tool = MobileTool.at(world, pos);
             if (tool == null) return;
             tool.reset();

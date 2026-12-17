@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -53,7 +54,7 @@ public final class MotionControl extends BlockInteraction {
             return false;
         }
         long panel = BlockPos.pack(at.x, at.y, at.z);
-        var message = !ItemStack.isEmpty(held) && MobileWorkshop.tool(held.getItemId())
+        var message = !ItemStack.isEmpty(held) && MobileWorkshop.head(held.getItemId())
             ? select(world, panel, held.getItemId()) : adjust(world, panel, false);
         if (message == null) return false;
         player.sendMessage(message);
@@ -75,10 +76,11 @@ public final class MotionControl extends BlockInteraction {
     /** A panel on cargo can switch all tools of one kind. Drive-mounted panels stay master brakes. */
     @Nullable
     public static Message select(World world, long panel, String sample) {
-        if (!CONTROL.equals(id(world, panel)) || sample == null || !MobileWorkshop.tool(sample)) return null;
+        if (!CONTROL.equals(id(world, panel)) || sample == null || !MobileWorkshop.head(sample)) return null;
         var saved = MotionSettings.of(world);
         if (saved == null || fixed(world, panel)) return Message.translation(KEYS + "panelCargo");
         if (paused(world, panel)) return Message.translation(KEYS + "panelEnable");
+        sample = MountedMachines.operation(sample);
         sound(world, panel);
         if (sample.equals(saved.panels.get(panel))) {
             saved.panels.remove(panel);

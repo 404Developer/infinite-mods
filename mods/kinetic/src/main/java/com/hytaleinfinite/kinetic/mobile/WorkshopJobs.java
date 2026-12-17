@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
@@ -83,7 +84,9 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     /** Only a leading tool capable of removing this exact obstruction can admit a pending step. */
     boolean canClear(long head, long next) {
         var tool = MobileTool.at(world, head);
-        return tool != null && canClear(id(world, head), face(world, head), tool, next);
+        String name = id(world, head);
+        return tool != null && (!MountedMachines.DRILL.equals(name) || MountedMachines.accepts(world, head, next))
+            && canClear(MountedMachines.operation(name), face(world, head), tool, next);
     }
 
     boolean canClear(String name, Direction forward, MobileTool tool, long next) {
@@ -199,7 +202,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         if (end && forward.axis() == way.axis() || forward == way.opposite() || !available(pos)) return null;
         return switch (name) {
-            case DRILL -> drillable(pos) ? gather(pos, tool, false) : null;
+            case DRILL -> drillable(pos) && MountedMachines.accepts(world, head, pos) ? gather(pos, tool, false) : null;
             case SAW -> saw(pos, tool);
             case HARVESTER -> ripe(pos, block(pos)) ? gather(pos, tool, true) : null;
             default -> null;

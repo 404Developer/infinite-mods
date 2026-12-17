@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
 
 /**
  * "KineticDrill": breaks the block in front of it while it turns, the faster the faster it turns
@@ -27,7 +28,11 @@ public final class Drill implements Component<ChunkStore> {
         .documentation("The packed cell of that cut. Moving the drill starts a fresh cut.").add()
         .append(new KeyedCodec<>("Material", Codec.STRING), (d, v) -> d.material = v, d -> d.material)
         .documentation("A retained sample for a repeating job, or empty for any material.").add()
+        .append(new KeyedCodec<>("Mounted", MobileTool.CODEC), (d, v) -> d.head = v, d -> d.head)
+        .documentation("Whether the mounted tool already worked at the current stop.").add()
         .build();
+
+    MobileTool head = new MobileTool();
 
     /** How far it's got through the block in front of it, in tenths of the way ({@link Drills#THROUGH}). */
     int progress;
@@ -67,6 +72,7 @@ public final class Drill implements Component<ChunkStore> {
         copy.target = target;
         copy.cutAt = cutAt;
         copy.material = material;
+        copy.head = head.clone();
         return copy;
     }
 }

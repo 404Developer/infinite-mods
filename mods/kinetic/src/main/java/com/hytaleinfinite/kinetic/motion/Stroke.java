@@ -182,7 +182,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             long tip = offset(base, face, drive.length);
             long front = BlockPos.offset(tip, face);
             if (loaded(world, front) && !empty(world, front) && !claimed.contains(front)
-                    && (fitted || MobileWorkshop.attachment(id(world, front)) || MotionGroup.glued(world, front))) {
+                    && (fitted || MobileWorkshop.mounted(id(world, front)) || MotionGroup.glued(world, front))) {
                 // Never pre-fit a loose push row, a neighbouring controller or another arm.
                 long[] load = MotionGroup.stroke(world, front, face, false, null);
                 if (load.length > 0 && (fitted || GantryDisplays.keepRig(world, load))

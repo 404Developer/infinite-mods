@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import javax.annotation.Nullable;
 
 /** Settings and completed visits survive saves. Windup and inventory previews are always rechecked. */
@@ -44,7 +45,8 @@ public final class MobileTool implements Component<ChunkStore> {
 
     @Nullable
     public static MobileTool at(World world, long pos) {
-        return BlockEntities.get(type, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        var head = BlockEntities.get(type, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return head != null ? head : MountedMachines.head(world, pos);
     }
 
     public String action(long tick) {

@@ -23,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
@@ -52,6 +53,10 @@ public final class MobileWorkshop {
     public static boolean tool(String name) { return TOOLS.contains(name); }
     public static boolean cargo(String name) { return CHEST.equals(name) || TANK.equals(name); }
     public static boolean attachment(String name) { return tool(name) || cargo(name); }
+
+    /** Block-based carriers retain shaft machines in their original form, including their settings. */
+    public static boolean head(String name) { return tool(MountedMachines.operation(name)); }
+    public static boolean mounted(String name) { return head(name) || cargo(name); }
 
     /** Translate a preflighted load. The carrier finalizes the visit only after fitting its head. */
     public static boolean translate(World world, long[] payload, Direction way) {
@@ -237,8 +242,10 @@ public final class MobileWorkshop {
         return type == null ? "" : type.getId();
     }
 
-    static Direction face(World world, long pos) {
-        return Direction.of(Blocks.rotate(Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)), 0, 1, 0));
+    public static Direction face(World world, long pos) {
+        var rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return Direction.of(MountedMachines.HARVESTER.equals(id(world, pos))
+            ? Blocks.rotate(rotation, 0, 0, 1) : Blocks.rotate(rotation, 0, 1, 0));
     }
 
     static void changed(World world, long pos) {

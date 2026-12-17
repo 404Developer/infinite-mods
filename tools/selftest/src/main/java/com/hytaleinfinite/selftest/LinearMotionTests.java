@@ -4,8 +4,10 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -20,6 +22,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.machine.Drills;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
@@ -46,6 +49,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(0, this::clear);
         test.step(18, this::build);
+        new MountedMachineTests(test, world, x + 19, y + 1, z + 22).schedule();
         test.step(25, this::start);
         test.step(36, this::travelling);
         test.step(78, this::out);
@@ -400,6 +404,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
 
     private void released() {
         output(-64);
+        speed(9, 2, 20, 0);
         air(14, 1, 20);
         shared(4, "a signal on one pulley holds the entire returning load");
         put(5, 4, 19, FIXED, UP);
@@ -428,6 +433,12 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
 
     private void home() {
         output(0);
+        put(12, 5, 20, "Rock_Calcite", UP);
+        test.expect(Drills.sample(world, x + 12, y + 4, z + 20), "sample a material on the same drill that used the side output");
+        air(12, 5, 20);
+        put(13, 5, 20, "Rock_Calcite", UP);
+        put(14, 5, 20, STONE, UP);
+        speed(9, 2, 20, 128);
         shared(4, "an obstructed beam leaves both hooks and all bonds at the stop");
         air(5, 4, 19);
         speed(6, 8, 19, 128);
@@ -517,6 +528,20 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void finish() {
+        var drill = Drills.at(world, x + 14, y + 4, z + 20);
+        var observed = new StringBuilder();
+        for (int i = 10; i <= 14; i++) {
+            var at = Drills.at(world, x + i, y + 4, z + 20);
+            var shaft = drive(i, 2, 20);
+            observed.append(" [").append(i).append(" ").append(shaft.status()).append(" ")
+                .append(shaft.issue()).append(" ").append(at == null ? "-" : at.material()).append(" ")
+                .append(Blocks.type(world, x + i, y + 5, z + 20).getId()).append("]");
+        }
+        test.expect(drill != null && "Rock_Calcite".equals(drill.material()) && is(14, 3, 20, MobileWorkshop.CAR)
+            && is(13, 5, 20, BlockType.EMPTY_KEY) && is(14, 5, 20, STONE),
+            "a normal shaft drill travels with its carriage and cuts only sampled material · " + observed);
+        DroppedItems.collect(world, new Vector3d(x + 9, 0, z + 19), new Vector3d(x + 16, y + 8, z + 22),
+            ContainerPort.of(new SimpleItemContainer((short) 6)));
         var longLine = drive(28, 2, 28);
         var tip = LinearPart.at(world, pos(28, -y, 28));
         var saved = LinearDrive.CODEC.decode(LinearDrive.CODEC.encode(longLine, new ExtraInfo()), new ExtraInfo());

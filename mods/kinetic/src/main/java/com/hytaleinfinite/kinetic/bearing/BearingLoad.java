@@ -58,7 +58,7 @@ final class BearingLoad {
 
     private BearingLoad(List<Piece> pieces) {
         this.pieces = List.copyOf(pieces);
-        workshop = pieces.stream().anyMatch(p -> MobileWorkshop.attachment(p.block));
+        workshop = pieces.stream().anyMatch(p -> MobileWorkshop.mounted(p.block));
         hasControl = pieces.stream().anyMatch(p -> LinearMotion.CONTROL.equals(p.block));
     }
 
@@ -240,7 +240,7 @@ final class BearingLoad {
             pos = BlockPos.offset(pos, toward);
             if (distance(pivot, pos, axis) <= 0 || block(world, pos) == null) break;
             queue.addLast(pos);
-            if (MobileWorkshop.tool(block(world, pos)) || LinearMotion.CONTACT.equals(block(world, pos))) break;
+            if (MobileWorkshop.head(block(world, pos)) || LinearMotion.CONTACT.equals(block(world, pos))) break;
         }
     }
 
@@ -261,7 +261,7 @@ final class BearingLoad {
         var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         if (type != null) {
             String id = Blocks.withoutState(type).getId();
-            if (LinearMotion.CONTROL.equals(id) || LinearMotion.CONTACT.equals(id) || MobileWorkshop.attachment(id)) return id;
+            if (LinearMotion.CONTROL.equals(id) || LinearMotion.CONTACT.equals(id) || MobileWorkshop.mounted(id)) return id;
         }
         return type == null || Blocks.isClear(type) ? null : type.getId();
     }

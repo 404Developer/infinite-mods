@@ -391,6 +391,11 @@ final class SelfTest {
                 last = Math.max(last, new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule());
                 last = Math.max(last, new AxialBearingTests(this, world, LAB, 92, OZ).schedule());
                 last = Math.max(last, new GlueDoorTests(this, world, MOVING + 2, 130, OZ + 2).schedule());
+                last = Math.max(last, new PistonTravelTests(this, world, LAB + 2, 290, OZ + 2).schedule());
+                last = Math.max(last, new MobileWorkshopTests(this, world, WORKS + 2, 98, OZ + 2).schedule());
+                last = Math.max(last, new GlueMotionTests(this, world, MOVING + 2, 162, OZ + 2).schedule());
+                last = Math.max(last, new MobileSurfaceTests(this, world, RAIL_YARD + 2, 306, OZ + 2).schedule());
+                last = Math.max(last, new LinearControlTests(this, world, LIFT_TESTS + 2, 130, OZ + 2).schedule());
                 step(last + 5, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();

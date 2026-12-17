@@ -50,7 +50,7 @@ final class StrokeLoad {
 
     boolean fitted() {
         for (String name : names) {
-            if (CONTROL.equals(name) || MobileWorkshop.attachment(name)) return true;
+            if (CONTROL.equals(name) || MobileWorkshop.mounted(name)) return true;
         }
         return false;
     }

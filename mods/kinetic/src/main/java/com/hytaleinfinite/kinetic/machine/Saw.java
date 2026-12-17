@@ -46,7 +46,7 @@ public final class Saw implements Component<ChunkStore> {
     final SimpleItemContainer load = new SimpleItemContainer((short) 9);
     private final ContainerPort products = new ContainerPort(List.of(), List.of(load));
     @Nullable ItemStack sample;
-    private int selection;
+    int selection;
     @Nullable private String job;
     private int duration;
     boolean cut;

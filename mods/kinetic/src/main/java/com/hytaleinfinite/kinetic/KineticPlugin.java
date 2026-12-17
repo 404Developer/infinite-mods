@@ -74,6 +74,7 @@ import com.hytaleinfinite.kinetic.machine.Drill;
 import com.hytaleinfinite.kinetic.machine.Drills;
 import com.hytaleinfinite.kinetic.machine.HarvestSeed;
 import com.hytaleinfinite.kinetic.machine.Harvester;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.machine.Saw;
 import com.hytaleinfinite.kinetic.machine.SawInteraction;
 import com.hytaleinfinite.kinetic.machine.Saws;
@@ -225,6 +226,7 @@ public final class KineticPlugin extends JavaPlugin {
         getCodecRegistry(Interaction.CODEC).register(CabinGlue.ID, CabinGlue.class, CabinGlue.CODEC);
         CabinGlue.setup();
         MobileWorkshop.setup(this);
+        MountedMachines.setup(harvesterType);
         WorkshopKit.setup(this);
         Blueprints.setup(this);
         FanNozzles.setup(this);

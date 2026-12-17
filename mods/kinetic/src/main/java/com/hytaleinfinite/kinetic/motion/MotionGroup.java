@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -140,6 +141,8 @@ public final class MotionGroup {
         int limit = KineticSettings.current().movingBlocks();
         if (blocks.size() >= limit) return AssemblyIssue.fail(world, pos, "Block limit " + limit);
         String name = id(world, pos);
+        if (MountedMachines.SAW.equals(name) && !MountedMachines.emptySaw(world, pos))
+            return AssemblyIssue.fail(world, pos, "Empty the saw table");
         if (CONTROL.equals(name) && MotionControl.fixed(world, pos))
             return AssemblyIssue.fail(world, pos, "Fixed control panel");
         if (carriesHolds && MobileWorkshop.cargo(name)) {
@@ -157,7 +160,7 @@ public final class MotionGroup {
             }
         }
         blocks.add(pos);
-        hasTool |= MobileWorkshop.tool(name);
+        hasTool |= MobileWorkshop.head(name);
         pending.enqueue(pos);
         return true;
     }
@@ -168,7 +171,7 @@ public final class MotionGroup {
             String name = id(world, pos);
             boolean chassis = CHASSIS.equals(name);
             boolean radial = RADIAL.equals(name);
-            Direction forward = facing(world, pos);
+            Direction forward = MountedMachines.HARVESTER.equals(name) ? MobileWorkshop.face(world, pos) : facing(world, pos);
             if (chassis) {
                 var setting = Chassis.get(world, pos, false);
                 if (setting.faces().front() && !row(pos, forward, setting.limit())
@@ -210,9 +213,10 @@ public final class MotionGroup {
                 boolean joins = ADHESIVE.equals(name) || ADHESIVE.equals(neighbour)
                     || RADIAL.equals(neighbour) && side.axis() != facing(world, near).axis()
                     || (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && forward == side
-                    || workshop && MobileWorkshop.attachment(name) && MobileWorkshop.attachment(neighbour)
-                        && (!MobileWorkshop.tool(name) || forward != side)
-                        && (!MobileWorkshop.tool(neighbour) || facing(world, near) != side.opposite());
+                    || workshop && MobileWorkshop.mounted(name) && MobileWorkshop.mounted(neighbour)
+                        && (!MobileWorkshop.head(name) || forward != side)
+                        && (!MobileWorkshop.head(neighbour) || MobileWorkshop.face(world, near) != side.opposite())
+                        && !anotherCarriage(near);
                 if (CHASSIS.equals(neighbour)) {
                     Direction axle = facing(world, near);
                     var faces = Chassis.get(world, near, false).faces();
@@ -225,6 +229,15 @@ public final class MotionGroup {
             }
         }
         return blocks.toLongArray();
+    }
+
+    /** Side-by-side tools on independent cars can meet at a stop. Only an explicit bond joins their frames. */
+    private boolean anotherCarriage(long pos) {
+        for (Direction side : Direction.ALL) {
+            long mount = BlockPos.offset(pos, side);
+            if (mount != blocks.firstLong() && Gantry.rides(world, mount, side.opposite())) return true;
+        }
+        return false;
     }
 
     /** A radial chassis picks up connected cells in its own plane, out to its selected radius. */
@@ -245,7 +258,7 @@ public final class MotionGroup {
                 String name = id(world, next);
                 if (STICKER.equals(name) || CONTACT.equals(name) || BlockMotion.path(world, next)) continue;
                 if (!add(next)) return false;
-                if (!MobileWorkshop.tool(name)) queue.enqueue(next);
+                if (!MobileWorkshop.head(name)) queue.enqueue(next);
             }
         }
         return true;
@@ -262,7 +275,7 @@ public final class MotionGroup {
             }
             // A drill caps its mounting row. The rock touching its tip is a job, never cargo.
             String name = id(world, pos);
-            if (CONTACT.equals(name) || MobileWorkshop.tool(name) || workshop && MobileWorkshop.cargo(name)) {
+            if (CONTACT.equals(name) || MobileWorkshop.head(name) || workshop && MobileWorkshop.cargo(name)) {
                 break;
             }
         }
@@ -271,7 +284,7 @@ public final class MotionGroup {
 
     static boolean tools(World world, long[] cells) {
         for (long pos : cells) {
-            if (MobileWorkshop.tool(id(world, pos))) return true;
+            if (MobileWorkshop.head(id(world, pos))) return true;
         }
         return false;
     }

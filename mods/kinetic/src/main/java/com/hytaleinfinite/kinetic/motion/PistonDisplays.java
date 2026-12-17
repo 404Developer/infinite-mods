@@ -136,8 +136,9 @@ final class PistonDisplays {
         Line line = scene.lines.computeIfAbsent(base, ignored -> new Line());
         double head = drive.position();
         boolean cable = PULLEY.equals(name);
-        // Keep the long straight run as ordinary rope. Only the hook and its join move.
-        int first = cable ? Math.max(1, drive.length - 1) : -rear;
+        // Preserve the complete animation around the hook on short lines.
+        // Only the straight run more than eight blocks away can stay as real rope.
+        int first = cable ? Math.max(1, drive.length - 7) : -rear;
         int count = cable ? Math.max(1, (int) Math.ceil(head) - first + 1) : drive.length + rear + 1;
         // Do not send fresh transforms or rebuild all the model keys for an idle rack.
         boolean unchanged = parked && line.parked && line.face == face && name.equals(line.name)
