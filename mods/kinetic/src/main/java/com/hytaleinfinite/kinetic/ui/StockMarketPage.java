@@ -32,7 +32,8 @@ public final class StockMarketPage extends BlockScreen {
     private static final List<String> TABLE = List.of("Sample", "Price", "PriceDown", "PriceUp", "Ship", "Outlet", "Enable", "Collect", "Add", "Clear", "Read");
     private static final List<String> FILTER = List.of("PrevAddress", "NextAddress", "Mode", "Enable");
 
-    private final StockMarket market;
+    private final StockMarket plate;
+    private StockMarket market;
     private final List<String> controls;
     private final List<String> keys;
     private short selected;
@@ -43,7 +44,11 @@ public final class StockMarketPage extends BlockScreen {
 
     private StockMarketPage(PlayerRef player, World world, Vector3i pos, StockMarket market, String layout) {
         super(player, world, pos, "Pages/Infinite/Kinetic_" + layout + ".ui");
-        this.market = market;
+        this.plate = this.market = market;
+        var ref = player.getReference();
+        if (market.panelCount() > 1 && ref != null && nearby(ref)) {
+            this.market = plate.pointing(world, pos, com.hytaleinfinite.api.interaction.BlockHit.of(world, ref.getStore(), ref, pos));
+        }
         controls = switch (market.kind()) {
             case StockMarket.GAUGE -> GAUGE;
             case StockMarket.TABLE -> TABLE;
@@ -53,6 +58,7 @@ public final class StockMarketPage extends BlockScreen {
         if (market.kind() != StockMarket.FILTER) {
             actions.addAll(SLOTS);
             actions.add("Copy");
+            if (market.kind() == StockMarket.GAUGE) actions.add("Panel");
             if (market.kind() == StockMarket.TABLE) {
                 actions.add("Buy");
             }
@@ -99,7 +105,7 @@ public final class StockMarketPage extends BlockScreen {
     @Override
     protected boolean isThere() {
         var ref = playerRef.getReference();
-        return StockMarket.at(world, x, y, z) == market && (ref == null || nearby(ref));
+        return StockMarket.at(world, x, y, z) == plate && plate.indexOf(market) >= 0 && (ref == null || nearby(ref));
     }
 
     @Nullable
@@ -119,6 +125,11 @@ public final class StockMarketPage extends BlockScreen {
         }
         var hand = hotbar();
         if (hand == null) {
+            return;
+        }
+        if ("Panel".equals(button)) {
+            market = plate.panel((plate.indexOf(market) + 1) % plate.panelCount());
+            noticeUntil = 0;
             return;
         }
         int pick = SLOTS.indexOf(button);
@@ -264,6 +275,9 @@ public final class StockMarketPage extends BlockScreen {
                 }
                 shownQuote = market.quote();
             } else {
+                view.visible("#Panel", plate.panelCount() > 1);
+                view.visible("#Access", plate.panelCount() == 1);
+                view.text("#PanelText", "Panel " + (plate.indexOf(market) + 1) + "/" + plate.panelCount());
                 view.text("#ScopeText", market.scope() + " ›");
                 view.text("#ExpiryText", "Wait " + market.timeout());
                 view.text("#Target", Format.number(market.target()));

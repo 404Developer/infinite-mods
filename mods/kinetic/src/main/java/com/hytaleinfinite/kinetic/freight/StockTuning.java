@@ -137,15 +137,7 @@ public final class StockTuning implements Resource<EntityStore> {
             if (GAUGE.equals(build.id)) {
                 var m = StockMarket.at(world, at.x, at.y, at.z);
                 if (m == null || m.owner != null || m.kind() != StockMarket.GAUGE) continue;
-                m.builder = build.builder;
-                if (build.channel != 0) {
-                    m.network = Math.abs(build.channel);
-                    m.group = group(build.event.getItemInHand());
-                    if (build.channel < 0) {
-                        m.locked = true;
-                        m.owner = build.builder;
-                    }
-                }
+                bind(m, build.builder, build.channel, build.event.getItemInHand());
             } else {
                 var f = Freight.at(world, at.x, at.y, at.z);
                 if (f == null || !f.install(build.builder, build.channel)) continue;
@@ -155,6 +147,18 @@ public final class StockTuning implements Resource<EntityStore> {
             BlockEntities.markChanged(world, at.x, at.y, at.z);
         }
         list.clear();
+    }
+
+    static void bind(StockMarket m, UUID builder, int channel, ItemStack held) {
+        m.builder = builder;
+        if (channel != 0) {
+            m.network = Math.abs(channel);
+            m.group = group(held);
+            if (channel < 0) {
+                m.locked = true;
+                m.owner = builder;
+            }
+        }
     }
 
     private static final class Copy extends EntityEventSystem<EntityStore, UseBlockEvent.Pre> {
@@ -180,6 +184,17 @@ public final class StockTuning implements Resource<EntityStore> {
             var player = FreightUse.nearby(buffer, ref, at);
             if (player == null || !ref.equals(player.getReference()) || !ref.equals(event.getContext().getEntity())) return;
             var world = store.getExternalData().getWorld();
+            var plate = StockMarket.at(world, at.x, at.y, at.z);
+            if (plate != null && plate.kind() == StockMarket.GAUGE && GAUGE.equals(held.getItemId())
+                    && FreightUse.crouching(buffer, ref)) {
+                event.setCancelled(true);
+                String result = plate.install(bar.getInventory(), slot, held, player.getUuid());
+                BlockEntities.markChanged(world, at.x, at.y, at.z);
+                player.sendMessage(Message.raw(result));
+                return;
+            }
+            var pointed = plate == null || plate.panelCount() == 1 ? plate
+                : plate.pointing(world, at, com.hytaleinfinite.api.interaction.BlockHit.of(world, buffer, ref, at));
             if (tint) {
                 var counter = StockMarket.at(world, at.x, at.y, at.z);
                 if (counter == null || counter.cloth().isEmpty()) return;
@@ -190,7 +205,7 @@ public final class StockTuning implements Resource<EntityStore> {
             }
             var source = Freight.at(world, at.x, at.y, at.z);
             if (pairing) {
-                var gauge = StockMarket.at(world, at.x, at.y, at.z);
+                var gauge = pointed;
                 boolean resetGauge = gauge != null && gauge.kind() == StockMarket.GAUGE && gauge.group != null;
                 if (!resetGauge && (source == null || source.kind() != Freight.LINK
                         && (source.kind() != Freight.REQUESTER || source.group == null))) return;
@@ -220,7 +235,7 @@ public final class StockTuning implements Resource<EntityStore> {
                 number = source.locked() ? -source.network() : source.network();
                 group = source.group;
             } else {
-                var gauge = StockMarket.at(world, at.x, at.y, at.z);
+                var gauge = pointed;
                 if (gauge == null || gauge.kind() != StockMarket.GAUGE || gauge.locked && !gauge.editable(player.getUuid())) return;
                 number = gauge.locked ? -gauge.network : gauge.network;
                 group = gauge.group;

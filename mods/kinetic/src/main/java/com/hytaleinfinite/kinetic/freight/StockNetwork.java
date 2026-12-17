@@ -41,10 +41,10 @@ final class StockNetwork {
         Dispatch(String problem) { this(0, 0, problem, null); }
     }
 
-    private static List<Store> stores(World world, long origin, int network, @Nullable Demand ordering) {
+    private static List<Store> stores(World world, long origin, int network, @Nullable Demand ordering, @Nullable StockMarket gauge) {
         List<Store> stores = new ArrayList<>();
         Freight sourceLink = FreightSystem.at(world, origin);
-        StockMarket gauge = sourceLink == null ? StockMarket.at(world, x(origin), y(origin), z(origin)) : null;
+        if (gauge == null && sourceLink == null) gauge = StockMarket.at(world, x(origin), y(origin), z(origin));
         UUID owner = sourceLink != null ? sourceLink.owner() : gauge != null && gauge.locked ? gauge.owner : null;
         if (gauge != null && gauge.locked && owner == null) return stores;
         UUID group = sourceLink != null ? sourceLink.group : gauge == null ? null : gauge.group;
@@ -98,7 +98,7 @@ final class StockNetwork {
 
     static List<Offer> offers(World world, long origin, int network) {
         var inventories = new HashMap<Long, Map<ItemStack, Integer>>();
-        for (Store store : stores(world, origin, network, null)) {
+        for (Store store : stores(world, origin, network, null, null)) {
             // Filters can expose overlapping sets of slots. Count every equal stack within a
             // single view, then take the union of views of each physical inventory.
             var visible = new HashMap<ItemStack, Integer>();
@@ -120,8 +120,12 @@ final class StockNetwork {
 
     /** Multiple views through different filters may expose the same physical stack. */
     static int count(World world, long pos, int network, ItemStack sample) {
+        return count(world, pos, network, sample, null);
+    }
+
+    static int count(World world, long pos, int network, ItemStack sample, @Nullable StockMarket gauge) {
         var totals = new HashMap<Long, Integer>();
-        for (Store store : stores(world, pos, network, null)) {
+        for (Store store : stores(world, pos, network, null, gauge)) {
             totals.merge(store.inventory, store.available(sample), Math::max);
         }
         return totals.values().stream().reduce(0, StockNetwork::sum);
@@ -281,11 +285,11 @@ final class StockNetwork {
     }
 
     /** Never mix the end of one craft with the start of the next. Each group receives a distinct assembly label. */
-    static Dispatch crafts(World world, long pos, int network, String address, List<ItemStack> lines,
+    static Dispatch crafts(World world, long pos, StockMarket gauge, String address, List<ItemStack> lines,
                            String product, int wanted) {
         if (wanted < 1 || product.isEmpty() || lines.isEmpty() || !ShoppingListUse.valid(lines))
             return new Dispatch("Check the ingredient list");
-        var sources = stores(world, pos, network, Demand.RESTOCK);
+        var sources = stores(world, pos, gauge.network, Demand.RESTOCK, gauge);
         int sets = Math.min(100, wanted);
         int units = 0;
         var stocks = new ArrayList<List<Supply>>();
@@ -355,6 +359,11 @@ final class StockNetwork {
 
     static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
                          @Nullable StockTicket ticket, String product, boolean partial) {
+        return send(world, pos, network, address, lines, ticket, product, partial, null);
+    }
+
+    static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
+                         @Nullable StockTicket ticket, String product, boolean partial, @Nullable StockMarket gauge) {
         if (ticket != null) {
             // An exact-variant restock request can span all nine slots, including metadata-bearing tools.
             if (lines.size() != 1) return new Dispatch("Check the sample");
@@ -366,7 +375,7 @@ final class StockNetwork {
         var origin = FreightSystem.at(world, pos);
         var demand = ticket != null ? Demand.RESTOCK
             : origin != null && origin.kind() == REQUESTER ? Demand.REQUESTER : Demand.PLAYER;
-        var sources = stores(world, pos, network, demand);
+        var sources = stores(world, pos, network, demand, gauge);
         var plan = new Plan(demand);
         int total = 0;
         for (ItemStack line : lines) {

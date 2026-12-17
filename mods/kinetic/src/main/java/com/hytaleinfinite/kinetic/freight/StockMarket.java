@@ -36,106 +36,123 @@ public final class StockMarket implements Component<ChunkStore> {
     static final String ID = "KineticStockMarket";
     static ComponentType<ChunkStore, StockMarket> type;
 
-    public static final BuilderCodec<StockMarket> CODEC = BuilderCodec.builder(StockMarket.class, StockMarket::new)
-        .documentation("An automatic restocker, sale table or address filter.")
-        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (m, v) -> m.kind = Math.clamp(v, GAUGE, FILTER), m -> m.kind)
-        .documentation("Gauge, table or filter.").add()
-        .append(new KeyedCodec<>("Cloth", Codec.STRING), (m, v) -> m.cloth = MarketCloth.finish(v), m -> m.cloth)
-        .documentation("Fabric or metal on a flat sale counter. Empty for a freestanding stall.").add()
-        .append(new KeyedCodec<>("Owner", Codec.STRING),
-            (m, v) -> m.owner = v.isEmpty() ? null : UUID.fromString(v),
-            m -> m.owner == null ? "" : m.owner.toString())
-        .documentation("The player who first configured the station.").add()
-        .append(new KeyedCodec<>("Builder", Codec.STRING),
-            (m, v) -> m.builder = v.isEmpty() ? null : UUID.fromString(v), m -> m.builder == null ? "" : m.builder.toString())
-        .documentation("Placer of a gauge on a shared stock network.").add()
-        .append(new KeyedCodec<>("StockGroup", Codec.STRING),
-            (m, value) -> m.group = value.isEmpty() ? null : UUID.fromString(value),
-            m -> m.group == null ? "" : m.group.toString())
-        .documentation("Optional pairing shared by stations copied from the same link.").add()
-        .append(new KeyedCodec<>("Network", Codec.INTEGER), (m, v) -> m.network = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.network)
-        .documentation("Source stock network.").add()
-        .append(new KeyedCodec<>("Address", Codec.INTEGER), (m, v) -> m.address = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.address)
-        .documentation("Delivery or filter address.").add()
-        .append(new KeyedCodec<>("MailName", Codec.STRING), (m, value) -> m.mailName = Parcel.clean(value), m -> m.mailName)
-        .documentation("Optional text address. Empty preserves the numbered route.").add()
-        .append(new KeyedCodec<>("Target", Codec.INTEGER), (m, v) -> m.target = Math.clamp(v, 1, MAX_TARGET), m -> m.target)
-        .documentation("Number of matching items to maintain.").add()
-        .append(new KeyedCodec<>("Mode", Codec.INTEGER), (m, v) -> m.mode = Math.clamp(v, AUTO, MANUAL), m -> m.mode)
-        .documentation("Gauge signal mode or filter polarity.").add()
-        .append(new KeyedCodec<>("Switched", Codec.BOOLEAN), (m, v) -> m.switched = v, m -> m.switched)
-        .documentation("Toggle from initial state. Only filters start enabled.").add()
-        .append(new KeyedCodec<>("Powered", Codec.BOOLEAN), (m, v) -> m.powered = v, m -> m.powered)
-        .documentation("Last signal level for edge detection after reload.").add()
-        .append(new KeyedCodec<>("Pulse", Codec.BOOLEAN), (m, v) -> m.pulse = v, m -> m.pulse)
-        .documentation("One pending signal request.").add()
-        .append(new KeyedCodec<>("Sample", ItemStack.CODEC), (m, v) -> m.sample = ItemStack.isEmpty(v) ? null : v, m -> m.sample)
-        .documentation("Exact product variant to order or sell.").add()
-        .append(new KeyedCodec<>("Price", ItemStack.CODEC), (m, v) -> m.price = ItemStack.isEmpty(v) ? null : v, m -> m.price)
-        .documentation("Exact cost of the displayed lot.").add()
-        .append(new KeyedCodec<>("List", ShoppingListUse.LINES), (m, v) -> restore(m.lines, v),
-            m -> m.lines.toArray(ItemStack[]::new))
-        .documentation("Up to nine requested variants.").add()
-        .append(new KeyedCodec<>("Bundle", Codec.BOOLEAN), (m, v) -> m.bundle = v, m -> m.bundle)
-        .documentation("Sell the entire displayed shopping list for one stated price.").add()
-        .append(new KeyedCodec<>("PaymentOutlet", Codec.BOOLEAN), (m, v) -> m.outlet = v, m -> m.outlet)
-        .documentation("Allow automation under a sale table to collect the owner's payments.").add()
-        .append(new KeyedCodec<>("Cargo", new ArrayCodec<>(ItemStack.CODEC, n -> {
-            // A cancelled purchase may need to hold a refused return alongside existing payments.
-            if (n > DRAWER + Parcel.SLOTS) throw new IllegalArgumentException("Table drawer overflow");
-            return new ItemStack[n];
-        })), (m, v) -> restore(m.cargo, v),
-            m -> m.cargo.toArray(ItemStack[]::new))
-        .documentation("Payments or the parcel held at a filter.").add()
-        .append(new KeyedCodec<>("Order", Codec.STRING),
-            (m, v) -> m.order = v.isEmpty() ? null : UUID.fromString(v),
-            m -> m.order == null ? "" : m.order.toString())
-        .documentation("Ticket in saves made before multi-shipment restocking.").add()
-        .append(new KeyedCodec<>("Deliveries", new ArrayCodec<>(GaugeDelivery.CODEC, n -> {
-            if (n > MAX_TARGET) throw new IllegalArgumentException("Too many outstanding shipments");
-            return new GaugeDelivery[n];
+    // Use a non-recursive codec for the three inserts. Older single gauges remain slot one.
+    private static BuilderCodec.Builder<StockMarket> fields() {
+        return BuilderCodec.builder(StockMarket.class, StockMarket::new)
+            .documentation("An automatic restocker, sale table or address filter.")
+            .append(new KeyedCodec<>("Kind", Codec.INTEGER), (m, v) -> m.kind = Math.clamp(v, GAUGE, FILTER), m -> m.kind)
+            .documentation("Gauge, table or filter.").add()
+            .append(new KeyedCodec<>("Cloth", Codec.STRING), (m, v) -> m.cloth = MarketCloth.finish(v), m -> m.cloth)
+            .documentation("Fabric or metal on a flat sale counter. Empty for a freestanding stall.").add()
+            .append(new KeyedCodec<>("Owner", Codec.STRING),
+                (m, v) -> m.owner = v.isEmpty() ? null : UUID.fromString(v),
+                m -> m.owner == null ? "" : m.owner.toString())
+            .documentation("The player who first configured the station.").add()
+            .append(new KeyedCodec<>("Builder", Codec.STRING),
+                (m, v) -> m.builder = v.isEmpty() ? null : UUID.fromString(v), m -> m.builder == null ? "" : m.builder.toString())
+            .documentation("Placer of a gauge on a shared stock network.").add()
+            .append(new KeyedCodec<>("StockGroup", Codec.STRING),
+                (m, value) -> m.group = value.isEmpty() ? null : UUID.fromString(value),
+                m -> m.group == null ? "" : m.group.toString())
+            .documentation("Optional pairing shared by stations copied from the same link.").add()
+            .append(new KeyedCodec<>("Network", Codec.INTEGER), (m, v) -> m.network = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.network)
+            .documentation("Source stock network.").add()
+            .append(new KeyedCodec<>("Address", Codec.INTEGER), (m, v) -> m.address = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.address)
+            .documentation("Delivery or filter address.").add()
+            .append(new KeyedCodec<>("MailName", Codec.STRING), (m, value) -> m.mailName = Parcel.clean(value), m -> m.mailName)
+            .documentation("Optional text address. Empty preserves the numbered route.").add()
+            .append(new KeyedCodec<>("Target", Codec.INTEGER), (m, v) -> m.target = Math.clamp(v, 1, MAX_TARGET), m -> m.target)
+            .documentation("Number of matching items to maintain.").add()
+            .append(new KeyedCodec<>("Mode", Codec.INTEGER), (m, v) -> m.mode = Math.clamp(v, AUTO, MANUAL), m -> m.mode)
+            .documentation("Gauge signal mode or filter polarity.").add()
+            .append(new KeyedCodec<>("Switched", Codec.BOOLEAN), (m, v) -> m.switched = v, m -> m.switched)
+            .documentation("Toggle from initial state. Only filters start enabled.").add()
+            .append(new KeyedCodec<>("Powered", Codec.BOOLEAN), (m, v) -> m.powered = v, m -> m.powered)
+            .documentation("Last signal level for edge detection after reload.").add()
+            .append(new KeyedCodec<>("Pulse", Codec.BOOLEAN), (m, v) -> m.pulse = v, m -> m.pulse)
+            .documentation("One pending signal request.").add()
+            .append(new KeyedCodec<>("Sample", ItemStack.CODEC), (m, v) -> m.sample = ItemStack.isEmpty(v) ? null : v, m -> m.sample)
+            .documentation("Exact product variant to order or sell.").add()
+            .append(new KeyedCodec<>("Price", ItemStack.CODEC), (m, v) -> m.price = ItemStack.isEmpty(v) ? null : v, m -> m.price)
+            .documentation("Exact cost of the displayed lot.").add()
+            .append(new KeyedCodec<>("List", ShoppingListUse.LINES), (m, v) -> restore(m.lines, v),
+                m -> m.lines.toArray(ItemStack[]::new))
+            .documentation("Up to nine requested variants.").add()
+            .append(new KeyedCodec<>("Bundle", Codec.BOOLEAN), (m, v) -> m.bundle = v, m -> m.bundle)
+            .documentation("Sell the entire displayed shopping list for one stated price.").add()
+            .append(new KeyedCodec<>("PaymentOutlet", Codec.BOOLEAN), (m, v) -> m.outlet = v, m -> m.outlet)
+            .documentation("Allow automation under a sale table to collect the owner's payments.").add()
+            .append(new KeyedCodec<>("Cargo", new ArrayCodec<>(ItemStack.CODEC, n -> {
+                // A cancelled purchase may need to hold a refused return alongside existing payments.
+                if (n > DRAWER + Parcel.SLOTS) throw new IllegalArgumentException("Table drawer overflow");
+                return new ItemStack[n];
+            })), (m, v) -> restore(m.cargo, v),
+                m -> m.cargo.toArray(ItemStack[]::new))
+            .documentation("Payments or the parcel held at a filter.").add()
+            .append(new KeyedCodec<>("Order", Codec.STRING),
+                (m, v) -> m.order = v.isEmpty() ? null : UUID.fromString(v),
+                m -> m.order == null ? "" : m.order.toString())
+            .documentation("Ticket in saves made before multi-shipment restocking.").add()
+            .append(new KeyedCodec<>("Deliveries", new ArrayCodec<>(GaugeDelivery.CODEC, n -> {
+                if (n > MAX_TARGET) throw new IllegalArgumentException("Too many outstanding shipments");
+                return new GaugeDelivery[n];
+            })), (m, v) -> {
+                var seen = new java.util.HashSet<UUID>();
+                for (var entry : v) if (entry != null && entry.id != null && entry.quantity > 0 && seen.add(entry.id)) {
+                    m.deliveries.add(entry);
+                }
+            }, m -> m.deliveries.toArray(GaugeDelivery[]::new))
+            .documentation("Independent top-ups in transit to the rear store.").add()
+            .append(new KeyedCodec<>("Pending", Codec.INTEGER), (m, v) -> m.pending = Math.max(0, v), m -> m.pending)
+            .documentation("Number still awaiting delivery, including partial loads.").add()
+            .append(new KeyedCodec<>("PrivateNetwork", Codec.BOOLEAN), (m, v) -> m.locked = v, m -> m.locked)
+            .documentation("Use only stock links bound to the gauge owner.").add()
+            .append(new KeyedCodec<>("Register", Codec.LONG), (m, v) -> m.register = v, m -> m.register)
+            .documentation("Private stock link used for storefront sales and payment collection.").add()
+            .append(new KeyedCodec<>("Scope", Codec.INTEGER), (m, v) -> m.scope = Math.clamp(v, STORE, RECIPE), m -> m.scope)
+            .documentation("Rear inventory, linked network or production order.").add()
+            .append(new KeyedCodec<>("Timeout", Codec.INTEGER),
+                (m, v) -> m.timeout = v == 0 ? 0 : Math.clamp(v, 30, MAX_TIMEOUT), m -> m.timeout)
+            .documentation("Expiry of a missing delivery in active seconds, zero to wait indefinitely.").add()
+            .append(new KeyedCodec<>("Waiting", Codec.INTEGER),
+                (m, v) -> m.waiting = Math.clamp(v, 0, MAX_TIMEOUT), m -> m.waiting)
+            .documentation("Elapsed loaded seconds since the last receipt.").add()
+            .append(new KeyedCodec<>("Expected", Codec.INTEGER), (m, v) -> m.expected = Math.max(0, v), m -> m.expected)
+            .documentation("Network stock expected after completing the current recipe.").add()
+            .append(new KeyedCodec<>("Receipt", Codec.STRING), (m, v) -> m.receipt = v, m -> m.receipt)
+            .documentation("Last completed transaction.").add()
+            .append(new KeyedCodec<>("Sales", Codec.INTEGER), (m, v) -> m.sales = Math.max(0, v), m -> m.sales)
+            .documentation("Number of successful exchanges.").add()
+            .append(new KeyedCodec<>("Quote", Codec.INTEGER), (m, v) -> m.quote = v, m -> m.quote)
+            .documentation("Offer revision shown to a buyer.").add()
+            .append(new KeyedCodec<>("Activity", Codec.INTEGER), (m, v) -> m.activity = Math.clamp(v, 0, Freight.STROKE),
+                m -> m.activity)
+            .documentation("Ticks left in the current stroke.").add()
+            .afterDecode(m -> {
+                if (m.scope != STORE) return;
+                if (m.order != null && m.pending > 0 && m.deliveries.isEmpty()) {
+                    m.deliveries.add(new GaugeDelivery(m.order, Math.min(Parcel.LIMIT, m.pending), m.waiting));
+                }
+                m.order = null;
+                m.updateTotals();
+            });
+    }
+
+    private static final BuilderCodec<StockMarket> INSERT = fields().build();
+    public static final BuilderCodec<StockMarket> CODEC = fields()
+        .append(new KeyedCodec<>("ExtraPanels", new ArrayCodec<>(INSERT, n -> {
+            if (n > 3) throw new IllegalArgumentException("Too many gauges");
+            return new StockMarket[n];
         })), (m, v) -> {
-            var seen = new java.util.HashSet<UUID>();
-            for (var entry : v) if (entry != null && entry.id != null && entry.quantity > 0 && seen.add(entry.id)) {
-                m.deliveries.add(entry);
+            m.inserts.clear();
+            if (m.kind == GAUGE) for (var panel : v) {
+                if (panel != null && panel.kind == GAUGE && panel.cargo.isEmpty()) m.inserts.add(panel);
             }
-        }, m -> m.deliveries.toArray(GaugeDelivery[]::new))
-        .documentation("Independent top-ups in transit to the rear store.").add()
-        .append(new KeyedCodec<>("Pending", Codec.INTEGER), (m, v) -> m.pending = Math.max(0, v), m -> m.pending)
-        .documentation("Number still awaiting delivery, including partial loads.").add()
-        .append(new KeyedCodec<>("PrivateNetwork", Codec.BOOLEAN), (m, v) -> m.locked = v, m -> m.locked)
-        .documentation("Use only stock links bound to the gauge owner.").add()
-        .append(new KeyedCodec<>("Register", Codec.LONG), (m, v) -> m.register = v, m -> m.register)
-        .documentation("Private stock link used for storefront sales and payment collection.").add()
-        .append(new KeyedCodec<>("Scope", Codec.INTEGER), (m, v) -> m.scope = Math.clamp(v, STORE, RECIPE), m -> m.scope)
-        .documentation("Rear inventory, linked network or production order.").add()
-        .append(new KeyedCodec<>("Timeout", Codec.INTEGER),
-            (m, v) -> m.timeout = v == 0 ? 0 : Math.clamp(v, 30, MAX_TIMEOUT), m -> m.timeout)
-        .documentation("Expiry of a missing delivery in active seconds, zero to wait indefinitely.").add()
-        .append(new KeyedCodec<>("Waiting", Codec.INTEGER),
-            (m, v) -> m.waiting = Math.clamp(v, 0, MAX_TIMEOUT), m -> m.waiting)
-        .documentation("Elapsed loaded seconds since the last receipt.").add()
-        .append(new KeyedCodec<>("Expected", Codec.INTEGER), (m, v) -> m.expected = Math.max(0, v), m -> m.expected)
-        .documentation("Network stock expected after completing the current recipe.").add()
-        .append(new KeyedCodec<>("Receipt", Codec.STRING), (m, v) -> m.receipt = v, m -> m.receipt)
-        .documentation("Last completed transaction.").add()
-        .append(new KeyedCodec<>("Sales", Codec.INTEGER), (m, v) -> m.sales = Math.max(0, v), m -> m.sales)
-        .documentation("Number of successful exchanges.").add()
-        .append(new KeyedCodec<>("Quote", Codec.INTEGER), (m, v) -> m.quote = v, m -> m.quote)
-        .documentation("Offer revision shown to a buyer.").add()
-        .append(new KeyedCodec<>("Activity", Codec.INTEGER), (m, v) -> m.activity = Math.clamp(v, 0, Freight.STROKE),
-            m -> m.activity)
-        .documentation("Ticks left in the current stroke.").add()
-        .afterDecode(m -> {
-            if (m.scope != STORE) return;
-            if (m.order != null && m.pending > 0 && m.deliveries.isEmpty()) {
-                m.deliveries.add(new GaugeDelivery(m.order, Math.min(Parcel.LIMIT, m.pending), m.waiting));
-            }
-            m.order = null;
-            m.updateTotals();
-        })
+        }, m -> m.inserts.isEmpty() ? null : m.inserts.toArray(StockMarket[]::new))
+        .documentation("Additional gauges mounted on the same plate, in reading order.").add()
         .build();
 
+    private final List<StockMarket> inserts = new ArrayList<>(0);
     private int kind;
     String cloth = "";
     @Nullable UUID owner;
@@ -187,6 +204,36 @@ public final class StockMarket implements Component<ChunkStore> {
     @Nullable
     public static StockMarket at(World world, int x, int y, int z) {
         return type == null || Blocks.sectionRef(world, x, y, z) == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public int panelCount() { return 1 + inserts.size(); }
+    public StockMarket panel(int slot) { return slot == 0 ? this : inserts.get(slot - 1); }
+    public int indexOf(StockMarket panel) {
+        if (panel == this) return 0;
+        int index = inserts.indexOf(panel);
+        return index < 0 ? -1 : index + 1;
+    }
+
+    public StockMarket pointing(World world, org.joml.Vector3i at, @Nullable com.hytaleinfinite.api.interaction.BlockHit hit) {
+        if (hit == null || inserts.isEmpty()) return this;
+        var pose = Blocks.rotation(world, at.x, at.y, at.z);
+        var right = Blocks.rotate(pose, -1, 0, 0);
+        var up = Blocks.rotate(pose, 0, 1, 0);
+        int slot = hit.x() * right.x + hit.y() * right.y + hit.z() * right.z > 0 ? 1 : 0;
+        if (hit.x() * up.x + hit.y() * up.y + hit.z() * up.z < 0) slot += 2;
+        return slot < panelCount() ? panel(slot) : this;
+    }
+
+    String install(ItemContainer hand, short slot, ItemStack held, UUID player) {
+        if (kind != GAUGE || !editable(player)) return "Owner controls only";
+        if (inserts.size() == 3) return "Four gauges already mounted";
+        if (!"Kinetic_Factory_Gauge".equals(held.getItemId())
+            || !hand.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()) return "Hold a gauge";
+        var panel = new StockMarket();
+        panel.powered = powered;
+        StockTuning.bind(panel, player, StockTuning.channel(held), held);
+        inserts.add(panel);
+        return "Mounted gauge " + panelCount() + " of 4";
     }
 
     public int kind() { return kind; }
@@ -262,7 +309,7 @@ public final class StockMarket implements Component<ChunkStore> {
     public boolean powered() { return powered; }
     public boolean enabled() { return kind == FILTER ? !switched : switched; }
     public boolean canDismantle() {
-        return owner == null && !locked && pending == 0 && waiting == 0 && cargo.isEmpty();
+        return owner == null && !locked && pending == 0 && waiting == 0 && cargo.isEmpty() && inserts.isEmpty();
     }
 
     public boolean controlsAccess(UUID player) {
@@ -278,7 +325,10 @@ public final class StockMarket implements Component<ChunkStore> {
     @Nullable public ItemStack price() { return price; }
     public String receipt() { return receipt; }
     public List<ItemStack> list() { return List.copyOf(lines); }
-    public List<ItemStack> contents() { return List.copyOf(cargo); }
+    public List<ItemStack> contents() {
+        if (inserts.isEmpty()) return List.copyOf(cargo);
+        return List.of(new ItemStack("Kinetic_Factory_Gauge", inserts.size()));
+    }
 
     public String mode() {
         if (kind == FILTER) return mode == 0 ? "Allow" : "Deny";
@@ -332,6 +382,7 @@ public final class StockMarket implements Component<ChunkStore> {
     }
 
     boolean received(UUID ticket, ItemStack goods, int accepted) {
+        for (var insert : inserts) if (insert.received(ticket, goods, accepted)) return true;
         if (kind != GAUGE || pending <= 0 || sample == null || !StockNetwork.matches(sample, goods) || accepted <= 0)
             return false;
         var delivery = deliveries.stream().filter(d -> ticket.equals(d.id)).findFirst().orElse(null);
@@ -349,7 +400,8 @@ public final class StockMarket implements Component<ChunkStore> {
     /** Called on the world thread with the real player inventory and the revision last shown to that player. */
     public String act(World world, int x, int y, int z, ItemContainer hand, short slot, UUID player,
                       String action, int shownQuote) {
-        if (at(world, x, y, z) != this || player == null || hand == null || slot < 0 || slot >= hand.getCapacity()
+        StockMarket plate = at(world, x, y, z);
+        if (plate == null || plate.indexOf(this) < 0 || player == null || hand == null || slot < 0 || slot >= hand.getCapacity()
             || action == null) return "Station unavailable";
         return MarketControls.apply(world, BlockPos.pack(x, y, z), this, hand, slot, player, action, shownQuote);
     }
@@ -358,6 +410,7 @@ public final class StockMarket implements Component<ChunkStore> {
     public StockMarket clone() {
         var m = new StockMarket();
         m.kind = kind;
+        for (var insert : inserts) m.inserts.add(insert.clone());
         m.cloth = cloth;
         m.owner = owner;
         m.builder = builder;

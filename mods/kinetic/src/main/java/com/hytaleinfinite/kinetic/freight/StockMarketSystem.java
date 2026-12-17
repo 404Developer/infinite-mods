@@ -63,7 +63,7 @@ public final class StockMarketSystem {
             for (long pos : positions) {
                 StockMarket market = StockMarket.at(world, x(pos), y(pos), z(pos));
                 if (market == null) continue;
-                tick(world, pos, market);
+                for (int slot = 0; slot < market.panelCount(); slot++) tick(world, pos, market.panel(slot), slot == 0);
                 if (market.kind() == GAUGE) GaugePanels.show(world, pos, market);
                 if (counters != null && market.kind() == TABLE && (market.sample != null || !market.lines.isEmpty())) {
                     counters.add(pos);
@@ -78,15 +78,19 @@ public final class StockMarketSystem {
     private static void signal(World world, int x, int y, int z, int previous, int level) {
         StockMarket m = StockMarket.at(world, x, y, z);
         if (m == null || m.powered == (level > 0)) return;
+        for (int slot = 0; slot < m.panelCount(); slot++) power(m.panel(slot), level);
+        BlockEntities.markChanged(world, x, y, z);
+    }
+
+    private static void power(StockMarket m, int level) {
         m.powered = level > 0;
         if (m.powered && m.enabled() && m.kind() == GAUGE && m.mode == PULSE && (m.scope == STORE || m.pending == 0)) {
             m.pulse = true;
         }
         m.retry = 0;
-        BlockEntities.markChanged(world, x, y, z);
     }
 
-    private static void tick(World world, long pos, StockMarket m) {
+    private static void tick(World world, long pos, StockMarket m, boolean primary) {
         if (m.powered && !SignalInputs.hasDriver()) {
             m.powered = false;
             FreightSystem.changed(world, pos);
@@ -116,7 +120,7 @@ public final class StockMarketSystem {
                 measure(world, pos, m);
             }
         }
-        if (!m.cloth.isEmpty() && world.getTick() % 5 != 0) return;
+        if (!primary || !m.cloth.isEmpty() && world.getTick() % 5 != 0) return;
         String state = !m.cloth.isEmpty() ? MarketCloth.state(world, pos, m.cloth)
             : m.paused() ? "Paused" : m.activity > 0 ? "Active"
             : !m.blocked.isEmpty() || m.kind() == TABLE && !m.paymentFits() ? "Blocked"
@@ -141,7 +145,7 @@ public final class StockMarketSystem {
             return null;
         }
         if (m.kind() == GAUGE && m.scope != STORE) {
-            m.current = StockNetwork.count(world, pos, m.network, m.sample);
+            m.current = StockNetwork.count(world, pos, m.network, m.sample, m);
             if (m.scope == RECIPE && m.pending > 0 && m.current >= m.expected) {
                 m.clearOrder("Product received");
                 FreightSystem.changed(world, pos);
@@ -220,9 +224,9 @@ public final class StockMarketSystem {
             lines = List.of(m.sample.withQuantity(Math.min(room, deficit)));
         }
         StockNetwork.Dispatch result = producing > 0
-            ? StockNetwork.crafts(world, pos, m.network, m.destination(), lines, m.sample.getItemId(),
+            ? StockNetwork.crafts(world, pos, m, m.destination(), lines, m.sample.getItemId(),
                 Math.ceilDiv(m.target - m.current, producing))
-            : StockNetwork.send(world, pos, m.network, m.destination(), lines, ticket);
+            : StockNetwork.send(world, pos, m.network, m.destination(), lines, ticket, "", ticket != null, m);
         if (result.items() == 0) {
             if (shopping && result.missing() != null) {
                 m.receipt = "Short " + Format.items(result.missing());
@@ -255,6 +259,7 @@ public final class StockMarketSystem {
         var player = FreightUse.nearby(entities, entity, at);
         var hotbar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
         if (player == null || hotbar == null) return true;
+        if (m.panelCount() > 1) m = m.pointing(world, at, com.hytaleinfinite.api.interaction.BlockHit.of(world, entities, entity, at));
         boolean reverse = FreightUse.crouching(entities, entity);
         String action = switch (m.kind()) {
             case GAUGE -> reverse ? "PrevMode" : "Mode";
@@ -297,6 +302,12 @@ public final class StockMarketSystem {
                 if (m.shipping()) lines.add("Stock Link " + m.networkLabel() + " · Ships to " + m.destination());
                 if (m.outlet()) lines.add("Payment outlet open underneath");
             } else {
+                for (int slot = 1; slot < m.panelCount(); slot++) {
+                    var panel = m.panel(slot);
+                    lines.add("Gauge " + (slot + 1) + " · " + panel.networkLabel() + " · "
+                        + (panel.sample == null ? "Empty" : Format.items(panel.sample.withQuantity(1)) + " "
+                            + (panel.incomplete() ? "?" : panel.current()) + "/" + panel.target()));
+                }
                 lines.add("Network " + m.networkLabel() + " · Address " + m.destination());
                 lines.add("Target " + m.target + " · " + m.pending + " due" + (m.shipments() > 1 ? " in " + m.shipments() + " orders" : ""));
                 lines.add("Expiry " + m.timeout() + (m.pending > 0 ? " · Waiting " + m.waiting + "s" : ""));

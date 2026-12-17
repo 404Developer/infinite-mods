@@ -1,6 +1,12 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hytaleinfinite.kinetic.instruments.GaugePanels;
+import com.hytaleinfinite.kinetic.ui.StockMarketPage;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -171,6 +177,69 @@ final class StockTuningTests {
         place(mark(visitor, GAUGE, -7), new Vector3i(x + 7, y, z + 10), null, false);
     }
 
+    private void multi(PretendPlayer visitor, StockMarket gauge) {
+        var at = new Vector3i(x + 7, y, z + 10);
+        visitor.stand(at.x + .5, y, at.z - 2.5);
+        var store = actor.getStore();
+        var motion = store.getComponent(actor, MovementStatesComponent.getComponentType());
+        var stance = motion.getMovementStates();
+        var crouching = new MovementStates();
+        crouching.crouching = true;
+        motion.setMovementStates(crouching);
+        var hand = bar.getInventory();
+        var paired = hand.getItemStack(slot);
+        hand.setItemStackForSlot(slot, new ItemStack(GAUGE, 2), false);
+        store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
+                var manager = buffer.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
+                for (int press = 0; press < 4; press++) {
+                    if (press == 1) hand.setItemStackForSlot(slot, paired, false);
+                    var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, buffer);
+                    var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context,
+                        new Vector3i(at), Blocks.type(world, at.x, y, at.z));
+                    buffer.invoke(actor, event);
+                    test.expect(event.isCancelled() && hand.getItemStack(slot).getQuantity() == (press == 1 ? 2 : 1),
+                        "fit another gauge without consuming a fifth · " + press);
+                }
+            }
+        });
+        motion.setMovementStates(stance);
+        if (!test.expect(gauge.panelCount() == 4 && gauge.contents().equals(List.of(new ItemStack(GAUGE, 3)))
+            && !gauge.canDismantle(), "a full plate returns three extra gauges on break")) return;
+        hand.setItemStackForSlot(slot, new ItemStack("Ingredient_Bar_Iron"), false);
+        for (int i = 0; i < 4; i++) {
+            var panel = gauge.panel(i);
+            var hit = new BlockHit(NORTH, i % 2 == 0 ? .2 : -.2, i < 2 ? .2 : -.2, -.3);
+            test.expect(gauge.pointing(world, at, hit) == panel, "point at quadrant " + i);
+            var owner = visitor.ref().getUuid();
+            panel.act(world, at.x, y, at.z, hand, slot, owner, "Sample", 0);
+            panel.act(world, at.x, y, at.z, hand, slot, owner, "Scope", 0);
+            if (i == 2) panel.act(world, at.x, y, at.z, hand, slot, owner, "AccessNetwork", 0);
+        }
+        var saved = StockMarket.CODEC.encode(gauge, new ExtraInfo());
+        var read = StockMarket.CODEC.decode(saved, new ExtraInfo());
+        test.expect(read.panelCount() == 4 && saved.equals(StockMarket.CODEC.encode(read, new ExtraInfo()))
+            && saved.equals(StockMarket.CODEC.encode(gauge.clone(), new ExtraInfo()))
+            && gauge.clone().panel(2) != gauge.panel(2), "round trip the four independent gauges without sharing edits");
+        store.getComponent(actor, HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(0, 0, -1));
+        visitor.keepUp(true);
+        visitor.open(StockMarketPage.open(visitor.ref(), BlockModule.getBlockEntity(world, at.x, y, at.z)));
+        test.later(3, () -> {
+            visitor.click("Panel");
+            visitor.click("Higher");
+        });
+        test.later(8, () -> {
+            test.expect(gauge.panel(1).target() == 65 && gauge.target() == 64 && "Panel 2/4".equals(visitor.text("PanelText")),
+                "cycle to a different gauge and change only its target");
+            String readout = GaugePanels.visible(world, at.x, y, at.z);
+            test.expect(gauge.current() == 1 && gauge.panel(1).current() == 0 && gauge.panel(2).current() == 20
+                && gauge.panel(3).current() == 1 && readout.split(" · ").length == 4,
+                "four live panels respect separate channels and public or private ownership · " + readout);
+            if (visitor.hasPage()) visitor.dismiss();
+            visitor.keepUp(false);
+        });
+    }
+
     private void faceStores(PretendPlayer visitor) {
         var store = actor.getStore();
         var eye = BlockHit.eye(store, actor);
@@ -250,8 +319,9 @@ final class StockTuningTests {
             test.expect(gauge != null && requester != null && gauge.locked() && gauge.network() == 7 && gauge.editable(owner) && !gauge.editable(other)
                 && requester.locked() && requester.network() == 7 && requester.accessible(owner) && !requester.accessible(other),
                 "private placements pair with the builder's own channel and deny other users");
-            clear();
-            test.later(5, () -> {
+            multi(visitor, gauge);
+            test.later(12, this::clear);
+            test.later(17, () -> {
                 faceStores(visitor);
                 if (ItemStack.isEmpty(before)) bar.getInventory().removeItemStackFromSlot(slot, false);
                 else bar.getInventory().setItemStackForSlot(slot, before, false);

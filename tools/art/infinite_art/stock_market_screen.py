@@ -173,6 +173,7 @@ def gauge_selector(key, left, width, y=96):
 
 
 def gauge_controls():
+    yield gauge_selector("Panel", 14, 72, 34)
     yield grid("Product", 31, 63)
     yield field("ItemName", 61, 63, 88, 28, 14, "#fff1d5")
     yield field("ReadMode", 151, 67, 151, 21)
