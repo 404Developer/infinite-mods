@@ -169,6 +169,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CreativeCrateAlwaysActive", Codec.BOOLEAN),
             (s, v) -> s.creativeCrateAlwaysActive = v, s -> s.creativeCrateAlwaysActive)
         .documentation("Allow automation on preconfigured Creative Supply Crates in empty and mixed-mode worlds. Only Creative players may place and edit crates.").add()
+        .append(new KeyedCodec<>("AutomaticSawRecipes", Codec.BOOLEAN),
+            (s, v) -> s.automaticSawRecipes = v, s -> s.automaticSawRecipes)
+        .documentation("Let saw tables use structural bench recipes requiring one stock material.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -249,6 +252,8 @@ public final class KineticSettings {
 
     private boolean creativeCrateAlwaysActive;
 
+    private boolean automaticSawRecipes = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -291,6 +296,7 @@ public final class KineticSettings {
     public int windmillMaxRpm() { return windmillMaxRpm; }
     public boolean breakOnDriveFault() { return breakOnDriveFault; }
     public boolean creativeCrateAlwaysActive() { return creativeCrateAlwaysActive; }
+    public boolean automaticSawRecipes() { return automaticSawRecipes; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

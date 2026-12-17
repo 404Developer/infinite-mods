@@ -253,8 +253,11 @@ public final class Saws {
             lines.add("Cuts cycle. Crouch + F with a finished piece or filter card.");
         } else {
             var recipes = saw.choices(null);
-            String stock = recipes.stream().map(r -> r.getInput()[0].getItemId()).filter(Objects::nonNull)
-                .distinct().limit(3).map(Saws::name).collect(Collectors.joining(" or "));
+            String stock = recipes.stream().map(r -> r.getInput()[0]).map(input -> {
+                String kind = input.getItemId() != null ? name(input.getItemId())
+                    : input.getResourceTypeId() == null ? null : input.getResourceTypeId().replace('_', ' ');
+                return kind == null ? null : (input.getQuantity() > 1 ? input.getQuantity() + " × " : "") + kind;
+            }).filter(Objects::nonNull).distinct().limit(3).collect(Collectors.joining(" or "));
             String filter = saw.rule() == null ? name(saw.filter()) : saw.rule().describe();
             lines.add("Filter set to " + filter + " · Crouch + F empty-handed to clear");
             if (recipes.isEmpty()) {

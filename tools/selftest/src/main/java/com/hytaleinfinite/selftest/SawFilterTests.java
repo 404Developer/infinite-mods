@@ -17,6 +17,7 @@ import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.machine.Saw;
+import com.hytaleinfinite.kinetic.machine.SawCuts;
 import com.hytaleinfinite.kinetic.machine.Saws;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,8 +65,17 @@ record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
         test.step(480, this::invalidPackage);
         test.step(504, () -> test.expect(new ItemStack(Parcel.SMALL, 1).equals(take(1, 4)),
             "unreadable freight reaches the depot sealed"));
-        test.step(510, this::clear);
-        return 511;
+        test.step(510, this::structural);
+        test.step(552, () -> {
+            test.expect(new ItemStack("Furniture_Crude_Door").equals(take(1, 4)), "two boards make one working door");
+            test.expect(choose(1, 3, "Rock_Stone_Brick_Beam")
+                && port(1, 3).insert(new ItemStack("Rock_Stone_Brick", 5), false) == 1,
+                "a structural stone recipe accepts a brick by resource type");
+        });
+        test.step(594, () -> test.expect(new ItemStack("Rock_Stone_Brick_Beam", 2).equals(take(1, 4)),
+            "the masonry blade uses the bench's exact output quantity"));
+        test.step(600, this::clear);
+        return 601;
     }
 
     private void clear() {
@@ -299,6 +309,24 @@ record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
     private void invalidPackage() {
         test.expect(markedBoard().equals(take(1, 4)) && port(1, 3).insert(new ItemStack(Parcel.SMALL, 1), false) == 1,
             "the small package opens without recutting its contents");
+    }
+
+    private void structural() {
+        int added = SawCuts.matching(null, "").size() - MachineRecipes.of(SAW).size();
+        test.expect(added > 300, "the saw discovers structural bench recipes from the active packs · " + added);
+        var boards = new ItemStack("Wood_Softwood_Planks", 5);
+        for (String id : List.of("Furniture_Crude_Sign", "Furniture_Crude_Trapdoor", "Wood_Softwood_Fence_Gate")) {
+            test.expect(!SawCuts.matching(boards, id).isEmpty(), "select the building cut for " + id);
+        }
+        test.expect(choose(1, 3, "Furniture_Crude_Door")
+            && port(1, 3).insert(boards.withQuantity(1), false) == 0 && saw(1).contents().isEmpty(),
+            "a two-board door never takes a lone board");
+        test.expect(port(1, 3).insert(boards, true) == 2 && saw(1).contents().isEmpty()
+            && port(1, 3).insert(boards, false) == 2 && saw(1).contents().equals(List.of(boards.withQuantity(2))),
+            "a structural job takes exactly its cost and simulation spends nothing");
+        var saved = Saw.CODEC.decode(Saw.CODEC.encode(saw(1), new ExtraInfo()), new ExtraInfo());
+        test.expect(new ItemStack("Furniture_Crude_Door").equals(saved.planned()),
+            "a structural cut keeps its actual recipe through a reload");
     }
 
     private void cleared() {

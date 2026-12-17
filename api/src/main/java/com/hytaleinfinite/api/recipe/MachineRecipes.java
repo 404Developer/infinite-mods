@@ -152,6 +152,12 @@ public final class MachineRecipes {
         return MACHINES.computeIfAbsent(BenchType.Crafting + ":" + bench, n -> new Machine(bench, BenchType.Crafting)).recipes;
     }
 
+    /** Automatic bench recipes cannot rely on a player's unlocks or an installed upgrade. */
+    @Nonnull
+    public static List<CraftingRecipe> automatic(@Nonnull BenchType type) {
+        return MACHINES.computeIfAbsent("automatic:" + type, n -> new Machine(null, type)).recipes;
+    }
+
     /**
      * How hot what a recipe's made in has to be, as the categories of its bench requirement say:
      * {@value #SUPERHEATED}, {@value #HEATED}, or neither. New in 0.4.
@@ -246,7 +252,7 @@ public final class MachineRecipes {
         /** The recipe for each item looked up so far, by its id. */
         private final Map<String, Optional<CraftingRecipe>> found = new ConcurrentHashMap<>();
 
-        private Machine(String name, BenchType type) {
+        private Machine(@Nullable String name, BenchType type) {
             List<CraftingRecipe> recipes = new ArrayList<>();
             for (CraftingRecipe recipe : CraftingRecipe.getAssetMap().getAssetMap().values()) {
                 if (isFor(recipe, name, type)) {
@@ -257,15 +263,20 @@ public final class MachineRecipes {
             this.recipes = List.copyOf(recipes);
         }
 
-        private static boolean isFor(CraftingRecipe recipe, String machine, BenchType type) {
+        private static boolean isFor(CraftingRecipe recipe, @Nullable String machine, BenchType type) {
             BenchRequirement[] benches = recipe.getBenchRequirement();
             if (benches == null) {
                 return false;
             }
             for (BenchRequirement bench : benches) {
-                if (bench.type == type && machine.equals(bench.id)) {
-                    return true;
+                if (bench.type != type) continue;
+                if (machine != null) {
+                    if (machine.equals(bench.id)) return true;
+                    continue;
                 }
+                if (!recipe.isKnowledgeRequired() && recipe.getRequiredMemoriesLevel() <= 1
+                    && (bench.requiredAugmentTags == null || bench.requiredAugmentTags.length == 0)
+                    && !recipe.isRestrictedByBenchTierLevel(bench.id, 1)) return true;
             }
             return false;
         }

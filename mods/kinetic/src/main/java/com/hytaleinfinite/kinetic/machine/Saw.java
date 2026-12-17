@@ -122,7 +122,8 @@ public final class Saw implements Component<ChunkStore> {
     }
 
     private static int stepsToBlade(@Nullable CraftingRecipe recipe) {
-        return recipe == null ? 10 : Math.max(1, Math.round(recipe.getTimeSeconds() * 20));
+        return recipe == null ? 10 : recipe.getTimeSeconds() <= 0 ? 50
+            : Math.max(1, Math.round(recipe.getTimeSeconds() * 20));
     }
 
     /** The output that's due at the blade. Looking never advances the next selection or rolls a yield. */
@@ -136,23 +137,21 @@ public final class Saw implements Component<ChunkStore> {
         if (!load.isEmpty() || ItemStack.isEmpty(stack)) {
             return 0;
         }
+        List<CraftingRecipe> choices = Parcel.box(stack) ? List.of() : choices(stack);
+        int next = selection < 0 || selection >= choices.size() - 1 ? 0 : selection + 1;
+        CraftingRecipe recipe = choices.isEmpty() ? null : choices.get(next);
+        int count = recipe == null ? 1 : SawCuts.needed(recipe);
+        if (stack.getQuantity() < count) return 0;
         if (!simulate) {
-            ItemStack one = stack.withQuantity(1);
-            List<CraftingRecipe> choices = Parcel.box(one) ? List.of() : choices(one);
-            CraftingRecipe recipe = null;
-            if (!choices.isEmpty()) {
-                // Only a real intake advances the selection. Filter edits affect the following item.
-                selection = selection < 0 || selection >= choices.size() - 1 ? 0 : selection + 1;
-                recipe = choices.get(selection);
-            }
-            load.setItemStackForSlot((short) 0, one, false);
+            if (recipe != null) selection = next;
+            load.setItemStackForSlot((short) 0, stack.withQuantity(count), false);
             job = recipe == null ? "" : recipe.getId();
             duration = stepsToBlade(recipe);
             remaining = duration;
             remainder = 0;
             cut = false;
         }
-        return 1;
+        return count;
     }
 
     void clear() {
