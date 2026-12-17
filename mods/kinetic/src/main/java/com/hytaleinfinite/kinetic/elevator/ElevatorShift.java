@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.ArrayList;
 import javax.annotation.Nullable;
@@ -158,6 +159,7 @@ final class ElevatorShift {
         long[] toCells = dy == 0 ? null : new long[count];
         var edits = new ArrayList<Edit>();
         var clear = new ArrayList<Edit>();
+        var cargo = new java.util.HashMap<Long, Long>();
         for (int bit = 0; bit < 9; bit++) {
             if ((deck.mask() & 1 << bit) == 0) {
                 continue;
@@ -196,6 +198,7 @@ final class ElevatorShift {
                     after = new Block(shape, source.rotation, panel);
                 }
                 if (dy != 0) {
+                    if (BlockMotion.storageCapacity(source.type) > 0) cargo.put(from, to);
                     fromCells[edits.size()] = from;
                     toCells[edits.size()] = to;
                 }
@@ -206,7 +209,8 @@ final class ElevatorShift {
             }
         }
         edits.addAll(clear);
-        if (!commit(world, edits)) return false;
+        if (!StorageTransfer.carry(world, cargo, () -> commit(world, edits),
+            () -> rollback(world, edits, edits.size()))) return false;
         if (dy != 0) {
             Bonds.relocate(world, fromCells, toCells);
         } else if (boarding) {

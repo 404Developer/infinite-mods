@@ -149,6 +149,14 @@ final class ElevatorCabin {
             && Math.abs(b.max.x - 1) < 1e-7 && Math.abs(b.max.y - 1) < 1e-7 && Math.abs(b.max.z - 1) < 1e-7;
     }
 
+    /** Only a closed, single-cell store sitting directly on a platform can travel. */
+    static boolean storage(World world, long pos) {
+        var block = Elevators.type(world, pos);
+        return BlockMotion.storageCapacity(block) > 0
+            && Elevators.PLATFORM.equals(Elevators.id(world, BlockPos.offset(pos, 0, -1, 0)))
+            && BlockMotion.storage(world, pos) != null;
+    }
+
     /** The cabin gate has a transient shaft link. Powered controls need a full settings snapshot. */
     static boolean movable(World world, long pos) {
         BlockType type = Elevators.type(world, pos);

@@ -169,7 +169,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
             if (height(state(world, pos)) != step - y * STEPS) {
                 return "Remove new panels and reset with a crouching wrench";
             }
-            if (!usable(pos, false) || attached(pos, dy)) {
+            if (!usable(pos, false) || attached(pos, dy, carries(load, bit, 1))) {
                 return "Clear attachments or repair the platform";
             }
             for (int h = low; h <= high; h++) {
@@ -188,7 +188,9 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                 }
                 long from = BlockPos.offset(pos, 0, h, 0);
                 String block = id(world, from);
-                if (GATE.equals(block)) {
+                if (h == 1 && BlockMotion.storageCapacity(type(world, from)) > 0) {
+                    if (!ElevatorCabin.storage(world, from)) return "Close the chest and set it on an elevator platform";
+                } else if (GATE.equals(block)) {
                     ElevatorStop door = ElevatorStop.at(world, from);
                     if (door == null || door.link != pulley || !ElevatorCabin.movable(world, from)) {
                         return "Connect the cabin gates to this shaft only";
@@ -202,7 +204,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                         && !GATE.equals(block) && !MountedControl.handles(block) && ElevatorCabin.full(world, from)) {
                     custom |= 1L << (h * 9 + bit);
                 }
-                if (!usable(from, false) || attached(from, 0)) {
+                if (!usable(from, false) || attached(from, 0, false)) {
                     return "Use intact building blocks for the cabin and remove attachments";
                 }
                 if (dy == 0) {
@@ -267,7 +269,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
         return !empty || data == null || !data.hasBlockComponents(index);
     }
 
-    private boolean attached(long pos, int floorShift) {
+    private boolean attached(long pos, int floorShift, boolean carriesAbove) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         BlockType moving = Blocks.type(world, x, y, z);
         for (BlockFace face : BlockFace.VALUES) {
@@ -277,6 +279,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                 continue;
             }
             BlockType near = Blocks.type(world, bx, by, bz);
+            if (carriesAbove && by == y + 1 && ElevatorCabin.storage(world, BlockPos.pack(bx, by, bz))) continue;
             if (near == null || near.isUnknown()
                 || near.hasSupport() && BlockMotion.dependsOn(near, Blocks.rotation(world, bx, by, bz).index(), face, moving)) {
                 return true;

@@ -317,7 +317,8 @@ public final class CabinGlue extends BlockInteraction {
                 var block = Elevators.type(world, pos);
                 if (block == BlockType.EMPTY) continue;
                 if (block == null || cell == 4 && bit < 18 || ElevatorDeck.ANCHOR.equals(block.getId()) != (bit == 22)
-                    || !ElevatorCabin.movable(world, pos)) return UNSAFE;
+                    || !ElevatorCabin.movable(world, pos)
+                        && !(bit < 9 && ElevatorCabin.storage(world, pos))) return UNSAFE;
                 mask |= 1 << bit;
             }
             if (mask == 0) return EMPTY;

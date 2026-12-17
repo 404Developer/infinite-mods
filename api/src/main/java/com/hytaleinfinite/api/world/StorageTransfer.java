@@ -8,14 +8,18 @@ import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBloc
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 
 /**
  * A single closed storage block in a world-thread move. Keep each slot, including holes and
  * metadata. Never transplant the old component or its listeners to a new chunk.
  */
-final class StorageTransfer {
+public final class StorageTransfer {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private final long from;
     private final long to;
@@ -33,6 +37,45 @@ final class StorageTransfer {
         this.source = source;
         contents = new SimpleItemContainer(source.getCapacity());
         Containers.copy(source, contents);
+    }
+
+    /**
+     * Move local slots with a custom block transaction, including overlapping columns. The writer
+     * restores its own partial changes on failure. Undo runs only after a successful write if a
+     * destination inventory cannot accept its original slots. All callbacks run on the world thread.
+     */
+    public static boolean carry(World world, Map<Long, Long> moves, BooleanSupplier write, Runnable undo) {
+        if (!world.isInThread()) return false;
+        if (moves.isEmpty()) return write.getAsBoolean();
+        var boxes = new ArrayList<StorageTransfer>(moves.size());
+        var destinations = new HashSet<Long>();
+        for (var entry : moves.entrySet()) {
+            var transfer = plan(world, entry.getKey(), entry.getValue());
+            if (transfer == null || !destinations.add(entry.getValue())) return false;
+            boxes.add(transfer);
+        }
+        boolean written = false, committed = false;
+        try {
+            for (var box : boxes) if (!box.lift(world)) return false;
+            if (!write.getAsBoolean()) return false;
+            written = true;
+            for (var box : boxes) if (!box.reserve(world)) return false;
+            for (var box : boxes) if (!box.install(world)) return false;
+            committed = true;
+            return true;
+        } catch (RuntimeException failure) {
+            LOGGER.atWarning().withCause(failure).log("A storage move failed in world %s", world.getName());
+            return false;
+        } finally {
+            if (!committed) {
+                for (var box : boxes) box.withdraw();
+                try {
+                    if (written) undo.run();
+                } finally {
+                    for (var box : boxes) box.restore(world);
+                }
+            }
+        }
     }
 
     /** Reject unresolved loot, open windows, multi-cell furniture and other kinds of saved data. */
