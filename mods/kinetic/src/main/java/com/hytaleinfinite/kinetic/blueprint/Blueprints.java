@@ -30,6 +30,7 @@ public final class Blueprints {
     private Blueprints() {}
 
     public static void setup(KineticPlugin plugin) {
+        BlueprintArchive.setup(plugin.getDataDirectory());
         LiveMirror.type = plugin.getEntityStoreRegistry().registerResource(LiveMirror.class, LiveMirror::new);
         plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.Observe());
         BlueprintStation.type = plugin.getChunkStoreRegistry().registerComponent(

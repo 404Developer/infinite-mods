@@ -84,6 +84,16 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     public static final String SWEPT = "infinite.placement.swept";
 
     /** How far from the middle of a gear's face, across its axis, its axle reaches. */
+    private static final ScopedValue<PlaceBlockEvent> PLANNED = ScopedValue.newInstance();
+
+    /** Keep the selected orientation through our placement helpers. The ordinary player event still
+     * reaches protection listeners and the kinetic clearance checks, including for a remote printer. */
+    public static void planned(Ref<EntityStore> player, PlaceBlockEvent event) {
+        ScopedValue.where(PLANNED, event).run(() -> player.getStore().invoke(player, event));
+    }
+
+    public static boolean planned(PlaceBlockEvent event) { return PLANNED.isBound() && PLANNED.get() == event; }
+
     private static final double AXLE = 0.2;
     /** Where a player's eyes are above their feet when their model doesn't say. */
     private static final double EYE_HEIGHT = 1.6;
@@ -128,7 +138,9 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         boolean crouching = states != null && states.crouching;
 
         World world = store.getExternalData().getWorld();
-        Placement placement = decide(world, held, target, event.getRotation(), eye, look, crouching);
+        Placement placement = planned(event)
+            ? decide(world, held, target, event.getRotation(), null, null, true)
+            : decide(world, held, target, event.getRotation(), eye, look, crouching);
         if (placement.refusal() != null || placement.target() != null) {
             // The player's game may already show the block where they put it: send that spot again.
             Blocks.resend(world, target.x, target.y, target.z);

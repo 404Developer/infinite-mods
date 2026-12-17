@@ -133,6 +133,37 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.blueprint.mirrorTitle;
     }
 
+    Button #Jobs {
+      Anchor: (Left: 138, Top: 56, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #JobsText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Pause {
+      Anchor: (Left: 810, Top: 56, Width: 106, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Stop.png"),
+        Hovered: (Background: "Kinetic_Controls/StopHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/StopPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #PauseText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
     Button #Recipes {
       Anchor: (Left: 42, Top: 10, Width: 106, Height: 42);
       Style: (
@@ -144,6 +175,228 @@ $C.@PageOverlay {
       Label #RecipesText {
       Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Group #Setup {
+      LayoutMode: Full;
+      Anchor: (Left: 36, Top: 320, Width: 416, Height: 348);
+      Visible: false;
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 280, Height: 34);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.origin;
+    }
+      Button #Units {
+      Anchor: (Left: 292, Top: 0, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #UnitsText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      TextField #Origin {
+      Anchor: (Left: 12, Top: 44, Width: 260, Height: 42);
+      Padding: (Left: 8, Right: 8);
+      Style: (FontSize: 16, TextColor: #9ce7e9);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.blueprint.xyz;
+      MaxLength: 42;
+    }
+      Button #SetOrigin {
+      Anchor: (Left: 292, Top: 42, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.set;
+    }
+    }
+      Label {
+      Anchor: (Left: 4, Top: 104, Width: 264, Height: 40);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.feed;
+    }
+      Button #Feed {
+      Anchor: (Left: 292, Top: 104, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #FeedText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Label {
+      Anchor: (Left: 4, Top: 166, Width: 264, Height: 40);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.missing;
+    }
+      Button #Missing {
+      Anchor: (Left: 292, Top: 166, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #MissingText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Label {
+      Anchor: (Left: 4, Top: 228, Width: 264, Height: 40);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.obstructions;
+    }
+      Button #Obstructions {
+      Anchor: (Left: 292, Top: 228, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ObstructionsText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    }
+
+    Group #Archive {
+      LayoutMode: Full;
+      Anchor: (Left: 36, Top: 320, Width: 416, Height: 348);
+      Visible: false;
+      Label {
+      Anchor: (Left: 2, Top: 2, Width: 280, Height: 32);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.shelf;
+    }
+      Button #Shelf {
+      Anchor: (Left: 292, Top: 0, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ShelfText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #PrevFile {
+      Anchor: (Left: 56, Top: 44, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+      Label #File {
+      Anchor: (Left: 102, Top: 44, Width: 212, Height: 40);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #NextFile {
+      Anchor: (Left: 318, Top: 44, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+      Label {
+      Anchor: (Left: 4, Top: 106, Width: 264, Height: 40);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.export;
+    }
+      Button #Export {
+      Anchor: (Left: 292, Top: 104, Width: 106, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ExportText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Label {
+      Anchor: (Left: 4, Top: 168, Width: 264, Height: 40);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.import;
+    }
+      Button #Import {
+      Anchor: (Left: 296, Top: 168, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.loadFile;
+    }
+    }
+      Label {
+      Anchor: (Left: 4, Top: 226, Width: 410, Height: 42);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.blueprint.blank;
+    }
+    }
+
+    Button #Files {
+      Anchor: (Left: 192, Top: 612, Width: 106, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #FilesText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
     }

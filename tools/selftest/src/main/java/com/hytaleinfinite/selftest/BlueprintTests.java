@@ -31,6 +31,7 @@ import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.blueprint.SurveyInteraction;
+import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
@@ -49,6 +50,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
     private static final String PLANK = "Wood_Hardwood_Planks";
     private static final String STAIR = "Kinetic_Riveted_Stairs";
     private static final String CHEST = "Furniture_Crude_Chest_Small";
+    private static final String TIMER = "Kinetic_Timer";
+    private static final String SHAFT = "Kinetic_Shaft";
     private static final int SINGLE = 11;
     private static final int PAIR = 15;
     private static final int GUARD = 19;
@@ -84,6 +87,9 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 4, y + 2, z + 3, STAIR, UP);
         test.place(x + 6, y, z + 3, STONE, UP);
         test.place(x + 6, y + 1, z + 3, CHEST, UP);
+        test.place(x + 7, y + 1, z + 3, TIMER, UP);
+        test.place(x + 8, y + 1, z + 3, SHAFT, UP);
+        for (int i = 2; i <= 24; i++) test.place(x + i, y + 3, z + 3, STONE, UP);
         for (int i = 8; i <= 12; i++) {
             for (int j = 5; j <= 9; j++) test.place(x + i, y, z + j, STONE, UP);
         }
@@ -150,11 +156,26 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         var chest = new Vector3i(x + 6, y + 1, z + 3);
         var machine = new Vector3i(x + 10, y + 1, z + SINGLE);
         var air = new Vector3i(x + 5, y + 1, z + 3);
-        test.expect(BlueprintStation.survey(world, chest, chest) == null && BlueprintStation.survey(world, machine, machine) == null
+        test.expect(BlueprintStation.survey(world, chest, chest) != null, "a closed one-cell box can be surveyed");
+        test.expect(BlueprintStation.survey(world, machine, machine) != null
                 && BlueprintStation.survey(world, air, air) == null && stock(printer, SCROLL) == 1,
-            "storage, machines and empty areas cannot be copied");
-        test.expect(BlueprintStation.survey(world, start, new Vector3i(start).add(16, 0, 0)) == null
-                && BlueprintStation.survey(world, start, new Vector3i(start).add(15, 15, 15)) == null
+            "draw the printer shell with no inserted stock and refuse an empty area");
+        var span = BlueprintStation.survey(world, new Vector3i(x + 2, y + 3, z + 3), new Vector3i(x + 24, y + 3, z + 3));
+        var reader = new BlueprintStation();
+        if (test.expect(span != null, "survey a beam longer than sixteen blocks")) {
+            reader.inventory().setItemStackForSlot((short) 0, save(span));
+            test.expect(reader.total() == 23 && reader.dimensions().equals("23 × 1 × 1"),
+                "decode six-bit positions and sizes after a save");
+        }
+        var legacy = org.bson.BsonDocument.parse("{Width:2, Height:1, Depth:1, Palette:['Rock_Stone'], Cells:[0,4096]}");
+        reader.inventory().setItemStackForSlot((short) 0, new ItemStack(SCROLL).withMetadata("KineticDrawing", legacy));
+        test.expect(reader.total() == 2 && reader.dimensions().equals("2 × 1 × 1"), "still read a four-bit legacy drawing");
+        legacy.put("Format", new org.bson.BsonInt32(1));
+        legacy.put("Settings", new org.bson.BsonArray(List.of(new org.bson.BsonString("0:99"))));
+        test.expect(!reader.accepts(0, new ItemStack(SCROLL).withMetadata("KineticDrawing", legacy)),
+            "a control cannot be grafted onto a rock through item metadata");
+        test.expect(BlueprintStation.survey(world, start, new Vector3i(start).add(64, 0, 0)) == null
+                && BlueprintStation.survey(world, start, new Vector3i(start).add(32, 32, 32)) == null
                 && BlueprintStation.survey(world, start, new Vector3i(Integer.MIN_VALUE, y + 1, z)) == null
                 && BlueprintStation.survey(world, new Vector3i(x, -1, z), new Vector3i(x, -1, z)) == null,
             "bounds are checked before scanning, including oversized, overflowing and off-world corners");
@@ -177,10 +198,10 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             var stone = new ItemStack(STONE, amount);
             test.expect(port.insert(station.inventory().getItemStack((short) 0), false) == 0
                     && port.insert(stone.withMetadata("Marked", Codec.INTEGER, 1), false) == 0
-                    && port.insert(new ItemStack(CHEST), false) == 0 && port.insert(stone, true) == amount
+                    && port.insert(new ItemStack(CHEST), true) == 1 && port.insert(new ItemStack("Ingredient_Bar_Iron"), false) == 0 && port.insert(stone, true) == amount
                     && stock(station, STONE) == 0 && port.insert(stone, false) == amount
                     && port.extract(1, stack -> true, false) == null && stock(station, STONE) == amount,
-                "only an actual plain block delivery changes supply at row " + row);
+                "only a paid building supply changes stock at row " + row);
             if (row == PAIR) port.insert(new ItemStack(PLANK, 2), false);
             if (row == SINGLE) port.insert(new ItemStack(STAIR), false);
             var saved = reload(station);
@@ -366,14 +387,111 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             visitor.stand(x + 26.5, y + 1, z + 1.5);
         });
         test.later(82, () -> {
-            test.expect(!guard.running() && stock(guard, STONE) == 1
-                    && Blocks.type(world, x + 11, y + 1, z + GUARD - 1) == BlockType.EMPTY,
-                "leaving the site disarms the printer and preserves the supply");
-            live(visitor, mirror, () -> {
+            test.expect(!guard.running() && stock(guard, STONE) == 0 && is(11, 1, GUARD - 1, STONE),
+                "a confirmed job continues in loaded terrain when its builder walks away");
+            live(visitor, mirror, () -> factory(visitor, () -> {
                 visitor.stand(from.x, from.y, from.z);
                 visitor.forgetParticles();
                 then.run();
+            }));
+        });
+    }
+
+    private void factory(PretendPlayer visitor, Runnable then) {
+        visitor.stand(x + 8.5, y + 1, z + 14.5);
+        var box = ItemLookup.find(world, x + 6, y + 1, z + 3, UP);
+        var bars = new ItemStack("Ingredient_Bar_Iron", 9).withMetadata("Lot", Codec.INTEGER, 77);
+        test.expect(box != null && box.insert(bars, false) == 9, "fill the source with nine marked bars");
+        Controls.configure(world, x + 7, y + 1, z + 3, 137);
+        var source = new Vector3i(x + 6, y + 1, z + 3);
+        var plan = BlueprintStation.survey(world, source, new Vector3i(source).add(2, 0, 0));
+        var station = station(GUARD);
+        if (!test.expect(plan != null && station.accepts(0, plan), "a chest, timer and shaft form one drawing")) {
+            then.run();
+            return;
+        }
+        var stock = station.inventory();
+        stock.setItemStackForSlot((short) 0, save(plan));
+        stock.setItemStackForSlot((short) 1, new ItemStack(CHEST));
+        stock.setItemStackForSlot((short) 2, new ItemStack(TIMER));
+        stock.setItemStackForSlot((short) 3, new ItemStack(SHAFT));
+        var at = new Vector3i(x + 10, y + 1, z + GUARD);
+        test.expect(station.configure(world, at, new int[]{0, 0, 1, 0, 1}) && station.total() == 3
+            && station.materials().stream().allMatch(row -> row.needed() == 1 && row.available() == 1),
+            "budget each ordinary item exactly once without cargo");
+        click(visitor, GUARD, "Preview");
+        click(visitor, GUARD, "Print");
+        test.later(55, () -> {
+            var printed = ItemLookup.find(world, x + 11, y + 1, z + GUARD + 1, UP);
+            test.expect(station.progress() == 3 && !station.running() && station.contents().size() == 1
+                && is(13, 1, GUARD + 1, SHAFT), "a paid mixed drawing finishes · " + station.status());
+            test.expect(Controls.setting(world, x + 12, y + 1, z + GUARD + 1) == 137,
+                "restore a non-default control setting on a new timer");
+            test.expect(printed != null && printed.extract(64, s -> true, true) == null
+                && box != null && bars.equals(box.extract(64, s -> true, true)),
+                "print an empty chest and keep all nine original marked bars at the source");
+            restock(visitor, station, at, then);
+        });
+    }
+
+    private void restock(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
+        test.place(x + 9, y + 1, z + GUARD, CHEST, UP);
+        test.later(5, () -> {
+            var port = ItemLookup.find(world, x + 9, y + 1, z + GUARD, UP);
+            if (!test.expect(port != null && port.insert(new ItemStack(CHEST), false) == 1
+                    && port.insert(new ItemStack(SHAFT), false) == 1, "two materials in a neighbouring supply chest")) {
+                then.run();
+                return;
+            }
+            station.configure(world, at, new int[]{0, 0, 1, 0, -2});
+            for (var action : List.of("Missing", "Feed", "Preview", "Print", "Pause")) click(visitor, GUARD, action);
+            test.later(7, () -> {
+                test.expect(station.paused() && station.running() && station.progress() == 0
+                    && port.extract(1, s -> SHAFT.equals(s.getItemId()), true) != null,
+                    "manual pause preserves every supply and the confirmed print");
+                click(visitor, GUARD, "Pause");
             });
+            test.later(51, () -> {
+                test.expect(!station.running() && station.status().startsWith("Skipped 1")
+                    && is(11, 1, GUARD - 2, CHEST) && is(13, 1, GUARD - 2, SHAFT)
+                    && Blocks.type(world, x + 12, y + 1, z + GUARD - 2) == BlockType.EMPTY
+                    && port.extract(1, s -> true, true) == null,
+                    "skip a missing timer and draw both available items once · " + station.status());
+                replace(visitor, station, at, then);
+            });
+        });
+    }
+
+    private void replace(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
+        test.place(x + 11, y + 1, z + GUARD, PLANK, UP);
+        var source = new Vector3i(x + 3, y + 1, z + 3);
+        station.inventory().clear();
+        station.inventory().setItemStackForSlot((short) 0, BlueprintStation.survey(world, source, source));
+        station.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 2));
+        station.configure(world, at, new int[]{0, 0, 1, 0, 0});
+        for (var action : List.of("Missing", "Obstructions", "Preview", "Print")) click(visitor, GUARD, action);
+        test.later(7, () -> {
+            test.expect(!station.running() && is(11, 1, GUARD, PLANK) && stock(station, STONE) == 2,
+                "fill gaps skips an existing block and keeps the payment");
+            click(visitor, GUARD, "Obstructions");
+            click(visitor, GUARD, "Preview");
+            test.place(x + 11, y + 1, z + GUARD, "Rock_Stone_Cobble", UP);
+            click(visitor, GUARD, "Print");
+            test.expect(!station.running() && stock(station, STONE) == 2 && is(11, 1, GUARD, "Rock_Stone_Cobble"),
+                "a changed block cannot inherit an older replacement confirmation");
+        });
+        test.later(14, () -> {
+            click(visitor, GUARD, "Preview");
+            click(visitor, GUARD, "Print");
+        });
+        test.later(23, () -> {
+            test.expect(!station.running() && is(11, 1, GUARD, STONE) && stock(station, STONE) == 1,
+                "replace a loose plain block after fresh break and place checks · " + station.status());
+            station.configure(world, at, new int[]{0, 0, 1, 0, 1});
+            for (var action : List.of("Obstructions", "Obstructions", "Preview", "Print")) click(visitor, GUARD, action);
+            test.expect(!station.running() && is(11, 1, GUARD + 1, CHEST) && stock(station, STONE) == 1,
+                "even explicit replacement cannot remove storage");
+            then.run();
         });
     }
 

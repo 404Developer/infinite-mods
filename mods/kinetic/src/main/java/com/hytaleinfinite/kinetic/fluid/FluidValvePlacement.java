@@ -35,7 +35,8 @@ public final class FluidValvePlacement extends EntityEventSystem<EntityStore, Pl
     @Override
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                        @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
-        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) {
+        if (event.isCancelled() || com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)
+                || !event.getChunkGrid().isMainChunkGrid()) {
             return;
         }
         ItemStack item = event.getItemInHand();

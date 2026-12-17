@@ -53,7 +53,7 @@ public final class SurveyInteraction extends BlockInteraction {
         PlayerRef player = buffer.getComponent(ref, PlayerRef.getComponentType());
         var transform = buffer.getComponent(ref, TransformComponent.getComponentType());
         var center = new Vector3d(block.x + .5, block.y + .5, block.z + .5);
-        if (player == null || transform == null || !(transform.getPosition().distanceSquared(center) <= 144)) return false;
+        if (player == null || transform == null || !(transform.getPosition().distanceSquared(center) <= 75 * 75)) return false;
         var motion = buffer.getComponent(ref, MovementStatesComponent.getComponentType());
         boolean clear = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
         Selection choice = select(world, held, block, clear);
@@ -118,8 +118,23 @@ public final class SurveyInteraction extends BlockInteraction {
 
     private static String summary(BlueprintPlan plan) {
         var text = new StringBuilder(plan.dimensions()).append(" · ").append(plan.cells().size());
-        plan.costs().forEach((item, count) -> text.append('\n').append(Format.items(new ItemStack(item, count))));
+        var costs = plan.costs();
+        int shown = 0;
+        for (var row : costs.entrySet()) {
+            if (++shown > 8) {
+                text.append("\n+ ").append(costs.size() - 8).append(" more materials");
+                break;
+            }
+            text.append('\n').append(Format.items(new ItemStack(row.getKey(), row.getValue())));
+        }
         return text.toString();
+    }
+
+    @SuppressWarnings("deprecation")
+    static boolean blank(ItemStack stack) {
+        if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1 || !BlueprintPlan.ITEM.equals(stack.getItemId())) return false;
+        var data = stack.getMetadata();
+        return data == null || !data.containsKey(BlueprintPlan.KEY) && !data.containsKey(CORNER);
     }
 
     @SuppressWarnings("deprecation") // Distinguish a damaged drawing from an unwritten scroll.

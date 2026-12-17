@@ -38,7 +38,9 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     static final String ID = "KineticBlueprint";
     static ComponentType<ChunkStore, BlueprintStation> type;
     static final int REACH = 16;
+    public static final int OFFSET = 256;
     private static final int INTERVAL = 15;
+    public enum Mode { STRICT, FILL, REPLACE }
 
     public static final BuilderCodec<BlueprintStation> CODEC = BuilderCodec.builder(BlueprintStation.class, BlueprintStation::new)
         .documentation("A blueprint printer or paired symmetry mirror.")
@@ -65,6 +67,10 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
         .documentation("Height of the bottom layer relative to the machine.").add()
         .append(new KeyedCodec<>("OffsetZ", Codec.INTEGER), (s, v) -> s.dz = limit(v), s -> s.dz)
         .documentation("Offset of the lowest Z corner.").add()
+        .append(new KeyedCodec<>("AdjacentStock", Codec.BOOLEAN), (s, v) -> s.pull = v, s -> s.pull)
+        .documentation("Allow extraction of plain materials through neighbouring automation ports.").add()
+        .append(new KeyedCodec<>("SkipMissing", Codec.BOOLEAN), (s, v) -> s.skip = v, s -> s.skip)
+        .documentation("Keep looking for supplied blocks after a missing item.").add()
         .append(new KeyedCodec<>("Progress", Codec.INTEGER), (s, v) -> s.cursor = Math.clamp(v, 0, 4 * BlueprintPlan.MAX_BLOCKS),
             s -> s.cursor)
         .documentation("Cells checked in the last run. After loading, a new preview reconciles them against the world.").add()
@@ -86,7 +92,9 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     @Nullable private BlueprintPlan layout;
     @Nullable private BlueprintPreview preview;
     private String status = "";
-    private boolean running;
+    private boolean running, paused, skip, pull;
+    private Mode mode = Mode.STRICT;
+    private int missing;
     private int delay, stroke, previewDelay;
     private boolean refreshModel = true;
 
@@ -112,11 +120,15 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     public boolean symmetry() { return symmetry; }
     public String bookmark(int index) { return saved[index]; }
     public boolean running() { return running; }
+    public boolean paused() { return paused; }
+    public boolean skip() { return skip; }
+    public boolean pull() { return pull; }
+    public Mode mode() { return mode; }
     public boolean working() { return stroke > 0; }
     public ItemContainer inventory() { return items; }
     public List<ItemStack> contents() { return Containers.stacks(items); }
 
-    private static int limit(int value) { return Math.clamp(value, -REACH, REACH); }
+    private static int limit(int value) { return Math.clamp(value, -OFFSET, OFFSET); }
     int axis() { return symmetry ? Math.max(1, mirror) : Math.min(3, mirror); }
 
     /** Editable settings only. No drawing, job, recipe or player authorisation is copied. */
@@ -189,7 +201,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
 
     private void stop(String reason) {
         preview = null;
-        running = false;
+        running = paused = false;
+        if (mode == Mode.REPLACE) mode = Mode.STRICT;
         delay = 0;
         status = reason;
     }
@@ -197,6 +210,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     public String status() {
         readSheet();
         if (layout == null) return ItemStack.isEmpty(sheet) ? "Insert a saved blueprint" : "Unreadable plan · Remove scroll";
+        if (paused) return "Paused · Resume or stop";
         if (!status.isEmpty()) return status;
         if (cursor == layout.cells().size()) return "Complete · Move to print another";
         return cursor == 0 ? "Preview before printing" : "Stopped · Preview to resume";
@@ -224,7 +238,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
         if (layout == null) return List.of();
         var costs = new LinkedHashMap<String, Integer>();
         for (int i = 0; i < layout.cells().size(); i++) {
-            int count = i < cursor || preview != null && preview.present.get(i) ? 0 : 1;
+            int count = preview != null && preview.skipped.get(i) ? 1
+                : i < cursor || preview != null && preview.present.get(i) ? 0 : 1;
             costs.merge(layout.cells().get(i).item(), count, Integer::sum);
         }
         var result = new ArrayList<Material>(costs.size());
@@ -248,21 +263,34 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
             stop("Stopped · Preview to resume");
             stroke = 0;
             refreshModel = true;
+        } else if (button.equals("Pause")) {
+            if (!running) return;
+            paused = !paused;
+            if (!paused) delay = 0;
         } else if (button.equals("Stock")) {
             if (layout == null) return;
             int sent = RecipeBoard.stock(this, world, new Vector3i(x, y, z), player);
             player.sendMessage(Message.translation("kinetic.blueprint.loaded").param("count", sent));
         } else if (running) {
             return;
+        } else if (button.equals("Missing") || button.equals("Feed") || button.equals("Obstructions")) {
+            if (button.equals("Missing")) skip = !skip;
+            else if (button.equals("Feed")) pull = !pull;
+            else {
+                var next = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
+                reset();
+                mode = next;
+            }
         } else if (button.equals("Link") || button.equals("Diagonal")) {
             LiveMirror.toggle(world, player, this, new Vector3i(x, y, z), button.equals("Diagonal"));
             return;
         } else if (button.equals("Preview")) {
             if (layout == null || previewDelay > 0) return;
             previewDelay = 5;
-            preview = new BlueprintPreview(player, layout, x + dx, y + dy, z + dz);
+            preview = new BlueprintPreview(player, layout, x + dx, y + dy, z + dz, mode);
             String problem = preview.scan(world);
-            status = problem.isEmpty() ? "Preview · Print to confirm" : problem;
+            status = !problem.isEmpty() ? problem : preview.replacements() == 0 ? "Preview · Print to confirm"
+                : "Replace " + preview.replacements() + " blocks · Print to confirm";
             cursor = 0;
         } else if (button.equals("Print")) {
             if (preview == null || preview.viewer != player) {
@@ -276,6 +304,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
                 return;
             }
             running = true;
+            missing = 0;
             status = "Printing";
             cursor = 0;
             delay = 0;
@@ -303,12 +332,13 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
             readSheet();
             var active = preview;
             if (active != null) {
-                var player = BlueprintPreview.nearby(world, active.viewer, x, y, z, REACH);
+                var player = running ? BlueprintPreview.owner(world, active.viewer)
+                    : BlueprintPreview.nearby(world, active.viewer, x, y, z, REACH);
                 if (player == null) {
-                    stop("Stay nearby · Preview to resume");
+                    stop("Visit the printer · Preview to resume");
                 } else if (!running) {
                     if (!active.show(world, player)) stop("Preview ended · Preview again");
-                } else if (delay == 0 || --delay == 0) {
+                } else if (!paused && (delay == 0 || --delay == 0)) {
                     int before = cursor;
                     advance(world, x, y, z, active);
                     if (before != cursor) BlockEntities.markChanged(world, x, y, z);
@@ -328,16 +358,27 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
             return;
         }
         var cells = job.layout.cells();
+        boolean creative = BlueprintPlacement.creative(world, job);
+        int budget = creative ? 256 : 64;
         while (cursor < cells.size()) {
+            if (budget-- == 0) {
+                delay = 1;
+                return;
+            }
             var target = job.target(cursor);
             if (!BlueprintPlan.loaded(world, target.x, target.y, target.z)) {
                 stop("Site unloaded · Preview to resume");
                 return;
             }
-            if (!job.matches(world, cursor, target)) {
+            if (!job.matches(world, cursor, target) && !job.ignore(world, target)) {
                 job.present.clear(cursor);
                 var step = BlueprintPlacement.place(this, job, world, x, y, z, cursor, target);
                 if (preview != job) return;
+                if (skip && step == BlueprintPlacement.Step.WAITING) {
+                    job.skipped.set(cursor++);
+                    missing++;
+                    continue;
+                }
                 if (step != BlueprintPlacement.Step.PLACED) {
                     status = step.reason(cells.get(cursor), target);
                     if (!step.retry) stop(status);
@@ -347,17 +388,21 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
                 stroke = INTERVAL;
                 refreshModel = true;
                 status = "Printing";
-                BlueprintPlacement.sound(world, x, y, z);
-                break;
+                if (!creative || budget == 255) BlueprintPlacement.sound(world, x, y, z);
+                if (!creative) break;
+                continue;
             }
             cursor++;
         }
-        if (cursor == cells.size()) stop("Complete · Move to print another");
+        if (cursor == cells.size()) {
+            stop(missing == 0 ? "Complete · Move to print another" : "Skipped " + missing + " · Preview to retry");
+            if (missing > 0) cursor = 0;
+        }
     }
 
     /** A placement listener may have removed this station, stopped work or changed the drawing. */
     boolean stillPrinting(BlueprintPreview job) {
-        return running && preview == job && Objects.equals(sheet, items.getItemStack((short) 0));
+        return running && !paused && preview == job && Objects.equals(sheet, items.getItemStack((short) 0));
     }
 
     @Override @Nonnull
@@ -371,6 +416,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
         copy.dy = dy;
         copy.dz = dz;
         copy.cursor = cursor;
+        copy.pull = pull;
+        copy.skip = skip;
         Containers.copy(items, copy.items);
         return copy;
     }

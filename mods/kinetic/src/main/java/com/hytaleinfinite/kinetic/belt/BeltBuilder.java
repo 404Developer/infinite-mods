@@ -373,7 +373,8 @@ public final class BeltBuilder {
                            @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull PlaceBlockEvent event) {
             ItemStack item = event.getItemInHand();
             Vector3i target = event.getTargetBlock();
-            if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || target == null || ItemStack.isEmpty(item) || !Belts.SHAFT.equals(item.getBlockKey())) {
+            if (event.isCancelled() || com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)
+                || !event.getChunkGrid().isMainChunkGrid() || target == null || ItemStack.isEmpty(item) || !Belts.SHAFT.equals(item.getBlockKey())) {
                 return;
             }
             MovementStatesComponent movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());

@@ -36,7 +36,8 @@ public final class HosePlacement extends EntityEventSystem<EntityStore, PlaceBlo
                        @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
         var item = event.getItemInHand();
         Vector3i at = event.getTargetBlock();
-        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || item == null || at == null
+        if (event.isCancelled() || com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)
+                || !event.getChunkGrid().isMainChunkGrid() || item == null || at == null
                 || !HosePulley.BLOCK.equals(item.getBlockKey())) {
             return;
         }

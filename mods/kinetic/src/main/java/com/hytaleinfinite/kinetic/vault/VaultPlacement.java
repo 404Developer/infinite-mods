@@ -33,7 +33,8 @@ public final class VaultPlacement extends EntityEventSystem<EntityStore, PlaceBl
                        @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
         var item = event.getItemInHand();
         var at = event.getTargetBlock();
-        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || item == null || at == null
+        if (event.isCancelled() || com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)
+                || !event.getChunkGrid().isMainChunkGrid() || item == null || at == null
             || !ItemVault.BLOCK.equals(item.getBlockKey())) {
             return;
         }

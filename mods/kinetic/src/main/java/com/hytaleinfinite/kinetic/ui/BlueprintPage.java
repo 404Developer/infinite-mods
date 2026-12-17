@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.ui;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
@@ -11,12 +12,14 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintArchive;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.blueprint.RecipeBoard;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -28,7 +31,8 @@ public final class BlueprintPage extends BlockScreen {
     private static final List<String> BUTTONS = List.of("Rotate", "Mirror", "XMinus", "XPlus",
         "YMinus", "YPlus", "ZMinus", "ZPlus", "Preview", "Print", "Stop", "Previous", "Next",
         "Stock", "Link", "Diagonal", "Recipes", "BackFive", "BackOne", "NextOne", "NextFive",
-        "Board1", "Board2", "Board3", "Board4", "Save", "Craft");
+        "Board1", "Board2", "Board3", "Board4", "Save", "Craft", "Jobs", "Pause", "SetOrigin", "Units",
+        "Feed", "Missing", "Obstructions", "Files", "Shelf", "PrevFile", "NextFile", "Export", "Import");
     private final BlueprintStation station;
     private final List<Slot> slots;
     private int page;
@@ -43,6 +47,11 @@ public final class BlueprintPage extends BlockScreen {
     private int shownBookmark, shownChoice;
     private String shownId = "";
     private String feedback = "";
+    private boolean jobs, absolute, files, shared, overwrite;
+    private int file = 1;
+    private String origin = "";
+    private String notice = "";
+    @Nullable private CompletableFuture<BlueprintArchive.Result> pending;
 
     private BlueprintPage(PlayerRef player, World world, Vector3i pos, BlueprintStation station) {
         super(player, world, pos, "Pages/Infinite/" + (station.symmetry() ? "Kinetic_Symmetry_Mirror" : ID) + ".ui");
@@ -98,7 +107,8 @@ public final class BlueprintPage extends BlockScreen {
 
     @Override
     protected boolean requiresCurrentView(@Nonnull String button) {
-        return button.equals("Save") || button.equals("Craft") || button.equals("Stock");
+        return button.equals("Save") || button.equals("Craft") || button.equals("Stock")
+            || button.equals("Import") || button.equals("Export");
     }
 
     @Override
@@ -108,8 +118,105 @@ public final class BlueprintPage extends BlockScreen {
         return slot != null && slot.slot() == 0 && station.running();
     }
 
+    @Override @Nonnull protected List<String> textFields() { return List.of("Origin"); }
+
+    @Override protected void input(@Nonnull String field, @Nonnull String value) {
+        if (jobs && !files && field.equals("Origin")) origin = value.length() <= 42 ? value.strip() : "";
+    }
+
+    private void setOrigin() {
+        if (station.running()) {
+            notice = "Stop before moving the drawing";
+            return;
+        }
+        try {
+            String[] parts = origin.split("[ ,]+", 4);
+            if (parts.length != 3) throw new NumberFormatException();
+            int[] settings = station.settings();
+            for (int i = 0; i < 3; i++) {
+                settings[i + 2] = Math.subtractExact(Integer.parseInt(parts[i]), absolute ? at.get(i) : 0);
+            }
+            if (!station.configure(world, at, settings)) notice = "Stay within " + BlueprintStation.OFFSET + " per axis";
+        } catch (NumberFormatException | ArithmeticException invalid) {
+            notice = "Enter three whole numbers for X Y Z";
+        }
+    }
+
+    private void manage(String button) {
+        if (pending != null) return;
+        boolean replace = overwrite && button.equals("Export");
+        overwrite = false;
+        notice = "";
+        if (button.equals("Files")) {
+            files = !files;
+            return;
+        }
+        if (files) {
+            switch (button) {
+                case "PrevFile" -> file = 1 + Math.floorMod(file - 2, BlueprintArchive.SLOTS);
+                case "NextFile" -> file = 1 + file % BlueprintArchive.SLOTS;
+                case "Shelf" -> shared = !shared;
+                case "Import", "Export" -> {
+                    if (!Objects.equals(plan, station.inventory().getItemStack((short) 0))) return;
+                    pending = BlueprintArchive.request(playerRef.getUuid(), file, shared, button.equals("Export"), replace, plan);
+                    notice = "Opening file " + file;
+                }
+            }
+        } else {
+            switch (button) {
+                case "SetOrigin" -> setOrigin();
+                case "Units" -> absolute = !absolute;
+                case "Missing", "Feed", "Obstructions" -> {
+                    if (station.running()) notice = "Stop before changing print settings";
+                    else station.click(world, x, y, z, playerRef, button);
+                }
+            }
+        }
+    }
+
+    private void finishFile() {
+        if (pending == null || !pending.isDone()) return;
+        var request = pending;
+        pending = null;
+        if (request.isCompletedExceptionally()) {
+            notice = "File unavailable";
+            return;
+        }
+        var result = request.join();
+        overwrite = result.confirm();
+        notice = result.message();
+        if (result.data() == null) return;
+        var ref = playerRef.getReference();
+        if (ref != null && ref.isValid() && ref.getStore() == world.getEntityStore().getStore()) {
+            var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
+            notice = result.copyTo(bag);
+        }
+    }
+
     @Override
     protected void click(@Nonnull String button) {
+        if (button.equals("Jobs") && pending == null) {
+            jobs = !jobs;
+            catalog = List.of();
+            files = overwrite = false;
+            notice = "";
+            return;
+        }
+        if (button.equals("Pause") || button.equals("Stop")) {
+            station.click(world, x, y, z, playerRef, button);
+            notice = "";
+            return;
+        }
+        if (jobs && switch (button) {
+            case "SetOrigin", "Units", "Missing", "Feed", "Obstructions", "Files", "PrevFile", "NextFile", "Shelf",
+                "Import", "Export" -> true;
+            default -> false;
+        }) {
+            manage(button);
+            return;
+        }
+        if (pending != null || jobs && (button.equals("Recipes") || button.equals("Next") || button.equals("Previous"))) return;
+        notice = "";
         if (button.equals("Stock") && (!catalog.isEmpty()
                 || !Objects.equals(plan, station.inventory().getItemStack((short) 0)))) return;
         if (button.equals("Recipes")) {
@@ -137,7 +244,6 @@ public final class BlueprintPage extends BlockScreen {
                 case "Save" -> feedback = entry.pin(world, at, station, playerRef, bookmark, shownId)
                     ? "Saved to board " + (bookmark + 1) : "Board changed · Check the slot";
                 case "Craft" -> feedback = entry.craft(world, at, station, playerRef, bookmark);
-                case "Stop" -> station.click(world, x, y, z, playerRef, "Stop");
                 case "Previous", "Next" -> select(Math.floorMod(bookmark + (button.equals("Next") ? 1 : -1), 4));
                 default -> { }
             }
@@ -147,7 +253,7 @@ public final class BlueprintPage extends BlockScreen {
             case "Previous" -> page = Math.floorMod(page - 1, pages);
             case "Next" -> page = (page + 1) % pages;
             default -> {
-                if (BUTTONS.contains(button)) {
+                if (BUTTONS.contains(button) && !button.equals("Feed") && !button.equals("Missing") && !button.equals("Obstructions")) {
                     station.click(world, x, y, z, playerRef, button);
                 }
             }
@@ -189,6 +295,27 @@ public final class BlueprintPage extends BlockScreen {
     protected void show(@Nonnull View view) {
         lastUpdate = world.getTick();
         boolean crafting = !catalog.isEmpty();
+        view.visible("#Setup", jobs && !files);
+        view.visible("#Archive", jobs && files);
+        view.text("#JobsText", jobs ? "Back" : "Options");
+        view.visible("#Pause", station.running());
+        view.text("#PauseText", station.paused() ? "Resume" : "Pause");
+        if (jobs) {
+            view.text("#UnitsText", absolute ? "World" : "Offset");
+            view.text("#FeedText", station.pull() ? "Allow" : "Off");
+            view.text("#MissingText", station.skip() ? "Skip" : "Wait");
+            view.text("#ObstructionsText", switch (station.mode()) {
+                case STRICT -> "Stop";
+                case FILL -> "Fill gaps";
+                case REPLACE -> "Replace";
+            });
+            view.text("#ShelfText", shared ? "Shared" : "Mine");
+            view.text("#File", file + " / " + BlueprintArchive.SLOTS);
+            view.text("#ExportText", overwrite ? "Replace" : "Export");
+            view.visible("#Export", !shared);
+            view.text("#FilesText", files ? "Options" : "Files");
+        }
+        view.visible("#Files", jobs);
         view.visible("#Draft", !crafting);
         view.visible("#Board", crafting);
         view.visible("#MirrorTools", station.symmetry() && !crafting);
@@ -238,8 +365,8 @@ public final class BlueprintPage extends BlockScreen {
         }
         pages = Math.max(1, Math.ceilDiv(rows.size(), ROWS));
         page = Math.min(page, pages - 1);
-        view.visible("#Empty", rows.isEmpty());
-        view.visible("#Materials", !rows.isEmpty());
+        view.visible("#Empty", !jobs && rows.isEmpty());
+        view.visible("#Materials", !jobs && !rows.isEmpty());
         view.text("#Page", crafting ? "Board " + (bookmark + 1) + " / 4" : (page + 1) + " / " + pages);
         for (int i = 0; i < ROWS; i++) {
             int index = page * ROWS + i;
@@ -262,11 +389,15 @@ public final class BlueprintPage extends BlockScreen {
     protected void showLive(@Nonnull View view) {
         // Count the remaining materials after each placement and periodically for automated deliveries.
         long tick = world.getTick();
+        if (pending != null && pending.isDone()) {
+            finishFile();
+            show(view);
+        }
         if (cursor != station.progress() || tick - lastUpdate >= 10
                 || !Objects.equals(plan, station.inventory().getItemStack((short) 0))) {
             show(view);
         }
-        view.text("#Status", catalog.isEmpty() ? station.status()
+        view.text("#Status", jobs && !notice.isEmpty() ? notice : catalog.isEmpty() ? station.status()
             : !feedback.isEmpty() ? feedback : catalog.get(choice).id().equals(shownId)
             ? "Craft again using items in your bag" : "Pick a board and save this recipe");
         int frame = station.working() ? (int) (tick % 30 * 16 / 30) + 1 : 0;

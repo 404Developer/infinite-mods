@@ -155,6 +155,37 @@ def recipe_board():
     yield button("Craft", "Go", KEY + "craft", 150, 67)
 
 
+def setup():
+    yield label(KEY+"origin", 1, 0, 140, 17, 14, GOLD)
+    yield button("Units", "Swap", "", 146, 0, dynamic=True)
+    yield f"""TextField #Origin {{
+      {anchor(6, 22, 130, 21)}
+      Padding: (Left: 8, Right: 8);
+      Style: (FontSize: 16, TextColor: {AQUA});
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: {KEY}xyz;
+      MaxLength: 42;
+    }}"""
+    yield button("SetOrigin", "Go", KEY+"set", 146, 21)
+    for i, name in enumerate(("Feed", "Missing", "Obstructions")):
+        y = 52 + 31 * i
+        yield label(KEY+name.lower(), 2, y, 132, 20, 14, GOLD)
+        yield button(name, "Swap", "", 146, y, dynamic=True)
+
+
+def archive():
+    yield label(KEY+"shelf", 1, 1, 140, 16, 14, GOLD)
+    yield button("Shelf", "Swap", "", 146, 0, dynamic=True)
+    yield button("PrevFile", "Small", "<", 28, 22)
+    yield label("", 51, 22, 106, 20, 16, AQUA, " #File")
+    yield button("NextFile", "Small", ">", 159, 22)
+    yield label(KEY+"export", 2, 53, 132, 20, 14, GOLD)
+    yield button("Export", "Go", "", 146, 52, dynamic=True, hidden=True)
+    yield label(KEY+"import", 2, 84, 132, 20, 14, GOLD)
+    yield button("Import", "Action", KEY+"loadFile", 148, 84)
+    yield label(KEY+"blank", 2, 113, 205, 21, 14, AQUA)
+
+
 def controls(folder):
     mirror = folder == MIRROR
     for i in range(17):
@@ -162,7 +193,12 @@ def controls(folder):
         yield hidden(name, 140, 0, 256, 28, picture=folder + "/" + name)
     title = KEY + ("mirrorTitle" if mirror else "printerTitle")
     yield label(title, 193, 30, 150, 16, 18, "#3a2205")
+    yield button("Jobs", "Swap", "", 69, 28, dynamic=True)
+    yield button("Pause", "Stop", "", 405, 28, dynamic=True, hidden=True)
     yield button("Recipes", "Swap", "", 21, 5, dynamic=True)
+    yield hidden("Setup", 18, 160, 208, 174, "\n      ".join(setup()))
+    yield hidden("Archive", 18, 160, 208, 174, "\n      ".join(archive()))
+    yield button("Files", "Go", "", 96, 306, dynamic=True, hidden=True)
     yield button("Stock", "Go", KEY + "load", 78, 5)
     yield hidden("MirrorTools", 405, 5, 110, 21, "\n      ".join((
         button("Link", "Go", "", 0, 0, dynamic=True),

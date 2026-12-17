@@ -4,6 +4,8 @@ import com.hypixel.hytale.builtin.crafting.CraftingPlugin;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.BenchType;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -15,6 +17,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintArchive;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.blueprint.RecipeBoard;
 import com.hytaleinfinite.kinetic.ui.BlueprintPage;
@@ -300,7 +303,73 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 "missing ingredients never create free stairs or consume the printer's supply");
             player.click(BlockScreen.CLOSE);
         });
-        test.later(76, done);
+        test.later(76, () -> archive(player, printer, bag, done));
+    }
+
+    private void archive(PretendPlayer player, BlueprintStation printer, ItemContainer bag, Runnable done) {
+        var source = printer.inventory().getItemStack((short) 0);
+        bag.clear();
+        bag.setItemStackForSlot((short) 2, new ItemStack(PLAN));
+        var invalid = new BlueprintArchive.Result("", new byte[25], false);
+        test.expect(invalid.copyTo(bag).startsWith("Invalid") && new ItemStack(PLAN).equals(bag.getItemStack((short) 2)),
+            "corrupt drawing files cannot overwrite a blank sheet");
+        test.expect(!BlueprintArchive.request(player.ref().getUuid(), 2, true, true, false, source).join().confirm()
+                && BlueprintArchive.request(player.ref().getUuid(), 0, false, false, false, null).join().data() == null,
+            "shared drawings are read-only and file slots start at one");
+        player.open(open(player.ref(), 4));
+        test.later(4, () -> player.click("Jobs"));
+        test.later(8, () -> player.type("Origin", "257 0 1"));
+        test.later(12, () -> player.click("SetOrigin"));
+        test.later(16, () -> {
+            test.expect(player.seen().contains("#Setup") && player.text("Status").contains("256"),
+                "the drawing panel explains an out-of-range offset");
+            player.click("Units");
+        });
+        test.later(20, () -> player.type("Origin", (x + 26) + " " + y + " " + (z + 1)));
+        test.later(24, () -> player.click("SetOrigin"));
+        test.later(28, () -> {
+            test.expect("X 22  Y 0  Z -3".equals(printer.offset()), "the printer accepts a typed world origin beyond sixteen blocks");
+            player.click("Files");
+        });
+        test.later(32, () -> player.click("Export"));
+        test.later(36, () -> test.when(() -> player.text("Status").startsWith("Saved in file"), 90, () -> {
+            test.expect(player.seen().contains("#Archive") && player.text("Status").startsWith("Saved in file"),
+                "archive the inserted plan in private file 1 · " + player.text("Status"));
+            player.click("Export");
+            test.when(() -> "Replace".equals(player.text("ExportText")), 90, () -> {
+                test.expect("Replace".equals(player.text("ExportText")), "an existing file needs explicit replacement");
+                player.click("Import");
+                test.when(() -> printer.accepts(0, bag.getItemStack((short) 2)), 90, () -> {
+                    test.expect(source.equals(bag.getItemStack((short) 2)) && source.equals(printer.inventory().getItemStack((short) 0)),
+                        "import onto the blank sheet and keep the source drawing unchanged · " + player.text("Status"));
+                    player.click(BlockScreen.CLOSE);
+                    test.later(5, () -> creative(player, printer, done));
+                });
+            });
+        }));
+    }
+
+    private void creative(PretendPlayer player, BlueprintStation printer, Runnable done) {
+        var actor = player.ref().getReference();
+        var store = actor.getStore();
+        var mode = store.getComponent(actor, Player.getComponentType()).getGameMode();
+        Player.setGameMode(actor, GameMode.Creative, store);
+        var at = new Vector3i(x + 4, y, z + 4);
+        for (int i = 0; i < STRIP.size(); i++) Blocks.place(world, x + 4 + i, y + 3, z + 9, "air", RotationTuple.NONE);
+        var stock = printer.contents();
+        printer.configure(world, at, new int[]{0, 0, 0, 3, 5});
+        for (String key : List.of("Preview", "Print")) printer.click(world, at.x, at.y, at.z, player.ref(), key);
+        test.later(4, () -> {
+            test.expect(!printer.running() && printer.progress() == STRIP.size() && stock.equals(printer.contents()),
+                "a creative visitor prints six cells in one batch with no payment");
+            for (int i = 0; i < STRIP.size(); i++) {
+                test.expect(STRIP.get(i).equals(Blocks.type(world, x + 4 + i, y + 3, z + 9).getId()),
+                    "creative print follows the ordered palette at " + i);
+                Blocks.place(world, x + 4 + i, y + 3, z + 9, "air", RotationTuple.NONE);
+            }
+            if (mode != GameMode.Creative) Player.setGameMode(actor, mode, store);
+            done.run();
+        });
     }
 
     private static int count(String id, ItemContainer... pockets) {

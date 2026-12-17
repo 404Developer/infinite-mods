@@ -29,7 +29,8 @@ public final class BuilderEdits {
         if (!world.isInThread() || slot < 0 || slot >= bag.getCapacity() || !authorised.getAsBoolean()) return false;
         var stack = bag.getItemStack(slot);
         var ref = BlueprintPreview.nearby(world, player, target.x, target.y, target.z, grip ? 12 : 24);
-        if (ref == null || !BlueprintStation.supply(stack) || !clear(world, target)) return false;
+        if (ref == null || !BlueprintStation.supply(stack) || !clear(world, target)
+                || !BlueprintMaterials.supported(world, BlockPos.pack(target.x, target.y, target.z), stack.getItemId(), rotation)) return false;
 
         var unit = stack.withQuantity(1);
         var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(target), rotation);
@@ -43,7 +44,8 @@ public final class BuilderEdits {
         boolean placed = false;
         boolean attempted = false;
         try {
-            if (!authorised.getAsBoolean() || !clear(world, target)) return false;
+            if (!authorised.getAsBoolean() || !clear(world, target)
+                    || !BlueprintMaterials.supported(world, BlockPos.pack(target.x, target.y, target.z), stack.getItemId(), rotation)) return false;
             attempted = true;
             placed = Blocks.place(world, target.x, target.y, target.z, stack.getItemId(), rotation);
             return placed;

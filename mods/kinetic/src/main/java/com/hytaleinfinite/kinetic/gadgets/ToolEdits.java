@@ -118,7 +118,7 @@ final class ToolEdits {
         return paid;
     }
 
-    private static boolean write(World world, ToolPlan.Edit edit, ToolPlan.Block to) {
+    static boolean write(World world, ToolPlan.Edit edit, ToolPlan.Block to) {
         var at = edit.at();
         var section = Blocks.sectionRef(world, at.x, at.y, at.z);
         if (section == null) return false;
@@ -151,15 +151,19 @@ final class ToolEdits {
             give(hand, bag, edit.pos(), new ItemStack(prior.id()));
             return;
         }
+        for (var stack : drops(prior)) give(hand, bag, edit.pos(), stack);
+    }
+
+    static java.util.List<ItemStack> drops(ToolPlan.Block prior) {
         var gathering = prior.type().getGathering();
         var breaking = gathering == null ? null : gathering.getBreaking();
-        if (breaking == null) return;
+        if (breaking == null) return java.util.List.of();
         var table = breaking.getDropListId();
         if (table != null && !table.isBlank()) {
-            for (var stack : ItemModule.get().getRandomItemDrops(table)) give(hand, bag, edit.pos(), stack);
+            return java.util.List.copyOf(ItemModule.get().getRandomItemDrops(table));
         } else {
             var item = breaking.getItemId();
-            give(hand, bag, edit.pos(), new ItemStack(item == null || item.isBlank() ? prior.id() : item,
+            return java.util.List.of(new ItemStack(item == null || item.isBlank() ? prior.id() : item,
                 Math.max(1, breaking.getQuantity())));
         }
     }

@@ -110,7 +110,7 @@ public final class LiveMirror implements Resource<EntityStore> {
         boolean before = state.generated;
         state.generated = true;
         try {
-            player.getStore().invoke(player, event);
+            com.hytaleinfinite.api.kinetic.KineticPlacement.planned(player, event);
         } finally {
             state.generated = before;
         }

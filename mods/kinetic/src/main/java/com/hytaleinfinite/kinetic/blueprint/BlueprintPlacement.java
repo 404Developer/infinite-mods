@@ -1,17 +1,25 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
+import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import java.util.List;
 import org.joml.Vector3i;
 
@@ -27,7 +35,7 @@ final class BlueprintPlacement {
     }
 
     enum Step {
-        PLACED(false), WAITING(true), OCCUPIED(true), DENIED(false), CHANGED(false), BLOCKED(false);
+        PLACED(false), WAITING(true), OCCUPIED(true), DENIED(false), CHANGED(false), BLOCKED(false), SETTINGS(false);
 
         final boolean retry;
         Step(boolean retry) { this.retry = retry; }
@@ -40,55 +48,87 @@ final class BlueprintPlacement {
                 case CHANGED -> "Site changed · Preview again";
                 case BLOCKED -> "Blocked at " + BlueprintPreview.coordinates(at);
                 case PLACED -> "Printing";
+                case SETTINGS -> "Check settings at " + BlueprintPreview.coordinates(at);
             };
             return reason.length() <= 42 ? reason : reason.substring(0, 41) + "…";
         }
     }
 
+    private static ItemPort supply(BlueprintStation station, World world, int x, int y, int z, String id) {
+        ItemPort tray = ContainerPort.of(station.inventory());
+        if (offers(tray, id)) return tray;
+        if (!station.pull()) return null;
+        for (var face : Direction.ALL) {
+            int bx = x + face.dx, by = y + face.dy, bz = z + face.dz;
+            if (!BlueprintPlan.loaded(world, bx, by, bz)) continue;
+            var port = ItemLookup.find(world, bx, by, bz, face.opposite());
+            if (port != null && port.storageBase(Blocks.base(world, bx, by, bz)) != BlockPos.pack(x, y, z)
+                && offers(port, id)) return port;
+        }
+        return null;
+    }
+
+    private static boolean offers(ItemPort port, String id) {
+        return port.canExtract() && !ItemStack.isEmpty(port.extract(1,
+            s -> id.equals(s.getItemId()) && BlueprintStation.supply(s), true));
+    }
+
+    static boolean creative(World world, BlueprintPreview job) {
+        var player = BlueprintPreview.owner(world, job.viewer);
+        return player != null && player.getStore().getComponent(player, Player.getComponentType()).getGameMode() == GameMode.Creative;
+    }
+
     static Step place(BlueprintStation station, BlueprintPreview job, World world, int x, int y, int z,
                       int index, Vector3i target) {
         var cell = job.layout.cells().get(index);
-        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         long pos = BlockPos.pack(target.x, target.y, target.z);
-        if (!BlockMotion.clear(world, pos)) {
-            return BlockMotion.occupied(world, pos) ? Step.OCCUPIED : Step.BLOCKED;
-        }
-        var items = station.inventory();
-        short slot = 1;
-        for (; slot < items.getCapacity(); slot++) {
-            ItemStack stock = items.getItemStack(slot);
-            if (!ItemStack.isEmpty(stock) && cell.item().equals(stock.getItemId()) && BlueprintStation.supply(stock)) break;
-        }
-        if (slot == items.getCapacity()) return Step.WAITING;
-        var stock = items.getItemStack(slot);
-        var player = BlueprintPreview.nearby(world, job.viewer, x, y, z, BlueprintStation.REACH);
+        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
+        if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
+        var edit = PrinterEdit.prepare(world, pos, cell.item(), cell.rotation(), job.replacement(world, index, target));
+        if (edit == null || !edit.allowed(world)
+            || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.BLOCKED;
+        var player = BlueprintPreview.owner(world, job.viewer);
         if (player == null) return Step.CHANGED;
+        boolean creative = creative(world, job);
+        if (!creative && supply(station, world, x, y, z, cell.item()) == null) return Step.WAITING;
 
-        // Use the same player-scoped event as a manual build. A listener may cancel, redirect, rotate
-        // or even change the block or inventory while handling it. Never follow a redirected target.
-        var event = new PlaceBlockEvent(world.getChunkStore(), stock.withQuantity(1), new Vector3i(target), cell.rotation());
+        // Reacquire the port after both permission checks. An event listener may move inventory,
+        // remove the machine, revise the layout or redirect the requested block.
+        var sheet = station.inventory().getItemStack((short) 0);
+        if (!edit.permitBreak(world, player, sheet) || !player.isValid() || !edit.allowed(world)) return Step.DENIED;
+        var unit = new ItemStack(cell.item());
+        var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(target), cell.rotation());
         LiveMirror.generated(player, event);
-        if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !cell.rotation().equals(event.getRotation())) {
-            return Step.DENIED;
-        }
-        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
-                || BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
-                || !player.equals(BlueprintPreview.nearby(world, job.viewer, x, y, z, BlueprintStation.REACH))
-                || SignalInputs.level(world, x, y, z) != 0 || !BlockMotion.clear(world, pos)
-                || !stock.equals(items.getItemStack(slot))) return Step.CHANGED;
-        if (!items.removeItemStackFromSlot(slot, stock, 1).succeeded()) return Step.WAITING;
-        boolean placed = false;
+        if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !cell.rotation().equals(event.getRotation())
+                || !unit.equals(event.getItemInHand())) return Step.DENIED;
+        if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
+                || !player.equals(BlueprintPreview.owner(world, job.viewer)) || creative != creative(world, job)
+                || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)
+                || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.CHANGED;
+        ItemPort source = creative ? null : supply(station, world, x, y, z, cell.item());
+        if (source == null && !creative) return Step.WAITING;
+        ItemStack paid = source == null ? null : source.extract(1,
+            s -> cell.item().equals(s.getItemId()) && BlueprintStation.supply(s), false);
+        if (!creative && ItemStack.isEmpty(paid)) return Step.WAITING;
+        boolean attempted = false, placed = false;
         try {
-            placed = Blocks.place(world, target.x, target.y, target.z, cell.item(), cell.rotation());
-            return placed ? Step.PLACED : Step.BLOCKED;
+            if (!creative && !unit.equals(paid)) return Step.WAITING;
+            if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
+                    || !edit.allowed(world) || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())
+                    || !player.equals(BlueprintPreview.owner(world, job.viewer)) || SignalInputs.level(world, x, y, z) != 0)
+                return Step.CHANGED;
+            attempted = true;
+            placed = edit.write(world, x, y, z, creative);
+            if (!placed) return Step.BLOCKED;
+            if (!cell.settings().isEmpty() && !ControlNotes.restore(world, target, cell.item(), cell.settings())) {
+                return Step.SETTINGS;
+            }
+            return Step.PLACED;
         } finally {
-            // A setter can fail after writing. Never refund a block that is in the world.
-            var actual = placed ? null : Blocks.withoutState(Blocks.type(world, target.x, target.y, target.z));
-            if (!placed && (actual == null || !cell.item().equals(actual.getId()))) {
-                if (BlueprintStation.at(world, x, y, z) != station
-                        || !items.addItemStackToSlot(slot, stock.withQuantity(1), true, false).succeeded()) {
-                    DroppedItems.scatter(world, x, y, z, List.of(stock.withQuantity(1)));
-                }
+            if (!placed && paid != null && (!attempted || !job.matches(world, index, target))) {
+                int given = source.canInsert() ? source.insert(paid, false) : 0;
+                if (given < paid.getQuantity()) DroppedItems.scatter(world, x, y, z,
+                    List.of(paid.withQuantity(paid.getQuantity() - given)));
             }
         }
     }

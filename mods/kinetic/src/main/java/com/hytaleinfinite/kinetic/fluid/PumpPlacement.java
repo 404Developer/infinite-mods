@@ -30,7 +30,8 @@ public final class PumpPlacement extends EntityEventSystem<EntityStore, PlaceBlo
     @Override
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                        @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
-        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || event.getItemInHand() == null) {
+        if (event.isCancelled() || com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)
+                || !event.getChunkGrid().isMainChunkGrid() || event.getItemInHand() == null) {
             return;
         }
         String id = event.getItemInHand().getBlockKey();

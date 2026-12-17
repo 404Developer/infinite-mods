@@ -264,6 +264,30 @@ public final class BlockMotion {
 
     @Nullable
     private static Cell read(World world, long pos, boolean cargo) {
+        return read(world, pos, cargo, false);
+    }
+
+    /** Survey only. A dry, undamaged origin with no assembly parts can still have live components.
+     * This does not authorize moving the block, removing it or copying any of its contents. */
+    public static boolean intact(World world, long pos) {
+        Cell cell = read(world, pos, false, true);
+        return cell != null && !cell.block().empty();
+    }
+
+    /** Full floor support at the final orientation, including a block placed earlier in the plan. */
+    public static boolean canStand(World world, long pos, BlockType type, RotationTuple rotation) {
+        if (!type.hasSupport()) return true;
+        if (BlockPos.y(pos) <= 0 || !new Block(0, type, rotation).fullFloor()) return false;
+        long below = BlockPos.offset(pos, Direction.DOWN);
+        int x = BlockPos.x(below), y = BlockPos.y(below), z = BlockPos.z(below);
+        var floor = Blocks.type(world, x, y, z);
+        if (floor == null || floor == BlockType.EMPTY) return false;
+        var faces = floor.getSupporting(Blocks.rotation(world, x, y, z).index());
+        return faces != null && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.UP, faces);
+    }
+
+    @Nullable
+    private static Cell read(World world, long pos, boolean cargo, boolean survey) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         if (!world.isInThread() || !inBounds(world, x, y, z)) {
             return null;
@@ -296,7 +320,7 @@ public final class BlockMotion {
         }
         Block block = new Block(id, type, section.getRotation(index));
         boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable();
-        if (container && (!cargo || !block.fullFloor() || StorageTransfer.storage(world, pos) == null)) return null;
+        if (!survey && container && (!cargo || !block.fullFloor() || StorageTransfer.storage(world, pos) == null)) return null;
         return new Cell(pos, ref, section, block, container, water, level);
     }
 

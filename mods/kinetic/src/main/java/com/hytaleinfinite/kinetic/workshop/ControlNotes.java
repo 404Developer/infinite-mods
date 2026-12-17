@@ -181,6 +181,37 @@ public enum ControlNotes {
         return true;
     }
 
+    /** Only the same bounded, editable fields as the clipboard can travel on a drawing. */
+    public static String drawing(World world, Vector3i pos) {
+        var type = at(world, pos);
+        if (type == null) return "";
+        int[] settings = type.capture(world, pos);
+        if (!type.valid(settings)) return "";
+        return java.util.Arrays.stream(settings).mapToObj(Integer::toString).collect(java.util.stream.Collectors.joining(","));
+    }
+
+    private static int[] parse(String data) {
+        if (data.isEmpty() || data.length() > 256) return null;
+        try {
+            return java.util.Arrays.stream(data.split(",", -1)).mapToInt(Integer::parseInt).toArray();
+        } catch (NumberFormatException invalid) {
+            return null;
+        }
+    }
+
+    public static boolean accepts(String id, String data) {
+        for (var kind : values()) if (kind.block.equals(id)) return kind.valid(parse(data));
+        return false;
+    }
+
+    /** A plan can only configure a freshly paid block of the matching type. */
+    public static boolean restore(World world, Vector3i pos, String id, String data) {
+        var kind = at(world, pos);
+        if (kind == null || !kind.block.equals(id)) return false;
+        var values = parse(data);
+        return kind.valid(values) && (java.util.Arrays.equals(kind.capture(world, pos), values) || kind.apply(world, pos, values));
+    }
+
     private String value(int[] data) {
         return switch (this) {
             case PRINTER, MIRROR -> data[0] * 90 + "° · " + switch (data[1]) {

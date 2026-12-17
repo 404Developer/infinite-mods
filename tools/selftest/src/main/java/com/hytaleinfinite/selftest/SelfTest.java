@@ -208,6 +208,19 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("print".equals(System.getProperty("infinite.test"))) {
+                var printing = new BlueprintTests(this, world, WORKS + 2, 114, OZ + 2);
+                var controls = new BlueprintScreenTests(this, world, screens, WORKS + 2, 130, OZ + 2);
+                int last = Math.max(printing.schedule(), controls.schedule());
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the workshop builder")) {
+                            later(15, () -> printing.use(visitor, () -> controls.use(visitor, this::finish)));
+                        } else finish();
+                    });
+                });
             } else if ("motion".equals(System.getProperty("infinite.test"))) {
                 var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
                 int last = Math.max(motion.schedule(), crushers.schedule(38));

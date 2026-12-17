@@ -34,7 +34,8 @@ public final class ArmPlacement extends EntityEventSystem<EntityStore, PlaceBloc
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                        @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
         var item = event.getItemInHand();
-        if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || item == null
+        if (event.isCancelled() || com.hytaleinfinite.api.kinetic.KineticPlacement.planned(event)
+                || !event.getChunkGrid().isMainChunkGrid() || item == null
             || !Handling.ARM.equals(item.getBlockKey())) {
             return;
         }

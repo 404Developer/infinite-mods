@@ -14,7 +14,10 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
 import java.util.BitSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -25,16 +28,22 @@ final class BlueprintPreview {
     static final String OUTLINE = "Kinetic_Blueprint_Outline";
     private static final String OBSTRUCTION = "Infinite_Outline_In_The_Way";
     private static final int REFRESH = 36;
-    private static final int BATCH = Math.ceilDiv(4 * BlueprintPlan.MAX_BLOCKS, REFRESH);
+    private static final int BATCH = 32;
 
     final PlayerRef viewer;
     final BlueprintPlan layout;
     final BitSet present = new BitSet();
+    final BitSet skipped = new BitSet();
+    private final Map<Integer, Existing> replacements = new HashMap<>();
+    private final BlueprintStation.Mode mode;
+    private record Existing(BlockType type, int rotation) {}
+    private boolean scanned;
     private final Vector3i origin;
     private int age;
     private int lastObstruction = -4;
 
-    BlueprintPreview(PlayerRef viewer, BlueprintPlan layout, int x, int y, int z) {
+    BlueprintPreview(PlayerRef viewer, BlueprintPlan layout, int x, int y, int z, BlueprintStation.Mode mode) {
+        this.mode = mode;
         this.viewer = viewer;
         this.layout = layout;
         origin = new Vector3i(x, y, z);
@@ -43,15 +52,23 @@ final class BlueprintPreview {
     /** Authorization ends with this visit. It is never reconstructed from a saved player identifier. */
     @Nullable
     static Ref<EntityStore> nearby(World world, PlayerRef player, int x, int y, int z, int range) {
+        var ref = owner(world, player);
+        if (ref == null) return null;
+        var transform = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+        return transform != null && transform.getPosition().distanceSquared(x + .5, y + .5, z + .5) <= range * range
+            ? ref : null;
+    }
+
+    /** A confirmed print remains bound to its original living player in this world, at any distance. */
+    @Nullable
+    static Ref<EntityStore> owner(World world, PlayerRef player) {
         var ref = player.getReference();
         var store = world.getEntityStore().getStore();
         if (ref == null || !ref.isValid() || ref.getStore() != store
                 || store.getComponent(ref, PlayerRef.getComponentType()) != player
                 || store.getComponent(ref, Player.getComponentType()) == null
                 || store.getComponent(ref, DeathComponent.getComponentType()) != null) return null;
-        var transform = store.getComponent(ref, TransformComponent.getComponentType());
-        return transform != null && transform.getPosition().distanceSquared(x + .5, y + .5, z + .5) <= range * range
-            ? ref : null;
+        return store.getComponent(ref, TransformComponent.getComponentType()) == null ? null : ref;
     }
 
     Vector3i target(int index) {
@@ -61,11 +78,23 @@ final class BlueprintPreview {
 
     boolean matches(World world, int index, Vector3i at) {
         var cell = layout.cells().get(index);
-        var type = Blocks.type(world, at.x, at.y, at.z);
+        var type = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
         return type != null && type.getId().equals(cell.item())
-            && (type.getVariantRotation() == VariantRotation.None
+            && (type.getVariantRotation() == VariantRotation.None && !BlueprintMaterials.machine(cell.item())
                 || Blocks.rotation(world, at.x, at.y, at.z).equals(cell.rotation()));
     }
+
+    boolean ignore(World world, Vector3i at) {
+        return mode == BlueprintStation.Mode.FILL && Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY;
+    }
+
+    boolean replacement(World world, int index, Vector3i at) {
+        var before = replacements.get(index);
+        return before != null && before.type == Blocks.type(world, at.x, at.y, at.z)
+            && before.rotation == Blocks.rotation(world, at.x, at.y, at.z).index();
+    }
+
+    int replacements() { return replacements.size(); }
 
     /** Existing matching blocks cost nothing. Never promise permission until the live placement event. */
     String scan(World world) {
@@ -77,11 +106,25 @@ final class BlueprintPreview {
                 problem = "Keep the full site loaded";
             } else if (matches(world, i, at)) {
                 present.set(i);
-            } else if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY
-                    || Fluids.fluid(world, at.x, at.y, at.z) != null) {
-                if (problem.isEmpty()) problem = "Blocked at " + coordinates(at);
+            } else if (ignore(world, at)) {
+                present.set(i);
+            } else if (Fluids.fluid(world, at.x, at.y, at.z) != null) {
+                if (problem.isEmpty()) problem = "Fluid at " + coordinates(at);
+            } else if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY) {
+                var cell = layout.cells().get(i);
+                var edit = mode == BlueprintStation.Mode.REPLACE
+                    ? PrinterEdit.prepare(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation(), true) : null;
+                if (edit == null || !edit.allowed(world)) {
+                    if (problem.isEmpty()) problem = "Blocked at " + coordinates(at);
+                } else if (!scanned) {
+                    replacements.put(i, new Existing(Blocks.type(world, at.x, at.y, at.z),
+                        Blocks.rotation(world, at.x, at.y, at.z).index()));
+                } else if (!replacement(world, i, at)) {
+                    if (problem.isEmpty()) problem = "Site changed · Preview again";
+                }
             }
         }
+        scanned = true;
         if (!problem.isEmpty()) lastObstruction = age;
         return problem;
     }
@@ -97,16 +140,17 @@ final class BlueprintPreview {
 
     /** Spread large drawings across frames. Only the player who pressed Preview gets the outlines. */
     boolean show(World world, Ref<EntityStore> player) {
-        int first = (age % REFRESH) * BATCH;
+        int frames = Math.max(REFRESH, Math.ceilDiv(layout.cells().size(), BATCH));
+        int first = (age % frames) * BATCH;
         for (int i = first; i < Math.min(first + BATCH, layout.cells().size()); i++) {
             var at = target(i);
             if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) continue;
-            present.set(i, matches(world, i, at));
+            present.set(i, matches(world, i, at) || ignore(world, at));
             if (present.get(i)) continue;
             boolean clear = BlockMotion.clear(world, BlockPos.pack(at.x, at.y, at.z));
             ParticleUtil.spawnParticleEffect(clear ? OUTLINE : OBSTRUCTION,
                 new Vector3d(at.x + .5, at.y + .5, at.z + .5), List.of(player), player.getStore());
         }
-        return ++age < 12 * REFRESH;
+        return ++age < Math.max(12 * REFRESH, 2 * frames);
     }
 }
