@@ -21,6 +21,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -59,6 +60,7 @@ public final class Gadgets {
             }
         });
         WorkshopDoor.setup(plugin);
+        MachineControls.register(DOOR, WorkshopDoor::toggle);
     }
 
     public static void start(JavaPlugin plugin) {

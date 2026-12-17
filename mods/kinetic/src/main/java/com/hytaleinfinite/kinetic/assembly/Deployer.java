@@ -6,8 +6,11 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.item.Worktop;
@@ -17,6 +20,7 @@ import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -33,9 +37,15 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         .append(new KeyedCodec<>("Supply", Codec.STRING), (d, v) -> d.supply = v, d -> d.supply)
         .documentation("Restrict incoming supplies to a sample, without storing that sample as an item.").add()
         .append(new KeyedCodec<>("SupplyRule", HandlingFilter.CODEC), (d, v) -> d.rule = v, d -> d.rule)
-        .documentation("Copied item list or attribute rule for the supply slot.").add().build();
+        .documentation("Copied item list or attribute rule for the supply slot.").add()
+        .append(new KeyedCodec<>("Returns", SimpleItemContainer.CODEC), (d, v) -> Containers.copy(v, d.returns), d -> d.returns)
+        .documentation("Products collected by this hand, separate from its feed slot.").add().build();
 
+    private final SimpleItemContainer returns = new SimpleItemContainer((short) 10);
+    final ContainerPort output = ContainerPort.of(returns);
     @Nullable private ItemStack hand;
+    private String supply = "";
+    @Nullable private HandlingFilter rule;
     // Nothing has been taken until contact. An interrupted stroke can restart safely after a reload.
     @Nullable SequencedAssembly.Application pending;
     @Nullable DeployerUse action;
@@ -46,8 +56,6 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         pending = null;
         aiming = null;
     }
-    private String supply = "";
-    @Nullable private HandlingFilter rule;
 
     public String supply() {
         return supply;
@@ -80,12 +88,24 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         return hand;
     }
 
+    public List<ItemStack> products() {
+        return Containers.stacks(returns);
+    }
+
     List<ItemStack> contents() {
-        return hand == null ? List.of() : List.of(hand);
+        var all = new ArrayList<>(products());
+        if (hand != null) all.add(hand);
+        return all;
     }
 
     @Nullable
     ItemStack take() {
+        ItemStack product = output.extract(Integer.MAX_VALUE, any -> true, false);
+        return product != null ? product : unload();
+    }
+
+    @Nullable
+    private ItemStack unload() {
         ItemStack taken = hand;
         hand = null;
         cancel();
@@ -122,19 +142,30 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         return add;
     }
 
-    /** A neighbouring extractor can clear a worn-out tool without ever stealing the working supply. */
+    boolean spent() {
+        return hand != null && SequencedAssembly.hatchet(hand.getItemId()) && hand.isBroken();
+    }
+
+    /** Return containers, drops, spent tools and supplies excluded by a changed filter. */
     @Override
     public boolean canExtract() {
-        return hand != null && SequencedAssembly.hatchet(hand.getItemId()) && hand.isBroken();
+        return !returns.isEmpty() || spent() || hand != null && !matches(hand);
     }
 
     @Override
     @Nullable
     public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-        if (max < 1 || !canExtract() || !filter.test(hand)) {
-            return null;
+        if (max < 1) return null;
+        ItemStack product = output.extract(max, filter, simulate);
+        if (product != null) return product;
+        if (hand == null || !spent() && matches(hand) || !filter.test(hand)) return null;
+        if (max >= hand.getQuantity()) return simulate ? hand : unload();
+        var taken = hand.withQuantity(max);
+        if (!simulate) {
+            hand = hand.withQuantity(hand.getQuantity() - max);
+            cancel();
         }
-        return simulate ? hand : take();
+        return taken;
     }
 
     /** Recheck both stacks and output space on the world thread at contact, including after a player edit. */
@@ -164,6 +195,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Override
     public Deployer clone() {
         Deployer copy = new Deployer();
+        Containers.copy(returns, copy.returns);
         copy.hand = hand;
         copy.supply = supply;
         copy.rule = rule;

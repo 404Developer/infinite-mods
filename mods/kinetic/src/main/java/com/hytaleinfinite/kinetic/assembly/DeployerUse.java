@@ -5,6 +5,9 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -18,30 +21,61 @@ import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import javax.annotation.Nullable;
 
+import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
+
 /** One stroke into the world. A change of tool, support or target cancels the stroke. */
 record DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face) {
-    enum Action { BUILD, SOW, PLANT, GROW, FEED }
+    enum Action { BUILD, SOW, PLANT, GROW, FEED, PRESS, FILL, DRAIN, SCOOP, POUR }
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
         String id = stack.getItemId();
-        return FarmSupplies.DRESSING.equals(id) || FieldMaterials.plant(id) != null
+        return FluidContainers.empty(stack) || !FluidContainers.fluid(stack).isEmpty()
+            || FarmSupplies.DRESSING.equals(id) || FieldMaterials.plant(id) != null
             || Burners.fuel(stack) || FieldMaterials.paving(stack);
     }
 
     @Nullable
     static DeployerUse plan(World world, int x, int y, int z, Direction face, @Nullable ItemStack hand) {
-        if (!world.isInThread() || ItemStack.isEmpty(hand) || hand.getItem() == null || y < 1) return null;
-        String id = hand.getItemId();
+        if (!world.isInThread() || y < 1) return null;
         long pos = BlockPos.pack(x, y, z);
         var type = Blocks.type(world, x, y, z);
+        boolean empty = ItemStack.isEmpty(hand);
+        if (empty ? MachineControls.at(type) == null : hand.getItem() == null) return null;
         var floor = Blocks.type(world, x, y - 1, z);
         var drive = KineticNetworks.of(world);
         if (type == null || floor == null || type.isUnknown() || floor.isUnknown()
-                || Fluids.fluid(world, x, y, z) != null || drive.isSwept(x, y, z)
-                || Blocks.base(world, x, y, z) != pos || Bonds.group(world, pos).length > 1
-                || drive.isSwept(x, y + 1, z) || BlockMotion.occupied(world, pos)
-                || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
+                || drive.isSwept(x, y, z) || drive.isSwept(x, y + 1, z)
+                || BlockMotion.occupied(world, pos) || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
+        if (empty) return new DeployerUse(Action.PRESS, "", "", type, floor, face);
+        String id = hand.getItemId();
+        var liquid = Fluids.fluid(world, x, y, z);
+        String carried = FluidContainers.fluid(hand);
+        boolean filling = FluidContainers.empty(hand);
+        if (filling || !carried.isEmpty()) {
+            var port = FluidLookup.find(world, x, y, z, face.opposite());
+            if (port != null) {
+                if (filling && FluidContainers.supported(port.fluid()) && port.extract(port.fluid(), VOLUME, true) == VOLUME) {
+                    return new DeployerUse(Action.FILL, id, port.fluid(), type, floor, face);
+                }
+                return !filling && port.insert(carried, VOLUME, true) == VOLUME
+                    ? new DeployerUse(Action.DRAIN, id, carried, type, floor, face) : null;
+            }
+            // Only actual water and lava sources are portable. A flowing cell is never a free refill.
+            var config = world.getGameplayConfig().getWorldConfig();
+            if (!BlockType.EMPTY_KEY.equals(type.getId()) || Bonds.group(world, pos).length > 1) return null;
+            if (filling) {
+                if (!config.isBlockGatheringAllowed() || !Fluids.isSource(liquid)) return null;
+                return switch (liquid.getId()) {
+                    case "Water_Source" -> new DeployerUse(Action.SCOOP, id, "Water", type, floor, face);
+                    case "Lava_Source" -> new DeployerUse(Action.SCOOP, id, "Lava", type, floor, face);
+                    default -> null;
+                };
+            }
+            return config.isBlockPlacementAllowed() && liquid == null && ("Water".equals(carried) || "Lava".equals(carried))
+                ? new DeployerUse(Action.POUR, id, carried, type, floor, face) : null;
+        }
+        if (liquid != null || Blocks.base(world, x, y, z) != pos || Bonds.group(world, pos).length > 1) return null;
 
         // Wood can be fuel or a building material. The target, including its intake rule, decides.
         var burner = Burners.at(world, x, y, z);
@@ -83,18 +117,50 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             || id.startsWith("Wood_") ? support : null;
     }
 
-    /** Recompute immediately before the world edit. Inventory is charged only after a successful edit. */
-    boolean apply(World world, int x, int y, int z, ItemStack hand) {
-        if (!equals(plan(world, x, y, z, face, hand))) return false;
+    @Nullable
+    private ItemStack returned(@Nullable ItemStack hand) {
         return switch (action) {
+            case FILL, SCOOP -> FluidContainers.fill(hand, product);
+            case DRAIN, POUR -> FluidContainers.drain(hand);
+            default -> null;
+        };
+    }
+
+    boolean fits(Deployer arm) {
+        var stack = returned(arm.hand());
+        return stack == null || arm.output.insert(stack, true) == 1;
+    }
+
+    /** Recompute immediately before the world edit. Inventory is charged only after a successful edit. */
+    boolean apply(World world, int x, int y, int z, Deployer arm) {
+        var hand = arm.hand();
+        if (!equals(plan(world, x, y, z, face, hand)) || !fits(arm)) return false;
+        var result = returned(hand);
+        boolean applied = switch (action) {
+            case PRESS -> MachineControls.at(target).press(world, x, y, z);
+            case FILL, DRAIN -> {
+                var port = FluidLookup.find(world, x, y, z, face.opposite());
+                yield port != null && (action == Action.FILL ? port.extract(product, VOLUME, false)
+                    : port.insert(product, VOLUME, false)) == VOLUME;
+            }
+            case SCOOP -> Fluids.set(world, x, y, z, null, 0);
+            case POUR -> Fluids.set(world, x, y, z, product + "_Source", 1);
             case GROW -> FarmSupplies.fertilize(world, x, y, z);
             case FEED -> Burners.use(world, x, y, z, hand) == 1;
             case SOW, PLANT, BUILD -> Blocks.place(world, x, y, z, product, Direction.UP);
         };
+        if (applied && action != Action.PRESS) {
+            arm.consumeOne();
+            if (result != null) arm.output.insert(result, false);
+        }
+        return applied;
     }
 
     String describe() {
         return switch (action) {
+            case PRESS -> "Operate the control with an empty hand";
+            case SCOOP, FILL -> "Collect a canister of " + FluidContainers.name(product);
+            case DRAIN, POUR -> "Empty a canister of " + FluidContainers.name(product);
             case GROW -> "Advance the crop one stage";
             case FEED -> "Refill the burner";
             case SOW -> "Sow the tilled bed";

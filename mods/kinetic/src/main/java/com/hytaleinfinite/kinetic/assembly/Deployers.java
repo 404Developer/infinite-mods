@@ -125,8 +125,7 @@ public final class Deployers {
         if (arm.action != null && (stroke < 0 || stroke >= .5f)) {
             var contact = arm.action;
             arm.action = null;
-            if (contact.apply(world, tx, ty, tz, arm.hand())) {
-                arm.consumeOne();
+            if (contact.apply(world, tx, ty, tz, arm)) {
                 BlockEntities.markChanged(world, x, y, z);
                 contact(world, x, y, z, d, false);
             }
@@ -134,6 +133,7 @@ public final class Deployers {
         }
         if (stroke >= 0 && arm.action == null) return;
         var next = DeployerUse.plan(world, tx, ty, tz, d, arm.hand());
+        if (next != null && !next.fits(arm)) next = null;
         if (arm.action != null && !arm.action.equals(next)) arm.action = null;
         if (stroke < 0 && next != null && drive.strike(x, y, z)) arm.action = next;
     }
@@ -225,7 +225,11 @@ public final class Deployers {
         ItemStack hand = arm.hand();
         if (!arm.supply().isEmpty()) lines.add("Feed only · " + arm.supply().replace('_', ' ') + " · crouch + F empty to clear");
         lines.add(hand == null ? "Empty hand · load a supply, tool or polishing cloth" : "Hand · " + Format.items(hand));
-        if (arm.canExtract()) {
+        var products = arm.products();
+        if (!products.isEmpty()) {
+            lines.add("Output · " + products.size() + " / 10 stacks · empty-hand F to take " + Format.items(products.getFirst()));
+        }
+        if (arm.spent()) {
             lines.add("Broken hatchet · remove it with an empty hand");
         } else if (DepotTools.remaining(hand) > 0) {
             lines.add("Polishing uses · " + DepotTools.remaining(hand) + " / " + DepotTools.USES);
@@ -245,14 +249,15 @@ public final class Deployers {
         }
         int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
         Worktop top = ItemLookup.worktop(world, tx, ty, tz);
-        if (top == null && DeployerUse.accepts(hand)) {
+        if (top == null && (ItemStack.isEmpty(hand) || DeployerUse.accepts(hand))) {
             var action = DeployerUse.plan(world, tx, ty, tz, d, hand);
-            lines.add(action == null ? "Check the support, bed, crop or burner two blocks ahead" : action.describe());
+            lines.add(action == null ? "Check the work or control two blocks ahead"
+                : action.fits(arm) ? action.describe() : "Make room for the returned container");
             return;
         }
         if (top == null || ItemStack.isEmpty(top.held())) {
             lines.add("Place work on a depot or moving belt two blocks ahead");
-            if (hand != null && !arm.canExtract()) {
+            if (hand != null && !arm.spent()) {
                 SequencedAssembly.suggest(null, hand, lines);
             }
             return;

@@ -8,6 +8,8 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -22,11 +24,14 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
@@ -83,7 +88,13 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         test.step(645, () -> checkLines(3));
         test.step(650, this::clear);
         test.step(657, this::sweep);
-        return 658;
+        test.step(663, this::worldStations);
+        test.step(673, this::worldFeed);
+        test.step(686, () -> put(21, 2, 3, "Rock_Stone_Brick", 2));
+        test.step(775, this::worldCheck);
+        test.step(781, this::clear);
+        test.step(788, this::sweep);
+        return 790;
     }
 
     private void clear() {
@@ -228,6 +239,83 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
                 && Deployer.at(world, x + 3, y + 2, z + 11).hand().getQuantity() == 1, "build a trunk against a wall");
         test.expect(Blocks.type(world, x + 11, y + 3, z + 11).getId().equals(STONE)
                 && Deployer.at(world, x + 11, y + 1, z + 11).hand().getQuantity() == 1, "build under a ceiling");
+    }
+
+    private void worldStations() {
+        for (int j : new int[]{4, 11}) {
+            for (int i : new int[]{4, 11, 18}) {
+                place(i, 0, j, STONE);
+                place(i, 3, j, Deployer.BLOCK);
+                test.place(x + i, y + 4, z + j, MOTOR, DOWN);
+            }
+            for (Direction d : Direction.ALL) if (d.dy == 0) place(11 + d.dx, 1, j + d.dz, STONE);
+            place(4, 1, j, "Kinetic_Fluid_Tank");
+        }
+        place(18, 1, 4, "Signals_Lever");
+        place(18, 1, 11, "Signals_Button");
+        place(4, 0, 8, STONE);
+        place(4, 1, 8, Gadgets.DOOR);
+        test.place(x + 6, y + 1, z + 8, Deployer.BLOCK, EAST);
+        test.place(x + 7, y + 1, z + 8, MOTOR, WEST);
+        test.place(x + 21, y + 2, z + 3, SHAFT, EAST);
+        test.place(x + 21, y + 2, z + 12, SHAFT, EAST);
+        var plan = BeltBuilder.plan(world, new Vector3i(x + 21, y + 2, z + 3), new Vector3i(x + 21, y + 2, z + 12));
+        if (test.expect(plan.path() != null, "build a polishing belt")) BeltBuilder.build(world, plan);
+        test.place(x + 20, y + 2, z + 3, MOTOR, EAST);
+        test.place(x + 19, y + 2, z + 8, Deployer.BLOCK, WEST);
+        test.place(x + 18, y + 2, z + 8, MOTOR, EAST);
+        place(21, 2, 13, "Kinetic_Depot");
+    }
+
+    private boolean switched(int j) {
+        String state = Blocks.state(world, x + 18, y + 1, z + j);
+        return state.startsWith("On") || state.startsWith("High");
+    }
+
+    private void worldFeed() {
+        test.expect(Fluids.set(world, x + 11, y + 1, z + 11, "Water_Source", 1), "set an enclosed source");
+        var source = FluidLookup.find(world, x + 4, y + 1, z + 11, UP);
+        test.expect(source != null && source.insert("Water", 1250, false) == 1250, "fill a tank with one and a quarter measures");
+        for (int i : new int[]{4, 11}) {
+            put(i, 3, 4, FluidContainers.WATER, i == 4 ? 2 : 1);
+            put(i, 3, 11, FluidContainers.EMPTY, 2);
+        }
+        for (int j : new int[]{4, 11}) {
+            for (int i : new int[]{4, 11, 18}) KineticSource.set(world, x + i, y + 4, z + j, 128);
+            test.when(() -> switched(j), 65, () -> test.expect(switched(j), "an empty hand operates the signal control " + j));
+        }
+        KineticSource.set(world, x + 7, y + 1, z + 8, 64);
+        test.when(() -> WorkshopDoor.at(world, x + 4, y + 1, z + 8).latched(), 65,
+            () -> test.expect(WorkshopDoor.at(world, x + 4, y + 1, z + 8).latched(), "the empty hand opens a workshop door"));
+        put(19, 2, 8, WorkshopKit.CLOTH, 1);
+        KineticSource.set(world, x + 20, y + 2, z + 3, 128);
+        KineticSource.set(world, x + 18, y + 2, z + 8, 256);
+    }
+
+    private void worldCheck() {
+        var empty = new ItemStack(FluidContainers.EMPTY, 1);
+        var water = new ItemStack(FluidContainers.WATER, 1);
+        var fill = arm(4, 4);
+        test.expect(FluidLookup.find(world, x + 4, y + 1, z + 4, UP).amount() == 2000
+                && fill.hand() == null && fill.products().equals(List.of(empty.withQuantity(2))),
+            "two full canisters go into a tank and both empties are kept");
+        var copy = Deployer.CODEC.decode(Deployer.CODEC.encode(fill, new ExtraInfo()), new ExtraInfo());
+        test.expect(copy.products().equals(fill.products()) && empty.equals(copy.extract(1, s -> true, false))
+                && copy.products().equals(List.of(empty)) && fill.clone().products().equals(List.of(empty.withQuantity(2))),
+            "returned containers save, clone and split independently");
+        test.expect(FluidLookup.find(world, x + 4, y + 1, z + 11, UP).amount() == 250
+                && empty.equals(arm(4, 11).hand()) && water.equals(port(4, 3, 11).extract(3, s -> true, false))
+                && port(4, 3, 11).extract(3, s -> true, false) == null,
+            "reserve a full measure and expose only the filled container to automation");
+        test.expect(Fluids.isSource(Fluids.fluid(world, x + 11, y + 1, z + 4)) && arm(11, 4).products().equals(List.of(empty)),
+            "pour a source and keep the canister");
+        test.expect(Fluids.fluid(world, x + 11, y + 1, z + 11) == null
+                && arm(11, 11).products().equals(List.of(water)) && empty.equals(arm(11, 11).hand()),
+            "one source yields just one filled canister");
+        Fluids.set(world, x + 11, y + 1, z + 4, null, 0);
+        test.expect(Depots.at(world, x + 21, y + 2, z + 13).contents().equals(List.of(new ItemStack("Rock_Stone_Brick_Smooth", 2)))
+                && DepotTools.remaining(Deployer.at(world, x + 19, y + 2, z + 8).hand()) == 6,
+            "a side-mounted hand centers, polishes and releases both passing bricks");
     }
 
     private void station(int i, int j, String machine) {
