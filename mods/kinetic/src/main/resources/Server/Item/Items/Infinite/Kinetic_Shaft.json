@@ -200,6 +200,258 @@
           ],
           "HitboxType": "Kinetic_Encased_Shaft",
           "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Riveted_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Riveted_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Riveted_X.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Riveted_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Riveted_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Riveted_X.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Riveted_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Riveted_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Riveted_Z.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Riveted_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Riveted_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Riveted_Z.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Verdigris_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Verdigris_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Verdigris_X.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Verdigris_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Verdigris_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Verdigris_X.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Verdigris_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Verdigris_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Verdigris_Z.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Verdigris_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Verdigris_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Verdigris_Z.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Steel_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Steel_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Steel_X.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Steel_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Steel_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Steel_X.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Steel_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Steel_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Steel_Z.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Steel_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Steel_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Steel_Z.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Lacquer_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Lacquer_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Lacquer_X.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Lacquer_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Lacquer_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Lacquer_X.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Lacquer_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Lacquer_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Lacquer_Z.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Lacquer_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Lacquer_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Lacquer_Z.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Gilt_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Gilt_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Gilt_X.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Gilt_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Gilt_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Gilt_X.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Gilt_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Gilt_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Gilt_Z.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Gilt_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Gilt_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Gilt_Z.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Porcelain_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Porcelain_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Porcelain_X.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Porcelain_X": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Porcelain_X.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_X",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Porcelain_X.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGirder_Porcelain_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Porcelain_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Porcelain_Z.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedGirder_Porcelain_Z": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Girder_Porcelain_Z.blockymodel",
+          "HitboxType": "Kinetic_Girder_Shaft_Z",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Girder_Porcelain_Z.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
         }
       }
     }

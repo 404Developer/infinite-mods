@@ -64,7 +64,9 @@ public final class EnclosedDrives {
         GearAxles axles = GearAxles.of(type);
         if (GearAxles.fitted(type)) {
             var style = GearAxles.fitting(type).substring("Fitted".length());
-            lines.add((style.isEmpty() ? "Riveted" : style) + " cover · Crouch and wrench to remove");
+            String finish = style.startsWith("Girder_") ? style.split("_")[1] + " girder"
+                : (style.isEmpty() ? "Riveted" : style) + " cover";
+            lines.add(finish + " · Crouch and wrench to remove");
         }
         if (axles == GearAxles.FIXED) {
             return;

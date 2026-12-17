@@ -69,7 +69,10 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     static boolean brace(String id) {
         return id.endsWith("_Brace") && casing(id.substring(0, id.length() - 6) + "_Casing");
     }
-    static boolean fitting(String id) { return casing(id) || brace(id); }
+    private static boolean girder(String id) {
+        return id.endsWith("_Girder") && casing(id.substring(0, id.length() - 7) + "_Casing");
+    }
+    static boolean fitting(String id) { return casing(id) || brace(id) || girder(id); }
     static boolean material(String id) { return extendsLine(id) || fitting(id); }
 
     private static boolean extendsLine(String id) {
@@ -108,7 +111,9 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             }
         } else {
             boolean pipe = FluidPipe.BLOCK.equals(anchor.id());
-            if (!pipe && (brace(stack.getItemId()) || !BARE.contains(anchor.id()))) return;
+            if (girder(stack.getItemId())) {
+                if (!SHAFT.equals(anchor.id()) || Blocks.rotate(anchor.rotation(), 0, 1, 0).y != 0) return;
+            } else if (!pipe && (brace(stack.getItemId()) || !BARE.contains(anchor.id()))) return;
             event.setCancelled(true);
             Gadgets.use(world, viewer, at, false);
         }
@@ -180,7 +185,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         var at = aim.block();
         FluidPipe.Cover cover = null;
         if (FluidPipe.BLOCK.equals(drive.id())) {
-            if (hand.crouch() || !fit && !(primary && WrenchInteraction.ID.equals(tool))) return false;
+            if (girder(tool) || hand.crouch() || !fit && !(primary && WrenchInteraction.ID.equals(tool))) return false;
             var pipe = FluidPipe.at(world, at.x, at.y, at.z);
             if (pipe == null) return true;
             if (pipe.cover() != FluidPipe.Cover.NONE) {
@@ -196,6 +201,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         } else {
             if (!fit && !(WrenchInteraction.ID.equals(tool) && hand.crouch() && GearAxles.fitted(drive.type()))) return false;
             if (fit && (brace(tool) || hand.crouch() || !BARE.contains(drive.id()))) return true;
+            if (girder(tool) && (!SHAFT.equals(drive.id()) || Blocks.rotate(drive.rotation(), 0, 1, 0).y != 0)) return true;
         }
         if (!safe(hand, aim, drive, fit)) return true;
         var ref = hand.ref();
@@ -225,7 +231,11 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         }
         var reverse = KineticAnimation.REVERSE_STATE;
         String state = Blocks.state(world, at.x, at.y, at.z).startsWith(reverse) ? reverse : "";
-        if (fit) {
+        if (fit && girder(tool)) {
+            String finish = tool.substring("Kinetic_".length(), tool.length() - "_Girder".length());
+            String up = Blocks.rotate(drive.rotation(), 1, 0, 0).y != 0 ? "X" : "Z";
+            state += "FittedGirder_" + finish + "_" + up;
+        } else if (fit) {
             String finish = tool.substring("Kinetic_".length(), tool.length() - "_Casing".length());
             state += "Fitted" + (finish.equals("Riveted") ? "" : finish);
             if (!SHAFT.equals(drive.id())) {
