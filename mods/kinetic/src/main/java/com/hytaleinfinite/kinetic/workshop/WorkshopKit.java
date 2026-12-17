@@ -73,6 +73,8 @@ public final class WorkshopKit {
         Backtank.start(plugin);
         var entities = plugin.getEntityStoreRegistry();
         entities.registerSystem(new DivingSuit());
+        entities.registerSystem(new ParcelDamage());
+        entities.registerSystem(new ParcelDamage.Strike());
         entities.registerSystem(new GripUse.BeforeBlock());
         entities.registerSystem(new GripUse.AfterBlock());
         entities.registerSystem(new GripUse.BeforeCreature());
@@ -80,6 +82,8 @@ public final class WorkshopKit {
         var tracker = new BlockTracker(Toolbox.type) {};
         var chunks = plugin.getChunkStoreRegistry();
         chunks.registerSystem(tracker);
+        var parcels = new BlockTracker(PlacedParcel.type) {};
+        chunks.registerSystem(parcels);
         PostedClipboard.tracker = new BlockTracker(PostedClipboard.type) {};
         chunks.registerSystem(PostedClipboard.tracker);
         chunks.registerSystem(new ScatterOnBreak<>(PlacedParcel.type, PlacedParcel::spill) {});
@@ -94,6 +98,7 @@ public final class WorkshopKit {
             }
             int period = Math.max(1, world.getTps() / 4);
             if (world.getTick() % period == 0) {
+                ParcelDamage.check(world, parcels.positions(world));
                 tickPlayers(world);
             }
         });

@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -52,6 +53,17 @@ public final class PlacedParcel implements Component<ChunkStore> {
 
     @Nullable public static PlacedParcel at(World world, int x, int y, int z) {
         return type == null || Blocks.sectionRef(world, x, y, z) == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public static final int HEALTH = 5;
+
+    /** A parcel uses native block damage, so cracks and repairs follow the same health value. */
+    public static float health(World world, int x, int y, int z) {
+        var section = Blocks.sectionRef(world, x, y, z);
+        if (section == null || at(world, x, y, z) == null) return 0;
+        var health = world.getChunkStore().getStore().getComponent(section,
+            BlockHealthModule.get().getBlockHealthSectionComponentType());
+        return health == null ? HEALTH : HEALTH * health.getHealth(x & 31, y & 31, z & 31);
     }
 
     @Nullable public ItemStack item() { return box; }

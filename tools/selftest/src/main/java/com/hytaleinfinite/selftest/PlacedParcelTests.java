@@ -7,13 +7,20 @@ import com.hypixel.hytale.protocol.ChargingInteraction;
 import com.hypixel.hytale.protocol.InteractionItemChangeBehavior;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.ExplosionConfig;
+import com.hypixel.hytale.server.core.entity.ExplosionUtils;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.projectile.ProjectileModule;
+import com.hypixel.hytale.server.core.modules.projectile.config.ProjectileConfig;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -21,11 +28,13 @@ import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ParcelUse;
 import com.hytaleinfinite.kinetic.workshop.ParcelFlight;
 import com.hytaleinfinite.kinetic.workshop.PlacedParcel;
 import java.util.List;
+import org.bson.BsonDocument;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -154,6 +163,66 @@ record PlacedParcelTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, x + i, y, z, "air", Direction.UP);
             }
             test.expect(landed == 1, "only the uncaught shipment settles on the receiving floor · " + landed);
+            floor("air");
+            visitor.stand(x + .5, y + 5.75 - height, z + .5);
+            head.setRotation(Rotation3f.lookAt(.001, -1, 0));
+        });
+        int start = 50 + 3 * world.getTps();
+        for (var cause : List.of("arrow", "fire", "water", "blast")) {
+            int step = start;
+            var load = contents.stream().map(item -> item.withMetadata("Fixture", Codec.STRING, cause)).toList();
+            var shipment = Parcel.seal(load, "Break", new ItemStack("Kinetic_Moon_Package"));
+            test.later(step, () -> {
+                DroppedItems.collect(world, new Vector3d(x - 4, y - 8, z - 4), new Vector3d(x + 17, y + 6, z + 5),
+                    ContainerPort.of(new SimpleItemContainer((short) 32)));
+                floor("Rock_Stone");
+                bar.setItemStackForSlot(slot, shipment, false);
+                boolean placed = PlacedParcel.place(world, visitor.ref(), slot, shipment);
+                test.expect(placed && PlacedParcel.health(world, x, y + 1, z) == 5, "five points of intact paper · " + cause);
+                if (!placed) return;
+                if ("arrow".equals(cause)) {
+                    var hit = new DamageBlockEvent(world.getChunkStore(), ItemStack.EMPTY, new Vector3i(at),
+                        Blocks.type(world, x, y + 1, z), 0, .1f);
+                    store.invoke(ref, hit);
+                    test.expect(!hit.isCancelled() && hit.getDamage() == 1, "a hand strike tears the entire wrapper");
+                    store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+                        for (int i = 0; i < chunk.size(); i++) if (ref.equals(chunk.getReferenceTo(i))) {
+                            var config = ProjectileConfig.getAssetMap().getAsset("Projectile_Config_Arrow_Shortbow");
+                            var arrow = config == null ? null : ProjectileModule.get().spawnProjectile(ref, buffer, config,
+                                new Vector3d(x + .5, y + 1.42, z + 4), new Vector3d(0, 0, -1));
+                            test.expect(arrow != null, "shoot a native arrow at the parcel");
+                        }
+                    });
+                } else if ("fire".equals(cause)) {
+                    Blocks.place(world, x, y + 2, z, "Deco_Fire", Direction.UP);
+                } else if ("water".equals(cause)) {
+                    for (var d : Direction.ALL) if (d.dy == 0) Blocks.place(world, x + d.dx, y + 2, z + d.dz, "Rock_Stone", Direction.UP);
+                    Fluids.set(world, x, y + 2, z, "Water_Source", 8);
+                } else {
+                    var config = ExplosionConfig.CODEC.decode(BsonDocument.parse("""
+                        {"DamageEntities":false,"DamageBlocks":true,"BlockDamageRadius":3,"BlockDropChance":1.0,
+                         "DetonateExplosiveBlocks":false}
+                        """));
+                    ExplosionUtils.performExplosion(Damage.NULL_SOURCE, new Vector3d(x + .5, y + 1.5, z + 1.5),
+                        new Rotation3f(), config, null, store, world.getChunkStore().getStore());
+                }
+            });
+            test.later(step + 16, () -> {
+                var drops = collect();
+                float hp = PlacedParcel.health(world, x, y + 1, z);
+                test.expect(PlacedParcel.at(world, x, y + 1, z) == null && drops.containsAll(load)
+                    && drops.stream().noneMatch(Parcel::box) && drops.stream().filter(s ->
+                        cause.equals(s.getFromMetadataOrNull("Fixture", Codec.STRING))).count() == 2,
+                    "one torn wrapper releases its cargo after " + cause + " · health " + hp + " · " + drops);
+                Fluids.set(world, x, y + 2, z, null, 0);
+                for (var d : Direction.ALL) if (d.dy == 0) Blocks.place(world, x + d.dx, y + 2, z + d.dz, "air", Direction.UP);
+                Blocks.place(world, x, y + 2, z, "air", Direction.UP);
+                Blocks.place(world, x, y + 1, z, "air", Direction.UP);
+            });
+            start += 25;
+        }
+        test.later(start, () -> {
+            collect();
             floor("air");
             if (ItemStack.isEmpty(before)) bar.removeItemStackFromSlot(slot, false);
             else bar.setItemStackForSlot(slot, before, false);
