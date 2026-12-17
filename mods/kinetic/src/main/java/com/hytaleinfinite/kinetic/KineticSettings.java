@@ -181,6 +181,15 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("AutomaticBrewing", Codec.BOOLEAN),
             (s, v) -> s.automaticBrewing = v, s -> s.automaticBrewing)
         .documentation("Add bulk liquid versions of compatible potion recipes to heated mixers.").add()
+        .append(new KeyedCodec<>("FanRange", Codec.INTEGER),
+            (s, v) -> s.fanRange = Math.clamp(v, 3, 64), s -> s.fanRange)
+        .documentation("Maximum straight air stream length at 256 RPM. Nozzles reach half as far.").add()
+        .append(new KeyedCodec<>("FanProcessingTicks", Codec.INTEGER),
+            (s, v) -> s.fanProcessingTicks = Math.clamp(v, 1, 3600), s -> s.fanProcessingTicks)
+        .documentation("Processing time for each group of sixteen items in treated air at 30 ticks per second.").add()
+        .append(new KeyedCodec<>("CrushingDamage", Codec.INTEGER),
+            (s, v) -> s.crushingDamage = Math.clamp(v, 0, 1000), s -> s.crushingDamage)
+        .documentation("Damage per hit between active wheels. Zero disables damage while retaining motion.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -267,6 +276,10 @@ public final class KineticSettings {
     private boolean automaticMixing = true;
     private boolean automaticBrewing = true;
 
+    private int fanRange = 20;
+    private int fanProcessingTicks = 225;
+    private int crushingDamage = 20;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -313,6 +326,9 @@ public final class KineticSettings {
     public boolean automaticPacking() { return automaticPacking; }
     public boolean automaticMixing() { return automaticMixing; }
     public boolean automaticBrewing() { return automaticBrewing; }
+    public int fanRange() { return fanRange; }
+    public int fanProcessingTicks() { return fanProcessingTicks; }
+    public int crushingDamage() { return crushingDamage; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

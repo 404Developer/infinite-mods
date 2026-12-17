@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -25,8 +26,7 @@ import org.joml.Vector3d;
 final class AirStream {
     /** How far a fan blows, in blocks from its front, at the slowest... */
     static final double LEAST_REACH = 3;
-    /** ...and at {@link #FULL_RPM} or more. */
-    static final double MOST_REACH = 20;
+    /** At full speed the configured range applies. */
     static final float FULL_RPM = 256;
     /** Where a block in the way is tested, across the face the air meets, from its corner. */
     private static final double[][] TESTED = {{0.25, 0.25}, {0.25, 0.75}, {0.5, 0.5}, {0.75, 0.25}, {0.75, 0.75}};
@@ -63,7 +63,7 @@ final class AirStream {
     /** How far a fan turning at this speed would blow with nothing in the way. */
     static double reach(float rpm) {
         double share = Math.min(Math.abs(rpm) / FULL_RPM, 1);
-        return LEAST_REACH + (MOST_REACH - LEAST_REACH) * share;
+        return LEAST_REACH + (KineticSettings.current().fanRange() - LEAST_REACH) * share;
     }
 
     /**

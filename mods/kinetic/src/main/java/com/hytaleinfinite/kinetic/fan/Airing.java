@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.Treatment;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.mixing.Burner;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.api.world.Fluids;
@@ -37,9 +38,7 @@ public enum Airing implements Treatment {
     BLASTING("Kinetic_Blasting", "Furnace", "Kinetic_Fan_Blast", 0.25, 0, "Kinetic_Fan_Smelting_"),
     HAUNTING("Kinetic_Haunting", "Kinetic_Haunting", "Kinetic_Veil_Puff", 0.25, 0.2, "Kinetic_Veil_Wisp_");
 
-    /** Ticks it takes to treat up to {@link #PER} of a thing: seven and a half seconds. */
-    static final int TICKS = 225;
-    /** How many of a thing take {@link #TICKS}: each as many again takes as long again. */
+    /** Each additional group costs the same processing time. */
     static final int PER = 16;
     /** The game's campfire, which cooks what's blown through it while it burns. */
     static final String CAMPFIRE = "Bench_Campfire";
@@ -220,7 +219,8 @@ public enum Airing implements Treatment {
 
     @Override
     public int ticks(@Nonnull ItemStack stack) {
-        return TICKS * ((stack.getQuantity() - 1) / PER + 1) + 1;
+        long groups = (Math.max(1, stack.getQuantity()) - 1) / PER + 1;
+        return Math.clamp(KineticSettings.current().fanProcessingTicks() * groups + 1, 1, Integer.MAX_VALUE);
     }
 
     /** What it does to a player or creature standing in it: fire and lava set them burning, and water puts them out. */

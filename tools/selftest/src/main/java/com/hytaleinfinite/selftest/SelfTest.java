@@ -224,6 +224,18 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("tuning".equals(System.getProperty("infinite.test"))) {
+                var tuning = new ProcessingSettingsTests(this, world, LAB + 2, 114, OZ + 2);
+                int last = tuning.schedule();
+                step(last + 4, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect to the custom processing configuration")) {
+                            later(12, () -> tuning.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("processing".equals(System.getProperty("infinite.test"))) {
                 int last = new SawFilterTests(this, world, YARD + 2, 117, OZ + 20).schedule();
                 last = Math.max(last, new BasinWorkTests(this, world, YARD + 2, 117, OZ + 2).schedule());

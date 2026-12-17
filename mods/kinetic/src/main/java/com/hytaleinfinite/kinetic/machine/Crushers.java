@@ -38,6 +38,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Bits;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.machine.CrushingWheel.Gap;
 import java.util.ArrayList;
@@ -101,8 +102,9 @@ public final class Crushers {
     static final double REACH = 0.5;
     /** How fast those it holds sink, in a gap that goes across, in blocks a second. */
     static final double SINKING = 0.4;
-    /** How much it hurts those it holds, each time it does, and how many steps apart. */
+    /** Default harm for integrations that show base damage, before server configuration. */
     public static final float HARM = 20;
+    public static int harm() { return KineticSettings.current().crushingDamage(); }
     static final int HURT_EVERY = 10;
     /** The cause it hurts with: its death message says crushing wheels did it. */
     public static final String CAUSE = "Kinetic_Crushing";
@@ -622,7 +624,8 @@ public final class Crushers {
 
     /** Hurts those a gap holds, each in its turn; one it would kill, it first puts out where what's crushed comes out. */
     private static void hurt(World world, Pair pair, Gap gap, Direction facing) {
-        if (gap.holding.isEmpty()) {
+        int damage = harm();
+        if (damage == 0 || gap.holding.isEmpty()) {
             return;
         }
         Store<EntityStore> store = world.getEntityStore().getStore();
@@ -636,12 +639,12 @@ public final class Crushers {
             if (!creature.isValid()) {
                 continue;
             }
-            if (health(store, creature) <= HARM) {
+            if (health(store, creature) <= damage) {
                 double out = OUT + 0.5;
                 Creatures.put(world, creature, pair.middle().add(facing.dx * out, facing.dy * out, facing.dz * out));
                 gap.letThrough = LET_THROUGH;
             }
-            Creatures.hurt(world, creature, CAUSE, HARM);
+            Creatures.hurt(world, creature, CAUSE, damage);
         }
     }
 
