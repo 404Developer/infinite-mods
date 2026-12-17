@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
@@ -59,6 +60,21 @@ public final class InstrumentUse extends BlockInteraction {
         }
         String id = block(world, at.x, at.y, at.z);
         boolean crouch = crouching(entities, entity);
+        if (PLACARD.equals(id)) {
+            var bar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
+            if (bar == null) return false;
+            short slot = bar.getActiveSlot();
+            var items = bar.getInventory();
+            if (slot < 0 || slot >= items.getCapacity()) return false;
+            var stack = items.getItemStack(slot);
+            if (ItemStack.isEmpty(stack) ? !ItemStack.isEmpty(held)
+                : !stack.equals(held) || context.getHeldItemContainer() != items || context.getHeldItemSlot() != slot) return false;
+            var action = ItemPlacard.use(world, at, crouch, items, slot);
+            if (action == null) return false;
+            if (context.getHeldItemContainer() == items && context.getHeldItemSlot() == slot) context.setHeldItem(items.getItemStack(slot));
+            player.sendMessage(Message.raw(action.label));
+            return true;
+        }
         if (SIGN.equals(id) && (ItemStack.isEmpty(held) || !Parcel.TAG.equals(held.getItemId()))) {
             return BlockScreen.open(SIGN, entity, entities.getStore(), world, at);
         }

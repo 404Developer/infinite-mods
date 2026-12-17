@@ -28,6 +28,7 @@ final class Radio {
     public static final class Spectrum implements Resource<EntityStore> {
         final Handsets clicks = new Handsets();
         final TubeLetters letters = new TubeLetters();
+        final com.hytaleinfinite.api.item.ItemDisplays placards = new com.hytaleinfinite.api.item.ItemDisplays();
         final SignLetters signs = new SignLetters();
         final RemoteKeys keys = new RemoteKeys();
         Radio latest;

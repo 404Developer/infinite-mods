@@ -50,7 +50,7 @@ public final class InstrumentPlacement extends EntityEventSystem<EntityStore, Pl
         }
         String key = item.getBlockKey();
         if (!Instruments.WIRELESS.equals(key) && !Instruments.BELL.equals(key)
-            && !Instruments.OBSERVER.equals(key) && !Instruments.SIGN.equals(key)) return;
+            && !Instruments.OBSERVER.equals(key) && !Instruments.SIGN.equals(key) && !Instruments.PLACARD.equals(key)) return;
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         var states = movement == null ? null : movement.getMovementStates();
         if (states != null && states.crouching) return;
@@ -90,8 +90,9 @@ public final class InstrumentPlacement extends EntityEventSystem<EntityStore, Pl
         for (var turn : RotationTuple.VALUES) {
             Direction up = Direction.of(Blocks.rotate(turn, 0, 1, 0));
             Direction nose = Direction.of(Blocks.rotate(turn, 0, 0, 1));
-            if ((observer || Instruments.SIGN.equals(key) ? nose : up) != outward) continue;
-            if (Instruments.SIGN.equals(key)) {
+            boolean panel = Instruments.SIGN.equals(key) || Instruments.PLACARD.equals(key);
+            if ((observer || panel ? nose : up) != outward) continue;
+            if (panel) {
                 if (outward.dy == 0 && up == Direction.UP || outward.dy != 0 && up == front) return turn;
                 if (fallback == null) fallback = turn;
                 continue;

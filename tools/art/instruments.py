@@ -25,6 +25,7 @@ TUBE = "Number_Tube"
 LAMP = "Indicator_Lamp"
 CLOCK = "Clock"
 SIGN = "Workshop_Sign"
+PLACARD = "Item_Placard"
 PRESS_FRAMES = 12
 PRESS_SECONDS = PRESS_FRAMES / 60
 KEY_TRAVEL = 1.35
@@ -471,6 +472,27 @@ def message(face, w, h, seed, glyph):
     return panel
 
 
+def item_placard(state):
+    """A square enamel sample tray with brass retaining clips and a status light."""
+    active = state == "On"
+    parts = [
+        Box("Mount", (0, 16, -15), size=(20, 20, 2), paint=b.metal(COPPER, 1)),
+        Box("Tray", (0, 16, -13), size=(24, 24, 2), paint=b.metal(COBALT)),
+        Box("Felt", (0, 16, -11.5), size=(20, 20, 1), paint=b.metal(GRAPHITE, 1)),
+        Box("Lamp", (0, 5, -9.5), size=(8, 2, 1), paint=b.shell(EMERALD if active else RED, 4 if active else 1),
+            shading="fullbright"),
+    ]
+    for i, a in enumerate((-1, 1)):
+        parts.extend([
+            Box(f"Rail{i}", (0, 16 + 11 * a, -11), size=(24, 2, 2), paint=b.metal(BRASS)),
+            Box(f"Trim{i}", (11 * a, 16, -11), size=(2, 20, 2), paint=b.metal(BRASS)),
+            Box(f"Clip{i}", (9 * a, 16, -9), size=(4, 6, 2), paint=b.metal(STEEL)),
+        ])
+        for j, corner in enumerate((-1, 1)):
+            parts.append(Box(f"Pin{i}{j}", (10 * a, 16 + 10 * corner, -9.5), size=(2, 2, 1), paint=b.metal(COPPER)))
+    return parts
+
+
 def workshop_sign(state):
     """The central blackboard is recessed between four brass cleats."""
     parts = [
@@ -658,6 +680,7 @@ def clock(state):
 # Display rows keep a constant pitch. Only the board's turning teeth need the clearance
 # past the block edge that the other small cogwheels use. Its hitbox stays inside.
 BOUNDS = {
+    PLACARD: [((-12, 4, -16), (12, 28, -9))],
     SIGN: [((-16, 4, -16), (16, 28, -10)), ((-14, 5, -10), (14, 7, -9)), ((-14, 25, -10), (14, 27, -9))],
     RADIO: [((-13, 0, -12), (13, 6, 12)), ((-11, 6, -8), (11, 20, 10)),
             ((-10, 20, -12), (10, 24, 7)), ((-4, 24, -7), (4, 31, 1))],
@@ -680,6 +703,7 @@ BOUNDS = {
 
 # Workbench, Tinkering. A single craft makes a pair of links or boards, or a row of four tubes.
 RECIPES = {
+    PLACARD: (2, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Stick", 2), ("Ingredient_Crystal_Red", 1)]),
     SIGN: (2, [("Kinetic_Plate_Copper", 1), ("Ingredient_Stick", 2), ("Ingredient_Charcoal", 1)]),
     RADIO: (2, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Bar_Copper", 2), ("Ingredient_Crystal_Red", 1)]),
     REMOTE: (1, [("Kinetic_Wireless_Link", 1), ("Kinetic_Plate_Iron", 1), ("Ingredient_Stick", 2)]),
@@ -702,6 +726,7 @@ BLOCKS = {
     LAMP: (lamp, list(LENSES)[1:], "Amber"),
     CLOCK: (clock, [f"Hour{i}" for i in range(1, 12)], "Hour2"),
     SIGN: (workshop_sign, [], ""),
+    PLACARD: (item_placard, ["On"], "On"),
 }
 DRIVES = {
     CLOCK: {"Shape": "Back", "Axis": "Z", "Impact": 1},
@@ -821,12 +846,14 @@ def build_block(name):
     if name in DRIVES:
         components["InfiniteKinetic"] = DRIVES[name]
     data["BlockType"] = {
-        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe" if name in (RADIO, OBSERVER, SIGN) else "NESW",
+        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe" if name in (RADIO, OBSERVER, SIGN, PLACARD) else "NESW",
         **looks.pop(""), "HitboxType": key, "State": {"Definitions": looks},
         "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#123D8F",
         "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},
         "InteractionHint": "kinetic.interactionHints.instrument", "Interactions": {"Use": interaction("KineticInstrument")},
     }
+    if name == PLACARD:
+        data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.placard"
     if name == SIGN:
         data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.sign"
     bounds = BOUNDS[name]

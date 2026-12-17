@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
@@ -40,6 +41,7 @@ public final class Instruments {
     public static final String TUBE = "Kinetic_Number_Tube";
     public static final String LAMP = "Kinetic_Indicator_Lamp";
     public static final String CLOCK = "Kinetic_Clock";
+    public static final String PLACARD = "Kinetic_Item_Placard";
     public static final String SIGN = "Kinetic_Workshop_Sign";
     public static final String BELL = "Kinetic_Workshop_Bell";
 
@@ -63,17 +65,19 @@ public final class Instruments {
         for (String id : List.of(OBSERVER, LAMP, BELL)) {
             SignalInputs.registerDirectional(id, false);
         }
-        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, BELL)) {
+        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, BELL, PLACARD)) {
             SignalOutputs.register(id, (world, x, y, z) -> {
                 Instrument s = Instrument.at(world, x, y, z);
                 if (s != null && WIRELESS.equals(id)) {
                     s.sampleBy = 0; // The wiring step has now observed this high or low.
                 }
+                if (s != null && PLACARD.equals(id)) ItemPlacard.sample(s);
                 int level = s == null ? 0 : s.output;
                 return switch (id) {
                     case WIRELESS -> new SignalOutputs.Output(level, null, 0, s != null && s.receiving
                         ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)) : null);
                     case OBSERVER -> SignalOutputs.Output.except(level, front(world, x, y, z).opposite());
+                    case PLACARD -> new SignalOutputs.Output(level, null, 0, front(world, x, y, z).opposite());
                     case BELL -> new SignalOutputs.Output(level, null, 0,
                         Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)));
                     case CLOCK -> new SignalOutputs.Output(level, Direction.DOWN);
@@ -93,6 +97,8 @@ public final class Instruments {
 
     public static void start(JavaPlugin plugin) {
         plugin.getEntityStoreRegistry().registerSystem(new InstrumentPlacement());
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Instrument.type,
+            s -> s.displayItem == null ? List.of() : List.of(s.displayItem)) {});
         BlockTracker tracker = new BlockTracker(Instrument.type) {};
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         WorldTicks.register(world -> tick(world, tracker.positions(world)));
@@ -182,7 +188,10 @@ public final class Instruments {
     private static void tick(World world, long[] loaded) {
         Radio frame = new Radio(world.getTick(), world.getTps());
         Radio.sample(world, frame);
+        var placards = Radio.spectrum(world).placards;
+        var mounted = new it.unimi.dsi.fastutil.longs.LongArrayList();
         if (loaded.length == 0) {
+            placards.keep(world, loaded);
             Radio.spectrum(world).letters.finish(world);
             Radio.spectrum(world).signs.finish(world);
             return;
@@ -207,12 +216,24 @@ public final class Instruments {
                         at.show(world, level > 0 ? "On" : Blocks.DEFAULT_STATE);
                     }
                 }
+                case PLACARD -> {
+                    if (s.displayItem != null) {
+                        mounted.add(pos);
+                        ItemPlacard.show(placards, world, pos, at.front, s.displayItem);
+                    }
+                    if (!SignalInputs.hasDriver()) {
+                        int rate = Math.max(1, world.getTps()), tick = Math.floorMod(world.getTick(), rate);
+                        for (int steps = (tick + 1) * 20 / rate - tick * 20 / rate; steps > 0; steps--) ItemPlacard.sample(s);
+                    }
+                    at.show(world, s.output > 0 ? "On" : Blocks.DEFAULT_STATE);
+                }
                 case SIGN -> Radio.spectrum(world).signs.show(world, pos, s.sign);
                 case CLOCK -> clock(world, at);
                 case OBSERVER -> observe(world, at);
                 case BELL -> bell(world, at);
             }
         }
+        placards.keep(world, mounted.toLongArray());
         // Links read this frame's clock and observer values. No link can recursively drive itself.
         for (Station at : stations.values()) {
             Instrument s = at.device;
@@ -353,6 +374,8 @@ public final class Instruments {
     static String setting(String id, Instrument s) {
         String channel = "Channel " + s.channel;
         return switch (id) {
+            case PLACARD -> s.displayItem == null ? "Item Placard · F to mount one sample"
+                : "Display · " + s.displayItem.getItemId() + " · Crouch + F empty-handed to take";
             case SIGN -> s.sign.address().isEmpty() ? "Workshop Sign" : "Address · " + s.sign.address();
             case WIRELESS -> (s.receiving ? "Receive" : "Send") + " · " + channel + " · Crouch + F to tune";
             case OBSERVER -> {
