@@ -36,7 +36,13 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
         };
     }
 
+    private boolean sending(ItemStack stack) {
+        return station.kind() == POSTBOX && side == Direction.UP
+            && !Parcel.matches(station.destination(), Parcel.destination(stack));
+    }
+
     boolean accepts(ItemStack stack) {
+        if (sending(stack)) return station.outgoing.size() < MAIL_SLOTS && !Parcel.contents(stack).isEmpty();
         if (station.kind() == POSTBOX) {
             if (station.cargo.size() >= MAIL_SLOTS || !Parcel.matches(station.destination(), Parcel.destination(stack))) return false;
         } else if (!station.ready()
@@ -66,6 +72,13 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
 
     /** Commit the exact stack removed by hand or by a rear intake on this world tick. */
     void receive(ItemStack stack) {
+        if (sending(stack)) {
+            station.outgoing.add(stack);
+            station.start();
+            station.receiptSound = "Shift";
+            FreightSystem.changed(world, pos);
+            return;
+        }
         if (station.kind() == REPACKAGER) {
             var label = OrderLabel.read(stack);
             if (label != null && label.total() > 1) {

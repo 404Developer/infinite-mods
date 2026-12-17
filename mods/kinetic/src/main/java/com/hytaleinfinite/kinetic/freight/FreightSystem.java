@@ -232,7 +232,8 @@ public final class FreightSystem {
     private static void display(World world, long pos, Freight station) {
         String state = station.paused() ? "Paused" : station.activity > 0 ? "Active"
             : !station.blocked.isEmpty() ? "Blocked"
-            : station.kind() == LINK || station.flight > 0 || station.cargo.isEmpty() && station.fragments.isEmpty() ? Blocks.DEFAULT_STATE : "Loaded";
+            : station.kind() == LINK || station.flight > 0
+                || station.cargo.isEmpty() && station.fragments.isEmpty() && station.outgoing.isEmpty() ? Blocks.DEFAULT_STATE : "Loaded";
         Blocks.setState(world, x(pos), y(pos), z(pos), station.finish(state));
     }
 
@@ -523,6 +524,11 @@ public final class FreightSystem {
             case REQUESTER -> (f.locked() ? "Private" : "Public") + " network " + f.networkLabel() + " · Address " + f.destination();
             default -> "Stock network " + f.network() + " · Address " + f.destination();
         });
+        if (f.kind() == POSTBOX) {
+            if (f.cargo.size() == MAIL_SLOTS) lines.add("Inbox full · Collect a delivery");
+            if (!f.outgoing.isEmpty()) lines.add("For the train · " + f.outgoing.size() + " / " + MAIL_SLOTS
+                + " · Next " + Parcel.destination(f.outgoing.getFirst()));
+        }
         if (f.kind() == PACKAGER) {
             if (linked(world, BlockPos.pack(x, y, z))) lines.add("Stock orders only · Stock Link attached");
             if (f.locked()) lines.add("Private · Only the owner’s locked links can request stock");

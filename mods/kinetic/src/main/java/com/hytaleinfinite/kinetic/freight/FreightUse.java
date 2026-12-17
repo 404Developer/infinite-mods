@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -131,11 +132,14 @@ public final class FreightUse extends BlockInteraction {
                     ? station.orderLines().size() + " shopping lines" : Format.items(station.sample()))
                     .param("address", station.destination()));
             } else {
-                var receiver = new FreightPort(world, pos, station, null);
+                var receiver = new FreightPort(world, pos, station, station.kind() == POSTBOX ? Direction.UP : null);
                 // Even a creative player must give up the particular sealed package being opened.
                 if (held.getQuantity() != 1 || Containers.move(hand, slot, receiver, 1) != 1) {
                     player.sendMessage(text("refused"));
                     return false;
+                }
+                if (station.kind() == POSTBOX && !Parcel.matches(station.destination(), Parcel.destination(held))) {
+                    player.sendMessage(text("outgoing").param("address", Parcel.destination(held)));
                 }
                 context.setHeldItem(hand.getItemStack(slot));
                 return true;
@@ -146,6 +150,14 @@ public final class FreightUse extends BlockInteraction {
         } else if (crouching(entities, entity) && station.kind() == REQUESTER) {
             station.order(null);
             player.sendMessage(text("clear"));
+        } else if (station.kind() == POSTBOX && !station.outgoing.isEmpty()
+                && (station.cargo.isEmpty() || crouching(entities, entity))) {
+            var bar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
+            if (bar == null || bar.getActiveSlot() < 0 || !ItemStack.isEmpty(bar.getInventory().getItemStack(bar.getActiveSlot()))) return false;
+            var given = bar.getInventory().addItemStackToSlot(bar.getActiveSlot(), station.outgoing.getFirst(), true, true);
+            if (!given.succeeded() || !ItemStack.isEmpty(given.getRemainder())) return false;
+            station.outgoing.removeFirst();
+            context.setHeldItem(bar.getInventory().getItemStack(bar.getActiveSlot()));
         } else if (!station.cargo.isEmpty() || !station.fragments.isEmpty()) {
             if (station.flight > 0 && !station.paused() && station.blocked.isEmpty()) {
                 player.sendMessage(text("moving"));

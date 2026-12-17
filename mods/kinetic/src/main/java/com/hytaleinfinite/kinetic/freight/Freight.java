@@ -96,6 +96,13 @@ public final class Freight implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Cargo", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new)), Freight::restore,
             f -> f.cargo.toArray(ItemStack[]::new))
         .documentation("Real packages or the remainder of a partly unloaded shipment.").add()
+        .append(new KeyedCodec<>("Outbox", new ArrayCodec<>(ItemStack.CODEC, n -> {
+            if (n > MAIL_SLOTS) throw new IllegalArgumentException("Postbox outbox too large");
+            return new ItemStack[n];
+        })), (f, mail) -> {
+            for (var box : mail) if (!ItemStack.isEmpty(box)) f.outgoing.add(box);
+        }, f -> f.outgoing.isEmpty() ? null : f.outgoing.toArray(ItemStack[]::new))
+        .documentation("Mail awaiting train collection, separate from received parcels.").add()
         .append(new KeyedCodec<>("Fragments", new ArrayCodec<>(ItemStack.CODEC, n -> {
             if (n > OrderLabel.CAPACITY) throw new IllegalArgumentException("Repackager inbox too large");
             return new ItemStack[n];
@@ -136,6 +143,7 @@ public final class Freight implements Component<ChunkStore> {
     final List<ItemStack> cargo = new ArrayList<>();
     // Guards callback re-entry only during a synchronous stock withdrawal.
     boolean reserving;
+    final List<ItemStack> outgoing = new ArrayList<>();
     final List<ItemStack> fragments = new ArrayList<>();
     @Nullable StockTicket ticket;
     long target;
@@ -307,6 +315,7 @@ public final class Freight implements Component<ChunkStore> {
         if (activity > 0) return "Active";
         if (queued) return "Queued";
         if (!cargo.isEmpty()) return "Loaded";
+        if (!outgoing.isEmpty()) return "Awaiting train";
         return fragments.isEmpty() ? "Ready" : "Waiting for matching parcels";
     }
 
@@ -365,12 +374,25 @@ public final class Freight implements Component<ChunkStore> {
         return lines == null ? List.of() : lines;
     }
 
+    public List<ItemStack> outgoing() { return List.copyOf(outgoing); }
+
+    /** The caller accepts ownership of this exact sealed item on the same world tick. */
+    @Nullable
+    public ItemStack collectMail(World world, long pos) {
+        if (kind != POSTBOX || paused() || outgoing.isEmpty() || FreightSystem.at(world, pos) != this) return null;
+        var box = outgoing.removeFirst();
+        start();
+        FreightSystem.changed(world, pos);
+        return box;
+    }
+
     public int waiting() { return fragments.size(); }
 
     public List<ItemStack> contents() {
-        if (fragments.isEmpty()) return List.copyOf(cargo);
+        if (fragments.isEmpty() && outgoing.isEmpty()) return List.copyOf(cargo);
         var all = new ArrayList<>(cargo);
         all.addAll(fragments);
+        all.addAll(outgoing);
         return List.copyOf(all);
     }
 
@@ -388,7 +410,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public boolean canDismantle() {
-        if (reserving || locked() || ticket != null || flight != 0) return false;
+        if (reserving || locked() || ticket != null || flight != 0 || !outgoing.isEmpty()) return false;
         return kind == PACKAGER || kind == REPACKAGER
             || !queued && !incoming && activity == 0 && cargo.isEmpty() && fragments.isEmpty();
     }
@@ -484,6 +506,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.incoming = incoming;
         copy.cargo.addAll(cargo);
         copy.fragments.addAll(fragments);
+        copy.outgoing.addAll(outgoing);
         copy.ticket = ticket;
         copy.target = target;
         copy.flight = flight;

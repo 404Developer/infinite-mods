@@ -84,6 +84,7 @@ final class FreightTests {
         test.step(410, () -> test.expect(state(6, 4).equals("TintBlueLightIdle")
             && FreightSystem.paint(world, x + 6, y + 1, z + 4, new ItemStack("Cloth_Block_Wool_Red"))
             && Blocks.DEFAULT_STATE.equals(state(6, 4)), "empty mail keeps the enamel until the red finish is restored"));
+        test.step(415, this::outgoing);
         test.step(447, this::partial);
         test.step(465, this::split);
         test.step(476, this::twoShipments);
@@ -614,6 +615,22 @@ final class FreightTests {
         if (original != null) supply(13, 6, original.withMetadata("ShippingTest", Codec.INTEGER, 22));
         test.expect(new ItemStack(IRON, 3).equals(take(15, 6)) && batch(4).equals(take(15, 6)) && take(15, 6) == null,
             "a receiving packager opens the consolidated shipment into its rear storage");
+    }
+
+    private void outgoing() {
+        var box = at(6, 4);
+        var pos = com.hytaleinfinite.api.world.BlockPos.pack(x + 6, y + 1, z + 4);
+        var top = ItemLookup.find(world, x + 6, y + 1, z + 4, Direction.UP);
+        var shipped = Parcel.seal(List.of(batch(7)), "Dock");
+        test.expect(shipped != null && port(6, 4).insert(shipped, false) == 0 && top.insert(shipped, true) == 1
+            && box.outgoing().isEmpty(), "only the top slot takes mail for other addresses");
+        for (int i = 0; i < MAIL_SLOTS; i++) top.insert(shipped.withMetadata("Index", Codec.INTEGER, i), false);
+        test.expect(!box.canDismantle() && reload(box).outgoing().size() == MAIL_SLOTS && top.insert(shipped, false) == 0
+            && take(6, 4) == null && port(6, 4).insert(mail, true) == 1, "eighteen outbound slots remain separate from incoming deliveries");
+        test.expect(reload(box).collectMail(world, pos) == null, "a stale postbox cannot offer mail to a train");
+        boolean ordered = true;
+        for (int i = 0; i < MAIL_SLOTS; i++) ordered &= shipped.withMetadata("Index", Codec.INTEGER, i).equals(box.collectMail(world, pos));
+        test.expect(ordered && box.collectMail(world, pos) == null && box.contents().isEmpty(), "outgoing mail leaves in posting order with all stamps intact");
     }
 
     private void partial() {
