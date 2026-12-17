@@ -383,7 +383,8 @@ final class SelfTest {
                 });
             } else if ("rules".equals(System.getProperty("infinite.test"))) {
                 int last = new DriveRuleTests(this, world, LAB + 2, 98, OZ + 2).schedule();
-                step(last + 5, () -> {
+                var streamed = new DriveStreamingTests(this, world, LAB + 4, 218, OZ + 32);
+                step(last + 5, () -> streamed.run(() -> {
                     var visitor = new PretendPlayer();
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
@@ -392,7 +393,7 @@ final class SelfTest {
                             later(12, () -> faults.use(visitor, this::finish));
                         } else finish();
                     });
-                });
+                }));
             } else if ("motion".equals(System.getProperty("infinite.test"))) {
                 var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
                 int last = Math.max(motion.schedule(), crushers.schedule(38));

@@ -114,6 +114,8 @@ public final class KineticNetworks {
      * from the angle it stood at.
      */
     private final LongOpenHashSet parked = new LongOpenHashSet();
+    /** Last drive data across an unloaded section boundary, only while part of the drive stays live. */
+    private final Long2ObjectOpenHashMap<Network> unloaded = new Long2ObjectOpenHashMap<>();
     private long parkedCheckedAt = System.nanoTime();
     private long solves;
     private long angleSends;
@@ -162,12 +164,14 @@ public final class KineticNetworks {
         private final float capacity;
         private final LongList blocks;
         private final long firstTooFast;
+        private final Long2ObjectOpenHashMap<Part> parts;
         private final double driveAt;
         private final double since;
         private final double turnsPerSecond;
 
         Network(Status status, float stress, float capacity, LongList blocks, double driveAt, double since,
-                double turnsPerSecond, long firstTooFast) {
+                double turnsPerSecond, long firstTooFast, Long2ObjectOpenHashMap<Part> parts) {
+            this.parts = parts;
             this.firstTooFast = firstTooFast;
             this.status = status;
             this.stress = stress;
@@ -341,6 +345,7 @@ public final class KineticNetworks {
         fresh.add(pos);
         dirty.add(pos);
         parked.remove(pos);
+        unloaded.remove(pos);
     }
 
     private void drop(long pos) {
@@ -1067,20 +1072,44 @@ public final class KineticNetworks {
         }
     }
 
-    /** Forgets the parked blocks whose chunk has unloaded, every couple of seconds. */
+    /** Forget a live display, keeping just the solved connection while a neighbour can still use it. */
+    private void retire(long pos) {
+        Node old = nodes.get(pos);
+        if (old != null) unloaded.put(pos, old.network());
+        drop(pos);
+    }
+
+    private boolean hasLiveMember(Network network) {
+        var blocks = network.blocks();
+        for (int i = 0; i < blocks.size(); i++) {
+            var node = nodes.get(blocks.getLong(i));
+            if (node != null && node.network() == network) return true;
+        }
+        return false;
+    }
+
     private void forgetUnloaded() {
-        if (parked.isEmpty()) {
-            return;
-        }
+        if (parked.isEmpty() && unloaded.isEmpty()) return;
         long now = System.nanoTime();
-        if (now - parkedCheckedAt < PARKED_CHECK_NANOS) {
-            return;
-        }
+        if (now - parkedCheckedAt < PARKED_CHECK_NANOS) return;
         parkedCheckedAt = now;
         for (LongIterator it = parked.iterator(); it.hasNext(); ) {
             long pos = it.nextLong();
             if (Blocks.sectionRef(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == null) {
-                drop(pos);
+                retire(pos);
+                it.remove();
+            }
+        }
+        var active = new IdentityHashMap<Network, Boolean>();
+        for (var it = unloaded.long2ObjectEntrySet().fastIterator(); it.hasNext(); ) {
+            var entry = it.next();
+            long pos = entry.getLongKey();
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            if (Blocks.sectionRef(world, x, y, z) != null) {
+                // A section can come back with air where the missing endpoint used to be.
+                it.remove();
+                markDirtyAround(x, y, z);
+            } else if (!active.computeIfAbsent(entry.getValue(), this::hasLiveMember)) {
                 it.remove();
             }
         }
@@ -1443,7 +1472,12 @@ public final class KineticNetworks {
         solved.add(start);
         Part first = read(start);
         if (first == null) {
-            drop(start);
+            if (Blocks.sectionRef(world, BlockPos.x(start), BlockPos.y(start), BlockPos.z(start)) == null) {
+                retire(start);
+            } else {
+                unloaded.remove(start);
+                drop(start);
+            }
             return;
         }
         solves++;
@@ -1493,7 +1527,7 @@ public final class KineticNetworks {
         double seconds = KineticAnimation.seconds();
         double drive = carriedDrive(walk, flipped, seconds, 0, order.size());
         Network network = new Network(status, stress, capacity, LongLists.unmodifiable(order),
-            drive, seconds, turning ? rootSpeed / 60.0 : 0, firstTooFast);
+            drive, seconds, turning ? rootSpeed / 60.0 : 0, firstTooFast, walk.parts);
         int stressReading = KineticAnimation.stressLevel(network);
 
         // Every block is sent its angle at this one moment, the unchanged ones too: each player's
@@ -1510,6 +1544,13 @@ public final class KineticNetworks {
             }
             long pos = order.getLong(i);
             solved.add(pos);
+            if (walk.remembered != null && walk.remembered.contains(pos)) {
+                // No block entity, animation, effects, machine tick or chunk load for a missing member.
+                unloaded.put(pos, network);
+                drop(pos);
+                continue;
+            }
+            unloaded.remove(pos);
             Part part = walk.parts.get(pos);
             float speed = turning ? rootSpeed * walk.ratios.get(pos) * part.ownSign() : 0;
             if (speed == 0) {
@@ -1623,6 +1664,7 @@ public final class KineticNetworks {
         private final LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
         /** Blocks looked at but not (yet) in the network: what they are, or null for nothing kinetic. */
         private final Long2ObjectOpenHashMap<Part> seen = new Long2ObjectOpenHashMap<>();
+        private LongOpenHashSet remembered;
         /** Large cogs meshed at right angles, each with its partners. */
         private final Long2ObjectOpenHashMap<LongArrayList> rightAngles = new Long2ObjectOpenHashMap<>();
         /** Large cogs meshed with a small cog, which needs them at their usual rest angle. */
@@ -1870,6 +1912,17 @@ public final class KineticNetworks {
                 return seen.get(pos);
             }
             part = read(pos);
+            if (part == null) {
+                var node = nodes.get(pos);
+                var prior = node == null ? unloaded.get(pos) : node.network();
+                if (prior != null && Blocks.sectionRef(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == null) {
+                    part = prior.parts.get(pos);
+                    if (part != null) {
+                        if (remembered == null) remembered = new LongOpenHashSet();
+                        remembered.add(pos);
+                    }
+                }
+            }
             seen.put(pos, part);
             return part;
         }
