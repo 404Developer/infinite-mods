@@ -49,11 +49,46 @@ record LakeTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!hose().endless() && hose().extract("Lava", 1_000, false) == 1_000
                 && count("Lava") == 9_999, "Basin mode consumes a real source even in a huge lake");
             fill("");
+            test.expect(HosePulleys.toggleBasin(world, x, y + 25, z), "switch to nozzle transfers");
+        });
+        String[] liquids = {"Poison", "Slime", "Slime_Red", "Tar", "Tar_Void"};
+        for (int i = 0; i < liquids.length; i++) {
+            String id = liquids[i];
+            int at = refresh + 38 + i * 6;
+            test.step(at, () -> test.expect(hose().insert(id, 1_000, false) == 1_000,
+                "place a source of " + id + " from a full bucket"));
+            test.step(at + 3, () -> test.expect(id.equals(hose().fluid()) && !hose().endless()
+                && hose().extract(id, 1_000, false) == 1_000 && Fluids.fluid(world, x, y, z) == null,
+                "draw back exactly one source of " + id));
+        }
+        test.step(refresh + 70, () -> {
+            test.expect(hose().insert("ImaginaryLiquid", 1_000, false) == 0, "ignore an unregistered liquid");
+            test.place(x + 2, y - 1, z, "Soil_Grass", UP);
+            test.place(x + 2, y, z, "Plant_Grass_Lush", UP);
+            Fluids.set(world, x, y, z, "Water", 4);
+            Fluids.set(world, x + 1, y, z, "Water", 6);
+            Fluids.set(world, x + 2, y, z, "Water_Source", 1);
+        });
+        test.step(refresh + 76, () -> {
+            test.expect(hose().extract("Water", 1_000, true) == 1_000 && Fluids.level(world, x, y, z) == 4,
+                "a hose can preview a waterlogged source through a stream");
+            test.expect(hose().extract("Water", 1_000, false) == 1_000 && hose().extract("Water", 1, false) == 0
+                && Fluids.fluid(world, x, y, z) == null && Fluids.fluid(world, x + 1, y, z) == null
+                && Fluids.fluid(world, x + 2, y, z) == null && "Plant_Grass_Lush".equals(Blocks.type(world, x + 2, y, z).getId()),
+                "runoff clears without paying an extra bucket or removing the grass");
+            Fluids.set(world, x, y, z, "Lava", 4);
+        });
+        test.step(refresh + 82, () -> {
+            test.expect(hose().amount() == 0 && hose().extract("Lava", 1_000, false) == 0,
+                "flow alone cannot produce a bucket");
+            for (int i = 0; i <= 2; i++) Fluids.set(world, x + i, y, z, null, 0);
+            Blocks.place(world, x + 2, y, z, "air", UP);
+            Blocks.place(world, x + 2, y - 1, z, "air", UP);
             Blocks.place(world, x, y + 25, z, "air", UP);
             Blocks.place(world, x, y + 25, z - 1, "air", UP);
             Blocks.place(world, x, y - 1, z, "air", UP);
         });
-        return refresh + 40;
+        return refresh + 86;
     }
 
     private void setup() {

@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -129,14 +130,14 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
             pool = null;
         } else {
             long nozzle = BlockPos.pack(x, tip(), z);
-            if (pool == null || !pool.connected(world)) pool = new HosePool(nozzle, liquid, basin);
+            if (pool == null || !pool.connected(world)) pool = new HosePool(world, nozzle, liquid, basin);
             pool = pool.survey(world, nozzle, liquid, basin);
         }
         return changed;
     }
 
     static boolean air(@Nullable BlockType type) {
-        return type != null && BlockType.EMPTY_KEY.equals(type.getId());
+        return WorldLiquids.permeable(type);
     }
 
     int tip() {
@@ -156,20 +157,13 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
     }
 
     private String source() {
-        var fluid = Fluids.fluid(world, x, tip(), z);
-        if (fluid == null) {
-            return "";
-        }
-        return switch (fluid.getId()) {
-            case "Water_Source" -> "Water";
-            case "Lava_Source" -> "Lava";
-            default -> "";
-        };
+        return WorldLiquids.liquid(Fluids.fluid(world, x, tip(), z));
     }
 
     private boolean survey(String id) {
         var settings = KineticSettings.current();
-        return basin || !"Water".equals(id) || !settings.endlessWater() || !settings.singleSourceWater();
+        return basin || !"Water".equals(id) || !settings.endlessWater() || !settings.singleSourceWater()
+            || !WorldLiquids.source(Fluids.fluid(world, x, tip(), z));
     }
 
     /** A nozzle can place only a supported source outside Basin mode. */
@@ -185,7 +179,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
 
     private boolean available(String id) {
         return settled && !id.isEmpty() && id.equals(source()) && (!survey(id)
-            || pool != null && pool.ready() && pool.connected(world));
+            || pool != null && pool.supplies(world));
     }
 
     private void splash() {
@@ -238,7 +232,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
 
     @Override
     public int insert(@Nonnull String id, int amount, boolean simulate) {
-        if (amount <= 0 || !("Water".equals(id) || "Lava".equals(id))
+        if (amount <= 0 || !WorldLiquids.hasSource(id)
                 || buffer.amount() >= BUCKET || buffer.amount() > 0 && !id.equals(buffer.fluid()) || !clear()) {
             return 0;
         }

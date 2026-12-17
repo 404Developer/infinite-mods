@@ -115,7 +115,7 @@ public final class HosePulleys extends BlockTracker {
             : hose.searching() ? "Searching pool" : hose.fluid().isEmpty() ? "No source" : hose.fluid();
         lines.add("Hose · " + Math.round(hose.depth() * 10) / 10.0 + " blocks · " + status);
         lines.add("Pipe " + hose.socket() + " · Shaft " + hose.socket().opposite());
-        lines.add(hose.basin() ? "Basin · finite water and lava · wrench for nozzle"
+        lines.add(hose.basin() ? "Basin · finite sources · wrench for nozzle"
             : "Nozzle · " + (hose.endless() ? "Endless supply" : "Finite sources") + " · wrench for a finite basin");
         if (!hose.basin()) {
             var settings = KineticSettings.current();
