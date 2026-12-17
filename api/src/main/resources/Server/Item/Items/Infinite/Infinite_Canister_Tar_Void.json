@@ -22,5 +22,15 @@
   "Model": "Items/Infinite/Canister.blockymodel",
   "Texture": "Items/Infinite/Canister_Tar_Void.png",
   "PlayerAnimationsId": "Item",
-  "MaxStack": 16
+  "MaxStack": 16,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Infinite_CanisterUse"
+        }
+      ]
+    }
+  }
 }

@@ -30,6 +30,7 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
         var inventory = InventoryComponent.getCombined(store, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
         var backup = new SimpleItemContainer(inventory.getCapacity());
         Containers.copy(inventory, backup);
+        new CanisterTests(test, world, x, y, z + 4).run(visitor);
         visitor.stand(x + .5, y, z + 2.5);
         for (int h = 0; h < 2; h++) {
             test.place(x, y + h, z, "Kinetic_Fluid_Tank", UP);

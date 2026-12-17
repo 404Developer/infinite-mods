@@ -10,7 +10,7 @@ ui.itemcategory.materials = Materials
 ui.itemcategory.tools = Tools
 
 items.Infinite_Canister.name = Empty Canister
-items.Infinite_Canister.description = Holds 1,000 mB. Fill under a Spout and empty on an Item Drain.
+items.Infinite_Canister.description = Holds 1,000 mB. Right-click a source to collect it, or a solid face to pour. Also works with a Spout and Item Drain.
 items.Infinite_Canister_CrudeOil.name = Crude Oil Canister
 items.Infinite_Canister_CrudeOil.description = Carries 1,000 mB of crude oil. Empty on an Item Drain.
 items.Infinite_Canister_HeavyOil.name = Heavy Oil Canister
@@ -44,9 +44,9 @@ items.Infinite_Canister_Milk.description = Carries 1,000 mB of milk. Empty at an
 items.Infinite_Canister_Sample.name = Fluid Sample Canister
 items.Infinite_Canister_Sample.description = Carries 1,000 mB of a registered liquid. The label identifies its contents.
 items.Infinite_Canister_Water.name = Water Canister
-items.Infinite_Canister_Water.description = Carries 1,000 mB of water. Use an Item Drain to empty it.
+items.Infinite_Canister_Water.description = Carries 1,000 mB of water. Right-click a solid face to pour or empty it on an Item Drain.
 items.Infinite_Canister_Lava.name = Lava Canister
-items.Infinite_Canister_Lava.description = Carries 1,000 mB of lava. Supply a Lava Generator or empty it on an Item Drain.
+items.Infinite_Canister_Lava.description = Carries 1,000 mB of lava. Right-click a solid face to pour or supply a Lava Generator.
 
 items.Infinite_Probe.name = Infinite Probe
 items.Infinite_Probe.description = Right-click a block to read its speed, stress and stored energy.

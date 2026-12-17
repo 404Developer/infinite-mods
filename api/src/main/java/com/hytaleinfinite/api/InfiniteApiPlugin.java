@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.command.InfiniteCommand;
 import com.hytaleinfinite.api.energy.Energy;
+import com.hytaleinfinite.api.fluid.CanisterUse;
 import com.hytaleinfinite.api.inspect.InspectInteraction;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.Kinetics;
@@ -39,6 +40,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
         Assemblies.setup(this);
         ItemLookup.setup(this);
         MachineRecipes.setup(this);
+        getCodecRegistry(Interaction.CODEC).register(CanisterUse.ID, CanisterUse.class, CanisterUse.CODEC);
         getCodecRegistry(Interaction.CODEC).register(InspectInteraction.ID, InspectInteraction.class, InspectInteraction.CODEC);
         getCommandRegistry().registerCommand(new InfiniteCommand());
     }

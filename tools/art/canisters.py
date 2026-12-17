@@ -126,6 +126,7 @@ def build_canisters():
                 "Texture": f"Items/Infinite/{part}.png",
                 "PlayerAnimationsId": "Item",
                 "MaxStack": 16,
+                "Interactions": {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "Infinite_CanisterUse"}]}},
             }
             if not fill:
                 item["Recipe"] = {
