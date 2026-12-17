@@ -8,8 +8,10 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.signal.SignalReadings.Kind;
 import com.hytaleinfinite.api.signal.SignalReadings.Reading;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.mixing.EmberCage;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
 
 /** Independent equipment stops and meter readings. A stopped tool leaves its drive shaft connected. */
@@ -41,6 +43,12 @@ public final class ProductionControls {
         });
         SignalReadings.register("Kinetic_Burner", (world, x, y, z, kind) -> kind == Kind.ACTIVITY
             ? new Reading(kind, Burners.heat(world, x, y, z).ordinal(), 3) : null);
+        SignalReadings.register(EmberCage.ID, (world, x, y, z, kind) -> {
+            if (kind != Kind.ACTIVITY) return null;
+            String state = Blocks.state(world, x, y, z);
+            int flame = EmberCage.VEIL.equals(state) ? 2 : EmberCage.SMOKE.equals(state) ? 1 : 0;
+            return new Reading(kind, flame, 15);
+        }, Kind.ACTIVITY);
         WrenchInteraction.register((world, buffer, ref, point) -> {
             int x = point.x, y = point.y, z = point.z;
             var player = buffer.getComponent(ref, PlayerRef.getComponentType());
