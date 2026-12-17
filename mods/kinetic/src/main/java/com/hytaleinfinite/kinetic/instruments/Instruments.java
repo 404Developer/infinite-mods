@@ -52,6 +52,7 @@ public final class Instruments {
         interactions.register("KineticRemoteTune", RemoteControl.Tune.class, RemoteControl.Tune.CODEC);
         BlockScreen.register(LINK, DisplayDesk::open);
         BlockScreen.register(RemoteControl.ITEM, RemoteDesk::open);
+        Radio.setup(plugin);
         WrenchInteraction.register(InstrumentUse::wrench);
         Inspector.register(Instruments::inspect);
         SignalInputs.register(LINK); // Links select one of the six settled face readings.
@@ -152,15 +153,16 @@ public final class Instruments {
         }
     }
 
+    public static int wireless(World world, long pos, int channel) {
+        return world.isInThread() && channel >= 1 && channel <= Instrument.CHANNELS ? Radio.level(world, pos, channel) : 0;
+    }
+
     private static void tick(World world, long[] loaded) {
-        if (loaded.length == 0) {
-            Radio.sample(world, null);
-            return;
-        }
-        Arrays.sort(loaded);
-        var stations = new Long2ObjectLinkedOpenHashMap<Station>(loaded.length);
         Radio frame = new Radio(world.getTick(), world.getTps());
         Radio.sample(world, frame);
+        if (loaded.length == 0) return;
+        Arrays.sort(loaded);
+        var stations = new Long2ObjectLinkedOpenHashMap<Station>(loaded.length);
         for (long pos : loaded) {
             int x = x(pos), y = y(pos), z = z(pos);
             Instrument s = Instrument.at(world, x, y, z);

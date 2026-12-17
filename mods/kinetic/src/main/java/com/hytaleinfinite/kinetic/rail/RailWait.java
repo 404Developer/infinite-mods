@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hytaleinfinite.kinetic.NamePattern;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -15,7 +16,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
 
     public enum Kind {
         ITEMS("Items", 100000000), STACKS("Stacks", 1000000), FLUID("Fluid mB", 100000000),
-        RIDERS("Seated", 4096), TIME("Clock", 1439), IDLE("Cargo idle", 3600);
+        RIDERS("Seated", 4096), TIME("Clock", 1439), IDLE("Cargo idle", 3600), WIRELESS("Wireless", 15);
 
         final String label;
         final int max;
@@ -25,7 +26,8 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             this.max = max;
         }
 
-        boolean filtered() { return this == ITEMS || this == STACKS || this == FLUID; }
+        boolean freight() { return this == ITEMS || this == STACKS || this == FLUID; }
+        boolean filtered() { return freight() || this == WIRELESS; }
     }
 
     public enum Comparison {
@@ -48,6 +50,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
                 || filter == null || !FILTER.matcher(filter).matches()) throw new IllegalArgumentException("Invalid departure check");
         filter = kind.filtered() ? filter.strip() : "";
         if (kind == Kind.IDLE) comparison = Comparison.AT_LEAST;
+        if (kind == Kind.WIRELESS && !filter.matches("[1-9]|1[0-6]")) throw new IllegalArgumentException("Invalid channel");
     }
 
     String encode() {
@@ -64,6 +67,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     }
 
     String label() {
+        if (kind == Kind.WIRELESS) return "Channel " + filter + " " + comparison.label + " " + amount;
         String number = switch (kind) {
             case TIME -> String.format(Locale.ROOT, "%02d:%02d", amount / 60, amount % 60);
             case IDLE -> amount + " s";
@@ -112,7 +116,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     }
 
     static boolean cargo(List<RailWait> rules) {
-        for (var rule : rules) if (rule.kind.filtered() || rule.kind == Kind.IDLE) return true;
+        for (var rule : rules) if (rule.kind.freight() || rule.kind == Kind.IDLE) return true;
         return false;
     }
 
@@ -137,6 +141,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             if (!group) continue;
             long actual = switch (rule.kind) {
                 case RIDERS -> RailRiders.seated(train);
+                case WIRELESS -> Instruments.wireless(world, train.head().pos(), Integer.parseInt(rule.filter));
                 case TIME -> {
                     var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType()).getGameDateTime();
                     yield time.getHour() * 60L + time.getMinute();

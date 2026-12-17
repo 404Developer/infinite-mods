@@ -241,7 +241,8 @@ public final class TimetablePage extends BlockScreen {
                         selection = checks.size() - 1;
                         calls.set(row, visit.conditions(checks));
                     } catch (IllegalArgumentException invalid) {
-                        notice = kind == RailWait.Kind.TIME ? "Use a 24-hour time, e.g. 0730"
+                        notice = kind == RailWait.Kind.WIRELESS ? "Level 0–15 above · Channel 1–16 below"
+                            : kind == RailWait.Kind.TIME ? "Use a 24-hour time, e.g. 0730"
                             : "Enter 0 to " + kind.max + (kind.filtered() ? " and an optional ID or pattern" : "");
                     }
                 }
@@ -266,7 +267,8 @@ public final class TimetablePage extends BlockScreen {
                 view.text("#Check" + i + "Text", line.length() <= 40 ? line : line.substring(0, 37) + "…");
             }
             view.text("#ForStop", "Stop " + (row + 1) + " · " + visit.station() + " · " + checks.size() + "/" + RailWait.LIMIT);
-            view.text("#ValueHint", kind == RailWait.Kind.TIME ? "Time (HHMM)" : kind == RailWait.Kind.IDLE ? "Seconds" : "Amount");
+            view.text("#ValueHint", kind == RailWait.Kind.WIRELESS ? "Level (0–15)"
+                : kind == RailWait.Kind.TIME ? "Time (HHMM)" : kind == RailWait.Kind.IDLE ? "Seconds" : "Amount");
             view.text("#KindText", kind.label);
             view.text("#CompareText", switch (comparison) {
                 case AT_LEAST -> "At least";
@@ -283,6 +285,7 @@ public final class TimetablePage extends BlockScreen {
                 case RIDERS -> "Count riders seated anywhere on the train";
                 case TIME -> "Enter the game clock as HHMM · 0000 to 2359";
                 case IDLE -> "Seconds since the last change to cargo or fluid";
+                case WIRELESS -> "Enter channel 1–16 in the filter box below level";
             };
             view.text("#Notice", notice.isEmpty() ? tip : notice);
         }

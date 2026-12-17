@@ -87,7 +87,6 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 4, y + 2, z + 3, STAIR, UP);
         test.place(x + 6, y, z + 3, STONE, UP);
         test.place(x + 6, y + 1, z + 3, CHEST, UP);
-        test.place(x + 7, y + 1, z + 3, TIMER, UP);
         test.place(x + 8, y + 1, z + 3, SHAFT, UP);
         for (int i = 2; i <= 24; i++) test.place(x + i, y + 3, z + 3, STONE, UP);
         for (int i = 8; i <= 12; i++) {
@@ -304,6 +303,9 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     void use(PretendPlayer visitor, Runnable then) {
+        // The mixed print needs a live timer only when its builder arrives. Keep the earlier idle-world
+        // measurement free from background pulses.
+        test.place(x + 7, y + 1, z + 3, TIMER, UP);
         var printer = station(SINGLE);
         var mirror = station(PAIR);
         var guard = station(GUARD);

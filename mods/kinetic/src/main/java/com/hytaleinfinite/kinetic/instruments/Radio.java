@@ -1,13 +1,15 @@
 package com.hytaleinfinite.kinetic.instruments;
 
+import com.hypixel.hytale.component.Resource;
+import com.hypixel.hytale.component.ResourceType;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.x;
@@ -21,7 +23,21 @@ final class Radio {
 
     private static final int BURST = 8;
     private static final int SIGNAL_STEPS = 20;
-    private static final Map<World, Handsets> PRESSES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static ResourceType<EntityStore, Spectrum> type;
+
+    public static final class Spectrum implements Resource<EntityStore> {
+        final Handsets clicks = new Handsets();
+        final RemoteKeys keys = new RemoteKeys();
+        Radio latest;
+        @Override public Spectrum clone() { return new Spectrum(); }
+    }
+
+    static void setup(JavaPlugin plugin) {
+        type = plugin.getEntityStoreRegistry().registerResource(Spectrum.class, Spectrum::new);
+        RemoteKeys.setup(plugin);
+    }
+
+    static Spectrum spectrum(World world) { return world.getEntityStore().getStore().getResource(type); }
 
     private record Button(UUID player, int channel) {}
     private static final class Pulse {
@@ -54,7 +70,7 @@ final class Radio {
             return true;
         }
 
-        boolean sample(long tick, @Nullable Radio frame) {
+        void sample(long tick, Radio frame) {
             var iterator = held.entrySet().iterator();
             while (iterator.hasNext()) {
                 var entry = iterator.next();
@@ -63,13 +79,10 @@ final class Radio {
                     iterator.remove();
                     continue;
                 }
-                if (frame != null) {
-                    frame.commands.computeIfAbsent(entry.getKey().channel, unused -> new ArrayList<>())
-                        .add(new Command(pulse.position, pulse.taps));
-                }
+                frame.commands.computeIfAbsent(entry.getKey().channel, unused -> new ArrayList<>())
+                    .add(new Command(pulse.position, pulse.taps));
                 pulse.taps = 0;
             }
-            return !held.isEmpty();
         }
     }
 
@@ -89,15 +102,25 @@ final class Radio {
     }
 
     static boolean press(World world, long position, UUID player, int channel) {
-        return PRESSES.computeIfAbsent(world, unused -> new Handsets())
-            .press(world.getTick(), world.getTps(), position, player, channel);
+        return world.isInThread() && spectrum(world).clicks.press(world.getTick(), world.getTps(), position, player, channel);
     }
 
-    static void sample(World world, @Nullable Radio frame) {
-        var held = PRESSES.get(world);
-        if (held != null && !held.sample(world.getTick(), frame)) {
-            PRESSES.remove(world);
+    static void sample(World world, Radio frame) {
+        var state = spectrum(world);
+        state.keys.sample(world, frame);
+        state.clicks.sample(world.getTick(), frame);
+        state.latest = frame;
+    }
+
+    /** A train has no receiver block, so it reads the level without consuming edges from any receiver. */
+    static int level(World world, long to, int channel) {
+        var frame = spectrum(world).latest;
+        if (frame == null || world.getTick() - frame.tick > 1) return 0;
+        var local = frame.commands.get(channel);
+        if (local != null) {
+            for (var command : local) if (distance(to, command.position) < WIRELESS_RANGE * WIRELESS_RANGE) return 15;
         }
+        return frame.power(to, channel);
     }
 
     void send(long from, int channel, int level) {
@@ -106,8 +129,7 @@ final class Radio {
         }
     }
 
-    int receive(long to, Instrument receiver) {
-        int channel = receiver.channel;
+    private int power(long to, int channel) {
         int best = 0;
         var stations = power.get(channel);
         if (stations != null) {
@@ -120,6 +142,12 @@ final class Radio {
                 }
             }
         }
+        return best;
+    }
+
+    int receive(long to, Instrument receiver) {
+        int channel = receiver.channel;
+        int best = power(to, channel);
         // Only nearby handsets contribute. Combine their clicks at this receiver so another
         // player's overlapping hold cannot swallow a press, or silence a distant receiver.
         var local = commands.get(channel);

@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.instruments.RemoteControl;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
@@ -186,7 +187,8 @@ final class TrainDockTests {
                     new RailWait(RailWait.Kind.FLUID, EXACT, WATER, "Wa*er", false),
                     new RailWait(RIDERS, AT_MOST, 0, "", false),
                     new RailWait(TIME, AT_LEAST, 0, "", false),
-                    new RailWait(IDLE, AT_LEAST, 1, "", false));
+                    new RailWait(IDLE, AT_LEAST, 1, "", false),
+                    new RailWait(RailWait.Kind.WIRELESS, EXACT, 15, "8", false));
                 var schedule = new RailSchedule(List.of(
                     new RailSchedule.Visit("D*ck", RailSchedule.Action.VISIT, 0, 5, checks),
                     new RailSchedule.Visit("Terminus", RailSchedule.Action.VISIT, 0)), false);
@@ -194,6 +196,8 @@ final class TrainDockTests {
                     && RailDispatch.program(world, home, schedule), "route the dock train with grouped freight requirements");
             }
         }
+
+        private boolean radio;
 
         /** Record the first bad tick rather than flooding the test report during a stalled visit. */
         private void observe() {
@@ -233,10 +237,17 @@ final class TrainDockTests {
                     }
                     if (loading && (aboard < WATER || paused - lastTransfer < world.getTps())) {
                         var order = RailDispatch.order(world, p);
-                        if (order == null || order.index() != 0 || order.next().checks().size() != 7)
+                        if (order == null || order.index() != 0 || order.next().checks().size() != 8)
                             fault = "departure gate skipped, lost or completed before cargo settled";
                     }
+                    if (loading && aboard == WATER && paused - lastTransfer == world.getTps() + 9) {
+                        var remote = new ItemStack(RemoteControl.ITEM, 1);
+                        var key = RemoteControl.tuned(remote, 8);
+                        RemoteControl.press(world, p, new java.util.UUID(2, 5), key);
+                        radio = true;
+                    }
                 }
+                if (loading && i > DOCK && !radio) fault = "left before the wireless departure command";
                 if (i < DOCK || i == DOCK && r.phase() < 0) {
                     if (onTrain == loading || aboard != (loading ? 0 : WATER)) fault = "transfer before alignment";
                 }
@@ -294,7 +305,7 @@ final class TrainDockTests {
             long end = rail(END);
             var r = at(end);
             if (!test.expect(r != null && r.occupied() && r.phase() == 0, "arrived at dock test terminus")) return;
-            if (loading) test.expect(r.parked() && lastTransfer > 0 && paused - lastTransfer >= world.getTps(),
+            if (loading) test.expect(r.parked() && radio && lastTransfer > 0 && paused - lastTransfer >= world.getTps(),
                 "idle delay starts over after the final water pulse and one-trip service parks automatically");
             if (!r.parked()) use(end, null, false, PARKED);
             test.expect(WagonBody.attach(world, end, true) == 4 && RailWorkshopCargo.aboard(at(end)) == null,

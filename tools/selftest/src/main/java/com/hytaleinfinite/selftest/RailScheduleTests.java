@@ -613,15 +613,27 @@ final class RailScheduleTests {
             player.click("Check0");
         });
         test.later(144, () -> player.click("RemoveCheck"));
-        test.later(148, () -> player.click("Tools"));
-        test.later(152, () -> player.click("Tools"));
-        test.later(156, () -> player.click("Save"));
-        test.later(160, () -> {
+        for (int tick = 148; tick <= 164; tick += 4) test.later(tick, () -> player.click("Kind"));
+        test.later(168, () -> player.type("Threshold", "15"));
+        test.later(172, () -> player.type("Match", "17"));
+        test.later(176, () -> player.click("AddCheck"));
+        test.later(180, () -> {
+            test.expect(player.text("Notice").contains("Channel 1"), "a wireless check rejects channels outside the dial");
+            player.type("Match", "8");
+        });
+        test.later(184, () -> player.click("AddCheck"));
+        test.later(188, () -> player.click("Tools"));
+        test.later(192, () -> player.click("Tools"));
+        test.later(196, () -> player.click("Save"));
+        test.later(200, () -> {
             var order = RailDispatch.order(world, pos);
             var checks = order == null ? List.<com.hytaleinfinite.kinetic.rail.RailWait>of() : order.next().checks();
-            test.expect(checks.size() == 1 && checks.getFirst().amount() == 12 && checks.getFirst().filter().equals("*Copper")
+            test.expect(checks.size() == 2 && checks.getFirst().amount() == 12 && checks.getFirst().filter().equals("*Copper")
                 && checks.getFirst().comparison() == com.hytaleinfinite.kinetic.rail.RailWait.Comparison.EXACT,
                 "remove the selected check and install the other threshold without changing the held copy");
+            test.expect(checks.size() == 2 && checks.getLast().kind() == com.hytaleinfinite.kinetic.rail.RailWait.Kind.WIRELESS
+                && checks.getLast().amount() == 15 && checks.getLast().filter().equals("8"),
+                "the wireless threshold and channel survive the editor and the installed timetable");
             finish.run();
         });
     }

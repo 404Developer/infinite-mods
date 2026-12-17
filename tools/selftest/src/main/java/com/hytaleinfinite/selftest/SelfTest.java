@@ -212,6 +212,18 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("remote".equals(System.getProperty("infinite.test"))) {
+                var instruments = new WorkshopInstrumentTests(this, world, RAIL_YARD + 2, 146, OZ + 2);
+                int last = Math.max(instruments.schedule(), new InstrumentTests(this, world, YARD + 2, 153, OZ + 3).schedule());
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a remote operator")) {
+                            later(15, () -> instruments.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("drive".equals(System.getProperty("infinite.test"))) {
                 var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
                 int last = Math.max(gadgets.schedule(),

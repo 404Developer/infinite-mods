@@ -254,6 +254,11 @@ final class PretendPlayer {
         }
     }
 
+    /** Send a native binding transition through the same connection as inventory and UI events. */
+    void input(String action, com.hypixel.hytale.protocol.InputActionTrigger trigger) {
+        game.handle(new com.hypixel.hytale.protocol.packets.player.ClientInputAction(action, trigger));
+    }
+
     void type(String field, String value) {
         var edit = new BsonDocument("Button", new BsonString(field)).append("@Value", new BsonString(value));
         game.handle(new CustomPageEvent(CustomPageEventType.Data, edit.toJson()));

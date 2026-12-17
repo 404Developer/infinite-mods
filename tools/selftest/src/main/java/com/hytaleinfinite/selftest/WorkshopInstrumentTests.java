@@ -1,8 +1,10 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.protocol.InputActionTrigger;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
+import com.hypixel.hytale.server.core.asset.type.inputaction.InputActionDefinition;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -298,6 +300,7 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
     }
 
     void use(PretendPlayer visitor, Runnable then) {
+        visitor.keepUp(true);
         // This desk is separate from the scheduled motor test. Return the visitor's hand unaltered.
         var ref = visitor.ref().getReference();
         var store = ref.getStore();
@@ -408,6 +411,58 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             if (visitor.hasPage()) {
                 visitor.dismiss();
             }
+        });
+        int begin = 64 + 2 * world.getTps();
+        var handset = RemoteControl.tuned(RemoteControl.select(
+            RemoteControl.tuned(new ItemStack(RemoteControl.ITEM, 1), 14), 1), 12);
+        test.later(begin, () -> {
+            for (int key = 0; key < RemoteControl.KEYS; key++) {
+                String id = "Kinetic_Remote_" + (char) ('A' + key);
+                var binding = InputActionDefinition.getAssetMap().getAsset(id);
+                test.expect(binding != null && !binding.isUnknown() && binding.toPacket().scancode != null,
+                    "register a remappable handset key " + id);
+            }
+            test.expect(at(19, 0, 20).output() == 0 && at(21, 0, 20).output() == 0, "previous Send pulses have ended");
+            inventory.setItemStackForSlot(slot, handset, false);
+            visitor.input("Kinetic_Remote_A", InputActionTrigger.Started);
+            visitor.input("Kinetic_Remote_B", InputActionTrigger.Started);
+        });
+        test.later(begin + 5, () -> {
+            test.expect(at(19, 0, 20).output() == 15 && at(21, 0, 20).output() == 15,
+                "two independent held bindings reach the two receiver channels together");
+            visitor.input("Kinetic_Remote_B", InputActionTrigger.Started);
+        });
+        int end = begin + 2 * world.getTps() + 8;
+        test.later(end, () -> {
+            test.expect(at(19, 0, 20).output() == 15 && at(21, 0, 20).output() == 15
+                && at(19, 0, 21).count() == 6 && at(21, 0, 21).count() == 2,
+                "held channels outlast click pulses without repeating the bell or counter");
+            visitor.input("Kinetic_Remote_A", InputActionTrigger.Completed);
+        });
+        test.later(end + 5, () -> {
+            test.expect(at(19, 0, 20).output() == 0 && at(21, 0, 20).output() == 15,
+                "releasing A does not interrupt held B");
+            visitor.input("Kinetic_Remote_B", InputActionTrigger.Canceled);
+        });
+        test.later(end + 10, () -> {
+            test.expect(at(21, 0, 20).output() == 0, "a canceled key releases its channel immediately");
+            visitor.input("Kinetic_Remote_A", InputActionTrigger.Started);
+        });
+        test.later(end + 15, () -> {
+            test.expect(at(19, 0, 20).output() == 15, "start another physical hold");
+            inventory.setItemStackForSlot(slot, new ItemStack(STICK, 1), false);
+        });
+        test.later(end + 20, () -> {
+            test.expect(at(19, 0, 20).output() == 0, "changing items releases a key even without a release packet");
+            visitor.input("Kinetic_Remote_B", InputActionTrigger.Started);
+        });
+        test.later(end + 24, () -> inventory.setItemStackForSlot(slot, handset, false));
+        test.later(end + 29, () -> {
+            test.expect(at(19, 0, 20).output() == 0 && at(21, 0, 20).output() == 0
+                    && handset.equals(inventory.getItemStack(slot)),
+                "a key held without a remote cannot start when the handset returns");
+            visitor.input("Kinetic_Remote_A", InputActionTrigger.Completed);
+            visitor.input("Kinetic_Remote_B", InputActionTrigger.Completed);
             if (ItemStack.isEmpty(before)) {
                 inventory.removeItemStackFromSlot(slot, false);
             } else {
