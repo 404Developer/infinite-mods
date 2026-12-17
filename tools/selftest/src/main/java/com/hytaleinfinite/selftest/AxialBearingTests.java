@@ -46,6 +46,7 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             put(pivot, Bearings.MECHANICAL, Direction.UP);
             put(hub, Bearings.CHASSIS, Direction.UP);
             put(tip, STONE, Direction.UP);
+            if (mode == 1) put(offset(tip, Direction.UP), "Deco_Lantern", Direction.UP);
             put(offset(pivot, Direction.DOWN), "Kinetic_Creative_Motor", Direction.UP);
         });
         test.step(111, () -> {
@@ -64,6 +65,11 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
         });
         test.step(161, () -> {
             var bearing = Bearing.at(world, x, y, z);
+            if (mode == 1) {
+                long bearingTip = offset(hub, Direction.NORTH);
+                test.expect(com.hytaleinfinite.api.world.BlockMotion.attachedTo(world, offset(bearingTip, Direction.UP), bearingTip),
+                    "the radial arm brings a lantern around its arc without a separate glue joint");
+            }
             test.expect(bearing != null && bearing.attached() != shouldRelease
                 && at(mode == 1 ? offset(hub, Direction.NORTH) : tip, STONE)
                 && (shouldRelease || bearing.state() == Bearing.State.STOPPED && bearing.degrees(false) > 45),

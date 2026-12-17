@@ -272,6 +272,7 @@ final class LinearControlTests {
             put(9, 7, 4, MOTOR, EAST);
             put(11, 7, 4, CONTROL, EAST);
             put(10, 7, 5, STONE, UP);
+            put(10, 8, 5, "Furniture_Crude_Candle", UP);
             put(10, 7, 7, WALL, UP);
             test.expect(Blocks.place(world, x + 19, y + 9, z + 3, PULLEY, RotationTuple.NONE), "fit home placement drum");
             put(18, 9, 3, MOTOR, EAST);
@@ -310,6 +311,8 @@ final class LinearControlTests {
         });
         test.step(138, () -> {
             var arm = LinearDrive.at(world, x + 10, y + 7, z + 4);
+            test.expect(BlockMotion.attachedTo(world, pos(10, 8, 8), pos(10, 7, 8)),
+                "the piston takes its candle along across both stops without glue");
             test.expect(arm.placed() && arm.length() == 3 && is(10, 7, 8, STONE),
                 "restarting the shaft reassembles and lands the piston at its limit");
         });

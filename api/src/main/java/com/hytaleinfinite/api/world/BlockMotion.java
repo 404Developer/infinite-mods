@@ -103,7 +103,50 @@ public final class BlockMotion {
     /** An assembly may also carry closed, single-cell storage with a safe landing. */
     public static boolean carryable(@Nonnull World world, long pos) {
         Cell cell = read(world, pos, true);
-        return cell != null && (cell.container || cell.block().movable());
+        return cell != null && (cell.container || cell.block().movable() || cell.block().mount() != null);
+    }
+
+    /** The one face holding a small decoration, including its current wall rotation. */
+    @Nullable
+    private static Direction mount(BlockType type, RotationTuple rotation) {
+        if (!fixture(type)) return null;
+        if (Blocks.withoutState(type).getId().endsWith("_Ladder")) {
+            // The ladder hitbox sits against local north. It has no explicit physics rule.
+            return Direction.of(Blocks.rotate(rotation, 0, 0, -1));
+        }
+        if (!type.hasSupport()) return null;
+        var rules = type.getSupport(rotation.index());
+        if (rules == null) return null;
+        if (rules.size() == 2 && Blocks.withoutState(type).getId().contains("_Lantern")) {
+            // Some standing lanterns also accept rope above. Follow the chosen placement variant.
+            int dy = Blocks.withoutState(type).getId().endsWith("_Ceiling") ? 1 : -1;
+            return Direction.of(Blocks.rotate(rotation, 0, dy, 0));
+        }
+        if (rules.size() != 1) return null;
+        var face = rules.keySet().iterator().next().getDirection();
+        return Direction.of(face.x(), face.y(), face.z());
+    }
+
+    public static boolean fixture(@Nullable BlockType type) {
+        if (type == null || type == BlockType.EMPTY) return false;
+        var base = Blocks.withoutState(type);
+        String id = base.getId();
+        if (!(id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
+            || id.startsWith("Plant_Moss_Rug_") || id.equals("Plant_Vine_Rug")
+            || id.startsWith("Furniture_") && (id.endsWith("_Torch") || id.endsWith("_Candle") || id.endsWith("_Ladder")
+                || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return false;
+        if (type.getBlockEntity() != null || base.getBlockEntity() != null || type.getFarming() != null
+                || type.getTickProcedure() != null || type.getDamageToEntities() > 0) return false;
+        var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+        return bounds != null && !bounds.protrudesUnitBox();
+    }
+
+    public static boolean attachedTo(World world, long pos, long backing) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var type = Blocks.type(world, x, y, z);
+        if (!fixture(type)) return false;
+        Direction side = mount(type, Blocks.rotation(world, x, y, z));
+        return side != null && BlockPos.offset(pos, side) == backing;
     }
 
     /** Live, local slots only. Return null while busy and the same view for the lifetime of the component. */
@@ -278,7 +321,9 @@ public final class BlockMotion {
             }
             long from = entry.getKey();
             Cell source = read(world, from, cargo);
-            if (source == null || !source.container && !source.block().movable() || before.put(from, source) != null) {
+            if (source == null || before.put(from, source) != null) return false;
+            var mount = cargo ? source.block().mount() : null;
+            if (mount == null && !source.container && !source.block().movable()) {
                 return false;
             }
             if (axis.dy == 0 && (quarterTurns & 3) != 0 && (source.container || source.block().needsFloor())) return false;
@@ -295,6 +340,13 @@ public final class BlockMotion {
                 }
             }
             Block turned = source.block().turn(axis, quarterTurns);
+            if (mount != null) {
+                // The original support has to follow, and still occupy the rotated backing cell.
+                Long support = destinations.get(BlockPos.offset(from, mount));
+                var turnedMount = turned.mount();
+                if (support == null || turnedMount == null
+                    || support != BlockPos.offset(entry.getValue(), turnedMount)) return false;
+            }
             if (after.put(entry.getValue(), turned) != null) {
                 return false;
             }
@@ -593,6 +645,10 @@ public final class BlockMotion {
 
         @Nullable Capture fitting() {
             return empty() ? null : FITTINGS.get(Blocks.withoutState(type).getId());
+        }
+
+        @Nullable Direction mount() {
+            return BlockMotion.mount(type, rotation);
         }
 
         boolean trunk() {

@@ -55,6 +55,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(12, this::obstructions);
         test.step(13, this::cargo);
         test.step(14, this::materials);
+        test.step(15, this::fixtures);
         test.step(15, this::rejectMalformed);
         test.step(18, this::turn);
         test.step(21, this::pivots);
@@ -139,6 +140,33 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + dx, y, z + dz + 1, STONE, UP);
             put(dx, dz, MATERIALS[i]);
         }
+    }
+
+    private void fixtures() {
+        int bx = x + 21, by = y + 4, bz = z + 12;
+        long support = BlockPos.pack(bx, by, bz);
+        long top = BlockPos.offset(support, UP), side = BlockPos.offset(support, SOUTH);
+        test.place(bx, by, bz, STONE, UP);
+        test.place(bx, by + 1, bz, "Furniture_Crude_Torch", UP);
+        test.place(bx, by, bz + 1, "Wood_Torch_Wall", UP);
+        test.expect(BlockMotion.attachedTo(world, top, support) && BlockMotion.attachedTo(world, side, support)
+            && !BlockMotion.attachedTo(world, side, top), "standing and wall torches select only their own backings");
+        test.expect(!BlockMotion.carry(world, new long[]{top}, EAST)
+            && !BlockMotion.carry(world, new long[]{support, top}, EAST),
+            "a partial move cannot detach a wall or standing torch");
+        test.expect(Blocks.setState(world, bx, by + 1, bz, "Off")
+            && BlockMotion.carry(world, new long[]{support, top, side}, EAST)
+            && "Off".equals(Blocks.state(world, bx + 1, by + 1, bz)), "a carried torch keeps its extinguished state");
+        test.later(4, () -> {
+            long anchor = BlockPos.offset(support, EAST);
+            long moved = BlockPos.offset(side, EAST);
+            test.expect(BlockMotion.attachedTo(world, moved, anchor) && BlockMotion.attachedTo(world, BlockPos.offset(top, EAST), anchor),
+                "both torches survive the support update");
+            Blocks.place(world, bx + 1, by + 1, bz, "air", UP);
+            Blocks.place(world, bx + 1, by, bz + 1, "Furniture_Crude_Ladder", UP);
+            test.expect(BlockMotion.attachedTo(world, moved, anchor)
+                && BlockMotion.carry(world, new long[]{anchor, moved}, WEST), "a ladder travels with its backing wall");
+        });
     }
 
     private void materials() {

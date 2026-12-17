@@ -202,6 +202,10 @@ public final class MotionGroup {
                     continue;
                 }
                 if (hoist && side == Direction.UP && (HOOK.equals(neighbour) || PULLEY.equals(neighbour))) continue;
+                if (carriesHolds && BlockMotion.attachedTo(world, near, pos)) {
+                    if (!add(near)) return NONE;
+                    continue;
+                }
                 if (CONTACT.equals(neighbour)) {
                     // Only its backing can carry it. Never pick up a facing partner at a stop.
                     if (carriesHolds && facing(world, near) == side && !add(near)) return NONE;

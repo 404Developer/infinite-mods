@@ -203,10 +203,8 @@ final class BearingLoad {
             }
             selected.add(new Piece(dx, dy, dz, name, groups.get(pos)));
             if (LinearMotion.STICKER.equals(name)) continue; // Its cargo is picked at each departure.
-            if (groups.containsKey(root)) {
-                continue; // No incidental pickup of a touching frame, wall or neighbouring door.
-            }
-            Direction end = LINEAR.equals(name) ? face(world, pos) : null;
+            boolean exact = groups.containsKey(root);
+            Direction end = !exact && LINEAR.equals(name) ? face(world, pos) : null;
             if (end != null && (!clock || end.axis() != axis.axis())) {
                 var setting = Chassis.get(world, pos, false);
                 if (setting.faces().front()) row(world, pivot, pos, axis, end, setting.limit(), queue);
@@ -225,9 +223,12 @@ final class BearingLoad {
                 if (type == null) {
                     return null;
                 }
-                if (Blocks.isClear(type)) {
+                if (BlockMotion.attachedTo(world, next, pos)) {
+                    queue.addLast(next);
                     continue;
                 }
+                // An explicitly glued build brings its fixtures without annexing nearby walls.
+                if (exact || Blocks.isClear(type)) continue;
                 String adjacent = Blocks.withoutState(type).getId();
                 if (LinearMotion.CONTACT.equals(adjacent) || LinearMotion.STICKER.equals(adjacent)) {
                     if (face(world, next) == d) queue.addLast(next);
@@ -275,7 +276,7 @@ final class BearingLoad {
             if (LinearMotion.CONTROL.equals(id) || LinearMotion.CONTACT.equals(id) || LinearMotion.STICKER.equals(id)
                     || MobileWorkshop.mounted(id)) return id;
         }
-        return type == null || Blocks.isClear(type) ? null : type.getId();
+        return type == null || Blocks.isClear(type) && !BlockMotion.fixture(type) ? null : type.getId();
     }
 
     static Direction face(World world, long pos) {
