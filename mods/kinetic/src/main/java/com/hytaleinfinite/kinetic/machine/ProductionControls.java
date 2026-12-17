@@ -17,6 +17,7 @@ public final class ProductionControls {
     private ProductionControls() {}
 
     public static void setup() {
+        WorkshopReadings.setup();
         SignalInputs.register("Kinetic_Drill");
         SignalInputs.register("Kinetic_Mechanical_Saw");
         SignalInputs.register("Kinetic_Millstone");

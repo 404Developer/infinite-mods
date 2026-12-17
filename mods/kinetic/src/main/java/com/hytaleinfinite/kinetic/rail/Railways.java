@@ -70,7 +70,10 @@ public final class Railways {
 
     static void registerTrackSignals() {
         for (var track : TRACKS) {
-            for (String id : track) SignalReadings.register(id, Railways::read);
+            for (int i = 0; i < track.size(); i++) {
+                var preferred = i == STOP || i == SIGNAL ? SignalReadings.Kind.ACTIVITY : SignalReadings.Kind.AUTO;
+                SignalReadings.register(track.get(i), Railways::read, preferred);
+            }
             for (int kind : new int[]{SWITCH, POWERED, STOP}) SignalInputs.register(track.get(kind), Railways::signal);
             SignalOutputs.register(track.get(SIGNAL), (world, x, y, z) -> {
                 Rail post = Rail.at(world, x, y, z);
@@ -157,7 +160,11 @@ public final class Railways {
         Rail rail = Rail.at(world, x, y, z);
         if (rail == null) return null;
         return switch (kind) {
-            case ACTIVITY -> new SignalReadings.Reading(kind, rail.occupied() ? 1 : 0, 1);
+            case ACTIVITY -> {
+                boolean active = rail.kind() == SIGNAL ? Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
+                    : rail.occupied();
+                yield new SignalReadings.Reading(kind, active ? 1 : 0, 1);
+            }
             case ITEMS -> {
                 var stack = rail.cargo();
                 int limit = stack == null || stack.getItem() == null ? Wagon.LIMIT

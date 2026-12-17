@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.Rail;
@@ -78,6 +79,9 @@ record ChainSignalTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void checkLamp() {
+        var meter = SignalReadings.read(world, x + 2, y, z, SignalReadings.Kind.AUTO);
+        test.expect(meter != null && meter.kind() == SignalReadings.Kind.ACTIVITY && meter.level() == 15,
+            "a red signal has a full comparator reading even on empty track");
         test.expect(lamp() && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 2, y, z)),
             "a held exit propagates red through two chain posts to the output lamp");
         use(14, 0, WHEEL, true, PARKED);

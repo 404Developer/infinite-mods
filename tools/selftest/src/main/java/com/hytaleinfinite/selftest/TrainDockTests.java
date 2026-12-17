@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationCo
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -206,6 +207,13 @@ final class TrainDockTests {
                 long p = rail(i);
                 var r = at(p);
                 if (r == null || !r.occupied()) continue;
+                if (loading && (i == DOCK || i == END)) {
+                    var meter = SignalReadings.read(world, x(p), y(p), z(p), SignalReadings.Kind.AUTO);
+                    if (meter == null || meter.kind() != SignalReadings.Kind.ACTIVITY || meter.level() != 15) {
+                        fault = "the platform comparator did not detect its train";
+                        return;
+                    }
+                }
                 if (r.gauge() != gauge || !frame.equals(r.frame())) {
                     fault = "dock bogie changed gauge or lost its mark at " + i;
                     return;
@@ -266,7 +274,12 @@ final class TrainDockTests {
                     if (animation == null || !action.equals(animation.getActiveAnimations()[AnimationSlot.Action.getValue()])
                             || !action.equals(mountedAction(world, cell(DOCK, part.dy(), 3)))) continue;
                     if ("Extending".equals(action)) opening++;
-                    if ("Linked".equals(action)) latched++;
+                    if ("Linked".equals(action)) {
+                        long station = cell(DOCK, part.dy(), 3);
+                        var reading = SignalReadings.read(world, x(station), y(station), z(station), SignalReadings.Kind.AUTO);
+                        if (reading == null || reading.level() != 15) fault = "linked port did not drive its comparator";
+                        latched++;
+                    }
                 }
                 extending |= opening == 2;
                 linked |= latched == 2;

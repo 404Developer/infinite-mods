@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.power.Sequencer;
@@ -188,7 +189,13 @@ final class ControlTests {
         tune(12, 0);
     }
 
+    private void checkStep(int step) {
+        var meter = SignalReadings.read(world, x + 1, y, z, SignalReadings.Kind.AUTO);
+        test.expect(meter != null && meter.level() == step, "sequenced gearshift reports step " + step);
+    }
+
     private void delay() {
+        checkStep(2);
         test.expect(program().playing() == 1, "a faster drive finishes the remaining turn and begins the delay");
         test.expectSpeed(x + 2, y, z, 0, "a delay holds the output still");
         test.expectSpeed(x, y, z, 60, "a delay leaves the input running");
@@ -199,6 +206,7 @@ final class ControlTests {
     }
 
     private void waiting() {
+        checkStep(3);
         test.expect(program().playing() == 2, "the timed delay leads to a wait");
         test.expectSpeed(x + 2, y, z, 0, "waiting for a pulse holds still");
         test.expect(Inspector.inspect(world, x + 1, y, z).contains("Drive: 60 RPM"), "the probe sees the driving shaft during a wait");
@@ -210,6 +218,7 @@ final class ControlTests {
     }
 
     private void resumed() {
+        checkStep(4);
         test.expect(program().playing() == 3 && program().fraction() > 0, "the distance step is in progress");
         test.expectSpeed(x + 2, y, z, 60, "the output runs forward again");
         test.expectSpeed(x + 3, y, z + 9, -93, "the middle shaft is reversed");
@@ -218,6 +227,7 @@ final class ControlTests {
     }
 
     private void finished() {
+        checkStep(0);
         test.expect(program().playing() < 0, "the fifth step ends a full program without a sixth step");
         test.expectSpeed(x + 2, y, z, 0, "the finished program releases its output");
         Sequencer.set(world, x + 1, y, z, 0, new Step(Mode.WAIT));

@@ -1,0 +1,85 @@
+package com.hytaleinfinite.kinetic.machine;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.kinetic.KineticAnimation;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.signal.SignalReadings.Kind;
+import com.hytaleinfinite.api.signal.SignalReadings.Reading;
+import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.mixing.Basin;
+import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.power.Sequencer;
+import com.hytaleinfinite.kinetic.workshop.Toolbox;
+import java.util.List;
+
+/** Passive measurements shared by comparators, machine readers and threshold switches. */
+final class WorkshopReadings {
+    private WorkshopReadings() {}
+
+    static void setup() {
+        for (String gauge : List.of("Kinetic_Speed_Gauge", "Kinetic_Stress_Gauge")) {
+            SignalReadings.register(gauge, (world, x, y, z, kind) -> {
+                if (kind != Kind.ACTIVITY) return null;
+                var node = KineticNetworks.of(world).node(x, y, z);
+                return new Reading(kind, node == null ? 0 : Math.max(0, node.reading()), KineticAnimation.GAUGE_LEVELS);
+            });
+        }
+        SignalReadings.register("Kinetic_Sequenced_Gearshift", (world, x, y, z, kind) -> {
+            if (kind != Kind.ACTIVITY) return null;
+            var program = Sequencer.get(world, x, y, z);
+            return program == null ? null : new Reading(kind, program.playing() + 1, 15);
+        });
+        SignalReadings.register("Kinetic_Depot", (world, x, y, z, kind) -> {
+            var depot = Depots.at(world, x, y, z);
+            return depot == null || kind != Kind.ITEMS ? null : fill(depot.contents(), 1);
+        });
+        SignalReadings.register("Kinetic_Basin", (world, x, y, z, kind) -> {
+            var basin = Basins.at(world, x, y, z);
+            if (basin == null) return null;
+            if (kind == Kind.ITEMS) return fill(basin.inputs(), Basin.SLOTS);
+            if (kind != Kind.FLUID) return null;
+            int amount = 0;
+            for (var port : basin.fluidPorts(null)) amount += port.amount();
+            return new Reading(kind, amount, 4 * FluidContainers.VOLUME);
+        });
+        SignalReadings.register("Kinetic_Mechanical_Crafter", (world, x, y, z, kind) -> {
+            var crafter = MechanicalCrafter.at(world, x, y, z);
+            if (crafter == null) return null;
+            return switch (kind) {
+                case ITEMS -> new Reading(kind, ItemStack.isEmpty(crafter.item()) ? 0 : 1, 1);
+                case ACTIVITY -> new Reading(kind, crafter.progress(), 1);
+                default -> null;
+            };
+        });
+        for (String colour : List.of("Red", "Blue", "Green", "Brass")) {
+            SignalReadings.register("Kinetic_Toolbox_" + colour, (world, x, y, z, kind) -> {
+                var box = Toolbox.at(world, x, y, z);
+                return box == null || kind != Kind.ITEMS ? null : fill(box.contents(), Toolbox.DRAWERS * Toolbox.STACKS);
+            });
+        }
+        for (String part : List.of("Start", "Middle", "Pulley", "End", "Slope_Low", "Slope_Middle", "Slope_Pulley", "Slope_High")) {
+            SignalReadings.register("Kinetic_Belt_" + part, (world, x, y, z, kind) -> {
+                if (kind != Kind.ITEMS) return null;
+                var segment = Belts.open(world, x, y, z);
+                if (segment == null) return null;
+                double amount = 0;
+                for (var item : segment.lying()) amount += fraction(item.stack());
+                return new Reading(kind, Math.min(1, amount), 1);
+            });
+        }
+    }
+
+    private static Reading fill(List<ItemStack> contents, int slots) {
+        double amount = 0;
+        for (var stack : contents) amount += fraction(stack);
+        return new Reading(Kind.ITEMS, Math.min(amount, slots), slots);
+    }
+
+    private static double fraction(ItemStack stack) {
+        return ItemStack.isEmpty(stack) ? 0 : (double) stack.getQuantity() / Math.max(1, stack.getItem().getMaxStack());
+    }
+}

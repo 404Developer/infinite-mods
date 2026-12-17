@@ -329,6 +329,19 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("meters".equals(System.getProperty("infinite.test"))) {
+                var settings = new SensorSettingsTests(this, world, OX + 20, MY - 16, OZ + 3);
+                int last = Math.max(settings.schedule(27), new WorkshopReadingTests(this, world, RAIL_YARD + 3, 187, OZ + 2).schedule());
+                last = Math.max(last, new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(80));
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a sensor operator")) {
+                            later(15, () -> settings.use(screens, visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("drive".equals(System.getProperty("infinite.test"))) {
                 var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
                 int last = Math.max(gadgets.schedule(),
@@ -505,6 +518,7 @@ final class SelfTest {
         last = Math.max(last, new MonitorTests(this, world, OX + 1, MY - 16, OZ + 1).schedule(60));
         screens.sensors = new SensorSettingsTests(this, world, OX + 20, MY - 16, OZ + 3);
         last = Math.max(last, screens.sensors.schedule(27));
+        last = Math.max(last, new WorkshopReadingTests(this, world, RAIL_YARD + 3, 187, OZ + 2).schedule());
         new WiredControlTests(this, world, OX, MY - 6, OZ).schedule();
         last = Math.max(last, new SolarTests(this, world, OX, MY - 6, OZ).schedule());
         last = Math.max(last, new LargeBatteryTests(this, world, screens, OX + 5, NY + 18, OZ + 5).schedule());

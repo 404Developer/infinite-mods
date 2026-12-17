@@ -81,6 +81,13 @@ public final class MobileWorkshop {
         FluidLookup.registerComponent(MobileHold.type);
         SignalInputs.register(ITEMS);
         SignalInputs.register(FLUID);
+        for (String socket : List.of(ITEMS, FLUID)) {
+            SignalReadings.register(socket, (world, x, y, z, kind) -> {
+                if (kind != SignalReadings.Kind.ACTIVITY) return null;
+                var tool = MobileTool.at(world, BlockPos.pack(x, y, z));
+                return tool == null ? null : new SignalReadings.Reading(kind, "Linked".equals(tool.action(world.getTick())) ? 1 : 0, 1);
+            });
+        }
         SignalReadings.register(CHEST, (world, x, y, z, kind) -> {
             var hold = MobileHold.at(world, x, y, z);
             return hold != null && kind == SignalReadings.Kind.ITEMS ? SignalReadings.inventory(hold.items) : null;

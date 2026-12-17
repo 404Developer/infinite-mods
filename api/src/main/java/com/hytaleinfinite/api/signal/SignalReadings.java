@@ -45,6 +45,7 @@ public final class SignalReadings {
     }
 
     private static final Map<String, Provider> PROVIDERS = new HashMap<>();
+    private static final Map<String, Kind> PRIMARY = new HashMap<>();
     private static final Kind[] PREFERENCE = {Kind.ITEMS, Kind.FLUID, Kind.ENERGY, Kind.ACTIVITY};
 
     private SignalReadings() {}
@@ -53,6 +54,12 @@ public final class SignalReadings {
         if (PROVIDERS.putIfAbsent(block, provider) != null) {
             throw new IllegalArgumentException("Readings already registered for " + block);
         }
+    }
+
+    /** Prefer a specific measurement for automatic readers. Explicit requests can still see every channel. */
+    public static void register(String block, Provider provider, Kind primary) {
+        register(block, provider);
+        if (primary != Kind.AUTO) PRIMARY.put(block, primary);
     }
 
     /** A supported empty store measures zero. An unavailable measurement returns null. */
@@ -68,7 +75,13 @@ public final class SignalReadings {
         if (kind != Kind.AUTO) {
             return measure(world, bx, by, bz, kind, provider);
         }
+        Kind primary = PRIMARY.get(type.getId());
+        if (primary != null) {
+            var reading = measure(world, bx, by, bz, primary, provider);
+            if (reading != null) return reading;
+        }
         for (Kind choice : PREFERENCE) {
+            if (choice == primary) continue;
             Reading reading = measure(world, bx, by, bz, choice, provider);
             if (reading != null) {
                 return reading;
