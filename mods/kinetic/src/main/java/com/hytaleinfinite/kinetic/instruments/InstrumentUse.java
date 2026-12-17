@@ -184,13 +184,20 @@ public final class InstrumentUse extends BlockInteraction {
             }
             case BOARD, TUBE -> {
                 var ink = DisplayInk.swatch(held);
-                if (TUBE.equals(id) && !wrench && ink != null) {
+                boolean crystal = BOARD.equals(id) && !ItemStack.isEmpty(held) && "Ingredient_Crystal_Yellow".equals(held.getItemId());
+                if (!wrench && (ink != null || crystal)) {
                     var cells = collect(world, x, y, z, id, s.channel, false);
                     if (cells == null || cells.isEmpty()) return "Row too wide to colour";
+                    boolean glow = !s.glowing;
                     for (Station at : cells) {
-                        at.device().ink = ink;
+                        if (crystal) at.device().glowing = glow;
+                        else {
+                            at.device().ink = ink;
+                            if (ink.isEmpty()) at.device().glowing = false;
+                        }
                         at.save(world);
                     }
+                    if (crystal) return glow ? "Glowing letters" : "Ordinary letters";
                     return ink.isEmpty() ? "Restored the original colour" : "Row colour · " + ink.replace('_', ' ');
                 }
                 if (!wrench && !crouch) {

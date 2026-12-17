@@ -39,12 +39,12 @@ final class SignLetters {
         return panel == null ? 0 : panel.visible(world);
     }
 
-    private static boolean nearby(World world, int x, int y, int z) {
+    static boolean nearby(World world, int x, int y, int z, int range) {
         for (var player : world.getPlayerRefs()) {
             var ref = player.getReference();
             if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()) continue;
             var transform = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
-            if (transform != null && transform.getPosition().distanceSquared(x + .5, y + .5, z + .5) <= RANGE * RANGE)
+            if (transform != null && transform.getPosition().distanceSquared(x + .5, y + .5, z + .5) <= range * range)
                 return true;
         }
         return false;
@@ -53,7 +53,7 @@ final class SignLetters {
     void show(World world, long pos, WorkshopSign writing) {
         if (world.getTick() % 5 != 0 || writing == WorkshopSign.EMPTY) return;
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
-        if (!nearby(world, x, y, z)) return;
+        if (!nearby(world, x, y, z, RANGE)) return;
         Panel panel = panels.computeIfAbsent(pos, unused -> new Panel());
         panel.last = world.getTick();
         var rotation = Blocks.rotation(world, x, y, z);

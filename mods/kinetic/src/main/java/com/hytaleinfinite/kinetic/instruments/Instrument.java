@@ -116,6 +116,8 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("Board lettering with optional reading and line breaks.").add()
         .append(new KeyedCodec<>("LitCaption", Codec.STRING), (s, v) -> s.litCaption = DisplayText.clean(v), s -> s.litCaption)
         .documentation("Alternate lettering for a positive reading or live signal.").add()
+        .append(new KeyedCodec<>("Glowing", Codec.BOOLEAN), (s, v) -> s.glowing = v,
+            s -> s.glowing).documentation("Bright lettering on the board.").add()
         .append(new KeyedCodec<>("Ink", Codec.STRING), (s, v) -> s.ink = DisplayInk.clean(v),
             s -> s.ink.isEmpty() ? null : s.ink).documentation("Wool colour of the readout.").add()
         .append(new KeyedCodec<>("DisplayItem", ItemStack.CODEC),
@@ -143,6 +145,7 @@ public final class Instrument implements Component<ChunkStore> {
     boolean latched;
     Port port = Port.REAR;
     int line;
+    boolean glowing;
     String ink = "";
     String caption = "";
     String litCaption = "";
@@ -193,6 +196,7 @@ public final class Instrument implements Component<ChunkStore> {
     @Nullable public HandlingFilter rule() { return rule; }
     public Port port() { return port; }
     public int line() { return line; }
+    public boolean glowing() { return glowing; }
     public String ink() { return ink; }
     public String caption() { return caption; }
     public String litCaption() { return litCaption; }
@@ -224,6 +228,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.latched = latched;
         copy.port = port;
         copy.line = line;
+        copy.glowing = glowing;
         copy.ink = ink;
         copy.caption = caption;
         copy.litCaption = litCaption;

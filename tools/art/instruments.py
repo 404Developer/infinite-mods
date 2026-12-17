@@ -913,7 +913,7 @@ def build_block(name):
         "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},
         "InteractionHint": "kinetic.interactionHints.instrument", "Interactions": {"Use": interaction("KineticInstrument")},
     }
-    if name == TUBE:
+    if name in (TUBE, BOARD):
         display_inks(name, looks)
     if name == STAND:
         data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.stand"

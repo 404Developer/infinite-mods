@@ -33,6 +33,7 @@ final class Radio {
         final Handsets clicks = new Handsets();
         final TubeLetters letters = new TubeLetters();
         final com.hytaleinfinite.api.item.ItemDisplays placards = new com.hytaleinfinite.api.item.ItemDisplays();
+        final BoardLetters boards = new BoardLetters();
         final SignLetters signs = new SignLetters();
         final RemoteStand stands = new RemoteStand();
         final RemoteKeys keys = new RemoteKeys();

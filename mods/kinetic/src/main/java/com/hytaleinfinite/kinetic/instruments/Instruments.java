@@ -207,6 +207,7 @@ public final class Instruments {
             placards.keep(world, loaded);
             Radio.spectrum(world).letters.finish(world);
             Radio.spectrum(world).signs.finish(world);
+            Radio.spectrum(world).boards.finish(world);
             return;
         }
         Arrays.sort(loaded);
@@ -268,10 +269,15 @@ public final class Instruments {
         Displays.draw(world, stations, frame);
         Radio.spectrum(world).letters.finish(world);
         Radio.spectrum(world).signs.finish(world);
+        Radio.spectrum(world).boards.finish(world);
     }
 
     public static int signLetters(World world, int x, int y, int z) {
         return Radio.spectrum(world).signs.visible(world, BlockPos.pack(x, y, z));
+    }
+
+    public static int boardLetters(World world, int x, int y, int z, boolean glowing) {
+        return Radio.spectrum(world).boards.visible(world, BlockPos.pack(x, y, z), glowing);
     }
 
     public static int tubeLetters(World world, int x, int y, int z) {
@@ -444,6 +450,7 @@ public final class Instruments {
             case CLOCK -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
             case BOARD, TUBE -> {
                 if (!s.ink.isEmpty()) lines.add("Colour · " + s.ink.replace('_', ' '));
+                if (s.glowing) lines.add("Glowing letters");
                 if (!s.caption.isEmpty()) lines.add("Written here · F with an empty hand clears this row");
                 else lines.add("F with a clipboard or address tag to write directly");
                 if (BOARD.equals(id) && Math.abs(KineticNetworks.of(world).speed(x, y, z)) < 30) {

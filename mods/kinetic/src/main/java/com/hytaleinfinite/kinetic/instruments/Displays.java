@@ -204,7 +204,13 @@ final class Displays {
                 Radio.spectrum(world).letters.show(world, at, state.substring(5), 0, width, 0);
                 state = Blocks.DEFAULT_STATE;
             }
-            at.show(world, board ? flap(world, anchor, s, state, rpm) : state);
+            if (board) {
+                state = flap(world, anchor, s, state, rpm);
+                if ((s.glowing || !s.ink.isEmpty()) && Radio.spectrum(world).boards.show(world, at, state)) {
+                    state = Blocks.DEFAULT_STATE;
+                }
+            }
+            at.show(world, state);
             remaining -= width;
             number /= width == 2 ? 100 : 10;
         }
@@ -228,7 +234,7 @@ final class Displays {
             var sign = anchor.device();
             if (now >= sign.clackAfter) {
                 long p = anchor.pos();
-                InstrumentUse.click(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p));
+                InstrumentUse.sound(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p), "SFX_Kinetic_Flap");
                 sign.clackAfter = now + Math.max(1, world.getTps() / 4);
             }
         }
