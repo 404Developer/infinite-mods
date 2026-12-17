@@ -55,7 +55,11 @@ record CoreTests(SelfTest test, World world, int x, int y, int z) {
             "mixed cores allow the normal unfolding sequence"));
         test.step(130, this::removeCore);
         test.step(130, this::transferCore);
-        test.step(136, this::replaceCore);
+        // Harvested items have ejection velocity. Catch the moving drop as soon as the
+        // item index observes it and keep collecting through the original deadline.
+        var harvested = new SimpleItemContainer((short) 4);
+        for (int tick = 131; tick <= 136; tick++) test.step(tick, () -> harvestArea(harvested));
+        test.step(136, () -> replaceCore(harvested));
         test.step(143, () -> test.expect(Assembly.FIT.equals(Blocks.state(world, x + 3, y, z + 5)),
             "replacing a missing core restarts the fit"));
         test.step(180, this::rack);
@@ -208,10 +212,9 @@ record CoreTests(SelfTest test, World world, int x, int y, int z) {
             ContainerPort.of(bag));
     }
 
-    private void replaceCore() {
-        var bag = new SimpleItemContainer((short) 4);
-        int items = harvestArea(bag);
+    private void replaceCore(SimpleItemContainer bag) {
         var stacks = Containers.stacks(bag);
+        int items = stacks.stream().mapToInt(ItemStack::getQuantity).sum();
         test.expect(items == 1 && stacks.size() == 1 && PRISM.equals(stacks.getFirst().getItemId()),
             "harvesting a fitted prism core returns the original item exactly once, collected " + items + " " + stacks);
         for (int dx = 1; dx <= 5; dx++) {
