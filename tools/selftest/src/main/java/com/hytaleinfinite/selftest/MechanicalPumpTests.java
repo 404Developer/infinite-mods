@@ -5,8 +5,10 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
@@ -58,7 +60,102 @@ final class MechanicalPumpTests {
         test.step(start + 85, this::cut);
         test.step(start + 92, this::reconnect);
         test.step(start + 102, this::finish);
-        return start + 103;
+        test.step(start + 110, this::openLine);
+        test.step(start + 117, this::partial);
+        test.step(start + 125, () -> {
+            test.expect(source().amount() == 600 && mouth().buffered() == 0, "an unarmed pipe never spills");
+            test.expect(MechanicalPumps.adjust(world, x + 5, y + 1, z + 2, mouth(), new BlockHit(EAST, .2, 0, 0)),
+                "wrench the exposed cut face to deliberately open the end");
+        });
+        test.step(start + 148, this::reserve);
+        test.step(start + 177, this::topUp);
+        test.step(start + 209, this::placed);
+        test.step(start + 224, this::uncap);
+        test.step(start + 256, this::drawn);
+        test.step(start + 298, this::renewable);
+        test.step(start + 330, this::protectedEnd);
+        return start + 331;
+    }
+
+    private FluidPipe mouth() { return FluidPipe.at(world, x + 5, y + 1, z + 2); }
+
+    private void openLine() {
+        drive(4, 2, -1);
+        test.place(x + 1, y + 1, z + 2, TANK, UP);
+        pipe(2, 2);
+        pipe(3, 2);
+        pipe(5, 2);
+        for (int i = 5; i <= 7; i++) {
+            for (int j = 0; j <= 4; j++) {
+                test.place(x + i, y, z + j, "Rock_Stone", UP);
+                if (j == 0 || j == 4 || i == 7 || i == 5 && j != 2) test.place(x + i, y + 1, z + j, "Rock_Stone", UP);
+            }
+        }
+    }
+
+    private void partial() {
+        var settings = KineticSettings.CODEC.decode(new BsonDocument("OpenPipeEnds", BsonBoolean.FALSE), new ExtraInfo());
+        test.expect(!settings.openPipeEnds() && KineticSettings.current().openPipeEnds(), "servers can disable world ports");
+        test.expect(source().insert("Water", 600, false) == 600, "supply a partial bucket");
+        motor(-256);
+    }
+
+    private boolean spring(int j) {
+        var fluid = Fluids.fluid(world, x + 6, y + 1, z + j);
+        return fluid != null && "Water_Source".equals(fluid.getId());
+    }
+
+    private void reserve() {
+        var pipe = mouth();
+        var saved = FluidPipe.CODEC.decode(FluidPipe.CODEC.encode(pipe, new ExtraInfo()), new ExtraInfo());
+        test.expect(source().amount() == 0 && !spring(2) && pipe.buffered() == 600 && saved.clone().buffered() == 600,
+            "an open end saves the paid 600 mB without lending a source to the world · " + pipe.buffered());
+        test.expect(Inspector.inspect(world, x + 5, y + 1, z + 2).stream().anyMatch(s -> s.contains("600 mB")),
+            "inspect the amount held at the open end");
+        MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
+    }
+
+    private void topUp() {
+        test.expect(source().amount() == 600 && mouth().buffered() == 0 && source().insert("Water", 400, false) == 400,
+            "reversing recovers all 600 mB before a top up");
+        MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
+    }
+
+    private void placed() {
+        test.expect(source().amount() == 0 && mouth().buffered() == 0 && spring(2),
+            "the full bucket creates exactly one source");
+        MechanicalPumps.toggle(world, x + 5, y + 1, z + 2, EAST);
+        MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
+    }
+
+    private void uncap() {
+        test.expect(source().amount() == 0 && spring(2), "a wrench cap isolates the source even with suction");
+        MechanicalPumps.toggle(world, x + 5, y + 1, z + 2, EAST);
+    }
+
+    private void drawn() {
+        test.expect(source().amount() == 1000 && mouth().buffered() == 0 && !spring(2),
+            "the exposed inlet takes one finite source, even at fractional rates · " + source().amount());
+        for (int j = 1; j <= 3; j++) Fluids.set(world, x + 6, y + 1, z + j, "Water_Source", 1);
+    }
+
+    private void renewable() {
+        test.expect(source().amount() > 2000 && spring(1) && spring(2) && spring(3),
+            "water between two renewable neighbours supplies repeated buckets · " + source().amount());
+        mouth().bind(java.util.UUID.randomUUID());
+        before = source().amount() + mouth().buffered();
+    }
+
+    private void protectedEnd() {
+        test.expect(source().amount() + mouth().buffered() == before && spring(2),
+            "an absent pipe owner cannot withdraw another source");
+        for (int i = 5; i <= 7; i++) {
+            for (int j = 0; j <= 4; j++) {
+                Fluids.set(world, x + i, y + 1, z + j, null, 0);
+                Blocks.place(world, x + i, y, z + j, "air", UP);
+            }
+        }
+        clear();
     }
 
     private void clear() {

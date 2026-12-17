@@ -8,19 +8,28 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.assembly.MachineOwners;
+import java.util.UUID;
 import javax.annotation.Nullable;
 
 /** A passive six-way joint. Its wrench settings and optional inlet filter apply in both directions. */
-public final class FluidPipe implements Component<ChunkStore> {
+public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Machine {
     public static final String BLOCK = "Kinetic_Fluid_Pipe";
     public static final String FILTERED = "Kinetic_Filtered_Fluid_Pipe";
     public static final String GLASS = "Kinetic_Glass_Fluid_Pipe";
     public static final String ENCASED = "Kinetic_Encased_Fluid_Pipe";
+    public static final String INDUSTRIAL = "Kinetic_Industrial_Filter";
+    public static boolean isPipe(@Nullable String id) {
+        return BLOCK.equals(id) || FILTERED.equals(id) || GLASS.equals(id) || ENCASED.equals(id) || INDUSTRIAL.equals(id);
+    }
+
     private static final byte[][] LOCAL_MASKS = localMasks();
 
     public enum Filter {
@@ -50,6 +59,12 @@ public final class FluidPipe implements Component<ChunkStore> {
     static ComponentType<ChunkStore, FluidPipe> type;
     public static final BuilderCodec<FluidPipe> CODEC = BuilderCodec.builder(FluidPipe.class, FluidPipe::new)
         .documentation("Carries pressure from a mechanical pump.")
+        .append(new KeyedCodec<>("Owner", Codec.UUID_STRING), (p, v) -> p.owner = v, p -> p.owner)
+        .documentation("Builder for permission checks on exposed pipe ends.").add()
+        .append(new KeyedCodec<>("OpenEnd", Codec.INTEGER), (p, v) -> p.worldFace = v & 63, p -> p.worldFace)
+        .documentation("Explicit world connection. Removing a pipe must never open a spill.").add()
+        .append(new KeyedCodec<>("End", FluidStore.CODEC), (p, v) -> p.buffer.set(v.fluid(), v.amount()), p -> p.buffer)
+        .documentation("Liquid waiting for the rest of a bucket at an open end.").add()
         .append(new KeyedCodec<>("Closed", Codec.INTEGER), (p, v) -> p.closed = v & 63, p -> p.closed)
         .documentation("Faces isolated with the wrench.").add()
         .append(new KeyedCodec<>("Cover", Codec.STRING), (p, v) -> p.cover = switch (v) {
@@ -72,6 +87,15 @@ public final class FluidPipe implements Component<ChunkStore> {
 
     public enum Cover { NONE, WINDOW, CASE, BRACE }
 
+    final FluidStore buffer = new FluidStore(FluidContainers.VOLUME);
+    @Nullable private UUID owner;
+    @Override @Nullable public UUID owner() { return owner; }
+    @Override public void bind(UUID builder) { if (owner == null) owner = builder; }
+    public int buffered() { return buffer.amount(); }
+
+    private int worldFace;
+    boolean exposed(Direction face) { return face != null && worldFace == bit(face); }
+    void expose(Direction face) { worldFace = exposed(face) ? 0 : bit(face); }
     private int closed;
     private Cover cover = Cover.NONE;
     private int sockets;
@@ -207,6 +231,9 @@ public final class FluidPipe implements Component<ChunkStore> {
     @Override
     public FluidPipe clone() {
         FluidPipe copy = new FluidPipe();
+        copy.buffer.set(buffer.fluid(), buffer.amount());
+        copy.owner = owner;
+        copy.worldFace = worldFace;
         copy.closed = closed;
         copy.cover = cover;
         copy.sockets = sockets;

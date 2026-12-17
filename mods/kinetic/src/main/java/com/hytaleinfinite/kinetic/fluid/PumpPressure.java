@@ -227,7 +227,9 @@ final class PumpPressure implements PumpPath.Flow {
             FluidPort from = source.storage.port();
             if (take > 0 && fluid.equals(from.fluid())) {
                 int n = sink.storage.identity() instanceof HosePulley hose
-                    ? hose.receive(from, fluid, take) : FluidLookup.move(from, sink.storage.port(), take);
+                    ? hose.receive(from, fluid, take)
+                    : sink.storage.port() instanceof PipeEnd end ? end.receive(from, fluid, take)
+                    : FluidLookup.move(from, sink.storage.port(), take);
                 if (n > 0) {
                     source.tap.count(this, fluid, n, true);
                     sink.branch.record(this, fluid, n);

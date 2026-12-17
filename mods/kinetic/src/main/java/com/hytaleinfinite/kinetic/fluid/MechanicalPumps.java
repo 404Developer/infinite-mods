@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.GearAxles;
@@ -134,15 +135,17 @@ public final class MechanicalPumps {
     }
 
     public static boolean adjust(World world, int x, int y, int z, FluidPipe pipe, BlockHit hit) {
+        long here = BlockPos.pack(x, y, z);
+        Direction mouth = mouth(world, here, pipe, connected(world, here, pipe));
+        if (mouth == hit.face()) return toggle(world, x, y, z, mouth);
         if (pipe.selectsFilter(hit)) {
             return cycleFilter(world, x, y, z);
         }
         if (pipe.encased()) {
             return toggle(world, x, y, z, hit.face());
         }
-        long here = BlockPos.pack(x, y, z);
         Direction face = WrenchInteraction.nearestEnd(hit, d -> pipe.socket(d)
-            && (pipe.straight() || !pipe.open(d) || connects(world, here, d)));
+            && (pipe.straight() || !pipe.open(d) || d == mouth || connects(world, here, d)));
         return face != null && toggle(world, x, y, z, face);
     }
 
@@ -209,7 +212,9 @@ public final class MechanicalPumps {
         if (pipe == null || !pipe.socket(face)) {
             return false;
         }
-        pipe.toggle(face);
+        long pos = BlockPos.pack(x, y, z);
+        if (mouth(world, pos, pipe, connected(world, pos, pipe)) == face) pipe.expose(face);
+        else pipe.toggle(face);
         BlockEntities.markChanged(world, x, y, z);
         of(world).refresh(BlockPos.pack(x, y, z));
         return true;
@@ -346,6 +351,17 @@ public final class MechanicalPumps {
         return FluidLookup.find(world, x, y, z, d.opposite()) != null;
     }
 
+    /** A single connected arm continues straight out. No side leaks from bends, tees or bare pumps. */
+    @Nullable
+    private static Direction mouth(World world, long pos, FluidPipe pipe, int mask) {
+        if (!KineticSettings.current().openPipeEnds() || Integer.bitCount(mask) != 1) return null;
+        Direction end = Direction.ALL[Integer.numberOfTrailingZeros(mask)].opposite();
+        if (!pipe.open(end)) return null;
+        long cell = BlockPos.offset(pos, end);
+        if (x(cell) != x(pos) + end.dx || y(cell) != y(pos) + end.dy || z(cell) != z(pos) + end.dz) return null;
+        return WorldLiquids.permeable(Blocks.type(world, x(cell), y(cell), z(cell))) ? end : null;
+    }
+
     private void updateJoints(World world, int rate) {
         for (long pos : valves) {
             Direction axis = FluidValves.axis(world, x(pos), y(pos), z(pos));
@@ -381,6 +397,8 @@ public final class MechanicalPumps {
                 continue;
             }
             int mask = connected(world, pos, pipe);
+            var mouth = mouth(world, pos, pipe, mask);
+            if (pipe.exposed(mouth)) mask |= FluidPipe.bit(mouth);
             var allowed = pipe.allowed();
             var previous = allowed == FluidSet.ALL ? filters.remove(pos) : filters.put(pos, allowed);
             if (pipes.put(pos, mask) != mask || !previous.equals(allowed)) {
@@ -466,7 +484,16 @@ public final class MechanicalPumps {
     private static List<PumpPath.Storage> storage(World world, long at, Direction side) {
         int x = x(at), y = y(at), z = z(at);
         var ports = FluidLookup.findAll(world, x, y, z, side);
-        if (ports.isEmpty()) return List.of();
+        if (ports.isEmpty()) {
+            if (!KineticSettings.current().openPipeEnds()) return List.of();
+            long previous = BlockPos.offset(at, side);
+            var pipe = FluidPipe.at(world, x(previous), y(previous), z(previous));
+            if (pipe == null || !pipe.exposed(side.opposite())
+                    || mouth(world, previous, pipe, connected(world, previous, pipe)) != side.opposite()) {
+                return List.of();
+            }
+            return List.of(new PumpPath.Storage(at, new PipeEnd(world, pipe, previous, at)));
+        }
         KineticTank tank = KineticTank.at(world, x, y, z);
         HosePulley hose = tank == null ? HosePulley.at(world, x, y, z) : null;
         Object identity = hose != null ? hose : tank != null && tank.volume != null ? tank.volume : Blocks.base(world, x, y, z);
@@ -544,6 +571,12 @@ public final class MechanicalPumps {
             }
             if (pipe.straight() || pipe.encased()) {
                 lines.add("Use the wrench to close or reopen a port.");
+            }
+            var mouth = mouth(world, pos, pipe, connected(world, pos, pipe));
+            if (mouth != null) lines.add(pipe.exposed(mouth) ? "Open end · " + mouth + " · wrench to close"
+                : "Wrench " + mouth + " face to open to the world");
+            if (pipe.buffered() > 0) {
+                lines.add("Held at end · " + pipe.buffered() + " mB of " + FluidContainers.name(pipe.buffer.fluid()));
             }
             int connections = Integer.bitCount(network.pipes.get(pos));
             lines.add("Pipe connections " + connections + " · " + network.traffic.get(pos) * 20 + " mB/s");

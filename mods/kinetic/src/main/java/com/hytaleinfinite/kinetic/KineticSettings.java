@@ -91,6 +91,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("PrecisionYieldPercent", Codec.INTEGER),
             (s, v) -> s.precisionYieldPercent = Math.clamp(v, 0, 100), s -> s.precisionYieldPercent)
         .documentation("Chance in percent of a finished Precision Drive. Other outcomes recover parts.").add()
+        .append(new KeyedCodec<>("OpenPipeEnds", Codec.BOOLEAN),
+            (s, v) -> s.openPipeEnds = v, s -> s.openPipeEnds)
+        .documentation("Allow an exposed pipe opposite a single connection to fill or drain world liquid sources.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -128,6 +131,8 @@ public final class KineticSettings {
     private int precisionPasses = 5;
     private int precisionYieldPercent = 80;
 
+    private boolean openPipeEnds = true;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -144,6 +149,7 @@ public final class KineticSettings {
     public int hoseFillLimit() { return hoseFillLimit; }
     public int precisionPasses() { return precisionPasses; }
     public int precisionYieldPercent() { return precisionYieldPercent; }
+    public boolean openPipeEnds() { return openPipeEnds; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

@@ -17,6 +17,7 @@ import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.HosePulley;
 import com.hytaleinfinite.kinetic.fluid.ItemDrain;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
@@ -160,6 +161,10 @@ final class WrenchParts {
                 var tank = KineticTank.at(world, x, y, z);
                 var volume = tank == null ? null : tank.fluidPort(null);
                 yield volume != null && volume.amount() == 0 && tank.storedAmount() == 0;
+            }
+            case FluidPipe.BLOCK, FluidPipe.FILTERED, FluidPipe.ENCASED, FluidPipe.GLASS, FluidPipe.INDUSTRIAL -> {
+                var pipe = FluidPipe.at(world, x, y, z);
+                yield pipe != null && pipe.buffered() == 0;
             }
             case "Kinetic_Item_Drain" -> {
                 var drain = ItemDrain.at(world, x, y, z);

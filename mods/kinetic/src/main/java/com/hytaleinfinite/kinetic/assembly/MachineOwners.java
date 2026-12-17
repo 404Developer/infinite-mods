@@ -30,6 +30,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.Spout;
 import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ public final class MachineOwners implements Resource<EntityStore> {
         return switch (id) {
             case Deployer.BLOCK -> Deployer.at(world, at.x, at.y, at.z);
             case SpoutRecipes.ID -> Spout.at(world, at.x, at.y, at.z);
-            default -> null;
+            default -> FluidPipe.isPipe(id) ? FluidPipe.at(world, at.x, at.y, at.z) : null;
         };
     }
     private final List<Placement> placed = new ArrayList<>();
@@ -79,7 +80,7 @@ public final class MachineOwners implements Resource<EntityStore> {
             if (event.isCancelled() || at == null || !event.getChunkGrid().isMainChunkGrid()
                     || held == null) return;
             var id = held.getBlockKey();
-            if (!Deployer.BLOCK.equals(id) && !SpoutRecipes.ID.equals(id)) return;
+            if (!Deployer.BLOCK.equals(id) && !SpoutRecipes.ID.equals(id) && !FluidPipe.isPipe(id)) return;
             var world = store.getExternalData().getWorld();
             var player = chunk.getComponent(index, PlayerRef.getComponentType());
             if (player != null && find(world, id, at) == null) {
