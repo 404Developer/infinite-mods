@@ -78,6 +78,11 @@ public final class BlockMotion {
     @FunctionalInterface
     public interface Settings {
         boolean restore(World world, long position);
+
+        /** References internal to a moving build can follow their target. Rollbacks retain the original references. */
+        default boolean restoreMoved(World world, long position, Map<Long, Long> destinations) {
+            return restore(world, position);
+        }
     }
 
     private record Fitting(long from, long to, Settings settings) {}
@@ -324,7 +329,7 @@ public final class BlockMotion {
             }
             edits.add(cell);
         }
-        if (!apply(world, edits, after, containers, fittings)) return false;
+        if (!apply(world, edits, after, containers, fittings, destinations)) return false;
         if (riders != null) riders.land(world);
         return true;
     }
@@ -488,7 +493,8 @@ public final class BlockMotion {
     }
 
     private static boolean apply(World world, ArrayList<Cell> edits, Map<Long, Block> after,
-                                 ArrayList<StorageTransfer> containers, ArrayList<Fitting> fittings) {
+                                 ArrayList<StorageTransfer> containers, ArrayList<Fitting> fittings,
+                                 Map<Long, Long> destinations) {
         int written = 0;
         boolean committed = false;
         try {
@@ -508,7 +514,7 @@ public final class BlockMotion {
                     return false;
                 }
             }
-            for (Fitting fitting : fittings) if (!fitting.settings.restore(world, fitting.to)) return false;
+            for (Fitting fitting : fittings) if (!fitting.settings.restoreMoved(world, fitting.to, destinations)) return false;
             for (var cargo : containers) if (!cargo.reserve(world)) return false;
             for (var cargo : containers) if (!cargo.install(world)) return false;
             committed = true;

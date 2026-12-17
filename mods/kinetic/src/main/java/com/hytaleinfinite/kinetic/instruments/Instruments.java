@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.motion.MountedControl;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.Arrays;
 import java.util.List;
@@ -61,6 +62,9 @@ public final class Instruments {
         BlockScreen.register(SIGN, SignPage::open);
         BlockScreen.register(RemoteControl.ITEM, RemoteDesk::open);
         Radio.setup(plugin);
+        for (var id : List.of(WIRELESS, OBSERVER, LINK, BOARD, TUBE, LAMP, CLOCK, SURPRISE, SIGN, BELL)) {
+            MountedControl.register(id, MountedControl.Kind.INSTRUMENT);
+        }
         WrenchInteraction.register(InstrumentUse::wrench);
         Inspector.register(Instruments::inspect);
         SignalInputs.register(WIRELESS);

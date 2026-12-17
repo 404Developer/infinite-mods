@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.instruments.DisplayPairing;
@@ -65,6 +66,16 @@ record DisplayPairingTests(SelfTest test, World world, Vector3i at) {
         test.later(19, () -> {
             test.expect("MINE".equals(Instrument.at(world, x, y, z).text()) && "MINE".equals(Instrument.at(world, x + 1, y, z).text())
                 && "BASE".equals(Instrument.at(world, x + 3, y, z).text()), "only the marked row hears the private message after growing");
+            long source = BlockPos.pack(link.x, y, z), target = BlockPos.pack(x, y, z);
+            var up = com.hytaleinfinite.api.world.Direction.UP;
+            var down = up.opposite();
+            long lifted = BlockPos.offset(source, up), raised = BlockPos.offset(target, up);
+            test.expect(BlockMotion.carry(world, new long[]{source, target}, up)
+                && Long.valueOf(raised).equals(Instrument.at(world, link.x, y + 1, z).destination()),
+                "a direct link tracks a target carried in the same stroke");
+            test.expect(BlockMotion.carry(world, new long[]{lifted}, down)
+                && Long.valueOf(raised).equals(Instrument.at(world, link.x, y, z).destination())
+                && BlockMotion.carry(world, new long[]{raised}, down), "moving the source alone preserves the remote address");
             InstrumentUse.adjust(world, link.x, y, z, true, null, false);
         });
         test.later(23, () -> {

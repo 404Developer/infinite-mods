@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.control.ControlLogic.Kind;
 import java.util.HashMap;
@@ -33,6 +34,7 @@ public final class Controls {
         Control.type = plugin.getChunkStoreRegistry().registerComponent(Control.class, Control.ID, Control.CODEC);
         for (Kind kind : Kind.values()) {
             KINDS.put(kind.block, kind);
+            MountedControl.register(kind.block, MountedControl.Kind.SWITCH);
             if (kind != Kind.LEVER) {
                 SignalInputs.registerDirectional(kind.block, kind == Kind.POWERED_LATCH);
             }

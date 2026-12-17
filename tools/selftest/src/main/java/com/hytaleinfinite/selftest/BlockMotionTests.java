@@ -63,7 +63,8 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(27, this::lift);
         test.step(30, this::lower);
         test.step(33, this::finish);
-        return 34;
+        new MountedControlTests(test, world, x + 2, y + 1, z + 3).schedule();
+        return 43;
     }
 
     private void clear() {

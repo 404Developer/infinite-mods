@@ -220,12 +220,16 @@ public final class ThresholdSwitch implements Component<ChunkStore> {
     @Override
     public ThresholdSwitch clone() {
         ThresholdSwitch copy = new ThresholdSwitch();
+        copyInto(copy);
+        return copy;
+    }
+
+    public void copyInto(ThresholdSwitch copy) {
         copy.configure(low, high, inverted, kind, unit);
         copy.sample = sample;
         copy.liquid = liquid;
         copy.rule = rule;
         copy.latched = latched;
         copy.reading = reading;
-        return copy;
     }
 }

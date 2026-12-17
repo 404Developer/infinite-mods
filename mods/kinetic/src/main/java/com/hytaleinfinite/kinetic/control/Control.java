@@ -48,14 +48,18 @@ public final class Control implements Component<ChunkStore> {
     ControlLogic logic = new ControlLogic();
 
     @Nullable
-    static Control at(World world, int x, int y, int z) {
+    public static Control at(World world, int x, int y, int z) {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public void copyInto(Control copy) {
+        copy.logic = logic.copy();
     }
 
     @Override
     public Control clone() {
         Control copy = new Control();
-        copy.logic = logic.copy();
+        copyInto(copy);
         return copy;
     }
 }

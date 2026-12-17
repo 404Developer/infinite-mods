@@ -238,8 +238,13 @@ public final class Instrument implements Component<ChunkStore> {
     @Override
     public Instrument clone() {
         Instrument copy = new Instrument();
+        copyInto(copy, java.util.Map.of());
+        return copy;
+    }
+
+    public void copyInto(Instrument copy, java.util.Map<Long, Long> destinations) {
         copy.channel = channel;
-        copy.destination = destination;
+        copy.destination = destination == null ? null : destinations.getOrDefault(destination, destination);
         copy.pair = pair;
         copy.receiving = receiving;
         copy.mode = mode;
@@ -285,6 +290,8 @@ public final class Instrument implements Component<ChunkStore> {
         copy.row = row;
         copy.height = height;
         copy.text = text;
-        return copy;
+        copy.flap = flap;
+        copy.flippingUntil = flippingUntil;
+        copy.clackAfter = clackAfter;
     }
 }
