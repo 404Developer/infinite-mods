@@ -174,6 +174,7 @@ public final class StockMarket implements Component<ChunkStore> {
     // Local measurements are refreshed only while loaded.
     int current;
     int retry;
+    boolean incomplete;
     String blocked = "";
 
     private static void restore(List<ItemStack> into, ItemStack[] saved) {
@@ -206,6 +207,7 @@ public final class StockMarket implements Component<ChunkStore> {
     public int current() { return kind == FILTER ? cargo.size() : current; }
     public int pending() { return pending; }
     public boolean locked() { return locked; }
+    public boolean incomplete() { return kind == GAUGE && incomplete; }
     public boolean shipping() { return kind == TABLE && scope == NETWORK; }
     public boolean monitorsNetwork() { return scope == NETWORK; }
     public boolean ordersRecipes() { return scope == RECIPE; }
@@ -297,6 +299,7 @@ public final class StockMarket implements Component<ChunkStore> {
     }
 
     boolean satisfied() {
+        if (incomplete()) return false;
         return switch (kind) {
             case GAUGE -> sample != null && current >= target;
             case TABLE -> enabled() && sample != null && current >= (bundle ? 1 : sample.getQuantity())
@@ -307,6 +310,7 @@ public final class StockMarket implements Component<ChunkStore> {
 
     public String status() {
         if (paused()) return "Signal pause";
+        if (incomplete()) return "Network unloaded";
         if (activity > 0) return "Active";
         if (kind == TABLE && !enabled()) return "Closed";
         if (kind == TABLE && !paymentFits()) return "Collect payments";
@@ -389,6 +393,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.activity = activity;
         m.current = current;
         m.retry = retry;
+        m.incomplete = incomplete;
         m.blocked = blocked;
         return m;
     }

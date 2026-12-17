@@ -50,6 +50,7 @@ public final class FreightSystem {
     public static void setup(JavaPlugin plugin) {
         StockTuning.setup(plugin);
         PostOffice.setup(plugin);
+        StockDirectory.setup(plugin);
         Freight.type = plugin.getChunkStoreRegistry().registerComponent(Freight.class, Freight.ID, Freight.CODEC);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
         interactions.register(ParcelUse.ID, ParcelUse.class, ParcelUse.CODEC);
@@ -78,6 +79,8 @@ public final class FreightSystem {
                 Freight station = at(world, pos);
                 if (station != null) {
                     if (station.kind() == POSTBOX) PostOffice.of(world).update(world, pos, station);
+                    if (station.kind() == LINK && (world.getTick() + Long.hashCode(pos)) % 30 == 0)
+                        StockDirectory.observe(world, pos, station);
                     tick(world, pos, station);
                 }
             }

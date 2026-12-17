@@ -150,10 +150,14 @@ public final class PostOffice implements Resource<ChunkStore> {
                                   @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
             super.onEntityRemove(ref, reason, store, buffer);
             var f = buffer.getComponent(ref, Freight.type);
-            if (f == null || f.kind() != POSTBOX) return;
+            if (f == null || f.kind() != POSTBOX && f.kind() != Freight.LINK) return;
             var at = BlockEntities.position(ref, buffer);
             if (at == null) return;
             long pos = pack(at.x, at.y, at.z);
+            if (f.kind() == Freight.LINK) {
+                if (reason == RemoveReason.REMOVE) StockDirectory.forget(buffer, pos);
+                return;
+            }
             var office = buffer.getResource(PostOffice.type);
             if (reason != RemoveReason.REMOVE) {
                 office.record(pos, f);

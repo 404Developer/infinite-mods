@@ -246,7 +246,7 @@ public final class StockMarketPage extends BlockScreen {
             view.text("#Paper", editing ? word("paper") : word("copy") + " · " + word("list"));
             view.slots("#Product", List.of(icon(market.sample())));
             view.text("#ItemName", market.bundle() ? word("bundle") : name(market.sample(), 18));
-            view.text("#Current", market.current() == Integer.MAX_VALUE ? "Infinite" : Format.number(market.current()));
+            view.text("#Current", market.incomplete() ? "?" : market.current() == Integer.MAX_VALUE ? "Infinite" : Format.number(market.current()));
             if (table) {
                 view.slots("#Cost", List.of(icon(market.price())));
                 view.text("#PriceName", name(market.price(), 18));

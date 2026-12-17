@@ -228,6 +228,7 @@ final class DisplaySources {
         if (gauge == null || gauge.kind() != StockMarket.GAUGE) return null;
         var sample = gauge.sample();
         String item = ItemStack.isEmpty(sample) ? "NO ITEM" : name(sample);
+        if (gauge.incomplete()) return new Reading(0, "items", compact ? "? " + item : item + "|?/" + gauge.target() + "|Network unloaded");
         if (compact) {
             String status = gauge.current() >= gauge.target() ? "OK" : gauge.pending() > 0 ? "DUE" : "LOW";
             return new Reading(gauge.current(), "items", sample == null ? item

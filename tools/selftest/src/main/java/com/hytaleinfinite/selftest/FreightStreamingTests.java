@@ -2,7 +2,9 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -13,6 +15,8 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.PostOffice;
+import com.hytaleinfinite.kinetic.freight.StockMarket;
+import com.hytaleinfinite.kinetic.vault.ItemVault;
 import java.util.List;
 
 /** A real chunk removal at the edge of the stock test area, outside the pinned sections. */
@@ -42,11 +46,36 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
         Freight.at(world, x, y, z).address("Last stop");
     }
 
+    private void supplier() {
+        Blocks.place(world, x + 4, y, z, "Kinetic_Packager", RotationTuple.NONE);
+        Blocks.place(world, x + 4, y, z + 1, ItemVault.BLOCK, RotationTuple.NONE);
+        Blocks.place(world, x + 4, y + 1, z, "Kinetic_Stock_Link", RotationTuple.NONE);
+    }
+
+    private StockMarket gauge() { return StockMarket.at(world, x + 4, y, z - 2); }
+
+    private String action(String name) {
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, new ItemStack("Ingredient_Stick"));
+        return gauge().act(world, x + 4, y, z - 2, hand, (short) 0, new java.util.UUID(92, 1), name, 0);
+    }
+
     void run(Runnable done) {
         load(() -> {
             build();
             test.place(x, y, z - 2, "Kinetic_Delivery_Port", Direction.UP);
-            test.later(5, () -> unload(done));
+            supplier();
+            test.place(x + 4, y, z - 2, "Kinetic_Factory_Gauge", Direction.UP);
+            test.later(4, () -> {
+                ItemVault.at(world, x + 4, y, z + 1).insert(new ItemStack("Ingredient_Stick", 5), false);
+                action("Sample");
+                action("Scope");
+                action("Enable");
+            });
+            test.later(36, () -> {
+                test.expect(gauge().current() == 5 && !gauge().incomplete(), "read the complete supplier network at a section boundary");
+                unload(done);
+            });
         }, done);
     }
 
@@ -63,6 +92,12 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
             && PostOffice.receive(world, pos(), letter, true) && PostOffice.of(world).waiting(pos()) == 0
             && !PostOffice.receive(world, pos(), Parcel.seal(List.of(new ItemStack("Ingredient_Stick")), "Elsewhere"), false),
             "the offline route still checks addresses and a simulation reserves nothing");
+        test.expect("Network unloaded".equals(action("Request")) && gauge().incomplete() && gauge().pending() == 0,
+            "a sleeping supplier cannot trigger a replacement order or a false zero count");
+        action("NextNetwork");
+        test.expect("Monitoring network".equals(action("Request")) && !gauge().incomplete(),
+            "a different network is not held by an unrelated missing warehouse");
+        action("PrevNetwork");
         var port = ItemLookup.find(world, x, y, z - 2, null);
         test.expect(port != null && port.insert(letter, false) == 1, "a delivery port can send into the offline section");
         test.later(50, () -> verify(putAway(), letter, done));
@@ -73,6 +108,7 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void verify(boolean delivered, ItemStack letter, Runnable done) {
+        test.expect(gauge().incomplete() && gauge().status().equals("Network unloaded"), "the gauge stays unknown without loading remote storage");
         test.expect(delivered, "one flight transferred ownership to the saved tray without a chunk ticket");
         for (int i = 1; i < Freight.MAIL_SLOTS; i++) PostOffice.receive(world, pos(), letter, false);
         var encoded = PostOffice.CODEC.encode(PostOffice.of(world).clone(), new ExtraInfo());
@@ -82,7 +118,17 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
         load(() -> {
             // A forced section removal in the scratch world discards its unsaved block data.
             if (Freight.at(world, x, y, z) == null) build();
-            test.later(28, () -> {
+            if (Freight.at(world, x + 4, y + 1, z) == null) supplier();
+            test.later(4, () -> {
+                var vault = ItemVault.at(world, x + 4, y, z + 1);
+                vault.extract(5, s -> true, false);
+                vault.insert(new ItemStack("Ingredient_Stick", 7), false);
+            });
+            test.later(38, () -> {
+                test.expect(!gauge().incomplete() && gauge().current() == 7, "a returning network automatically measures live stock again");
+                ItemVault.at(world, x + 4, y, z + 1).extract(7, s -> true, false);
+                for (var offset : new int[][] {{1, 0}, {0, 0}, {0, 1}, {0, -2}})
+                    test.place(x + 4, y + offset[0], z + offset[1], "air", Direction.UP);
                 var incoming = ItemLookup.find(world, x, y, z, null);
                 boolean exact = PostOffice.of(world).waiting(pos()) == 0 && incoming != null;
                 if (incoming != null) for (int i = 0; i < Freight.MAIL_SLOTS; i++)

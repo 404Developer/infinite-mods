@@ -93,7 +93,7 @@ public final class StockMarketSystem {
         }
         if (!m.paused()) {
             if (m.restockTicks > 0 && --m.restockTicks == 0) m.retry = 0;
-            if (m.kind() == GAUGE && m.age(Math.max(1, world.getTps()))) FreightSystem.changed(world, pos);
+            if (m.kind() == GAUGE && !m.incomplete && m.age(Math.max(1, world.getTps()))) FreightSystem.changed(world, pos);
             if (m.activity > 0) {
                 m.activity--;
                 FreightSystem.changed(world, pos);
@@ -134,6 +134,7 @@ public final class StockMarketSystem {
         m.retry = PERIOD - 1;
         m.current = 0;
         m.blocked = "";
+        if (m.kind() == GAUGE && unavailable(world, pos, m)) return null;
         if (m.sample == null) return null;
         if (m.shipping()) {
             MarketOrder.measure(world, pos, m);
@@ -168,7 +169,17 @@ public final class StockMarketSystem {
         return stock;
     }
 
+    private static boolean unavailable(World world, long pos, StockMarket m) {
+        m.incomplete = StockDirectory.incomplete(world, pos, m);
+        if (!m.incomplete) return false;
+        m.current = 0;
+        m.retry = PERIOD - 1;
+        m.blocked = "Network unloaded";
+        return true;
+    }
+
     static String request(World world, long pos, StockMarket m, boolean shopping) {
+        if (unavailable(world, pos, m)) return m.blocked;
         StockTicket ticket = null;
         List<ItemStack> lines;
         int producing = 0;
@@ -276,7 +287,7 @@ public final class StockMarketSystem {
         } else {
             if (m.bundle()) lines.add("Store " + front.opposite() + " · " + m.current + " complete bundles");
             else lines.add((m.scope == STORE ? "Store " + front.opposite() : m.scope()) + " · " + (m.sample == null ? "Select a product with F"
-                : Format.items(m.sample.withQuantity(1)) + " · " + m.current + " stocked"));
+                : Format.items(m.sample.withQuantity(1)) + " · " + (m.incomplete() ? "?" : m.current) + " stocked"));
             if (m.kind() == TABLE) {
                 if (m.bundle()) for (ItemStack line : m.lines) lines.add(Format.items(line));
                 if (m.sample != null && m.price != null) {

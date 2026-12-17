@@ -51,7 +51,7 @@ public final class GaugePanels {
         panel.last = world.getTick();
         var pose = Blocks.rotation(world, x, y, z);
         String ink = market.current() >= market.target() ? "Green_Light" : market.pending() > 0 ? "Yellow" : "Red_Light";
-        String line = market.current() + "/" + market.target();
+        String line = (market.incomplete() ? "?" : market.current()) + "/" + market.target();
         var face = Blocks.rotate(pose, 0, 0, -1);
         var right = Blocks.rotate(pose, -1, 0, 0);
         var up = Blocks.rotate(pose, 0, 1, 0);

@@ -80,6 +80,7 @@ final class StockNetwork {
             // Views of a shared store count once even when several presses see different sections.
             var shared = ParcelHandlers.identity(world, base);
             long inventory = shared == null ? base : inventories.computeIfAbsent(shared, ignored -> base);
+            StockDirectory.remember(world, pos, link, machine, base);
             stores.add(new Store(pos, machine, packager, inventory, source, crate != null));
         }
         // Stable sort keeps distance and position as the tie-breaks within one priority.
