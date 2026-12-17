@@ -17,7 +17,17 @@
   "Ticker": {
     "CanDemote": false,
     "SpreadFluid": "Chocolate",
-    "FlowRate": 14
+    "FlowRate": 14,
+    "Collisions": {
+      "Lava": {
+        "BlockToPlace": "Rock_Volcanic",
+        "SoundEvent": "SFX_Flame_Break"
+      },
+      "Lava_Source": {
+        "BlockToPlace": "Rock_Magma_Cooled",
+        "SoundEvent": "SFX_Flame_Break"
+      }
+    }
   },
   "Tags": {
     "Fluid": [

@@ -74,7 +74,34 @@ final class MechanicalPumpTests {
         test.step(start + 256, this::drawn);
         test.step(start + 298, this::renewable);
         test.step(start + 330, this::protectedEnd);
-        return start + 331;
+        test.step(start + 340, this::openLine);
+        test.step(start + 348, () -> {
+            motor(-256);
+            MechanicalPumps.toggle(world, x + 5, y + 1, z + 2, EAST);
+        });
+        int when = start + 353;
+        for (var job : new String[][] {
+                {"Water", "Lava", "Rock_Magma_Cooled"}, {"Lava", "Water", "Rock_Stone"},
+                {"Lava", "Honey", "Rock_Calcite"}, {"Lava", "Chocolate", "Rock_Volcanic"}}) {
+            test.step(when, () -> contact(job[0], job[1]));
+            test.step(when + 25, () -> cooled(job[2]));
+            when += 62;
+        }
+        test.step(when, this::restorePit);
+        return when + 1;
+    }
+
+    private void contact(String liquid, String target) {
+        test.expect(Fluids.set(world, x + 6, y + 1, z + 2, target + "_Source", 1)
+            && source().insert(liquid, 1_000, false) == 1_000, "pour " + liquid + " into " + target);
+    }
+
+    private void cooled(String expected) {
+        String made = Blocks.type(world, x + 6, y + 1, z + 2).getId();
+        test.expect(expected.equals(made) && source().amount() == 0 && mouth().buffered() == 0
+            && Fluids.fluid(world, x + 6, y + 1, z + 2) == null, "cool a full measure to " + expected + " · " + made);
+        Blocks.place(world, x + 6, y + 1, z + 2, "air", UP);
+        // Wait for the normal connection refresh after removing the cooled rock.
     }
 
     private FluidPipe mouth() { return FluidPipe.at(world, x + 5, y + 1, z + 2); }
@@ -149,6 +176,10 @@ final class MechanicalPumpTests {
     private void protectedEnd() {
         test.expect(source().amount() + mouth().buffered() == before && spring(2),
             "an absent pipe owner cannot withdraw another source");
+        restorePit();
+    }
+
+    private void restorePit() {
         for (int i = 5; i <= 7; i++) {
             for (int j = 0; j <= 4; j++) {
                 Fluids.set(world, x + i, y + 1, z + j, null, 0);

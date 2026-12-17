@@ -88,7 +88,8 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
         if ((PipeSpray.measure(id) == VOLUME && !WorldLiquids.hasSource(id)) || !clear()
                 || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
         var current = Fluids.fluid(world, x(cell), y(cell), z(cell));
-        return current == null || !WorldLiquids.source(current) && id.equals(WorldLiquids.liquid(current));
+        return current == null || !WorldLiquids.source(current) && id.equals(WorldLiquids.liquid(current))
+            || Cooling.into(world, cell, id, current) != null;
     }
 
     @Override
@@ -112,12 +113,18 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
     private int accept(String id, int paid) {
         int n = pipe.buffer.insert(id, paid, false);
         int measure = PipeSpray.measure(id);
-        boolean poured = pipe.buffer.amount() == measure && canPour(id)
-            && (measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), id + "_Source", 1));
+        boolean poured = false;
+        String rock = null;
+        if (pipe.buffer.amount() == measure && canPour(id)) {
+            var other = Fluids.fluid(world, x(cell), y(cell), z(cell));
+            rock = Cooling.into(world, cell, id, other);
+            poured = rock != null ? Cooling.place(world, cell, rock, other)
+                : measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), id + "_Source", 1);
+        }
         if (n > 0) PipeSpray.drip(world, pipe, at, cell, id);
         if (poured) {
             pipe.buffer.set("", 0);
-            PipeSpray.splash(world, cell, id);
+            PipeSpray.splash(world, cell, rock == null ? id : "Steam");
         }
         changed(poured);
         return n;

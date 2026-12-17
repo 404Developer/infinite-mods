@@ -24,7 +24,11 @@ def build_kitchen_fluids():
             "MaxFluidLevel": 1, "Effect": ["Slime"], "Opacity": "Transparent",
             "Textures": [{"Weight": 1, "All": tile}],
             "ParticleColor": tint, "BlockParticleSetId": "Water", "BlockSoundSetId": "Mud", "FluidFXId": "Mud",
-            "Ticker": {"CanDemote": False, "SpreadFluid": name, "FlowRate": delay},
+            "Ticker": {"CanDemote": False, "SpreadFluid": name, "FlowRate": delay, "Collisions": {
+                "Lava": {"BlockToPlace": "Rock_Calcite" if name == "Honey" else "Rock_Volcanic",
+                         "SoundEvent": "SFX_Flame_Break"},
+                "Lava_Source": {"BlockToPlace": "Rock_Magma_Cooled", "SoundEvent": "SFX_Flame_Break"},
+            }},
             "Tags": {"Fluid": [name]},
         })
         write_json(root / (name + ".json"), {
