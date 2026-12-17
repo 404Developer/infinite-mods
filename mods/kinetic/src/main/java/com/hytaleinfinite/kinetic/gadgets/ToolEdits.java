@@ -123,10 +123,13 @@ final class ToolEdits {
         var section = Blocks.sectionRef(world, at.x, at.y, at.z);
         if (section == null) return false;
         int id = to.empty() ? BlockType.EMPTY_ID : BlockType.getAssetMap().getIndex(to.type().getId());
-        boolean changed = BlockOperations.setBlock(world.getChunkStore(), section, at.x, at.y, at.z, id,
-            to.type(), to.rotation().index(), FillerBlockUtil.NO_FILLER, FLAGS);
-        if (!edit.before().empty() && ToolPlan.drive(edit.before().id())) {
-            KineticNetworks.of(world).markDirtyAround(at.x, at.y, at.z);
+        boolean changed = edit.rotate() ? Blocks.reorient(world, at.x, at.y, at.z, to.rotation())
+            : BlockOperations.setBlock(world.getChunkStore(), section, at.x, at.y, at.z, id,
+                to.type(), to.rotation().index(), FillerBlockUtil.NO_FILLER, FLAGS);
+        if (changed && !edit.before().empty() && ToolPlan.drive(edit.before().id())) {
+            var network = KineticNetworks.of(world);
+            network.markDirtyAround(at.x, at.y, at.z);
+            if (edit.rotate()) network.refreshLater(at.x, at.y, at.z);
         }
         return changed && to.equals(ToolPlan.block(world, edit.pos()));
     }

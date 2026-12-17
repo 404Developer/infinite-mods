@@ -29,6 +29,8 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.GearAxles;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -418,11 +420,11 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         test.later(3 + 9 * click, () -> {
             test.expect(!rotation.equals(Blocks.rotation(world, shaft.x, shaft.y, shaft.z)), "wrench changes shaft axis");
             stance(motion, true);
-            click(visitor, shaft, false, "preview dismantling");
+            click(visitor, shaft, true, "pick up a shaft in one crouched action");
         });
         test.later(3 + 10 * click, () -> {
-            test.expect(Blocks.type(world, shaft.x, shaft.y, shaft.z) != BlockType.EMPTY, "first click keeps the shaft");
-            click(visitor, shaft, false, "confirm dismantling");
+            test.expect(Blocks.type(world, shaft.x, shaft.y, shaft.z) == BlockType.EMPTY && count(bag, SHAFT) == shafts + 1,
+                "one crouched action picks up the stopped shaft");
         });
         int copper = count(bag, COPPER);
         test.later(3 + 11 * click, () -> {
@@ -560,7 +562,78 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.expectSpeed(at.x + 3, at.y, at.z, -18, "neither stripping action interrupts the axle");
             stance(motion, false);
             for (int i = -1; i < 6; i++) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
-            restore.run();
+            wrenchParts(visitor, at, motion, head, click, restore);
         });
+    }
+
+    private void wrenchParts(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
+                             HeadRotation head, int delay, Runnable restore) {
+        var ref = visitor.ref().getReference();
+        var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+        var eye = BlockHit.eye(ref.getStore(), ref);
+        head.setRotation(Rotation3f.lookAt(eye, new Vector3d(at.x + .5, at.y + .5, at.z + .5)));
+        test.place(at.x, at.y, at.z, "Kinetic_Creative_Motor", Direction.EAST);
+        test.place(at.x + 1, at.y, at.z, SHAFT, Direction.EAST);
+        test.later(4, () -> KineticSource.set(world, at.x, at.y, at.z, -37));
+        test.later(delay, () -> {
+            test.expectSpeed(at.x + 1, at.y, at.z, -37, "a running motor drives the test shaft");
+            click(visitor, at, true, "turn a running motor from the south");
+        });
+        test.later(2 * delay, () -> {
+            var axis = Direction.of(Blocks.rotate(Blocks.rotation(world, at.x, at.y, at.z), 0, 1, 0));
+            test.expect(axis.dy != 0 && Float.valueOf(-37).equals(KineticSource.get(world, at.x, at.y, at.z)),
+                "turn about the clicked face and retain configured speed");
+            test.expectSpeed(at.x + 1, at.y, at.z, 0, "the old shaft stops after a live turn");
+            test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
+            test.place(at.x, at.y, at.z, Deployer.BLOCK, Direction.UP);
+        });
+        var part = new ItemStack("Kinetic_Cogwheel", 3);
+        test.later(3 * delay, () -> {
+            var arm = Deployer.at(world, at.x, at.y, at.z);
+            test.expect(arm.insert(part, false) == 3 && Deployers.filter(world, at.x, at.y, at.z, part),
+                "supply and sample a wrench target");
+            click(visitor, at, true, "turn a loaded hand with primary action");
+        });
+        test.later(4 * delay, () -> {
+            var arm = Deployer.at(world, at.x, at.y, at.z);
+            test.expect(arm != null && part.equals(arm.hand()) && part.getItemId().equals(arm.supply())
+                    && Deployers.facing(world, at.x, at.y, at.z).dx != 0,
+                "turning the hand retains inventory and matching settings");
+            stance(motion, true);
+            click(visitor, at, true, "try to pick up a loaded hand");
+        });
+        int prior = count(bag, Deployer.BLOCK);
+        test.later(5 * delay, () -> {
+            var arm = Deployer.at(world, at.x, at.y, at.z);
+            if (!test.expect(arm != null && part.equals(arm.hand()) && count(bag, Deployer.BLOCK) == prior,
+                    "pickup refuses a hand with cargo before touching the block")) return;
+            Deployers.toggleMode(world, at.x, at.y, at.z);
+            test.expect(part.equals(arm.extract(3, any -> true, false)), "empty the hand without losing its parts");
+            click(visitor, at, true, "pick up an empty hand");
+        });
+        String[] parts = {"Clutch", "Gearshift", "Chain_Drive", "Adjustable_Chain_Drive", "Speed_Gauge", "Stress_Gauge",
+            "Press", "Fan", "Mechanical_Saw", "Rotation_Speed_Controller", "Drill", "Gilt_Brace", "Steel_Pillar",
+            "Porcelain_Window", "Verdigris_Grate", "Lacquer_Stairs"};
+        test.later(6 * delay, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, Deployer.BLOCK) == prior + 1,
+                "one empty hand returns exactly one machine");
+            stance(motion, false);
+        });
+        for (int i = 0; i < parts.length; i++) {
+            String id = "Kinetic_" + parts[i];
+            int start = (7 + 2 * i) * delay;
+            test.later(start, () -> {
+                if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
+                test.place(at.x, at.y, at.z, id, Direction.UP);
+                test.later(4, () -> click(visitor, at, true, "physical wrench action on " + id));
+            });
+            test.later(start + delay, () -> {
+                test.expect(!RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z))
+                        && id.equals(Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z)).getId()),
+                    "turn the placed part in place " + id);
+                test.place(at.x, at.y, at.z, "air", Direction.UP);
+            });
+        }
+        test.later((8 + 2 * parts.length) * delay, restore);
     }
 }

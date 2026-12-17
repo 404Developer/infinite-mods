@@ -20,7 +20,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
-import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -50,14 +49,16 @@ public final class Gadgets {
         registry.register("KineticGadgetUse", Use.class, Use.CODEC);
         registry.register("KineticWorkshopDoorUse", DoorUse.class, DoorUse.CODEC);
         WrenchInteraction.register(Gadgets::wrench);
+        WrenchInteraction.registerTurn((world, buffer, actor, at) -> {
+            var player = buffer.getComponent(actor, PlayerRef.getComponentType());
+            var hand = player == null ? null : GadgetHand.read(world, player);
+            return hand != null && actor.equals(hand.ref()) && WrenchInteraction.ID.equals(hand.tool().getItemId())
+                && enqueue(hand, at, true);
+        });
         Inspector.register((world, x, y, z, lines) -> {
             var block = Blocks.withoutState(Blocks.type(world, x, y, z));
             if (block == null || !ToolPlan.wrenchable(block.getId())) return;
-            if (ToolPlan.drive(block.getId()) && KineticNetworks.of(world).speed(x, y, z) != 0) {
-                lines.add("Stop the drive to use the wrench.");
-            } else {
-                lines.add("Wrench to rotate · Crouch and wrench twice to dismantle.");
-            }
+            lines.add("Wrench · Left-click to turn · Crouch and left-click to pick up");
         });
         WorkshopDoor.setup(plugin);
         MachineControls.register(DOOR, WorkshopDoor::toggle);
@@ -171,11 +172,11 @@ public final class Gadgets {
     private static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary) {
         String id = hand.tool().getItemId();
         boolean wrench = WrenchInteraction.ID.equals(id);
-        if (wrench ? primary : !GadgetSettings.known(id) && (primary || !DriveFittings.casing(id))) return false;
+        if (!wrench && !GadgetSettings.known(id) && (primary || !DriveFittings.casing(id))) return false;
         World world = hand.world();
         var session = hand.ref().getStore().getResource(sessions).players.computeIfAbsent(hand.ref(), key -> new Session());
         if (session.pending != null || world.getTick() < session.next) return false;
-        if (wrench && visibleDoor(world, hand.ref(), at)) {
+        if (wrench && !primary && visibleDoor(world, hand.ref(), at)) {
             var mode = WorkshopDoor.cycle(world, at.x, at.y, at.z);
             if (mode == null) return false;
             session.preview = null;
@@ -253,7 +254,7 @@ public final class Gadgets {
         var plan = ToolPlan.prepare(hand, aim, settings);
         if (plan == null) return;
         var preview = new Preview(hand, plan);
-        if (wrench && !hand.crouch() || preview.equals(previous)) {
+        if (wrench || preview.equals(previous)) {
             ToolEdits.commit(hand, aim, settings, plan);
             return;
         }

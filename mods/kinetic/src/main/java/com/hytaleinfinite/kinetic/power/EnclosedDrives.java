@@ -26,10 +26,8 @@ public final class EnclosedDrives {
         Inspector.register(EnclosedDrives::inspect);
         WrenchInteraction.register((world, buffer, player, block) -> {
             var type = Blocks.type(world, block.x, block.y, block.z);
-            if (GearAxles.fitted(type)) {
-                var motion = buffer.getComponent(player, com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent.getComponentType());
-                if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) return false;
-            }
+            var motion = buffer.getComponent(player, com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent.getComponentType());
+            if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) return false;
             if (GearAxles.of(type) == GearAxles.FIXED) {
                 return false;
             }

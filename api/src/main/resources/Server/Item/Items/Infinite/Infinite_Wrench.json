@@ -24,6 +24,15 @@
   "PlayerAnimationsId": "Item",
   "MaxStack": 1,
   "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Infinite_Wrench",
+          "Turn": true
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "Interactions": [

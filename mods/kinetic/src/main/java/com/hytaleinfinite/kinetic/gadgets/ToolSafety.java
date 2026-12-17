@@ -1,17 +1,12 @@
 package com.hytaleinfinite.kinetic.gadgets;
 
 import com.hypixel.hytale.builtin.randomtick.procedures.SpreadToProcedure;
-import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
-import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.util.FillerBlockUtil;
-import com.hytaleinfinite.api.assembly.Assemblies;
-import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.BlockBreaking;
@@ -19,7 +14,6 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
@@ -59,7 +53,7 @@ final class ToolSafety {
                 || net.isCarried(x, y, z) || net.carrying(x, y, z) != null || net.isSwept(x, y, z)
                 || Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
                 || GantryDisplays.sceneryMoving(world, pos) || GantryDisplays.mounted(world, pos)
-                || !edit.after().empty() && (!rules.isBlockPlacementAllowed() || KineticPlacement.isInWheel(world, at))) {
+                || !edit.after().empty() && (!rules.isBlockPlacementAllowed() || !edit.rotate() && KineticPlacement.isInWheel(world, at))) {
             return false;
         }
         if (old.empty()) return BlockMotion.clear(world, pos);
@@ -67,20 +61,10 @@ final class ToolSafety {
                 || BlockBreaking.hardness(old.type()) < 0 || BlockMotion.occupied(world, pos)
                 || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))
                 || Bonds.group(world, pos).length != 1 || supportsSomething(world, pos, old.type())) return false;
-        if (!ToolPlan.drive(old.id())) return BlockMotion.movable(world, pos);
-
-        // Only the enumerated, stateless drive parts can be rebuilt from one item.
-        var drive = KineticBlock.of(old.type());
-        var section = Blocks.section(world, x, y, z);
-        var ref = Blocks.sectionRef(world, x, y, z);
-        if (drive == null || !edit.after().empty() && KineticPlacement.decide(world, old.type(), at,
-                edit.after().rotation(), null, null, true).refusal() != null
-                || net.speed(x, y, z) != 0 || section == null || ref == null
-                || section.getFiller(x, y, z) != FillerBlockUtil.NO_FILLER || Fluids.fluid(world, x, y, z) != null
-                || Assemblies.base(world, pos) != pos || Assemblies.parts(world, pos).length != 0) return false;
-        var health = world.getChunkStore().getStore().getComponent(ref, BlockHealthModule.get().getBlockHealthSectionComponentType());
-        int index = ChunkUtil.indexBlock(x & ChunkUtil.SIZE_MASK, y & ChunkUtil.SIZE_MASK, z & ChunkUtil.SIZE_MASK);
-        return health == null || !health.isDamaged(index) && !health.isFragile(index);
+        if (ToolPlan.wrenchable(old.id()) && (edit.rotate() || edit.after().empty())) {
+            return WrenchParts.allowed(world, edit);
+        }
+        return BlockMotion.movable(world, pos);
     }
 
     private static boolean supportsSomething(World world, long pos, BlockType moving) {

@@ -3,7 +3,6 @@ package com.hytaleinfinite.kinetic.gadgets;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -25,12 +24,6 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
     private static final Set<String> EARTH = Set.of("Soil_Dirt", "Soil_Grass", "Soil_Clay", "Soil_Gravel", "Soil_Sand",
         "Rock_Stone", "Rock_Granite", "Rock_Basalt", "Rock_Marble", "Rock_Slate", "Rock_Sandstone",
         "Rock_Quartzite", "Rock_Shale", "Rock_Volcanic", "Rock_Limestone", "Rock_Stone_Cobble");
-    private static final Set<String> DRIVE = Set.of("Kinetic_Shaft", "Kinetic_Cogwheel", "Kinetic_Gearbox",
-        "Kinetic_Large_Cogwheel", "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel");
-    private static final Set<String> TRIM = Set.of("Kinetic_Riveted_Stairs", "Kinetic_Riveted_Pillar",
-        "Kinetic_Riveted_Brace", "Kinetic_Riveted_Girder", "Kinetic_Riveted_Pane", "Kinetic_Riveted_Window",
-        "Kinetic_Riveted_Casing", "Kinetic_Riveted_Vent", "Kinetic_Riveted_Grate", "Kinetic_Riveted_Walkway",
-        "Kinetic_Riveted_Slab", "Kinetic_Riveted_Railing", "Kinetic_Riveted_Corner_Rail");
 
     record Block(BlockType type, RotationTuple rotation) {
         boolean empty() { return type == BlockType.EMPTY; }
@@ -38,7 +31,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
             // Reverse animation and open axle ends are states of the same refundable part.
             if (type.isState()) {
                 var base = Blocks.withoutState(type);
-                if (base != null && drive(base.getId())) return base.getId();
+                if (base != null && wrenchable(base.getId())) return base.getId();
             }
             return type.getId();
         }
@@ -71,17 +64,8 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         return (!terrain || EARTH.contains(id)) && ToolSafety.buildable(id);
     }
 
-    static boolean drive(String id) { return id != null && DRIVE.contains(id); }
-    static boolean wrenchable(String id) { return id != null && (drive(id) || TRIM.contains(id)); }
-
-    static RotationTuple turn(String id, RotationTuple old) {
-        if (!drive(id) && !"Kinetic_Riveted_Pillar".equals(id)) {
-            return RotationTuple.of(old.yaw().add(Rotation.Ninety), old.pitch(), old.roll());
-        }
-        var axis = Blocks.rotate(old, 0, 1, 0);
-        var next = axis.y != 0 ? Direction.EAST : axis.x != 0 ? Direction.SOUTH : Direction.UP;
-        return RotationTuple.get(Blocks.rotationFacing(next));
-    }
+    static boolean drive(String id) { return WrenchParts.drive(id); }
+    static boolean wrenchable(String id) { return WrenchParts.matches(id); }
 
     @Nullable
     static ToolPlan prepare(GadgetHand hand, GadgetHand.Aim aim, GadgetSettings settings) {
@@ -94,7 +78,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         if (WrenchInteraction.ID.equals(settings.id())) {
             if (!wrenchable(target.id())) return null;
             label = (hand.crouch() ? "Dismantle " : "Rotate ") + GadgetSettings.name(target.id());
-            Block next = hand.crouch() ? AIR : new Block(target.type, turn(target.id(), target.rotation));
+            Block next = hand.crouch() ? AIR : new Block(target.type, WrenchParts.turn(target, aim.face()));
             edits.add(new Edit(pos, target, next));
         } else {
             boolean terrain = Gadgets.TERRAIN.equals(settings.id());
@@ -134,7 +118,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         for (var edit : edits) {
             if (!ToolSafety.allowed(world, edit)) {
                 hand.tell("Protected, occupied or unsupported at " + BlockPos.toString(edit.pos)
-                    + (drive(target.id()) ? ". Stop the drive and detach it first." : "."));
+                    + (wrenchable(target.id()) ? ". Empty the machine and detach supports first." : "."));
                 return null;
             }
         }

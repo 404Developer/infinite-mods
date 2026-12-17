@@ -1,5 +1,7 @@
 package com.hytaleinfinite.api.side;
 
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
@@ -32,7 +34,9 @@ public final class WrenchInteraction extends BlockInteraction {
 
     public static final BuilderCodec<WrenchInteraction> CODEC = BuilderCodec
         .builder(WrenchInteraction.class, WrenchInteraction::new, SimpleBlockInteraction.CODEC)
-        .documentation("Sets what the side of a block it's used on does: import, export, both or nothing, each in turn.")
+        .append(new KeyedCodec<>("Turn", Codec.BOOLEAN), (i, v) -> i.turn = v, i -> i.turn)
+        .documentation("Use the physical turn or pickup action independently from machine settings.").add()
+        .documentation("Turns a machine or sets what the selected side of a block does.")
         .build();
 
     /** Something more that a wrench does, to a mod's own blocks. */
@@ -45,6 +49,12 @@ public final class WrenchInteraction extends BlockInteraction {
     /** What it tells the player, in infinite.lang. */
     private static final String MESSAGES = "infinite.wrench.";
     private static final List<Use> USES = new CopyOnWriteArrayList<>();
+    private static final List<Use> TURNS = new CopyOnWriteArrayList<>();
+    private boolean turn;
+
+    public static void registerTurn(@Nonnull Use use) {
+        TURNS.add(use);
+    }
 
     public static void register(@Nonnull Use use) {
         USES.add(use);
@@ -64,11 +74,12 @@ public final class WrenchInteraction extends BlockInteraction {
         if (hit == null) {
             return false;
         }
-        for (Use use : USES) {
+        for (Use use : turn ? TURNS : USES) {
             if (use.use(world, commandBuffer, entity, block)) {
                 return true;
             }
         }
+        if (turn) return false;
         SideMode mode = use(world, block.x, block.y, block.z, hit);
         if (mode != null) {
             player.sendMessage(Message.translation(MESSAGES + switch (mode) {
