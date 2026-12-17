@@ -96,6 +96,126 @@
         "Receiving": {
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Sorting_Tunnel_Receiving.blockyanim",
           "Looping": false
+        },
+        "Open1": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window1.blockyanim",
+          "Looping": false
+        },
+        "Open1Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window1Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open2": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window2.blockyanim",
+          "Looping": false
+        },
+        "Open2Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window2Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open3": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window3.blockyanim",
+          "Looping": false
+        },
+        "Open3Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window3Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open4": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window4.blockyanim",
+          "Looping": false
+        },
+        "Open4Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window4Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open5": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window5.blockyanim",
+          "Looping": false
+        },
+        "Open5Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window5Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open6": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window6.blockyanim",
+          "Looping": false
+        },
+        "Open6Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window6Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open7": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window7.blockyanim",
+          "Looping": false
+        },
+        "Open7Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window7Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open8": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window8.blockyanim",
+          "Looping": false
+        },
+        "Open8Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window8Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open9": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window9.blockyanim",
+          "Looping": false
+        },
+        "Open9Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window9Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open10": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window10.blockyanim",
+          "Looping": false
+        },
+        "Open10Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window10Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open11": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window11.blockyanim",
+          "Looping": false
+        },
+        "Open11Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window11Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open12": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window12.blockyanim",
+          "Looping": false
+        },
+        "Open12Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window12Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open13": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window13.blockyanim",
+          "Looping": false
+        },
+        "Open13Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window13Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open14": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window14.blockyanim",
+          "Looping": false
+        },
+        "Open14Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window14Receiving.blockyanim",
+          "Looping": false
+        },
+        "Open15": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window15.blockyanim",
+          "Looping": false
+        },
+        "Open15Receiving": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Tunnel_Window15Receiving.blockyanim",
+          "Looping": false
         }
       }
     }

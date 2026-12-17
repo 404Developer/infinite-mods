@@ -34,6 +34,8 @@ public final class BeltGate implements Component<ChunkStore> {
         .documentation("Automatic, feed the belt, or collect from it.").add()
         .append(new KeyedCodec<>("Retracted", Codec.BOOLEAN), (g, v) -> g.retracted = v, g -> g.retracted)
         .documentation("Keep the belt funnel tucked in, independently of the flow direction.").add()
+        .append(new KeyedCodec<>("Windows", Codec.INTEGER), (g, v) -> g.windows = v & 15, g -> g.windows)
+        .documentation("Open shutters on the four local sides of the tunnel.").add()
         .append(new KeyedCodec<>("Mode", Codec.INTEGER), (g, v) -> g.mode = Mode.values()[Math.clamp(v, 0, Mode.values().length - 1)], g -> g.mode.ordinal())
         .documentation("How a sorting tunnel chooses exits.").add()
         .append(new KeyedCodec<>("Cursor", Codec.INTEGER), (g, v) -> g.cursor = Math.max(0, v), g -> g.cursor)
@@ -49,6 +51,7 @@ public final class BeltGate implements Component<ChunkStore> {
     private Kind kind = Kind.FUNNEL;
     private Flow flow = Flow.AUTO;
     private boolean retracted;
+    private int windows;
     private Mode mode = Mode.SPLIT;
     private int amount = 64;
     private boolean exact;
@@ -99,6 +102,14 @@ public final class BeltGate implements Component<ChunkStore> {
     public Flow flow() { return flow; }
     public boolean retracted() { return retracted; }
     void toggleOverhang() { retracted = !retracted; }
+    public int windows() { return windows; }
+    public boolean toggleWindow(Direction side) {
+        if (funnel()) return false;
+        int index = SIDES.indexOf(side);
+        int mask = index < 0 ? 15 : 1 << index;
+        windows = (windows & mask) == mask ? windows & ~mask : windows | mask;
+        return (windows & mask) != 0;
+    }
     public Mode mode() { return mode; }
     public int amount() { return kind == Kind.FUNNEL ? 1 : amount; }
     public void amount(int value) { amount = Math.clamp(value, 1, 64); }
@@ -158,6 +169,7 @@ public final class BeltGate implements Component<ChunkStore> {
         copy.kind = kind;
         copy.flow = flow;
         copy.retracted = retracted;
+        copy.windows = windows;
         copy.mode = mode;
         copy.amount = amount;
         copy.exact = exact;

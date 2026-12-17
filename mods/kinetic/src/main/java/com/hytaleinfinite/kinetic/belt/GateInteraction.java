@@ -11,9 +11,12 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Hands;
 import com.hytaleinfinite.kinetic.ui.RoutingPage;
 import java.util.List;
@@ -55,7 +58,24 @@ public final class GateInteraction extends BlockInteraction {
 
     public static boolean wrench(World world, CommandBuffer<EntityStore> buffer, Ref<EntityStore> player, Vector3i block) {
         var gate = BeltGate.at(world, block.x, block.y, block.z);
-        if (gate == null || !gate.funnel()) return false;
+        if (gate == null) return false;
+        if (!gate.funnel()) {
+            var hit = BlockHit.of(world, buffer, player, block);
+            if (hit == null) return false;
+            var rotation = Blocks.rotation(world, block.x, block.y, block.z);
+            Direction side = Direction.UP;
+            for (var local : BeltGate.SIDES) {
+                if (Direction.of(Blocks.rotate(rotation, local.dx, 0, local.dz)) == hit.face()) {
+                    side = local;
+                    break;
+                }
+            }
+            boolean open = gate.toggleWindow(side);
+            BlockEntities.markChanged(world, block.x, block.y, block.z);
+            var ref = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (ref != null) ref.sendMessage(Message.translation(open ? "kinetic.gate.open" : "kinetic.gate.close"));
+            return true;
+        }
         var movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
         if (movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching
                 && Belts.ride(world, block.x, block.y - 1, block.z) != null && BeltRouting.socket(world, block.x, block.y, block.z).dy == 0) {

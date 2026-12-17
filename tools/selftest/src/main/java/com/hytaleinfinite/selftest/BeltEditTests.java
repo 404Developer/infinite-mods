@@ -223,7 +223,19 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y + 1, z + 6, "Kinetic_Sorting_Tunnel", Direction.UP);
             test.place(x, y + 1, z + 5, "Kinetic_Belt_Tunnel", Direction.UP);
         });
+        test.later(94, () -> {
+            stock.setItemStackForSlot((short) 0, new ItemStack("Infinite_Wrench"));
+            var side = new Vector3i(x, y + 1, z + 8);
+            store.getComponent(ref, HeadRotation.getComponentType()).setRotation(
+                Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(x + .5, y + 1.5, z + 8.5)));
+            store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+                for (int i = 0; i < chunk.size(); i++) if (chunk.getReferenceTo(i).equals(ref))
+                    test.expect(GateInteraction.wrench(world, buffer, ref, side), "wrench the side of a fitted tunnel");
+            });
+        });
         test.later(110, () -> {
+            test.expect(Blocks.state(world, x, y + 1, z + 8).startsWith("Open2"),
+                "only the east-facing shutter retracts for the builder");
             test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintRedCaseSteel")
                     && Blocks.state(world, x, y, z + 6).endsWith("TintRedAutoGilt")
                     && Blocks.state(world, x, y, z + 5).endsWith("TintRedAutoRiveted"),

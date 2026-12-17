@@ -146,6 +146,14 @@ final class RoutingTests {
         test.expect(gate(0, 0).feeding() && gate(0, 0).amount() == 1 && gate(0, 0).powered(),
             "a funnel behind the belt feeds one item at a time and pauses on a signal");
         chest(0, 1, -1).addItemStack(new ItemStack(STICK, 2));
+        for (int lane : new int[]{8, 12}) {
+            var tunnel = gate(lane, 2);
+            test.expect(tunnel.toggleWindow(EAST) && tunnel.windows() == 2 && tunnel.clone().windows() == 2,
+                "open one side of tunnel " + lane);
+            var copy = BeltGate.CODEC.decode(BeltGate.CODEC.encode(tunnel, new ExtraInfo()), new ExtraInfo());
+            test.expect(copy.windows() == 2 && copy.toggleWindow(UP) && copy.windows() == 15
+                && !copy.toggleWindow(UP) && copy.windows() == 0, "remember each shutter and lift the whole set " + lane);
+        }
         BeltGate feed = gate(4, 0);
         test.expect(Blocks.state(world, x + 4, y + 1, z).startsWith("Pushing"), "a feeder behind the belt has a delivery tray");
         test.expect(feed.feeding() && feed.travel() == SOUTH && !gate(4, 2).feeding(), "feed from behind and collect at the side");
@@ -176,6 +184,10 @@ final class RoutingTests {
     }
 
     private void blocked() {
+        for (int lane : new int[]{8, 12}) {
+            test.expect(Blocks.state(world, x + lane, y + 1, z + 2).startsWith("Open2"),
+                "tunnel " + lane + " keeps its selected window while routing");
+        }
         test.expect(Instrument.at(world, x + 17, y + 1, z + 2).value() == 0,
             "a waiting split does not advance the counter");
         ItemStack onDepot = ItemLookup.find(world, x, y, z + 8, UP).extract(1, s -> true, true);

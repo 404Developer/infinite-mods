@@ -100,6 +100,9 @@ public final class BeltRouting {
             if (gate.moving(world) && !gate.powered) {
                 state = gate.feeding ? "Sending" : "Receiving";
             }
+            if (!gate.funnel() && gate.windows() != 0) {
+                state = "Open" + gate.windows() + (gate.moving(world) ? "Receiving" : "");
+            }
             if (gate.funnel() && ride != null) {
                 Direction target = socket(world, x, y, z);
                 if (target != null && target.dy == 0) {
@@ -317,6 +320,7 @@ public final class BeltRouting {
             }
         } else {
             lines.add(gate.travel == null ? "Needs a running level belt below" : "Belt moves " + gate.travel);
+            lines.add("Open windows · " + Integer.bitCount(gate.windows()) + "/4 · Right-click a side with a wrench");
             if (gate.kind() == BeltGate.Kind.SORTER) {
                 lines.add("Routing " + gate.mode());
             }

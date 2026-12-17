@@ -7905,6 +7905,28 @@ def funnel_shapes(block, base, filtered):
             states[shape + motion] = dict(states[motion], **skin)
 
 
+def tunnel_windows(block):
+    """Tuck selected shutters into the canopy while the rest continue to swing."""
+    out = KINETIC / "Common/Blocks/Infinite/Kinetic"
+    base = "Blocks/Infinite/Kinetic/Tunnel_Window"
+    states = block["State"]["Definitions"]
+    receiving = json.loads((out / "Belt_Tunnel_Receiving.blockyanim").read_text(encoding="utf-8"))
+    for mask in range(1, 16):
+        for suffix in ("", "Receiving"):
+            tracks = copy.deepcopy(receiving["nodeAnimations"]) if suffix else {}
+            # Pivots are wound counterclockwise from north, settings clockwise.
+            for index in range(4):
+                if mask & (1 << index):
+                    keys = [{"time": 0, "delta": dict(zip("xyzw", quat("x", -90))), "interpolationType": "linear"}]
+                    tracks[f"Leaf{(-index) % 4}"] = anim._track(
+                        position=[anim._offset(0, (0, 7, 2))], orientation=keys)
+            name = f"{mask}{suffix}"
+            write_json(out / f"Tunnel_Window{name}.blockyanim", {
+                "formatVersion": 1, "duration": 9 if suffix else 1, "holdLastKeyframe": True,
+                "nodeAnimations": tracks})
+            states["Open" + name] = {"CustomModelAnimation": base + name + ".blockyanim", "Looping": False}
+
+
 def build_routing():
     from infinite_art import routing_screen
 
@@ -7969,7 +7991,9 @@ def build_routing():
             if motion == "Sending":
                 states[motion].update(states["Feed"])
         b["State"] = {"Definitions": states}
-        if not tunnel:
+        if tunnel:
+            tunnel_windows(b)
+        else:
             funnel_shapes(b, base, advanced)
         write_json(items / f"{item}.json", data)
     _made[0] = made
