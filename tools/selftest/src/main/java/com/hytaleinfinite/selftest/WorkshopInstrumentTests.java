@@ -577,17 +577,19 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
                 "a key held without a remote cannot start when the handset returns");
             visitor.input("Kinetic_Remote_A", InputActionTrigger.Completed);
             visitor.input("Kinetic_Remote_B", InputActionTrigger.Completed);
-            if (ItemStack.isEmpty(before)) {
-                inventory.removeItemStackFromSlot(slot, false);
-            } else {
-                inventory.setItemStackForSlot(slot, before, false);
-            }
-            if (active < 0) {
-                bar.setActiveSlot(active, ref, store);
-            }
-            visitor.stand(origin.x(), origin.y(), origin.z());
-            clearDesk();
-            then.run();
+            new RemoteStandTests(test, world, new Vector3i(link.x, y, link.z + 3)).run(visitor, handset, () -> {
+                if (ItemStack.isEmpty(before)) {
+                    inventory.removeItemStackFromSlot(slot, false);
+                } else {
+                    inventory.setItemStackForSlot(slot, before, false);
+                }
+                if (active < 0) {
+                    bar.setActiveSlot(active, ref, store);
+                }
+                visitor.stand(origin.x(), origin.y(), origin.z());
+                clearDesk();
+                then.run();
+            });
         });
     }
 }

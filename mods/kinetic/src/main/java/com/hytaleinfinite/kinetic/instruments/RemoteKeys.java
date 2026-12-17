@@ -22,7 +22,9 @@ final class RemoteKeys {
     private static final String PREFIX = "Kinetic_Remote_";
     private final Map<Ref<EntityStore>, Press> active = new HashMap<>();
 
-    private record Grip(short slot, ItemStack handset) {}
+    private record Grip(short slot, ItemStack handset, @Nullable RemoteStand.Station station) {}
+
+    void release(Ref<EntityStore> ref) { active.remove(ref); }
     private static final class Press {
         final Grip grip;
         int down;
@@ -89,7 +91,13 @@ final class RemoteKeys {
                 || player.getPageManager().getCustomPage() != null || bar == null
                 || bar.getActiveSlot() < 0 || bar.getActiveSlot() >= bar.getInventory().getCapacity()) return null;
         var stack = bar.getInventory().getItemStack(bar.getActiveSlot());
-        return RemoteControl.isHandset(stack) ? new Grip(bar.getActiveSlot(), stack) : null;
+        if (ItemStack.isEmpty(stack)) {
+            var station = Radio.spectrum(store.getExternalData().getWorld()).stands.station(ref);
+            if (station != null && station.slot() == bar.getActiveSlot() && RemoteControl.isHandset(station.machine().displayItem)) {
+                return new Grip(station.slot(), station.machine().displayItem, station);
+            }
+        }
+        return RemoteControl.isHandset(stack) ? new Grip(bar.getActiveSlot(), stack, null) : null;
     }
 
     void sample(World world, Radio frame) {
@@ -110,7 +118,7 @@ final class RemoteKeys {
                 continue;
             }
             var p = body.getPosition();
-            long origin = BlockPos.pack((int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()));
+            long origin = press.grip.station != null ? press.grip.station.pos() : BlockPos.pack((int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()));
             int mask = press.down | press.edge;
             for (int key = 0; key < RemoteControl.KEYS; ++key) {
                 if ((mask & 1 << key) != 0) frame.send(origin, RemoteControl.frequency(press.grip.handset(), key), 15);

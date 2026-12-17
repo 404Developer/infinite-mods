@@ -69,8 +69,11 @@ import org.joml.Vector3d;
  * other end.
  */
 final class PretendPlayer {
-    /** The same each time, so that the test's world knows only one. */
-    private static final UUID ID = new UUID(0, 1);
+    /** Stable identities for the main visitor and optional simultaneous operators. */
+    private final UUID id;
+
+    PretendPlayer() { this(1); }
+    PretendPlayer(int number) { id = new UUID(0, number); }
     /** How far they see, in chunks: not far, so that little of the world is loaded for them. */
     private static final int VIEW = 2;
 
@@ -118,12 +121,12 @@ final class PretendPlayer {
 
     void join() {
         PacketAdapters.registerOutbound((PlayerPacketWatcher) (player, packet) -> {
-            if (player.getUuid().equals(ID)) {
+            if (player.getUuid().equals(id)) {
                 receive(packet);
             }
         });
         Universe.get().addPlayer(connection, I18nModule.DEFAULT_LANGUAGE, new ProtocolVersion(ProtocolSettings.PROTOCOL_CRC),
-            new PlayerAuthentication(ID, "Nobody"), VIEW);
+            new PlayerAuthentication(id, id.getLeastSignificantBits() == 1 ? "Nobody" : "Nobody" + id.getLeastSignificantBits()), VIEW);
     }
 
     /** Whether they've joined: ask each tick, as that tells the game when they're ready to. */
@@ -149,7 +152,7 @@ final class PretendPlayer {
 
     @Nullable
     PlayerRef ref() {
-        return Universe.get().getPlayer(ID);
+        return Universe.get().getPlayer(id);
     }
 
     // --- pages --------------------------------------------------------------------------------

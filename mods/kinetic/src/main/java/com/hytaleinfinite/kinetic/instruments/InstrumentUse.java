@@ -60,7 +60,7 @@ public final class InstrumentUse extends BlockInteraction {
         }
         String id = block(world, at.x, at.y, at.z);
         boolean crouch = crouching(entities, entity);
-        if (PLACARD.equals(id)) {
+        if (PLACARD.equals(id) || STAND.equals(id)) {
             var bar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
             if (bar == null) return false;
             short slot = bar.getActiveSlot();
@@ -69,10 +69,15 @@ public final class InstrumentUse extends BlockInteraction {
             var stack = items.getItemStack(slot);
             if (ItemStack.isEmpty(stack) ? !ItemStack.isEmpty(held)
                 : !stack.equals(held) || context.getHeldItemContainer() != items || context.getHeldItemSlot() != slot) return false;
-            var action = ItemPlacard.use(world, at, crouch, items, slot);
-            if (action == null) return false;
+            String result;
+            if (STAND.equals(id)) result = RemoteStand.use(world, entity, at, crouch);
+            else {
+                var action = ItemPlacard.use(world, at, crouch, items, slot);
+                result = action == null ? null : action.label;
+            }
+            if (result == null) return false;
             if (context.getHeldItemContainer() == items && context.getHeldItemSlot() == slot) context.setHeldItem(items.getItemStack(slot));
-            player.sendMessage(Message.raw(action.label));
+            player.sendMessage(Message.raw(result));
             return true;
         }
         if (SIGN.equals(id) && (ItemStack.isEmpty(held) || !Parcel.TAG.equals(held.getItemId()))) {

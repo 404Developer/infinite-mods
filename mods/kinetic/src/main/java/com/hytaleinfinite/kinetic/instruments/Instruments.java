@@ -41,6 +41,7 @@ public final class Instruments {
     public static final String TUBE = "Kinetic_Number_Tube";
     public static final String LAMP = "Kinetic_Indicator_Lamp";
     public static final String CLOCK = "Kinetic_Clock";
+    public static final String STAND = "Kinetic_Control_Stand";
     public static final String PLACARD = "Kinetic_Item_Placard";
     public static final String SIGN = "Kinetic_Workshop_Sign";
     public static final String BELL = "Kinetic_Workshop_Bell";
@@ -65,7 +66,7 @@ public final class Instruments {
         for (String id : List.of(OBSERVER, LAMP, BELL)) {
             SignalInputs.registerDirectional(id, false);
         }
-        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, BELL, PLACARD)) {
+        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, BELL, PLACARD, STAND)) {
             SignalOutputs.register(id, (world, x, y, z) -> {
                 Instrument s = Instrument.at(world, x, y, z);
                 if (s != null && WIRELESS.equals(id)) {
@@ -77,6 +78,7 @@ public final class Instruments {
                     case WIRELESS -> new SignalOutputs.Output(level, null, 0, s != null && s.receiving
                         ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)) : null);
                     case OBSERVER -> SignalOutputs.Output.except(level, front(world, x, y, z).opposite());
+                    case STAND -> new SignalOutputs.Output(0, null, 0, null, level);
                     case PLACARD -> new SignalOutputs.Output(level, null, 0, front(world, x, y, z).opposite());
                     case BELL -> new SignalOutputs.Output(level, null, 0,
                         Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)));
@@ -226,6 +228,13 @@ public final class Instruments {
                         s.reading = Reading.signal(level);
                         at.show(world, level > 0 ? "On" : Blocks.DEFAULT_STATE);
                     }
+                }
+                case STAND -> {
+                    if (s.displayItem != null) {
+                        mounted.add(pos);
+                        RemoteStand.show(placards, world, pos, at.front, s.displayItem);
+                    }
+                    at.show(world, s.output > 0 ? "On" : Blocks.DEFAULT_STATE);
                 }
                 case PLACARD -> {
                     if (s.displayItem != null) {
@@ -385,6 +394,8 @@ public final class Instruments {
     static String setting(String id, Instrument s) {
         String channel = "Channel " + s.channel;
         return switch (id) {
+            case STAND -> s.displayItem == null ? "Empty stand · F with a remote"
+                : s.output > 0 ? "In use · Comparator 15" : "Ready · F empty-handed";
             case PLACARD -> s.displayItem == null ? "Item Placard · F to mount one sample"
                 : "Display · " + s.displayItem.getItemId() + " · Crouch + F empty-handed to take";
             case SIGN -> s.sign.address().isEmpty() ? "Workshop Sign" : "Address · " + s.sign.address();

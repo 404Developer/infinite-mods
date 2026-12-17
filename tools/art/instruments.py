@@ -26,6 +26,7 @@ LAMP = "Indicator_Lamp"
 CLOCK = "Clock"
 SIGN = "Workshop_Sign"
 PLACARD = "Item_Placard"
+STAND = "Control_Stand"
 PRESS_FRAMES = 12
 PRESS_SECONDS = PRESS_FRAMES / 60
 KEY_TRAVEL = 1.35
@@ -472,6 +473,31 @@ def message(face, w, h, seed, glyph):
     return panel
 
 
+def control_stand(state):
+    """A short bolted column carries a handset cradle and a two-colour pilot light."""
+    parts = [
+        Box("Foot", (0, 1, 0), size=(22, 2, 18), paint=b.metal(STEEL)),
+        Box("Plinth", (0, 3, 0), size=(18, 2, 16), paint=b.metal(COBALT)),
+        Box("Socket", (0, 5, 0), size=(12, 2, 12), paint=b.metal(BRASS)),
+        Box("Column", (0, 13, 0), size=(10, 14, 10), paint=b.metal(COBALT)),
+        Box("Inlay", (0, 13, 5.5), size=(6, 12, 1), paint=b.metal(COPPER)),
+        Box("Band", (0, 21, 0), size=(12, 2, 12), paint=b.metal(BRASS)),
+        Box("Console", (0, 23.5, 0), size=(24, 3, 18), paint=b.metal(COBALT)),
+        Box("Pad", (0, 25.5, 0), size=(16, 1, 16), paint=b.metal(GRAPHITE, 1)),
+        Box("Lamp", (0, 23.5, 9.5), size=(10, 1, 1),
+            paint=b.shell(EMERALD if state == "On" else AMBER, 4 if state else 1), shading="fullbright"),
+    ]
+    for i, side in enumerate((-1, 1)):
+        parts += [
+            Box(f"Cradle{i}", (9 * side, 26, 0), size=(2, 2, 14), paint=b.metal(COPPER)),
+            Box(f"Bar{i}", (5.5 * side, 13, 0), size=(1, 12, 4), paint=b.metal(STEEL)),
+            Box(f"Stop{i}", (0, 26, 8 * side), size=(12, 2, 2), paint=b.metal(BRASS)),
+        ]
+        for j, end in enumerate((-1, 1)):
+            parts.append(Box(f"Rivet{i}{j}", (10 * side, 25.5, 8 * end), size=(2, 1, 2), paint=b.metal(STEEL)))
+    return parts
+
+
 def item_placard(state):
     """A square enamel sample tray with brass retaining clips and a status light."""
     active = state == "On"
@@ -680,6 +706,7 @@ def clock(state):
 # Display rows keep a constant pitch. Only the board's turning teeth need the clearance
 # past the block edge that the other small cogwheels use. Its hitbox stays inside.
 BOUNDS = {
+    STAND: [((-11, 0, -9), (11, 5, 9)), ((-6, 5, -6), (6, 22, 6)), ((-12, 22, -10), (12, 27, 10))],
     PLACARD: [((-12, 4, -16), (12, 28, -9))],
     SIGN: [((-16, 4, -16), (16, 28, -10)), ((-14, 5, -10), (14, 7, -9)), ((-14, 25, -10), (14, 27, -9))],
     RADIO: [((-13, 0, -12), (13, 6, 12)), ((-11, 6, -8), (11, 20, 10)),
@@ -703,6 +730,7 @@ BOUNDS = {
 
 # Workbench, Tinkering. A single craft makes a pair of links or boards, or a row of four tubes.
 RECIPES = {
+    STAND: (1, [("Kinetic_Plate_Bronze", 2), ("Kinetic_Shaft", 1), ("Ingredient_Bar_Iron", 1)]),
     PLACARD: (2, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Stick", 2), ("Ingredient_Crystal_Red", 1)]),
     SIGN: (2, [("Kinetic_Plate_Copper", 1), ("Ingredient_Stick", 2), ("Ingredient_Charcoal", 1)]),
     RADIO: (2, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Bar_Copper", 2), ("Ingredient_Crystal_Red", 1)]),
@@ -727,6 +755,7 @@ BLOCKS = {
     CLOCK: (clock, [f"Hour{i}" for i in range(1, 12)], "Hour2"),
     SIGN: (workshop_sign, [], ""),
     PLACARD: (item_placard, ["On"], "On"),
+    STAND: (control_stand, ["On"], ""),
 }
 DRIVES = {
     CLOCK: {"Shape": "Back", "Axis": "Z", "Impact": 1},
@@ -852,6 +881,8 @@ def build_block(name):
         "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},
         "InteractionHint": "kinetic.interactionHints.instrument", "Interactions": {"Use": interaction("KineticInstrument")},
     }
+    if name == STAND:
+        data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.stand"
     if name == PLACARD:
         data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.placard"
     if name == SIGN:

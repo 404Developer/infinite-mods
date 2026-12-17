@@ -34,6 +34,7 @@ final class Radio {
         final TubeLetters letters = new TubeLetters();
         final com.hytaleinfinite.api.item.ItemDisplays placards = new com.hytaleinfinite.api.item.ItemDisplays();
         final SignLetters signs = new SignLetters();
+        final RemoteStand stands = new RemoteStand();
         final RemoteKeys keys = new RemoteKeys();
         Radio latest;
         @Override public Spectrum clone() { return new Spectrum(); }
@@ -114,6 +115,7 @@ final class Radio {
 
     static void sample(World world, Radio frame) {
         var state = spectrum(world);
+        state.stands.check(world);
         state.keys.sample(world, frame);
         state.clicks.sample(world.getTick(), frame);
         state.latest = frame;

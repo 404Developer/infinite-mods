@@ -31,7 +31,12 @@ public final class ItemPlacard {
         int x = pos.x, y = pos.y, z = pos.z;
         if (slot < 0 || slot >= items.getCapacity() || !Instruments.PLACARD.equals(Instruments.block(world, x, y, z))) return null;
         var s = Instrument.at(world, x, y, z);
-        if (s == null) return null;
+        return s == null ? null : transfer(world, pos, crouch, items, slot, s);
+    }
+
+    @Nullable
+    static Action transfer(World world, Vector3i pos, boolean crouch, ItemContainer items, short slot, Instrument s) {
+        int x = pos.x, y = pos.y, z = pos.z;
         var held = items.getItemStack(slot);
         var sample = s.displayItem;
         if (sample == null) {
