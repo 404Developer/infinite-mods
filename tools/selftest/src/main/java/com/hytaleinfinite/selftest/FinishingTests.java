@@ -5,10 +5,14 @@ import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
@@ -36,8 +40,9 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(10, this::load);
         test.step(130, this::check);
         test.step(135, this::clear);
-        test.step(138, this::tables);
-        test.step(143, this::feed);
+        test.step(141, this::recoverTools);
+        test.step(143, this::tables);
+        test.step(148, this::feed);
         test.step(273, this::cases);
         test.step(280, this::clear);
         var copper = new CopperTests(test, world, x, y, z);
@@ -89,6 +94,18 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(block != null && product.equals(block.getId()) && arm != null
                 && new ItemStack(tool, bare ? 2 : 1).equals(arm.hand()),
                 "Deployer casing cost for " + product + " · " + (block == null ? "missing" : block.getId()));
+        }
+    }
+
+    private void recoverTools() {
+        // Dismantling the deployers drops their spare plates straight over the next test's depots.
+        var bag = new SimpleItemContainer((short) 64);
+        DroppedItems.collect(world, new Vector3d(x - 2, y - 1, z - 2),
+            new Vector3d(x + 3 * TOOLS.size() + 3, y + 7, z + 3), ContainerPort.of(bag));
+        var saved = Containers.stacks(bag);
+        for (String tool : TOOLS) {
+            int count = saved.stream().filter(stack -> tool.equals(stack.getItemId())).mapToInt(ItemStack::getQuantity).sum();
+            test.expect(count == (PLATE.equals(tool) ? 3 : 1), "recover all spare casing supplies · " + tool + " · " + count);
         }
     }
 
