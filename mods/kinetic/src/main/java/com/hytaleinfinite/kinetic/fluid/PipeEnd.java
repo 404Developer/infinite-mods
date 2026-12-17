@@ -5,7 +5,6 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockEntities;
-import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -25,7 +24,6 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
         return y(cell) > 0 && FluidPipe.at(world, x(at), y(at), z(at)) == pipe
             && Blocks.sectionRef(world, x(cell), y(cell), z(cell)) != null
             && WorldLiquids.permeable(Blocks.type(world, x(cell), y(cell), z(cell)))
-            && !BlockMotion.occupied(world, cell)
             && !KineticNetworks.of(world).isSwept(x(cell), y(cell), z(cell));
     }
 
@@ -81,12 +79,13 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
         if (!permit() || !id.equals(source()) || pipe.buffer.amount() != 0) return 0;
         if (!renewable() && !Fluids.set(world, x(cell), y(cell), z(cell), null, 0)) return 0;
         pipe.buffer.set(id, VOLUME - n);
+        PipeSpray.drip(world, pipe, at, cell, id);
         changed(true);
         return n;
     }
 
     private boolean canPour(String id) {
-        if (!WorldLiquids.hasSource(id) || !clear()
+        if ((PipeSpray.measure(id) == VOLUME && !WorldLiquids.hasSource(id)) || !clear()
                 || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
         var current = Fluids.fluid(world, x(cell), y(cell), z(cell));
         return current == null || !WorldLiquids.source(current) && id.equals(WorldLiquids.liquid(current));
@@ -95,7 +94,7 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
     @Override
     public int insert(@Nonnull String id, int max, boolean simulate) {
         if (max <= 0 || !canPour(id)) return 0;
-        int n = pipe.buffer.insert(id, max, true);
+        int n = pipe.buffer.insert(id, Math.min(max, PipeSpray.measure(id) - pipe.buffered()), true);
         if (n <= 0 || simulate) return n;
         if (!permit() || !canPour(id)) return 0;
         return accept(id, n);
@@ -112,9 +111,14 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
 
     private int accept(String id, int paid) {
         int n = pipe.buffer.insert(id, paid, false);
-        boolean poured = pipe.buffer.amount() == VOLUME && canPour(id)
-            && Fluids.set(world, x(cell), y(cell), z(cell), id + "_Source", 1);
-        if (poured) pipe.buffer.set("", 0);
+        int measure = PipeSpray.measure(id);
+        boolean poured = pipe.buffer.amount() == measure && canPour(id)
+            && (measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), id + "_Source", 1));
+        if (n > 0) PipeSpray.drip(world, pipe, at, cell, id);
+        if (poured) {
+            pipe.buffer.set("", 0);
+            PipeSpray.splash(world, cell, id);
+        }
         changed(poured);
         return n;
     }

@@ -87,6 +87,7 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
 
     public enum Cover { NONE, WINDOW, CASE, BRACE }
 
+    long dripAt;
     final FluidStore buffer = new FluidStore(FluidContainers.VOLUME);
     @Nullable private UUID owner;
     @Override @Nullable public UUID owner() { return owner; }
