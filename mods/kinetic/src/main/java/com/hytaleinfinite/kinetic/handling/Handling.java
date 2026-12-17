@@ -83,7 +83,7 @@ public final class Handling extends BlockTracker {
         }
     }
 
-    record Station(World world, int x, int y, int z, HandlingUnit unit, String id, Direction front) {
+    record Station(World world, int x, int y, int z, HandlingUnit unit, String id, Direction front, int vertical) {
         long pos() { return BlockPos.pack(x, y, z); }
         boolean locked() { return SignalInputs.level(world, x, y, z) > 0; }
         void save() { BlockEntities.markChanged(world, x, y, z); }
@@ -113,8 +113,11 @@ public final class Handling extends BlockTracker {
             return null;
         }
         var block = Blocks.withoutState(Blocks.type(world, x, y, z));
-        var front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
-        return block == null || front == null || front.dy != 0 ? null : new Station(world, x, y, z, unit, block.getId(), front);
+        var rotation = Blocks.rotation(world, x, y, z);
+        var front = Direction.of(Blocks.rotate(rotation, 0, 0, 1));
+        int vertical = Blocks.rotate(rotation, 0, 1, 0).y < 0 ? -1 : 1;
+        return block == null || front == null || front.dy != 0 ? null
+            : new Station(world, x, y, z, unit, block.getId(), front, vertical);
     }
 
     @Nullable
@@ -254,7 +257,8 @@ public final class Handling extends BlockTracker {
             return null;
         }
         if (kind == SignalReadings.Kind.ITEMS) {
-            return new SignalReadings.Reading(kind, h.cargo == null ? 0 : h.cargo.getQuantity(), h.batchSize());
+            int limit = h.wholeStack() ? h.cargo == null ? 1 : h.cargo.getItem().getMaxStack() : h.batchSize();
+            return new SignalReadings.Reading(kind, h.cargo == null ? 0 : h.cargo.getQuantity(), limit);
         }
         if (kind == SignalReadings.Kind.ACTIVITY) {
             return new SignalReadings.Reading(kind, h.stage != IDLE || h.openTicks > 0 ? 1 : 0, 1);
@@ -265,7 +269,7 @@ public final class Handling extends BlockTracker {
     static String settings(Station at) {
         var h = at.unit;
         return switch (at.id) {
-            case ARM -> h.order.label + " · Up to " + h.batchSize() + " per trip";
+            case ARM -> h.order.label + (h.wholeStack() ? " · Whole stack" : " · Up to " + h.batchSize() + " per trip");
             case EJECTOR -> "Landing " + BlockPos.toString(Ejector.landing(at)) + " · Load " + h.batchSize();
             case HATCH -> (h.single ? "One per slot" : "Whole stacks") + " · Into " + at.front.opposite();
             default -> "";

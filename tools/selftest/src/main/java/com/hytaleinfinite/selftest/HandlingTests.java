@@ -61,7 +61,7 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
 
     private void clear() {
         for (int[] region : new int[][]{{2, 6, 2, 6, 2}, {2, 6, 13, 17, 2}, {10, 12, 3, 6, 1},
-            {16, 18, 3, 9, 6}, {22, 24, 15, 17, 1}}) {
+            {16, 18, 3, 9, 6}, {22, 24, 15, 17, 1}, {10, 16, 12, 20, 5}, {20, 24, 19, 23, 4}}) {
             for (int i = region[0]; i <= region[1]; i++) {
                 for (int j = region[2]; j <= region[3]; j++) {
                     for (int dy = -1; dy <= region[4]; dy++) {
@@ -73,7 +73,7 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void sweep() {
-        DroppedItems.collect(world, new Vector3d(x, y - 1, z), new Vector3d(x + 27, y + 7, z + 21),
+        DroppedItems.collect(world, new Vector3d(x, y - 1, z), new Vector3d(x + 27, y + 7, z + 25),
             ContainerPort.of(new SimpleItemContainer((short) 64)));
     }
 
@@ -111,8 +111,83 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         return saved;
     }
 
+    private ItemPort port(int i, int dy, int j) {
+        return ItemLookup.find(world, x + i, y + dy, z + j, UP);
+    }
+
+    private void buildExtended() {
+        test.place(x + 12, y - 1, z + 16, MOTOR, UP);
+        put(12, 16, "Kinetic_Cogwheel");
+        put(13, 16, ARM);
+        for (int n = 10; n <= 16; n++) {
+            test.place(x + n, y + 1, z + 17, DEPOT, UP);
+            test.place(x + n, y + 1, z + 18, DEPOT, UP);
+        }
+        test.place(x + 11, y + 3, z + 18, DEPOT, UP);
+        test.place(x + 11, y + 4, z + 18, "Rock_Stone", UP);
+        test.place(x + 15, y - 1, z + 12, DEPOT, UP);
+        put(15, 12, "Rock_Stone");
+        put(16, 20, DEPOT); // exactly five from the arm
+        var mount = ArmPlacement.facing(-1, .1, true);
+        test.place(x + 22, y + 1, z + 22, MOTOR, DOWN);
+        test.expect(Blocks.rotate(mount, 0, 1, 0).equals(0, -1, 0) && Blocks.rotate(mount, 0, 0, 1).equals(1, 0, 0)
+            && Blocks.place(world, x + 22, y, z + 22, ARM, mount), "hang an east-facing arm from the ceiling drive");
+        test.place(x + 23, y - 1, z + 19, DEPOT, UP);
+        test.place(x + 20, y + 3, z + 23, DEPOT, UP);
+    }
+
+    private void extended() {
+        KineticSource.set(world, x + 12, y - 1, z + 16, 64);
+        KineticSource.set(world, x + 22, y + 1, z + 22, 64);
+        var wand = new ItemStack(WAND, 1);
+        use(13, 16, wand, false);
+        for (int n = 10; n <= 16; n++) {
+            use(13, 16, mark(n, 1, 17), true);
+            use(13, 16, mark(n, 1, 18), true);
+        }
+        use(13, 16, mark(16, 0, 20), false);
+        var route = saved(at(13, 16));
+        test.expect(route.deliveryCount() == 14 && route.pickupCount() == 0 && route.outputs() == 0,
+            "fourteen raised targets save together and the five-block boundary stays outside reach · " + route.deliveryCount());
+        use(13, 16, mark(10, 1, 17), false);
+        test.expect(at(13, 16).pickupCount() == 1 && at(13, 16).deliveryCount() == 13,
+            "a station changes roles without keeping both");
+        use(13, 16, wand, false);
+        use(13, 16, mark(11, 3, 18), false);
+        use(13, 16, mark(15, -1, 12), true);
+        use(22, 22, wand, false);
+        use(22, 22, mark(23, -1, 19), false);
+        use(22, 22, mark(20, 3, 23), true);
+        test.expect(port(11, 3, 18).insert(stamped(24), false) == 24 && port(23, -1, 19).insert(stamped(19), false) == 19,
+            "stock two diagonal, multi-level arm routes");
+        test.when(() -> at(13, 16).cargo() != null, 45, () -> {
+            var lifted = saved(at(13, 16));
+            var pos = location(world, x + 13, y, z + 16);
+            String state = Blocks.state(world, x + 13, y, z + 16);
+            test.expect(tagged(lifted.cargo(), 24) && lifted.pickupCount() == 1 && lifted.deliveryCount() == 1
+                && lifted.wholeStack() && lifted.stage() == PICKUP && state.startsWith("Reach") && pos != null
+                && pos.distance(x + 11.5, y + 4, z + 18.5) < .001
+                && BlockFrames.of(world).frame(x + 13, y, z + 16) % 32 == 30,
+                "one lift reaches the covered depot and the arm keeps its exact route and full stack · " + state + " " + pos);
+        });
+        test.later(10, () -> {
+            test.expectSpeed(x + 13, y, z + 16, -64, "the side cog drives the upright arm");
+            test.expectSpeed(x + 22, y, z + 22, 64, "the ceiling arm takes drive from above");
+        });
+    }
+
+    private void checkExtended() {
+        test.expect(tagged(port(15, -1, 12).extract(64, a -> true, true), 24)
+            && at(13, 16).delivered() == 24 && at(13, 16).cargo() == null && port(11, 3, 18).extract(1, a -> true, true) == null,
+            "a cog-driven arm delivers one marked stack under cover from above the shoulder to below it");
+        test.expect(tagged(port(20, 3, 23).extract(64, a -> true, true), 19)
+            && at(22, 22).delivered() == 19 && at(22, 22).cargo() == null && port(23, -1, 19).extract(1, a -> true, true) == null,
+            "the ceiling arm reverses the vertical and lateral axes and conserves its load");
+    }
+
     private void build() {
         sweep();
+        buildExtended();
         test.place(x + 4, y - 1, z + 4, MOTOR, UP);
         put(4, 4, ARM);
         put(3, 4, DEPOT);
@@ -136,9 +211,13 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void setup() {
+        extended();
         KineticSource.set(world, x + 4, y - 1, z + 4, 64);
         KineticSource.set(world, x + 4, y - 1, z + 15, -128);
         KineticSource.set(world, x + 16, y, z + 4, 128);
+        test.expect(at(4, 4).wholeStack() && at(4, 15).wholeStack(), "new arms move a whole stack by default");
+        wrench(4, 15, false);
+        wrench(4, 4, false);
         wrench(4, 4, false);
         test.expect(port(3, 4, UP).insert(stamped(7), false) == 7 && at(4, 4).batchSize() == 4,
             "a batch of four can be selected before the first lift");
@@ -321,6 +400,7 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void finish() {
+        checkExtended();
         test.expect(tagged(read(5, 4), 7) && read(3, 4) == null && at(4, 4).cargo() == null
             && at(4, 4).delivered() == 7 && shown(world, x + 4, y, z + 4).isEmpty(),
             "unblocking the arm delivers both batches once, including the short final one");

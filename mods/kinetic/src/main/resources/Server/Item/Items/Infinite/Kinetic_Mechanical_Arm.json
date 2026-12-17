@@ -76,9 +76,11 @@
     },
     "BlockEntity": {
       "Components": {
-        "KineticHandling": {},
+        "KineticHandling": {
+          "Batch": 6
+        },
         "InfiniteKinetic": {
-          "Shape": "Back",
+          "Shape": "Back_Cog",
           "Axis": "Y",
           "Impact": 2
         }
@@ -171,6 +173,336 @@
             }
           ],
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_South2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach0.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach1.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach3.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach4.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach5.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach6.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach7.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach8.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach9": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach9.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach10": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach10.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach11": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach11.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach12": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach12.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach13": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach13.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach14": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach14.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach15": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach15.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach16": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach16.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach17": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach17.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach18": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach18.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach19": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach19.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach20": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach20.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach21": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach21.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach22": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach22.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach23": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach23.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach24": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach24.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach25": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach25.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach26": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach26.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach27": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach27.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach28": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach28.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0
+        },
+        "Reach29": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach29.blockyanim",
           "Looping": true,
           "CustomModelAnimationSpeed": 0
         }

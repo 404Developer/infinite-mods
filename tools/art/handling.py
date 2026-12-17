@@ -121,7 +121,7 @@ def gripper(lit):
     return parts
 
 
-def linkage(frame, distance):
+def linkage(frame, distance, height=0):
     """Resolve the elbow behind and above the midpoint between shoulder and wrist.
 
     Both cylinders extend equally. The wrist stays level behind the grip.
@@ -131,19 +131,28 @@ def linkage(frame, distance):
     s = max(0, (t - .2) / .8)
     reach = s * s * (3 - 2 * s)
     radius = 32 * distance * reach
-    rise = 12 * math.sin(math.pi * t) ** 2
-    # The long reach must clear a full block between the shoulder and its destination.
+    vertical = reach ** 1.4 if height < 0 else reach
+    rise = 12 * math.sin(math.pi * t) ** 2 + 32 * height * vertical
+    if height < 0:
+        # Swing around the base before reaching below it. MechanicalArm uses the same path for the load.
+        radius += (-38 if distance == 0 else 38) * (1 - distance / 5) * math.sin(math.pi * reach)
     y, z = 30 + rise, radius - 8
-    bow = (6 + 14 * reach) / math.hypot(y, z)
+    span = math.hypot(y, z)
+    bend = 6 + 14 * reach
+    if height < 0:
+        # Fold the elbow out at close range so neither telescopic section collapses into the hinge.
+        fold = math.sin(math.pi * min(.5, 2 * reach))
+        bend = math.sqrt(bend**2 + 240 * math.exp(-span**2 / 800) * fold**2)
+    bow = bend / max(.00001, span)
     ey, ez = y / 2 + bow * z, z / 2 - bow * y
     lower = math.degrees(math.atan2(ez, ey))
     upper = math.degrees(math.atan2(z - ez, y - ey))
     return (0, ey, ez), (0, y, radius), lower, upper, math.hypot(ey, ez)
 
 
-def arm_pose(frame, direction, distance):
+def arm_pose(frame, direction, distance, height=0):
     elbow0, hand0, lower0, upper0, rest = linkage(0, 1)
-    elbow, hand, lower, upper, length = linkage(frame, distance)
+    elbow, hand, lower, upper, length = linkage(frame, distance, height)
     turn = min(1, min(frame, REACH - frame) / 6)
     yaw = direction * turn * turn * (3 - 2 * turn)
     extension = length - rest
@@ -517,7 +526,7 @@ def rack():
 MACHINES = {ARM: arm, EJECTOR: ejector, HATCH: hatch}
 TOOLS = {FILTER: item_filter, ATTRIBUTE: attribute_filter, WAND: wand}
 FITTINGS = {TABLE: table, ARCH: arch, RACK: rack}
-DRIVES = {ARM: {"Shape": "Back", "Axis": "Y", "Impact": 2},
+DRIVES = {ARM: {"Shape": "Back_Cog", "Axis": "Y", "Impact": 2},
           EJECTOR: {"Shape": "Shaft", "Axis": "X", "Impact": 2}}
 BOUNDS = {
     ARM: [((-4, 0, -4), (4, 2, 4)), ((-14, 2, -11), (14, 11, 14)),
@@ -590,6 +599,8 @@ def animation_states(name):
                 state = direction + ("2" if distance == 2 else "")
                 poses = [arm_pose(t, yaw, distance) for t in range(REACH + 1)]
                 yield state, motion(poses, REACH, [("Drive", "z", 1), ("Follower", "z", -1)])
+        from arm_reaches import clips
+        yield from clips(arm_pose, REACH)
     else:
         if name == EJECTOR:
             yield "Loaded", None
@@ -635,7 +646,7 @@ def build_station(name):
         "Gathering": {"Breaking": {"GatherType": "Benches"}},
     }
     if name in MACHINES:
-        components = {"KineticHandling": {}}
+        components = {"KineticHandling": {"Batch": 6} if name == ARM else {}}
         if name in DRIVES:
             components["InfiniteKinetic"] = DRIVES[name]
         if name in (EJECTOR, HATCH):

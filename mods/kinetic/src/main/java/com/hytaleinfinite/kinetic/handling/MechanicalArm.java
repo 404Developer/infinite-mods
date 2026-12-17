@@ -5,8 +5,8 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.handling.Handling.Station;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.StringJoiner;
 import javax.annotation.Nullable;
@@ -17,91 +17,61 @@ import static com.hytaleinfinite.kinetic.handling.HandlingUnit.Stage.*;
 
 /** Each reach begins and ends folded. Only crossing the midpoint can transfer a stack. */
 final class MechanicalArm {
-    private static final String[] STATES = {"West", "East", "North", "South", "West2", "East2", "North2", "South2"};
-
     private MechanicalArm() {}
 
-    static Direction direction(Station at, int index) {
-        return switch (index % 4) {
-            case 0 -> Direction.of(-at.front().dz, 0, at.front().dx);
-            case 1 -> Direction.of(at.front().dz, 0, -at.front().dx);
-            case 2 -> at.front().opposite();
-            default -> at.front();
-        };
-    }
-
-    private static int reach(int index) { return index < 4 ? 1 : 2; }
-
-    static long position(Station at, int index) {
-        var d = direction(at, index);
-        return BlockPos.pack(at.x() + d.dx * reach(index), at.y(), at.z() + d.dz * reach(index));
-    }
-
-    static String ports(Station at, int mask) {
-        var ports = new StringJoiner(", ");
-        for (int i = 0; i < STATES.length; i++) {
-            if ((mask & 1 << i) != 0) {
-                ports.add(direction(at, i).name() + " " + reach(i));
+    static String ports(Station at, BitSet ports) {
+        if (ports.isEmpty()) return "None";
+        var names = new StringJoiner(", ");
+        int count = 0;
+        for (int i = ports.nextSetBit(0); i >= 0; i = ports.nextSetBit(i + 1)) {
+            if (count++ == 4) {
+                names.add("+" + (ports.cardinality() - 4) + " more");
+                break;
             }
+            names.add(ArmReach.label(at, i));
         }
-        return mask == 0 ? "None" : ports.toString();
+        return names.toString();
     }
 
-    /** Give a port exactly one role. Selecting that role again removes it. */
+    /** Each target can be a source or a destination. Selecting its current role removes it. */
     static String select(Station at, long target, boolean delivery) {
         var h = at.unit();
-        if (h.stage != IDLE) {
-            return "Wait for the arm to fold or recover its load first";
+        if (h.stage != IDLE) return "Wait for the arm to fold or recover its load first";
+        int index = ArmReach.index(at, target);
+        if (index < 0) return "Mark storage less than five blocks from the arm in any direction";
+        var ports = delivery ? h.outputs : h.inputs;
+        boolean adding = !ports.get(index);
+        if (adding) {
+            ItemPort selected = port(at, index);
+            if (selected == null) return "That block has no reachable item port";
+            if (!delivery && !selected.canExtract()) return "That port cannot supply items · Crouch + F for delivery";
+            if (delivery && !selected.canInsert()) return "That port cannot receive items · F for pickup";
         }
-        for (int i = 0; i < STATES.length; i++) {
-            if (target != position(at, i)) {
-                continue;
-            }
-            int bit = 1 << i;
-            boolean adding = ((delivery ? h.outputs : h.inputs) & bit) == 0;
-            if (adding) {
-                ItemPort selected = port(at, i);
-                if (selected == null) {
-                    return "That block has no item port on top";
-                }
-                if (!delivery && !selected.canExtract()) {
-                    return "That port cannot supply items · Crouch + F for delivery";
-                }
-            }
-            if (delivery) {
-                h.outputs ^= bit;
-                h.inputs &= ~bit;
-            } else {
-                h.inputs ^= bit;
-                h.outputs &= ~bit;
-            }
-            h.lastInput = h.lastOutput = -1;
-            at.save();
-            return (adding ? "Added " : "Removed ") + (delivery ? "delivery" : "pickup") + " · " + ports(at, bit);
-        }
-        return "Mark an inventory one or two blocks straight out at arm level";
+        (delivery ? h.inputs : h.outputs).clear(index);
+        ports.set(index, adding);
+        h.lastInput = h.lastOutput = -1;
+        at.save();
+        return (adding ? "Added " : "Removed ") + (delivery ? "delivery" : "pickup") + " · " + ArmReach.label(at, index);
     }
 
     @Nullable
     private static ItemPort port(Station at, int index) {
-        long p = position(at, index);
-        return Handling.target(at.world(), BlockPos.x(p), at.y(), BlockPos.z(p), UP);
+        long p = ArmReach.position(at, index);
+        int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
+        var selected = Handling.target(at.world(), x, y, z, at.vertical() < 0 ? DOWN : UP);
+        if (selected == null && at.vertical() < 0) selected = Handling.target(at.world(), x, y, z, UP);
+        return selected;
     }
 
-    private static boolean clear(Station at, int index) {
-        Direction d = direction(at, index);
-        for (int i = 0; i <= reach(index); i++) {
-            for (int dy = 1; dy <= 2; dy++) {
-                if (!Blocks.isClear(Blocks.type(at.world(), at.x() + d.dx * i, at.y() + dy, at.z() + d.dz * i))) {
-                    return false;
-                }
-            }
-        }
-        return true;
+    /** Covered depots and machines under a tool remain addressable. Never force a target section to load. */
+    private static boolean loaded(Station at, int index) {
+        long p = ArmReach.position(at, index);
+        return Blocks.sectionRef(at.world(), BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)) != null;
     }
 
-    private static int next(HandlingUnit h, int last, int step) {
-        return h.order == HandlingUnit.Order.PRIORITY ? step : (last + 1 + step) % STATES.length;
+    private static int next(BitSet ports, int last) {
+        int next = ports.nextSetBit(last + 1);
+        return next >= 0 ? next : ports.nextSetBit(0);
     }
 
     private record Destination(int index, int space) {}
@@ -109,15 +79,12 @@ final class MechanicalArm {
     @Nullable
     private static Destination receiver(Station at, ItemStack load, int source) {
         var h = at.unit();
-        long from = source == -1 ? at.pos() : position(at, source);
-        long origin = Blocks.base(at.world(), BlockPos.x(from), at.y(), BlockPos.z(from));
-        for (int step = 0; step < STATES.length; step++) {
-            int i = next(h, h.lastOutput, step);
-            if ((h.outputs & 1 << i) == 0) {
-                continue;
-            }
-            long to = position(at, i);
-            if (origin != Blocks.base(at.world(), BlockPos.x(to), at.y(), BlockPos.z(to)) && clear(at, i)) {
+        long from = source == -1 ? at.pos() : ArmReach.position(at, source);
+        long origin = Blocks.base(at.world(), BlockPos.x(from), BlockPos.y(from), BlockPos.z(from));
+        int i = next(h.outputs, h.order == HandlingUnit.Order.PRIORITY ? -1 : h.lastOutput);
+        for (int left = h.outputs.cardinality(); left > 0; left--, i = next(h.outputs, i)) {
+            long to = ArmReach.position(at, i);
+            if (origin != Blocks.base(at.world(), BlockPos.x(to), BlockPos.y(to), BlockPos.z(to)) && loaded(at, i)) {
                 var output = port(at, i);
                 int space = output == null || !output.canInsert() ? 0 : output.insert(load, true);
                 if (space > 0) {
@@ -163,26 +130,23 @@ final class MechanicalArm {
 
     private static boolean choose(Station at) {
         var h = at.unit();
-        if (h.outputs == 0 || (h.inputs == 0 && h.cargo == null)) {
+        if (h.outputs.isEmpty() || (h.inputs.isEmpty() && h.cargo == null)) {
             h.status = "Select ports with a Routing Wand";
             return false;
         }
         if (h.cargo != null) {
             Destination to = receiver(at, h.cargo, h.lastInput);
             if (to == null) {
-                h.status = "Holding cargo · No clear delivery port";
+                h.status = "Holding cargo · No available delivery port";
                 return false;
             }
             h.port = to.index;
             h.begin(DELIVERY);
             return true;
         }
-        for (int step = 0; step < STATES.length; step++) {
-            int i = next(h, h.lastInput, step);
-            if ((h.inputs & 1 << i) == 0) {
-                continue;
-            }
-            if (clear(at, i) && !ItemStack.isEmpty(take(at, i, true))) {
+        int i = next(h.inputs, h.order == HandlingUnit.Order.PRIORITY ? -1 : h.lastInput);
+        for (int left = h.inputs.cardinality(); left > 0; left--, i = next(h.inputs, i)) {
+            if (loaded(at, i) && !ItemStack.isEmpty(take(at, i, true))) {
                 h.port = i;
                 h.begin(PICKUP);
                 return true;
@@ -191,7 +155,7 @@ final class MechanicalArm {
                 break;
             }
         }
-        h.status = "Waiting for matching cargo, space and clear reach";
+        h.status = "Waiting for matching cargo and space";
         return false;
     }
 
@@ -221,9 +185,9 @@ final class MechanicalArm {
         if (!locked) {
             double rate = Math.min(256, at.rpm()) * 20.0 / 1024;
             if (rate == 0) {
-                h.status = "Needs rotation from below";
+                h.status = "Drive the base shaft or mesh a cog beside it";
             } else if (h.stage != IDLE || at.due() && choose(at)) {
-                if (clear(at, h.port)) {
+                if (loaded(at, h.port)) {
                     h.status = h.stage == PICKUP ? "Picking up" : "Delivering";
                     double before = h.progress;
                     h.progress += rate / at.world().getTps();
@@ -236,7 +200,7 @@ final class MechanicalArm {
                     }
                     at.save();
                 } else {
-                    h.status = "Reach blocked";
+                    h.status = "Waiting for target section";
                 }
             }
         }
@@ -245,10 +209,10 @@ final class MechanicalArm {
             frames.letGo(at.x(), at.y(), at.z());
             at.state(Blocks.DEFAULT_STATE);
         } else {
-            String state = STATES[h.port];
+            String state = ArmReach.state(h.port);
             boolean changed = !state.equals(Blocks.state(at.world(), at.x(), at.y(), at.z()));
             at.state(state);
-            float frame = (float) (h.progress * 60);
+            float frame = ArmReach.frame(h.port, h.progress);
             if (changed || frame != frames.frame(at.x(), at.y(), at.z())) {
                 frames.hold(at.x(), at.y(), at.z(), frame);
             }
@@ -258,11 +222,6 @@ final class MechanicalArm {
     /** Same reach curve as the fingers, measured at the underside of the held stack. */
     static Vector3d position(Station at) {
         var h = at.unit();
-        double t = 2 * Math.min(h.progress, 1 - h.progress);
-        double s = Math.clamp((t - .2) / .8, 0, 1);
-        double r = reach(h.port) * s * s * (3 - 2 * s);
-        var d = direction(at, h.port);
-        double lift = Math.sin(Math.PI * t);
-        return new Vector3d(at.x() + .5 + d.dx * r, at.y() + 1 + .375 * lift * lift, at.z() + .5 + d.dz * r);
+        return ArmReach.load(at, h.port, h.progress);
     }
 }

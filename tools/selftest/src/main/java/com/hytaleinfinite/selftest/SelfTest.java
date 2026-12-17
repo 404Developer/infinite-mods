@@ -212,6 +212,9 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("handling".equals(System.getProperty("infinite.test"))) {
+                int last = new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule();
+                step(last + 5, this::finish);
             } else if ("remote".equals(System.getProperty("infinite.test"))) {
                 var instruments = new WorkshopInstrumentTests(this, world, RAIL_YARD + 2, 146, OZ + 2);
                 int last = Math.max(instruments.schedule(), new InstrumentTests(this, world, YARD + 2, 153, OZ + 3).schedule());

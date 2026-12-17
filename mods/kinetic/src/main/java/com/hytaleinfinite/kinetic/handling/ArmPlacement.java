@@ -18,7 +18,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import java.util.Set;
 import javax.annotation.Nonnull;
 
-/** A single-ended shaft normally turns to meet a neighbour. This arm always stands on its drive. */
+/** The base shaft faces the mounting surface. The front of the arm faces the builder. */
 public final class ArmPlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
     ArmPlacement() { super(PlaceBlockEvent.class); }
 
@@ -41,16 +41,24 @@ public final class ArmPlacement extends EntityEventSystem<EntityStore, PlaceBloc
         }
         var head = chunk.getComponent(index, HeadRotation.getComponentType());
         var look = head == null ? null : head.getDirection();
-        event.setRotation(look == null ? RotationTuple.NONE : facing(look.x(), look.z()));
+        if (look == null || event.getTargetBlock() == null) return;
+        var world = store.getExternalData().getWorld();
+        var target = event.getTargetBlock();
+        var anchor = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
+        event.setRotation(facing(look.x(), look.z(), anchor != null && anchor.y == target.y + 1));
     }
 
     /** Face the player so pickup starts at their left, even with a shaft beside the base. */
     public static RotationTuple facing(double lookX, double lookZ) {
+        return facing(lookX, lookZ, false);
+    }
+
+    public static RotationTuple facing(double lookX, double lookZ, boolean hanging) {
         boolean alongX = Math.abs(lookX) > Math.abs(lookZ);
         int dx = alongX ? (lookX > 0 ? -1 : 1) : 0;
         int dz = alongX ? 0 : (lookZ > 0 ? -1 : 1);
         for (var turn : RotationTuple.VALUES) {
-            if (turn.pitch() == RotationTuple.NONE.pitch() && turn.roll() == RotationTuple.NONE.roll()
+            if (Blocks.rotate(turn, 0, 1, 0).equals(0, hanging ? -1 : 1, 0)
                 && Blocks.rotate(turn, 0, 0, 1).equals(dx, 0, dz)) {
                 return turn;
             }

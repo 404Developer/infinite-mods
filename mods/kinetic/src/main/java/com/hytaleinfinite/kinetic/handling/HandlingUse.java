@@ -73,7 +73,8 @@ public final class HandlingUse extends BlockInteraction {
             } else if (h.cargo != null) {
                 return "Recover the load before changing batch size";
             } else {
-                h.batch = (h.batch + 1) % HandlingUnit.BATCHES.length;
+                int choices = HandlingUnit.BATCHES.length - (ARM.equals(at.id()) ? 0 : 1);
+                h.batch = (h.batch + 1) % choices;
             }
         } else if (!ItemStack.isEmpty(tool)) {
             if (RoutingTools.card(tool) || WAND.equals(tool.getItemId())) {

@@ -143,7 +143,8 @@ public class RoutingTools extends BlockInteraction {
             if (h.stage != HandlingUnit.Stage.IDLE) {
                 return "Crouch + F empty to stop the arm first";
             }
-            h.inputs = h.outputs = 0;
+            h.inputs.clear();
+            h.outputs.clear();
             h.lastInput = h.lastOutput = -1;
             at.save();
             return "Ports cleared · Mark storage then use F for pickup or crouch + F for delivery";

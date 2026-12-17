@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
+import java.util.BitSet;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -27,7 +28,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     static ComponentType<ChunkStore, HandlingUnit> type;
     static final int RANGE = 16;
     static final int RISE = 4;
-    static final int[] BATCHES = {1, 4, 8, 16, 32, 64};
+    static final int[] BATCHES = {1, 4, 8, 16, 32, 64, Integer.MAX_VALUE};
 
     public static final BuilderCodec<HandlingUnit> CODEC = BuilderCodec.builder(HandlingUnit.class, HandlingUnit::new)
         .documentation("Saved cargo, arm ports, landing spot and filter on a handling station.")
@@ -39,17 +40,21 @@ public final class HandlingUnit implements Component<ChunkStore> {
         .documentation("Index of the load size.").add()
         .append(new KeyedCodec<>("Single", Codec.BOOLEAN), (h, v) -> h.single = v, h -> h.single)
         .documentation("Deposit one item per slot instead of a stack.").add()
-        .append(new KeyedCodec<>("Pickups", Codec.INTEGER), (h, v) -> h.inputs = v & 255, h -> h.inputs)
+        .append(new KeyedCodec<>("Pickups", Codec.INTEGER), (h, v) -> mask(h.inputs, v), HandlingUnit::inputs)
         .documentation("Selected arm inputs in local directions.").add()
-        .append(new KeyedCodec<>("Deliveries", Codec.INTEGER), (h, v) -> h.outputs = v & 255, h -> h.outputs)
+        .append(new KeyedCodec<>("Deliveries", Codec.INTEGER), (h, v) -> mask(h.outputs, v), HandlingUnit::outputs)
         .documentation("Selected arm outputs in local directions.").add()
+        .append(new KeyedCodec<>("MorePickups", Codec.INT_ARRAY), (h, v) -> restore(h.inputs, v), h -> extra(h.inputs))
+        .documentation("Pickup positions outside the original eight.").add()
+        .append(new KeyedCodec<>("MoreDeliveries", Codec.INT_ARRAY), (h, v) -> restore(h.outputs, v), h -> extra(h.outputs))
+        .documentation("Delivery positions outside the original eight.").add()
         .append(new KeyedCodec<>("Order", new EnumCodec<>(Order.class, EnumCodec.EnumStyle.CAMEL_CASE)),
             (h, v) -> h.order = v, h -> h.order).documentation("How to choose a port.").add()
-        .append(new KeyedCodec<>("LastPickup", Codec.INTEGER), (h, v) -> h.lastInput = Math.clamp(v, -1, 7), h -> h.lastInput)
+        .append(new KeyedCodec<>("LastPickup", Codec.INTEGER), (h, v) -> h.lastInput = Math.clamp(v, -1, ArmReach.COUNT - 1), h -> h.lastInput)
         .documentation("Most recent successful pickup.").add()
-        .append(new KeyedCodec<>("LastDelivery", Codec.INTEGER), (h, v) -> h.lastOutput = Math.clamp(v, -1, 7), h -> h.lastOutput)
+        .append(new KeyedCodec<>("LastDelivery", Codec.INTEGER), (h, v) -> h.lastOutput = Math.clamp(v, -1, ArmReach.COUNT - 1), h -> h.lastOutput)
         .documentation("Most recent successful delivery.").add()
-        .append(new KeyedCodec<>("Port", Codec.INTEGER), (h, v) -> h.port = Math.clamp(v, 0, 7), h -> h.port)
+        .append(new KeyedCodec<>("Port", Codec.INTEGER), (h, v) -> h.port = Math.clamp(v, 0, ArmReach.COUNT - 1), h -> h.port)
         .documentation("Port currently being visited.").add()
         .append(new KeyedCodec<>("Distance", Codec.INTEGER), (h, v) -> h.distance = Math.clamp(v, 1, RANGE), h -> h.distance)
         .documentation("Blocks forward to the receiving port.").add()
@@ -62,13 +67,39 @@ public final class HandlingUnit implements Component<ChunkStore> {
         .documentation("Fraction of the current motion completed.").add()
         .append(new KeyedCodec<>("Delivered", Codec.LONG), (h, v) -> h.delivered = Math.max(0, v), h -> h.delivered)
         .documentation("Items actually handed over.").add()
+        .afterDecode(h -> {
+            h.outputs.andNot(h.inputs);
+            if (h.stage == Stage.PICKUP && !h.inputs.get(h.port) || h.stage == Stage.DELIVERY && !h.outputs.get(h.port)) {
+                h.begin(Stage.IDLE);
+            }
+        })
         .build();
+
+    private static void mask(BitSet ports, int mask) {
+        for (int i = 0; i < 8; i++) ports.set(i, (mask & 1 << i) != 0);
+    }
+
+    private static int mask(BitSet ports) {
+        int bits = 0;
+        for (int i = 0; i < 8; i++) if (ports.get(i)) bits |= 1 << i;
+        return bits;
+    }
+
+    private static int[] extra(BitSet ports) {
+        return ports.length() <= 8 ? null : ports.stream().filter(i -> i >= 8).toArray();
+    }
+
+    private static void restore(BitSet ports, int[] saved) {
+        if (saved == null) return;
+        for (int index : saved) if (index >= 8 && index < ArmReach.COUNT) ports.set(index);
+    }
 
     ItemStack cargo;
     HandlingFilter filter;
     int batch;
     boolean single;
-    int inputs = 1, outputs = 2;
+    final BitSet inputs = BitSet.valueOf(new long[]{1});
+    final BitSet outputs = BitSet.valueOf(new long[]{2});
     Order order = Order.ROUND_ROBIN;
     int lastInput = -1, lastOutput = -1;
     int port;
@@ -91,8 +122,11 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public Stage stage() { return stage; }
     public int batchSize() { return BATCHES[batch]; }
     public double progress() { return progress; }
-    public int inputs() { return inputs; }
-    public int outputs() { return outputs; }
+    public boolean wholeStack() { return batch == BATCHES.length - 1; }
+    public int inputs() { return mask(inputs); }
+    public int outputs() { return mask(outputs); }
+    public int pickupCount() { return inputs.cardinality(); }
+    public int deliveryCount() { return outputs.cardinality(); }
     public Order order() { return order; }
     public int distance() { return distance; }
     public int rise() { return rise; }
@@ -127,8 +161,10 @@ public final class HandlingUnit implements Component<ChunkStore> {
         copy.filter = filter;
         copy.batch = batch;
         copy.single = single;
-        copy.inputs = inputs;
-        copy.outputs = outputs;
+        copy.inputs.clear();
+        copy.outputs.clear();
+        copy.inputs.or(inputs);
+        copy.outputs.or(outputs);
         copy.order = order;
         copy.lastInput = lastInput;
         copy.lastOutput = lastOutput;
