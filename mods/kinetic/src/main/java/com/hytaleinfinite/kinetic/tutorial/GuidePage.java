@@ -23,9 +23,9 @@ import org.joml.Vector3i;
 final class GuidePage extends BlockScreen {
     private static final String MARK = "KineticFieldPage";
     private static final int ROWS = 6;
-    private static final List<String> BUTTONS = List.of("GroupPrev", "GroupNext", "PrevIndex", "NextIndex",
+    private static final List<String> BUTTONS = java.util.stream.Stream.concat(RecipeBrowser.BUTTONS.stream(), List.of("GroupPrev", "GroupNext", "PrevIndex", "NextIndex",
         "Read0", "Read1", "Read2", "Read3", "Read4", "Read5", "Choose0", "Choose1", "Choose2",
-        "Back", "Play", "Next", "Save", "Resume");
+        "Back", "Play", "Next", "Save", "Resume").stream()).toList();
 
     private final ItemContainer inventory;
     private final short slot;
@@ -39,10 +39,11 @@ final class GuidePage extends BlockScreen {
     private int step, index;
     private Lesson saved;
     private int savedStep;
-    private boolean changing, playing;
+    private boolean changing, playing, recipes;
+    private RecipeBrowser browser;
     private long advanceAt, soundAt;
 
-    GuidePage(PlayerRef player, World world, InventoryComponent.Hotbar bar, String target) {
+    GuidePage(PlayerRef player, World world, InventoryComponent.Hotbar bar, String target, boolean recipes) {
         super(player, world, new Vector3i(), "Pages/Infinite/Kinetic_Field_Guide.ui");
         inventory = bar.getInventory();
         slot = bar.getActiveSlot();
@@ -61,6 +62,8 @@ final class GuidePage extends BlockScreen {
             step = 0;
         }
         index = results.indexOf(lesson) / ROWS;
+        this.recipes = recipes;
+        if (recipes) browser = new RecipeBrowser(player.getLanguage(), target);
     }
 
     private void loadMark() {
@@ -97,7 +100,7 @@ final class GuidePage extends BlockScreen {
     }
 
     @Override protected List<String> buttons() { return BUTTONS; }
-    @Override protected List<String> textFields() { return List.of("Search"); }
+    @Override protected List<String> textFields() { return List.of("Search", "RecipeSearch"); }
     @Override protected boolean requiresCurrentView(@Nonnull String button) { return true; }
 
     private int pages() {
@@ -117,6 +120,14 @@ final class GuidePage extends BlockScreen {
 
     @Override
     protected void input(@Nonnull String field, @Nonnull String value) {
+        if (recipes) {
+            if ("RecipeSearch".equals(field)) {
+                browser.search(value);
+                changing = true;
+            }
+            return;
+        }
+        if (!"Search".equals(field)) return;
         words = GuideBook.search(value);
         filter(Section.ALL);
     }
@@ -135,6 +146,23 @@ final class GuidePage extends BlockScreen {
     protected void click(@Nonnull String button) {
         // A search event and a click on an old row can arrive together, before a redraw.
         if (changing || !BUTTONS.contains(button)) return;
+        if (recipes && browser.refresh()) {
+            changing = true;
+            return;
+        }
+        if (recipes || RecipeBrowser.BUTTONS.contains(button)) {
+            if (recipes) {
+                if ("Lessons".equals(button)) recipes = false;
+                else browser.click(button);
+            } else if ("Recipes".equals(button)) {
+                recipes = true;
+                if (browser == null) browser = new RecipeBrowser(playerRef.getLanguage(), lesson.steps().get(step).item());
+            } else return;
+            playing = false;
+            changing = true;
+            turnSound();
+            return;
+        }
         if ("Play".equals(button)) {
             playing = !playing;
             if (playing && step == 2) step = 0;
@@ -177,6 +205,13 @@ final class GuidePage extends BlockScreen {
 
     @Override
     protected void show(@Nonnull View view) {
+        view.visible("#LessonPanel", !recipes);
+        view.visible("#RecipePanel", recipes);
+        if (recipes) {
+            browser.show(view);
+            changing = false;
+            return;
+        }
         view.text("#Section", section.title);
         view.text("#IndexPage", (index + 1) + " / " + pages() + "     •     " + results.size()
             + (results.size() == 1 ? " topic" : " topics"));
@@ -222,6 +257,7 @@ final class GuidePage extends BlockScreen {
 
     @Override
     protected void showLive(@Nonnull View view) {
+        if (recipes && browser.refresh()) browser.show(view);
         if (playing && world.getTick() >= advanceAt) {
             step++;
             playing = step < 2;

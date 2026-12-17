@@ -48,10 +48,10 @@ public final class FieldGuide extends SimpleInstantInteraction {
         context.getState().state = InteractionState.Failed;
         var buffer = context.getCommandBuffer();
         var ref = context.getEntity();
-        if (type != InteractionType.Secondary || buffer == null || ref == null || !ref.isValid()) return;
+        if (type != InteractionType.Secondary && type != InteractionType.Primary || buffer == null || ref == null || !ref.isValid()) return;
         var world = buffer.getExternalData().getWorld();
         var reader = buffer.getComponent(ref, PlayerRef.getComponentType());
-        if (reader != null && ref.equals(reader.getReference()) && open(world, reader, context)) {
+        if (reader != null && ref.equals(reader.getReference()) && open(world, reader, context, type == InteractionType.Primary)) {
             context.getState().state = InteractionState.Finished;
         }
     }
@@ -78,10 +78,14 @@ public final class FieldGuide extends SimpleInstantInteraction {
     }
 
     public static boolean open(World world, PlayerRef reader) {
-        return open(world, reader, null);
+        return open(world, reader, null, false);
     }
 
-    private static boolean open(World world, PlayerRef reader, @Nullable InteractionContext context) {
+    public static boolean recipes(World world, PlayerRef reader) {
+        return open(world, reader, null, true);
+    }
+
+    private static boolean open(World world, PlayerRef reader, @Nullable InteractionContext context, boolean recipes) {
         var bar = hand(world, reader);
         if (bar == null) return false;
         var held = bar.getInventory().getItemStack(bar.getActiveSlot());
@@ -90,7 +94,7 @@ public final class FieldGuide extends SimpleInstantInteraction {
         var ref = reader.getReference();
         var player = ref.getStore().getComponent(ref, Player.getComponentType());
         if (player == null || player.getPageManager().getCustomPage() != null) return false;
-        var page = new GuidePage(reader, world, bar, target(world, ref));
+        var page = new GuidePage(reader, world, bar, target(world, ref), recipes);
         player.getPageManager().openCustomPage(ref, ref.getStore(), page);
         page.turnSound();
         return true;

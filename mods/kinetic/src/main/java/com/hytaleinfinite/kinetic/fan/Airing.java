@@ -29,7 +29,7 @@ import javax.annotation.Nullable;
  * burns away what won't smelt. Past that, the air shows what it carries: wet with water, dark with
  * smoke, glowing with heat; and what it treats puffs over it, a splash, white smoke or dark.
  */
-enum Airing implements Treatment {
+public enum Airing implements Treatment {
     WASHING("Kinetic_Washing", "Kinetic_Washing", "Kinetic_Fan_Wash", 0.5, 0.5, "Kinetic_Fan_Washing_"),
     SMOKING("Kinetic_Smoking", "Campfire", "Kinetic_Fan_Smoke", 0.25, 0, "Kinetic_Fan_Cooking_"),
     BLASTING("Kinetic_Blasting", "Furnace", "Kinetic_Fan_Blast", 0.25, 0, "Kinetic_Fan_Smelting_"),
@@ -127,6 +127,20 @@ enum Airing implements Treatment {
     @Nonnull
     public String id() {
         return id;
+    }
+
+    /** The same single-input choices the fan makes. A treatment overrides the borrowed bench. */
+    public List<CraftingRecipe> recipes() {
+        var choices = new ArrayList<CraftingRecipe>();
+        for (String name : bench.equals(id) ? List.of(id) : List.of(id, bench)) {
+            for (var entry : MachineRecipes.of(name)) {
+                var input = entry.getInput();
+                if (input == null || input.length != 1) continue;
+                String item = input[0].getItemId();
+                if (item == null || entry == recipe(new ItemStack(item))) choices.add(entry);
+            }
+        }
+        return List.copyOf(choices);
     }
 
     /** Its recipe for a stack, or null if it has none. */

@@ -10,7 +10,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 /** The primary product selects the recipe. A chance byproduct never qualifies a cut. */
-final class SawCuts {
+public final class SawCuts {
     private SawCuts() {}
 
     @Nullable
@@ -42,7 +42,7 @@ final class SawCuts {
     }
 
     /** Use the recipe list's stable order, including cuts added by packs. */
-    static List<CraftingRecipe> matching(@Nullable ItemStack stack, String filter) {
+    public static List<CraftingRecipe> matching(@Nullable ItemStack stack, String filter) {
         List<CraftingRecipe> choices = new ArrayList<>();
         for (CraftingRecipe recipe : MachineRecipes.of(Saw.RECIPES)) {
             MaterialQuantity output = product(recipe);

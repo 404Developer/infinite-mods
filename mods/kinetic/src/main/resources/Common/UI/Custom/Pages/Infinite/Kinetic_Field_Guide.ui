@@ -8,10 +8,29 @@ $C.@PageOverlay {
     Anchor: (Width: 1020, Height: 632);
     Background: "Kinetic_Field_Guide/Front.png";
 
-    Label {
-      Anchor: (Left: 110, Top: 48, Width: 356, Height: 40);
-      Style: (FontSize: 24, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Group #LessonPanel {
+      LayoutMode: Full;
+      Anchor: (Width: 1020, Height: 632);
+      Visible: false;
+      Label {
+      Anchor: (Left: 104, Top: 44, Width: 226, Height: 46);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.guide.title;
+    }
+
+    Button #Recipes {
+      Anchor: (Left: 338, Top: 44, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.recipes;
+    }
     }
 
     Button #GroupPrev {
@@ -685,7 +704,1185 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.guide.next;
     }
     }
+    }
+    Group #RecipePanel {
+      LayoutMode: Full;
+      Anchor: (Width: 1020, Height: 632);
+      Visible: false;
+      Label {
+      Anchor: (Left: 104, Top: 44, Width: 226, Height: 46);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.recipes;
+    }
 
+    Button #Lessons {
+      Anchor: (Left: 338, Top: 44, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.lessons;
+    }
+    }
+
+    Button #ProcessPrev {
+      Anchor: (Left: 60, Top: 100, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Left.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/LeftHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/LeftPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Label #Process {
+      Anchor: (Left: 120, Top: 100, Width: 288, Height: 38);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb71, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #ProcessNext {
+      Anchor: (Left: 410, Top: 100, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Right.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RightHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RightPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Group #RecipeQuery {
+      LayoutMode: Full;
+      Anchor: (Left: 64, Top: 148, Width: 400, Height: 32);
+      Visible: false;
+      TextField #RecipeSearch {
+        Anchor: (Left: 0, Top: 0, Width: 400, Height: 32);
+        Padding: (Left: 12, Right: 8);
+        Style: (FontSize: 16, TextColor: #fff5d9);
+        PlaceholderStyle: (FontSize: 15, TextColor: #b7c5c9);
+        PlaceholderText: %kinetic.customUI.guide.recipeSearch;
+        MaxLength: 48;
+      }
+    }
+
+    Group #RecipeFocus {
+      LayoutMode: Full;
+      Anchor: (Left: 64, Top: 148, Width: 400, Height: 32);
+      Visible: false;
+      Label #FocusName {
+      Anchor: (Left: 10, Top: 0, Width: 352, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label {
+      Anchor: (Left: 362, Top: 0, Width: 32, Height: 32);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb71, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.clear;
+    }
+      Button #Unfocus {
+      Anchor: (Left: 0, Top: 0, Width: 400, Height: 32);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+
+    Group #Result0 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 192, Width: 404, Height: 46);
+      Visible: false;
+      Group #Chosen0 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #ResultIcon0 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Product0 {
+      Anchor: (Left: 52, Top: 2, Width: 348, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Process0 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #ResultPick0 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #Result1 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 240, Width: 404, Height: 46);
+      Visible: false;
+      Group #Chosen1 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #ResultIcon1 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Product1 {
+      Anchor: (Left: 52, Top: 2, Width: 348, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Process1 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #ResultPick1 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #Result2 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 288, Width: 404, Height: 46);
+      Visible: false;
+      Group #Chosen2 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #ResultIcon2 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Product2 {
+      Anchor: (Left: 52, Top: 2, Width: 348, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Process2 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #ResultPick2 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #Result3 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 336, Width: 404, Height: 46);
+      Visible: false;
+      Group #Chosen3 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #ResultIcon3 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Product3 {
+      Anchor: (Left: 52, Top: 2, Width: 348, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Process3 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #ResultPick3 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #Result4 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 384, Width: 404, Height: 46);
+      Visible: false;
+      Group #Chosen4 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #ResultIcon4 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Product4 {
+      Anchor: (Left: 52, Top: 2, Width: 348, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Process4 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #ResultPick4 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #Result5 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 432, Width: 404, Height: 46);
+      Visible: false;
+      Group #Chosen5 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #ResultIcon5 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Product5 {
+      Anchor: (Left: 52, Top: 2, Width: 348, Height: 24);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Process5 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #ResultPick5 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #NoRecipes {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 280, Width: 404, Height: 112);
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 44);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.noRecipes;
+    }
+      Label {
+      Anchor: (Left: 0, Top: 42, Width: 404, Height: 32);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #33291e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.retryRecipe;
+    }
+    }
+
+    Button #RecipesPrev {
+      Anchor: (Left: 62, Top: 484, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Left.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/LeftHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/LeftPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Button #RecipesNext {
+      Anchor: (Left: 408, Top: 484, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Right.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RightHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RightPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Label #RecipePage {
+      Anchor: (Left: 120, Top: 484, Width: 288, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #MatchMode {
+      Anchor: (Left: 62, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #MatchLabel {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #AllProcesses {
+      Anchor: (Left: 200, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.allProcesses;
+    }
+    }
+
+    Button #History {
+      Anchor: (Left: 338, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.history;
+    }
+    }
+
+    Label #RecipeGroup {
+      Anchor: (Left: 554, Top: 38, Width: 402, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #804516, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #RecipeTitle {
+      Anchor: (Left: 554, Top: 64, Width: 402, Height: 34);
+      Style: (FontSize: 21, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group #ProcessDiagram {
+      LayoutMode: Full;
+      Anchor: (Left: 568, Top: 118, Width: 372, Height: 158);
+      Visible: false;
+      ItemGrid #Reagent {
+      Anchor: (Left: 30, Top: 2, Width: 64, Height: 64);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 64, SlotIconSize: 62, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      ItemGrid #Machine {
+      Anchor: (Left: 154, Top: 2, Width: 64, Height: 64);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 64, SlotIconSize: 62, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      ItemGrid #Made {
+      Anchor: (Left: 278, Top: 2, Width: 64, Height: 64);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 64, SlotIconSize: 62, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #ReagentQty {
+      Anchor: (Left: 2, Top: 70, Width: 120, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label {
+      Anchor: (Left: 126, Top: 70, Width: 120, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.station;
+    }
+      Label #MadeQty {
+      Anchor: (Left: 250, Top: 70, Width: 120, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #MachineName {
+      Anchor: (Left: 4, Top: 100, Width: 364, Height: 28);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb71, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Variety {
+      Anchor: (Left: 4, Top: 128, Width: 364, Height: 24);
+      Style: (FontSize: 14, RenderBold: false, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Group #Pattern {
+      LayoutMode: Full;
+      Anchor: (Left: 554, Top: 112, Width: 398, Height: 168);
+      Background: #102e54;
+      Visible: false;
+      Group #Cell0 {
+        LayoutMode: Full;
+        Anchor: (Left: 18, Top: 6, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon0 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell1 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 6, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon1 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell2 {
+        LayoutMode: Full;
+        Anchor: (Left: 78, Top: 6, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon2 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell3 {
+        LayoutMode: Full;
+        Anchor: (Left: 108, Top: 6, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon3 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell4 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 6, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon4 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell5 {
+        LayoutMode: Full;
+        Anchor: (Left: 18, Top: 36, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon5 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell6 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 36, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon6 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell7 {
+        LayoutMode: Full;
+        Anchor: (Left: 78, Top: 36, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon7 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell8 {
+        LayoutMode: Full;
+        Anchor: (Left: 108, Top: 36, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon8 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell9 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 36, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon9 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell10 {
+        LayoutMode: Full;
+        Anchor: (Left: 18, Top: 66, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon10 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell11 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 66, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon11 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell12 {
+        LayoutMode: Full;
+        Anchor: (Left: 78, Top: 66, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon12 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell13 {
+        LayoutMode: Full;
+        Anchor: (Left: 108, Top: 66, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon13 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell14 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 66, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon14 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell15 {
+        LayoutMode: Full;
+        Anchor: (Left: 18, Top: 96, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon15 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell16 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 96, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon16 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell17 {
+        LayoutMode: Full;
+        Anchor: (Left: 78, Top: 96, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon17 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell18 {
+        LayoutMode: Full;
+        Anchor: (Left: 108, Top: 96, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon18 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell19 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 96, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon19 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell20 {
+        LayoutMode: Full;
+        Anchor: (Left: 18, Top: 126, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon20 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell21 {
+        LayoutMode: Full;
+        Anchor: (Left: 48, Top: 126, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon21 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell22 {
+        LayoutMode: Full;
+        Anchor: (Left: 78, Top: 126, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon22 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell23 {
+        LayoutMode: Full;
+        Anchor: (Left: 108, Top: 126, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon23 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      } Group #Cell24 {
+        LayoutMode: Full;
+        Anchor: (Left: 138, Top: 126, Width: 28, Height: 28);
+        Background: #254a72;
+        Visible: false;
+        ItemGrid #CellIcon24 {
+      Anchor: (Left: 0, Top: 0, Width: 28, Height: 28);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 28, SlotIconSize: 26, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      }
+      ItemGrid #PatternResult {
+      Anchor: (Left: 252, Top: 8, Width: 68, Height: 68);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 68, SlotIconSize: 66, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #PatternAmount {
+      Anchor: (Left: 182, Top: 76, Width: 206, Height: 24);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb71, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Dimensions {
+      Anchor: (Left: 182, Top: 104, Width: 206, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label {
+      Anchor: (Left: 182, Top: 130, Width: 206, Height: 24);
+      Style: (FontSize: 14, RenderBold: false, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.frontView;
+    }
+    }
+
+    Label #TakeHeading {
+      Anchor: (Left: 554, Top: 286, Width: 194, Height: 30);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #TakeNext {
+      Anchor: (Left: 554, Top: 286, Width: 194, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Take0 {
+      LayoutMode: Full;
+      Anchor: (Left: 554, Top: 322, Width: 196, Height: 38);
+      Visible: false;
+      Group { Anchor: (Left: 0, Top: 2, Width: 34, Height: 34); Background: #10335c; }
+      ItemGrid #Take0Icon {
+      Anchor: (Left: 0, Top: 2, Width: 34, Height: 34);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 34, SlotIconSize: 32, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Take0Name {
+      Anchor: (Left: 38, Top: 0, Width: 158, Height: 20);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Take0Qty {
+      Anchor: (Left: 38, Top: 18, Width: 158, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #77410d, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Take0Trace {
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+
+    Group #Take1 {
+      LayoutMode: Full;
+      Anchor: (Left: 554, Top: 360, Width: 196, Height: 38);
+      Visible: false;
+      Group { Anchor: (Left: 0, Top: 2, Width: 34, Height: 34); Background: #10335c; }
+      ItemGrid #Take1Icon {
+      Anchor: (Left: 0, Top: 2, Width: 34, Height: 34);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 34, SlotIconSize: 32, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Take1Name {
+      Anchor: (Left: 38, Top: 0, Width: 158, Height: 20);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Take1Qty {
+      Anchor: (Left: 38, Top: 18, Width: 158, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #77410d, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Take1Trace {
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+
+    Group #Take2 {
+      LayoutMode: Full;
+      Anchor: (Left: 554, Top: 398, Width: 196, Height: 38);
+      Visible: false;
+      Group { Anchor: (Left: 0, Top: 2, Width: 34, Height: 34); Background: #10335c; }
+      ItemGrid #Take2Icon {
+      Anchor: (Left: 0, Top: 2, Width: 34, Height: 34);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 34, SlotIconSize: 32, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Take2Name {
+      Anchor: (Left: 38, Top: 0, Width: 158, Height: 20);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Take2Qty {
+      Anchor: (Left: 38, Top: 18, Width: 158, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #77410d, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Take2Trace {
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+
+    Label #GiveHeading {
+      Anchor: (Left: 760, Top: 286, Width: 194, Height: 30);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #GiveNext {
+      Anchor: (Left: 760, Top: 286, Width: 194, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+
+    Group #Give0 {
+      LayoutMode: Full;
+      Anchor: (Left: 760, Top: 322, Width: 196, Height: 38);
+      Visible: false;
+      Group { Anchor: (Left: 0, Top: 2, Width: 34, Height: 34); Background: #10335c; }
+      ItemGrid #Give0Icon {
+      Anchor: (Left: 0, Top: 2, Width: 34, Height: 34);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 34, SlotIconSize: 32, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Give0Name {
+      Anchor: (Left: 38, Top: 0, Width: 158, Height: 20);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Give0Qty {
+      Anchor: (Left: 38, Top: 18, Width: 158, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #77410d, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Give0Trace {
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+
+    Group #Give1 {
+      LayoutMode: Full;
+      Anchor: (Left: 760, Top: 360, Width: 196, Height: 38);
+      Visible: false;
+      Group { Anchor: (Left: 0, Top: 2, Width: 34, Height: 34); Background: #10335c; }
+      ItemGrid #Give1Icon {
+      Anchor: (Left: 0, Top: 2, Width: 34, Height: 34);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 34, SlotIconSize: 32, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Give1Name {
+      Anchor: (Left: 38, Top: 0, Width: 158, Height: 20);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Give1Qty {
+      Anchor: (Left: 38, Top: 18, Width: 158, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #77410d, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Give1Trace {
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+
+    Group #Give2 {
+      LayoutMode: Full;
+      Anchor: (Left: 760, Top: 398, Width: 196, Height: 38);
+      Visible: false;
+      Group { Anchor: (Left: 0, Top: 2, Width: 34, Height: 34); Background: #10335c; }
+      ItemGrid #Give2Icon {
+      Anchor: (Left: 0, Top: 2, Width: 34, Height: 34);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 34, SlotIconSize: 32, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #Give2Name {
+      Anchor: (Left: 38, Top: 0, Width: 158, Height: 20);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Give2Qty {
+      Anchor: (Left: 38, Top: 18, Width: 158, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #77410d, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Give2Trace {
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+    }
+
+    Label #RecipeNote0 {
+      Anchor: (Left: 584, Top: 448, Width: 362, Height: 22);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #64350e, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #RecipeNote1 {
+      Anchor: (Left: 584, Top: 470, Width: 362, Height: 22);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #64350e, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #RecipeNote2 {
+      Anchor: (Left: 584, Top: 492, Width: 362, Height: 22);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #64350e, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #RecipePrev {
+      Anchor: (Left: 552, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.back;
+    }
+    }
+
+    Button #ThisMachine {
+      Anchor: (Left: 690, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.thisMachine;
+    }
+    }
+
+    Button #RecipeNext {
+      Anchor: (Left: 828, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.next;
+    }
+    }
+    }
     Button #Close {
       Anchor: (Left: 970, Top: 6, Width: 42, Height: 42);
       Style: (

@@ -12,7 +12,9 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.tutorial.BookRecipe;
 import com.hytaleinfinite.kinetic.tutorial.FieldGuide;
+import com.hytaleinfinite.kinetic.tutorial.RecipeIndex;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -34,10 +36,56 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         return 5;
     }
 
+    private void recipes() {
+        var book = RecipeIndex.read("en-US");
+        var entries = book.entries();
+        var missing = EnumSet.allOf(BookRecipe.Group.class);
+        missing.remove(BookRecipe.Group.ALL);
+        var invalid = new HashSet<String>();
+        int total = 0;
+        for (var row : entries) {
+            missing.remove(row.group());
+            if (row.inputs().isEmpty() || row.outputs().isEmpty() || row.layout().size() > 5
+                    || row.layout().stream().anyMatch(line -> line.size() > 5)
+                    || GuideBook.lines(row.note()).size() > 3
+                    || Item.getAssetMap().getAsset(row.station()) == null) invalid.add(row.id());
+            for (var list : List.of(row.inputs(), row.outputs())) {
+                for (var part : list) {
+                    total++;
+                    if (part.quantity() <= 0 || part.name().isBlank() || part.chance() <= 0 || part.chance() > 1
+                            || !part.icon().isEmpty() && Item.getAssetMap().getAsset(part.icon()) == null) {
+                        invalid.add(row.id() + " · " + part.key());
+                    }
+                }
+            }
+        }
+        test.expect(entries.size() > 1000 && invalid.isEmpty() && missing.isEmpty(),
+            "loaded " + entries.size() + " recipes, " + total + " parts, missing " + missing + ", invalid "
+                + invalid.stream().sorted().limit(10).toList() + " (" + invalid.size() + ")");
+        test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.MIX && r.note().contains("Heated Burner"))
+                && entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.MIX && r.inputs().stream().anyMatch(BookRecipe.Part::liquid))
+                && entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.COMPACT && r.outputs().stream().anyMatch(BookRecipe.Part::liquid)),
+            "the index carries heat and loose liquid requirements and products");
+        test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.SERIES && r.note().startsWith("Step 03"))
+                && entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.SAW
+                    && r.matches(BookRecipe.Match.PRODUCT, "Wood_Blackwood_Planks", new String[0])),
+            "sequenced steps and saw stock are indexed by their real products");
+        test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.WALL && r.layout().size() == 5)
+                && entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.WALL
+                    && r.matches(BookRecipe.Match.USE, "Wood_Hardwood_Planks", new String[0])),
+            "crafting shapes include full walls and ingredient alternatives");
+        test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.SAW
+                    && book.matches(r, BookRecipe.Match.PRODUCT, "#Wood_Planks", new String[0])),
+            "following a wood resource finds recipes for actual planks");
+        test.expect(book == RecipeIndex.read("en-US"), "readers of the same language share the immutable catalogue");
+    }
+
     private void catalogue() {
+        recipes();
         Item item = Item.getAssetMap().getAsset(FieldGuide.ITEM);
         test.expect(item != null && FieldGuide.ITEM.equals(item.getId()) && item.getMaxStack() == 1
-            && item.getModel() != null && item.getInteractions().containsKey(InteractionType.Secondary),
+            && item.getModel() != null && item.getInteractions().containsKey(InteractionType.Secondary)
+            && item.getInteractions().containsKey(InteractionType.Primary),
             "field guide has its own model, one bookmark per copy and a read action");
         var keys = new HashSet<String>();
         var scenes = EnumSet.noneOf(GuideBook.Scene.class);
@@ -155,11 +203,72 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         }, () -> {
             test.expect(reader.text("Lesson").equals("Your first drive") && reader.text("Stage").startsWith("STEP 1")
                 && reader.text("Ribbon").contains("moving workshop"), "aim chooses a matching lesson without losing the bookmark");
+            reader.click("Recipes");
+        }, () -> {
+            test.expect(reader.seen().contains("#RecipePanel") && !reader.seen().contains("#LessonPanel")
+                    && reader.text("FocusName").contains("Shaft"),
+                "the selected step opens the shaft recipe directly · " + reader.text("FocusName"));
+            reader.click("Unfocus");
+        }, () -> {
+            reader.type("RecipeSearch", "KINETIC crushing ore ADAMANTITE");
+            reader.click("ResultPick5");
+        }, () -> {
+            test.expect(reader.text("RecipeGroup").startsWith("Crushing") && reader.text("Give1Qty").contains("75%")
+                    && reader.slots("Give1Icon").equals(List.of("1 Kinetic_Crushed_Adamantite"))
+                    && reader.text("Give0Qty").equals("1×") && reader.seen().contains("#Chosen0"),
+                "search turns up separate guaranteed and chance products and ignores stale input · " + reader.text("RecipeGroup"));
+            reader.click("Give0Trace");
+        }, () -> {
+            test.expect(reader.seen().contains("#RecipeFocus") && reader.text("MatchLabel").equals("Uses"),
+                "a product opens its exact uses across processes");
+            reader.click("History");
+        }, () -> {
+            test.expect(reader.text("RecipeGroup").startsWith("Crushing") && !reader.seen().contains("#RecipeFocus"),
+                "return restores the searched row and its process");
+            reader.click("Take0Trace");
+        }, () -> {
+            test.expect(reader.text("MatchLabel").equals("Makes") && reader.text("FocusName").contains("Adamantite"),
+                "an ingredient opens sources for that exact item");
+            reader.click("History");
+        }, () -> reader.type("RecipeSearch", "kinetic liquid mixing bucket"), () -> {
+            test.expect(reader.text("Take1Qty").equals("1,000 mB") && reader.text("MachineName").contains("Mixer"),
+                "a loose bucket of water shows the fluid amount without charging a canister · " + reader.text("Take1Qty"));
+            reader.type("RecipeSearch", "mechanical crafting crushing wheel");
+        }, () -> {
+            test.expect(reader.seen().contains("#Pattern") && !reader.seen().contains("#ProcessDiagram")
+                    && reader.text("Dimensions").contains("5 × 5") && reader.slots("CellIcon1").equals(List.of("1 Rock_Stone_Cobble"))
+                    && reader.slots("CellIcon12").equals(List.of("")) && reader.text("PatternAmount").equals("2×"),
+                "a five by five crafter layout shows ingredients, covers and true yield · " + reader.text("RecipeTitle"));
+            reader.click("ThisMachine");
+        }, () -> {
+            test.expect(reader.text("FocusName").startsWith("Station") && reader.seen().contains("#Result5"),
+                "station scope lists the whole family of patterns");
+            reader.click("RecipesNext");
+        }, () -> {
+            test.expect(reader.text("RecipePage").startsWith("2 /"), "recipe pages advance six at a time");
+            reader.click("History");
+        }, () -> {
+            reader.type("RecipeSearch", "impossible missing part search");
+        }, () -> {
+            test.expect(reader.seen().contains("#NoRecipes") && !reader.seen().contains("#Take0")
+                    && !reader.seen().contains("#Pattern") && !reader.seen().contains("#ProcessDiagram"),
+                "empty search removes stale result and input controls");
+            reader.click("Lessons");
+        }, () -> {
+            test.expect(!reader.seen().contains("#RecipePanel") && reader.seen().contains("#LessonPanel")
+                    && reader.text("Stage").startsWith("STEP 1") && reader.text("Lesson").equals("Your first drive"),
+                "return to the same illustrated lesson and step");
             reader.click("Image0", 0, false);
             reader.click("Choose99");
         }, () -> {
             test.expect("gantry/2".equals(bar.getItemStack(slot).getFromMetadataOrNull(MARK, Codec.STRING))
                 && reader.text("Stage").startsWith("STEP 1"), "illustrations and forged indices cannot change the book");
+            reader.click("Close");
+        }, () -> {
+            test.expect(FieldGuide.recipes(world, reader.ref()), "primary action opens directly into recipes");
+        }, () -> {
+            test.expect(reader.seen().contains("#RecipePanel") && reader.text("FocusName").contains("Shaft"),
+                "aim selects the exact part on primary action");
             bar.setItemStackForSlot(slot, new ItemStack(SHAFT), false);
             reader.click("Save");
         }, () -> {

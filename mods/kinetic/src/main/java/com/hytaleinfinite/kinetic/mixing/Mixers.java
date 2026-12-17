@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.mixing;
 
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
@@ -52,6 +53,13 @@ public final class Mixers {
     @Nullable
     public static Mixer at(@Nonnull World world, int x, int y, int z) {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    /** The recipes of a newly placed mixer, including valid borrowed batches and measured liquids. */
+    public static List<Mixes.Mix> recipes() {
+        var block = BlockType.getAssetMap().getAsset("Kinetic_Mixer");
+        var mixer = type == null || block == null ? null : Blocks.template(block, type);
+        return mixer == null ? List.of() : Mixes.of(mixer);
     }
 
     public void tick(@Nonnull World world) {

@@ -46,6 +46,14 @@
     ]
   },
   "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "Kinetic_Read_Guide"
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "Interactions": [

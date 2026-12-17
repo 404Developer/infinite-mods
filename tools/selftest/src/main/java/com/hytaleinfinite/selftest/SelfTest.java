@@ -241,6 +241,18 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("guide".equals(System.getProperty("infinite.test"))) {
+                step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
+                var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);
+                step(guide.schedule() + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a guide reader")) {
+                            later(15, () -> guide.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("hud".equals(System.getProperty("infinite.test"))) {
                 var hud = new GoggleTests(this, world, RAIL_YARD + 9, 182, OZ + 24);
                 step(8, () -> {

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.random.RandomGenerator;
 import org.bson.BsonDocument;
 import org.bson.BsonValue;
@@ -60,6 +61,10 @@ public final class MachineRecipes {
 
     /** Each machine's recipes, and each bench's, worked out when first asked for. */
     private static final Map<String, Machine> MACHINES = new ConcurrentHashMap<>();
+    private static final AtomicLong REVISION = new AtomicLong();
+
+    /** Changes on item or recipe reload. A guide can discard its search index without polling every bench. */
+    public static long revision() { return REVISION.get(); }
 
     /** How hot what a recipe's made in has to be. New in 0.4. */
     public enum Heat {
@@ -83,6 +88,7 @@ public final class MachineRecipes {
         plugin.getEventRegistry().register(LoadedAssetsEvent.class, CraftingRecipe.class, MachineRecipes::recipesLoaded);
         plugin.getEventRegistry().register(RemovedAssetsEvent.class, CraftingRecipe.class, MachineRecipes::recipesRemoved);
         plugin.getEventRegistry().register(LoadedAssetsEvent.class, Item.class, MachineRecipes::itemsLoaded);
+        plugin.getEventRegistry().register(RemovedAssetsEvent.class, Item.class, MachineRecipes::itemsRemoved);
     }
 
     /** The recipes of the machine of this name, in order of their ids. */
@@ -217,14 +223,22 @@ public final class MachineRecipes {
 
     private static void recipesLoaded(LoadedAssetsEvent<String, CraftingRecipe, DefaultAssetMap<String, CraftingRecipe>> event) {
         MACHINES.clear();
+        REVISION.incrementAndGet();
     }
 
     private static void recipesRemoved(RemovedAssetsEvent<String, CraftingRecipe, DefaultAssetMap<String, CraftingRecipe>> event) {
         MACHINES.clear();
+        REVISION.incrementAndGet();
     }
 
     private static void itemsLoaded(LoadedAssetsEvent<String, Item, DefaultAssetMap<String, Item>> event) {
         MACHINES.clear();
+        REVISION.incrementAndGet();
+    }
+
+    private static void itemsRemoved(RemovedAssetsEvent<String, Item, DefaultAssetMap<String, Item>> event) {
+        MACHINES.clear();
+        REVISION.incrementAndGet();
     }
 
     private static final class Machine {

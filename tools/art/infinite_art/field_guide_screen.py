@@ -429,7 +429,8 @@ def item(name, x, y, size):
 
 
 def controls():
-    yield label("", 55, 24, 178, 20, 24, BLUE, True, True, "title")
+    yield label("", 52, 22, 113, 23, 19, BLUE, True, True, "title")
+    yield button("Recipes", "Action", 169, 22, caption="recipes")
     yield button("GroupPrev", "Left", 30, 50)
     yield label("Section", 60, 50, 144, 19, 17, GOLD, True, True)
     yield button("GroupNext", "Right", 205, 50)
@@ -498,7 +499,126 @@ def controls():
     yield button("Back", "Action", 276, 268, caption="back")
     yield button("Play", "Action", 345, 268, dynamic="PlayText")
     yield button("Next", "Action", 414, 268, caption="next")
-    yield button("Close", "Close", 485, 3)
+
+
+def hit(name, x, y, w, h):
+    return f"""Button #{name} {{
+      {anchor(x,y,w,h)}
+      Style: (
+        Default: (Background: "{NAME}/Row.png"),
+        Hovered: (Background: "{NAME}/RowHovered.png"),
+        Pressed: (Background: "{NAME}/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }}"""
+
+
+def recipes():
+    yield label("", 52, 22, 113, 23, 22, BLUE, True, True, "recipes")
+    yield button("Lessons", "Action", 169, 22, caption="lessons")
+    yield button("ProcessPrev", "Left", 30, 50)
+    yield label("Process", 60, 50, 144, 19, 17, GOLD, True, True)
+    yield button("ProcessNext", "Right", 205, 50)
+    yield f"""Group #RecipeQuery {{
+      LayoutMode: Full;
+      {anchor(32,74,200,16)}
+      Visible: false;
+      TextField #RecipeSearch {{
+        {anchor(0,0,200,16)}
+        Padding: (Left: 12, Right: 8);
+        Style: (FontSize: 16, TextColor: {CHALK});
+        PlaceholderStyle: (FontSize: 15, TextColor: #b7c5c9);
+        PlaceholderText: {WORDS}recipeSearch;
+        MaxLength: 48;
+      }}
+    }}"""
+    yield f"""Group #RecipeFocus {{
+      LayoutMode: Full;
+      {anchor(32,74,200,16)}
+      Visible: false;
+      {label("FocusName", 5, 0, 176, 16, 15, CHALK, True)}
+      {label("", 181, 0, 16, 16, 17, GOLD, True, True, "clear")}
+      {hit("Unfocus", 0, 0, 200, 16)}
+    }}"""
+    for i in range(6):
+        yield f"""Group #Result{i} {{
+      LayoutMode: Full;
+      {anchor(31,96+i*24,202,23)}
+      Visible: false;
+      {picture(f"Chosen{i}", "Selected", 0, 0, 202, 23)}
+      {item(f"ResultIcon{i}", 3, 3, 18)}
+      {label(f"Product{i}", 26, 1, 174, 12, 16, BLUE, True)}
+      {label(f"Process{i}", 26, 12, 174, 10, 13, INK)}
+      {button(f"ResultPick{i}", "Row", 0, 0)}
+    }}"""
+    yield f"""Group #NoRecipes {{
+      LayoutMode: Full;
+      {anchor(31,140,202,56)}
+      Visible: false;
+      {label("", 0, 0, 202, 22, 19, BLUE, True, True, "noRecipes")}
+      {label("", 0, 21, 202, 16, 15, INK, False, True, "retryRecipe")}
+    }}"""
+    yield button("RecipesPrev", "Left", 31, 242)
+    yield button("RecipesNext", "Right", 204, 242)
+    yield label("RecipePage", 60, 242, 144, 19, 16, BLUE, True, True)
+    yield button("MatchMode", "Action", 31, 268, dynamic="MatchLabel")
+    yield button("AllProcesses", "Action", 100, 268, caption="allProcesses", size=15)
+    yield button("History", "Action", 169, 268, caption="history", size=15)
+    yield label("RecipeGroup", 277, 19, 201, 13, 14, "#804516", True)
+    yield label("RecipeTitle", 277, 32, 201, 17, 21, BLUE, True)
+    yield f"""Group #ProcessDiagram {{
+      LayoutMode: Full;
+      {anchor(284,59,186,79)}
+      Visible: false;
+      {item("Reagent", 15, 1, 32)}
+      {item("Machine", 77, 1, 32)}
+      {item("Made", 139, 1, 32)}
+      {label("ReagentQty", 1, 35, 60, 11, 14, CHALK, True, True)}
+      {label("", 63, 35, 60, 11, 14, CHALK, True, True, "station")}
+      {label("MadeQty", 125, 35, 60, 11, 14, CHALK, True, True)}
+      {label("MachineName", 2, 50, 182, 14, 17, GOLD, True, True)}
+      {label("Variety", 2, 64, 182, 12, 14, CHALK, False, True)}
+    }}"""
+    squares = []
+    for i in range(25):
+        squares.append(f"""Group #Cell{i} {{
+        LayoutMode: Full;
+        {anchor(9+i%5*15,3+i//5*15,14,14)}
+        Background: #254a72;
+        Visible: false;
+        {item(f"CellIcon{i}",0,0,14)}
+      }}""")
+    yield f"""Group #Pattern {{
+      LayoutMode: Full;
+      {anchor(277,56,199,84)}
+      Background: #102e54;
+      Visible: false;
+      {" ".join(squares)}
+      {item("PatternResult",126,4,34)}
+      {label("PatternAmount",91,38,103,12,15,GOLD,True,True)}
+      {label("Dimensions",91,52,103,12,14,CHALK,True,True)}
+      {label("",91,65,103,12,14,CHALK,False,True,"frontView")}
+    }}"""
+    for side, x in (("Take", 277), ("Give", 380)):
+        yield label(side+"Heading",x,143,97,15,16,BLUE,True)
+        yield hit(side+"Next",x,143,97,15)
+        for i in range(3):
+            key = side + str(i)
+            yield f"""Group #{key} {{
+      LayoutMode: Full;
+      {anchor(x,161+i*19,98,19)}
+      Visible: false;
+      Group {{ {anchor(0,1,17,17)} Background: #10335c; }}
+      {item(key+"Icon",0,1,17)}
+      {label(key+"Name",19,0,79,10,14,INK,True)}
+      {label(key+"Qty",19,9,79,9,13,"#77410d",True)}
+      {hit(key+"Trace",0,0,98,19)}
+    }}"""
+    for i in range(3):
+        yield label(f"RecipeNote{i}", 292, 224+i*11, 181, 11, 15, "#64350e")
+    yield button("RecipePrev", "Action", 276, 268, caption="back")
+    yield button("ThisMachine", "Action", 345, 268, caption="thisMachine", size=15)
+    yield button("RecipeNext", "Action", 414, 268, caption="next")
 
 
 def save_panel(pic, path):
@@ -541,7 +661,19 @@ def save_all(pages):
         # Store each painted pixel once. The sprite's frame is in half-pixels of
         # the @2x source, while its anchor still spans three full windows.
         save_png(sheet, folder / f"{name}@2x.png")
-    body = "\n".join(line.rstrip() for line in "\n\n    ".join(controls()).splitlines())
+    write_layout(pages)
+
+
+def write_layout(pages):
+    def panel(name, elements):
+        body = "\n".join(line.rstrip() for line in "\n\n    ".join(elements).splitlines())
+        return f"""Group #{name} {{
+      LayoutMode: Full;
+      Anchor: (Width: {2*W}, Height: {2*H});
+      Visible: false;
+      {body}
+    }}"""
+
     text = f"""// tools/art/infinite_art/field_guide_screen.py
 $C = "../../Common.ui";
 
@@ -552,8 +684,11 @@ $C.@PageOverlay {{
     Anchor: (Width: {2*W}, Height: {2*H});
     Background: "{NAME}/Front.png";
 
-    {body}
+    {panel("LessonPanel", controls())}
+    {panel("RecipePanel", recipes())}
+    {button("Close", "Close", 485, 3)}
   }}
 }}
 """
+    text = "\n".join(line.rstrip() for line in text.splitlines()) + "\n"
     (pages / f"{NAME}.ui").write_text(text, encoding="utf-8", newline="\n")

@@ -467,7 +467,7 @@ public abstract class BlockScreen extends CustomUIPage {
     }
 
     /** What a screen shows. Only what isn't as it was when last shown is sent to the player. */
-    protected final class View {
+    public final class View {
         private final UICommandBuilder ui;
         private boolean changed;
 

@@ -1,0 +1,224 @@
+package com.hytaleinfinite.kinetic.tutorial;
+
+import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
+import com.hytaleinfinite.kinetic.fan.Airing;
+import com.hytaleinfinite.kinetic.machine.SawCuts;
+import com.hytaleinfinite.kinetic.mixing.Mixers;
+import com.hytaleinfinite.kinetic.mixing.Mixes;
+import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Group;
+import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Part;
+import com.hytaleinfinite.kinetic.workshop.DepotTools;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Indexes the installed recipes, including data-pack overrides, once per language and asset revision. */
+public final class RecipeIndex {
+    private static final Map<String, RecipeIndex> INDEX = new LinkedHashMap<>();
+    private final long revision;
+    private final String language;
+    private final Map<String, String> names = new HashMap<>();
+    private final Map<String, Part> families = new HashMap<>();
+    private final List<BookRecipe> entries;
+    private final List<Group> groups;
+    private static final String SERIES = "Kinetic_Assembly_";
+
+    public static synchronized RecipeIndex read(String language) {
+        long revision = MachineRecipes.revision();
+        var index = INDEX.get(language);
+        if (index == null || index.revision != revision) {
+            if (INDEX.size() >= 4) INDEX.clear();
+            index = new RecipeIndex(language, revision);
+            INDEX.put(language, index);
+        }
+        return index;
+    }
+
+    private RecipeIndex(String language, long revision) {
+        this.language = language;
+        this.revision = revision;
+        List<BookRecipe> list = new ArrayList<>();
+        bench(list, Group.BENCH, MachineRecipes.crafted("Workbench"), "Craft at a Workbench.");
+        bench(list, Group.COOK, MachineRecipes.crafted("Cookingbench"), "Prepare at the Cooking Station.");
+        bench(list, Group.FARM, MachineRecipes.crafted("Farmingbench"), "Craft at the Farmer's Workbench.");
+        bench(list, Group.SMELT, MachineRecipes.of("Furnace"), "Use a furnace with fuel.");
+        for (var entry : MachineRecipes.of("Kinetic_Millstone")) {
+            add(list, Group.MILL, entry, "Feed from the top. Collect underneath.");
+        }
+        for (var entry : MachineRecipes.of("Kinetic_Crushing")) {
+            add(list, Group.CRUSH, entry, "Turn a pair of wheels inward. Feed the gap.");
+        }
+        for (var entry : MachineRecipes.of("Kinetic_Press")) {
+            add(list, Group.PRESS, entry, "Press the work on a Depot or Belt.");
+        }
+        for (var entry : SawCuts.matching(null, "")) {
+            add(list, Group.SAW, entry, "Set the saw filter to the product you want.");
+        }
+        for (var entry : MachineRecipes.of("Kinetic_Deployer")) {
+            add(list, Group.DEPLOY, entry, "First item on a Depot or Belt. Load the second into the hand.");
+        }
+        for (var mix : Mixers.recipes()) addMix(list, Group.MIX, mix);
+        for (var mix : Mixes.compacting()) addMix(list, Group.COMPACT, mix);
+        for (var air : Airing.values()) {
+            String hint = switch (air) {
+                case WASHING -> "Blow air through water or a Mist Screen.";
+                case SMOKING -> "Blow air through fire or an Ember Screen.";
+                case BLASTING -> "Blow air through lava or a Kiln Screen.";
+                case HAUNTING -> "Blow air through a Veil Brazier.";
+            };
+            for (var recipe : air.recipes()) add(list, Group.valueOf(air.name()), recipe, hint);
+        }
+        for (var pattern : MechanicalRecipes.patterns()) addPattern(list, pattern);
+        for (var pair : DepotTools.FINISHES.entrySet()) {
+            list.add(BookRecipe.create(Group.POLISH, pair.getKey(), Group.POLISH.machine,
+                "Use a Polishing Cloth on a Depot or load it into a Deployer. Costs one use.",
+                List.of(item(pair.getKey(), 1, 1)), List.of(item(pair.getValue(), 1, 1)), List.of()));
+        }
+        var empty = item(FluidContainers.EMPTY, 1, 1);
+        for (var id : Item.getAssetMap().getAssetMap().keySet()) {
+            if (!id.startsWith(FluidContainers.EMPTY + "_")) continue;
+            var fluid = FluidContainers.fluid(new ItemStack(id));
+            if (fluid.isEmpty()) continue;
+            var filled = item(id, 1, 1);
+            var measure = liquid(fluid, FluidContainers.VOLUME);
+            list.add(BookRecipe.create(Group.FILL, id, Group.FILL.machine, "Place a canister on a Depot or Belt under the Spout.",
+                List.of(empty, measure), List.of(filled), List.of()));
+            list.add(BookRecipe.create(Group.DRAIN, id, Group.DRAIN.machine, "Lead the liquid away through a pipe.",
+                List.of(filled), List.of(empty, measure), List.of()));
+        }
+        list.sort(Comparator.comparing(BookRecipe::group)
+            .thenComparing(r -> r.outputs().getFirst().name(), String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(BookRecipe::id));
+        entries = List.copyOf(list);
+        var choices = new ArrayList<>(List.of(Group.ALL));
+        for (var entry : entries) {
+            if (!choices.contains(entry.group())) choices.add(entry.group());
+            for (var part : entry.inputs()) if (part.key().startsWith("#")) families.putIfAbsent(part.key(), part);
+        }
+        groups = List.copyOf(choices);
+    }
+
+    public List<BookRecipe> entries() { return entries; }
+    List<Group> groups() { return groups; }
+
+    boolean current() { return revision == MachineRecipes.revision(); }
+
+    /** A resource ingredient such as wood planks leads to actual products of any matching kind. */
+    public boolean matches(BookRecipe recipe, BookRecipe.Match mode, String target, String[] words) {
+        var family = families.get(target);
+        if (family == null || mode == BookRecipe.Match.ANY) return recipe.matches(mode, target, words);
+        var parts = mode == BookRecipe.Match.PRODUCT ? recipe.outputs() : recipe.inputs();
+        return recipe.matches(mode, "", words) && parts.stream().anyMatch(part -> family.accepts(part.key()));
+    }
+
+    private void bench(List<BookRecipe> list, Group group, List<CraftingRecipe> source, String note) {
+        for (var recipe : source) {
+            var goal = recipe.getPrimaryOutput();
+            if (goal == null || goal.getItemId() == null || !goal.getItemId().startsWith("Kinetic_")
+                    && !recipe.getId().startsWith("Kinetic_")) continue;
+            add(list, group, recipe, note);
+        }
+    }
+
+    private void add(List<BookRecipe> list, Group group, CraftingRecipe recipe, String note) {
+        String station = group.machine;
+        String id = recipe.getId();
+        if (id.startsWith(SERIES)) {
+            group = Group.SERIES;
+            String step = id.substring(id.lastIndexOf('_') + 1);
+            note = "Step " + step + " · " + note;
+        }
+        var outputs = recipe.getOutputs();
+        var inputs = recipe.getInput();
+        if (inputs == null || inputs.length == 0) return;
+        var in = new ArrayList<Part>();
+        var out = new ArrayList<Part>();
+        for (var amount : inputs) in.add(part(amount, false));
+        if (outputs == null || outputs.length == 0) {
+            if (recipe.getPrimaryOutput() != null) out.add(part(recipe.getPrimaryOutput(), true));
+        } else {
+            for (var amount : outputs) if (MachineRecipes.chance(amount) > 0) out.add(part(amount, true));
+        }
+        if (!out.isEmpty()) list.add(BookRecipe.create(group, id, station, note, in, out, List.of()));
+    }
+
+    private void addMix(List<BookRecipe> list, Group group, Mixes.Mix mix) {
+        var in = new ArrayList<Part>();
+        var out = new ArrayList<Part>();
+        for (var ingredient : mix.ingredients()) in.add(part(ingredient, false));
+        for (var fluid : mix.take()) in.add(liquid(fluid.id(), fluid.amount()));
+        for (var made : mix.made()) out.add(item(made.getItemId(), made.getQuantity(), 1));
+        for (var fluid : mix.give()) out.add(liquid(fluid.id(), fluid.amount()));
+        String heat = switch (mix.heat()) {
+            case HEATED -> "Heated Burner";
+            case SUPERHEATED -> "Superheated Burner";
+            case NONE -> "No heat required";
+        };
+        String setup = group == Group.MIX ? "Mixer above Basin · at least 30 RPM" : "Press above Basin";
+        if (!out.isEmpty()) list.add(BookRecipe.create(group, mix.recipe().getId(), group.machine, setup + " · " + heat,
+            in, out, List.of()));
+    }
+
+    private void addPattern(List<BookRecipe> list, MechanicalRecipes.Pattern pattern) {
+        var grid = new ArrayList<List<Part>>();
+        var counts = new LinkedHashMap<String, Integer>();
+        for (String row : pattern.rows()) {
+            var cells = new ArrayList<Part>();
+            for (int i = 0; i < row.length(); i++) {
+                String id = MechanicalRecipes.ingredient(row.charAt(i));
+                if (id == null) cells.add(Part.EMPTY);
+                else {
+                    counts.merge(id, 1, Integer::sum);
+                    cells.add(stock(id, 1));
+                }
+            }
+            grid.add(List.copyOf(cells));
+        }
+        var in = new ArrayList<Part>();
+        counts.forEach((id, count) -> in.add(stock(id, count)));
+        list.add(BookRecipe.create(Group.WALL, pattern.output() + " " + String.join("/", pattern.rows()),
+            Group.WALL.machine, "Front view · one part per cell. Cover empty cells and route to one outlet.",
+            in, List.of(item(pattern.output(), pattern.count(), 1)), grid));
+    }
+
+    private Part stock(String id, int count) {
+        return "Wood_Planks".equals(id)
+            ? new Part("#Wood_Planks", "Wood_Hardwood_Planks", "Any wood planks", count, 1, false, null)
+            : item(id, count, 1);
+    }
+
+    private Part part(MaterialQuantity amount, boolean output) {
+        String id = amount.getItemId();
+        if (id != null) return item(id, amount.getQuantity(), output ? MachineRecipes.chance(amount) : 1);
+        String family = amount.getResourceTypeId();
+        String key = family == null ? "Tag_" + amount.getTagIndex() : family;
+        String icon = switch (key) {
+            case "Wood_Planks" -> "Wood_Hardwood_Planks";
+            case "Rock" -> "Rock_Stone";
+            default -> "";
+        };
+        return new Part("#" + key, icon, "Any " + key.replace('_', ' '), amount.getQuantity(), 1, false, amount);
+    }
+
+    private Part liquid(String id, int amount) {
+        return new Part("~" + id, FluidContainers.EMPTY + "_" + id, FluidContainers.name(id), amount, 1, true, null);
+    }
+
+    private Part item(String id, int count, float chance) {
+        var name = names.computeIfAbsent(id, key -> {
+            var asset = Item.getAssetMap().getAsset(key);
+            return asset == null ? key.replace('_', ' ') : Format.name(asset, language);
+        });
+        return new Part(id, id, name, count, chance, false, null);
+    }
+}

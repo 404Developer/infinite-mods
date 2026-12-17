@@ -326,7 +326,7 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        require(suite in setOf("full", "grid", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud")) { "Unknown self-test selection: $suite" }
+        require(suite in setOf("full", "grid", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide")) { "Unknown self-test selection: $suite" }
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
         val work = java.nio.file.Files.createTempDirectory(root.toPath(), "world-").toFile()
         val config = work.resolve("universe/worlds/default/config.json")
