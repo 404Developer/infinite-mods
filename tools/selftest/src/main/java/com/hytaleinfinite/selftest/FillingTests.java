@@ -50,6 +50,7 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
     private static final String DRAIN = "Kinetic_Item_Drain";
 
     int schedule() {
+        new GardenVesselTests(test, world, x + 2, y + 6, z + 1).schedule();
         test.step(450, this::clear);
         test.step(452, this::build);
         test.step(455, this::power);

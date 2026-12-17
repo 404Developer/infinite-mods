@@ -19,7 +19,7 @@ import javax.annotation.Nullable;
 
 /** A clear drop of at most two blocks. A growing crop can stand between the nozzle and its bed. */
 record SpoutTarget(int y, BlockType type, Kind kind, int amount) {
-    enum Kind { WATER, MUD, BASIN }
+    enum Kind { WATER, MUD, BASIN, POT }
 
     @Nullable
     static SpoutTarget find(World world, int x, int head, int z, Spout source) {
@@ -37,6 +37,9 @@ record SpoutTarget(int y, BlockType type, Kind kind, int amount) {
         if (!crop && source.amount() >= 250 && basin(world, x, y, z, source.fluid()) != null) {
             return new SpoutTarget(y, type, Kind.BASIN, 250);
         }
+        if (!crop && source.amount() >= 250 && pot(world, x, y, z, source.fluid()) != null) {
+            return new SpoutTarget(y, type, Kind.POT, 250);
+        }
         var rules = world.getGameplayConfig().getWorldConfig();
         if (!"Water".equals(source.fluid()) || !rules.isBlockPlacementAllowed()) return null;
         var soil = BlockEntities.get(TilledSoilBlock.getComponentType(), world, x, y, z);
@@ -49,6 +52,14 @@ record SpoutTarget(int y, BlockType type, Kind kind, int amount) {
         var now = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType()).getGameTime();
         if (soil.hasExternalWater() || soil.getWateredUntil() != null && soil.getWateredUntil().isAfter(now)) return null;
         return new SpoutTarget(y, type, Kind.WATER, 100);
+    }
+
+    @Nullable
+    private static FluidPort pot(World world, int x, int y, int z, String liquid) {
+        var vessel = GardenVessel.at(world, x, y, z);
+        if (vessel == null) return null;
+        var port = vessel.fluidPort(Direction.UP);
+        return port.insert(liquid, 250, true) == 250 ? port : null;
     }
 
     @Nullable
@@ -65,8 +76,8 @@ record SpoutTarget(int y, BlockType type, Kind kind, int amount) {
         if (kind != Kind.BASIN && !MachineOwners.permitUse(world, source.owner(), x, y, z, type)) return false;
         // A protection listener can move or replace either end before it returns.
         if (Spout.at(world, x, head, z) != source || !equals(find(world, x, head, z, source))) return false;
-        if (kind == Kind.BASIN) {
-            var port = basin(world, x, y, z, source.fluid());
+        if (kind == Kind.BASIN || kind == Kind.POT) {
+            var port = kind == Kind.POT ? pot(world, x, y, z, source.fluid()) : basin(world, x, y, z, source.fluid());
             if (port == null || port.insert(source.fluid(), amount, false) != amount) return false;
             BlockEntities.markChanged(world, x, y, z);
         } else if (kind == Kind.MUD) {

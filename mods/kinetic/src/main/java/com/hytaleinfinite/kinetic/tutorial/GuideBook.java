@@ -69,7 +69,7 @@ public final class GuideBook {
             case "Kinetic_Belt", "Kinetic_Funnel" -> "belt";
             case "Kinetic_Chute" -> "chutes";
             case "Kinetic_Boiler_Gauge" -> "steam";
-            case "Kinetic_Fluid_Tank" -> "pump";
+            case "Kinetic_Fluid_Tank", "Kinetic_Apiary", "Kinetic_Cauldron" -> "pump";
             case "Kinetic_Pulse_Repeater" -> "sequence";
             case "Kinetic_Chain_Junction" -> "chain";
             case "Kinetic_Mobile_Deployer" -> "tend";

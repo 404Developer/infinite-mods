@@ -58,6 +58,10 @@ public final class TankUse extends BlockInteraction {
         var drain = tank == null ? ItemDrain.at(world, at.x, at.y, at.z) : null;
         if (drain != null && drain.item() != null) return false;
         FluidPort storage = tank != null ? tank.volume : drain != null ? drain.tank : Spout.at(world, at.x, at.y, at.z);
+        if (storage == null) {
+            var pot = GardenVessel.at(world, at.x, at.y, at.z);
+            if (pot != null) storage = pot.fluidPort(null);
+        }
         var items = bar.getInventory();
         short slot = bar.getActiveSlot();
         if (slot < 0 || slot >= items.getCapacity()) return false;

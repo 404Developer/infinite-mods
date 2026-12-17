@@ -1,0 +1,109 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Apiary.name",
+    "Description": "kinetic.items.Kinetic_Apiary.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Apiary.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Apiary_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Apiary_Held.png",
+  "Scale": 0.999999,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Deco_Hive",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Apiary.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Apiary.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Apiary",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticGardenVessel": {
+          "Apiary": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.tank",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticTankUse"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Ready": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Apiary.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Apiary_Ready.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,288 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Cauldron.name",
+    "Description": "kinetic.items.Kinetic_Cauldron.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Tags": {
+    "Infinite": [
+      "FluidPort"
+    ]
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Cauldron.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Cauldron_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Cauldron_Held.png",
+  "Scale": 0.999999,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Ingredient_Bar_Copper",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Cauldron",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#B87333",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticGardenVessel": {
+          "Apiary": false
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.tank",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticTankUse"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Water1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Water1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Lava1.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#421"
+          }
+        },
+        "Chocolate1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Chocolate1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Honey1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Other1": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_1.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Other1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Water2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Lava2.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#732"
+          }
+        },
+        "Chocolate2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Chocolate2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Honey2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Other2": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_2.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Other2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Water3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Lava3.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#a43"
+          }
+        },
+        "Chocolate3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Chocolate3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Honey3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Other3": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_3.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Other3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Water4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Water4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Lava4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Lava4.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#e64"
+          }
+        },
+        "Chocolate4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Chocolate4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Honey4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Other4": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Cauldron_4.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Cauldron_Other4.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
+    }
+  }
+}

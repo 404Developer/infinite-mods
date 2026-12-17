@@ -18,6 +18,7 @@ import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.fluid.GardenVessel;
 import com.hytaleinfinite.kinetic.fluid.HosePulley;
 import com.hytaleinfinite.kinetic.fluid.ItemDrain;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
@@ -56,7 +57,7 @@ final class WrenchParts {
         "Mechanical_Bearing", "Clockwork_Bearing", "Turntable", "Windmill_Bearing", "Dynamo", "Hose_Pulley",
         "Gantry_Shaft", "Mechanical_Piston", "Sticky_Mechanical_Piston", "Rope_Pulley", "Contact", "Sticker",
         "Mechanical_Crafter", "Mechanical_Pump", "Fluid_Valve", "Fluid_Tank", "Creative_Fluid_Tank", "Fluid_Pipe",
-        "Glass_Fluid_Pipe", "Encased_Fluid_Pipe", "Filtered_Fluid_Pipe", "Industrial_Filter", "Item_Drain", "Spout",
+        "Glass_Fluid_Pipe", "Encased_Fluid_Pipe", "Filtered_Fluid_Pipe", "Industrial_Filter", "Item_Drain", "Spout", "Apiary", "Cauldron",
         "Millstone", "Mixer", "Basin", "Burner", "Depot", "Chute", "Smart_Chute", "Item_Vault", "Item_Hatch",
         "Belt_Tunnel", "Filtered_Funnel", "Funnel", "Sorting_Tunnel", "Blueprint_Printer", "Symmetry_Mirror",
         "Chain_Station", "Chain_Conveyor", "Chain_Junction", "Delivery_Port", "Packager", "Postbox", "Repackager",
@@ -165,6 +166,10 @@ final class WrenchParts {
             case FluidPipe.BLOCK, FluidPipe.FILTERED, FluidPipe.ENCASED, FluidPipe.GLASS, FluidPipe.INDUSTRIAL -> {
                 var pipe = FluidPipe.at(world, x, y, z);
                 yield pipe != null && pipe.buffered() == 0;
+            }
+            case GardenVessel.HIVE, GardenVessel.POT -> {
+                var vessel = GardenVessel.at(world, x, y, z);
+                yield vessel != null && vessel.fluidPort(null).amount() == 0;
             }
             case "Kinetic_Item_Drain" -> {
                 var drain = ItemDrain.at(world, x, y, z);

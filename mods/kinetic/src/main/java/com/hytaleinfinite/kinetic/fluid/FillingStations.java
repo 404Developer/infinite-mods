@@ -38,6 +38,8 @@ public final class FillingStations {
         LiquidMeasure.registerDrink("Kinetic_Hot_Chocolate", "Chocolate");
         LiquidMeasure.registerDrink("Kinetic_Builders_Tea", "BuildersTea");
         var registry = plugin.getChunkStoreRegistry();
+        GardenVessel.type = registry.registerComponent(GardenVessel.class, "KineticGardenVessel", GardenVessel.CODEC);
+        FluidLookup.registerComponent(GardenVessel.type);
         Spout.type = registry.registerComponent(Spout.class, Spout.ID, Spout.CODEC);
         ItemDrain.type = registry.registerComponent(ItemDrain.class, ItemDrain.ID, ItemDrain.CODEC);
         FluidLookup.registerComponent(Spout.type);
@@ -49,13 +51,16 @@ public final class FillingStations {
     }
 
     public static void start(KineticPlugin plugin) {
+        BlockTracker vessels = new BlockTracker(GardenVessel.type) {};
         BlockTracker spouts = new BlockTracker(Spout.type) {};
         BlockTracker drains = new BlockTracker(ItemDrain.type) {};
         var registry = plugin.getChunkStoreRegistry();
+        registry.registerSystem(vessels);
         registry.registerSystem(spouts);
         registry.registerSystem(drains);
         registry.registerSystem(new ScatterOnBreak<>(ItemDrain.type, ItemDrain::contents) {});
         WorldTicks.register(world -> {
+            for (long pos : vessels.positions(world)) GardenVessel.tick(world, pos);
             for (long pos : spouts.positions(world)) {
                 fill(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             }
@@ -124,6 +129,8 @@ public final class FillingStations {
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
+        GardenVessel vessel = GardenVessel.at(world, x, y, z);
+        if (vessel != null) vessel.inspect(world, x, y, z, lines);
         Spout spout = Spout.at(world, x, y, z);
         if (spout != null) {
             lines.add("Spout · " + contents(spout.tank));

@@ -21,7 +21,7 @@ final class BlueprintMaterials {
     // Explicit opt-in. In particular, never capture piston extensions, hidden parts, rolling stock or
     // a machine whose item requires a separate placement interaction to build its entire assembly.
     private static final Set<String> MACHINES = Set.of(
-        "Adjustable_Chain_Drive", "Analog_Lever", "Basin", "Belt_Side_Table",
+        "Adjustable_Chain_Drive", "Analog_Lever", "Apiary", "Cauldron", "Basin", "Belt_Side_Table",
         "Belt_Tunnel", "Blueprint_Printer", "Boiler_Gauge", "Burner",
         "Chain_Drive", "Chute", "Clock", "Clutch",
         "Cogwheel", "Contact", "Creative_Fluid_Tank", "Creative_Motor",
