@@ -1,7 +1,9 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -122,6 +124,10 @@ record UpgradeLabScreenTests(SelfTest test, World world, ScreenTests screens, in
             player.click("Research");
         });
         test.later(12, () -> {
+            var supplied = Containers.stacks(lab.input());
+            test.expect(supplied.equals(java.util.List.of(ingredients)),
+                "the research tray contains the exact three supplied stacks · " + supplied);
+            test.expect(lab.getAmount() == DESIGN.cost(), "initial research energy · " + lab.getAmount());
             test.expect(lab.job() == DESIGN && lab.working() && lab.progressShare() > 0
                     && !player.seen().contains("#TopIdle") && player.text("Status").contains(DESIGN.title()),
                 "the first lab order advances once despite two start clicks");
@@ -131,8 +137,11 @@ record UpgradeLabScreenTests(SelfTest test, World world, ScreenTests screens, in
             test.expect(lab.job() == DESIGN && Augment.MAGNET.title().equals(player.text("Selection"))
                     && player.text("Status").contains(DESIGN.title()), "browsing cannot retarget the active research job");
             test.when(() -> !lab.busy(), 5 * world.getTps(), () -> {
-                test.expect(lab.getAmount() == 0 && lab.input().isEmpty() && !lab.output().isEmpty(),
-                    "one finished chip uses exactly the displayed materials and energy");
+                test.expect(!lab.busy() && lab.getAmount() == 0,
+                    "research spends the displayed energy · remaining " + lab.getAmount() + " · " + lab.operation());
+                test.expect(lab.input().isEmpty(), "research consumes all three supplies · " + Containers.stacks(lab.input()));
+                test.expect(Containers.stacks(lab.output()).equals(java.util.List.of(new ItemStack(DESIGN.item(), 1))),
+                    "research yields one chip of the requested design · " + Containers.stacks(lab.output()));
                 player.click("Output", 0, false);
                 player.click(BlockScreen.CLOSE);
                 test.later(3, () -> fit(player, visit, chair, seat));
