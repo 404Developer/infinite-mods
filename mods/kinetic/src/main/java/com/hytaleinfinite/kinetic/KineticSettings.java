@@ -100,6 +100,15 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("BoilerNeedsFlow", Codec.BOOLEAN),
             (s, v) -> s.boilerNeedsFlow = v, s -> s.boilerNeedsFlow)
         .documentation("Require water delivered each firing step to every boiler. Off lets the wrench select this per engine.").add()
+        .append(new KeyedCodec<>("RopeLength", Codec.INTEGER),
+            (s, v) -> s.ropeLength = Math.clamp(v, 1, 384), s -> s.ropeLength)
+        .documentation("Maximum number of sections a rope pulley may lower, stopping at the world floor.").add()
+        .append(new KeyedCodec<>("PistonPoles", Codec.INTEGER),
+            (s, v) -> s.pistonPoles = Math.clamp(v, 1, 64), s -> s.pistonPoles)
+        .documentation("Maximum piston extension. A previously extended arm can still retract.").add()
+        .append(new KeyedCodec<>("PulleyPickup", Codec.BOOLEAN),
+            (s, v) -> s.pulleyPickup = v, s -> s.pulleyPickup)
+        .documentation("Let a descending free hook catch the movable block it lands on. Disable to require a marked pickup.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -143,6 +152,10 @@ public final class KineticSettings {
 
     private boolean boilerNeedsFlow;
 
+    private int ropeLength = 384;
+    private int pistonPoles = 64;
+    private boolean pulleyPickup = true;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -162,6 +175,9 @@ public final class KineticSettings {
     public boolean openPipeEnds() { return openPipeEnds; }
     public boolean pipeReactions() { return pipeReactions; }
     public boolean boilerNeedsFlow() { return boilerNeedsFlow; }
+    public int ropeLength() { return ropeLength; }
+    public int pistonPoles() { return pistonPoles; }
+    public boolean pulleyPickup() { return pulleyPickup; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

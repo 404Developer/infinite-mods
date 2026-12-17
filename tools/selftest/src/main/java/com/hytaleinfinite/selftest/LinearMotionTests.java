@@ -203,6 +203,16 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         put(19, 3, 16, CHASSIS, SOUTH);
         put(19, 3, 17, STONE, UP);
         put(24, 3, 16, STONE, UP);
+        put(18, 8, 20, MOTOR, EAST);
+        test.expect(Blocks.place(world, x + 19, y + 8, z + 20, PULLEY, RotationTuple.NONE), "pulley above a removable block");
+        put(19, 3, 20, STONE, UP);
+        // An unused corner of the yard spans three fully loaded sections.
+        for (int h = 2; h >= -y; h--) {
+            if (!is(28, h, 28, BlockType.EMPTY_KEY)) air(28, h, 28);
+        }
+        put(27, 2, 28, MOTOR, EAST);
+        test.expect(Blocks.place(world, x + 28, y + 2, z + 28, PULLEY, RotationTuple.NONE)
+            && Fluids.set(world, x + 28, 1, z + 28, "Water_Source", 1), "long pulley across water above the world floor");
 
         // Inspect the layout before the first drive tick reserves room for the sliding head.
         test.expect(MotionGroup.discover(world, pos(9, 4, 6), pos(9, 4, 5)).length == 4,
@@ -228,6 +238,10 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             speed(i, 8, 16, 128);
         }
         speed(1, 3, 15, 128);
+        speed(18, 8, 20, 128);
+        speed(27, 2, 28, 256);
+        test.expect(drive(28, 2, 28).limit() == 384 && drive(3, 4, 5).limit() == 64,
+            "new drums have 384 sections while a piston rack keeps its own limit");
         test.when(() -> crossing(3, 14), 24, () -> test.expect(crossing(3, 14),
             "the bare side carriage slides independently of the locked platform"));
     }
@@ -275,6 +289,14 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "a loaded rope section keeps its exact owner and distance");
         test.expect(drive(19, 8, 16).length() == 4 && is(19, 4, 16, HOOK) && is(24, 4, 16, HOOK),
             "free hooks land on both a platform and ordinary stone");
+        var latch = drive(24, 8, 16);
+        var savedLatch = LinearDrive.CODEC.decode(LinearDrive.CODEC.encode(latch, new ExtraInfo()), new ExtraInfo());
+        test.expect(latch.caught() && savedLatch.caught() && savedLatch.clone().caught(),
+            "a free hook remembers landing on the same loose stone");
+        test.expect(drive(19, 8, 20).caught(), "the second hook lands with a block to collect");
+        air(19, 3, 20);
+        put(19, 3, 20, DIRT, UP);
+        test.expect(!drive(19, 8, 20).caught(), "replacing a landed block releases the hook");
         test.expect(Inspector.inspect(world, x + 13, y + 5, z + 16).stream().anyMatch(s -> s.contains("Travel 4 / 4")),
             "probing a middle rope section reports its drum travel");
         wrench(9, 4, 7, false);
@@ -323,6 +345,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         speed(12, 8, 16, -128);
         speed(18, 8, 16, -128);
         speed(23, 8, 16, -128);
+        speed(18, 8, 20, -128);
     }
 
     private void home() {
@@ -339,7 +362,10 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(drive(13, 8, 16).length() == 4 && is(13, 4, 16, HOOK) && is(13, 3, 17, STONE)
             && is(13, 4, 17, FIXED), "a blocked hoist restores its hook and every cargo block");
         test.expect(drive(19, 8, 16).length() == 0 && is(19, 7, 16, CHASSIS) && is(19, 7, 17, STONE)
-            && is(24, 3, 16, STONE), "a descending free hook picks up only the marked load on its return");
+            && is(24, 7, 16, STONE) && is(24, 3, 16, BlockType.EMPTY_KEY),
+            "descending free hooks lift both marked loads and the plain blocks they land on");
+        test.expect(drive(19, 8, 20).length() == 0 && is(19, 3, 20, DIRT) && is(19, 7, 20, BlockType.EMPTY_KEY),
+            "the replacement stays where it was placed");
         var contact = SignalOutputs.source(Blocks.type(world, x + 11, y + 4, z + 10));
         test.expect(contact != null && contact.sample(world, x + 11, y + 4, z + 10).equals(SignalOutputs.Output.except(15, WEST)),
             "a clear inverted contact emits everywhere except the sensing face");
@@ -403,6 +429,17 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void finish() {
+        var longLine = drive(28, 2, 28);
+        var tip = LinearPart.at(world, pos(28, -y, 28));
+        var saved = LinearDrive.CODEC.decode(LinearDrive.CODEC.encode(longLine, new ExtraInfo()), new ExtraInfo());
+        test.expect(longLine.length() == y + 2 && saved.length() == y + 2 && longLine.position() == y + 2
+            && tip != null && LinearPart.CODEC.decode(LinearPart.CODEC.encode(tip, new ExtraInfo()), new ExtraInfo()).index() == y + 2
+            && is(28, -y, 28, HOOK) && is(28, 1 - y, 28, ROPE)
+            && Fluids.isSource(Fluids.fluid(world, x + 28, 1, z + 28)),
+            "a long cable crosses water and saves its hook at the world floor · " + longLine.position() + " " + longLine.status());
+        air(28, 2, 28);
+        air(27, 2, 28);
+        Fluids.set(world, x + 28, 1, z + 28, null, 0);
         test.expect(is(13, 7, 16, CHASSIS) && is(13, 7, 18, DIRT) && is(13, 3, 16, BlockType.EMPTY_KEY),
             "the repaired hoist returns its original cargo without duplication");
         test.expect(DroppedItems.within(world, new Vector3d(x + 1, y, z + 1), new Vector3d(x + 26, y + 10, z + 19)).isEmpty(),

@@ -565,7 +565,7 @@ def emit(name, body, hit, craft=None, *, mechanism=None, rack_part=False, gantry
     if mechanism:
         components["InfiniteKinetic"] = drive(block, mechanism)
     if mechanism or actuator:
-        components["KineticLinearDrive"] = {}
+        components["KineticLinearDrive"] = {"Limit": 384} if name == "Rope_Pulley" else {}
     if actuator:
         active, active_hit, start = actuator
         steps = [{"Plunger": (0, dy, 0)} for dy in range(start, 0, -1 if start > 0 else 1)]

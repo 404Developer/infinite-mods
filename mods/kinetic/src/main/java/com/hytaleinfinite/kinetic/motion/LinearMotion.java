@@ -26,6 +26,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -335,8 +336,9 @@ public final class LinearMotion {
             drive.release = !drive.release;
             key = drive.release ? "leave" : "carry";
         } else if (part != null || crouching) {
-            drive.limit = part != null ? Math.clamp(part.index, 1, LinearDrive.MAX)
-                : drive.limit >= LinearDrive.MAX ? 1 : Math.min(LinearDrive.MAX, drive.limit * 2);
+            int max = LinearDrive.maximum(name);
+            drive.limit = part != null ? Math.clamp(part.index, 1, max)
+                : drive.limit >= max ? 1 : Math.min(max, drive.limit * 2);
             key = "limit";
         } else {
             drive.reverse = !drive.reverse;
@@ -345,7 +347,7 @@ public final class LinearMotion {
         changed(world, pos);
         sound(world, pos);
         Message message = Message.translation(MESSAGES + key);
-        return key.equals("limit") ? message.param("cells", drive.limit) : message;
+        return key.equals("limit") ? message.param("cells", drive.stop(name)) : message;
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
@@ -398,7 +400,9 @@ public final class LinearMotion {
         if (isActuator(name)) {
             lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));
             if (PULLEY.equals(name)) {
-                lines.add(drive.loaded ? "Hook carrying load" : "Free hook · catches glued loads, chassis, mobile holds or adhesive");
+                lines.add(drive.loaded ? "Hook carrying load" : drive.caught ? "Landed · reverse to lift"
+                    : KineticSettings.current().pulleyPickup()
+                        ? "Free hook · lands on movable blocks" : "Free hook · catches marked loads");
             } else {
                 int rear = poles(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
                 lines.add("Rack · " + rear + " behind · " + drive.stock() + " in the arm");
@@ -416,7 +420,7 @@ public final class LinearMotion {
             if (drive.length > 0 && !PISTON.equals(name)) {
                 lines.add(drive.release ? "Returning empty" : "Crouch and wrench a section to leave the load");
             }
-            lines.add("Crouch with wrench to set stop · " + drive.limit);
+            lines.add("Crouch with wrench to set stop · " + drive.stop(name));
         } else if (STICKER.equals(name)) {
             lines.add((drive.held ? "Gripping " : "Released ") + facing(world, pos) + " · pulse or wrench to toggle");
             return;

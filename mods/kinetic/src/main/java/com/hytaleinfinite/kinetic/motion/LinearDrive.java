@@ -9,17 +9,19 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import javax.annotation.Nullable;
 
 /** Travel belongs to the stationary machine. The cargo always remains real blocks in the world. */
 public final class LinearDrive implements Component<ChunkStore> {
     static final int MAX = 64;
+    static final int MAX_ROPE = 384;
     static final String ID = "KineticLinearDrive";
     static ComponentType<ChunkStore, LinearDrive> type;
     public static final BuilderCodec<LinearDrive> CODEC = BuilderCodec.builder(LinearDrive.class, LinearDrive::new)
-        .append(new KeyedCodec<>("Length", Codec.INTEGER), (d, v) -> d.length = Math.clamp(v, 0, MAX), d -> d.length)
+        .append(new KeyedCodec<>("Length", Codec.INTEGER), (d, v) -> d.length = Math.clamp(v, 0, MAX_ROPE), d -> d.length)
         .documentation("Number of complete sections out in front of the drive.").add()
-        .append(new KeyedCodec<>("Limit", Codec.INTEGER), (d, v) -> d.limit = Math.clamp(v, 1, MAX), d -> d.limit)
+        .append(new KeyedCodec<>("Limit", Codec.INTEGER), (d, v) -> d.limit = Math.clamp(v, 1, MAX_ROPE), d -> d.limit)
         .documentation("Travel stop set with the wrench.").add()
         .append(new KeyedCodec<>("Travel", Codec.DOUBLE), (d, v) -> d.travel = Double.isFinite(v) && Math.abs(v) < 1 ? v : 0, d -> d.travel)
         .documentation("Part of the next cell already wound on the shaft.").add()
@@ -35,6 +37,8 @@ public final class LinearDrive implements Component<ChunkStore> {
         .documentation("A missing part stops the drive until it is reset.").add()
         .append(new KeyedCodec<>("Loaded", Codec.BOOLEAN), (d, v) -> d.loaded = v, d -> d.loaded)
         .documentation("The hook is carrying a load. A free hook stops at a landing.").add()
+        .append(new KeyedCodec<>("Caught", Codec.BOOLEAN), (d, v) -> d.caught = v, d -> d.caught)
+        .documentation("A free hook landed on a loose block. Only that landing can lift it.").add()
         .append(new KeyedCodec<>("MovingLoad", Codec.INTEGER), (d, v) -> d.resumeLoad = Math.clamp(v, 0, 2), LinearDrive::movingLoad)
         .documentation("Recheck an attached load (1) or a piston push row (2) when restoring a partial stroke.").add()
         .append(new KeyedCodec<>("WorkStop", Codec.BOOLEAN), (d, v) -> d.workStop = v, d -> d.workStop)
@@ -56,6 +60,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     boolean solidContact;
     boolean tripped;
     boolean loaded;
+    boolean caught;
     boolean workStop;
     boolean release;
     boolean held;
@@ -95,6 +100,14 @@ public final class LinearDrive implements Component<ChunkStore> {
     /** Real poles held in the arm and available to return on retraction. */
     public int stock() { return Math.max(0, stock); }
     public int limit() { return limit; }
+    public boolean caught() { return caught; }
+
+    static int maximum(String name) {
+        var settings = KineticSettings.current();
+        return LinearMotion.PULLEY.equals(name) ? settings.ropeLength() : settings.pistonPoles();
+    }
+
+    int stop(String name) { return Math.min(limit, maximum(name)); }
     public boolean reversed() { return reverse; }
     public boolean tripped() { return tripped; }
     public boolean gripping() { return held; }
@@ -140,6 +153,7 @@ public final class LinearDrive implements Component<ChunkStore> {
         copy.solidContact = solidContact;
         copy.tripped = tripped;
         copy.loaded = loaded;
+        copy.caught = caught;
         copy.workStop = workStop;
         copy.resumeLoad = movingLoad();
         copy.release = release;

@@ -136,8 +136,9 @@ final class PistonDisplays {
         Line line = scene.lines.computeIfAbsent(base, ignored -> new Line());
         double head = drive.position();
         boolean cable = PULLEY.equals(name);
-        // The cable winds through the housing. One extra section emerges as the hook crosses a cell.
-        int count = cable ? Math.max(1, (int) Math.ceil(head)) : drive.length + rear + 1;
+        // Keep the long straight run as ordinary rope. Only the hook and its join move.
+        int first = cable ? Math.max(1, drive.length - 1) : -rear;
+        int count = cable ? Math.max(1, (int) Math.ceil(head) - first + 1) : drive.length + rear + 1;
         // Do not send fresh transforms or rebuild all the model keys for an idle rack.
         boolean unchanged = parked && line.parked && line.face == face && name.equals(line.name)
             && line.length == drive.length && line.slots.size() == count;
@@ -155,7 +156,7 @@ final class PistonDisplays {
             }
         }
         // Keep the real blocks, ownership and collision in the world. Mask only after all props exist.
-        for (int i = -rear; i <= drive.length; i++) {
+        for (int i = first; i <= drive.length; i++) {
             if (i == 0) {
                 continue;
             }
@@ -166,7 +167,7 @@ final class PistonDisplays {
                 return;
             }
         }
-        for (int i = -rear; i <= drive.length; i++) {
+        for (int i = first; i <= drive.length; i++) {
             if (i != 0) {
                 scene.visibleRack.add(offset(base, face, i));
             }

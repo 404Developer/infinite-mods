@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
@@ -23,7 +24,7 @@ public final class LinearPart implements Component<ChunkStore> {
     public static final BuilderCodec<LinearPart> CODEC = BuilderCodec.builder(LinearPart.class, LinearPart::new)
         .append(new KeyedCodec<>("Owner", Codec.LONG), (p, v) -> p.owner = v, p -> p.owner)
         .documentation("Position of the piston or drum.").add()
-        .append(new KeyedCodec<>("Index", Codec.INTEGER), (p, v) -> p.index = Math.clamp(v, 0, LinearDrive.MAX), p -> p.index)
+        .append(new KeyedCodec<>("Index", Codec.INTEGER), (p, v) -> p.index = Math.clamp(v, 0, LinearDrive.MAX_ROPE), p -> p.index)
         .documentation("Distance from the drive in cells.").add()
         .build();
 
@@ -47,12 +48,20 @@ public final class LinearPart implements Component<ChunkStore> {
     /** Install into an empty cell, or replace exactly the section previously checked at this index. */
     static boolean write(World world, long base, Direction face, int distance, @Nullable String old, @Nullable String next) {
         long pos = offset(base, face, distance);
-        if (old == null ? !BlockMotion.clear(world, pos) : !matches(world, pos, base, distance, old, face)) {
+        boolean cable = HOOK.equals(old) || ROPE.equals(old) || HOOK.equals(next) || ROPE.equals(next);
+        if (old != null ? !matches(world, pos, base, distance, old, face)
+                : cable ? !empty(world, pos) || !BlockMotion.path(world, pos) : !BlockMotion.clear(world, pos)) {
             return false;
         }
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var water = cable ? Fluids.fluid(world, x, y, z) : null;
+        int level = water == null ? 0 : Fluids.level(world, x, y, z);
         if (!Blocks.place(world, x, y, z, next == null ? "air" : next, face)) {
             return false;
+        }
+        // A winding cable may cross water, but it never transports a source to another cell.
+        if (water != null && (Fluids.fluid(world, x, y, z) != water || Fluids.level(world, x, y, z) != level)) {
+            Fluids.set(world, x, y, z, water.getId(), level);
         }
         if (next == null) {
             return true;

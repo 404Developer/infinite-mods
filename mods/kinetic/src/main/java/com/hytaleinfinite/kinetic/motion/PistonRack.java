@@ -225,7 +225,7 @@ final class PistonRack extends BlockTracker {
             }
         }
         // Keep the very same cap through an integer crossing in either direction.
-        if (drive.travel != 0 || moved && drive.length > 0 && rear > 0 && drive.length < drive.limit) {
+        if (drive.travel != 0 || moved && drive.length > 0 && rear > 0 && drive.length < drive.stop(arm.name())) {
             PistonDisplays.show(world, base, face, drive, rear, STICKY.equals(arm.name()));
         }
     }
@@ -252,7 +252,7 @@ final class PistonRack extends BlockTracker {
             arm.atLimit(claimed, false);
             return;
         }
-        if (outward && (rear == 0 || drive.length >= drive.limit)) {
+        if (outward && (rear == 0 || drive.length >= drive.stop(arm.name()))) {
             drive.status = drive.length == 0 ? "Fit poles behind the piston" : "Travel limit";
             approachRest(drive, rate);
             arm.atLimit(claimed, true);
@@ -314,7 +314,7 @@ final class PistonRack extends BlockTracker {
             }
             delta -= step;
             if (Math.abs(delta) < EPSILON || delta < 0 && drive.length == 0
-                || delta > 0 && (rear == 1 || drive.length == drive.limit) && outward) {
+                || delta > 0 && (rear == 1 || drive.length == drive.stop(arm.name())) && outward) {
                 delta = 0;
             }
             sound(world, offset(base, face, drive.length));

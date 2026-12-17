@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -26,8 +27,9 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         if (part == null || part.index <= 0 || !PULLEY.equals(id(world, part.owner))
                 || offset(part.owner, Direction.DOWN, part.index) != hook) return;
         LinearDrive drive = LinearDrive.at(world, part.owner);
-        if (drive != null && drive.loaded && drive.length == part.index) {
+        if (drive != null && (drive.loaded || drive.caught) && drive.length == part.index) {
             drive.loaded = false;
+            drive.caught = false;
             drive.workStop = false;
             drive.cargo = null;
             drive.resumeLoad = 0;
@@ -38,9 +40,9 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
 
     static int range(World world, long base, String name, LinearDrive drive) {
         if (PULLEY.equals(name)) {
-            return drive.limit;
+            return Math.min(BlockPos.y(base), drive.stop(name));
         }
-        return Math.min(drive.limit, drive.length + poles(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)));
+        return Math.min(drive.stop(name), drive.length + poles(world, BlockPos.x(base), BlockPos.y(base), BlockPos.z(base)));
     }
 
     private void tick(LongSet claimed) {
@@ -81,7 +83,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             }
             boolean moved = before != drive.position();
             if (moved) changed(world, base);
-            if (drive.travel != 0 || moved && drive.length > 0 && drive.length < drive.limit) {
+            if (drive.travel != 0 || moved && drive.length > 0 && drive.length < range(world, base, name, drive)) {
                 PistonDisplays.cable(world, base, drive);
             }
         }
@@ -201,7 +203,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             drive.travel = delta;
             return;
         }
-        if (outward ? drive.length >= drive.limit : drive.length == 0) {
+        if (outward ? drive.length >= range(world, base, name, drive) : drive.length == 0) {
             drive.status = outward ? "Travel limit" : "Home";
             drive.travel = 0;
             atLimit(claimed, outward);
@@ -222,7 +224,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             drive.length += step;
             if (drive.length == 0) drive.release = false;
             delta -= step;
-            if (Math.abs(delta) < EPSILON || delta < 0 && drive.length == 0 || delta > 0 && drive.length >= drive.limit) delta = 0;
+            if (Math.abs(delta) < EPSILON || delta < 0 && drive.length == 0 || delta > 0 && drive.length >= range(world, base, name, drive)) delta = 0;
             sound(world, offset(base, face, drive.length));
         }
         drive.travel = delta;
@@ -245,6 +247,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
                 drive.travel = 0;
                 drive.tripped = true;
                 drive.loaded = false;
+                drive.caught = false;
                 drive.workStop = false;
                 drive.release = false;
                 changed(world, base);
@@ -311,7 +314,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long[] payload = null;
         if (cargo) {
             if (rope && n > 0 && !drive.loaded) {
-                return stop("Landed · reverse to lift glued loads, chassis, mobile holds or adhesive");
+                return stop(drive.caught || pickup(next) ? "Landed · reverse to lift" : "Landed · free hook");
             }
             payload = MotionGroup.stroke(world, next, face, !rope, drive.cargo);
             if (payload.length == 0) {
@@ -319,7 +322,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             }
             if (paused(world, payload)) return stop(MotionControl.STOP);
             if (preview && !visit(payload, face, offset(base, face, n), claimed, false)) return false;
-        } else if (!BlockMotion.clear(world, next)) {
+        } else if (rope ? !BlockMotion.path(world, next) : !BlockMotion.clear(world, next)) {
             return stop("Path obstructed");
         }
         if (preview) {
@@ -349,6 +352,11 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         } else landed(payload, face, !rope);
         claimed.add(next);
         drive.loaded = cargo && !PISTON.equals(name);
+        // Only the act of descending can latch a loose block. A replacement under
+        // a stationary or broken hook must never be collected on the way back.
+        long below = BlockPos.offset(next, face);
+        drive.caught = rope && !cargo && KineticSettings.current().pulleyPickup()
+            && loaded(world, below) && !empty(world, below) && BlockMotion.carryable(world, below);
         return true;
     }
 
@@ -363,8 +371,8 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         if (!drive.release && !PISTON.equals(name) && inBounds(world, front) && !loaded(world, front)) {
             return stop("Waiting for the load to come into view");
         }
-        // An empty line landing on the floor only catches a marked pickup. It cannot mine the floor.
-        boolean pickup = !drive.release && (STICKY.equals(name) || rope && (drive.loaded || pickup(front)));
+        boolean pickup = !drive.release && (STICKY.equals(name) || rope && (drive.loaded
+            || drive.caught && KineticSettings.current().pulleyPickup() || pickup(front)));
         long[] payload = null;
         if (pickup && inBounds(world, front) && !empty(world, front)) {
             payload = MotionGroup.stroke(world, front, face, false, drive.cargo);
@@ -400,6 +408,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         } else landed(payload, face.opposite(), false);
         claimed.add(tip);
         drive.loaded = payload != null && n > 1;
+        drive.caught = false;
         return true;
     }
 
@@ -433,6 +442,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         drive.workStop = false;
         drive.travel = 0;
         drive.loaded = false;
+        drive.caught = false;
         drive.release = false;
         drive.tripped = false;
         drive.dismantled = true;
