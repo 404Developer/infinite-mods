@@ -8,6 +8,7 @@ import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
@@ -16,7 +17,9 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -31,6 +34,7 @@ import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingUse;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
 import org.joml.Vector3d;
@@ -167,6 +171,21 @@ record EjectorTests(SelfTest test, World world, int x, int y, int z) {
                 "apply the marked landing only to the successfully placed spring");
             test.expect(visitor.particles().stream().filter(s -> s.startsWith("Kinetic_Belt_Route ")).count() >= 6,
                 "looking at the installed ejector with the wrench shows its course");
+            var wand = new ItemStack(Handling.WAND, 1);
+            bar.getInventory().setItemStackForSlot((short) 0, wand);
+            var floor = new Vector3i(origin).add(0, -1, 5);
+            test.place(floor.x, floor.y, floor.z, "Rock_Stone", UP);
+            store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+                for (int i = 0; i < chunk.size(); i++) if (chunk.getReferenceTo(i).equals(ref)) {
+                    var manager = chunk.getComponent(i, InteractionModule.get().getInteractionManagerComponent());
+                    var context = InteractionContext.forInteraction(manager, ref, InteractionType.Primary, buffer);
+                    test.expect(RoutingTools.markLanding(world, context, visitor.ref(), wand, floor),
+                        "the Routing Wand can mark a plain stone floor");
+                }
+            });
+            HandlingUse.adjust(world, origin.x, origin.y, origin.z, bar.getInventory().getItemStack((short) 0), false, false);
+            test.expect(placed != null && placed.rise() == -1 && placed.distance() == 5,
+                "retarget a placed spring to a landing without a port");
             bar.getInventory().clear();
             then.run();
         });
@@ -203,7 +222,7 @@ record EjectorTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(visitor.moves().isEmpty(), "rider clearance includes the head above an item arc");
             test.place(sx, y + 3, z + 1, "air", UP);
             var glider = new ItemStack("Glider_Scrap", 1);
-            int action = RootInteraction.getRootInteractionIdOrUnknown(glider.getItem().getInteractions().get(InteractionType.Primary));
+            int action = RootInteraction.getAssetMap().getIndexOrDefault(glider.getItem().getInteractions().get(InteractionType.Primary), -1);
             bar.setItemStackForSlot((short) 0, glider);
             visitor.primaryActions.clear();
             test.when(() -> !visitor.moves().isEmpty(), 30, () -> {

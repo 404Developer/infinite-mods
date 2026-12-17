@@ -180,14 +180,20 @@ public class RoutingTools extends BlockInteraction {
             return update(context, player, held, write(held, rule), rule.describe());
         }
         if (!(this instanceof Sample) && WAND.equals(held.getItemId())) {
-            if (target(world, at.x, at.y, at.z, Direction.UP) == null) {
-                player.sendMessage(Message.raw("Mark a depot, chest or machine with a top item port"));
-                return true;
-            }
-            return update(context, player, held, mark(world, held, pos), "Marked " + BlockPos.toString(pos)
-                + " · F for pickup, crouch + F for delivery");
+            return markLanding(world, context, player, held, at);
         }
         return false;
+    }
+
+    /** A landing needs only a loaded block. An arm checks the chosen role when the mark is applied. */
+    public static boolean markLanding(World world, InteractionContext context, PlayerRef player, ItemStack held, Vector3i at) {
+        if (ItemStack.isEmpty(held) || !WAND.equals(held.getItemId()) || Blocks.sectionRef(world, at.x, at.y, at.z) == null) {
+            return false;
+        }
+        long pos = BlockPos.pack(at.x, at.y, at.z);
+        String hint = target(world, at.x, at.y, at.z, Direction.UP) == null
+            ? " · F on an ejector to set the landing" : " · F for pickup or landing, crouch + F for delivery";
+        return update(context, player, held, mark(world, held, pos), "Marked " + BlockPos.toString(pos) + hint);
     }
 
     public static class Mode extends SimpleInstantInteraction {
