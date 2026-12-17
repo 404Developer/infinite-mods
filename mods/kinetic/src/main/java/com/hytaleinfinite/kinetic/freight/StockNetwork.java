@@ -290,11 +290,26 @@ final class StockNetwork {
                            String product, int wanted) {
         if (wanted < 1 || product.isEmpty() || lines.isEmpty() || !ShoppingListUse.valid(lines))
             return new Dispatch("Check the ingredient list");
-        var sources = stores(world, pos, gauge.network, Demand.RESTOCK, gauge);
+        // Resolve each source before reserving any stock. One missing route rejects the entire order.
+        var networks = new java.util.IdentityHashMap<StockMarket, List<Store>>();
         int sets = Math.min(100, wanted);
         int units = 0;
         var stocks = new ArrayList<List<Supply>>();
         for (var line : lines) {
+            StockMarket origin = gauge;
+            long location = pos;
+            for (var route : gauge.routes) {
+                if (!matches(line, route.item())) continue;
+                origin = route.source(world, pos, gauge);
+                if (origin == null) return new Dispatch("Check ingredient gauge");
+                location = route.block();
+                break;
+            }
+            var sources = networks.get(origin);
+            if (sources == null) {
+                sources = stores(world, location, origin.network, Demand.RESTOCK, origin);
+                networks.put(origin, sources);
+            }
             var suppliers = new ArrayList<Supply>();
             var used = new HashSet<Long>();
             int total = 0;

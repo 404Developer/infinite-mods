@@ -48,6 +48,7 @@ public final class StockTuning implements Resource<EntityStore> {
     private static ResourceType<EntityStore, StockTuning> type;
 
     private record Build(UUID builder, PlaceBlockEvent event, Vector3i target, String id, int channel) {}
+    private final java.util.Map<UUID, GaugeRoute.Mark> marks = new java.util.HashMap<>();
     private final List<Build> pending = new ArrayList<>();
 
     @Override public StockTuning clone() { return new StockTuning(); }
@@ -180,7 +181,8 @@ public final class StockTuning implements Resource<EntityStore> {
             if (ItemStack.isEmpty(held)) return;
             boolean pairing = "Kinetic_Paper".equals(held.getItemId()) && FreightUse.crouching(buffer, ref);
             boolean tint = !MarketCloth.swatch(held).isEmpty() && FreightUse.crouching(buffer, ref);
-            if (!tint && !pairing && !ITEMS.contains(held.getItemId())) return;
+            boolean wand = com.hytaleinfinite.kinetic.handling.Handling.WAND.equals(held.getItemId());
+            if (!wand && !tint && !pairing && !ITEMS.contains(held.getItemId())) return;
             var player = FreightUse.nearby(buffer, ref, at);
             if (player == null || !ref.equals(player.getReference()) || !ref.equals(event.getContext().getEntity())) return;
             var world = store.getExternalData().getWorld();
@@ -195,6 +197,14 @@ public final class StockTuning implements Resource<EntityStore> {
             }
             var pointed = plate == null || plate.panelCount() == 1 ? plate
                 : plate.pointing(world, at, com.hytaleinfinite.api.interaction.BlockHit.of(world, buffer, ref, at));
+            if (wand) {
+                if (pointed == null || pointed.kind() != StockMarket.GAUGE) return;
+                event.setCancelled(true);
+                long pos = com.hytaleinfinite.api.world.BlockPos.pack(at.x, at.y, at.z);
+                player.sendMessage(Message.raw(GaugeRoute.use(world, store.getResource(type).marks, player.getUuid(),
+                    pos, pointed, FreightUse.crouching(buffer, ref))));
+                return;
+            }
             if (tint) {
                 var counter = StockMarket.at(world, at.x, at.y, at.z);
                 if (counter == null || counter.cloth().isEmpty()) return;

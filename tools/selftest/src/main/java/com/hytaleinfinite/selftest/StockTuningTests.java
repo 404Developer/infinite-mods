@@ -188,6 +188,10 @@ final class StockTuningTests {
         motion.setMovementStates(crouching);
         var hand = bar.getInventory();
         var paired = hand.getItemStack(slot);
+        for (int dx : new int[]{1, 4, 10}) {
+            var gaugePos = new Vector3i(x + dx, y, z + 10);
+            place(paired, gaugePos, null, false);
+        }
         hand.setItemStackForSlot(slot, new ItemStack(GAUGE, 2), false);
         store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
             for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
@@ -238,6 +242,90 @@ final class StockTuningTests {
             if (visitor.hasPage()) visitor.dismiss();
             visitor.keepUp(false);
         });
+    }
+
+    private void wand(PretendPlayer visitor, int dx, boolean crouch) {
+        var at = new Vector3i(x + dx, y, z + 10);
+        visitor.stand(at.x + .5, y, at.z - 2.5);
+        var store = actor.getStore();
+        var motion = store.getComponent(actor, MovementStatesComponent.getComponentType());
+        var stance = motion.getMovementStates();
+        var pressing = new MovementStates();
+        pressing.crouching = crouch;
+        motion.setMovementStates(pressing);
+        bar.getInventory().setItemStackForSlot(slot, new ItemStack("Kinetic_Routing_Wand"), false);
+        store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
+                var manager = buffer.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
+                var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, buffer);
+                var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context,
+                    new Vector3i(at), Blocks.type(world, at.x, y, at.z));
+                buffer.invoke(actor, event);
+                test.expect(event.isCancelled(), "the Routing Wand selects a gauge at " + dx);
+            }
+        });
+        motion.setMovementStates(stance);
+    }
+
+    private String set(PretendPlayer visitor, int dx, String action) {
+        var gauge = StockMarket.at(world, x + dx, y, z + 10);
+        return gauge.act(world, x + dx, y, z + 10, bar.getInventory(), slot, visitor.ref().getUuid(), action, 0);
+    }
+
+    private void networks(PretendPlayer visitor) {
+        var bronze = new ItemStack("Ingredient_Bar_Bronze");
+        var shaft = new ItemStack("Kinetic_Shaft");
+        var hand = bar.getInventory();
+        hand.setItemStackForSlot(slot, bronze, false);
+        set(visitor, 1, "Sample");
+        hand.setItemStackForSlot(slot, shaft, false);
+        set(visitor, 4, "Sample");
+        set(visitor, 4, "AccessNetwork");
+        hand.setItemStackForSlot(slot, new ItemStack("Kinetic_Cogwheel"), false);
+        set(visitor, 10, "Sample");
+        set(visitor, 10, "Scope");
+        set(visitor, 10, "Scope");
+        var product = StockMarket.at(world, x + 10, y, z + 10);
+        for (int origin : new int[]{1, 4}) {
+            wand(visitor, origin, false);
+            wand(visitor, 10, false);
+        }
+        var saved = StockMarket.CODEC.encode(product, new ExtraInfo());
+        var copy = StockMarket.CODEC.decode(saved, new ExtraInfo());
+        if (!test.expect(copy.routes().size() == 2 && copy.list().equals(List.of(bronze, shaft))
+            && saved.equals(StockMarket.CODEC.encode(product.clone(), new ExtraInfo())),
+            "one private and one shared input fill the saved cogwheel recipe")) return;
+        wand(visitor, 4, false);
+        wand(visitor, 10, false);
+        test.expect(product.routes().getLast().style() == 1 && copy.routes().getLast().style() == 0,
+            "selecting the same connection again changes only its path");
+        wand(visitor, 4, false);
+        wand(visitor, 10, true);
+        test.expect(product.routes().size() == 1 && product.list().size() == 2,
+            "disconnecting keeps the bill of materials");
+        wand(visitor, 4, false);
+        wand(visitor, 10, false);
+        var first = Freight.at(world, x, y, z);
+        var second = Freight.at(world, x + 6, y, z);
+        var metals = ItemVault.at(world, x, y, z + 1);
+        var shafts = ItemVault.at(world, x + 6, y, z + 1);
+        test.expect(metals.insert(bronze, false) == 1 && set(visitor, 10, "Request").equals("Stock short or busy")
+            && first.contents().isEmpty() && metals.contents().contains(bronze),
+            "a shortage on the second network takes nothing from the first");
+        hand.setItemStackForSlot(slot, bronze, false);
+        set(visitor, 4, "Sample");
+        test.expect(shafts.insert(shaft, false) == 1 && set(visitor, 10, "Request").equals("Check ingredient gauge")
+            && first.contents().isEmpty() && second.contents().isEmpty(), "a retuned source stops both withdrawals");
+        hand.setItemStackForSlot(slot, shaft, false);
+        set(visitor, 4, "Sample");
+        String result = set(visitor, 10, "Request");
+        if (!test.expect(product.pending() == 1 && first.contents().size() == 1 && second.contents().size() == 1,
+            "draw one complete set across both networks · " + result)) return;
+        var a = com.hytaleinfinite.kinetic.freight.OrderLabel.read(first.contents().getFirst());
+        var b = com.hytaleinfinite.kinetic.freight.OrderLabel.read(second.contents().getFirst());
+        test.expect(a != null && b != null && a.id().equals(b.id()) && a.total() == 2 && a.part() != b.part()
+            && a.pattern().size() == 9 && a.pattern().equals(b.pattern()) && a.pattern().get(3).equals(shaft.getItemId()),
+            "separate presses share a single order id and the complete two-cell pattern");
     }
 
     private void faceStores(PretendPlayer visitor) {
@@ -320,6 +408,7 @@ final class StockTuningTests {
                 && requester.locked() && requester.network() == 7 && requester.accessible(owner) && !requester.accessible(other),
                 "private placements pair with the builder's own channel and deny other users");
             multi(visitor, gauge);
+            test.later(10, () -> networks(visitor));
             test.later(12, this::clear);
             test.later(17, () -> {
                 faceStores(visitor);

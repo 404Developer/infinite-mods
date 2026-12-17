@@ -189,6 +189,7 @@ final class MarketControls {
             case "Clear" -> {
                 if (m.kind() == FILTER || m.lines.isEmpty()) return "List empty";
                 m.lines.clear();
+                m.routes.clear();
                 if (m.bundle()) {
                     m.sample = null;
                     m.bundle = false;
@@ -202,6 +203,7 @@ final class MarketControls {
                 if (lines == null || lines.isEmpty()) return "Select a written list";
                 if (m.kind() == TABLE && !ShoppingListUse.valid(lines)) return "One stack per sale line";
                 m.lines.clear();
+                m.routes.clear();
                 m.lines.addAll(lines);
                 if (m.kind() == TABLE) {
                     m.bundle = true;

@@ -207,6 +207,8 @@ public final class StockMarketPage extends BlockScreen {
             return market.ordersRecipes() ? "Return finished goods to linked storage." : word("pendingHelp");
         }
         if (market.monitorsNetwork()) return "Counts linked storage. Select Recipe to order inputs.";
+        if (market.ordersRecipes() && !market.routes().isEmpty())
+            return market.routes().size() + " linked inputs · Add sets amounts · Clear unlinks";
         if (market.ordersRecipes()) return market.list().isEmpty()
             ? "Uses a wall recipe. Return the output to linked storage."
             : "List = ingredients. Sample size = yield per order.";

@@ -174,7 +174,8 @@ public final class StockMarketSystem {
     }
 
     private static boolean unavailable(World world, long pos, StockMarket m) {
-        m.incomplete = StockDirectory.incomplete(world, pos, m);
+        m.incomplete = StockDirectory.incomplete(world, pos, m)
+            || m.ordersRecipes() && GaugeRoute.sleeping(world, pos, m);
         if (!m.incomplete) return false;
         m.current = 0;
         m.retry = PERIOD - 1;
@@ -307,6 +308,10 @@ public final class StockMarketSystem {
                     lines.add("Gauge " + (slot + 1) + " · " + panel.networkLabel() + " · "
                         + (panel.sample == null ? "Empty" : Format.items(panel.sample.withQuantity(1)) + " "
                             + (panel.incomplete() ? "?" : panel.current()) + "/" + panel.target()));
+                }
+                if (m.ordersRecipes()) for (var route : m.routes) {
+                    var source = route.source(world, BlockPos.pack(x, y, z), m);
+                    lines.add(Format.items(route.item()) + " · " + (source == null ? "Check gauge" : "Network " + source.networkLabel()));
                 }
                 lines.add("Network " + m.networkLabel() + " · Address " + m.destination());
                 lines.add("Target " + m.target + " · " + m.pending + " due" + (m.shipments() > 1 ? " in " + m.shipments() + " orders" : ""));

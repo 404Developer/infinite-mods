@@ -109,6 +109,15 @@ public final class StockMarket implements Component<ChunkStore> {
             .documentation("Use only stock links bound to the gauge owner.").add()
             .append(new KeyedCodec<>("Register", Codec.LONG), (m, v) -> m.register = v, m -> m.register)
             .documentation("Private stock link used for storefront sales and payment collection.").add()
+            .append(new KeyedCodec<>("PanelId", Codec.UUID_STRING), (m, v) -> m.panelId = v, m -> m.panelId)
+            .documentation("Supplier panel identity assigned on first connection.").add()
+            .append(new KeyedCodec<>("Sources", new ArrayCodec<>(GaugeRoute.CODEC, n -> {
+                if (n > Parcel.SLOTS) throw new IllegalArgumentException("Too many ingredient connections");
+                return new GaugeRoute[n];
+            })), (m, v) -> {
+                for (var route : v) if (route != null && route.valid()) m.routes.add(route);
+            }, m -> m.routes.isEmpty() ? null : m.routes.toArray(GaugeRoute[]::new))
+            .documentation("Ingredient-specific networks for production orders.").add()
             .append(new KeyedCodec<>("Stamp", Codec.BOOLEAN), (m, v) -> m.stamp = v, m -> m.stamp)
             .documentation("Stamp known crafting layouts onto recipe shipments.").add()
             .append(new KeyedCodec<>("Scope", Codec.INTEGER), (m, v) -> m.scope = Math.clamp(v, STORE, RECIPE), m -> m.scope)
@@ -180,6 +189,8 @@ public final class StockMarket implements Component<ChunkStore> {
     int restockTicks;
     int pending;
     boolean locked;
+    UUID panelId;
+    final List<GaugeRoute> routes = new ArrayList<>(0);
     boolean stamp = true;
     int scope;
     int timeout = KineticSettings.current().gaugeExpirySeconds();
@@ -258,6 +269,7 @@ public final class StockMarket implements Component<ChunkStore> {
     public int pending() { return pending; }
     public boolean locked() { return locked; }
     public boolean incomplete() { return kind == GAUGE && incomplete; }
+    public List<GaugeRoute> routes() { return List.copyOf(routes); }
     public boolean stamped() { return stamp; }
     public boolean shipping() { return kind == TABLE && scope == NETWORK; }
     public boolean monitorsNetwork() { return scope == NETWORK; }
@@ -439,6 +451,8 @@ public final class StockMarket implements Component<ChunkStore> {
         m.pending = pending;
         m.locked = locked;
         m.register = register;
+        m.panelId = panelId;
+        for (var route : routes) m.routes.add(route.copy());
         m.stamp = stamp;
         m.scope = scope;
         m.timeout = timeout;
