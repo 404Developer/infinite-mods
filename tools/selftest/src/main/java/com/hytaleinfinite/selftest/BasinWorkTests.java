@@ -137,6 +137,17 @@ final class BasinWorkTests {
         test.expect(builder != null && Mixes.make(builder, basin, cold) && !Mixes.make(builder, basin, cold)
             && basin.contents().equals(List.of(new ItemStack("Bench_Builders"))),
             "mix six logs with three stone for a builder's bench · " + mixes.size() + " total mixes, " + packing.size() + " press jobs");
+        var dressing = new Basin();
+        for (String id : List.of("Kinetic_Seed_Meal", "Ingredient_Fibre", "Soil_Dirt")) dressing.insert(new ItemStack(id), false);
+        dressing.fluidPort(WEST).insert("Water", 499, false);
+        var wait = Mixes.status(mixes, dressing, cold, false);
+        test.expect(Mixes.find(mixes, dressing, cold) == null && wait.contains("1 mB") && dressing.contents().size() == 3,
+            "an automatic craft cannot take a batch one mB short of field dressing · " + wait);
+        dressing.fluidPort(WEST).insert("Water", 1, false);
+        var ready = Mixes.find(mixes, dressing, cold);
+        test.expect(ready != null && !ready.automatic() && Mixes.make(ready, dressing, cold)
+            && dressing.contents().equals(List.of(new ItemStack("Kinetic_Field_Dressing", 4))),
+            "adding the missing mB unblocks the exact field dressing recipe");
         var recipeIds = new java.util.HashSet<String>();
         test.expect(mixes.stream().filter(m -> !m.brewing()).allMatch(m -> recipeIds.add(m.recipe().getId())),
             "recipes available at multiple benches have a single item entry");
