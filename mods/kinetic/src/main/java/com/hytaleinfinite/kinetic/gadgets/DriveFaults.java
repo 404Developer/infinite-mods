@@ -28,6 +28,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -48,12 +50,46 @@ public final class DriveFaults implements Resource<EntityStore> {
     private record Placement(Ref<EntityStore> builder, PlaceBlockEvent event, long tick, String block, Vector3i at) {}
     private final List<Placement> pending = new ArrayList<>();
 
+    /** Only watch a part while it stays loaded and its original builder is available for protection checks. */
+    private static final class Watch {
+        final Ref<EntityStore> builder;
+        final String block;
+        long last;
+        int score;
+
+        Watch(Placement placement) {
+            builder = placement.builder;
+            block = placement.block;
+            last = placement.tick;
+        }
+
+        boolean changed(long tick) {
+            score = (int) Math.max(0, score - (tick - last)) + 5;
+            last = tick;
+            return score > 128;
+        }
+    }
+
+    private final Long2ObjectOpenHashMap<Watch> watching = new Long2ObjectOpenHashMap<>();
+    private final LongArrayList flickering = new LongArrayList();
+
     public static void setup(KineticPlugin plugin) {
         type = plugin.getEntityStoreRegistry().registerResource(DriveFaults.class, DriveFaults::new);
     }
 
     public static void start(KineticPlugin plugin) {
         plugin.getEntityStoreRegistry().registerSystem(new Observe());
+        KineticNetworks.onChange((world, pos, front, before, after) -> {
+            if (!KineticSettings.current().breakOnDriveFault()) return;
+            var faults = world.getEntityStore().getStore().getResource(type);
+            var watch = faults.watching.get(pos);
+            if (watch == null) return;
+            if (before == null || !watch.builder.isValid()) {
+                faults.watching.remove(pos);
+            } else if (before.speed() != after.speed() && watch.changed(world.getTick())) {
+                faults.flickering.add(pos);
+            }
+        });
         WorldTicks.register(world -> world.getEntityStore().getStore().getResource(type).tick(world));
     }
 
@@ -85,8 +121,12 @@ public final class DriveFaults implements Resource<EntityStore> {
     }
 
     private void tick(World world) {
-        if (pending.isEmpty()) return;
         var networks = KineticNetworks.of(world);
+        if (!watching.isEmpty() && world.getTick() % (5L * Math.max(1, world.getTps())) == 0) {
+            watching.long2ObjectEntrySet().removeIf(entry -> !entry.getValue().builder.isValid()
+                || node(networks, entry.getLongKey()) == null);
+        }
+        if (pending.isEmpty() && flickering.isEmpty()) return;
         var seen = new HashSet<KineticNetworks.Network>();
         for (int i = pending.size() - 1; i >= 0; i--) {
             Placement change = pending.get(i);
@@ -95,19 +135,35 @@ public final class DriveFaults implements Resource<EntityStore> {
             var at = change.at;
             if (change.event.isCancelled() || !at.equals(change.event.getTargetBlock())) continue;
             var node = networks.node(at.x, at.y, at.z);
-            if (node == null || !seen.add(node.network())) continue;
+            if (node == null) continue;
             long pos = BlockPos.pack(at.x, at.y, at.z);
             var part = ToolPlan.block(world, pos);
             if (part == null || !part.id().equals(change.block)) continue;
+            if (SIMPLE.contains(change.block)) watching.put(pos, new Watch(change));
+            if (!seen.add(node.network())) continue;
             switch (node.network().status()) {
                 case JAMMED -> release(world, change.builder, pos);
                 case TOO_FAST -> release(world, change.builder, node.network().firstTooFast());
                 default -> { }
             }
         }
+        for (int i = 0; i < flickering.size(); i++) {
+            long pos = flickering.getLong(i);
+            var watch = watching.get(pos);
+            var node = node(networks, pos);
+            if (watch == null || node == null || !seen.add(node.network())) continue;
+            var part = ToolPlan.block(world, pos);
+            if (part != null && part.id().equals(watch.block)) release(world, watch.builder, pos);
+        }
+        flickering.clear();
     }
 
-    private static void release(World world, Ref<EntityStore> builder, long pos) {
+    private static KineticNetworks.Node node(KineticNetworks networks, long pos) {
+        return networks.node(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+    }
+
+    private void release(World world, Ref<EntityStore> builder, long pos) {
+        watching.remove(pos);
         if (!builder.isValid() || builder.getStore() != world.getEntityStore().getStore()) return;
         var part = ToolPlan.block(world, pos);
         if (part == null || !SIMPLE.contains(part.id())) return;

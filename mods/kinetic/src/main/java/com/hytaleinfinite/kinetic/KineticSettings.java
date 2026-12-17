@@ -131,11 +131,11 @@ public final class KineticSettings {
             (s, v) -> s.maxRotationSpeed = Math.clamp(v, 1, 1024), s -> s.maxRotationSpeed)
         .documentation("Maximum RPM for sources, controllers and driven parts.").add()
         .append(new KeyedCodec<>("ModerateSpeed", Codec.INTEGER),
-            (s, v) -> s.moderateSpeed = Math.clamp(v, 1, 1024), s -> s.moderateSpeed)
+            (s, v) -> s.moderateSpeed = Math.clamp(v, 1, 1023), s -> s.moderateSpeed)
         .documentation("First RPM in the moderate speed tier.").add()
         .append(new KeyedCodec<>("FastSpeed", Codec.INTEGER),
-            (s, v) -> s.fastSpeed = Math.clamp(v, 2, 1024), s -> s.fastSpeed)
-        .documentation("First RPM in the fast speed tier.").add()
+            (s, v) -> s.fastSpeed = Math.clamp(v, 2, 1024), KineticSettings::fastSpeed)
+        .documentation("First RPM in the fast speed tier, always at least one above ModerateSpeed.").add()
         .append(new KeyedCodec<>("StressEnabled", Codec.BOOLEAN),
             (s, v) -> s.stressEnabled = v, s -> s.stressEnabled)
         .documentation("Apply mechanical stress to driven parts.").add()
@@ -144,7 +144,7 @@ public final class KineticSettings {
         .documentation("Maximum connected parts. Zero removes the part count limit.").add()
         .append(new KeyedCodec<>("MaxBeltLength", Codec.INTEGER),
             (s, v) -> s.maxBeltLength = Math.clamp(v, 2, 256), s -> s.maxBeltLength)
-        .documentation("Maximum length of a new belt in blocks, measured between shaft centres and including the far end.").add()
+        .documentation("Maximum belt length including both shaft blocks. Centre distance must also stay below this limit.").add()
         .append(new KeyedCodec<>("MinimumSails", Codec.INTEGER),
             (s, v) -> s.minimumSails = Math.clamp(v, 1, 2048), s -> s.minimumSails)
         .documentation("Sails, frames or full wool blocks required to run a windmill.").add()
@@ -165,7 +165,7 @@ public final class KineticSettings {
         .documentation("Stamina spent per successful hand crank input outside Creative. Set to zero for free use.").add()
         .append(new KeyedCodec<>("BreakOnDriveFault", Codec.BOOLEAN),
             (s, v) -> s.breakOnDriveFault = v, s -> s.breakOnDriveFault)
-        .documentation("Drop a permitted drive part if a new placement jams the drive or exceeds the rotation limit.").add()
+        .documentation("Drop a permitted drive part on placement faults or sustained rapid speed changes.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -277,7 +277,7 @@ public final class KineticSettings {
     public float crankStaminaCost() { return (float) crankStaminaCost; }
     public int maxRotationSpeed() { return maxRotationSpeed; }
     public int moderateSpeed() { return moderateSpeed; }
-    public int fastSpeed() { return fastSpeed; }
+    public int fastSpeed() { return Math.max(moderateSpeed + 1, fastSpeed); }
     public boolean stressEnabled() { return stressEnabled; }
     public int networkSizeLimit() { return networkSizeLimit; }
     public int maxBeltLength() { return maxBeltLength; }

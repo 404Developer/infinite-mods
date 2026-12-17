@@ -43,6 +43,9 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
             && rules.tier(29.99f) == DriveRules.Tier.MODERATE && rules.tier(-30) == DriveRules.Tier.FAST,
             "configured speed tiers include their lower bounds in either direction");
         test.expect(settings.crankStaminaCost() == 0, "servers can disable hand crank effort");
+        var limits = KineticSettings.CODEC.decode(BsonDocument.parse("{\"ModerateSpeed\":1024,\"FastSpeed\":2}"), new ExtraInfo());
+        test.expect(limits.moderateSpeed() == 1023 && limits.fastSpeed() == 1024
+            && limits.driveRules().tier(1023) == DriveRules.Tier.MODERATE, "configured thresholds match their effective maximum");
         return rules;
     }
 

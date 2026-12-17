@@ -51,7 +51,7 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
         denials = 0;
         active = this;
         visitor.stand(x + 7.5, y, z + 6.5);
-        for (int row : new int[]{0, 4, 8, 12, 16}) {
+        for (int row : new int[]{0, 4, 8, 12, 16, 20}) {
             for (int i = 0; i <= 3; i++) {
                 for (int h = 0; h <= 1; h++) {
                     for (int j = 0; j <= 1; j++) test.place(x + i, y + h, z + row + j, "air", Direction.UP);
@@ -60,7 +60,7 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y, z + row, MOTOR, Direction.EAST);
             if (row == 8 || row == 12) {
                 test.place(x + 1, y, z + row, LARGE, Direction.EAST);
-            } else {
+            } else if (row != 20) {
                 test.place(x + 2, y, z + row, MOTOR, Direction.WEST);
             }
         }
@@ -74,6 +74,7 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
             connect(visitor, 1, 1, 9, COG, false);
             connect(visitor, 2, 1, 12, COG, false);
             connect(visitor, 1, 0, 16, SHAFT, true);
+            connect(visitor, 1, 0, 20, SHAFT, false);
             test.later(6, () -> {
                 try {
                     var networks = KineticNetworks.of(world);
@@ -91,10 +92,25 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
                         && count(16, SHAFT) == 0, "cancelled placement never authorizes a fault drop");
                 } finally {
                     active = null;
-                    done.run();
+                    flicker(0, done);
                 }
             });
         });
+    }
+
+    private void flicker(int i, Runnable done) {
+        if (i == 24) {
+            test.expect(!open(1, 0, 20) && count(20, SHAFT) == 0, "a short series of changes stays below the fault threshold");
+        }
+        if (i == 40) {
+            test.expect(open(1, 0, 20) && count(20, SHAFT) == 1
+                && KineticNetworks.of(world).speed(x, y, z + 20) == 16,
+                "sustained rapid reversals eject one shaft and leave its drive intact");
+            done.run();
+            return;
+        }
+        KineticSource.set(world, x, y, z + 20, (i & 1) == 0 ? -16 : 16);
+        test.later(1, () -> flicker(i + 1, done));
     }
 
     private void connect(PretendPlayer visitor, int i, int h, int j, String block, boolean cancel) {
