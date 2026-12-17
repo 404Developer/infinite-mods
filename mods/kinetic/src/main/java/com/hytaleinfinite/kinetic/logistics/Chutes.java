@@ -2,11 +2,14 @@ package com.hytaleinfinite.kinetic.logistics;
 
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
@@ -16,12 +19,14 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 
 /**
  * A chute hands one real load to the next. Powered fans can run a column or its selected
@@ -33,6 +38,7 @@ public final class Chutes {
     /** How long a chute with nothing to take, or nowhere to put it, waits before it looks again, in ticks. */
     static final int RETRY_TICKS = 8;
 
+    private static final ItemDisplays WINDOWS = new ItemDisplays();
     private static ComponentType<ChunkStore, Chute> type;
 
     private final BlockTracker chutes;
@@ -53,7 +59,8 @@ public final class Chutes {
         SignalReadings.register("Kinetic_Chute", Chutes::reading);
         SignalReadings.register("Kinetic_Smart_Chute", Chutes::reading);
         WrenchInteraction.register((world, buffer, player, pos) -> {
-            if (at(world, pos.x, pos.y, pos.z) == null) {
+            Chute here = at(world, pos.x, pos.y, pos.z);
+            if (here == null) {
                 return false;
             }
             var hit = BlockHit.of(world, buffer, player, pos);
@@ -61,10 +68,34 @@ public final class Chutes {
             if (hit == null || ref == null) {
                 return false;
             }
+            var movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
+            if (here.outlet() == Direction.DOWN && movement != null && movement.getMovementStates() != null
+                    && movement.getMovementStates().crouching) {
+                var next = here.cover() == Chute.Cover.OPEN ? Chute.Cover.WINDOW : Chute.Cover.OPEN;
+                return cover(world, pos.x, pos.y, pos.z, next);
+            }
             Adjustment result = wrench(world, pos.x, pos.y, pos.z, hit.face());
             ref.sendMessage(Message.translation("kinetic.chute." + result.name().toLowerCase(Locale.ROOT)));
             return true;
         });
+    }
+
+    /** A bend keeps the stored cover for when it straightens again. */
+    public static boolean cover(World world, int x, int y, int z, Chute.Cover next) {
+        Chute here = at(world, x, y, z);
+        if (here == null || here.outlet() != Direction.DOWN) return false;
+        Chute.Cover old = here.cover;
+        here.cover = next;
+        if (!ChuteSlope.show(world, x, y, z, Direction.DOWN, 1, here.powered(), false)) {
+            here.cover = old;
+            return false;
+        }
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
+    public static List<ItemStack> shown(World world, int x, int y, int z) {
+        return WINDOWS.shown(world, x, y, z);
     }
 
     public enum Adjustment { SLOPE, STEEP, STRAIGHT, MISSING, BLOCKED, AMBIGUOUS, UNAVAILABLE }
@@ -115,6 +146,7 @@ public final class Chutes {
     public void tick(@Nonnull World world) {
         long[] positions = chutes.positions(world);
         if (positions.length == 0) {
+            WINDOWS.keep(world, positions);
             return;
         }
         // Collect lower connections first, including outlets one or two levels below a bend.
@@ -124,6 +156,7 @@ public final class Chutes {
         });
         var below = new Long2ObjectOpenHashMap<ChuteRun>(positions.length);
         var runs = new ArrayList<ChuteRun>(positions.length);
+        var windows = new LongArrayList();
         for (long pos : positions) {
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
@@ -141,6 +174,7 @@ public final class Chutes {
             if (chute.smart() || chute.outlet() != Direction.DOWN) {
                 ChuteSlope.show(world, x, y, z, chute.outlet(), chute.drop(), chute.smart() && chute.powered(), chute.blocked);
             }
+            if (chute.cover() == Chute.Cover.WINDOW) windows.add(pos);
             var run = new ChuteRun(world, pos, chute, below);
             below.put(pos, run);
             runs.add(run);
@@ -150,6 +184,24 @@ public final class Chutes {
         // Move receivers before feeders. A transfer always spends its full travel time in the next chute.
         for (var run : runs) run.tick(false);
         for (var run : runs.reversed()) run.tick(true);
+        display(world, windows.toLongArray());
+    }
+
+    private static void display(World world, long[] windows) {
+        WINDOWS.keep(world, windows);
+        for (long pos : windows) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            var chute = at(world, x, y, z);
+            if (chute == null || chute.isEmpty()) {
+                WINDOWS.show(world, pos);
+                continue;
+            }
+            double duration = Math.max(2, Math.round(FALL_TICKS / (1 + Math.abs(chute.airflow()) / 128)));
+            double progress = chute.falling() ? Math.clamp(1 - chute.wait / duration, 0, 1) : .5;
+            double height = .25 + (chute.rising() ? 1 : -1) * (progress - .5) * .24;
+            var center = new Vector3d(x + .5, y + height, z + .5);
+            WINDOWS.show(world, pos, new ItemDisplays.Shown(chute.items(), center, .6f, .48f));
+        }
     }
 
     @Nullable
@@ -170,13 +222,13 @@ public final class Chutes {
                     + (chute.powered() ? " · Paused by signal" : ""));
                 lines.add(chute.filter() != null ? chute.filter().describe()
                     : chute.sample() == null ? "Any item" : "Matches: " + Format.items(chute.sample()));
-            } else if (chute.powered()) {
-                lines.add("Paused by signal");
             }
+            if (chute.cover() == Chute.Cover.WINDOW) lines.add("Inspection window");
+            if (chute.sealed()) lines.add("Steel casing · Side ports closed");
             if (chute.airflow() != 0) {
                 lines.add((chute.rising() ? "Lifting ↑" : "Drawing down ↓") + " · "
                     + Format.number(Math.abs(chute.airflow())) + " RPM");
-                if (chute.sideOutput) lines.add("Fan covers the outlet · Use side storage");
+                if (chute.sideOutput) lines.add(chute.sealed() ? "Remove the casing to reach side storage" : "Fan covers the outlet · Use side storage");
             } else {
                 lines.add("Gravity · A fan below can lift, a fan above can draw up");
             }

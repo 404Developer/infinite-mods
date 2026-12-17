@@ -280,6 +280,46 @@
             }
           ],
           "HitboxType": "Kinetic_Smart_Chute_Inclined"
+        },
+        "Window": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Smart_Chute_Window.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Smart_Chute_Window.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute"
+        },
+        "PausedWindow": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Smart_Chute_Window.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Smart_Chute_WindowPaused.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Smart_Chute"
+        },
+        "Steel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Smart_Chute_Steel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Smart_Chute_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Steel"
+        },
+        "PausedSteel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Smart_Chute_Steel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Smart_Chute_SteelPaused.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Steel"
         }
       }
     }

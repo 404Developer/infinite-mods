@@ -146,7 +146,57 @@ def looks(item):
     return states
 
 
+def straight_finishes():
+    from architecture import WORKSHOP, casing
+    common = b.KINETIC / "Common"
+    old = b._made[0]
+    try:
+        for item in (ID, SMART):
+            def install(block):
+                states = block["State"]["Definitions"]
+                for style in ("Window", "Steel"):
+                    for mode in (("", "Paused") if item == SMART else ("",)):
+                        b._made[0] = 13000
+                        model = kinetic_feed.chute(bool(mode)) if item == SMART else b.chute_model()
+                        parts = [part for part in model.nodes if not part.name.startswith("Pipe_")]
+                        for part in parts:
+                            if part.name == "Gate":
+                                part.children = [p for p in part.children if p.name not in ("Slide", "Pin")]
+                        if style == "Window":
+                            for i in range(4):
+                                parts.append(Node("WindowFrame", rot=quat("y", i * 90), children=[
+                                    Box("Upright", (7.5, 8, 7.5), size=(3, 10, 3), paint=b.metal(px.STEEL)),
+                                    Box("Pin", (7.5, 8, 9.5), size=(2, 2, 1), paint=b.metal(px.BRASS)),
+                                    Box("Sill", (0, 3.5, 8), size=(12, 1, 2), paint=b.metal(px.BRASS)),
+                                ]))
+                        else:
+                            body, trim, band, _ = WORKSHOP["Steel"]
+                            parts = [p for p in parts if not p.name.startswith(("Flange_", "Collar_"))]
+                            parts.append(Box("Armour", (0, 8, 0), size=(32, 16, 32),
+                                             paint=casing(body, trim, band, "Steel")))
+                        mesh = Model(parts)
+                        mesh.pack()
+                        name = f"{item}_{style}"
+                        if not mode:
+                            geometry = mesh.to_json()
+                            b.write_small_json(common / f"{DIR}/{name}.blockymodel", geometry)
+                        assert geometry == mesh.to_json(), (item, style)
+                        path = f"{DIR}/{name}{mode}.png"
+                        save_png(mesh.texture, common / path)
+                        states[mode + style] = {
+                            "CustomModel": f"{DIR}/{name}.blockymodel",
+                            "CustomModelTexture": [{"Texture": path, "Weight": 1}],
+                            "HitboxType": "Kinetic_Chute_Steel" if style == "Steel" else item,
+                        }
+            b.edit_item(b.KINETIC, item, install)
+        write_json(b.KINETIC / "Server/Item/Block/Hitboxes/Infinite/Kinetic_Chute_Steel.json",
+                   hitbox_json([((-16, 0, -16), (16, 32, 16))]))
+    finally:
+        b._made[0] = old
+
+
 def build_slopes():
+    straight_finishes()
     def install(block):
         block["InteractionHint"] = "kinetic.interactionHints." + ("chute" if item == SMART else "chuteTake")
         block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_Chute_Use"}]}}

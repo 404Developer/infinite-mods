@@ -108,7 +108,14 @@ record ChuteSlope(int x, int y, int z, Chute upper, Direction outlet, int drop) 
     /** Saved directions are world-relative. The selected model turns with the placed block. */
     static boolean show(World world, int x, int y, int z, Direction outlet, int drop, boolean paused, boolean blocked) {
         if (outlet == DOWN) {
-            return Blocks.setState(world, x, y, z, paused ? "Paused" : Blocks.DEFAULT_STATE);
+            var here = Chutes.at(world, x, y, z);
+            String state = switch (here == null ? Chute.Cover.OPEN : here.cover) {
+                case OPEN -> "";
+                case STEEL -> "Steel";
+                case WINDOW -> "Window";
+            };
+            if (paused) state = "Paused" + state;
+            return Blocks.setState(world, x, y, z, state.isEmpty() ? Blocks.DEFAULT_STATE : state);
         }
         if (blocked) {
             return Blocks.setState(world, x, y, z, paused ? "PausedBlocked" : "Blocked");

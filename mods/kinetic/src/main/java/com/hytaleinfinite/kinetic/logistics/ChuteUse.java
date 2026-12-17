@@ -38,6 +38,9 @@ public final class ChuteUse extends BlockInteraction {
         if (chute == null || ref == null) return false;
         var motion = buffer.getComponent(ref, MovementStatesComponent.getComponentType());
         boolean crouch = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+        if (!crouch && !ItemStack.isEmpty(held) && held.getItemId().equals("Kinetic_Steel_Casing")) {
+            return Chutes.cover(world, at.x, at.y, at.z, Chute.Cover.STEEL);
+        }
         if (chute.smart() && (!crouch || !ItemStack.isEmpty(held))) {
             return BlockScreen.open(FeedPage.ID, ref, buffer.getStore(), world, at);
         }

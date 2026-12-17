@@ -172,6 +172,26 @@
             }
           ],
           "HitboxType": "Kinetic_Chute_Inclined"
+        },
+        "Window": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Chute_Window.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Chute_Window.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute"
+        },
+        "Steel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Chute_Steel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Chutes/Kinetic_Chute_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Chute_Steel"
         }
       }
     }

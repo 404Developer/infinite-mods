@@ -22,12 +22,15 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     public static final String ID = "KineticChute";
     /** The most items an ordinary chute carries at once. */
     public static final int CARRIES = 16;
+    public enum Cover { OPEN, WINDOW, STEEL }
 
     public static final BuilderCodec<Chute> CODEC = BuilderCodec.builder(Chute.class, Chute::new)
         .documentation("Drops items from the block above into a straight or inclined outlet.")
         .append(new KeyedCodec<>("Items", ItemStack.CODEC), (c, v) -> c.items = ItemStack.isEmpty(v) ? null : v, c -> c.items)
         .documentation("What's falling through it.")
         .add()
+        .append(new KeyedCodec<>("Cover", Codec.INTEGER), (c, v) -> c.cover = Cover.values()[Math.clamp(v, 0, 2)], c -> c.cover.ordinal())
+        .documentation("Straight chute sides, an inspection window or a steel casing.").add()
         .append(new KeyedCodec<>("Smart", Codec.BOOLEAN), (c, v) -> c.smart = v, c -> c.smart)
         .documentation("Whether the chute has an adjustable intake.").add()
         .append(new KeyedCodec<>("Sample", ItemStack.CODEC), Chute::sample, c -> c.sample)
@@ -58,6 +61,7 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
 
     @Nullable
     private ItemStack items;
+    Cover cover = Cover.OPEN;
     private boolean smart;
     @Nullable private ItemStack sample;
     @Nullable private HandlingFilter filter;
@@ -81,6 +85,7 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     private Chute(Chute other) {
         items = other.items;
         smart = other.smart;
+        cover = other.cover;
         sample = other.sample;
         filter = other.filter;
         gathering = other.gathering;
@@ -98,6 +103,8 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     }
 
     public boolean smart() { return smart; }
+    public Cover cover() { return outlet == Direction.DOWN ? cover : Cover.OPEN; }
+    boolean sealed() { return cover() == Cover.STEEL; }
     public Direction outlet() { return outlet; }
     public int drop() { return outlet == Direction.DOWN ? 1 : drop; }
     public boolean powered() { return smart && powered; }
@@ -194,12 +201,14 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
 
     private record Port(Chute chute, @Nullable Direction side) implements ItemPort {
         @Override public boolean canInsert() {
-            return !chute.powered() && !chute.blocked && side != (chute.rising() ? Direction.UP : Direction.DOWN);
+            return !chute.powered() && !chute.blocked && (side == null || side.dy != 0 || !chute.sealed())
+                && side != (chute.rising() ? Direction.UP : Direction.DOWN);
         }
 
         @Override public boolean canExtract() {
             if (chute.powered() || chute.blocked) return false;
-            if (side == null || side.dy == 0) return true;
+            if (side == null) return true;
+            if (side.dy == 0) return !chute.sealed();
             return chute.rising() ? side == Direction.UP : side == Direction.DOWN && chute.outlet == Direction.DOWN;
         }
 

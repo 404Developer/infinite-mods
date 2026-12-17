@@ -151,6 +151,7 @@ final class ChuteRun {
         boolean rising = chute.rising();
         if (rising ? lower != null || chute.outlet() != DOWN : !upper.isEmpty()) return false;
         if ((rising ? bottomFan : topFan) != 0) {
+            if (chute.sealed()) return false;
             // The fan covers one end. It leaves the four sides at that end for inventory connections.
             for (Direction side : Direction.ALL) {
                 if (side.dy == 0 && draw(port(side))) return true;
@@ -212,6 +213,7 @@ final class ChuteRun {
 
     private int output(ItemStack stack, boolean simulate) {
         if (chute.sideOutput) {
+            if (chute.sealed()) return 0;
             for (Direction side : Direction.ALL) {
                 if (side.dy != 0) continue;
                 ItemPort port = port(side);

@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.ChuteUse;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import org.joml.Vector3i;
@@ -70,6 +71,31 @@ record ChuteUseTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(25, () -> {
             test.expect(Containers.stacks(bag).equals(java.util.List.of(cargo)), "one complete Smart Chute load reaches the player");
+            bag.clear();
+            test.expect(Chutes.cover(world, x, y, z, Chute.Cover.WINDOW)
+                && Chutes.cover(world, x + 2, y, z, Chute.Cover.WINDOW), "open both inspection windows");
+            test.expect(plain.port(Direction.UP).insert(cargo, false) == 9, "send cargo into the window");
+        });
+        test.later(30, () -> {
+            test.expect("Window".equals(Blocks.state(world, x, y, z))
+                && "PausedWindow".equals(Blocks.state(world, x + 2, y, z))
+                && Chutes.shown(world, x, y, z).size() == 1 && cargo.getItemId().equals(Chutes.shown(world, x, y, z).getFirst().getItemId()),
+                "a real stack shows behind the open sides and a paused gate keeps its own indicator");
+            var sample = new ItemStack("Kinetic_Steel_Casing", 3);
+            bar.getInventory().setItemStackForSlot((short) 0, sample);
+            test.expect(retrieve(visitor, x) && retrieve(visitor, x + 2) && sample.equals(bar.getInventory().getItemStack((short) 0)),
+                "fit both steel casings without consuming the sample");
+        });
+        test.later(35, () -> {
+            test.expect("Steel".equals(Blocks.state(world, x, y, z))
+                && "PausedSteel".equals(Blocks.state(world, x + 2, y, z))
+                && Chutes.shown(world, x, y, z).isEmpty() && ((Chute) plain.clone()).cover() == Chute.Cover.STEEL,
+                "steel closes the window and survives a copy");
+            test.expect(!plain.port(Direction.EAST).canInsert() && !plain.port(Direction.WEST).canExtract()
+                && plain.port(Direction.UP).canInsert() && cargo.equals(plain.port(Direction.DOWN).extract(64, s -> true, true)),
+                "a steel case seals both side directions without losing the vertical load");
+            test.expect(Chutes.cover(world, x, y, z, Chute.Cover.OPEN) && cargo.equals(plain.port(Direction.SOUTH).extract(64, s -> true, false)),
+                "removing the casing opens the sides again");
             bag.clear();
             then.run();
         });
