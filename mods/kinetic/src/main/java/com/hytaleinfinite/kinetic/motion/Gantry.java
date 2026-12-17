@@ -121,6 +121,7 @@ final class Gantry {
             for (long pos : track) {
                 LinearDrive drive = LinearDrive.at(world, pos);
                 if (drive != null) {
+                    drive.issue = null;
                     drive.status = manual ? MotionControl.STOP : braked ? "Signal brake" : "Stopped";
                 }
             }
@@ -141,6 +142,7 @@ final class Gantry {
                 continue;
             }
             drive.servicing = 0;
+            drive.issue = null;
             drive.status = "Screw turning " + way;
             boolean moved = false, blocked = false;
             for (Direction side : Direction.ALL) {
@@ -155,12 +157,14 @@ final class Gantry {
                 boolean workshop = MobileWorkshop.CAR.equals(id(world, car));
                 Load last = previous == null ? null : previous.loads.get(car);
                 long[] prior = last != null ? last.cells : GantryDisplays.parkedLoad(world, car);
-                long[] load = MotionGroup.carriage(world, car, pos, workshop, prior);
+                var report = AssemblyIssue.watching(drive);
+                long[] load = report.call(() -> MotionGroup.carriage(world, car, pos, workshop, prior));
                 if (paused(world, load)) {
                     drive.status = MotionControl.STOP;
                     continue;
                 }
-                if (load.length == 0 || !supported(world, load, way, i == 0)) {
+                boolean end = i == 0;
+                if (load.length == 0 || !report.call(() -> supported(world, load, way, end))) {
                     if (workshop) {
                         drive.status = "Check load, anchors and track";
                     } else {
@@ -184,7 +188,7 @@ final class Gantry {
                 } else if (step == 0 || i == 0) {
                     drive.status = "End of track";
                     continue;
-                } else if (!MotionGroup.move(world, load, way, claimed)) {
+                } else if (!report.call(() -> MotionGroup.move(world, load, way, claimed))) {
                     blocked = true;
                     continue;
                 }
@@ -311,13 +315,15 @@ final class Gantry {
         for (long part : load) {
             String name = id(world, part);
             if (MobileWorkshop.CAR.equals(name) && part != load[0]) {
-                return false;
+                return AssemblyIssue.fail(world, part, "Second workshop carriage");
             }
             if (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) {
                 Direction side = facing(world, part);
                 long socket = BlockPos.offset(part, side.opposite());
-                if (side.axis() == way.axis() || !shaft(world, socket, way) || !stopped && !shaft(world, BlockPos.offset(socket, way), way)) {
-                    return false;
+                if (side.axis() == way.axis() || !shaft(world, socket, way))
+                    return AssemblyIssue.fail(world, socket, "Missing carriage support");
+                if (!stopped && !shaft(world, BlockPos.offset(socket, way), way)) {
+                    return AssemblyIssue.fail(world, BlockPos.offset(socket, way), "Missing shaft ahead");
                 }
             }
         }

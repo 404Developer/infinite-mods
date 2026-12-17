@@ -252,6 +252,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "a turning screw advances by timed single steps");
         test.expect(drive(2, 6, 15).gripping() && is(2, 4, 15, CARRIAGE),
             "the powered pad locks the load against a running gantry");
+        var issue = drive(2, 3, 15).issue();
+        test.expect(issue != null && issue.block().equals(STICKER) && issue.pos() == pos(2, 6, 15)
+            && issue.reason().contains("sticker"), "a locked gantry identifies the actual pad · " + issue);
     }
 
     private void out() {
@@ -316,6 +319,13 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     private void obstructed() {
         test.expect(drive(15, 4, 5).length() == 0 && is(15, 4, 6, ADHESIVE) && is(15, 5, 6, STONE)
             && is(15, 5, 7, FIXED), "a blocked wing jams before any part moves");
+        var issue = drive(15, 4, 5).issue();
+        var report = Inspector.inspect(world, x + 15, y + 4, z + 5);
+        test.expect(issue != null && issue.pos() == pos(15, 5, 7) && issue.block().equals(FIXED)
+            && report.contains(issue.location()) && report.stream().anyMatch(s -> s.contains("Shaft")),
+            "a jammed wing reports the obstructing block and its actual coordinates · " + report);
+        test.expect(drive(22, 4, 5).issue() != null && drive(22, 4, 5).issue().pos() == pos(22, 4, 6),
+            "an immovable root has its own attachment error");
         test.expect(drive(22, 4, 5).length() == 0 && is(22, 4, 6, FIXED), "a shaft cannot be pushed by a new pole");
         test.expect(is(2, 4, 15, CARRIAGE), "the braked screw holds the carriage when the pad releases");
         test.expect(!drive(2, 6, 15).gripping(), "a held signal does not retrigger a sticker");
@@ -332,6 +342,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "two rear poles push a grass block intact · " + drive(19, 4, 5).status());
         test.expect(is(15, 4, 9, ADHESIVE) && is(15, 5, 9, STONE) && is(22, 4, 6, HEAD),
             "both jammed drives restart without replacing the load");
+        test.expect(drive(15, 4, 5).issue() == null && drive(22, 4, 5).issue() == null,
+            "a clear path removes stale errors from both pistons");
         test.expect(parked(7, 4, 15) && is(7, 5, 15, CHASSIS) && is(7, 5, 16, STONE)
             && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 7, y + 5, z + 15)),
             "the released load crosses an opposite-facing screw segment");

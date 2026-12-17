@@ -57,6 +57,22 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         String name = fit(item == null ? id.replace('_', ' ') : Format.name(item, language), 30);
         if (!goggles) return new LensReading(name, "DRIVE WARNING", List.of(warning), -1, true);
 
+        if (id.equals("Mechanical_Piston") || id.equals("Sticky_Mechanical_Piston")
+                || id.equals("Gantry_Shaft") || id.equals("Rope_Pulley")) {
+            var drive = LinearDrive.at(world, x, y, z);
+            var issue = drive == null ? null : drive.issue();
+            if (issue != null) {
+                var details = new ArrayList<String>();
+                details.add(fit(issue.reason(), 41));
+                if (!issue.block().isEmpty()) details.add(fit(issue.name(language), 41));
+                details.add(issue.location());
+                if (crouching) {
+                    details.add(fit(drive.status(), 41));
+                    if (node != null) details.add(Format.number(node.speed()) + " RPM");
+                }
+                return new LensReading(name, "ASSEMBLY STOP", List.copyOf(details), -1, true);
+            }
+        }
         if ("Fluid_Tank".equals(id)) {
             var tank = KineticTank.at(world, x, y, z);
             if (tank != null && tank.boiler() != null) return boiler(name, tank);

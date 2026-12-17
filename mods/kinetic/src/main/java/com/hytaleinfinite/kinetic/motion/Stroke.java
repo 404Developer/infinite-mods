@@ -54,6 +54,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             return;
         }
         // Check the entire line before a move, even if only the middle crosses a chunk boundary.
+        drive.issue = null;
         if (!intact()) {
             drive.resumeLoad = drive.movingLoad();
             drive.cargo = null;
@@ -73,13 +74,13 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         boolean paused = signal(world, base);
         double before = drive.position();
         if (!PULLEY.equals(name)) {
-            PistonRack.tick(this, paused, speed, claimed);
+            AssemblyIssue.watching(drive).run(() -> PistonRack.tick(this, paused, speed, claimed));
         } else {
             double rate = drive.distance(speed, world.getTps());
             if (paused || rate == 0) {
                 drive.status = paused ? "Signal brake" : "Stopped";
             } else {
-                wind(rate, claimed);
+                AssemblyIssue.watching(drive).run(() -> wind(rate, claimed));
             }
             boolean moved = before != drive.position();
             if (moved) changed(world, base);
@@ -234,6 +235,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         for (int i = 1; i <= drive.length; i++) {
             long pos = offset(base, face, i);
             if (!loaded(world, pos)) {
+                AssemblyIssue.report(drive, world, pos, "Section unloaded");
                 return stop("Waiting for the full line to load");
             }
             String expected = section(name, i == drive.length);
@@ -241,6 +243,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
                 if (expected.equals(id(world, pos)) && LinearPart.at(world, pos) == null) {
                     return stop("Waiting for the full line to load");
                 }
+                AssemblyIssue.report(drive, world, pos, "Missing or changed section");
                 // Only owned generated parts are cleared by the orphan pass. Never replace a player's block.
                 PistonRack.refund(world, base, drive);
                 drive.length = 0;
@@ -305,8 +308,12 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
     boolean extend(LongSet claimed, boolean preview) {
         int n = drive.length;
         long next = offset(base, face, n + 1);
-        if (!loaded(world, next) || claimed.contains(next) || MotionGroup.swept(world, next) || BlockMotion.occupied(world, next)
-            || n > 0 && blockedPart(offset(base, face, n))) {
+        if (n > 0 && blockedPart(offset(base, face, n))) {
+            AssemblyIssue.fail(world, offset(base, face, n), "Head obstructed");
+            return stop("Head obstructed");
+        }
+        if (!loaded(world, next) || claimed.contains(next) || MotionGroup.swept(world, next) || BlockMotion.occupied(world, next)) {
+            AssemblyIssue.fail(world, next, loaded(world, next) && BlockMotion.occupied(world, next) ? "Someone in the way" : "Path obstructed");
             return stop("Path obstructed or unloaded");
         }
         boolean rope = PULLEY.equals(name);
@@ -323,6 +330,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             if (paused(world, payload)) return stop(MotionControl.STOP);
             if (preview && !visit(payload, face, offset(base, face, n), claimed, false)) return false;
         } else if (rope ? !BlockMotion.path(world, next) : !BlockMotion.clear(world, next)) {
+            AssemblyIssue.fail(world, next, "Path obstructed");
             return stop("Path obstructed");
         }
         if (preview) {
@@ -366,6 +374,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         long front = BlockPos.offset(tip, face);
         boolean rope = PULLEY.equals(name);
         if (claimed.contains(tip) || blockedPart(tip) || n > 1 && blockedPart(offset(base, face, n - 1))) {
+            AssemblyIssue.fail(world, claimed.contains(tip) || blockedPart(tip) ? tip : offset(base, face, n - 1), "Head obstructed");
             return stop("Head obstructed");
         }
         if (!drive.release && !PISTON.equals(name) && inBounds(world, front) && !loaded(world, front)) {
@@ -446,6 +455,7 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
         drive.release = false;
         drive.tripped = false;
         drive.dismantled = true;
+        drive.issue = null;
         drive.status = MotionControl.STOP;
         changed(world, base);
         return true;

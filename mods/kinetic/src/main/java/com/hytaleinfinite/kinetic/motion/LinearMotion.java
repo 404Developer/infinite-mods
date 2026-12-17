@@ -329,6 +329,7 @@ public final class LinearMotion {
         } else if (GANTRY.equals(name)) {
             key = Gantry.reverse(world, pos);
         } else if (drive.tripped) {
+            drive.issue = null;
             drive.tripped = false;
             drive.travel = 0;
             key = "reset";
@@ -396,6 +397,10 @@ public final class LinearMotion {
         LinearDrive drive = LinearDrive.at(world, pos);
         if (drive == null) {
             return;
+        }
+        if (drive.issue != null) {
+            lines.add(drive.issue.summary());
+            lines.add(drive.issue.location());
         }
         if (isActuator(name)) {
             lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));

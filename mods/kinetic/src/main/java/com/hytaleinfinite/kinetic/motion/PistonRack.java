@@ -171,15 +171,18 @@ final class PistonRack extends BlockTracker {
         int rear = count(world, base, back);
         long beyond = offset(base, back, rear + 1);
         if (inBounds(world, beyond) && !loaded(world, beyond)) {
+            AssemblyIssue.report(drive, world, beyond, "Rear rack unloaded");
             drive.status = "Waiting for the rear rack to load";
             return;
         }
         String end = id(world, beyond);
         if (rear > 0 && (PISTON.equals(end) || STICKY.equals(end)) && facing(world, beyond) == back) {
+            AssemblyIssue.report(drive, world, beyond, "Opposing racks");
             drive.status = "Separate the two rear racks";
             return;
         }
         if (aligned(world, beyond, back) || drive.stock >= 0 && rear + drive.length > LinearDrive.MAX) {
+            AssemblyIssue.report(drive, world, offset(base, back, Math.max(1, LinearDrive.MAX + 1 - drive.length)), "Too many poles · maximum 64");
             drive.status = "Remove extra poles · maximum 64 including the arm";
             return;
         }
@@ -260,12 +263,14 @@ final class PistonRack extends BlockTracker {
         }
         long next = offset(base, face, drive.length + 1);
         if ((outward || STICKY.equals(arm.name()) && !drive.release) && inBounds(world, next) && !loaded(world, next)) {
+            AssemblyIssue.report(drive, world, next, "Section unloaded");
             drive.status = "Waiting for the load to come into view";
             return;
         }
         long tail = offset(base, face.opposite(), outward ? rear : rear + 1);
         if (outward && (claimed.contains(tail) || !stockAvailable(world, tail))
             || !outward && drive.stock > 0 && (rear == LinearDrive.MAX || claimed.contains(tail) || !free(world, tail))) {
+            AssemblyIssue.report(drive, world, tail, "Rack blocked");
             drive.status = "Rear blocked · clear the end of the rack";
             approachRest(drive, rate);
             return;

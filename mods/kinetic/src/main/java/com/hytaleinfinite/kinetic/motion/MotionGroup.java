@@ -89,6 +89,7 @@ public final class MotionGroup {
                 return group.hasTool ? NONE : row;
             }
         }
+        AssemblyIssue.fail(world, pos, "Loose push limit " + PUSH);
         return NONE;
     }
 
@@ -129,15 +130,17 @@ public final class MotionGroup {
     }
 
     private boolean include(long pos) {
-        if (excluded(pos) || blocks.size() >= KineticSettings.current().movingBlocks()) {
-            return false;
-        }
+        if (blocks.contains(pos)) return true;
+        if (excluded(pos)) return AssemblyIssue.fail(world, pos, "Attached to the drive");
+        int limit = KineticSettings.current().movingBlocks();
+        if (blocks.size() >= limit) return AssemblyIssue.fail(world, pos, "Block limit " + limit);
         String name = id(world, pos);
-        if (CONTROL.equals(name) && MotionControl.fixed(world, pos)) return false;
+        if (CONTROL.equals(name) && MotionControl.fixed(world, pos))
+            return AssemblyIssue.fail(world, pos, "Fixed control panel");
         if (carriesHolds && MobileWorkshop.cargo(name)) {
-            if (!looseCargo(world, pos, name)) return false;
+            if (!looseCargo(world, pos, name)) return AssemblyIssue.fail(world, pos, "Storage attached or in use");
         } else if (!(carriesHolds ? BlockMotion.carryable(world, pos) : BlockMotion.movable(world, pos))) {
-            return false;
+            return AssemblyIssue.fail(world, pos, "Cannot move");
         }
         // Another drive can tick before this carriage has renewed its claims. Ordinary scenery
         // has a viewer mask only, so checking the hardware's Sliding state alone would miss it.
@@ -145,7 +148,7 @@ public final class MotionGroup {
             String state = Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             if (GantryDisplays.MASKS.contains(state) || GantryDisplays.sceneryMoving(world, pos)
                     || Bearings.swinging(world, pos)) {
-                return false;
+                return AssemblyIssue.fail(world, pos, "Already moving");
             }
         }
         blocks.add(pos);
@@ -174,6 +177,7 @@ public final class MotionGroup {
                 }
                 String neighbour = id(world, near);
                 if (neighbour.isEmpty()) {
+                    AssemblyIssue.fail(world, near, "Section unloaded");
                     return NONE;
                 }
                 if (BlockType.EMPTY_KEY.equals(neighbour)) {
@@ -192,6 +196,7 @@ public final class MotionGroup {
                 if (STICKER.equals(neighbour)) {
                     LinearDrive pad = LinearDrive.at(world, near);
                     if (pad == null || pad.held && facing(world, near) == side.opposite()) {
+                        AssemblyIssue.fail(world, near, "Locked by sticker");
                         return NONE;
                     }
                     continue;
@@ -289,9 +294,10 @@ public final class MotionGroup {
         LongOpenHashSet sources = new LongOpenHashSet(payload);
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
-            if (claimed.contains(pos) || claimed.contains(next) || swept(world, next)
-                || (next == tip || sources.contains(next) ? BlockMotion.occupied(world, next) : !BlockMotion.landing(world, pos, next))) {
-                return false;
+            if (claimed.contains(pos)) return AssemblyIssue.fail(world, pos, "Already moving");
+            if (claimed.contains(next) || swept(world, next)) return AssemblyIssue.fail(world, next, "Another moving load");
+            if (next == tip || sources.contains(next) ? BlockMotion.occupied(world, next) : !BlockMotion.landing(world, pos, next)) {
+                return AssemblyIssue.fail(world, next, BlockMotion.occupied(world, next) ? "Someone in the way" : "Path blocked");
             }
         }
         return true;
@@ -301,10 +307,9 @@ public final class MotionGroup {
     static boolean move(World world, long[] payload, Direction way, LongSet claimed) {
         // Holds are detached inside translate. Validate their destinations while every
         // inventory is still installed, including overlap between two adjacent holds.
-        if (payload.length == 0 || !canMove(world, payload, way, payload[0], claimed)
-                || !MobileWorkshop.translate(world, payload, way)) {
-            return false;
-        }
+        if (payload.length == 0 || !canMove(world, payload, way, payload[0], claimed)) return false;
+        if (!MobileWorkshop.translate(world, payload, way))
+            return AssemblyIssue.fail(world, payload[0], "Check support and attachments");
         for (long pos : payload) {
             claimed.add(pos);
             claimed.add(BlockPos.offset(pos, way));

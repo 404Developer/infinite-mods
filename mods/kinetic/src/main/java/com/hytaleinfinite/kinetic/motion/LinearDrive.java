@@ -67,6 +67,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     boolean powered;
     // Recomputed observations, never a saved decision to move.
     String status = "Stopped";
+    @Nullable AssemblyIssue issue;
     int servicing;
     // Only the first section of a lead screw owns the last committed passage. On load the
     // placed blocks are already authoritative, so neither save nor clone the moving picture.
@@ -114,6 +115,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     public boolean loaded() { return loaded; }
     public boolean released() { return release; }
     public String status() { return status; }
+    @Nullable public AssemblyIssue issue() { return issue; }
 
     /** Signed blocks per tick. Never replay time spent unloaded, jammed or paused. */
     double distance(float rpm, int tps) {
@@ -160,6 +162,7 @@ public final class LinearDrive implements Component<ChunkStore> {
         copy.held = held;
         copy.powered = powered;
         copy.status = status;
+        copy.issue = issue;
         return copy;
     }
 }

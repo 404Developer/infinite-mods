@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -132,7 +133,17 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(14 * wait, () -> {
             test.expect(manager.getCustomHud(key) == null && text.isEmpty(), "removing the helmet clears the air meter");
+            equip(armor, new ItemStack(WorkshopKit.GOGGLES));
+            test.place(x, y - 1, z, "Kinetic_Shaft", Direction.NORTH);
+            test.expect(Blocks.place(world, x, y, z, "Kinetic_Rope_Pulley", RotationTuple.NONE), "fit a pulley over a fixed shaft");
+            KineticSource.set(world, x - 1, y, z, 64);
+        });
+        test.later(15 * wait, () -> {
+            test.expect("ASSEMBLY STOP".equals(text.get("Mode")) && "Cannot move".equals(text.get("Line0"))
+                && "Shaft".equals(text.get("Line1")) && ("X " + x + "  Y " + (y - 1) + "  Z " + z).equals(text.get("Line2")),
+                "a stopped pulley sends reason, block and exact coordinates to the goggles · " + text);
             test.place(x, y, z, "air", Direction.UP);
+            test.place(x, y - 1, z, "air", Direction.UP);
             test.place(x - 1, y, z, "air", Direction.UP);
             equip(armor, original);
             head.setRotation(oldRotation);
