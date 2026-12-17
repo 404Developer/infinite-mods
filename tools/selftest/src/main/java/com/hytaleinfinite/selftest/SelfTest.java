@@ -1015,7 +1015,7 @@ final class SelfTest {
         KineticNetworks.Node gauge = networks.node(OX + 1, OY, OZ);
         expect(gauge != null && gauge.reading() == 16, "the speed gauge reads 16 RPM (" + (gauge == null ? "none" : gauge.reading()) + ")");
         expect(networks.shownReading(OX + 1, OY, OZ) == 16, "and its needle has swung there (" + networks.shownReading(OX + 1, OY, OZ) + ")");
-        expectState(OX + 1, OY, OZ, Blocks.DEFAULT_STATE, "a gauge turning forward plays its default animation");
+        expectState(OX + 1, OY, OZ, "BandSlow", "a 16 RPM gauge turns forward in its slow band");
         expectAnimation(OX + 1, OY, OZ, RPM / 60, "the speed gauge still turns at speed/60 while showing its reading");
         expect(networks.shownReading(OX + 2, OY, OZ) == -1, "a shaft has no needle");
         expectState(OX, OY, OZ, Blocks.DEFAULT_STATE, "the motor, with no gauge, stays in its default state");
@@ -1411,7 +1411,7 @@ final class SelfTest {
      * Replaces a stress gauge and the gearbox with fresh copies of themselves within one tick, as a
      * builder's paste would. The new blocks start in their default state, with no needle shown, so
      * they must be sent their reading and spin again, though nothing in their networks changed. (A
-     * gauge turning forward is in its default state already, and the game won't place a block over
+     * stress gauge turning forward is in its default state already, and the game won't place a block over
      * the same block; so it goes, and comes back, in the one tick.)
      */
     private void replaceInPlace() {
