@@ -272,6 +272,10 @@ final class SelfTest {
                 });
             } else if ("fluids".equals(System.getProperty("infinite.test"))) {
                 int last = new KineticTankTests(this, world, OX + 1, PIPE_Y, OZ + 1).schedule(60);
+                var glass = new CasedPipeTests(this, world, OX + 2, 58, OZ + 2);
+                last = Math.max(last, glass.schedule());
+                last = Math.max(last, new FuelLineTests(this, world, OX + 9, PIPE_Y + 15, OZ + 7).schedule());
+                last = Math.max(last, new SteamTests(this, world, YARD + 2, 98, OZ + 2).schedule());
                 last = Math.max(last, new FluidValveTests(this, world, OX + 26, NY + 23, OZ + 18).schedule());
                 last = Math.max(last, new MechanicalPumpTests(this, world, OX + 1, PIPE_Y + 10, OZ + 2).schedule());
                 last = Math.max(last, new FillingTests(this, world, OX + 10, PIPE_Y + 14, OZ + 19).schedule());
@@ -285,7 +289,7 @@ final class SelfTest {
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect a tank operator")) {
                             var tanks = new FluidHandTests(this, world, LIFT_TESTS + 4, 260, OZ + 4);
-                            later(15, () -> tanks.use(visitor, this::finish));
+                            later(15, () -> glass.show(visitor, () -> tanks.use(visitor, this::finish)));
                         } else finish();
                     });
                 });
@@ -523,7 +527,6 @@ final class SelfTest {
         last = Math.max(last, new FuelLineTests(this, world, OX + 9, PIPE_Y + 15, OZ + 7).schedule());
         last = Math.max(last, new FillingTests(this, world, OX + 10, PIPE_Y + 14, OZ + 19).schedule());
         last = Math.max(last, new HosePulleyTests(this, world, OX + 1, PIPE_Y + 15, OZ + 18).schedule(545));
-        last = Math.max(last, new LakeTests(this, world, LIFT_TESTS + 6, 258, OZ + 6).schedule());
         last = Math.max(last, new IntakeTests(this, world, OX + 2, PIPE_Y + 9, OZ + 28).schedule());
         last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
         last = Math.max(last, new GeneratorModuleTests(this, world, OX + 1, PIPE_Y + 6, OZ + 16).schedule());
@@ -589,6 +592,7 @@ final class SelfTest {
         scheduleOrigin = start;
         int last = 0;
         EquipmentMeterTests.run(this);
+        last = Math.max(last, new LakeTests(this, world, LIFT_TESTS + 6, 258, OZ + 6).schedule());
         last = Math.max(last, new MovingLampTests(this, world, LAB + 2, 2, OZ + 2).schedule());
         last = Math.max(last, new MachineShapeTests(this, world, LAB + 2, 18, OZ + 2).schedule());
         last = Math.max(last, new InstantDisassemblyTests(this, world, YARD + 2, 194, OZ + 2).schedule());

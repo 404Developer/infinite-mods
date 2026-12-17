@@ -10,7 +10,6 @@ import com.hytaleinfinite.circuitry.machine.CompactGenerators;
 import com.hytaleinfinite.circuitry.transport.PipeInteraction;
 import com.hytaleinfinite.kinetic.fluid.FluidValves;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
-import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 
 import static com.hytaleinfinite.api.world.Direction.*;
 
@@ -46,7 +45,6 @@ record FuelLineTests(SelfTest test, World world, int x, int y, int z) {
             if (FluidValves.axis(world, x + 4, y, z).axis() != 0) {
                 FluidValves.turn(world, x + 4, y, z);
             }
-            MechanicalPumps.reverse(world, x + 2, y, z);
         });
         test.step(241, this::water);
         test.step(266, this::light);

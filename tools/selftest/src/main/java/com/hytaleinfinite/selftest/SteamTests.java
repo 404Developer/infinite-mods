@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.steam.SteamPart;
 import com.hytaleinfinite.kinetic.steam.SteamPlacement;
@@ -111,7 +112,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         column(20, 10, 4, TANK);
         put(20, 3, 11, GAUGE);
 
-        // The crank's cog turns the feed pump backwards, from a finite supply through an elbow.
+        // The shaft turns backwards. Aim the pump at the boiler through an elbow.
         column(2, 17, 4, TANK);
         test.place(x + 2, y + 2, z + 19, "Kinetic_Cogwheel", SOUTH);
         test.place(x + 3, y + 2, z + 19, MechanicalPump.BLOCK, SOUTH);
@@ -152,6 +153,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void prime() {
+        test.expect(MechanicalPumps.reverse(world, x + 3, y + 2, z + 19), "point the feed pump north into the boiler");
         test.expect(port(2, 3).capacity() == 32_000 && port(9, 3).capacity() == 64_000, "joined tank volumes");
         var turn = SteamPlacement.align(world, new Vector3i(x + 1, y + 2, z + 3));
         test.expect(turn != null && Direction.of(Blocks.rotate(turn, 0, 0, 1)) == Direction.WEST,

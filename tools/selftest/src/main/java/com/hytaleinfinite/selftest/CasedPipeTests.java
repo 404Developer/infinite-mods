@@ -607,13 +607,19 @@ final class CasedPipeTests {
         return true;
     }
 
-    /** Change liquid while still pumping in the previous direction, then reverse by shaft alone. */
+    private boolean aim(Direction travel) {
+        MechanicalPump pump = MechanicalPump.at(world, x + 3, y + 1, z + 2);
+        return pump != null && (pump.flipped() == (travel == WEST)
+            || MechanicalPumps.reverse(world, x + 3, y + 1, z + 2));
+    }
+
+    /** Alternate the shaft and point the pump independently for each liquid. */
     private void charge(String fluid, Direction travel) {
         for (int i : new int[]{1, 6}) {
             FluidPort tank = tank(i);
             tank.extract(tank.fluid(), tank.amount(), false);
         }
-        test.expect(tank(travel == EAST ? 1 : 6).insert(fluid, CHARGE, false) == CHARGE
+        test.expect(aim(travel) && tank(travel == EAST ? 1 : 6).insert(fluid, CHARGE, false) == CHARGE
             && KineticSource.set(world, x + 2, y + 1, z + 3, travel == EAST ? -64 : 64),
             "start " + fluid + " toward " + travel);
     }
@@ -622,9 +628,9 @@ final class CasedPipeTests {
         pair(fluid, travel, 640);
         int outlet = travel == EAST ? 6 : 1;
         int delivered = tank(outlet).amount();
-        test.expect(delivered > 0 && fluid.equals(tank(outlet).fluid())
+        test.expect(delivered > 0 && fluid.equals(tank(outlet).fluid()) && aim(travel.opposite())
             && KineticSource.set(world, x + 2, y + 1, z + 3, travel == EAST ? 32 : -32),
-            "reverse the shaft after delivering " + fluid);
+            "wrench the pump and reverse the shaft after delivering " + fluid);
         test.later(5, () -> {
             pair(fluid, travel.opposite(), 320);
             test.expect(tank(outlet).amount() < delivered && tank(1).amount() + tank(6).amount() == CHARGE
