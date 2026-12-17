@@ -165,6 +165,7 @@ final class BeltTests {
             "a side funnel collects on the incline before the load reaches the top"));
         test.step(from + 80, () -> test.expect(inChest(ox + 26, y + 1, zr + 7, WHEAT) == 5
             && Belts.things(world, ox + 25, y, zr + 5).isEmpty(), "a rising chute lifts the remaining stack from a moving belt into its side chest"));
+        test.step(from + 96, () -> BeltRiderTests.run(test, world, line, back, y, z0));
         test.step(from + 132, () -> insert(line, "Signals_Lever", 1));
         test.step(from + 144, () -> insert(line, "Signals_Button", 1));
         test.step(from + 148, () -> {

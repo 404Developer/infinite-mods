@@ -629,7 +629,6 @@ public final class Belts {
         }
     }
 
-    /** A belt, for what hands it things: while it's going, from above, behind or the side. */
     /** A falling load can settle on a stopped belt without driving a side feed. */
     @Nullable
     public static ItemPort landing(World world, int x, int y, int z) {

@@ -4,8 +4,16 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
+import com.hypixel.hytale.server.core.asset.type.entityeffect.config.OverlapBehavior;
+import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
+import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
+import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
+import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
@@ -19,7 +27,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /**
- * Carries players and creatures that stand on a belt, at its speed. One that's standing still is
+ * Carries players, creatures and loose physical blocks at belt speed. A stationary rider is
  * drawn to the middle of it, as things put on it are; a player who crouches isn't carried.
  */
 public final class BeltRiders {
@@ -42,13 +50,12 @@ public final class BeltRiders {
         }
         Store<EntityStore> store = world.getEntityStore().getStore();
         List<Ref<EntityStore>> riders = new ArrayList<>();
-        for (Query<EntityStore> who : List.<Query<EntityStore>>of(Player.getComponentType(), NPCComponent.getComponentType())) {
-            store.forEachChunk(Query.and(who, TransformComponent.getComponentType()), (chunk, buffer) -> {
-                for (int i = 0; i < chunk.size(); i++) {
-                    riders.add(chunk.getReferenceTo(i));
-                }
-            });
-        }
+        var loose = Query.and(BlockEntity.getComponentType(), Query.not(PropComponent.getComponentType()),
+            Query.not(Intangible.getComponentType()));
+        var who = Query.or(Player.getComponentType(), NPCComponent.getComponentType(), loose);
+        store.forEachChunk(Query.and(who, TransformComponent.getComponentType()), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) riders.add(chunk.getReferenceTo(i));
+        });
         for (Ref<EntityStore> rider : riders) {
             if (rider.isValid()) {
                 carry(world, store, rider);
@@ -63,6 +70,15 @@ public final class BeltRiders {
             return;
         }
         Vector3d feet = transform.getPosition();
+        var block = store.getComponent(rider, BlockEntity.getComponentType());
+        if (block != null) {
+            var physics = block.getSimplePhysicsProvider();
+            if (physics == null || physics.isSwimming() || physics.isImpacted()) return;
+            var bounds = store.getComponent(rider, BoundingBox.getComponentType());
+            if (bounds != null && bounds.getBoundingBox() != null) {
+                feet = new Vector3d(feet).add(0, bounds.getBoundingBox().min.y, 0);
+            }
+        }
         Belts.Ride ride = under(world, feet);
         if (ride == null) {
             return;
@@ -76,10 +92,45 @@ public final class BeltRiders {
             return;
         }
         double fast = speed * path.pace(along);
-        boolean still = !Pushing.isMoving(store, rider);
+        boolean creature = store.getComponent(rider, NPCComponent.getComponentType()) != null;
+        boolean still = block != null || creature || !Pushing.isMoving(store, rider);
         double toMiddle = still ? Math.clamp(-path.aside(feet.x, feet.z) * CENTRING, -MOST_CENTRING, MOST_CENTRING) : 0;
         Vector3d wanted = new Vector3d(ahead.dx * fast + right.dx * toMiddle, 0, ahead.dz * fast + right.dz * toMiddle);
+        if (block != null) {
+            var physics = block.getSimplePhysicsProvider();
+            var current = physics.getVelocity();
+            if (current.y < -3 || current.y > 1) return;
+            physics.setResting(false);
+            physics.setVelocity(wanted.setComponent(1, current.y));
+            return;
+        }
+        if (creature) {
+            slowWalking(store, rider);
+            if (path.slopes() && fast > 0) {
+                // Follow the rising tread, within a one-block step. Let native collision resolve the climb.
+                var velocity = store.getComponent(rider, Velocity.getComponentType());
+                double top = path.place(Math.min(along + 1, path.length()), 0).y;
+                double up = top - feet.y;
+                if (velocity != null && up > 0 && up <= 1.01) {
+                    wanted.y = Math.max(0, Math.min(fast, up * TICKS_PER_SECOND) - velocity.getVelocity().y);
+                }
+            }
+        }
         Pushing.push(world, rider, wanted, still);
+    }
+
+    /** Slow the animal's own walking for a fraction of a second. Belt speed and player input stay independent. */
+    private static void slowWalking(Store<EntityStore> store, Ref<EntityStore> rider) {
+        var effects = store.getComponent(rider, EffectControllerComponent.getComponentType());
+        if (effects == null) return;
+        var map = EntityEffect.getAssetMap();
+        int id = map.getIndex("Kinetic_Belt_Footing");
+        if (id == Integer.MIN_VALUE) return;
+        var active = effects.getActiveEffects().get(id);
+        if (active == null || active.getRemainingDuration() < .12f) {
+            var effect = map.getAsset(id);
+            if (effect != null) effects.addEffect(rider, effect, .35f, OverlapBehavior.OVERWRITE, store);
+        }
     }
 
     /** The block of a belt that someone with their feet here stands on; null if there's none. */
