@@ -306,6 +306,8 @@ final class TrainDockTests {
                 && display.port() == Instrument.Port.RIGHT && sound != null && sound.tone() != Instrument.Tone.MIDDLE
                 && LinearDrive.at(world, x(contact), y(contact), z(contact)).reversed(),
                 "display programme, tuned bell and contact polarity reach the end of the track");
+            test.expect(sound != null && sound.count() == 1,
+                "the tuned bell rings once when the wagon stops, never at rail seams · " + (sound == null ? -1 : sound.count()));
             test.expect(Bonds.release(world, floor) == 8, "all fittings stay attached to the wagon floor");
             test.expect(frame.equals(use(end, null, true, RECOVERED)), "recover the empty chest wagon once");
         }

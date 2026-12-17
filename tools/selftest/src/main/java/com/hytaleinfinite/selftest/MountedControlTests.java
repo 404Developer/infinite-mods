@@ -6,6 +6,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.BellTravel;
+import org.joml.Vector3d;
 import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
@@ -52,6 +54,15 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
             var gauge = ThresholdSwitch.at(world, x + 6, y, j);
             test.expect(gauge != null && gauge.low() == 17 && gauge.high() == 81 && gauge.inverted(),
                 "threshold settings reach the moving deck");
+            var bell = Instrument.at(world, x + 16, y, j);
+            if (test.expect(bell != null, "a bell rides a control deck")) {
+                var p = new Vector3d(x + 16.5, y + .5, j + .5);
+                long before = bell.count();
+                test.expect(!BellTravel.sample(world, bell, p) && !BellTravel.sample(world, bell, p.add(.1, 0, 0))
+                    && !BellTravel.sample(world, bell, p.add(.1, 0, 0)) && BellTravel.sample(world, bell, p.sub(.1, 0, 0))
+                    && !BellTravel.sample(world, bell, p.sub(.1, 0, 0)) && before + 1 == bell.count(),
+                    "a reversal rings once even between committed cells");
+            }
             var display = Instrument.at(world, x + 9, y, j);
             test.expect(display != null && display.channel() == 5 && display.line() == 2 && "HOIST".equals(display.caption())
                 && Instrument.at(world, x + 13, y, j).alarm() == 13, "a display programme and clock alarm survive a stroke");

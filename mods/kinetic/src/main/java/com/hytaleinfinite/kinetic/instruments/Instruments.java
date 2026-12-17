@@ -362,6 +362,7 @@ public final class Instruments {
 
     private static void bell(World world, Station at) {
         Instrument s = at.device;
+        BellTravel.settle(world, at.pos, s);
         boolean high = at.input(world) > 0;
         if (high != s.high) {
             s.high = high;

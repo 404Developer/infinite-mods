@@ -29,6 +29,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.instruments.BellTravel;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
@@ -328,6 +330,7 @@ public final class GantryDisplays {
                 prop.frame = scene.frame;
                 scene.current.put(pos, prop);
                 var center = center(pos).add(axis.dx * offset, axis.dy * offset, axis.dz * offset);
+                if (Instruments.BELL.equals(name)) BellTravel.show(world, pos, center);
                 if (!prop.move(world, pos, name, center, moving) || !prop.setParked(world, false)) {
                     return;
                 }

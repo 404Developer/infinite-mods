@@ -13,6 +13,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.instruments.BellTravel;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
@@ -119,6 +121,13 @@ final class WagonBodyView {
                 // Only the part beyond a loaded edge goes away. The rest keep their entity IDs.
                 remove(world, i);
                 continue;
+            }
+            if (Instruments.BELL.equals(blocks.get(i).id()) && wagon.workshop != null) {
+                var mount = wagon.workshop.control(blocks.get(i));
+                if (mount != null && mount.instrument() != null && BellTravel.sample(world, mount.instrument(), center)) {
+                    var track = Railways.at(world, wagon.displayPos);
+                    if (track != null && track.car == wagon) Railways.changed(world, wagon.displayPos, track);
+                }
             }
             if (!moved && !seats[i] && tools[i] == null && filled[i] == null && prop.live(world) != null) {
                 visible = true;

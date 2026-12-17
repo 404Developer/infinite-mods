@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.instruments.BellTravel;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -52,6 +54,7 @@ public final class DoorDisplays {
                 long cell = cells[i];
                 var center = new Vector3d(BlockPos.x(cell) + .5, BlockPos.y(cell) + .5, BlockPos.z(cell) + .5);
                 center.sub(origin).rotate(rotation).add(origin);
+                if (Instruments.BELL.equals(ids[i])) BellTravel.show(world, cell, center);
                 if (ids[i] == null || !parts[i].move(world, ids[i], rotations[i], center, radians, axis)) {
                     return false;
                 }

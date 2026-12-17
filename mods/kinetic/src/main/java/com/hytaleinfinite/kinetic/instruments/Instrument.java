@@ -180,6 +180,7 @@ public final class Instrument implements Component<ChunkStore> {
     long sampleBy;
     long holdUntil;
     long pulseUntil;
+    @Nullable BellTravel.Sample travel;
     long clockMinute = Long.MIN_VALUE;
     long nextTickSound;
     boolean tock;
@@ -276,6 +277,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.selectLamp = selectLamp;
         copy.holdUntil = holdUntil;
         copy.pulseUntil = pulseUntil;
+        copy.travel = travel;
         copy.clockMinute = clockMinute;
         copy.nextTickSound = nextTickSound;
         copy.tock = tock;
