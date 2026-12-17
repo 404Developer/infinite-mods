@@ -950,6 +950,7 @@ workshop.large = Network too large
 workshop.control = Aim at a lever, timer, repeater, extender, motor, speed controller, valve handle, threshold switch or sequenced gearshift.
 workshop.missing = Copy settings from another control of this type first.
 workshop.busy = Stop the control before changing its settings.
+workshop.recorded = Added #{address} to the clipboard.
 workshop.copied = Copied {settings}. Crouch and right-click a matching control to apply.
 workshop.pasted = Applied {settings}.
 workshop.wear = Polishing uses left · {count} / 8

@@ -3,7 +3,10 @@ package com.hytaleinfinite.kinetic.freight;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +30,31 @@ public final class AddressBook {
             else book.read(item);
         }
         return List.copyOf(book.names.values());
+    }
+
+    /** Public mail stops only. An unfiltered intake takes every address. */
+    public static String at(World world, int x, int y, int z) {
+        var station = Freight.at(world, x, y, z);
+        if (station != null) return switch (station.kind()) {
+            case Freight.PORT -> station.addressed() ? station.destination() : "*";
+            case Freight.POSTBOX, Freight.PACKAGER -> station.destination();
+            case Freight.REPACKAGER -> station.addressed() ? station.destination() : "";
+            default -> "";
+        };
+        var node = ChainNode.at(world, x, y, z);
+        return node != null && node.station() ? node.destination() : "";
+    }
+
+    public static ItemStack record(ItemStack board, String address) {
+        if (Parcel.clean(address).isEmpty()) return board;
+        var notes = new ArrayList<>(ClipboardBook.lines(board, false));
+        if (notes.size() >= ClipboardBook.limit(false)) return board;
+        for (var line : notes) {
+            String text = line.text().strip();
+            if (text.startsWith("#") && text.substring(1).strip().equalsIgnoreCase(address)) return board;
+        }
+        notes.add(new ClipboardBook.Line("#" + address, false));
+        return ClipboardBook.write(board, false, notes);
     }
 
     private void read(ItemStack board) {

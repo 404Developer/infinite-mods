@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.control.Controls;
+import com.hytaleinfinite.kinetic.freight.AddressBook;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.SpeedController;
@@ -279,8 +280,12 @@ public enum ControlNotes {
             return null;
         }
         var type = at(world, at);
-        var record = type == null ? null : type.capture(world, at);
-        if (type == null || !type.valid(record)) {
+        if (type == null) {
+            var address = AddressBook.at(world, at.x, at.y, at.z);
+            return address.isEmpty() ? null : AddressBook.record(clipboard, address);
+        }
+        var record = type.capture(world, at);
+        if (!type.valid(record)) {
             return null;
         }
         var written = clipboard.withMetadata(type.key, Codec.INT_ARRAY, record);
@@ -303,7 +308,14 @@ public enum ControlNotes {
     static boolean use(WorkshopUse.Hand hand, Vector3i target) {
         var type = at(hand.world(), target);
         if (type == null) {
-            return ClipboardPage.open(hand);
+            var address = hand.crouch() ? "" : AddressBook.at(hand.world(), target.x, target.y, target.z);
+            if (address.isEmpty()) return ClipboardPage.open(hand);
+            var updated = AddressBook.record(hand.item(), address);
+            if (updated.equals(hand.item())) return ClipboardPage.open(hand);
+            if (!hand.replace(updated)) return false;
+            hand.player().sendMessage(Message.translation("kinetic.workshop.recorded").param("address", address));
+            hand.feedback(target, "Clipboard", "Mark", .85);
+            return true;
         }
         var board = hand.item();
         if (hand.crouch()) {

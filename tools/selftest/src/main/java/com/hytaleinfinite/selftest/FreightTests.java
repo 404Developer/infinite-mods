@@ -22,6 +22,9 @@ import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Vector3d;
@@ -286,6 +289,15 @@ final class FreightTests {
         at(3, 11).address("*");
         at(12, 11).address(11);
         at(2, 11).address(11);
+        var book = new ItemStack(WorkshopKit.CLIPBOARD);
+        var porch = new org.joml.Vector3i(x + 3, y + 1, z + 11);
+        var dock = new org.joml.Vector3i(x + 2, y + 1, z + 11);
+        var first = ControlNotes.copy(world, porch, book);
+        var second = first == null ? null : ControlNotes.copy(world, dock, first);
+        test.expect(second != null && second.equals(ControlNotes.copy(world, porch, second))
+            && ClipboardBook.lines(second, false).equals(List.of(new ClipboardBook.Line("#*", false),
+                new ClipboardBook.Line("#11", false))) && ClipboardBook.lines(book, false).isEmpty(),
+            "copying postboxes and delivery ports records a reusable address once, preserving existing notes");
         supply(2, 13, new ItemStack(COPPER, 3));
         supply(2, 13, batch(6));
         maximum = batch(1).getItem().getMaxStack();
