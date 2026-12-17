@@ -165,6 +165,25 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
             start += Math.max(15, kind.delay(world.getTps()) + 5);
         }
         test.later(start, () -> {
+            Blocks.place(world, x, y - 1, z, "Soil_Dirt_Tilled", Direction.UP);
+            bar.setItemStackForSlot(next, new ItemStack(Produce.POTATO.item()), false);
+            visitor.stand(x + .5, y + 3.5, z + .5);
+            head.setRotation(Rotation3f.lookAt(.001, -1, 0));
+            test.expect(fire(visitor), "fire a potato down at tilled soil");
+        });
+        start += Produce.POTATO.delay(world.getTps()) + 6;
+        test.later(start, () -> {
+            var crop = Blocks.withoutState(Blocks.type(world, x, y, z));
+            test.expect(crop != null && "Plant_Crop_Potato_Block".equals(crop.getId()),
+                "a top hit plants a potato on the tilled bed · " + (crop == null ? null : crop.getId()));
+            Blocks.place(world, x, y, z, "air", Direction.UP);
+            Blocks.place(world, x, y - 1, z, "Rock_Stone", Direction.UP);
+            bar.setItemStackForSlot(next, new ItemStack(Produce.SPIRAL.item()), false);
+            test.expect(fire(visitor), "fire a spiral fruit at the ground");
+        });
+        test.later(start + 17, () -> {
+            test.expect(pose.getPosition().distance(x + .5, y + .02, z + .5) < .1,
+                "spiral impact only lands on a clear floor · " + pose.getPosition());
             for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
                 Blocks.place(world, x + i, y - 1, z + j, "air", Direction.UP);
                 Blocks.place(world, x + i, y + j, z - 2, "air", Direction.UP);
