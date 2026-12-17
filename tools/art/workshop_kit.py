@@ -265,39 +265,39 @@ def vent(face, w, h, seed):
     return img
 
 
-def helmet():
+def helmet(metal=COPPER, trim=BRASS):
     """Bell helmet with a caged window, side valve and two air bottles on a common manifold."""
     parts = [
-        *shell("Bell", 38, 36, -14, 13, COPPER, steps=(6, 4, 3, 2, 1, 1),
-               front=enamel(COPPER), back=enamel(COPPER), left=enamel(COPPER), right=enamel(COPPER)),
-        *shell("Collar", 40, 38, -16, -14, BRASS, steps=(6, 4, 3, 2, 1, 1)),
-        *shell("Rim", 36, 34, 13, 15, BRASS, steps=(4, 2, 1, 1)),
-        *shell("Cap", 32, 30, 15, 18, COPPER, steps=(4, 2, 1, 1), top=enamel(COPPER)),
+        *shell("Bell", 38, 36, -14, 13, metal, steps=(6, 4, 3, 2, 1, 1),
+               front=enamel(metal), back=enamel(metal), left=enamel(metal), right=enamel(metal)),
+        *shell("Collar", 40, 38, -16, -14, trim, steps=(6, 4, 3, 2, 1, 1)),
+        *shell("Rim", 36, 34, 13, 15, trim, steps=(4, 2, 1, 1)),
+        *shell("Cap", 32, 30, 15, 18, metal, steps=(4, 2, 1, 1), top=enamel(metal)),
         *shell("Dome", 26, 24, 18, 20, COBALT, steps=(4, 2, 1, 1), top=enamel(COBALT)),
-        part("Crest", (0, 20.5, 0), (4, 1, 24), BRASS),
+        part("Crest", (0, 20.5, 0), (4, 1, 24), trim),
         port(0, -1, 18, 20, 16, True),
         part("Manifold", (0, 9, -19), (18, 4, 4), GRAPHITE),
         part("Supply", (0, 9, -22), (5, 6, 2), RED),
-        part("Grille", (-19.5, 0, 1), (1, 14, 16), BRASS),
+        part("Grille", (-19.5, 0, 1), (1, 14, 16), trim),
         part("Intake", (-20.5, 0, 1), (1, 12, 14), GRAPHITE, left=vent()),
-        part("Seat", (19.5, 0, 1), (1, 10, 10), BRASS),
+        part("Seat", (19.5, 0, 1), (1, 10, 10), trim),
         part("Stem", (21, 0, 1), (2, 4, 4), STEEL),
     ]
     wheel = [
         *sh.slab("Rim", sh.ring(12, 8), 0, 2, b.metal(RED)),
-        part("Spoke", (0, 1, 0), (8, 1, 2), BRASS),
-        part("Spoke", (0, 1, 0), (2, 1.2, 8), BRASS),
+        part("Spoke", (0, 1, 0), (8, 1, 2), trim),
+        part("Spoke", (0, 1, 0), (2, 1.2, 8), trim),
         part("Nut", (0, 1.5, 0), (3, 3, 3), GRAPHITE),
     ]
     parts.append(Node("Hub", (22, 0, 1), quat("z", -90), [Node("AirValve", children=wheel)]))
     for s in (-1, 1):
         x = 9 * s
         parts.extend([
-            part("AirLine", (x, 10.5, -20), (3, 5, 3), BRASS),
+            part("AirLine", (x, 10.5, -20), (3, 5, 3), trim),
             *shell("Bottle", 10, 8, -10, 7, COBALT, x=x, z=-20, steps=(1,), back=enamel(COBALT)),
-            *shell("Base", 10, 8, -12, -10, BRASS, x=x, z=-20, steps=(1,)),
-            *shell("Neck", 8, 6, 7, 9, BRASS, x=x, z=-20, steps=(1,)),
-            part("Clip", (x, -4, -24.5), (8, 2, 1), BRASS),
+            *shell("Base", 10, 8, -12, -10, trim, x=x, z=-20, steps=(1,)),
+            *shell("Neck", 8, 6, 7, 9, trim, x=x, z=-20, steps=(1,)),
+            part("Clip", (x, -4, -24.5), (8, 2, 1), trim),
             part("Rivet", (s * 10, 9, 18.5), (2, 2, 1), STEEL),
             part("Rivet", (s * 10, -11, 18.5), (2, 2, 1), STEEL),
         ])
@@ -661,9 +661,9 @@ def equipment():
         model = identify(factory())
         data = item(name, model, "Materials" if name == LENS else "Tools", yaw, pitch)
         if name == LENS:
-            data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWorkshopUse"}]}}
             data.update(MaxStack=64, PlayerAnimationsId="Item", Tags={"Type": ["Ingredient"]},
                         ItemSoundSetId="ISS_Items_Ingots", ItemEntity={"ParticleSystemId": None}, DropOnDeath=True)
+            data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWorkshopUse"}]}}
         if name in (GOGGLES, HELMET):
             hide = ["HeadAccessory", "EarAccessory"]
             if name == HELMET:
@@ -672,6 +672,9 @@ def equipment():
                         Armor={"ArmorSlot": "Head", "BaseDamageResistance": 0, "CosmeticsToHide": hide},
                         Interactions={k: {"Interactions": [{"Type": "EquipItem"}]}
                                       for k in ("Primary", "Secondary")})
+            if name == HELMET:
+                from diving import armour
+                armour(data, "Head", hide, .05, 7 * 11)
         if name in ACTIONS:
             write_action(data, name, model)
         write_json(ITEMS / f"Kinetic_{name}.json", data)

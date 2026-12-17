@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hytaleinfinite.kinetic.workshop.DivingSuit;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -707,16 +708,29 @@ final class BeltTests {
             }
         });
         test.later(25, player::forgetPushes);
+        var armor = store.getComponent(entity, InventoryComponent.Armor.getComponentType()).getInventory();
+        var oldLegs = armor.getItemStack(DivingSuit.LEGS);
         test.later(29, () -> {
             test.expect(player.pushes().isEmpty(), "but not while they crouch " + player.pushes());
             MovementStates states = states(store, entity);
             if (states != null) {
                 states.crouching = false;
             }
-            player.stand(line + 2.5, y, z0 + 2.5);
+            armor.setItemStackForSlot(DivingSuit.LEGS, new ItemStack(DivingSuit.COPPER_BOOTS), false);
         });
         test.later(31, player::forgetPushes);
         test.later(35, () -> {
+            test.expect(player.pushes().isEmpty(), "diving boots anchor a standing player on a live belt");
+            if (ItemStack.isEmpty(oldLegs)) armor.removeItemStackFromSlot(DivingSuit.LEGS, false);
+            else armor.setItemStackForSlot(DivingSuit.LEGS, oldLegs, false);
+        });
+        test.later(37, player::forgetPushes);
+        test.later(41, () -> {
+            test.expect(!player.pushes().isEmpty(), "taking the boots off resumes belt travel");
+            player.stand(line + 2.5, y, z0 + 2.5);
+        });
+        test.later(43, player::forgetPushes);
+        test.later(47, () -> {
             test.expect(player.pushes().isEmpty(), "nor once they're off it " + player.pushes());
             then.run();
         });

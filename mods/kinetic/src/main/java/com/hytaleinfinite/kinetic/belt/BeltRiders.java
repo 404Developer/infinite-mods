@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.asset.type.entityeffect.config.OverlapBeha
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.Intangible;
 import com.hypixel.hytale.server.core.modules.entity.component.PropComponent;
@@ -20,6 +21,7 @@ import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hytaleinfinite.api.entity.Pushing;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.workshop.DivingSuit;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -92,6 +94,7 @@ public final class BeltRiders {
             return;
         }
         double fast = speed * path.pace(along);
+        if (DivingSuit.weighted(store.getComponent(rider, InventoryComponent.Armor.getComponentType()))) return;
         boolean creature = store.getComponent(rider, NPCComponent.getComponentType()) != null;
         boolean still = block != null || creature || !Pushing.isMoving(store, rider);
         double toMiddle = still ? Math.clamp(-path.aside(feet.x, feet.z) * CENTRING, -MOST_CENTRING, MOST_CENTRING) : 0;

@@ -153,7 +153,7 @@ record BacktankTests(SelfTest test, World world, int x, int y, int z) {
             if (active < 0) hotbar.setActiveSlot(active, ref, store);
             head.setRotation(look);
             visitor.stand(home.x, home.y, home.z);
-            then.run();
+            new DivingSuitTests(test, world, x, y + 5, z).use(visitor, then);
         });
     }
 }

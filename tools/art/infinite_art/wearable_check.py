@@ -12,6 +12,11 @@ HELMET = {"HeadAccessory", "EarAccessory", "Ear", "Haircut"}
 # of the generators so omitting a bone or changing the item slot cannot update the test.
 RIGS = {
     "Kinetic_Engineer_Goggles": ("Head", {"Head"}, {"HeadAccessory", "EarAccessory"}),
+    "Kinetic_Adamantite_Diving_Helmet": ("Head", {"Head"}, HELMET),
+    **{"Kinetic_" + grade + "Diving_Boots": ("Legs", {"L-Calf", "R-Calf", "L-Foot", "R-Foot"}, {"Shoes"})
+       for grade in ("", "Adamantite_")},
+    **{"Kinetic_" + grade + "Diving_Gloves": ("Hands", {"L-Hand", "R-Hand"}, {"Gloves"})
+       for grade in ("", "Adamantite_")},
     "Kinetic_Copper_Backtank": ("Chest", {"Chest"}, {"Cape", "Overtop"}),
     "Kinetic_Adamantite_Backtank": ("Chest", {"Chest"}, {"Cape", "Overtop"}),
     "Kinetic_Diving_Helmet": ("Head", {"Head"}, HELMET),

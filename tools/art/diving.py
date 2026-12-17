@@ -4,7 +4,8 @@ import build as b
 from infinite_art.model import Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
 from steam_devices import identify
-from workshop_kit import BLOCKS, COMMON, ITEMS, RECIPES, ROOT, enamel, item, part, shell, vent
+from workshop_kit import (BLOCKS, COMMON, HELMET, ITEMS, RECIPES, ROOT, enamel, helmet, item, part, shell,
+                          vent, write_action)
 
 
 class Rig(Model):
@@ -111,6 +112,73 @@ def tanks():
         write_json(ITEMS / f"{key}.json", data)
 
 
+def gloves(metal, trim):
+    hands = []
+    for s, side in ((-1, "R"), (1, "L")):
+        grip = [
+            *shell("Seal", 12, 16, -6, 5, GRAPHITE),
+            *shell("Cuff", 14, 18, 4, 8, metal),
+            *shell("Rim", 15, 19, 6, 7, trim),
+            part("Knuckles", (s * 6.25, -1, 0), (2, 7, 11), metal),
+            part("PressureStud", (s * 7.5, 0, 0), (1, 3, 4), IVORY),
+            part("Thumb", (-s * 5, 0, 6), (4, 7, 6), trim),
+        ]
+        for i in range(4):
+            grip.append(part("Pad", (s * 1.75, -6, (i - 1.5) * 3.75), (9, 2, 3), trim))
+        hands.append(Node(side + "-Hand", (s * 10, 12, 0), children=grip))
+    return Rig(hands)
+
+
+def boots(metal, trim):
+    legs = []
+    for s, side in ((-1, "R"), (1, "L")):
+        legs.append(Node(side + "-Calf", (s * 8, 20, 0), children=[
+            *shell("Gaiter", 13, 16, -10, 10, GRAPHITE),
+            *shell("ShinGuard", 14, 17, -7, 7, metal),
+            *shell("Band", 15, 18, 5, 8, trim),
+            *shell("Brace", 15, 18, -9, -6, trim),
+            part("Latch", (0, 6, 9.5), (6, 5, 2), STEEL),
+            part("Stripe", (0, -1, 8.75), (4, 9, 1), IVORY),
+            part("Weight", (s * 7, -1, 0), (3, 9, 10), GRAPHITE),
+            part("Pin", (s * 9, -1, 0), (1, 3, 4), trim),
+        ]))
+        foot = [
+            *shell("Shoe", 14, 22, -2, 4, GRAPHITE),
+            *shell("Cap", 15, 12, 0, 5, metal, z=6),
+            *shell("Ballast", 15, 24, -4, -2, trim),
+            part("Heel", (0, 1, -10), (9, 5, 4), metal),
+        ]
+        for i in range(-2, 3):
+            foot.append(part("Tread", (0, -4.5, i * 4), (12, 1, 2), GRAPHITE))
+        legs.append(Node(side + "-Foot", (s * 8, 5, 2), children=foot))
+    return Rig(legs)
+
+
+def suits():
+    b._made[0] = 73910
+    name = "Adamantite_Diving_Helmet"
+    RECIPES[name] = [("Kinetic_Polished_Lens", 1), ("Ingredient_Bar_Adamantite", 5),
+                     ("Kinetic_Fluid_Pipe", 2), ("Kinetic_Shaft", 1)]
+    model = identify(helmet(GRAPHITE, COBALT))
+    data = item(name, model, "Tools", -34, 17)
+    armour(data, "Head", ["HeadAccessory", "EarAccessory", "Haircut", "Ear"], .1, 37 * 11)
+    write_action(data, HELMET, model)
+    write_json(ITEMS / f"Kinetic_{name}.json", data)
+    for prefix, metal, trim, stock, factor in (
+        ("", COPPER, BRASS, "Kinetic_Plate_Copper", 7),
+        ("Adamantite_", GRAPHITE, COBALT, "Ingredient_Bar_Adamantite", 37),
+    ):
+        for piece, factory, slot, hidden, n, life, protection in (
+            ("Boots", boots, "Legs", ["Shoes"], 4, 15, .075),
+            ("Gloves", gloves, "Hands", ["Gloves"], 2, 13, .025),
+        ):
+            name = prefix + "Diving_" + piece
+            RECIPES[name] = [(stock, n), ("Ingredient_Leather_Light", 2), ("Ingredient_Fibre", 2)]
+            data = item(name, identify(factory(metal, trim)), "Tools", -37, 21)
+            armour(data, slot, hidden, protection * (2 if prefix else 1), factor * life)
+            write_json(ITEMS / f"Kinetic_{name}.json", data)
+
+
 def rune():
     b._made[0] = 73880
     name = "Capacity_Rune"
@@ -135,6 +203,7 @@ def build():
     try:
         tanks()
         rune()
+        suits()
     finally:
         b._made[0] = seed
 

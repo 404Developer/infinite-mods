@@ -1,0 +1,115 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Adamantite_Diving_Helmet.name",
+    "Description": "kinetic.items.Kinetic_Adamantite_Diving_Helmet.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Adamantite_Diving_Helmet.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Kinetic_Diving_Helmet",
+  "Model": "Items/Infinite/Kinetic/Adamantite_Diving_Helmet_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Adamantite_Diving_Helmet_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Polished_Lens",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Adamantite",
+        "Quantity": 5
+      },
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Shaft",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Armor"
+    ]
+  },
+  "MaxDurability": 407,
+  "Armor": {
+    "ArmorSlot": "Head",
+    "BaseDamageResistance": 0,
+    "CosmeticsToHide": [
+      "HeadAccessory",
+      "EarAccessory",
+      "Haircut",
+      "Ear"
+    ],
+    "DamageResistance": {
+      "Physical": [
+        {
+          "Amount": 0.1,
+          "CalculationType": "Percent"
+        }
+      ],
+      "Projectile": [
+        {
+          "Amount": 0.1,
+          "CalculationType": "Percent"
+        }
+      ]
+    }
+  },
+  "Interactions": {
+    "Primary": {
+      "Interactions": [
+        {
+          "Type": "EquipItem"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 1.0
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 1.0,
+            "Effects": {
+              "ItemAnimationId": "Fill",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

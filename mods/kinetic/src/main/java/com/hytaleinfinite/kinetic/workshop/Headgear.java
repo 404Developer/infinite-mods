@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntitySta
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -43,7 +44,7 @@ public final class Headgear {
     }
 
     public static int air(@Nullable ItemStack helmet) {
-        if (ItemStack.isEmpty(helmet) || !WorkshopKit.HELMET.equals(helmet.getItemId()) && !Backtank.valid(helmet)) {
+        if (ItemStack.isEmpty(helmet) || !DivingSuit.helmet(helmet.getItemId()) && !Backtank.valid(helmet)) {
             return 0;
         }
         Integer value = helmet.getFromMetadataOrNull(AIR, Codec.INTEGER);
@@ -110,7 +111,9 @@ public final class Headgear {
         var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType());
         ItemStack hat = armor == null || armor.getInventory().getCapacity() <= HEAD ? null : armor.getInventory().getItemStack(HEAD);
         String id = ItemStack.isEmpty(hat) || hat.getMaxDurability() > 0 && hat.isBroken() ? "" : hat.getItemId();
-        boolean diving = WorkshopKit.HELMET.equals(id);
+        if (DivingSuit.weighted(armor)) DivingSuit.step(world, ref, armor, session);
+        else session.jumping = false;
+        boolean diving = DivingSuit.helmet(id);
         ItemStack tank = !diving || armor.getInventory().getCapacity() <= Backtank.CHEST
             ? null : armor.getInventory().getItemStack(Backtank.CHEST);
         boolean connected = Backtank.valid(tank) && !tank.isBroken() && air(tank) > 0;
@@ -121,12 +124,14 @@ public final class Headgear {
             int rate = Math.max(1, world.getTps());
             // Preserve one-second spacing even when the sample interval doesn't divide the tick rate.
             session.nextBreath = (session.nextBreath + rate > world.getTick() ? session.nextBreath : world.getTick()) + rate;
-            breathe(world, ref, player, armor.getInventory(), connected ? Backtank.CHEST : HEAD, supply);
+            breathe(world, ref, player, armor.getInventory(), connected ? Backtank.CHEST : HEAD, supply,
+                DivingSuit.HELMET.equals(id) && connected && Backtank.ADAMANTITE.equals(tank.getItemId()));
         }
     }
 
-    /** Refill native oxygen only in water, only when short, and after paying for the breath. */
-    private static void breathe(World world, Ref<EntityStore> ref, PlayerRef player, ItemContainer armor, short slot, ItemStack supply) {
+    /** Only the reinforced helmet and air supply can deliver a breath in lava. */
+    private static void breathe(World world, Ref<EntityStore> ref, PlayerRef player, ItemContainer armor,
+                                short slot, ItemStack supply, boolean lava) {
         int remaining = air(supply);
         if (remaining <= 0 || ref.getStore().getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative) {
             return;
@@ -137,7 +142,8 @@ public final class Headgear {
         }
         int x = (int) Math.floor(eye.x), y = (int) Math.floor(eye.y), z = (int) Math.floor(eye.z);
         var fluid = Fluids.fluid(world, x, y, z);
-        if (!Fluids.isWater(fluid) || !Fluids.isSource(fluid) && eye.y - y >= Fluids.level(world, x, y, z) / 8.0) {
+        if (!Fluids.isWater(fluid) && !(lava && "Lava".equals(WorldLiquids.liquid(fluid)))) return;
+        if (!Fluids.isSource(fluid) && eye.y - y >= Fluids.level(world, x, y, z) / 8.0) {
             return;
         }
         var stats = ref.getStore().getComponent(ref, EntityStatMap.getComponentType());

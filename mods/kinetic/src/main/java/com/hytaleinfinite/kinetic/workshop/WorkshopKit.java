@@ -66,6 +66,7 @@ public final class WorkshopKit {
 
     public static void start(JavaPlugin plugin) {
         Backtank.start(plugin);
+        plugin.getEntityStoreRegistry().registerSystem(new DivingSuit());
         var tracker = new BlockTracker(Toolbox.type) {};
         var chunks = plugin.getChunkStoreRegistry();
         chunks.registerSystem(tracker);
@@ -102,6 +103,7 @@ public final class WorkshopKit {
         long nextUse;
         long nextDraw;
         long nextBreath;
+        boolean jumping;
         long lastSeen;
     }
 
