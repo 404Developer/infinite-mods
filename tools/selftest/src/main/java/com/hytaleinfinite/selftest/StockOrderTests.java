@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
@@ -18,6 +19,7 @@ import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.ui.FreightScreen;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import java.util.List;
+import org.joml.Vector3i;
 
 /** Continue with the reader, packager, supply and player from FreightScreenTests. */
 record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
@@ -131,7 +133,33 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                 "writing a reusable list sets the requester mode without spending stock");
             requester().address(12);
             test.expect(trigger(), "trigger the partial request");
+            bar.getInventory().setItemStackForSlot(slot, new ItemStack("Kinetic_Stock_Requester", 2));
+        });
+        test.later(21, () -> player.click("Write"));
+        test.later(24, () -> {
+            test.expect("Enter a delivery address".equals(player.text("Notice")),
+                "a held requester needs a destination before writing");
+            player.type("Destination", "Sorting room");
+        });
+        test.later(28, () -> player.click("Write"));
+        test.later(32, () -> {
+            var stack = bar.getInventory().getItemStack(slot);
+            var item = ItemStack.CODEC.decode(ItemStack.CODEC.encode(stack, new ExtraInfo()), new ExtraInfo());
+            var at = new Vector3i(x - 4, y, z);
+            var place = new PlaceBlockEvent(world.getChunkStore(), item, new Vector3i(at), RotationTuple.NONE);
+            actor.getStore().invoke(actor, place);
+            test.expect(item.getQuantity() == 2 && !place.isCancelled()
+                && Blocks.place(world, at.x, at.y, at.z, item.getItemId(), place.getRotation()),
+                "place a saved requester directly from the ledger");
             player.click(BlockScreen.CLOSE);
+        });
+        test.later(38, () -> {
+            var preset = Freight.at(world, x - 4, y, z);
+            test.expect(preset != null && preset.configurable(playerId) && preset.allowPartial()
+                && preset.network() == link.network() && preset.destination().equals("Sorting room")
+                && preset.orderLines().equals(requester().orderLines()) && !preset.lastSuccess(),
+                "a built requester inherits the selected address, channel, partial mode and full quantities");
+            Blocks.place(world, x - 4, y, z, "air", RotationTuple.NONE);
         });
         test.later(47, () -> {
             var port = ItemLookup.find(world, x, y, z, null);

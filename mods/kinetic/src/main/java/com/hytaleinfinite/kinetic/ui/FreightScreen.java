@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
+import com.hytaleinfinite.kinetic.freight.StockTuning;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -198,10 +199,16 @@ public final class FreightScreen extends BlockScreen {
         short slot = bar == null ? -1 : bar.getActiveSlot();
         if (slot < 0 || slot >= bar.getInventory().getCapacity()) return;
         var held = bar.getInventory().getItemStack(slot);
-        var written = ShoppingListUse.write(held, cart, partial);
-        if (written == null) notice = "Hold a shopping list to write";
+        boolean requester = StockTuning.requester(held);
+        if (requester && address.isEmpty()) {
+            notice = "Enter a delivery address";
+            return;
+        }
+        var written = requester ? StockTuning.preset(held, link, address, cart, partial)
+            : ShoppingListUse.write(held, cart, partial);
+        if (written == null) notice = "Hold a shopping list or stock requester";
         else if (held.equals(written) || bar.getInventory().replaceItemStackInSlot(slot, held, written).succeeded())
-            notice = "Saved to your shopping list";
+            notice = requester ? "Saved to your held requesters" : "Saved to your shopping list";
         else notice = "The held item changed";
     }
 

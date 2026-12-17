@@ -86,7 +86,7 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
         }
     }
 
-    private static String summary(List<ItemStack> lines) {
+    static String summary(List<ItemStack> lines) {
         return lines.stream().map(Format::items).collect(Collectors.joining("\n"));
     }
 

@@ -87,7 +87,8 @@ final class StockTuningTests {
                 var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context,
                     new Vector3i(at), Blocks.type(world, at.x, y, at.z));
                 buffer.invoke(actor, event);
-                test.expect(event.isCancelled(), "the held control copies the channel instead of opening the ledger");
+                test.expect(event.isCancelled() != REQUESTER.equals(id),
+                    "a held requester can use the link ledger while other controls copy its channel");
             }
         });
         var tuned = bar.getInventory().getItemStack(slot);

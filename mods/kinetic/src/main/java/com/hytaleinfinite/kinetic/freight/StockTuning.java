@@ -12,6 +12,8 @@ import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
@@ -30,11 +32,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** A tuned stack remembers the channel and privacy setting. The placer supplies the identity. */
 public final class StockTuning implements Resource<EntityStore> {
     private static final String KEY = "KineticStockChannel";
+    private static final String ORDER = "KineticRequestOrder";
+    private static final String ADDRESS = "KineticRequestAddress";
     private static final String LINK = "Kinetic_Stock_Link";
     private static final String REQUESTER = "Kinetic_Stock_Requester";
     private static final String GAUGE = "Kinetic_Factory_Gauge";
@@ -67,6 +72,42 @@ public final class StockTuning implements Resource<EntityStore> {
         }
     }
 
+    public static boolean requester(@Nullable ItemStack item) {
+        return !ItemStack.isEmpty(item) && REQUESTER.equals(item.getItemId());
+    }
+
+    /** Keep the same validated, non-transferable instructions as a held shopping list. */
+    @Nullable
+    public static ItemStack preset(ItemStack held, Freight link, String address, List<ItemStack> lines, boolean partial) {
+        if (!requester(held) || link.kind() != Freight.LINK || lines.isEmpty()) return null;
+        address = Parcel.clean(address);
+        if (address.isEmpty()) return null;
+        var order = ShoppingListUse.write(new ItemStack(ShoppingListUse.ITEM), lines, partial);
+        if (order == null) return null;
+        int number = link.locked() ? -link.network() : link.network();
+        try {
+            var description = Message.raw(address + (partial ? " · Some" : " · All") + "\n" + ShoppingListUse.summary(lines));
+            var item = held.withMetadata(KEY, Codec.INTEGER, number)
+                .withMetadata(ORDER, ItemStack.CODEC, order).withMetadata(ADDRESS, Codec.STRING, address)
+                .withMetadata(ItemDisplayMetadata.KEYED_CODEC,
+                    new ItemDisplayMetadata(held.getItem().getTranslationMessage(), description));
+            return channel(item) == number && order.equals(item.getFromMetadataOrNull(ORDER, ItemStack.CODEC))
+                && address.equals(item.getFromMetadataOrNull(ADDRESS, Codec.STRING)) ? item : null;
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    private static void applyOrder(Freight station, ItemStack held) {
+        try {
+            var sheet = held.getFromMetadataOrNull(ORDER, ItemStack.CODEC);
+            var address = Parcel.clean(held.getFromMetadataOrNull(ADDRESS, Codec.STRING));
+            if (ShoppingListUse.paper(sheet) && !address.isEmpty() && station.order(sheet)) station.address(address);
+        } catch (RuntimeException ignored) {
+            // Invalid metadata leaves a normal, unconfigured requester.
+        }
+    }
+
     static void bind(World world) {
         var list = world.getEntityStore().getStore().getResource(type).pending;
         if (list.isEmpty()) return;
@@ -89,6 +130,7 @@ public final class StockTuning implements Resource<EntityStore> {
             } else {
                 var f = Freight.at(world, at.x, at.y, at.z);
                 if (f == null || !f.install(build.builder, build.channel)) continue;
+                if (f.kind() == Freight.REQUESTER) applyOrder(f, build.event.getItemInHand());
             }
             BlockEntities.markChanged(world, at.x, at.y, at.z);
         }
@@ -125,12 +167,15 @@ public final class StockTuning implements Resource<EntityStore> {
                 if (gauge == null || gauge.kind() != StockMarket.GAUGE || gauge.locked && !gauge.editable(player.getUuid())) return;
                 number = gauge.locked ? -gauge.network : gauge.network;
             }
-            event.setCancelled(true);
+            // The normal link interaction also opens the ledger to write the selected products.
+            boolean open = requester(held) && source != null && source.kind() == Freight.LINK;
+            if (!open) event.setCancelled(true);
             var tuned = held.withMetadata(KEY, Codec.INTEGER, number);
             if (channel(tuned) == number && (held.equals(tuned)
                     || bar.getInventory().replaceItemStackInSlot(slot, held, tuned).succeeded())) {
-                player.sendMessage(com.hypixel.hytale.server.core.Message.raw(
-                    (number < 0 ? "Your private network " : "Public network ") + Math.abs(number) + " · Place to connect"));
+                player.sendMessage(Message.raw(
+                    (number < 0 ? "Your private network " : "Public network ") + Math.abs(number)
+                    + (open ? " · Use Write to save an order" : " · Place to connect")));
             }
         }
     }
