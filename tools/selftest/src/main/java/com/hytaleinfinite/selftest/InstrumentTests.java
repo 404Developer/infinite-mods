@@ -277,7 +277,7 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 14; i <= 15; i++) {
             tune(i, 7, 6, true);
             for (int n = 0; n < 5; n++) {
-                wrench(i, 7);
+                InstrumentUse.adjust(world, x + i, y, z + 7, true, null, true);
             }
         }
         put(14, 6, CONSTANT);

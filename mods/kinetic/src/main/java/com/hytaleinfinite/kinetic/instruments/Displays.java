@@ -48,9 +48,34 @@ final class Displays {
             }
         }
         // Latch selections can clear a previously visited lamp. Commit the whole bank together.
+        var lights = new LongArrayFIFOQueue();
         for (var at : all.values()) {
-            if (LAMP.equals(at.id())) {
-                light(world, at);
+            if (!LAMP.equals(at.id())) continue;
+            var lamp = at.device();
+            light(world, at);
+            lamp.lampLevel = lamp.output;
+            if (lamp.output > 0) lights.enqueue(at.pos());
+            int mask = 0;
+            for (Direction side : Direction.ALL) {
+                var next = all.get(BlockPos.offset(at.pos(), side));
+                if (next != null && LAMP.equals(next.id())) mask |= 1 << side.ordinal();
+            }
+            lamp.lampMask = mask;
+        }
+        // Each lit lamp starts at 15. A breadth-first pass visits every reachable lamp once,
+        // so even long banks need no scans of world blocks during comparator sampling.
+        while (!lights.isEmpty()) {
+            long pos = lights.dequeueLong();
+            var lamp = all.get(pos).device();
+            int next = lamp.lampLevel - 1;
+            if (next <= 0) continue;
+            for (Direction side : Direction.ALL) {
+                if ((lamp.lampMask & (1 << side.ordinal())) == 0) continue;
+                long neighbour = BlockPos.offset(pos, side);
+                var other = all.get(neighbour).device();
+                if (other.lampLevel != 0) continue;
+                other.lampLevel = next;
+                lights.enqueue(neighbour);
             }
         }
     }
@@ -150,16 +175,19 @@ final class Displays {
         s.source = message == null ? null : message.position();
         s.reading = message == null ? Reading.signal(at.input(world)) : message.reading();
         boolean high = s.value() >= Instrument.LIMITS[s.limit];
-        if (high == s.high) {
+        if (s.selectLamp) {
+            s.selectLamp = false;
+            s.high = high;
+            select(world, all, at);
+            at.save(world);
             return;
         }
+        if (high == s.high) return;
         s.high = high;
-        if (s.colour == Instrument.Colour.Latch) {
-            if (high) {
-                select(world, all, at);
-            }
-            at.save(world);
-        }
+        boolean latching = s.colour == Instrument.Colour.Latch || s.colour == Instrument.Colour.Auto && message == null;
+        if (!latching) s.latched = high;
+        else if (high) select(world, all, at);
+        at.save(world);
     }
 
     /** A new rising edge selects just this lamp in its connected bank, within sixteen blocks. */
@@ -182,7 +210,7 @@ final class Displays {
                     continue;
                 }
                 var other = all.get(pos);
-                if (other != null && LAMP.equals(other.id()) && other.device().colour == Instrument.Colour.Latch
+                if (other != null && LAMP.equals(other.id())
                     && Math.abs(BlockPos.x(pos) - BlockPos.x(at.pos())) + Math.abs(BlockPos.y(pos) - BlockPos.y(at.pos()))
                      + Math.abs(BlockPos.z(pos) - BlockPos.z(at.pos())) <= 16) {
                     queue.enqueue(pos);
@@ -193,7 +221,7 @@ final class Displays {
 
     private static void light(World world, Station at) {
         var s = at.device();
-        boolean on = s.colour == Instrument.Colour.Latch ? s.latched : s.high;
+        boolean on = s.latched;
         s.output = on ? 15 : 0;
         String state = switch (s.colour) {
             case Auto -> s.value() < 6 ? "Red" : s.value() < 11 ? "Amber" : "Green";

@@ -42,7 +42,7 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void clear() {
-        for (int i = -1; i <= 24; i++) for (int j = 0; j <= 10; j++) {
+        for (int i = -1; i <= 25; i++) for (int j = 0; j <= 10; j++) {
             for (int h = -1; h <= 1; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
         }
     }
@@ -79,6 +79,16 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 7, y, z + 8, "Rock_Stone", UP);
         test.place(x + 6, y, z + 8, "Signals_Display", UP);
         test.place(x + 9, y, z + 8, "Signals_Display", UP);
+        for (int i = 11; i <= 25; i++) {
+            test.place(x + i, y, z + 8, Instruments.LAMP, UP);
+            for (int n = 1; n < 16; n++) InstrumentUse.adjust(world, x + i, y, z + 8, true, null, false);
+        }
+        test.place(x + 11, y, z + 7, "Signals_Constant", UP);
+        test.place(x + 11, y - 1, z + 9, "Rock_Stone", UP);
+        test.expect(Blocks.place(world, x + 11, y, z + 9, "Signals_Comparator", SignalPlacement.along(0, 1)),
+            "place a comparator behind the first lamp");
+        test.place(x + 11, y, z + 10, "Signals_Display", UP);
+        test.place(x + 25, y, z + 9, "Signals_Display", UP);
         test.place(x - 1, y, z, "Kinetic_Creative_Motor", EAST);
         test.place(x + 3, y, z, "SelfTest_Weak_Motor", EAST);
         test.place(x + 5, y, z, "Kinetic_Dynamo", WEST);
@@ -94,6 +104,7 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void charge() {
+        Blocks.place(world, x + 11, y, z + 7, "air", UP);
         KineticSource.set(world, x - 1, y, z, -32);
         KineticSource.set(world, x + 3, y, z, 32);
         var copper = new ItemStack("Ingredient_Bar_Copper");
@@ -117,6 +128,14 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void sides() {
+        test.expect(level(11, 8) == 15 && level(12, 8) == 14 && level(25, 8) == 1
+            && SignalInputs.level(world, x + 11, y, z + 10) == 15,
+            "a pulse selects and holds an Auto lamp and gives the whole row a distance reading");
+        var lamp = SignalOutputs.source(Blocks.type(world, x + 11, y, z + 8));
+        var first = lamp == null ? null : lamp.sample(world, x + 11, y, z + 8);
+        test.expect(first != null && first.level() == 15 && first.emits(WEST) && first.emits(UP)
+            && first.emits(SOUTH) && !first.emits(EAST), "a lit lamp powers non-lamp faces only");
+        InstrumentUse.adjust(world, x + 25, y, z + 8, false, null, true);
         for (int i : new int[]{0, 4}) {
             var source = SignalOutputs.source(Blocks.type(world, x + i, y, z + 8));
             var output = source == null ? null : source.sample(world, x + i, y, z + 8);
@@ -133,6 +152,11 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void check() {
+        test.expect(SignalInputs.level(world, x + 11, y, z + 10) == 1 && level(11, 8) == 1
+            && Instrument.at(world, x + 11, y, z + 8).output() == 0
+            && SignalInputs.level(world, x + 25, y, z + 9) == 15,
+            "a hand selection releases the old lamp and a real comparator sees the distant selection");
+        InstrumentUse.adjust(world, x + 25, y, z + 8, false, null, true);
         int[] expected = {8, 15, 15, 2, 1, 15};
         for (int i = 0; i < expected.length; i++) {
             int actual = SignalInputs.level(world, x + i * 4, y, z + 2);
@@ -145,6 +169,8 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void stopped() {
+        test.expect(SignalInputs.level(world, x + 11, y, z + 10) == 0 && level(25, 8) == 0,
+            "a second wrench click clears the lamp and comparator");
         test.expect(SignalInputs.level(world, x + 6, y, z + 8) == 0
             && SignalInputs.level(world, x + 9, y, z + 8) == 0
             && Instrument.at(world, x + 8, y, z + 8).count() == 1, "a bell pulse expires without retriggering");

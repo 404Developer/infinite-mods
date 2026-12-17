@@ -73,7 +73,8 @@ public final class Instruments {
                     case BELL -> new SignalOutputs.Output(level, null, 0,
                         Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)));
                     case CLOCK -> new SignalOutputs.Output(level, Direction.DOWN);
-                    default -> new SignalOutputs.Output(level, front(world, x, y, z));
+                    case LAMP -> new SignalOutputs.Output(level, null, s == null ? 0 : s.lampMask, null, s == null ? 0 : s.lampLevel);
+                    default -> throw new IllegalStateException("Unknown instrument " + id);
                 };
             });
             SignalReadings.register(id, (world, x, y, z, kind) -> {
@@ -81,7 +82,7 @@ public final class Instruments {
                     return null;
                 }
                 var s = Instrument.at(world, x, y, z);
-                return s == null ? null : new SignalReadings.Reading(kind, s.output, 15);
+                return s == null ? null : new SignalReadings.Reading(kind, LAMP.equals(id) ? s.lampLevel : s.output, 15);
             });
         }
     }
@@ -340,7 +341,7 @@ public final class Instruments {
                 lines.add(Format.number(s.count) + " pulses · Wrench to reset");
             }
             case BELL -> lines.add("Trigger " + front.opposite() + " · One-second output " + s.output + " / 15");
-            case LAMP -> lines.add("Output " + front + " · " + s.output + " / 15 · Wrench for colour or latch");
+            case LAMP -> lines.add("Output " + s.output + " · Comparator " + s.lampLevel + " · Wrench toggles · Crouch + wrench for colour");
             case CLOCK -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
             case BOARD, TUBE -> {
                 if (BOARD.equals(id) && Math.abs(KineticNetworks.of(world).speed(x, y, z)) < 30) {

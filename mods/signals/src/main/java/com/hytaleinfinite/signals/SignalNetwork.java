@@ -885,8 +885,11 @@ public final class SignalNetwork {
         if (logic.kind == Kind.COMPARATOR) {
             Direction back = part.front().opposite();
             long behind = BlockPos.offset(pos, back);
-            // A wire or a source presents its settled face, even when it is facing away or off.
-            if (!parts.containsKey(behind)) {
+            // Only an explicit analog reading can override a source's settled face.
+            Part source = parts.get(behind);
+            if (source != null && source.output != null && source.output.comparator() >= 0) {
+                rear = source.output.comparator();
+            } else if (source == null) {
                 SignalReadings.Reading measured = reading(world, behind);
                 if (measured == null && rear < SignalInputs.MAX && part.through) {
                     measured = reading(world, BlockPos.offset(behind, back));

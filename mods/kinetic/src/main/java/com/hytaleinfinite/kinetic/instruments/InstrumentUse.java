@@ -150,6 +150,12 @@ public final class InstrumentUse extends BlockInteraction {
                 return setting(id, s);
             }
             case LAMP -> {
+                if (wrench && !crouch) {
+                    s.latched = !s.latched;
+                    s.selectLamp = s.latched;
+                    BlockEntities.markChanged(world, x, y, z);
+                    return s.latched ? "Lamp selected" : "Lamp off";
+                }
                 if (wrench) {
                     var colours = Instrument.Colour.values();
                     s.colour = colours[(s.colour.ordinal() + 1) % colours.length];
@@ -160,6 +166,7 @@ public final class InstrumentUse extends BlockInteraction {
                 }
                 s.high = false;
                 s.latched = false;
+                s.selectLamp = false;
             }
             case CLOCK -> s.alarm = Math.floorMod(s.alarm + (crouch || wrench ? -1 : 1), 24);
             default -> { return null; }

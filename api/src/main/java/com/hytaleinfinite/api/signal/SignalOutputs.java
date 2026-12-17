@@ -12,7 +12,12 @@ import javax.annotation.Nullable;
 public final class SignalOutputs {
     /** Directions are in world space. A null face broadcasts to all unmasked neighbours.
      * A strong output can additionally power a conducting block on its support side. */
-    public record Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support) {
+    public record Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support, int comparator) {
+        /** A negative comparator reading leaves the physical output authoritative. */
+        public Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support) {
+            this(level, face, excluded, support, -1);
+        }
+
         public Output(int level, @Nullable Direction face) {
             this(level, face, 0, null);
         }
@@ -27,6 +32,7 @@ public final class SignalOutputs {
 
         public Output {
             level = Math.clamp(level, 0, SignalInputs.MAX);
+            comparator = Math.clamp(comparator, -1, SignalInputs.MAX);
         }
     }
 
