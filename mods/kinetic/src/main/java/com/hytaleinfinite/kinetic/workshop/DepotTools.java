@@ -57,7 +57,7 @@ public final class DepotTools {
         return Message.translation("kinetic.workshop.wear").param("count", left);
     }
 
-    private static boolean free(Depot depot, ItemStack input) {
+    static boolean free(Depot depot, ItemStack input) {
         // A press or deployer has first claim on the middle. Its input disappears from the output port.
         return input.equals(depot.held()) && depot.port(null).extract(1, candidate -> candidate == input, true) != null;
     }

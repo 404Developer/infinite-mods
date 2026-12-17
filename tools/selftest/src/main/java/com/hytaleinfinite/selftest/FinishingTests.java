@@ -11,8 +11,10 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.workshop.CasingWork;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
@@ -34,7 +36,11 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(10, this::load);
         test.step(130, this::check);
         test.step(135, this::clear);
-        return 140;
+        test.step(138, this::tables);
+        test.step(143, this::feed);
+        test.step(273, this::cases);
+        test.step(280, this::clear);
+        return 285;
     }
 
     private void clear() {
@@ -81,6 +87,44 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
+    private static final String WOOD = "Kinetic_Stripped_Hardwood";
+
+    private void tables() {
+        var jobs = MachineRecipes.of(Deployer.BLOCK).stream()
+            .filter(r -> r.getId().startsWith("Kinetic_Wrapping_")).toList();
+        test.expect(jobs.size() == 66 && jobs.stream().allMatch(r ->
+            r.getOutputs()[0].getItemId().equals(CasingWork.FINISHES.get(r.getInput()[1].getItemId()))),
+            "all eleven saw stocks use the same six finishes as stripped logs");
+        for (int i = 0; i < TOOLS.size(); i++) {
+            int u = x + i * 3;
+            test.place(u, y + 1, z, "Kinetic_Depot", UP);
+            test.place(u, y + 3, z, Deployer.BLOCK, UP);
+            test.place(u, y + 4, z, "Kinetic_Creative_Motor", DOWN);
+            KineticSource.set(world, u, y + 4, z, 0);
+        }
+    }
+
+    private void feed() {
+        for (int i = 0; i < TOOLS.size(); i++) {
+            int u = x + i * 3;
+            var inlet = ItemLookup.find(world, u, y + 3, z, UP);
+            var depot = ItemLookup.find(world, u, y + 1, z, UP);
+            test.expect(inlet != null && inlet.insert(new ItemStack(TOOLS.get(i)), false) == 1 && depot != null
+                && depot.insert(new ItemStack(WOOD, 2), false) == 2, "line up two saw blanks with one " + TOOLS.get(i));
+            KineticSource.set(world, u, y + 4, z, 128);
+        }
+    }
+
+    private void cases() {
+        for (int i = 0; i < TOOLS.size(); i++) {
+            int u = x + i * 3;
+            var depot = Depots.at(world, u, y + 1, z);
+            var product = new ItemStack(CasingWork.FINISHES.get(TOOLS.get(i)));
+            test.expect(depot != null && new ItemStack(WOOD).equals(depot.held()) && depot.contents().contains(product),
+                "one finished casing leaves one spare blank · " + product.getItemId());
+        }
+    }
+
     void use(PretendPlayer visitor, Runnable then) {
         var ref = visitor.ref().getReference();
         var store = ref.getStore();
@@ -108,13 +152,21 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(WorkshopUse.activate(world, visitor.ref()) && new ItemStack(PLATE, 2).equals(bar.getItemStack(slot))
                     && "Kinetic_Steel_Casing".equals(Blocks.type(world, at.x, at.y, at.z).getId()),
                     "hand casing transforms only the targeted log and consumes one of three plates");
-                Blocks.place(world, at.x, at.y, at.z, "air", UP);
-                if (ItemStack.isEmpty(old)) bar.removeItemStackFromSlot(slot);
-                else bar.setItemStackForSlot(slot, old, false);
-                if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
-                visitor.stand(before.x, before.y, before.z);
-                head.setRotation(rotation);
-                then.run();
+                test.place(at.x, at.y, at.z, "Kinetic_Depot", UP);
+                test.later(world.getTps() / 2 + 2, () -> {
+                    var depot = Depots.at(world, at.x, at.y, at.z);
+                    test.expect(depot != null && depot.port(UP).insert(new ItemStack(WOOD, 2), false) == 2
+                        && WorkshopUse.activate(world, visitor.ref()) && new ItemStack(PLATE).equals(bar.getItemStack(slot))
+                        && new ItemStack(WOOD).equals(depot.held()) && depot.contents().contains(new ItemStack("Kinetic_Steel_Casing")),
+                        "a hand also wraps one of two saw blanks on the depot");
+                    Blocks.place(world, at.x, at.y, at.z, "air", UP);
+                    if (ItemStack.isEmpty(old)) bar.removeItemStackFromSlot(slot);
+                    else bar.setItemStackForSlot(slot, old, false);
+                    if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
+                    visitor.stand(before.x, before.y, before.z);
+                    head.setRotation(rotation);
+                    then.run();
+                });
             });
         });
     }

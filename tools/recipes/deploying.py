@@ -52,4 +52,11 @@ def deploying(recipe):
         ("Fluid_Tank", "Ingredient_Leather_Light", 1, "Spout"),
     ):
         add(f"Deploying_{product}", f"Kinetic_{work}", part, f"Kinetic_{product}", count)
+    from saw_cuts import WOODS
+    for wood in WOODS:
+        for part, finish in (
+            ("Plate_Bronze", "Riveted"), ("Plate_Copper", "Verdigris"), ("Plate_Iron", "Steel"),
+            ("Plate_Gold", "Gilt"), ("Plate_Brass", "Lacquer"), ("Polished_Lens", "Porcelain"),
+        ):
+            add(f"Wrapping_{wood}_{finish}", f"Kinetic_Stripped_{wood}", f"Kinetic_{part}", f"Kinetic_{finish}_Casing")
     return jobs

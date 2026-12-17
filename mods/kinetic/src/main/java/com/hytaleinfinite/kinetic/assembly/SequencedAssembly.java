@@ -128,8 +128,12 @@ final class SequencedAssembly {
             lines.add("Set a trunk within reach to strip its bark");
             return;
         }
+        boolean woodShown = false;
         for (Application job : applications()) {
-            if (work != null && work.getItemId().equals(job.work)) {
+            if (work == null && part != null && part.getItemId().equals(job.part) && job.work.startsWith("Kinetic_Stripped_")) {
+                if (!woodShown) lines.add("Set any stripped wood within reach for " + name(job.result));
+                woodShown = true;
+            } else if (work != null && work.getItemId().equals(job.work)) {
                 lines.add("Load " + job.requirement() + " for " + name(job.result));
             } else if (work == null && part != null && part.getItemId().equals(job.part)) {
                 lines.add("Set " + name(job.work) + " within reach for " + name(job.result));

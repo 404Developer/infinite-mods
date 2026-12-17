@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Stripped_Goldenwood",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Polished_Lens",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Porcelain_Casing",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Porcelain_Casing",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Deployer"
+    }
+  ],
+  "TimeSeconds": 2
+}

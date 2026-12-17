@@ -9,14 +9,18 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.machine.TreeFelling;
+import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import org.joml.Vector3i;
 
 /** Wrap an existing stripped block. A hand and an owned Deployer both need break and place permission. */
@@ -68,6 +72,20 @@ public final class CasingWork {
 
     static boolean use(WorkshopUse.Hand hand, Vector3i target) {
         var world = hand.world();
+        var depot = Depots.at(world, target.x, target.y, target.z);
+        if (depot != null) {
+            var work = depot.held();
+            if (ItemStack.isEmpty(work) || !work.getItemId().startsWith("Kinetic_Stripped_")
+                || !work.isStackableWith(new ItemStack(work.getItemId()))) return hand.fail("strip");
+            var result = List.of(new ItemStack(FINISHES.get(hand.item().getItemId())));
+            if (!DepotTools.free(depot, work) || !depot.make(1, result, true)) return hand.fail("occupied");
+            return exchange(hand, target, () -> {
+                if (depot != Depots.at(world, target.x, target.y, target.z)
+                    || !DepotTools.free(depot, work) || !depot.make(1, result, false)) return false;
+                BlockEntities.markChanged(world, target.x, target.y, target.z);
+                return true;
+            });
+        }
         var block = Blocks.type(world, target.x, target.y, target.z);
         if (!ready(world, target.x, target.y, target.z)) return hand.fail("strip");
         // Run protection callbacks outside the entity iteration and recheck the selected stack and ray.
@@ -85,10 +103,15 @@ public final class CasingWork {
         if (ref == null || !hand.holding() || before != Blocks.type(world, target.x, target.y, target.z)
             || !target.equals(WorkshopAim.find(world, ref, 6)) || !permit(world, ref, target, hand.item(), before)
             || !hand.holding() || !target.equals(WorkshopAim.find(world, ref, 6))) return hand.fail("blocked");
+        return exchange(hand, target, () -> before == Blocks.type(world, target.x, target.y, target.z)
+            && apply(world, target.x, target.y, target.z, FINISHES.get(hand.item().getItemId())));
+    }
+
+    private static boolean exchange(WorkshopUse.Hand hand, Vector3i target, BooleanSupplier wrap) {
+        var world = hand.world();
         int n = hand.item().getQuantity();
         if (!hand.creative() && !hand.replace(n == 1 ? ItemStack.EMPTY : hand.item().withQuantity(n - 1))) return false;
-        if (before != Blocks.type(world, target.x, target.y, target.z)
-                || !apply(world, target.x, target.y, target.z, FINISHES.get(hand.item().getItemId()))) {
+        if (!wrap.getAsBoolean()) {
             var unit = hand.item().withQuantity(1);
             if (!hand.creative() && ContainerPort.of(hand.bar()).insert(unit, false) == 0) DepotTools.drop(world, target, unit);
             return false;
