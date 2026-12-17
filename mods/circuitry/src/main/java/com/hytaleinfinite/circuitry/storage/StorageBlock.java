@@ -57,7 +57,7 @@ abstract class StorageBlock<T extends StorageBlock<T>> implements Component<Chun
             return false;
         }
         String id = stack.getItemId();
-        if (id.equals("Kinetic_Package") || id.equals("Kinetic_Large_Package") || id.startsWith("Kinetic_Toolbox_")) {
+        if (id.startsWith("Kinetic_") && (id.endsWith("_Package") || id.startsWith("Kinetic_Toolbox_"))) {
             return false;
         }
         var data = stack.getMetadata();

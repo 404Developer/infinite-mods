@@ -1,0 +1,34 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Crown_Package.name",
+    "Description": "kinetic.items.Kinetic_Crown_Package.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Crown_Package.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Crown_Package_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Crown_Package_Held.png",
+  "Variant": true,
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticParcelUse"
+        }
+      ]
+    }
+  },
+  "MaxStack": 1
+}

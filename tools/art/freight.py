@@ -138,8 +138,8 @@ def bill(face, w, h, seed):
     return img
 
 
-def carton(large=False):
-    w, h, d = (24, 20, 24) if large else (20, 16, 20)
+def carton(large=False, size=None):
+    w, h, d = size or ((24, 20, 24) if large else (20, 16, 20))
     side = paper(large)
     parts = [
         Box("Wrap", (0, h / 2, 0), size=(w, h, d),
@@ -154,6 +154,56 @@ def carton(large=False):
                 parts.append(block("Foot", (10 * s, 2, 12.5 * e), (4, 4, 1), BRASS))
                 parts.append(block("Clasp", (12.5 * s, 2, 10 * e), (1, 4, 4), BRASS))
     return Model(parts)
+
+
+# Special postal seals. Each glyph is seven rows of bits.
+SEALS = [
+    ("Sun", BRASS, GRAPHITE, [0x49, 0x2a, 0x1c, 0x77, 0x1c, 0x2a, 0x49]),
+    ("Moon", COBALT, IVORY, [0x1c, 0x30, 0x62, 0x60, 0x61, 0x33, 0x1e]),
+    ("Oak", TEAL, IVORY, [0x08, 0x3e, 0x7f, 0x6b, 0x3e, 0x08, 0x1c]),
+    ("River", IVORY, COBALT, [0x02, 0x06, 0x0c, 0x18, 0x0c, 0x18, 0x70]),
+    ("Crown", RED, BRASS, [0x08, 0x49, 0x5d, 0x77, 0x3e, 0x00, 0x3e]),
+    ("Hearth", GRAPHITE, RED, [0x10, 0x18, 0x1a, 0x3e, 0x7f, 0x77, 0x36]),
+    ("Anchor", COBALT, BRASS, [0x08, 0x14, 0x08, 0x3e, 0x49, 0x2a, 0x1c]),
+    ("Gear", RED, IVORY, [0x08, 0x3e, 0x22, 0x6b, 0x22, 0x3e, 0x08]),
+    ("Finch", IVORY, TEAL, [0x00, 0x06, 0x27, 0x3e, 0x7c, 0x28, 0x00]),
+    ("Hare", TEAL, BRASS, [0x22, 0x22, 0x36, 0x3e, 0x2a, 0x3e, 0x1c]),
+]
+
+
+@b.painter
+def crest(face, w, h, seed, base, ink, lines):
+    img = px.fill(w, h, base, 2)
+    px.raised(img, base, 0, 0, w - 1, h - 1)
+    for y, row in enumerate(lines):
+        for x in range(7):
+            if row & (64 >> x):
+                px.put(img, ink, 3, x + (w - 7) // 2, y + (h - 7) // 2)
+    return img
+
+
+def parcel_designs():
+    old = b._made[0]
+    try:
+        b._made[0] = 76400
+        for style, size in (("Flat", (26, 12, 22)), ("Tall", (18, 27, 18))):
+            key = style + "_Package"
+            save_item(key, common_item(key, carton(size=size), False))
+        for style, base, ink, glyph in SEALS:
+            side = paper(True)
+            body = Model([
+                Box("Wrap", (0, 11, 0), size=(24, 22, 24),
+                    paint={"*": side, "top": paper(True, True), "bottom": paper(True, True)}),
+                block("Band", (0, 11, 0), (25, 5, 25), base),
+                block("Seal", (0, 11, 13), (11, 11, 2), base, front=crest(base, ink, glyph)),
+                block("Waybill", (6, 24, 7), (8, 1, 7), IVORY, top=bill()),
+                block("Lid", (0, 22, 0), (26, 3, 26), base, top=crest(base, ink, glyph)),
+                block("Ribbon", (-8, 23.75, 0), (3, 1, 25), ink),
+            ])
+            key = style + "_Package"
+            save_item(key, common_item(key, body, False))
+    finally:
+        b._made[0] = old
 
 
 def address_tag():
@@ -655,6 +705,7 @@ def build_freight():
         save_item("Address_Tag", tag)
         save_item("Package", common_item("Package", carton(), False))
         save_item("Large_Package", common_item("Large_Package", carton(True), False))
+        parcel_designs()
         ledger()
     finally:
         b._made[0] = seed

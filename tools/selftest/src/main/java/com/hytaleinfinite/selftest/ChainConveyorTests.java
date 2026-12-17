@@ -125,7 +125,7 @@ final class ChainConveyorTests {
     }
 
     private static ItemStack parcel(int n) {
-        return Parcel.seal(List.of(batch(n)), 1);
+        return Parcel.seal(List.of(batch(n)), "1", new ItemStack(Parcel.SMALL));
     }
 
     private static SimpleItemContainer holding(ItemStack stack) {
@@ -238,7 +238,7 @@ final class ChainConveyorTests {
             "the junction can pin an exit and hanging receivers take different tag addresses");
         ChainUse.tune(world, pos(10, 2, 14), Parcel.tune(new ItemStack(Parcel.TAG, 1), "Dock *"));
         Freight.at(world, x + 10, y + 1, z + 14).address("Dock Two");
-        mail = Parcel.seal(List.of(batch(3), new ItemStack("Ingredient_Stick", 2)), "Dock Two");
+        mail = Parcel.seal(List.of(batch(3), new ItemStack("Ingredient_Stick", 2)), "Dock Two", new ItemStack(Parcel.LARGE));
         test.expect("Dock *".equals(saved(tray(10, 14)).destination()), "the named receiver survives a save");
         var input = trayPort(4, 8);
         test.expect(port(4, 2, 8, UP) == null && port(4, 3, 8, EAST) == null && !input.canExtract()
@@ -254,7 +254,7 @@ final class ChainConveyorTests {
     }
 
     private static ItemStack addressed(String address) {
-        return Parcel.seal(List.of(batch(1)), address);
+        return Parcel.seal(List.of(batch(1)), address, new ItemStack(Parcel.SMALL));
     }
 
     private void duplex() {
@@ -580,7 +580,7 @@ final class ChainConveyorTests {
         unlink(world, pos(16, 3, 8), WEST);
     }
 
-    private static ItemStack numbered(int n) { return Parcel.seal(List.of(batch(n)), "House " + n); }
+    private static ItemStack numbered(int n) { return Parcel.seal(List.of(batch(n)), "House " + n, new ItemStack(Parcel.SMALL)); }
 
     private void fillHooks() {
         var wheel = wheel(2, 26);

@@ -133,7 +133,7 @@ public final class ChainDisplays {
             } else if ((available & 1 << hook.exit) == 0) continue;
             Vector3d point = attachment(at, hook);
             if (Blocks.sectionRef(at.world(), (int) Math.floor(point.x), (int) Math.floor(point.y), (int) Math.floor(point.z)) != null) {
-                String id = Parcel.LARGE.equals(hook.cargo.getItemId()) ? LARGE : Parcel.box(hook.cargo) ? HOOK : LOAD;
+                String id = Parcel.reinforced(hook.cargo) ? LARGE : Parcel.box(hook.cargo) ? HOOK : LOAD;
                 var crate = crates.computeIfAbsent(id, key -> new ItemStack(key, 1));
                 parts[cursor++] = new Shown(crate, point, hook.exit < 0 ? 0 : c.spans[hook.exit].yaw(), 2f);
             }

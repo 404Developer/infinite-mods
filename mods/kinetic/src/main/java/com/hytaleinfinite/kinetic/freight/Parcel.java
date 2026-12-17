@@ -7,12 +7,20 @@ import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDispla
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.Format;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
 /** A sealed item carries the stacks themselves. There is no separate inventory for a label to point at. */
 public final class Parcel {
     public static final String SMALL = "Kinetic_Package";
     public static final String LARGE = "Kinetic_Large_Package";
+    private static final List<String> STANDARD = List.of(SMALL, LARGE, "Kinetic_Flat_Package", "Kinetic_Tall_Package");
+    private static final List<String> SPECIAL = List.of(
+        "Kinetic_Sun_Package", "Kinetic_Moon_Package", "Kinetic_Oak_Package", "Kinetic_River_Package",
+        "Kinetic_Crown_Package", "Kinetic_Hearth_Package", "Kinetic_Anchor_Package", "Kinetic_Gear_Package",
+        "Kinetic_Finch_Package", "Kinetic_Hare_Package");
+    private static final int SPECIAL_DRAWS = SPECIAL.size() * STANDARD.size();
+    public static final int DRAWS = 7500 * SPECIAL_DRAWS;
     public static final String TAG = "Kinetic_Address_Tag";
     public static final int SLOTS = 9;
     public static final int LIMIT = 64;
@@ -31,7 +39,17 @@ public final class Parcel {
     private Parcel() {}
 
     public static boolean box(@Nullable ItemStack stack) {
-        return !ItemStack.isEmpty(stack) && (SMALL.equals(stack.getItemId()) || LARGE.equals(stack.getItemId()));
+        return !ItemStack.isEmpty(stack) && (STANDARD.contains(stack.getItemId()) || SPECIAL.contains(stack.getItemId()));
+    }
+
+    /** Four ordinary sizes share the common draws. One draw in 7,500 yields a special seal. */
+    public static String wrapper(int draw) {
+        if (draw < 0 || draw >= DRAWS) throw new IllegalArgumentException("Invalid wrapper draw");
+        return draw < SPECIAL_DRAWS ? SPECIAL.get(draw % SPECIAL.size()) : STANDARD.get(draw % STANDARD.size());
+    }
+
+    public static boolean reinforced(ItemStack box) {
+        return LARGE.equals(box.getItemId()) || SPECIAL.contains(box.getItemId());
     }
 
     static boolean packable(ItemStack stack) {
@@ -133,8 +151,7 @@ public final class Parcel {
         }
         try {
             ItemStack[] stacks = box.getFromMetadataOrNull(CONTENTS, MANIFEST);
-            if (stacks == null || stacks.length == 0 || stacks.length > SLOTS
-                || (stacks.length > 1) != LARGE.equals(box.getItemId())) {
+            if (stacks == null || stacks.length == 0 || stacks.length > SLOTS) {
                 return List.of();
             }
             for (ItemStack stack : stacks) {
@@ -177,7 +194,8 @@ public final class Parcel {
 
     /** A single redirect reuses the existing wrapper, including marks from other mods. */
     @Nullable
-    static ItemStack seal(List<ItemStack> stacks, String address, @Nullable ItemStack existing) {
+    public static ItemStack seal(List<ItemStack> stacks, String address, @Nullable ItemStack existing) {
+        if (existing != null && (!box(existing) || existing.getQuantity() != 1)) return null;
         address = clean(address);
         if (stacks.isEmpty() || stacks.size() > SLOTS || address.isEmpty()) {
             return null;
@@ -193,7 +211,7 @@ public final class Parcel {
                 }
                 manifest.append(Format.items(stack));
             }
-            ItemStack shell = existing == null ? new ItemStack(stacks.size() == 1 ? SMALL : LARGE, 1) : existing;
+            ItemStack shell = existing == null ? new ItemStack(wrapper(ThreadLocalRandom.current().nextInt(DRAWS))) : existing;
             shell = shell.withMetadata(CONTENTS, MANIFEST, stacks.toArray(ItemStack[]::new));
             ItemStack parcel = label(shell, address, Message.raw(manifest.toString()));
             return stacks.equals(contents(parcel)) ? parcel : null;

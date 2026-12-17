@@ -182,6 +182,23 @@ final class FreightTests {
 
     private void build() {
         sweep();
+        var distribution = new java.util.HashMap<String, Integer>();
+        for (int i = 0; i < Parcel.DRAWS; i++) distribution.merge(Parcel.wrapper(i), 1, Integer::sum);
+        int special = Parcel.DRAWS / 7500;
+        test.expect(distribution.size() == 14 && distribution.values().stream().filter(n -> n == special / 10).count() == 10
+            && distribution.values().stream().filter(n -> n == (Parcel.DRAWS - special) / 4).count() == 4,
+            "four ordinary sizes and ten equally rare postal seals share an exact one in 7500 special draw");
+        for (String id : distribution.keySet()) {
+            var paper = new ItemStack(id);
+            var parcel = Parcel.seal(List.of(batch(4)), "Quay", paper);
+            var lot = List.of(batch(4), new ItemStack(IRON, 3));
+            var mixed = Parcel.seal(lot, "Depot", paper);
+            test.expect(mixed != null && Parcel.contents(mixed).equals(lot) && mixed.getItemId().equals(id),
+                "mixed contents survive the wrapper · " + id);
+            test.expect(paper.isValid() && Parcel.box(paper) && paper.getItem().getMaxStack() == 1 && parcel != null
+                && parcel.getItemId().equals(id) && Parcel.contents(parcel).equals(List.of(batch(4)))
+                && Parcel.seal(List.of(parcel), "Nested") == null, "valid, non-nesting wrapper · " + id);
+        }
         floor("Rock_Stone");
         test.expect(Blocks.place(world, x + 4, HIGH, z + 4, FreightSystem.BLOCKS.get(PORT), RotationTuple.NONE)
             && Blocks.place(world, x + 14, HIGH, z + 4, FreightSystem.BLOCKS.get(POSTBOX), RotationTuple.NONE),
@@ -371,7 +388,7 @@ final class FreightTests {
             && state(2, 12).equals("Active") && state(2, 5).equals("Active"), "one signal edge starts one shipment");
         if (test.expect(packed.contents().size() == 1, "the packager owns a single addressed item while sealing")) {
             var box = packed.contents().getFirst();
-            test.expect(Parcel.SMALL.equals(box.getItemId()) && Parcel.address(box) == 11
+            test.expect(Parcel.box(box) && Parcel.address(box) == 11
                 && Parcel.contents(box).equals(List.of(batch(5))) && packed.address() == 1,
                 "a request overrides the destination for one package only");
         }
@@ -399,7 +416,7 @@ final class FreightTests {
         supply(13, 13, new ItemStack(IRON, 4));
         ItemPort outgoing = port(2, 5);
         var preview = outgoing.extract(1, Parcel::box, true);
-        if (!test.expect(preview != null && Parcel.LARGE.equals(preview.getItemId()), "a blocked large parcel can be inspected in place")) {
+        if (!test.expect(Parcel.box(preview) && Parcel.contents(preview).size() == 9, "a blocked large parcel can be inspected in place")) {
             return;
         }
         test.expect(outgoing.extract(1, stack -> false, false) == null && preview.equals(take(2, 5)) && take(2, 5) == null,
