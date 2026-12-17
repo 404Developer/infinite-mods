@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -80,7 +81,7 @@ final class ChainConveyorTests {
     }
 
     private void clear() {
-        for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {4, 20, 22, 22}, {18, 25, 15, 17}, {2, 27, 25, 27}}) {
+        for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {4, 20, 22, 22}, {18, 25, 15, 17}, {7, 15, 14, 20}, {2, 27, 25, 27}}) {
             for (int i = r[0]; i <= r[1]; i++) {
                 for (int j = r[2]; j <= r[3]; j++) {
                     for (int h = 0; h <= 4; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
@@ -128,6 +129,10 @@ final class ChainConveyorTests {
             put(p[0], 3, p[1], WHEEL);
         }
         put(10, 3, 8, JUNCTION);
+        put(10, 2, 8, "Kinetic_Shaft");
+        for (int[] p : new int[][]{{11, 17}, {7, 17}, {15, 17}, {11, 14}, {11, 20}}) put(p[0], 3, p[1], WHEEL);
+        test.place(x + 7, y + 2, z + 17, MOTOR, UP);
+        put(15, 2, 17, "Kinetic_Shaft");
         put(10, 1, 14, "Kinetic_Postbox");
         put(4, 1, 22, "Kinetic_Depot");
         put(4, 4, 8, MOTOR);
@@ -172,6 +177,12 @@ final class ChainConveyorTests {
             "four sockets and six paid runs reject duplicate, crossing and diagonal attempts without charging");
         join(2, 26, 26, 26);
         speed(2, 26, 128);
+        spools = holding(new ItemStack(SPOOL, 4));
+        join(7, 17, 11, 17);
+        join(11, 17, 15, 17);
+        join(11, 17, 11, 14);
+        join(11, 17, 11, 20);
+        KineticSource.set(world, x + 7, y + 2, z + 17, 32);
         ChainUse.tune(world, pos(26, 2, 26), Parcel.tune(new ItemStack(Parcel.TAG), "House *"));
         speed(4, 8, 128);
         speed(4, 22, 128);
@@ -198,13 +209,29 @@ final class ChainConveyorTests {
             "a loose-item sender rejects wrapped mail and can draw real stock from a depot");
     }
 
+    private KineticNetworks.Node shaft(int i, int h, int j) {
+        return KineticNetworks.of(world).node(x + i, y + h, z + j);
+    }
+
     private void enable() {
+        var drive = shaft(7, 2, 17);
+        var remote = shaft(15, 2, 17);
+        test.expect(wheel(11, 17).connections() == 4 && ItemStack.isEmpty(spools.getItemStack(SLOT))
+                && drive.network() == remote.network() && remote.speed() == 32 && drive.network().stress() == 160,
+            "a bottom motor drives a remote lower shaft and pays for five ordinary wheels on four branches");
+        test.expect(!shaft(10, 2, 8).isTurning() && shaft(4, 4, 8).network().stress() == 128,
+            "a pause disconnects even the remote takeoff and removes its stress");
+        unlink(world, pos(15, 3, 17), WEST);
         test.expect("Paused".equals(state(4, 8)) && mail.equals(tray(4, 8).cargo()) && wheel(4, 8).cargo() == null,
             "a signal at a remote junction stops the whole line before pickup");
         put(10, 4, 8, "air");
     }
 
     private void unpin() {
+        test.expect(!shaft(15, 2, 17).isTurning() && shaft(7, 2, 17).network().stress() == 128,
+            "unlinking separates the two networks without leaving a ghost load");
+        test.expect(shaft(10, 2, 8).speed() == 128 && shaft(4, 4, 8).network().stress() == 640,
+            "the far junction transmits through its bottom axle when the line resumes");
         test.expect("Running0".equals(state(10, 8)) && mail.equals(tray(4, 8).cargo()) && wheel(10, 8).rpm() == 128,
             "the north pin shows on the turning hub and holds southbound shipments at the sender");
         for (int i = 0; i < 3; i++) wrench(10, 3, 8, false);
@@ -383,6 +410,9 @@ final class ChainConveyorTests {
     }
 
     private void breakCheck() {
+        test.expect(shaft(20, 4, 22).network() == shaft(4, 4, 22).network()
+                && shaft(20, 4, 22).network().status() == KineticNetworks.Status.JAMMED,
+            "opposing motors jam the actual shaft network");
         test.expect("Jammed".equals(state(20, 22)) && wheel(4, 22).rpm() == 0, "opposed drives stop the linked wheels");
         var recovered = ContainerPort.of(new SimpleItemContainer((short) 8));
         DroppedItems.collect(world, new Vector3d(x + 17, y, z + 14), new Vector3d(x + 26, y + 7, z + 18), recovered);

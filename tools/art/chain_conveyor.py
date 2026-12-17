@@ -498,7 +498,7 @@ def save_block(kind, name):
 
     components = {"KineticChainConveyor": {"Kind": kind}}
     if wheel:
-        components["InfiniteKinetic"] = {"Shape": "Face", "Axis": "Y", "Impact": 1}
+        components["InfiniteKinetic"] = {"Shape": "Shaft", "Axis": "Y", "Impact": 1}
     else:
         item["Tags"] = {"Infinite": ["ItemPort"]}
     item["BlockType"] = {

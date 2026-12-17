@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import it.unimi.dsi.fastutil.longs.LongList;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -84,6 +85,7 @@ public final class ChainNode implements Component<ChunkStore> {
     int stroke;
 
     // The rest is rebuilt from the loaded world. None of the displays can produce an item.
+    LongList driveLinks = LongList.of();
     float rpm;
     String status = "Idle";
     final ChainDisplays visuals = new ChainDisplays();
@@ -149,7 +151,7 @@ public final class ChainNode implements Component<ChunkStore> {
         return count;
     }
 
-    boolean full() { return connections() >= (kind == JUNCTION ? 4 : 2); }
+    boolean full() { return connections() >= links.length; }
 
     // A pair stores opposite tokens. Only the positive end can refund the spool.
     // The six low bits encode the length in blocks so stale halves can be located on reload.

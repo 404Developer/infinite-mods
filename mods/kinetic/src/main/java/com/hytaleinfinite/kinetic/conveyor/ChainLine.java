@@ -8,11 +8,11 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.conveyor.ChainConveyors.Site;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongList;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -157,9 +157,9 @@ final class ChainLine {
         start.visited = true;
         boolean paused = false;
         String fault = null;
-        float rpm = 0, spare = 0;
-        int remote = 0;
-        var sources = new HashSet<KineticNetworks.Network>();
+        float rpm = 0;
+        boolean settling = false;
+        KineticNetworks.Network network = null;
         var power = KineticNetworks.of(world);
         for (int i = 0; i < group.size(); i++) {
             Wheel w = group.get(i);
@@ -167,15 +167,12 @@ final class ChainLine {
             paused |= at.paused();
             if (w.blocked) fault = "Clear the chain and the space below it";
             var shaft = power.node(at.x(), at.y(), at.z());
-            if (shaft != null && shaft.isTurning()) {
-                if (rpm != 0 && Math.abs(rpm - shaft.speed()) > .0001f) fault = "Drives disagree on speed or direction";
-                rpm = shaft.speed();
-                var network = shaft.network();
-                if (sources.add(network)) spare += network.capacity() - network.stress();
+            if (shaft == null) {
+                settling = true;
             } else {
-                if (shaft != null && shaft.network().status() != KineticNetworks.Status.IDLE)
-                    fault = "Check the drive shaft · " + shaft.network().status();
-                remote++;
+                if (network != null && network != shaft.network()) settling = true;
+                network = shaft.network();
+                rpm = shaft.speed();
             }
             for (Wheel other : w.peers) {
                 if (other != null && !other.visited) {
@@ -185,16 +182,46 @@ final class ChainLine {
             }
         }
         if (group.size() > KineticNetworks.MAX_NETWORK_SIZE) fault = "Split this line into smaller runs";
-        // Direct hubs are charged by the shaft network. Charge the remaining hubs against its headroom.
-        if (fault == null && remote * Math.abs(rpm) > spare + .0001f) fault = "Overloaded · Add drive capacity";
+        // Keep the connection through a jam or overload, so the next solve sees the same
+        // conflicting sources and demand. Only a physical disconnect or pause opens the line.
+        for (Wheel w : group) {
+            if (publish(w, !paused && fault == null)) settling = true;
+        }
+        if (network != null && network.status() != KineticNetworks.Status.IDLE
+                && network.status() != KineticNetworks.Status.RUNNING && fault == null && !settling) {
+            fault = "Check the drive shaft · " + network.status();
+        }
+        if (settling) rpm = 0;
         for (Wheel w : group) {
             w.paused = paused;
             w.jammed = fault != null;
             w.node.rpm = paused || w.jammed ? 0 : rpm;
-            w.node.status = paused ? "Paused by signal" : fault != null ? fault : rpm == 0 ? "Connect a shaft above"
+            w.node.status = paused ? "Paused by signal" : fault != null ? fault : rpm == 0 ? "Connect a shaft above or below"
                 : w.node.connections() == 0 ? "Select a second wheel with a spool" : "Running";
             if (w.tray != null && w.node.rpm == 0) w.tray.node().status = w.node.status;
         }
+    }
+
+    private boolean publish(Wheel w, boolean active) {
+        var current = w.node.driveLinks;
+        int count = 0;
+        boolean changed = false;
+        if (active) {
+            for (var other : w.peers) {
+                if (other == null) continue;
+                if (count >= current.size() || current.getLong(count) != other.at.pos()) changed = true;
+                count++;
+            }
+        }
+        if (!changed && count == current.size()) return false;
+        long[] next = new long[count];
+        if (active) {
+            int index = 0;
+            for (var other : w.peers) if (other != null) next[index++] = other.at.pos();
+        }
+        w.node.driveLinks = LongList.of(next);
+        KineticNetworks.of(world).markDirty(w.at.x(), w.at.y(), w.at.z());
+        return true;
     }
 
     private void advance(Wheel w) {

@@ -121,7 +121,7 @@ public final class ChainUse extends BlockInteraction {
         if (cancel || mark != null && mark.pos == at.pos()) return "Chain selection cleared";
         if (at.node().station()) return "Select the wheel above the station";
         if (mark == null) {
-            if (at.node().full()) return "Wheel full · Use a junction for four links";
+            if (at.node().full()) return "All four sockets are in use";
             marks.put(player, new Selection(at.pos(), new WeakReference<>(at.node()), now + 60L * world.getTps()));
             return "First wheel marked · Pick another in line, 2 to " + RANGE + " blocks away";
         }

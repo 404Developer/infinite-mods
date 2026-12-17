@@ -383,7 +383,7 @@ public final class GuideBook {
             "spool station shipping overhead",
             "Each wheel owns 20 hooks. A station holds one stack. Leave a clear level run.",
             step("Chain_Conveyor", "Wheels",
-                "Place two wheels in line at the same height. Space them 2 to 32 blocks apart."),
+                "Join up to four level lines per wheel, 2 to 32 blocks each. Shafts above or below share rotation across the line."),
             step("Chain_Spool", "Join",
                 "Right-click one wheel with a Chain Spool, then the other. Positive rotation carries goods from first to second."),
             step("Chain_Station", "Stations",

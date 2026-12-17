@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
+import com.hytaleinfinite.api.kinetic.KineticSpans;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
@@ -22,6 +23,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import it.unimi.dsi.fastutil.longs.LongList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -43,6 +45,12 @@ public final class ChainConveyors extends BlockTracker {
 
     public static void setup(JavaPlugin plugin) {
         ChainNode.type = plugin.getChunkStoreRegistry().registerComponent(ChainNode.class, ChainNode.ID, ChainNode.CODEC);
+        for (String id : List.of(WHEEL, JUNCTION)) {
+            KineticSpans.register(id, (world, x, y, z) -> {
+                var node = ChainNode.at(world, x, y, z);
+                return node == null ? LongList.of() : node.driveLinks;
+            });
+        }
         ChainUse.register(plugin);
         WrenchInteraction.register(ChainUse::wrench);
         Inspector.register(ChainConveyors::inspect);
@@ -114,7 +122,7 @@ public final class ChainConveyors extends BlockTracker {
         Direction d = Direction.of(Integer.signum(dx), 0, Integer.signum(dz));
         int side = index(d), back = side ^ 2;
         if (a.node.links[side] != 0 || b.node.links[back] != 0) return "That side already has a chain";
-        if (a.node.full() || b.node.full()) return "Wheel full · Use a junction for up to four links";
+        if (a.node.full() || b.node.full()) return "All four sockets on a wheel are in use";
         if (!clear(a, side, length)) return "Clear a two-block-high path for the chain and cargo";
         if (crosses(world, a, b)) return "Use a junction where two chains cross";
         var stack = hand == null || slot < 0 || slot >= hand.getCapacity() ? null : hand.getItemStack(slot);

@@ -1218,7 +1218,7 @@ public final class KineticNetworks {
      */
     private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed,
                         RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles, boolean fitted,
-                        @Nullable KineticChain.Drive chain) {
+                        @Nullable KineticChain.Drive chain, LongList spans) {
         boolean open() {
             return shifted && shape() == KineticShape.CLUTCH || shape() == KineticShape.SEQUENCER && control.setting() == 0;
         }
@@ -1293,7 +1293,8 @@ public final class KineticNetworks {
         KineticControl control = KineticControl.read(block.shape(), world, x, y, z);
         GearAxles axles = block.shape().isGear() ? GearAxles.of(type) : GearAxles.FIXED;
         KineticChain.Drive chain = block.shape().isChain() ? KineticChain.read(world, x, y, z, block.shape(), rotation) : null;
-        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control, axles, GearAxles.fitted(type), chain);
+        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control, axles,
+            GearAxles.fitted(type), chain, KineticSpans.read(type, world, x, y, z));
     }
 
     /** A neighbour's turn expressed about the clutch's front, including a gearbox's side ratio. */
@@ -1768,6 +1769,13 @@ public final class KineticNetworks {
                     long next = BlockPos.offset(pos, d.x, d.y, d.z);
                     Part other = partAt(next);
                     if (other != null && other.axis() == part.axis() && linksTo(other, -d.x, -d.y, -d.z)) {
+                        reach(next, other, ratio);
+                    }
+                }
+                for (int i = 0; i < part.spans().size(); i++) {
+                    long next = part.spans().getLong(i);
+                    Part other = partAt(next);
+                    if (other != null && other.axis() == part.axis() && other.spans().contains(pos)) {
                         reach(next, other, ratio);
                     }
                 }

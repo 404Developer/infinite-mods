@@ -76,7 +76,7 @@
           "Kind": 1
         },
         "InfiniteKinetic": {
-          "Shape": "Face",
+          "Shape": "Shaft",
           "Axis": "Y",
           "Impact": 1
         }
