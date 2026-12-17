@@ -37,6 +37,7 @@ public final class InfiniteApiPlugin extends JavaPlugin {
         Energy.setup(this);
         BlockSides.setup(this);
         SignalFittings.setup(this);
+        SignalInputs.setup(this);
         Assemblies.setup(this);
         ItemLookup.setup(this);
         MachineRecipes.setup(this);

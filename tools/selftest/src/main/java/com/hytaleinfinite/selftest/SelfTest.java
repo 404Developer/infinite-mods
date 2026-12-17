@@ -144,7 +144,8 @@ final class SelfTest {
         cables = new CableTests(this, world, OX + 4, CY, OZ + 4);
         electric = new ElectricTests(this, world, OX + 4, CY - 16, OZ + 4);
         assemblies = new AssemblyTests(this, world, OX + 22, CY - 16, OZ + 3);
-        screens = new ScreenTests(this, assemblies, presses, belts, fans, drills, crushers, world, OX + 28, CY, OZ + 4);
+        // The screen fixtures also use Circuitry and Signals, absent on the minimal server.
+        screens = "direct".equals(System.getProperty("infinite.test")) ? null : new ScreenTests(this, assemblies, presses, belts, fans, drills, crushers, world, OX + 28, CY, OZ + 4);
     }
 
     void begin() {
@@ -155,22 +156,24 @@ final class SelfTest {
             tick = 0;
             return;
         }
-        if ("grid".equals(System.getProperty("infinite.test"))) {
+        boolean direct = "direct".equals(System.getProperty("infinite.test"));
+        if (direct || "grid".equals(System.getProperty("infinite.test"))) {
             var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
             step(0, () -> when(center::isDone, 600, () -> {
                 var ref = center.getNow(null);
                 if (ref == null) {
-                    fail("native grid carrier section did not load");
+                    fail("test section did not load");
                     finish();
                     return;
                 }
                 var column = world.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(OX, OZ), WorldChunk.getComponentType());
                 column.addKeepLoaded();
                 ref.getStore().getComponent(ref, ChunkSection.getComponentType()).addKeepLoaded();
-                later(4, () -> new GridTrial(this, world).run(this::finish));
+                if (direct) later(4, () -> new DirectSignalTests(this, world, OX + 4, DY + 2, OZ + 4).run(this::finish));
+                else later(4, () -> new GridTrial(this, world).run(this::finish));
             }));
             step(1200, () -> {
-                fail("moving grid trial did not complete");
+                fail(direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
                 finish();
             });
             tick = 0;
@@ -532,7 +535,7 @@ final class SelfTest {
             return;
         }
         boolean woke = switch (System.getProperty("infinite.test", "full")) {
-            case "grid" -> wake(OX, new int[]{DY});
+            case "grid", "direct" -> wake(OX, new int[]{DY});
             case "railResume" -> false;
             default -> wake();
         };

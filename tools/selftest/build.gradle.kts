@@ -15,10 +15,19 @@ infiniteMod {
         mapOf(
             "Infinite:API" to "*",
             "Infinite:Kinetic" to "*",
-            "Infinite:Circuitry" to "*",
-            "Infinite:Signals" to "*",
         )
     )
+    if (providers.gradleProperty("kineticTest").orNull != "direct") {
+        dependencies.put("Infinite:Circuitry", "*")
+        dependencies.put("Infinite:Signals", "*")
+    }
+}
+
+// Cable and energy fixtures inherit items from an intentionally absent plugin.
+if (providers.gradleProperty("kineticTest").orNull == "direct") {
+    tasks.named<ProcessResources>("processResources") {
+        exclude("Server/Item/Items/SelfTest/SelfTest_*.json")
+    }
 }
 
 dependencies {

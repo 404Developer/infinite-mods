@@ -326,7 +326,7 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        val suites = listOf("full", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop")
+        val suites = listOf("full", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct")
         require(suite in suites) { "Unknown self-test selection: $suite" }
         // Each scenario has its own world, log and loopback port beside a running full suite.
         val testPort = 55299 + suites.indexOf(suite)
@@ -356,7 +356,10 @@ tasks.register("selfTest") {
                 }
             """.trimIndent())
         }
-        (modJars.get() + project(":selftest").tasks.named<Jar>("jar").get().archiveFile.get().asFile)
+        val tested = if (suite == "direct") listOf(":api", ":kinetic").map {
+            project(it).tasks.named<Jar>("jar").get().archiveFile.get().asFile
+        } else modJars.get()
+        (tested + project(":selftest").tasks.named<Jar>("jar").get().archiveFile.get().asFile)
             .forEach { it.copyTo(mods.resolve(it.name), overwrite = true) }
         fun runServer(scenario: String) {
             val log = root.resolve(if (scenario == "full") "selftest.log" else "$scenario.log")

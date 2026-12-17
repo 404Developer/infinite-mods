@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -65,12 +66,15 @@ public final class SignalInputs {
         register(block, new Directional(includeSides));
     }
 
+    /** A dedicated driver takes over the signal clock before any worlds start. */
     public static void install(Driver wiring) {
-        if (driver != null) {
+        if (driver != null && !direct()) {
             throw new IllegalStateException("A signal driver is already installed");
         }
         driver = wiring;
     }
+
+    static boolean direct() { return driver instanceof DirectSignals; }
 
     /** Standalone meters can update their displays themselves when no wiring mod is sampling them. */
     public static boolean hasDriver() {
@@ -91,6 +95,14 @@ public final class SignalInputs {
     public static Receiver receiver(@Nullable BlockType type) {
         BlockType base = Blocks.withoutState(type);
         return base == null ? null : RECEIVERS.get(base.getId());
+    }
+
+    public static void setup(JavaPlugin plugin) {
+        if (driver == null) {
+            var local = new DirectSignals();
+            plugin.getChunkStoreRegistry().registerSystem(local);
+            driver = local;
+        }
     }
 
     /** The API starts the signal clock before the drive, energy and machine ticks. */
