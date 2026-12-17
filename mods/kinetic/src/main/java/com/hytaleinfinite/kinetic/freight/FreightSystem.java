@@ -95,8 +95,7 @@ public final class FreightSystem {
 
     static Direction front(World world, long pos) {
         var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
-        Direction direction = Direction.of(Blocks.rotate(rotation, 0, 0, -1));
-        return direction != null && direction.dy == 0 ? direction : Direction.NORTH;
+        return FreightFacing.front(rotation);
     }
 
     @Nullable

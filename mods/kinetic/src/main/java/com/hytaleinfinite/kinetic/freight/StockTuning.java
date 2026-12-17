@@ -194,9 +194,19 @@ public final class StockTuning implements Resource<EntityStore> {
             var held = event.getItemInHand();
             var at = event.getTargetBlock();
             if (event.isCancelled() || at == null || !event.getChunkGrid().isMainChunkGrid()
-                    || ItemStack.isEmpty(held) || !ITEMS.contains(held.getItemId())) return;
+                    || ItemStack.isEmpty(held)) return;
+            if (!ITEMS.contains(held.getItemId()) && !FreightFacing.press(held.getItemId())) return;
             var world = store.getExternalData().getWorld();
             if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) return;
+            if (FreightFacing.press(held.getItemId())) {
+                var ref = chunk.getReferenceTo(index);
+                if (!KineticPlacement.planned(event) && !FreightUse.crouching(buffer, ref)) {
+                    var clicked = KineticPlacement.clicked(world, buffer, ref, at);
+                    var pose = FreightFacing.align(world, at, clicked);
+                    if (pose != null) event.setRotation(pose);
+                }
+                return;
+            }
             if (LINK.equals(held.getItemId()) && !KineticPlacement.planned(event)) {
                 var support = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), at);
                 Direction outward = support == null ? null : Direction.of(at.x - support.x, at.y - support.y, at.z - support.z);

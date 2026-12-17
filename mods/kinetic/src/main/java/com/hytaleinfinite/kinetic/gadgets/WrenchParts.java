@@ -24,6 +24,7 @@ import com.hytaleinfinite.kinetic.fluid.ItemDrain;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.Spout;
 import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightFacing;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
@@ -100,6 +101,7 @@ final class WrenchParts {
     @Nullable
     static RotationTuple orient(ToolPlan.Block block, Direction chosen) {
         if (!matches(block.id()) || WrenchInteraction.part(block.id()) != null) return null;
+        if (FreightFacing.press(block.id())) return FreightFacing.outward(chosen);
         if (!level(block)) return RotationTuple.get(Blocks.rotationFacing(chosen));
         if (chosen.dy != 0) return null;
         for (var rotation : RotationTuple.VALUES) {
@@ -116,6 +118,7 @@ final class WrenchParts {
         var part = WrenchInteraction.part(block.id());
         if (part != null) return part.turn(block.type(), block.rotation());
         var old = block.rotation();
+        if (FreightFacing.press(block.id())) return FreightFacing.turn(old, face);
         if (level(block)) {
             return RotationTuple.of(old.yaw().add(Rotation.Ninety), old.pitch(), old.roll());
         }

@@ -49,7 +49,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "VariantRotation": "NESW",
+    "VariantRotation": "All",
     "CustomModel": "Blocks/Infinite/Kinetic/Freight/Repackager.blockymodel",
     "CustomModelTexture": [
       {

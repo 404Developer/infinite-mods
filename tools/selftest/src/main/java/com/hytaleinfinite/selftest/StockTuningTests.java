@@ -16,9 +16,13 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightFacing;
+import com.hytaleinfinite.kinetic.freight.FreightSystem;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.freight.StockTuning;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
@@ -146,6 +150,49 @@ final class StockTuningTests {
         place(mark(visitor, GAUGE, -7), new Vector3i(x + 7, y, z + 10), null, false);
     }
 
+    private void faceStores(PretendPlayer visitor) {
+        var store = actor.getStore();
+        var eye = BlockHit.eye(store, actor);
+        double height = eye.y - store.getComponent(actor, TransformComponent.getComponentType()).getPosition().y;
+        for (int i = 0; i < FACES.size(); i++) {
+            var at = machine(i);
+            var face = FACES.get(i);
+            var target = mount(i);
+            test.place(at.x, y, at.z, ItemVault.BLOCK, UP);
+            visitor.stand(at.x + .5 + face.dx * 3, y + .5 + face.dy * 3 - height, at.z + .5 + face.dz * 3);
+            store.getComponent(actor, HeadRotation.getComponentType()).setRotation(
+                Rotation3f.lookAt(-face.dx + .001, -face.dy, -face.dz));
+            for (var name : List.of("Kinetic_Repackager", "Kinetic_Packager")) {
+                var held = new ItemStack(name);
+                bar.getInventory().setItemStackForSlot(slot, held, false);
+                var event = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(target), RotationTuple.NONE);
+                store.invoke(actor, event);
+                var out = Direction.of(Blocks.rotate(event.getRotation(), 0, 0, -1));
+                var turned = FreightFacing.turn(event.getRotation(), face);
+                test.expect(!event.isCancelled() && out == face && !turned.equals(event.getRotation())
+                    && Blocks.place(world, target.x, target.y, target.z, name, event.getRotation()),
+                    name + " takes its supply from the clicked store · outlet " + face);
+                if (name.equals("Kinetic_Repackager")) Blocks.place(world, target.x, target.y, target.z, "air", UP);
+            }
+            var vault = ItemVault.at(world, at.x, y, at.z);
+            test.expect(vault != null && vault.insert(new ItemStack("Ingredient_Bar_Copper", i + 1), false) == i + 1
+                && FreightSystem.trigger(world, target.x, target.y, target.z), "start the shipping press facing " + face);
+        }
+    }
+
+    private void sent() {
+        for (int i = 0; i < FACES.size(); i++) {
+            var at = mount(i);
+            var face = FACES.get(i);
+            var inlet = ItemLookup.find(world, at.x, at.y, at.z, face.opposite());
+            var outlet = ItemLookup.find(world, at.x, at.y, at.z, face);
+            var box = outlet == null ? null : outlet.extract(1, Parcel::box, false);
+            test.expect(inlet != null && !inlet.canInsert() && Parcel.contents(box)
+                .equals(List.of(new ItemStack("Ingredient_Bar_Copper", i + 1))),
+                "rear intake stays clear and the exact order exits toward " + face);
+        }
+    }
+
     void use(PretendPlayer visitor, Runnable then) {
         actor = visitor.ref().getReference();
         var store = actor.getStore();
@@ -169,13 +216,20 @@ final class StockTuningTests {
             test.expect(gauge != null && requester != null && gauge.locked() && gauge.network() == 7 && gauge.editable(owner) && !gauge.editable(other)
                 && requester.locked() && requester.network() == 7 && requester.accessible(owner) && !requester.accessible(other),
                 "private placements pair with the builder's own channel and deny other users");
-            if (ItemStack.isEmpty(before)) bar.getInventory().removeItemStackFromSlot(slot, false);
-            else bar.getInventory().setItemStackForSlot(slot, before, false);
-            if (active < 0) bar.setActiveSlot(active, actor, store);
-            head.setRotation(look);
-            visitor.stand(home.x, home.y, home.z);
             clear();
-            test.later(5, then);
+            test.later(5, () -> {
+                faceStores(visitor);
+                if (ItemStack.isEmpty(before)) bar.getInventory().removeItemStackFromSlot(slot, false);
+                else bar.getInventory().setItemStackForSlot(slot, before, false);
+                if (active < 0) bar.setActiveSlot(active, actor, store);
+                head.setRotation(look);
+                visitor.stand(home.x, home.y, home.z);
+                test.later(39, () -> {
+                    sent();
+                    clear();
+                    test.later(5, then);
+                });
+            });
         });
     }
 }

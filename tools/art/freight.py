@@ -554,7 +554,8 @@ def save_item(name, data, bounds=None):
     if bounds:
         write_json(b.KINETIC / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", hitbox_json(bounds))
         data["BlockType"] = {
-            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "Pipe" if name == "Stock_Link" else "NESW",
+            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": (
+                "Pipe" if name == "Stock_Link" else "All" if name in ("Packager", "Repackager") else "NESW"),
             "CustomModel": FOLDER + name + ".blockymodel", "CustomModelTexture": skin(FOLDER + name),
             "HitboxType": key, "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal",
             "ParticleColor": "#B87333" if name == "Packing_Bale" else
