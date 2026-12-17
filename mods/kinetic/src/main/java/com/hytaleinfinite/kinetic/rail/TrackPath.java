@@ -32,13 +32,18 @@ record TrackPath(Direction front, Direction right) {
         return ORIENTATIONS[Blocks.rotation(world, x(pos), y(pos), z(pos)).index()];
     }
 
+    Direction branch(Rail rail) {
+        return rail.left() ? right.opposite() : right;
+    }
+
     @Nullable
     Direction exit(Rail rail, Direction from, boolean divert) {
         if (front == null || right == null || front.dy != 0 || right.dy != 0) return null;
+        if (rail.kind() == CROSSING) return from.dy == 0 ? from.opposite() : null;
         if (rail.kind() == CURVE) return from == front ? right : from == right ? front : null;
-        if (from == front || rail.kind() == SWITCH && from == right) return front.opposite();
+        if (from == front || rail.kind() == SWITCH && from == branch(rail)) return front.opposite();
         if (from != front.opposite()) return null;
-        return rail.kind() == SWITCH && divert ? right : front;
+        return rail.kind() == SWITCH && divert ? branch(rail) : front;
     }
 
     @Nullable
@@ -107,7 +112,7 @@ record TrackPath(Direction front, Direction right) {
                 continue;
             }
             open.add(step);
-            if (facing && !locked) open.add(new Step(entry, path.right, step.distance, previous));
+            if (facing && !locked) open.add(new Step(entry, path.branch(rail), step.distance, previous));
         }
         return waiting;
     }
@@ -146,8 +151,8 @@ record TrackPath(Direction front, Direction right) {
     /** Treat a turnout as one physical block, including the unused branch. */
     boolean touches(Rail rail, Direction side) {
         return front != null && right != null && front.dy == 0 && right.dy == 0 && side.dy == 0
-            && (side == front || (rail.kind() != CURVE && side == front.opposite())
-            || ((rail.kind() == CURVE || rail.kind() == SWITCH) && side == right));
+            && (rail.kind() == CROSSING || side == front || (rail.kind() != CURVE && side == front.opposite())
+            || ((rail.kind() == CURVE || rail.kind() == SWITCH) && side == branch(rail)));
     }
 
     static boolean connects(World world, long pos, Direction face) {

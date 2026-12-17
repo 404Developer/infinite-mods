@@ -33,14 +33,17 @@ public final class Rail implements Component<ChunkStore> {
     public static final int ASSEMBLER = 7;
     /** The block is at the low end. The local north joint is one block higher. */
     public static final int RAMP = 8;
+    public static final int CROSSING = 9;
     public static final int LINES = 16;
     static final int[] DELAYS = {15, 60, 150};
     static ComponentType<ChunkStore, Rail> type;
 
     public static final BuilderCodec<Rail> CODEC = BuilderCodec.builder(Rail.class, Rail::new)
         .documentation("A piece of freight track and its resident wagon.")
-        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, RAMP), r -> r.kind)
-        .documentation("Straight, bend, switch, powered, detector, stop, signal, cart assembler or ramp.").add()
+        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, CROSSING), r -> r.kind)
+        .documentation("Straight, bend, switch, powered, detector, stop, signal, cart assembler, ramp or crossing.").add()
+        .append(new KeyedCodec<>("Left", Codec.BOOLEAN), (r, v) -> r.left = v, r -> r.left() ? Boolean.TRUE : null)
+        .documentation("The turnout branches left when viewed from the approach.").add()
         .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (r, v) -> r.readGauge(WIDE, v), Rail::wide)
         .documentation("Wide track. Takes precedence if both gauge flags are set.").add()
         .append(new KeyedCodec<>("Standard", Codec.BOOLEAN), (r, v) -> r.readGauge(STANDARD, v), r -> r.gauge == STANDARD)
@@ -76,7 +79,7 @@ public final class Rail implements Component<ChunkStore> {
     private int kind;
     private int gauge = COMPACT;
     String name = "";
-    boolean mode;
+    boolean mode, left;
     int line;
     int delay;
     @Nullable FlexSpan flex;
@@ -118,6 +121,7 @@ public final class Rail implements Component<ChunkStore> {
     public boolean broad() { return gauge != COMPACT; }
     public String name() { return name; }
     public boolean mode() { return mode; }
+    public boolean left() { return kind == SWITCH && left; }
     public int line() { return kind == STOP ? Math.max(1, line) : line; }
     public int dwell() { return DELAYS[delay]; }
     /** A gap between bogies still reserves its track, including on a detector. */
@@ -167,6 +171,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.gauge = gauge;
         copy.name = name;
         copy.mode = mode;
+        copy.left = left;
         copy.line = line;
         copy.delay = delay;
         copy.flex = flex;

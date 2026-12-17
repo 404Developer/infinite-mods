@@ -186,6 +186,7 @@ final class SelfTest {
                 new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).freeze(this::finish);
             } else if ("rail".equals(System.getProperty("infinite.test"))) {
                 int last = new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).schedule();
+                last = Math.max(last, new JunctionTests(this, world, MAIN_LINE + 16, 264, OZ + 23).schedule());
                 last = Math.max(last, new RailTests(this, world, WORKS + 2, 66, OZ + 2).schedule());
                 last = Math.max(last, new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2).schedule());
                 last = Math.max(last, new StandardTrainTests(this, world, ROUTE_TESTS, 34, OZ).schedule());
@@ -527,6 +528,7 @@ final class SelfTest {
         last = Math.max(last, new CustomCabinTests(this, world, MOVING + 2, 226, OZ + 2).schedule());
         last = Math.max(last, new GlueTrainTests(this, world, MOVING + 2, 258, OZ + 2).schedule());
         last = Math.max(last, new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).schedule());
+        last = Math.max(last, new JunctionTests(this, world, MAIN_LINE + 16, 264, OZ + 23).schedule());
         last = Math.max(last, new GlueDoorTests(this, world, MOVING + 2, 130, OZ + 2).schedule());
         last = Math.max(last, new GlueMotionTests(this, world, MOVING + 2, 162, OZ + 2).schedule());
         var picker = new CropPickerTests(this, world, MOVING + 2, 194, OZ + 2);

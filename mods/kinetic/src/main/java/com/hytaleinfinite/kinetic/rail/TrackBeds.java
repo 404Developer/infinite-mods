@@ -66,13 +66,28 @@ public final class TrackBeds {
         return null;
     }
 
+    /** Check the replacement footprint against existing track before the switch changes sides. */
+    static boolean canMirror(World world, long pos) {
+        var view = new TrackBeds(world);
+        var old = view.at(pos);
+        if (old == null || old.kind != SWITCH) return false;
+        var next = old.mirror();
+        view.cells.put(pos, next);
+        var changed = new LinkedHashSet<Bed>();
+        changed.add(next);
+        view.bends(next, changed);
+        for (var bed : changed) if (view.check(bed) != null) return false;
+        return true;
+    }
+
     private static TrackLaying.Report blocked(long pos) { return new TrackLaying.Report("blocked", 0, pos); }
 
     record Bed(long pos, int gauge, int kind, Direction front, Direction right, @Nullable FlexSpan span) {
+        Bed mirror() { return new Bed(pos, gauge, kind, front, right.opposite(), span); }
         boolean plain(int shape) { return span == null && kind == shape; }
 
         boolean touches(Direction side) {
-            return side == front || side == front.opposite() && kind != CURVE
+            return kind == CROSSING && side.dy == 0 || side == front || side == front.opposite() && kind != CURVE
                 || side == right && (kind == CURVE || kind == SWITCH);
         }
 
@@ -120,6 +135,7 @@ public final class TrackBeds {
             if (type != null && Blocks.origin(world, x, y, z) == pos) {
                 var rail = Railways.at(world, pos);
                 result = bed(pos, type, Blocks.rotation(world, x, y, z), rail == null ? null : rail.flex());
+                if (result != null && rail != null && rail.left()) result = result.mirror();
                 if (result != null && result.span != null
                         && (!result.touches(result.span.in()) || !result.touches(result.span.out()))) {
                     result = new Bed(pos, type.gauge, type.kind, result.front, result.right, null);

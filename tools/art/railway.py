@@ -35,6 +35,7 @@ TRACKS = (
 RECIPES = {
     "Rail": (8, ("Kinetic_Plate_Iron", 2), ("Wood_Planks", 3)),
     "Curved_Rail": (2, ("Kinetic_Rail", 2)),
+    "Crossing_Rail": (1, ("Kinetic_Rail", 2), ("Kinetic_Plate_Iron", 1)),
     "Switch_Rail": (1, ("Kinetic_Rail", 2), ("Kinetic_Cogwheel", 1), ("Kinetic_Contact", 1)),
     "Powered_Rail": (2, ("Kinetic_Rail", 2), ("Kinetic_Plate_Copper", 1), ("Ingredient_Crystal_Red", 1)),
     "Detector_Rail": (1, ("Kinetic_Rail", 1), ("Kinetic_Contact", 1)),
@@ -781,10 +782,14 @@ def save_track(kind, name, states, *, wide=False, standard=False):
         recipes = rail_fittings.RECIPES
     key = "Kinetic_" + name
     base = FOLDER + name
-    idle, _ = make(kind)
+    if kind == 9:
+        from rail_junctions import crossing
+        idle = crossing(standard, wide)
+    else:
+        idle, _ = make(kind)
     check(key, idle, palette=palette)
     lo, hi = idle.bounds()
-    depth = 48 if kind in (1, 2) else 16
+    depth = 48 if kind in (1, 2, 9) else 16
     assert np.all(lo >= np.array([-48, 0, -depth]) - .001) and np.all(hi <= np.array([48, 32, depth]) + .001)
     mesh = idle.to_json()
     b.write_small_json(COMMON / (base + ".blockymodel"), mesh)
@@ -819,6 +824,9 @@ def save_track(kind, name, states, *, wide=False, standard=False):
             variant.update(CustomModelAnimation=path + ".blockyanim", CustomModelAnimationSpeed=1,
                            Looping=not motion["holdLastKeyframe"])
         definitions[state] = variant
+    if kind == 2:
+        from rail_junctions import handed
+        handed(COMMON, ITEMS, key, base, definitions)
     data = item(name, idle, {5: 27, 6: 26}.get(kind, 46), -30 if kind != 1 else 36, recipes, is_track=True)
     block = {
         "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "NESW",
@@ -877,6 +885,8 @@ def build_railway():
         for kind, (name, states) in enumerate(TRACKS):
             save_track(kind, name, states, wide=False)
             save_track(kind, name, states, wide=True)
+        for wide in (False, True):
+            save_track(9, "Crossing_Rail", (), wide=wide)
         save_wagon()
     finally:
         b._made[0] = seed

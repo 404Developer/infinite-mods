@@ -37,11 +37,15 @@ final class TrackFootprint {
             shape.ribbon(8, t -> bed.span().sample(t), shape.width, -shape.width);
         } else {
             if (bed.kind() != CURVE) shape.straight(bed);
+            if (bed.kind() == CROSSING) {
+                shape.straight(new Bed(bed.pos(), bed.gauge(), STRAIGHT, bed.right(), bed.front().opposite(), null));
+            }
             if (bed.kind() == CURVE || bed.kind() == SWITCH) {
                 var from = bed.kind() == CURVE ? bed.front() : bed.front().opposite();
                 // The tight inside edge ends at the pivot. The outside timbers run out to
                 // radius 27, 48 or 60 texels. Broad turnouts have a plate on both approaches.
-                double sign = bed.kind() == CURVE ? 1 : -1;
+                int hand = bed.front().dx * bed.right().dz - bed.front().dz * bed.right().dx;
+                double sign = bed.kind() == CURVE ? 1 : -hand;
                 shape.ribbon(12, t -> WagonPose.arc(bed.pos(), from, bed.right(), .5, t - .5),
                     sign * shape.width, -sign * Math.min(shape.width, .5));
                 if (bed.gauge() != COMPACT) {

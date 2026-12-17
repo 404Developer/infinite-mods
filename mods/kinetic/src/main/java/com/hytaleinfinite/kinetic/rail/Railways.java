@@ -31,14 +31,14 @@ public final class Railways {
     public static final String WAGON = "Kinetic_Cargo_Wagon";
     public static final List<String> TRACK = List.of("Kinetic_Rail", "Kinetic_Curved_Rail", "Kinetic_Switch_Rail",
         "Kinetic_Powered_Rail", "Kinetic_Detector_Rail", "Kinetic_Rail_Stop", "Kinetic_Rail_Signal",
-        "Kinetic_Cart_Assembler", "Kinetic_Ramp_Rail");
+        "Kinetic_Cart_Assembler", "Kinetic_Ramp_Rail", "Kinetic_Crossing_Rail");
     public static final List<String> STANDARD_TRACK = List.of("Kinetic_Standard_Rail", "Kinetic_Standard_Curved_Rail",
         "Kinetic_Standard_Switch_Rail", "Kinetic_Standard_Powered_Rail", "Kinetic_Standard_Detector_Rail",
         "Kinetic_Standard_Rail_Stop", "Kinetic_Standard_Rail_Signal", "Kinetic_Standard_Cart_Assembler",
-        "Kinetic_Standard_Ramp_Rail");
+        "Kinetic_Standard_Ramp_Rail", "Kinetic_Standard_Crossing_Rail");
     public static final List<String> WIDE_TRACK = List.of("Kinetic_Wide_Rail", "Kinetic_Wide_Curved_Rail",
         "Kinetic_Wide_Switch_Rail", "Kinetic_Wide_Powered_Rail", "Kinetic_Wide_Detector_Rail",
-        "Kinetic_Wide_Rail_Stop", "Kinetic_Wide_Rail_Signal", "Kinetic_Wide_Cart_Assembler", "Kinetic_Wide_Ramp_Rail");
+        "Kinetic_Wide_Rail_Stop", "Kinetic_Wide_Rail_Signal", "Kinetic_Wide_Cart_Assembler", "Kinetic_Wide_Ramp_Rail", "Kinetic_Wide_Crossing_Rail");
     static final List<List<String>> TRACKS = List.of(TRACK, STANDARD_TRACK, WIDE_TRACK);
     private static RailTraffic traffic;
 
@@ -167,7 +167,8 @@ public final class Railways {
         Rail rail = at(world, pos);
         if (rail == null) return;
         String state = switch (rail.kind()) {
-            case SWITCH -> diverted(world, pos, rail) ? "Turn" : Blocks.DEFAULT_STATE;
+            case SWITCH -> rail.left() ? (diverted(world, pos, rail) ? "LeftTurn" : "Left")
+                : (diverted(world, pos, rail) ? "Turn" : Blocks.DEFAULT_STATE);
             case DETECTOR -> rail.detects() ? "Active" : Blocks.DEFAULT_STATE;
             case POWERED -> on(world, pos, rail) ? "Active" : Blocks.DEFAULT_STATE;
             case STOP -> station(world, pos, rail);
@@ -229,10 +230,11 @@ public final class Railways {
         lines.add(gauge + (rail.flex() == null ? "" : " · Freeform") + " · " + switch (rail.kind()) {
             case STOP -> (rail.mode ? "Unload" : "Load") + " · Line " + rail.line()
                 + " · Wait " + Format.number(rail.dwell() / 30f) + " s · Storage on either side or below";
-            case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.right() : path.front())
+            case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.branch(rail) : path.front())
                 + (rail.line() == 0 ? " · Manual or signal" : " · Divert line " + rail.line());
             case DETECTOR -> (rail.mode ? "Laden only" : "All wagons") + " · Output " + (rail.detects() ? 15 : 0);
             case POWERED -> on(world, pos, rail) ? "Boost · up to " + com.hytaleinfinite.kinetic.KineticSettings.current().boostedRailSpeed() + " blocks/s" : "Brake · Apply signal or use F";
+            case CROSSING -> "Level crossing · trains continue straight · one train at a time";
             case CURVE -> path.front() + " to " + path.right();
             case RAMP -> "Ramp · Uphill " + path.front() + " · Downhill " + path.front().opposite();
             default -> path.front() + " to " + path.front().opposite();
@@ -241,7 +243,7 @@ public final class Railways {
         if (w == null) {
             lines.add("F with a wagon to place it · Crouch to park");
             if (rail.kind() == STOP) lines.add("F to swap load and unload · Crouch-F for delay · Wrench for line");
-            if (rail.kind() == SWITCH) lines.add("F to throw switch · Wrench for automatic line");
+            if (rail.kind() == SWITCH) lines.add("F to throw · Crouch-F for " + (rail.left() ? "right" : "left") + " branch · Wrench for line");
             return;
         }
         if (w.spacer) {

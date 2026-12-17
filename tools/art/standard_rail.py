@@ -132,6 +132,7 @@ def build_standard_rail():
         for kind, (name, states) in enumerate(rail.TRACKS):
             rail.save_track(kind, name, states, standard=True)
         rail.save_track(6, "Rail_Signal", ("Approach", "Clear"), standard=True)
+        rail.save_track(9, "Crossing_Rail", (), standard=True)
     finally:
         b._made[0] = seed
 

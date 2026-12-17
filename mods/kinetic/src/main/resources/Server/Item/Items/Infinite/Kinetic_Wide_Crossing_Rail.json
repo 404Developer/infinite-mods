@@ -1,0 +1,90 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Wide_Crossing_Rail.name",
+    "Description": "kinetic.items.Kinetic_Wide_Crossing_Rail.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Wide_Crossing_Rail.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Wide_Crossing_Rail_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Wide_Crossing_Rail_Held.png",
+  "Scale": 0.381251,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Wide_Rail",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Wide_Crossing_Rail.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Wide_Crossing_Rail.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Wide_Crossing_Rail",
+    "InteractionHitboxType": "Kinetic_Wide_Crossing_Rail",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#8C8F94",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Kind": 9,
+          "Wide": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.rail",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    }
+  }
+}

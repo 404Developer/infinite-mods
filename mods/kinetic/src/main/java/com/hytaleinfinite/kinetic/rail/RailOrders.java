@@ -17,7 +17,7 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 public final class RailOrders {
     public enum Result {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, LINE, SWITCH_LINE,
-        THROUGH, TURN, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
+        THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
         NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
@@ -48,6 +48,14 @@ public final class RailOrders {
             if (wagon) return place(world, pos, rail, hand, slot, held, crouching);
             if (line > 0 && (rail.kind() == STOP || rail.kind() == SWITCH)) return setLine(world, pos, rail, line);
             if (!empty) return Result.NO_WAGON;
+            if (crouching && rail.kind() == SWITCH) {
+                if (TrackPath.reserved(world, pos, pos)) return Result.BUSY;
+                if (!TrackBeds.canMirror(world, pos)) return Result.SWITCH_ROOM;
+                rail.left = !rail.left;
+                changed(world, pos, rail);
+                RailBends.changed(world, pos);
+                return rail.left ? Result.LEFT : Result.RIGHT;
+            }
             if (crouching && rail.kind() == STOP) {
                 rail.delay = (rail.delay + 1) % DELAYS.length;
                 changed(world, pos, rail);
@@ -164,7 +172,7 @@ public final class RailOrders {
     }
 
     private static Result toggle(World world, long pos, Rail rail) {
-        if (rail.kind() < SWITCH || rail.kind() == ASSEMBLER || rail.kind() == RAMP) return Result.NO_WAGON;
+        if (rail.kind() < SWITCH || rail.kind() >= ASSEMBLER) return Result.NO_WAGON;
         rail.mode = !rail.mode;
         changed(world, pos, rail);
         return switch (rail.kind()) {

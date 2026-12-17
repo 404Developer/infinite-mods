@@ -159,7 +159,7 @@ final class RailSections {
             if (rail == null || !RailGrade.joins(world, pos, travel, next)) return false;
             if (next == post) return travel == front && only != null;
             pos = next;
-            if (boundary(rail) || rail.kind() == SWITCH) return false;
+            if (boundary(rail) || rail.kind() == SWITCH || rail.kind() == CROSSING) return false;
             if (rail.occupied()) {
                 if (only == null) only = Train.find(world, pos, rail);
                 if (only == null || other(only, pos)) return false;
