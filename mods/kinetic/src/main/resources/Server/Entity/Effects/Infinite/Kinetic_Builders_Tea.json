@@ -1,7 +1,5 @@
 {
   "Duration": 180,
   "OverlapBehavior": "Overwrite",
-  "ApplicationEffects": {
-    "HorizontalSpeedMultiplier": 1.2
-  }
+  "StatusEffectIcon": "Icons/ItemsGenerated/Kinetic_Builders_Tea.png"
 }

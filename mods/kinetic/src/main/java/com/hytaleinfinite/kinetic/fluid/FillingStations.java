@@ -33,6 +33,10 @@ public final class FillingStations {
     private FillingStations() {}
 
     public static void setup(KineticPlugin plugin) {
+        plugin.getEntityStoreRegistry().registerSystem(new TeaHaste());
+        LiquidMeasure.registerDrink("Kinetic_Honey_Bottle", "Honey");
+        LiquidMeasure.registerDrink("Kinetic_Hot_Chocolate", "Chocolate");
+        LiquidMeasure.registerDrink("Kinetic_Builders_Tea", "BuildersTea");
         var registry = plugin.getChunkStoreRegistry();
         Spout.type = registry.registerComponent(Spout.class, Spout.ID, Spout.CODEC);
         ItemDrain.type = registry.registerComponent(ItemDrain.class, ItemDrain.ID, ItemDrain.CODEC);

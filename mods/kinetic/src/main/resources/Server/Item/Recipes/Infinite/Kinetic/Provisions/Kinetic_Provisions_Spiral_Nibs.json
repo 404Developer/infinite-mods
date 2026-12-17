@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Fruit_Spiral",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Spiral_Nibs",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Spiral_Nibs",
+      "Quantity": 2
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Millstone",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 4
+}

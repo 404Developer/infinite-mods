@@ -1,0 +1,9 @@
+{
+  "Parent": "Chocolate_Source",
+  "MaxFluidLevel": 6,
+  "Ticker": {
+    "CanDemote": true,
+    "SupportedBy": "Chocolate_Source",
+    "FlowRate": 14
+  }
+}

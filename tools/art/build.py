@@ -4170,6 +4170,7 @@ def build_mechanical_fluids():
     from flex_track import build_flex_track
     from workshop_instruments import build_workshop_instruments
     from farm_provisions import build_farm_provisions
+    from kitchen_fluids import build_kitchen_fluids
     from field_guide import build_field_guide
     from infinite_art.timetable_screen import build_timetable_screen
     from infinite_art import signal_desk_screen
@@ -4220,6 +4221,7 @@ def build_mechanical_fluids():
         build_fan_parts()
         build_slopes()
         build_farm_provisions()
+        build_kitchen_fluids()
         build_field_guide()
     finally:
         shared_seed[0] = seed

@@ -76,6 +76,7 @@ def farm_kitchen() -> dict[str, dict]:
     meal, dressing = "Kinetic_Seed_Meal", "Kinetic_Field_Dressing"
     add("Make_Meal", "Farmingbench", [("Plant_Crop_Wheat_Item", 2), ("Ingredient_Fibre", 1)],
         meal, category="Farming")
+    add("Spiral_Nibs", "Kinetic_Millstone", [("Plant_Fruit_Spiral", 1)], "Kinetic_Spiral_Nibs", 2, seconds=4)
     add("Mill_Hay", "Kinetic_Millstone", [("Ingredient_Hay", 1)], meal, 4, seconds=4)
     compost = [(meal, 1), ("Soil_Dirt", 1), ("Ingredient_Fibre", 1)]
     add("Feed", "Farmingbench", compost, dressing, 2, category="Farming")

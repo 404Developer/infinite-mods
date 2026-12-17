@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Builders_Tea.name",
+    "Description": "kinetic.items.Kinetic_Builders_Tea.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Builders_Tea.png",
+  "Categories": [
+    "Items.Consumables"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Builders_Tea.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Builders_Tea.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 10,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Quality": "Common",
+  "ItemLevel": 1,
+  "Consumable": true,
+  "Tags": {
+    "Type": [
+      "Consumable"
+    ]
+  },
+  "Interactions": {
+    "Secondary": "Root_Secondary_Consume_Potion"
+  },
+  "InteractionVars": {
+    "Effect": {
+      "Interactions": [
+        {
+          "Type": "ApplyEffect",
+          "EffectId": "Kinetic_Builders_Tea"
+        }
+      ]
+    },
+    "ConsumedSFX": {
+      "Interactions": [
+        {
+          "Type": "Simple"
+        }
+      ]
+    }
+  }
+}

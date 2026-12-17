@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Spiral_Nibs.name",
+    "Description": "kinetic.items.Kinetic_Spiral_Nibs.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Spiral_Nibs.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Spiral_Nibs.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Spiral_Nibs.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 25,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  }
+}

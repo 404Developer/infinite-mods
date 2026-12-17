@@ -1,0 +1,9 @@
+{
+  "Parent": "Honey_Source",
+  "MaxFluidLevel": 4,
+  "Ticker": {
+    "CanDemote": true,
+    "SupportedBy": "Honey_Source",
+    "FlowRate": 25
+  }
+}

@@ -61,8 +61,8 @@ def checker(face, w, h, seed):
     return img
 
 
-def disk(label, width, bottom, top, ramp, tone=None, hole=0, **sides):
-    return sh.slab(label, sh.ring(width, hole), bottom, top, {**b.metal(ramp, tone), **sides})
+def disk(label, width, bottom, hi, ramp, tone=None, hole=0, **sides):
+    return sh.slab(label, sh.ring(width, hole), bottom, hi, {**b.metal(ramp, tone), **sides})
 
 
 def grit():
@@ -321,7 +321,89 @@ def implement(data, key, model, sow):
 
 # Each has its own use. A quick roll heals, tart adds a produce buff, stew gives
 # continuing regeneration and a packed lunch carries both at the higher tier.
+def bottle(ramp, label):
+    """A corked flask with the drink visible above and below its wrap."""
+    pieces = [*disk("Foot", 10, 0, 2, STEEL, 1),
+              *disk("Drink", 14, 2, 12, ramp, 1, top=crumb(ramp, 3)),
+              *disk("Label", 16, 5, 9, label, 3, top=crumb(label, 2)),
+              *disk("Shoulder", 12, 12, 14, ramp, 2),
+              *disk("Neck", 7, 14, 18, STEEL, 3),
+              *disk("Lip", 10, 18, 20, STEEL, 4),
+              *disk("Cork", 6, 20, 23, COPPER, 2)]
+    pieces += [Box("Stamp", (0, 7, 8.5), size=(4, 4, 1), paint=b.metal(ramp, 0)),
+               Box("Glint", (-2, 10, 7.5), size=(2, 2, 1), paint=b.metal(IVORY, 3))]
+    return pieces
+
+
+def chocolate():
+    pieces = [Box("Base", (0, 2.5, 0), size=(14, 3, 23), paint=crumb(COPPER, -1))]
+    for x in (-4, 3):
+        for z in (-8, -1, 6):
+            pieces.append(Box("Segment", (x + .5, 5, z), size=(6, 2, 6), paint=b.metal(COPPER, 0)))
+    pieces += [Box("Wrapper", (0, 3.5, 7.5), size=(16, 7, 11), paint=b.metal(TEAL, 2)),
+               Box("Foil", (0, 3.5, 1), size=(16, 7, 2), paint=b.metal(BRASS, 3)),
+               Box("Label", (0, 7.5, 7), size=(8, 1, 6), paint=crumb(IVORY, 1))]
+    return pieces
+
+
+def candied(apple):
+    parts = []
+    centers = [(0, 0)] if apple else [(-5, 3), (5, 3), (0, -5)]
+    w = 16 if apple else 9
+    for i, (x, z) in enumerate(centers):
+        core = [*disk("Base", w - 4, 0, 2, RED, 1),
+                *disk("Fruit", w, 2, w - 3, RED, 2, top=crumb(RED, 3)),
+                *disk("Icing", w - 2, w - 3, w, BRASS if apple else COPPER, 2 if apple else -1),
+                Box("Stem", (0, w + 2, 0), size=(2, 4, 2), paint=crumb(COPPER, 0)),
+                Box("Leaf", (2.5, w + 2, 0), quat("y", 15 + 45 * i), size=(5, 2, 4), paint=crumb(GREEN, 2))]
+        parts.append(Node("Fruit", (x, 0, z), children=core))
+    return parts
+
+
+def iced():
+    parts = roll(True)
+    for x in (-7, -3, 2, 6):
+        parts.append(Box("Sugar", (x, 11.5, 0), quat("y", -22), size=(2, 1, 10), paint=crumb(IVORY, 3)))
+    return parts
+
+
+def ember(hot):
+    pieces = [*disk("Ash", 17, 0, 2, GRAPHITE), *disk("Batter", 20, 2, 7, COPPER, 1),
+              *disk("Crust", 18, 7, 9, GRAPHITE, 2, top=crumb(GRAPHITE, 1, COPPER))]
+    if hot:
+        pieces += disk("Flow", 16, 9, 11, RED, 3, top=crumb(RED, 3, BRASS))
+        for x, z in ((-3, -3), (3, -3), (0, 3)):
+            pieces.append(Box("Spark", (x, 12.5, z), size=(4, 3, 4), paint=b.metal(BRASS, 3)))
+    return pieces
+
+
+def nibs():
+    return [Box("Nib", (x, y, z), quat("y", 13 + 29 * i), size=(6, 4, 5),
+                paint=crumb(COPPER, i % 2 - 1, GRAPHITE))
+            for i, (x, y, z) in enumerate(((-5, 2, 3), (5, 2, 3), (-4, 2, -4), (4, 2, -4), (0, 6, 0)))]
+
+
+DRINKS = {"Honey_Bottle": "Food_Instant_Heal_T1", "Hot_Chocolate": "Food_Stamina_Restore_Medium",
+          "Builders_Tea": "Kinetic_Builders_Tea"}
+
+
+def drink(data, effect):
+    data.update({
+        "Quality": "Common", "ItemLevel": 1, "Categories": ["Items.Consumables"], "MaxStack": 10,
+        "Consumable": True, "Tags": {"Type": ["Consumable"]},
+        "Interactions": {"Secondary": "Root_Secondary_Consume_Potion"},
+        "InteractionVars": {
+            "Effect": {"Interactions": [{"Type": "ApplyEffect", "EffectId": effect}]},
+            "ConsumedSFX": {"Interactions": [{"Type": "Simple"}]},
+        },
+    })
+
+
 MEALS = {
+    "Honeyed_Apple": (2, "#F1AA42", ("FruitVeggie",)),
+    "Glazed_Berries": (2, "#793E37", ("FruitVeggie",)),
+    "Chocolate_Bar": (1, "#753F32", ()),
+    "Sweet_Roll": (2, "#F9EBC3", ("HealthRegen",)),
     "Grain_Roll": (1, "#DCB17F", ()),
     "Orchard_Tart": (2, "#D57558", ("FruitVeggie",)),
     "Root_Stew": (2, "#CE9356", ("HealthRegen",)),
@@ -373,6 +455,8 @@ def save(name, pieces, yaw, pitch):
     }
     if tool:
         implement(data, key, model, name == "Seed_Wheel")
+    elif name in DRINKS:
+        drink(data, DRINKS[name])
     elif name in MEALS:
         edible(data, *MEALS[name])
     else:
@@ -401,6 +485,16 @@ def build_farm_provisions():
             ("Orchard_Tart", lambda: tart(True), -24, 42),
             ("Root_Stew", stew, -16, 32),
             ("Harvest_Box", hamper, -30, 36),
+            ("Spiral_Nibs", nibs, -24, 39),
+            ("Chocolate_Bar", chocolate, -43, 48),
+            ("Honeyed_Apple", lambda: candied(True), -27, 27),
+            ("Glazed_Berries", lambda: candied(False), -23, 38),
+            ("Sweet_Roll", iced, -25, 46),
+            ("Ember_Base", lambda: ember(False), -32, 34),
+            ("Ember_Cake", lambda: ember(True), -32, 34),
+            ("Honey_Bottle", lambda: bottle(BRASS, IVORY), -23, 20),
+            ("Hot_Chocolate", lambda: bottle(COPPER, TEAL), -23, 20),
+            ("Builders_Tea", lambda: bottle(GREEN, IVORY), -23, 20),
         )):
             b._made[0] = 151400 + index * 250
             save(name, factory(), yaw, pitch)

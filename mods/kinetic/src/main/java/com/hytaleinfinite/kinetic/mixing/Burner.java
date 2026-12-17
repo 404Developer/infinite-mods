@@ -93,7 +93,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
     private float secondsPerQuality = 10;
     private float most = 500;
     private float topUpBelow = 25;
-    private List<String> fierce = List.of("Ingredient_Fire_Essence");
+    private List<String> fierce = List.of("Ingredient_Fire_Essence", "Kinetic_Ember_Cake");
     private float fierceSeconds = 160;
     private float afterFierce = 250;
     private float fadingBelow = 6.25f;

@@ -140,6 +140,18 @@ final class BasinWorkTests {
             }
         }
         test.expect(failed.isEmpty(), "each batch takes its exact ingredients and yields all its products once " + failed);
+        for (String milk : List.of("Milk", "MosshornMilk")) {
+            long drinks = liquid.stream().filter(mix -> mix.take().stream().anyMatch(q -> q.id().equals(milk))
+                && mix.give().stream().anyMatch(q -> q.id().equals("Chocolate") || q.id().equals("BuildersTea"))).count();
+            test.expect(drinks == 2, milk + " makes both tea and chocolate");
+        }
+        var bars = compact.stream().filter(mix -> mix.recipe().getId().endsWith("_Chocolate_Bar")).findFirst().orElseThrow();
+        var melt = liquid.stream().filter(mix -> mix.recipe().getId().endsWith("_Melt_Chocolate")).findFirst().orElseThrow();
+        var sweets = new Basin();
+        test.expect(sweets.fluidPort(WEST).insert("Chocolate", 250, false) == 250
+            && Mixes.make(bars, sweets, bars.heat()) && Mixes.make(melt, sweets, melt.heat())
+            && sweets.fluidPort(WEST).amount() == 0 && sweets.fluidPort(EAST).amount() == 250
+            && "Chocolate".equals(sweets.fluidPort(EAST).fluid()), "press and melt a chocolate bar with no loss");
         fullItemOutput(compact);
         var quench = liquid.stream().filter(m -> m.recipe().getId().endsWith("_Quench")).findFirst().orElseThrow();
         var funnel = compact.stream().filter(m -> m.recipe().getId().equals("Kinetic_Compacting_Funnel")).findFirst().orElseThrow();

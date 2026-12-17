@@ -1,0 +1,48 @@
+{
+  "Input": [
+    {
+      "ItemId": "Plant_Leaves_Apple",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    },
+    {
+      "ItemId": "Infinite_Canister_Milk",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_BuildersTea",
+    "Quantity": 1,
+    "Metadata": {
+      "Millibuckets": 1000
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_BuildersTea",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 5
+}

@@ -1,0 +1,49 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Spiral_Nibs",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Honey",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    },
+    {
+      "ItemId": "Infinite_Canister_Sample",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 750,
+        "InfiniteCanisterFluid": "MosshornMilk"
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Chocolate",
+    "Quantity": 1,
+    "Metadata": {
+      "Millibuckets": 1000
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_Chocolate",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 5
+}

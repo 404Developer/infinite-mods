@@ -1,0 +1,34 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Chocolate_Bar",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Chocolate",
+    "Quantity": 1,
+    "Metadata": {
+      "Millibuckets": 250
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_Chocolate",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 5
+}

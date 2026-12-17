@@ -2,6 +2,8 @@ package com.hytaleinfinite.api.fluid;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 
 /** Preview one complete container transfer, including the exact item left in the hand or machine. */
@@ -14,6 +16,15 @@ public record LiquidMeasure(String liquid, int amount, ItemStack result) {
     public static final String MUG = "*Deco_Tankard_State_Filled_Water";
     public static final int CUP = 250;
     private static final String BOTTLE = "Potion_Empty";
+
+    private static final Map<String, String> drinks = new ConcurrentHashMap<>();
+
+    /** Installed food packs may offer one quarter-bucket drink for a standard empty bottle. */
+    public static void registerDrink(String itemId, String liquid) {
+        drinks.put(itemId, liquid);
+    }
+
+    public static boolean drink(String itemId) { return drinks.containsKey(itemId); }
 
     /** Only actual consumables are eligible. Decorative bottles and item templates stay items. */
     public static boolean potion(String id) {
@@ -53,6 +64,13 @@ public record LiquidMeasure(String liquid, int amount, ItemStack result) {
             return item == null ? null : new LiquidMeasure(liquid, FluidContainers.VOLUME, new ItemStack(item));
         }
         if (key.equals(TANKARD)) return liquid.equals("Water") ? new LiquidMeasure(liquid, CUP, new ItemStack(MUG)) : null;
+        if (key.equals(BOTTLE)) {
+            for (var drink : drinks.entrySet()) {
+                if (liquid.equals(drink.getValue()) && Item.getAssetMap().getAsset(drink.getKey()) != null) {
+                    return new LiquidMeasure(liquid, CUP, new ItemStack(drink.getKey()));
+                }
+            }
+        }
         return potion(liquid) && key.equals(bottle(liquid)) ? new LiquidMeasure(liquid, CUP, new ItemStack(liquid)) : null;
     }
 
@@ -65,6 +83,8 @@ public record LiquidMeasure(String liquid, int amount, ItemStack result) {
             return new LiquidMeasure(liquid, FluidContainers.VOLUME, new ItemStack(BUCKET));
         }
         if (key.equals(MUG)) return new LiquidMeasure("Water", CUP, new ItemStack(TANKARD));
+        String beverage = drinks.get(key);
+        if (beverage != null) return new LiquidMeasure(beverage, CUP, new ItemStack(BOTTLE));
         if (potion(key)) return new LiquidMeasure(key, CUP, new ItemStack(bottle(key)));
         String id = FluidContainers.fluid(stack);
         return id.isEmpty() ? null : new LiquidMeasure(id, FluidContainers.VOLUME, new ItemStack(FluidContainers.EMPTY));

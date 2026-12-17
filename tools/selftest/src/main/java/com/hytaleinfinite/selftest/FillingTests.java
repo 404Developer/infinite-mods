@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -28,6 +29,7 @@ import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.mixing.Burner;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Vector3d;
@@ -97,8 +99,26 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         return 1023;
     }
 
+    private static final List<Measure> PANTRY = List.of(
+        new Measure("Potion_Empty", "Kinetic_Honey_Bottle", "Honey", 250),
+        new Measure("Potion_Empty", "Kinetic_Hot_Chocolate", "Chocolate", 250),
+        new Measure("Potion_Empty", "Kinetic_Builders_Tea", "BuildersTea", 250),
+        new Measure("Plant_Fruit_Apple", "Kinetic_Honeyed_Apple", "Honey", 100),
+        new Measure("Plant_Fruit_Berries_Red", "Kinetic_Glazed_Berries", "Chocolate", 100),
+        new Measure("Kinetic_Grain_Roll", "Kinetic_Sweet_Roll", "Milk", 250),
+        new Measure("Kinetic_Ember_Base", "Kinetic_Ember_Cake", "Lava", 250));
+
     private void sheetLine() {
-        test.expect(SpoutRecipes.all().size() >= 4
+        for (int i = 0; i < PANTRY.size(); i++) {
+            test.place(x + i, y + 1, z + 9, DEPOT, UP);
+            test.place(x + i, y + 2, z + 9, SPOUT, UP);
+        }
+        for (int i = 0; i < PANTRY.size(); i++) {
+            Measure job = PANTRY.get(i);
+            put(i, 1, 9, job.empty);
+            test.expect(Spout.at(world, x + i, y + 2, z + 9).insert(job.id, 300, false) == 300, "prime the " + job.id + " line");
+        }
+        test.expect(SpoutRecipes.all().size() >= 8
             && SpoutRecipes.all().stream().allMatch(job -> job.amount() >= 1 && job.amount() <= 1_000),
             "the Spout catalogue includes measured material jobs");
         for (int i = 0; i <= 3; i++) {
@@ -171,6 +191,24 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void measureSheet() {
+        test.expect(WorldLiquids.hasSource("Honey") && WorldLiquids.hasSource("Chocolate")
+            && !WorldLiquids.hasSource("BuildersTea"), "syrup and cocoa have world sources while tea sprays");
+        for (int i = 0; i < PANTRY.size(); i++) {
+            Measure job = PANTRY.get(i);
+            takeDepot(i, 9, job.filled);
+            test.expect(Spout.at(world, x + i, y + 2, z + 9).amount() == 300 - job.amount,
+                "charge only the recipe amount for " + job.filled);
+            var product = new ItemStack(job.filled);
+            if (i < 3) {
+                var poured = LiquidMeasure.drain(product);
+                test.expect(poured != null && poured.amount() == 250 && job.id.equals(poured.liquid())
+                    && one(poured.result(), "Potion_Empty"), "recover the bottle and contents of " + job.filled);
+            }
+            if (i < 6) test.expect(product.getItem().isConsumable(), job.filled + " is consumable");
+        }
+        var burner = new Burner();
+        test.expect(burner.feed(new ItemStack("Kinetic_Ember_Cake"), false) && burner.heat() == Burner.Heat.HOT,
+            "an Ember Cake supplies fierce heat");
         takeDepot(1, 0, "Ingredient_Dough");
         takeDepot(2, 0, "Soil_Mud");
         takeDepot(3, 0, "Rock_Basalt");

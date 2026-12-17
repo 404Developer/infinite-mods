@@ -4,6 +4,7 @@ import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -14,6 +15,7 @@ import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.EAST;
 import static com.hytaleinfinite.api.world.Direction.UP;
@@ -72,7 +74,17 @@ record FluidSprayTests(SelfTest test, World world, int x, int y, int z) {
             dose("BuildersTea", 250);
         });
         test.later(46, () -> {
-            test.expect(has(effects, "Kinetic_Builders_Tea"), "the tea spray boosts walking speed");
+            var block = Blocks.type(world, x + 4, y, z);
+            var hit = new DamageBlockEvent(world.getChunkStore(), null, new Vector3i(x + 4, y, z), block, 0, 10);
+            hit.setDamage(10);
+            store.invoke(ref, hit);
+            test.expect(has(effects, "Kinetic_Builders_Tea") && hit.getDamage() == 12,
+                "the tea spray improves mining hits by 20 percent · " + hit.getDamage());
+            var denied = new DamageBlockEvent(world.getChunkStore(), null, new Vector3i(x + 4, y, z), block, 0, 10);
+            denied.setDamage(10);
+            denied.setCancelled(true);
+            store.invoke(ref, denied);
+            test.expect(denied.isCancelled() && denied.getDamage() == 10, "tea leaves cancelled mining hits untouched");
             dose("Lava", 1_000);
         });
         test.later(64, () -> {

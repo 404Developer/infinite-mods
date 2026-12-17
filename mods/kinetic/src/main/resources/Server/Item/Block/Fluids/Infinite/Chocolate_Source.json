@@ -1,0 +1,27 @@
+{
+  "MaxFluidLevel": 1,
+  "Effect": [
+    "Slime"
+  ],
+  "Opacity": "Transparent",
+  "Textures": [
+    {
+      "Weight": 1,
+      "All": "BlockTextures/Infinite/Kinetic/Fluid_Chocolate.png"
+    }
+  ],
+  "ParticleColor": "#824126",
+  "BlockParticleSetId": "Water",
+  "BlockSoundSetId": "Mud",
+  "FluidFXId": "Mud",
+  "Ticker": {
+    "CanDemote": false,
+    "SpreadFluid": "Chocolate",
+    "FlowRate": 14
+  },
+  "Tags": {
+    "Fluid": [
+      "Chocolate"
+    ]
+  }
+}

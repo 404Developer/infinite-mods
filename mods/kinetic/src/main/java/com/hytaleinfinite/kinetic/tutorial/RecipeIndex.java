@@ -91,7 +91,7 @@ public final class RecipeIndex {
             add(list, Group.FILL, pour.recipe(), "Pour " + pour.label() + " onto the work on a Depot or Belt.", pour);
         }
         for (var id : Item.getAssetMap().getAssetMap().keySet()) {
-            if (!id.startsWith(FluidContainers.EMPTY + "_") && !LiquidMeasure.potion(id)
+            if (!id.startsWith(FluidContainers.EMPTY + "_") && !LiquidMeasure.potion(id) && !LiquidMeasure.drink(id)
                     && !id.equals(LiquidMeasure.MUG) && !id.equals(LiquidMeasure.WATER)
                     && !id.equals(LiquidMeasure.MILK) && !id.equals(LiquidMeasure.MOSSHORN)) continue;
             var contents = LiquidMeasure.drain(new ItemStack(id));

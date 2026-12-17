@@ -1,0 +1,31 @@
+{
+  "Input": [
+    {
+      "ItemId": "Deco_Hive",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Honey",
+    "Quantity": 1,
+    "Metadata": {
+      "Millibuckets": 1000
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_Honey",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

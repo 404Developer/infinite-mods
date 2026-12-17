@@ -10,10 +10,16 @@ from __future__ import annotations
 def basin_work() -> dict[str, dict]:
     jobs = {}
 
+    def measure(fluid, mb):
+        metadata = {"Millibuckets": mb}
+        if fluid == "MosshornMilk":
+            metadata["InfiniteCanisterFluid"] = fluid
+            fluid = "Sample"
+        return {"ItemId": f"Infinite_Canister_{fluid}", "Quantity": 1, "Metadata": metadata}
+
     def amounts(items, liquids):
         return ([{"ItemId": item, "Quantity": n} for item, n in items]
-                + [{"ItemId": f"Infinite_Canister_{fluid}", "Quantity": 1, "Metadata": {"Millibuckets": mb}}
-                   for fluid, mb in liquids])
+                + [measure(fluid, mb) for fluid, mb in liquids])
 
     def add(machine, name, items, products, *, take=(), give=(), heat=None, seconds=5):
         inputs, outputs = amounts(items, take), amounts(products, give)
@@ -45,6 +51,17 @@ def basin_work() -> dict[str, dict]:
     for fluid in ("Water", "Lava", "Biofuel", "CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Steam"):
         mix(f"Fill_{fluid}", [("Infinite_Canister", 1)], [(f"Infinite_Canister_{fluid}", 1)],
             take=[(fluid, 1000)], seconds=2)
+
+    # A cup is a single serving. Heated recipes also work with Mosshorn milk.
+    for milk in ("Milk", "MosshornMilk"):
+        mix(f"Builders_Tea_{milk}", [("Plant_Leaves_Apple", 2)], [], take=[("Water", 500), (milk, 500)],
+            give=[("BuildersTea", 1000)], heat=hot)
+        mix(f"Chocolate_{milk}", [("Kinetic_Spiral_Nibs", 2)], [], take=[("Honey", 250), (milk, 750)],
+            give=[("Chocolate", 1000)], heat=hot)
+    press("Chocolate_Bar", [], [("Kinetic_Chocolate_Bar", 1)], take=[("Chocolate", 250)])
+    mix("Melt_Chocolate", [("Kinetic_Chocolate_Bar", 1)], [], give=[("Chocolate", 250)], heat=hot)
+    press("Ember_Base", [("Kinetic_Grain_Mix", 1), ("Ingredient_Charcoal", 2)], [("Kinetic_Ember_Base", 1)])
+    press("Wild_Honey", [("Deco_Hive", 1)], [], give=[("Honey", 1000)])
 
     # A bucket of dye bath treats a batch of eight. White wool can be recovered by washing.
     for colour in ("Black", "Blue", "Cyan", "Green", "Orange", "Pink", "Purple", "Red", "Yellow"):
