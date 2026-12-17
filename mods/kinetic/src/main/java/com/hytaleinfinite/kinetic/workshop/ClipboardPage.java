@@ -16,8 +16,8 @@ import org.joml.Vector3i;
 public final class ClipboardPage extends BlockScreen {
     private static final List<String> BUTTONS = List.of("Notes", "Supplies", "Settings", "Share",
         "Row0", "Row1", "Row2", "Row3", "Check0", "Check1", "Check2", "Check3",
-        "Up", "Down", "Add", "Write", "Remove", "Previous", "Next");
-    private static final int ROWS = 4;
+        "Up", "Down", "Add", "Write", "Remove", "ClearDone", "Previous", "Next");
+    private static final int ROWS = ClipboardBook.ROWS;
 
     private WorkshopUse.Hand hand;
     private final PostedClipboard posted;
@@ -28,7 +28,7 @@ public final class ClipboardPage extends BlockScreen {
     private boolean settings;
     private String draft = "";
     private String hint = "Select a note to edit it · Tick a box to finish";
-    private boolean removing;
+    private String removing;
 
     private ClipboardPage(WorkshopUse.Hand hand) {
         super(hand.player(), hand.world(), new Vector3i(), "Pages/Infinite/Kinetic_Work_Clipboard.ui");
@@ -79,7 +79,7 @@ public final class ClipboardPage extends BlockScreen {
     private boolean refresh() {
         if (posted == null || posted.item() == current) return false;
         current = posted.item();
-        removing = false;
+        removing = null;
         selected = page = 0;
         hint = "Shared notes changed · Select the line again";
         return true;
@@ -93,15 +93,16 @@ public final class ClipboardPage extends BlockScreen {
 
     @Override
     protected boolean requiresCurrentView(@Nonnull String name) {
-        return posted != null || name.equals("Remove") || name.equals("Share") || name.equals("Write");
+        return posted != null || name.equals("Remove") || name.equals("ClearDone") || name.equals("Share") || name.equals("Write");
     }
 
     @Override
     protected void input(@Nonnull String field, @Nonnull String value) {
         if (settings) return;
-        removing = false;
-        draft = ClipboardBook.valid(value) ? value.strip() : "";
-        hint = draft.isEmpty() ? "Use 1–40 plain characters" : "Add a new line or replace the selected line";
+        removing = null;
+        draft = ClipboardBook.valid(value, supplies) ? value.strip() : "";
+        hint = draft.isEmpty() ? "Use 1–" + (supplies ? ClipboardBook.LENGTH : ClipboardBook.NOTE_LENGTH)
+            + " plain characters" : "Add a new line or replace the selected line";
     }
 
     private void select(int index, int size) {
@@ -139,8 +140,8 @@ public final class ClipboardPage extends BlockScreen {
     @Override
     protected void click(@Nonnull String button) {
         if (!isThere() || !BUTTONS.contains(button) || refresh()) return;
-        boolean confirmed = removing;
-        removing = false;
+        boolean confirmed = button.equals(removing);
+        removing = null;
         if (button.equals("Notes") || button.equals("Supplies") || button.equals("Settings")) {
             selected = page = 0;
             settings = button.equals("Settings");
@@ -177,9 +178,23 @@ public final class ClipboardPage extends BlockScreen {
             commit(ClipboardBook.write(current, supplies, lines), before.done() ? "Reopened" : "Checked off");
             return;
         }
+        if (button.equals("ClearDone") && !settings) {
+            long done = lines.stream().filter(ClipboardBook.Line::done).count();
+            if (done == 0) {
+                hint = "No checked lines to clear";
+            } else if (!confirmed) {
+                removing = button;
+                hint = "Press Clear done again to erase " + done + " checked lines";
+            } else {
+                lines.removeIf(ClipboardBook.Line::done);
+                commit(ClipboardBook.write(current, supplies, lines), "Cleared " + done + " checked lines");
+                select(selected, lines.size());
+            }
+            return;
+        }
         if (button.equals("Remove") && size > 0) {
             if (!confirmed) {
-                removing = true;
+                removing = button;
                 hint = "Press Remove again to erase line " + (selected + 1);
                 return;
             }
@@ -199,7 +214,7 @@ public final class ClipboardPage extends BlockScreen {
             Collections.swap(lines, selected, index);
             select(index, size);
         } else if (button.equals("Write") || button.equals("Add")) {
-            if (draft.isEmpty()) {
+            if (!ClipboardBook.valid(draft, supplies)) {
                 hint = "Type a note first";
                 return;
             }
@@ -222,6 +237,14 @@ public final class ClipboardPage extends BlockScreen {
         commit(ClipboardBook.write(current, supplies, lines), "Saved line " + (selected + 1));
     }
 
+    /** Keep words intact where possible. Hard breaks never split a surrogate pair. */
+    private static int wrap(String text) {
+        int split = text.lastIndexOf(' ', 40);
+        if (split >= Math.max(16, text.length() - 40)) return split;
+        int mid = Math.min(36, (text.length() + 1) / 2);
+        return Character.isLowSurrogate(text.charAt(mid)) ? mid + 1 : mid;
+    }
+
     private static String fit(String text, int limit) {
         return text.codePointCount(0, text.length()) <= limit ? text : text.substring(0, text.offsetByCodePoints(0, limit - 1)) + "…";
     }
@@ -237,6 +260,7 @@ public final class ClipboardPage extends BlockScreen {
         view.text("#Page", (page + 1) + " / " + Math.max(1, Math.ceilDiv(size, ROWS)));
         view.text("#Hint", fit(hint, 54));
         view.visible("#Editors", !settings);
+        view.visible("#ClearDone", !settings && lines.stream().anyMatch(ClipboardBook.Line::done));
         view.visible("#PasteTip", settings);
         view.visible("#Empty", size == 0);
         view.text("#Empty", settings ? "Right-click a machine to record its settings"
@@ -250,7 +274,11 @@ public final class ClipboardPage extends BlockScreen {
             view.visible("#Check" + i, !settings);
             view.visible("#Checked" + i, !settings && lines.get(index).done());
             view.text("#Number" + i, Integer.toString(index + 1));
-            view.text("#Note" + i, settings ? fit(profiles.get(index).line(current), 44) : lines.get(index).text());
+            String text = settings ? fit(profiles.get(index).line(current), 44) : lines.get(index).text();
+            int split = settings || text.length() <= 40 ? 0 : wrap(text);
+            view.text("#Note" + i, split == 0 ? text : "");
+            view.text("#Upper" + i, split == 0 ? "" : text.substring(0, split).stripTrailing());
+            view.text("#Lower" + i, split == 0 ? "" : text.substring(split).stripLeading());
         }
     }
 }

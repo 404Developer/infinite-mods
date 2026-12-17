@@ -88,13 +88,35 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
             visitor.type("Draft", "Prepare spare shafts");
             visitor.click("Add");
         });
+        String longNote = "Fit the new copper shaft and test the clutch before restarting";
         test.later(step + 10, () -> {
             if (!visitor.hasPage()) return;
             test.expect("Prepare spare shafts".equals(visitor.text("Note1")), "write to the mounted clipboard");
+            visitor.type("Draft", longNote);
+            visitor.click("Add");
+        });
+        test.later(step + 15, () -> {
+            if (!visitor.hasPage()) return;
+            test.expect((visitor.text("Upper2") + " " + visitor.text("Lower2")).equals(longNote),
+                "a long note wraps across two labels without losing any words");
+            visitor.click("Check2");
+        });
+        test.later(step + 20, () -> {
+            if (visitor.hasPage()) visitor.click("ClearDone");
+        });
+        test.later(step + 25, () -> {
+            if (!visitor.hasPage()) return;
+            test.expect(visitor.text("Hint").contains("again") && !visitor.text("Lower2").isEmpty(),
+                "clearing checked notes needs a second click");
+            visitor.click("ClearDone");
+        });
+        test.later(step + 30, () -> {
+            if (!visitor.hasPage()) return;
+            test.expect("Workshop notes · 2".equals(visitor.text("Title")), "clearing keeps both unchecked lines");
             bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.CLIPBOARD), false);
             visitor.click("Share");
         });
-        test.later(step + 15, () -> {
+        test.later(step + 35, () -> {
             if (visitor.hasPage()) visitor.dismiss();
             var post = PostedClipboard.at(world, at.x, at.y, at.z);
             if (post != null) {
@@ -110,7 +132,7 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
             Blocks.place(world, at.x, at.y, at.z, "air", Direction.UP);
             Blocks.place(world, x, y, z, "air", Direction.UP);
         });
-        test.later(step + 21, () -> {
+        test.later(step + 41, () -> {
             var changed = ClipboardBook.write(board, false, List.of(new ClipboardBook.Line("#Workshop west", false),
                 new ClipboardBook.Line("Prepare spare shafts", false)));
             recover(changed);

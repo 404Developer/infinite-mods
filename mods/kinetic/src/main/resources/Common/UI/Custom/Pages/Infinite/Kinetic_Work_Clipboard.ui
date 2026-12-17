@@ -103,6 +103,16 @@ $C.@PageOverlay {
       Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      Label #Upper0 {
+      Anchor: (Left: 6, Top: 0, Width: 500, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Lower0 {
+      Anchor: (Left: 6, Top: 22, Width: 500, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
     }
     }
 
@@ -148,6 +158,16 @@ $C.@PageOverlay {
       Label #Note1 {
       Anchor: (Left: 6, Top: 0, Width: 500, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Upper1 {
+      Anchor: (Left: 6, Top: 0, Width: 500, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Lower1 {
+      Anchor: (Left: 6, Top: 22, Width: 500, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
     }
@@ -197,6 +217,16 @@ $C.@PageOverlay {
       Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      Label #Upper2 {
+      Anchor: (Left: 6, Top: 0, Width: 500, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Lower2 {
+      Anchor: (Left: 6, Top: 22, Width: 500, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
     }
     }
 
@@ -242,6 +272,16 @@ $C.@PageOverlay {
       Label #Note3 {
       Anchor: (Left: 6, Top: 0, Width: 500, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Upper3 {
+      Anchor: (Left: 6, Top: 0, Width: 500, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #Lower3 {
+      Anchor: (Left: 6, Top: 22, Width: 500, Height: 22);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
     }
@@ -290,6 +330,22 @@ $C.@PageOverlay {
     }
     }
 
+    Button #ClearDone {
+      Anchor: (Left: 534, Top: 342, Width: 106, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Stop.png"),
+        Hovered: (Background: "Kinetic_Controls/StopHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/StopPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.clipboard.clear;
+    }
+    }
+
     Group #Editors {
       LayoutMode: Full;
       Anchor: (Left: 44, Top: 406, Width: 616, Height: 88);
@@ -308,7 +364,7 @@ $C.@PageOverlay {
       Style: (FontSize: 16, TextColor: #fff1db);
       PlaceholderStyle: (FontSize: 15, TextColor: #a3c6c5);
       PlaceholderText: %kinetic.customUI.clipboard.draft;
-      MaxLength: 40;
+      MaxLength: 72;
     }
       Button #Add {
       Anchor: (Left: 0, Top: 46, Width: 106, Height: 42);

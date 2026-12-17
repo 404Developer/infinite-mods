@@ -67,6 +67,8 @@ def row(i):
       {anchor(49, 0, 256, 22)}
       {style("Row")}
       {label("", 3, 0, 250, 22, 16, INK, f" #Note{i}")}
+      {label("", 3, 0, 250, 11, 14, INK, f" #Upper{i}")}
+      {label("", 3, 11, 250, 11, 14, INK, f" #Lower{i}")}
     }}"""
 
 
@@ -85,7 +87,7 @@ def editor():
       Style: (FontSize: 16, TextColor: #fff1db);
       PlaceholderStyle: (FontSize: 15, TextColor: #a3c6c5);
       PlaceholderText: {KEY}draft;
-      MaxLength: 40;
+      MaxLength: 72;
     }}"""
     for name, kind, x in (("Add", "Go", 0), ("Write", "Action", 56), ("Up", "Rate", 108), ("Down", "Rate", 154)):
         yield button(name, kind, KEY+name.lower(), x, 23)
@@ -101,6 +103,7 @@ def elements():
     yield button("Previous", "Small", "<", 108, 171)
     yield label("", 130, 171, 91, 19, 15, INK, " #Page")
     yield button("Next", "Small", ">", 222, 171)
+    yield button("ClearDone", "Stop", KEY+"clear", 267, 171, hidden=True)
     yield hidden("Editors", 22, 203, 308, 44, "\n      ".join(editor()))
     yield hidden("PasteTip", 22, 203, 308, 18, label(KEY+"paste", 0, 0, 308, 18, 14))
     yield button("Remove", "Stop", KEY+"remove", 221, 226)

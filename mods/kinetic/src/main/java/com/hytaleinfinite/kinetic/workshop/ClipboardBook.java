@@ -14,7 +14,10 @@ import javax.annotation.Nullable;
 
 /** Portable checklists, a separate snapshot of missing supplies, and validated machine presets. */
 public final class ClipboardBook {
-    public static final int LIMIT = 16;
+    public static final int PAGES = 51;
+    static final int ROWS = 4;
+    public static final int LIMIT = ROWS * PAGES;
+    public static final int NOTE_LENGTH = 72;
     public static final int LENGTH = 40;
     private static final String NOTES = "KineticChecklist";
     private static final String BILL = "KineticRequirements";
@@ -35,8 +38,10 @@ public final class ClipboardBook {
         return !ItemStack.isEmpty(item) && WorkshopKit.CLIPBOARD.equals(item.getItemId()) && item.getQuantity() == 1;
     }
 
-    static boolean valid(String text) {
-        return text != null && !text.isBlank() && text.length() <= LENGTH
+    static boolean valid(String text) { return valid(text, true); }
+
+    static boolean valid(String text, boolean bill) {
+        return text != null && !text.isBlank() && text.length() <= (bill ? LENGTH : NOTE_LENGTH)
             && text.codePoints().noneMatch(c -> Character.isISOControl(c) || Character.getType(c) == Character.FORMAT
                 || Character.getType(c) == Character.SURROGATE || c == '<' || c == '>' || c == 0x2028 || c == 0x2029);
     }
@@ -44,18 +49,19 @@ public final class ClipboardBook {
     public static List<Line> lines(ItemStack item, boolean bill) {
         if (!board(item)) return List.of();
         try {
-            return parse(item.getFromMetadataOrNull(bill ? BILL : NOTES, Codec.STRING), limit(bill));
+            return parse(item.getFromMetadataOrNull(bill ? BILL : NOTES, Codec.STRING), bill);
         } catch (RuntimeException invalid) {
             return List.of();
         }
     }
 
-    private static List<Line> parse(@Nullable String raw, int limit) {
-        if (raw == null || raw.isEmpty() || raw.length() > (LENGTH + 2) * limit) return List.of();
+    private static List<Line> parse(@Nullable String raw, boolean bill) {
+        int limit = limit(bill);
+        if (raw == null || raw.isEmpty() || raw.length() > ((bill ? LENGTH : NOTE_LENGTH) + 2) * limit) return List.of();
         var result = new ArrayList<Line>();
         for (String line : raw.split("\n", -1)) {
             if (result.size() >= limit || line.length() < 2 || (line.charAt(0) != '0' && line.charAt(0) != '1')
-                    || !valid(line.substring(1))) return List.of();
+                    || !valid(line.substring(1), bill)) return List.of();
             result.add(new Line(line.substring(1), line.charAt(0) == '1'));
         }
         return List.copyOf(result);
@@ -71,7 +77,7 @@ public final class ClipboardBook {
         if (!board(item) || entries.size() > limit(bill)) return item;
         var result = new StringJoiner("\n");
         for (Line entry : entries) {
-            if (!valid(entry.text)) return item;
+            if (!valid(entry.text, bill)) return item;
             result.add((entry.done ? "1" : "0") + entry.text.strip());
         }
         var updated = item.withMetadata(bill ? BILL : NOTES, Codec.STRING, result.toString());

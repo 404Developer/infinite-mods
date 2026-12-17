@@ -365,7 +365,16 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(other != null && ClipboardBook.lines(saved(other), false).equals(notes)
                 && ClipboardBook.profiles(other).size() == CONTROLS.length && ControlNotes.paste(world, control(1, true), other)
                 && ClipboardBook.share(written, other) == null, "share validated notes and nine presets only with a blank clipboard");
-        for (var invalid : List.of(" ", "<bad>", "bad\nline", "x".repeat(41))) {
+        var pages = new ArrayList<ClipboardBook.Line>();
+        for (int i = 0; i < 51 * 4; i++) pages.add(new ClipboardBook.Line("a".repeat(70) + "𐐀", i % 2 == 0));
+        var journal = saved(ClipboardBook.write(packed, false, pages));
+        test.expect(ClipboardBook.lines(journal, false).equals(pages) && ClipboardBook.lines(journal, true).equals(full.subList(0, 64)),
+            "save 51 pages of long notes alongside all 64 supply lines");
+        pages.add(notes.getFirst());
+        test.expect(ClipboardBook.write(journal, false, pages).equals(journal)
+            && ClipboardBook.write(journal, true, pages.subList(0, 1)).equals(journal),
+            "refuse excess pages and keep the shorter supply limit");
+        for (var invalid : List.of(" ", "<bad>", "bad\nline", "x".repeat(ClipboardBook.NOTE_LENGTH + 1))) {
             test.expect(written.equals(ClipboardBook.write(written, false, List.of(new ClipboardBook.Line(invalid, false)))),
                 "invalid clipboard edits preserve the board");
         }
