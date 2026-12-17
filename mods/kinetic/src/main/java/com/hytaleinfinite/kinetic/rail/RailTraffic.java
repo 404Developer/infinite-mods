@@ -97,7 +97,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             if (yard == null) return;
             RailSections.remove(world, key);
             var removed = buffer.getComponent(ref, Rail.type);
-            if (removed != null && removed.kind() == Rail.CONTROLLER) yard.controllers.add(key);
+            if (removed != null && removed.controller()) yard.controllers.add(key);
             yard.detach(key);
             yard.dirty.remove(key);
         }
@@ -112,7 +112,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         RailSections.index(world, pos, rail);
         yard.update(pos, rail);
         if (hasState(rail)) yard.dirty.add(pos);
-        if (rail.kind() == Rail.CONTROLLER) yard.controllers.add(pos);
+        if (rail.kind() == Rail.CONTROLLER || rail.kind() == Rail.ASSEMBLER) yard.controllers.add(pos);
     }
 
     /** The sum of the offsets bounds the distance along any axis after turning or pitching. */

@@ -4,13 +4,13 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.DispensedItems;
 import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.rail.RailOrders.Result;
 import java.util.List;
-
-import com.hytaleinfinite.api.item.DispensedItems;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Rail.ASSEMBLER;
@@ -27,6 +27,25 @@ public final class CartWorks {
     public static final String CHEST = "Kinetic_Chest_Cart";
     public static final String FURNACE = "Kinetic_Furnace_Cart";
     public static final String ASSEMBLY_TRACK = "Kinetic_Cart_Assembler";
+
+    public enum Program {
+        CLAMP("Receive and launch", Result.CLAMPED),
+        BOOST("Powered launch", Result.WORKS_BOOST),
+        EXCHANGE("Detector exchange", Result.WORKS_EXCHANGE),
+        RELEASE("Powered unloading", Result.WORKS_RELEASE),
+        SPEED("Speed controller", Result.WORKS_SPEED);
+
+        final String label;
+        final Result message;
+        Program(String label, Result message) {
+            this.label = label;
+            this.message = message;
+        }
+
+        static Program read(int index) {
+            return index >= 0 && index < values().length ? values()[index] : CLAMP;
+        }
+    }
 
     private CartWorks() {}
 
@@ -48,7 +67,14 @@ public final class CartWorks {
             return RailOrders.use(world, x(dest), y(dest), z(dest), inventory, slot, true) == Result.PARKED
                 ? DispensedItems.Result.USED : DispensedItems.Result.BLOCKED;
         });
-        for (var track : TRACKS) SignalInputs.register(track.get(ASSEMBLER), CartWorks::signal);
+        for (var track : TRACKS) {
+            SignalInputs.register(track.get(ASSEMBLER), CartWorks::signal);
+            SignalOutputs.register(track.get(ASSEMBLER), (world, x, y, z) -> {
+                var rail = Rail.at(world, x, y, z);
+                return new SignalOutputs.Output(rail != null && rail.works == Program.EXCHANGE
+                    && !rail.mode && rail.occupied() ? SignalInputs.MAX : 0, null);
+            });
+        }
         // These two interactive blocks have no persisted contents. A rider must leave before lifting.
         BlockMotion.registerRebuildable(RailSeat.SEAT);
         BlockMotion.registerRebuildable(RailSeat.CAB);
@@ -75,7 +101,7 @@ public final class CartWorks {
     }
 
     static boolean cart(String id) {
-        return CART.equals(id) || CHEST.equals(id) || FURNACE.equals(id);
+        return CART.equals(id) || CHEST.equals(id) || FURNACE.equals(id) || "Rail_Kart".equals(id);
     }
 
     public static String bogie(int gauge) {
@@ -130,14 +156,27 @@ public final class CartWorks {
         return clamped ? "On" : Blocks.DEFAULT_STATE;
     }
 
-    /** Only a rising edge dispatches a parked cart. A sustained signal lets arriving trains pass. */
+    static Result program(World world, long pos, Rail rail) {
+        if (rail.occupied() || TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;
+        rail.works = Program.read(rail.works.ordinal() + 1);
+        rail.mode = false;
+        changed(world, pos, rail);
+        sound(world, pos, "Switch");
+        return rail.works.message;
+    }
+
+    /** A detector's own occupancy signal must never relaunch a parked train. */
     private static void signal(World world, int x, int y, int z, int previous, int level) {
         long pos = pack(x, y, z);
         Rail rail = at(world, pos);
         if (rail == null || rail.kind() != ASSEMBLER) return;
         if (previous == 0 && level > 0 && !rail.mode && rail.parked() && !rail.spacer()) {
             Train train = Train.find(world, pos, rail);
-            if (train != null && stopped(train) && !occupied(train)) send(train, pos, rail);
+            if (train != null && stopped(train) && !occupied(train)) {
+                if (rail.works == Program.RELEASE) {
+                    if (fitted(rail.car)) WagonBody.attach(world, pos, true);
+                } else if (rail.works != Program.EXCHANGE) send(train, pos, rail);
+            }
         }
         changed(world, pos, rail);
     }
@@ -167,13 +206,29 @@ public final class CartWorks {
     static boolean arrive(Train train) {
         var lead = train.head();
         var car = lead.wagon();
-        if (car.dwell != Wagon.ARRIVING || on(train.world(), lead.pos(), lead.rail()) || RailRiders.driven(train)) {
-            return false;
-        }
+        var rail = lead.rail();
+        if (car.dwell != Wagon.ARRIVING || rail.mode || RailRiders.driven(train)) return false;
+        boolean powered = rail.controller() ? ControllerRail.level(train.world(), lead.pos()) > 0
+            : high(train.world(), lead.pos());
+        boolean exchange = rail.works == Program.EXCHANGE;
+        if (rail.works == Program.CLAMP && powered || rail.works == Program.RELEASE && !powered) return false;
+        boolean launch = powered && (rail.works == Program.BOOST || rail.works == Program.SPEED);
         car.dwell = Wagon.SERVED;
+        if ((launch || exchange && !fitted(car)) && !occupied(train)) {
+            train.brake(true);
+            send(train, lead.pos(), rail);
+            return true;
+        }
         for (var member : train.cars()) member.wagon().boost = 0;
         train.brake(true);
-        if (fitted(car) && !occupied(train)) WagonBody.attach(train.world(), lead.pos(), true);
+        if (fitted(car) && !occupied(train) && WagonBody.attach(train.world(), lead.pos(), true) > 0 && exchange) {
+            // Setting down a paired deck may split the formation. Only the remaining lead continues.
+            var onward = Train.find(train.world(), lead.pos(), rail);
+            if (onward != null) {
+                onward.head().wagon().dwell = Wagon.SERVED;
+                onward.brake(false);
+            }
+        }
         sound(train.world(), lead.pos(), "Couple");
         return true;
     }
@@ -210,6 +265,9 @@ public final class CartWorks {
             }
         }
         if (train.head().rail().kind() == ASSEMBLER) train.head().wagon().dwell = Wagon.SERVED;
+        if (!rail.mode && rail.works == Program.BOOST) {
+            for (var member : train.cars()) member.wagon().boost = Wagon.BOOST;
+        }
         train.brake(false);
         sound(world, pos, built ? "Couple" : "Depart");
         return built ? Result.FITTED : Result.RELEASED;
@@ -253,19 +311,27 @@ public final class CartWorks {
         }
         if (rail.kind() == ASSEMBLER) {
             long pos = pack(x, y, z);
+            lines.add(rail.works.label + (rail.occupied() ? "" : " · Crouch-F with Paper to change"));
             if (!rail.occupied()) {
-                lines.add(rail.mode ? "Through track · F to enable assembly"
-                    : high(world, pos) ? "Powered · Trains pass through" : "Ready to receive · F to bypass");
+                lines.add(rail.mode ? "Through track · F to enable assembly" : switch (rail.works) {
+                    case EXCHANGE -> "Swap a glued build on arrival · Output while occupied";
+                    case BOOST -> "Power to assemble and boost · Off to receive";
+                    case RELEASE -> "Power to stop and unload · Off to pass";
+                    case SPEED -> "Signal sets speed · " + ControllerRail.level(world, pos) + "/15 · Off to receive";
+                    case CLAMP -> high(world, pos) ? "Powered · Trains pass through" : "Ready to receive · F to bypass";
+                });
                 lines.add("Build above one parked frame or span two bogies with a glued deck");
                 lines.add("Up to " + Train.MAX_CARS + " frames across " + Train.MAX_LENGTH + " rails");
             } else if (rail.parked()) {
                 if (!RailSeat.in(rail.car).isEmpty()) {
                     // F belongs to the seat here, even while the clamp is closed.
                     if (rail.body() != null) lines.add("Crouch and use Assembly Glue here to set down the build");
-                    if (!rail.mode) lines.add("Pulse to dispatch with the seats empty");
+                    if (!rail.mode && rail.works != Program.EXCHANGE && rail.works != Program.RELEASE) lines.add("Pulse to dispatch with the seats empty");
                 } else {
                     lines.add(fitted(rail.car) && !on(world, pos, rail) ? "F to set down the build for editing"
-                        : rail.mode || fitted(rail.car) ? "F to dispatch" : "F or a signal pulse to assemble and dispatch");
+                        : rail.mode || fitted(rail.car) ? "F to dispatch"
+                        : rail.works == Program.EXCHANGE || rail.works == Program.RELEASE ? "F to assemble and dispatch"
+                        : "F or a signal pulse to assemble and dispatch");
                 }
             }
         }

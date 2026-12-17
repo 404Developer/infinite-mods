@@ -162,7 +162,7 @@ public final class Railways {
         if (rail == null) return null;
         return switch (kind) {
             case ACTIVITY -> {
-                if (rail.kind() == CONTROLLER)
+                if (rail.controller())
                     yield new SignalReadings.Reading(kind, ControllerRail.level(world, pack(x, y, z)), 15);
                 boolean active = rail.kind() == SIGNAL ? Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
                     : rail.occupied();

@@ -57,6 +57,9 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Standard track. Track without either gauge flag is compact.").add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (r, v) -> r.name = v == null ? "" : v, r -> r.name)
         .documentation("Station name shown on timetables.").add()
+        .append(new KeyedCodec<>("AssemblyProgram", Codec.INTEGER), (r, v) -> r.works = CartWorks.Program.read(v),
+            r -> r.kind == ASSEMBLER && r.works != CartWorks.Program.CLAMP ? r.works.ordinal() : null)
+        .documentation("How the clamp responds to cart arrivals and power.").add()
         .append(new KeyedCodec<>("Mode", Codec.BOOLEAN), (r, v) -> r.mode = v, r -> r.mode)
         .documentation("Manual diversion, power, laden detection or unloading.").add()
         .append(new KeyedCodec<>("Line", Codec.INTEGER), (r, v) -> r.line = Math.clamp(v, 0, LINES), r -> r.line)
@@ -89,6 +92,7 @@ public final class Rail implements Component<ChunkStore> {
     private int kind;
     private int gauge = COMPACT;
     String name = "";
+    CartWorks.Program works = CartWorks.Program.CLAMP;
     boolean mode, left, redOutput;
     int signalMode;
     int line;
@@ -136,6 +140,10 @@ public final class Rail implements Component<ChunkStore> {
     public boolean broad() { return gauge != COMPACT; }
     public String name() { return name; }
     public boolean mode() { return mode; }
+    public CartWorks.Program program() { return works; }
+    boolean controller() {
+        return kind == CONTROLLER || kind == ASSEMBLER && !mode && works == CartWorks.Program.SPEED;
+    }
     public boolean left() { return kind == SWITCH && left; }
     public boolean chain() { return kind == SIGNAL && (signalMode & 1) != 0; }
     public boolean oneWay() { return kind == SIGNAL && (signalMode & 2) != 0; }
@@ -209,6 +217,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.gauge = gauge;
         copy.name = name;
         copy.mode = mode;
+        copy.works = works;
         copy.detector = detector;
         copy.left = left;
         copy.signalMode = signalMode;

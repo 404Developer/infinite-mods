@@ -40,7 +40,7 @@ final class TrainSpeed {
             velocity = 0;
         }
         double target = Math.min(top, Math.max(yard, velocity + ACCELERATION / rate));
-        if (head.rail().kind() == CONTROLLER) {
+        if (head.rail().controller()) {
             var level = ControllerRail.level(train.world(), head.pos());
             // Always finish the approach to the centre. Only a centred train can reverse safely.
             target = level == 0 && wagon.phase != 0 ? yard : top * level / 15.0;

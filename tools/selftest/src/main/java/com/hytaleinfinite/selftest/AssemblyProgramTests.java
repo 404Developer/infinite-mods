@@ -1,0 +1,140 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.ControllerRail;
+import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.signals.LeverInteraction;
+import java.util.Arrays;
+
+import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
+
+/** Two routes exercise automatic arrival, power changes and safe exchange without a rider. */
+final class AssemblyProgramTests {
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private final ItemStack paid = new ItemStack("Rail_Kart").withMetadata("Lot", Codec.INTEGER, 71);
+    private boolean boosted, detected, carried;
+
+    AssemblyProgramTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    private Rail rail(int i) { return Rail.at(world, x + i, y, z); }
+    private long floor(int i) { return BlockPos.pack(x + i, y + 1, z); }
+
+    private void clean() {
+        for (int i = 0; i <= 30; i++) for (int k = 0; k < 2; k++) for (int h = 3; h >= -1; h--) {
+            if (Blocks.type(world, x + i, y + h, z + k) != BlockType.EMPTY)
+                Blocks.place(world, x + i, y + h, z + k, "air", RotationTuple.NONE);
+        }
+    }
+
+    private ItemStack use(int i, ItemStack stack, boolean crouch, RailOrders.Result expected) {
+        var hand = new SimpleItemContainer((short) 1);
+        if (stack != null) hand.setItemStackForSlot((short) 0, stack);
+        var result = RailOrders.use(world, x + i, y, z, hand, (short) 0, crouch);
+        test.expect(result == expected, "clamp " + i + " expected " + expected + " got " + result);
+        return hand.getItemStack((short) 0);
+    }
+
+    private void build() {
+        var east = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
+            && Direction.of(Blocks.rotate(r, 0, 0, -1)) == Direction.EAST).findFirst().orElseThrow();
+        boolean ok = true;
+        for (int i = 0; i <= 30; i++) {
+            if (i == 20) continue;
+            ok &= Blocks.place(world, x + i, y - 1, z, "Rock_Stone", RotationTuple.NONE);
+            int kind = (i % 4 == 2) ? Rail.ASSEMBLER : Rail.STRAIGHT;
+            ok &= Blocks.place(world, x + i, y, z, Railways.TRACK.get(kind), east);
+        }
+        test.expect(ok, "lay compact tracks for five clamp programs");
+        for (int i : new int[] {2, 22, 26}) {
+            test.place(x + i, y - 1, z + 1, "Rock_Stone", Direction.UP);
+            test.place(x + i, y, z + 1, "Signals_Lever", Direction.UP);
+        }
+    }
+
+    private void select(int i, int n) {
+        var choices = new RailOrders.Result[] {WORKS_BOOST, WORKS_EXCHANGE, WORKS_RELEASE, WORKS_SPEED, CLAMPED};
+        var paper = new ItemStack("Kinetic_Paper");
+        for (int step = 0; step < n; step++)
+            test.expect(paper.equals(use(i, paper, true, choices[step])), "keep the program sheet");
+        var copy = Rail.CODEC.decode(Rail.CODEC.encode(rail(i), new ExtraInfo()), new ExtraInfo());
+        test.expect(copy.program().ordinal() == n % 5 && rail(i).clone().program() == copy.program(),
+            "reload clamp " + i + " program " + n % 5);
+    }
+
+    private void prepare() {
+        select(2, 1);
+        select(6, 2);
+        select(10, 2);
+        select(14, 3);
+        select(18, 5);
+        select(22, 4);
+        select(26, 3);
+        use(2, paid, true, PARKED);
+        use(22, new ItemStack(CartWorks.CART), true, PARKED);
+        for (int i : new int[] {6, 22}) {
+            test.place(x + i, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+            test.place(x + i, y + 2, z, "Rock_Stone_Brick", Direction.UP);
+            test.expect(Bonds.join(world, floor(i), BlockPos.offset(floor(i), Direction.UP)) == 1, "prepare deck above clamp " + i);
+        }
+        test.expect(LeverInteraction.use(world, x + 26, y, z + 1), "power the receiving activator");
+    }
+
+    private void observe() {
+        var sensor = SignalOutputs.source(Blocks.type(world, x + 6, y, z));
+        if (rail(6).occupied() && sensor != null && sensor.sample(world, x + 6, y, z).level() == 15) detected = true;
+        for (int i = 2; i <= 5; i++) if (rail(i).speed() >= 5) boosted = true;
+        for (int i = 7; i <= 9; i++) if (rail(i).body() != null) carried = true;
+    }
+
+    int schedule() {
+        test.step(1, this::clean);
+        test.step(6, this::build);
+        test.step(16, this::prepare);
+        test.step(28, () -> {
+            test.expect(LeverInteraction.use(world, x + 2, y, z + 1), "launch with a boost pulse");
+            use(22, null, false, FITTED);
+        });
+        test.step(49, () -> {
+            test.expect(rail(22).body() != null && rail(22).phase() == 0 && ControllerRail.level(world, BlockPos.pack(x + 22, y, z)) == 0,
+                "controller holds the assembled cart at zero input");
+            test.expect(LeverInteraction.use(world, x + 22, y, z + 1), "apply controller power");
+        });
+        for (int tick = 29; tick <= 265; tick++) test.step(tick, this::observe);
+        test.step(278, () -> {
+            test.expect(boosted && detected && carried, "boosted arrival, detector output and live load · " + boosted + "/" + detected + "/" + carried);
+            test.expect(rail(18).parked() && paid.equals(rail(18).frame()) && rail(18).body() == null
+                && BlockType.EMPTY == Blocks.type(world, x + 6, y + 1, z)
+                && Bonds.linked(world, floor(10), BlockPos.offset(floor(10), Direction.UP)),
+                "one paid rail kart collected a glued load, delivered it and passed the unpowered activator");
+            test.expect(rail(26).parked() && rail(26).body() == null
+                && Bonds.linked(world, floor(26), BlockPos.offset(floor(26), Direction.UP)),
+                "the powered activator receives the controlled build");
+            if (rail(18).parked()) test.expect(paid.equals(use(18, null, true, RECOVERED)), "native kart returns intact");
+            if (rail(26).parked()) use(26, null, true, RECOVERED);
+        });
+        test.step(302, this::clean);
+        return 303;
+    }
+}

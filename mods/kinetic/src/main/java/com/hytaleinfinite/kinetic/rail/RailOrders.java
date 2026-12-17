@@ -17,6 +17,7 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 public final class RailOrders {
     public enum Result {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, CONTROLLER_FLIPPED, LINE, SWITCH_LINE,
+        WORKS_BOOST, WORKS_EXCHANGE, WORKS_RELEASE, WORKS_SPEED,
         THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
@@ -60,6 +61,8 @@ public final class RailOrders {
                 changed(world, pos, rail);
                 return Result.FILTERED;
             }
+            if (crouching && rail.kind() == ASSEMBLER && !empty && "Kinetic_Paper".equals(held.getItemId()))
+                return CartWorks.program(world, pos, rail);
             if (!empty) return Result.NO_WAGON;
             if (crouching && rail.kind() == SIGNAL) {
                 if (TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;

@@ -26,7 +26,7 @@ public final class ControllerRail {
         for (int i = 1; i <= RANGE; i++) {
             pos = BlockPos.offset(pos, way);
             var next = Railways.at(world, pos);
-            if (next == null || next.kind() != Rail.CONTROLLER || next.gauge() != gauge
+            if (next == null || !next.controller() || next.gauge() != gauge
                 || TrackPath.at(world, pos).front().axis() != way.axis()) break;
             int value = SignalInputs.level(world, x(pos), y(pos), z(pos));
             if (value > 0) return new Feed(i, value);
@@ -36,7 +36,7 @@ public final class ControllerRail {
 
     public static int level(World world, long pos) {
         var rail = Railways.at(world, pos);
-        if (rail == null || rail.kind() != Rail.CONTROLLER) return 0;
+        if (rail == null || !rail.controller()) return 0;
         int local = SignalInputs.level(world, x(pos), y(pos), z(pos));
         if (local > 0) return local;
         var front = TrackPath.at(world, pos).front();
@@ -61,7 +61,7 @@ public final class ControllerRail {
             for (int i = 0; i < RANGE; i++) {
                 pos = BlockPos.offset(pos, way);
                 var rail = Railways.at(world, pos);
-                if (rail == null || rail.kind() != Rail.CONTROLLER) break;
+                if (rail == null || !rail.controller()) break;
                 dirty.add(pos);
             }
         }
