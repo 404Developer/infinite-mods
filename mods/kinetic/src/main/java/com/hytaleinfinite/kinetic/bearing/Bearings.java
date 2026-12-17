@@ -169,6 +169,17 @@ public final class Bearings {
     }
 
     @Nullable
+    public static Boolean clearance(World world, int x, int y, int z) {
+        var part = Bearing.at(world, x, y, z);
+        if (part == null || part.kind() == Bearing.Kind.TABLE) return null;
+        boolean through = part.clearance();
+        clearSwing(world, BlockPos.pack(x, y, z));
+        BlockEntities.markChanged(world, x, y, z);
+        click(world, x, y, z);
+        return through;
+    }
+
+    @Nullable
     public static String cycle(World world, int x, int y, int z) {
         var part = Bearing.at(world, x, y, z);
         if (part == null) {
@@ -204,6 +215,8 @@ public final class Bearings {
             return;
         }
         lines.add(part.mode() + " · wrench to change");
+        if (part.kind() != Bearing.Kind.TABLE) lines.add((part.throughTerrain() ? "Through terrain" : "Clear arc")
+            + " · crouch + wrench to switch");
         if (part.kind() == Bearing.Kind.TABLE) {
             lines.add(part.sample() == null ? "Press F to display one item" : "On display · " + Format.items(part.sample()));
             lines.add("Stand off center to ride · crouch to stand still");

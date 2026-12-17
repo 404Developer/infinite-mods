@@ -181,7 +181,7 @@ final class WindmillRotor {
         int x = BlockPos.x(pivot), y = BlockPos.y(pivot), z = BlockPos.z(pivot);
         if (world.getTick() >= frame.checkAt) {
             if (!loaded(world, frame.cells) || !loaded(world, frame.sweep)) return Status.UNLOADED;
-            if (networks.inTheWay(frame.sweep).length != 0 || !frame.matches(world, pivot, mill)) return Status.CHANGED;
+            if (!mill.through && networks.inTheWay(frame.sweep).length != 0 || !frame.matches(world, pivot, mill)) return Status.CHANGED;
             if (frame.checkAt == 0) {
                 long[] all = Arrays.copyOf(frame.sweep, frame.sweep.length + frame.cells.length);
                 System.arraycopy(frame.cells, 0, all, frame.sweep.length, frame.cells.length);

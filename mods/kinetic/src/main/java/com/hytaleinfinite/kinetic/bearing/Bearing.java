@@ -35,6 +35,8 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             (b, v) -> b.kind = v, b -> b.kind).documentation("Mechanical, Clockwork or Table.").add()
         .append(new KeyedCodec<>("Mode", Codec.INTEGER), (b, v) -> b.mode = Math.clamp(v, 0, DOOR), b -> b.mode)
         .documentation("Indexing program, clock hand order or item display style.").add()
+        .append(new KeyedCodec<>("ThroughTerrain", Codec.BOOLEAN), (b, v) -> b.through = v, b -> b.through)
+        .documentation("Allow intermediate angles through terrain while protecting physical endpoints.").add()
         .append(new KeyedCodec<>("Steps", Codec.INTEGER), (b, v) -> b.steps = Math.clamp(v, 0, 4), b -> b.steps)
         .documentation("Quarter turns remaining in the current indexed program.").add()
         .append(new KeyedCodec<>("Held", Codec.BOOLEAN), (b, v) -> b.held = v, b -> b.held)
@@ -67,6 +69,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     private int mode;
     private int steps;
     private boolean held;
+    private boolean through;
     private final Deck lower = new Deck();
     private final Deck upper = new Deck();
     @Nullable private BearingLoad.Turn activeTurn;
@@ -109,6 +112,14 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     public int size() { return lower.load.size() + upper.load.size(); }
     public boolean attached() { return lower.load.size() > 0; }
     public boolean held() { return held; }
+    public boolean throughTerrain() { return through; }
+
+    boolean clearance() {
+        through = !through;
+        activeTurn = lower.motion = upper.motion = null;
+        retryAt = 0;
+        return through;
+    }
 
     boolean clutch() {
         if (!attached() || door() || kind == Kind.TABLE) return false;
@@ -447,6 +458,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         copy.state = state;
         copy.steps = steps;
         copy.held = held;
+        copy.through = through;
         copy.lower.copy(lower);
         copy.upper.copy(upper);
         copy.sample = sample;

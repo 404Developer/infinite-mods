@@ -447,16 +447,20 @@ final class WindmillTests {
         test.expect((MESSAGES + "blocked").equals(id) && !carries(crowded) && !Windmills.isStarting(world, crowded.x, crowded.y, crowded.z)
                 && Blocks.DEFAULT_STATE.equals(Blocks.state(world, crowded.x, sy, crowded.z)),
             "a windmill won't start with a stone where its sails would turn (" + id + ")");
-        Blocks.place(world, stone.x, stone.y, stone.z, "air", Direction.UP);
+        test.expect(Boolean.TRUE.equals(Windmills.clearance(world, crowded.x, crowded.y, crowded.z)),
+            "allow the crowded windmill to pass through terrain");
         Message started = Windmills.use(world, crowded.x, crowded.y, crowded.z);
-        test.expect(started == null && Windmills.isStarting(world, crowded.x, crowded.y, crowded.z), "with the stone gone, it starts");
+        test.expect(started == null && Windmills.isStarting(world, crowded.x, crowded.y, crowded.z),
+            "the bearing starts with the stone still present");
         test.when(() -> carries(crowded), STARTING, () -> {
             test.expect(carries(crowded), "and takes its sails up");
-            test.place(stone.x, stone.y, stone.z, STONE, Direction.UP);
+            test.expect(Blocks.type(world, stone.x, stone.y, stone.z).getId().equals(STONE)
+                && Boolean.FALSE.equals(Windmills.clearance(world, crowded.x, crowded.y, crowded.z)),
+                "restore solid clearance without removing the stone");
             test.when(() -> !carries(crowded), 3 * Windmills.CHECK_EVERY, () -> test.later(3, () -> {
                 String wrong = putDown(crowdedSails);
                 test.expect(!carries(crowded) && KineticNetworks.of(world).speed(crowded.x, crowded.y, crowded.z) == 0 && wrong == null,
-                    "a stone put where its sails turn stops it soon after, its sails put down as they were built (" + wrong + ")");
+                    "restoring clearance stops it and puts the sails down as they were built (" + wrong + ")");
                 Blocks.place(world, stone.x, stone.y, stone.z, "air", Direction.UP);
                 test.expect(Windmills.use(world, crowded.x, crowded.y, crowded.z) == null, "it starts again, the stone gone");
                 test.later(3, () -> {

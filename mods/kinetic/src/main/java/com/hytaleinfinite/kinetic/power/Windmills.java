@@ -12,6 +12,7 @@ import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
@@ -135,7 +136,7 @@ public final class Windmills {
             }
             int count = networks.carriedCount(x, y, z);
             KineticNetworks.Carry carry = networks.carrying(x, y, z);
-            long[] blocked = carry == null ? new long[0] : networks.inTheWay(carry.sweep());
+            long[] blocked = carry == null || mill.through ? new long[0] : networks.inTheWay(carry.sweep());
             if (count < LEAST_SAILS || blocked.length > 0) {
                 showInTheWay(world, blocked, null);
                 stop(world, x, y, z, mill);
@@ -204,7 +205,7 @@ public final class Windmills {
         double pickup = networks.angleNow(x, y, z);
         long[] carried = networks.carry(x, y, z, sails, !mill.clockwise, pickup);
         KineticNetworks.Carry carry = networks.carrying(x, y, z);
-        long[] blocked = carry == null ? new long[0] : networks.inTheWay(carry.sweep());
+        long[] blocked = carry == null || mill.through ? new long[0] : networks.inTheWay(carry.sweep());
         if (carried.length < LEAST_SAILS || blocked.length > 0) {
             showInTheWay(world, blocked, null);
             stop(world, x, y, z, mill);
@@ -315,7 +316,7 @@ public final class Windmills {
                 return Message.translation(MESSAGES + "otherRotor");
             }
         }
-        long[] blocked = networks.inTheWay(sweep);
+        long[] blocked = mill.through ? new long[0] : networks.inTheWay(sweep);
         if (blocked.length > 0) {
             showInTheWay(world, blocked, player);
             return Message.translation(MESSAGES + "blocked");
@@ -510,6 +511,14 @@ public final class Windmills {
     /** A player uses a wrench on a block: on a windmill's bearing, it turns the way it doesn't, from now on. */
     public static boolean wrench(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull Ref<EntityStore> player, @Nonnull Vector3i block) {
         if (at(world, block.x, block.y, block.z) == null || !WindmillInteraction.nearby(commandBuffer, player, block)) return false;
+        var movement = commandBuffer.getComponent(player, MovementStatesComponent.getComponentType());
+        if (movement != null && movement.getMovementStates().crouching) {
+            var through = clearance(world, block.x, block.y, block.z);
+            if (through == null) return false;
+            var ref = commandBuffer.getComponent(player, PlayerRef.getComponentType());
+            if (ref != null) ref.sendMessage(Message.translation(MESSAGES + (through ? "through" : "clear")));
+            return true;
+        }
         Boolean clockwise = reverse(world, block.x, block.y, block.z);
         if (clockwise == null) {
             return false;
@@ -549,12 +558,22 @@ public final class Windmills {
         return mill.clockwise;
     }
 
+    @Nullable
+    public static Boolean clearance(World world, int x, int y, int z) {
+        var mill = at(world, x, y, z);
+        if (mill == null) return null;
+        mill.through = !mill.through;
+        BlockEntities.markChanged(world, x, y, z);
+        return mill.through;
+    }
+
     /** What a probe shows of a windmill's bearing. */
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         Windmill mill = at(world, x, y, z);
         if (mill == null) {
             return;
         }
+        lines.add((mill.through ? "Through terrain" : "Clear arc") + " · crouch + wrench to switch");
         String way = mill.clockwise ? "clockwise" : "counterclockwise";
         if (mill.startsAt != 0) {
             lines.add("Starting: its " + mill.sails.length / 3 + " sails are locking on, to turn " + way);

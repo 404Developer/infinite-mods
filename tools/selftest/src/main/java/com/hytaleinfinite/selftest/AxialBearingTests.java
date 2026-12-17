@@ -169,12 +169,16 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             if (axis == Direction.EAST) {
                 test.expect(bearing.state() == Bearing.State.BLOCKED && at(tip, "Soil_Dirt") && at(obstacle, STONE),
                     "a wall spindle checks the middle of its arc without cutting a corner");
-                put(obstacle, "air", Direction.UP);
+                test.expect(Boolean.TRUE.equals(Bearings.clearance(world, x, y, z))
+                    && bearing.clone().throughTerrain()
+                    && Bearing.CODEC.decode(Bearing.CODEC.encode(bearing, new ExtraInfo()), new ExtraInfo()).throughTerrain(),
+                    "allow intermediate angles through a solid wall and retain the preference");
             }
         });
         test.step(68, () -> {
             long landed = frame.offset(pivot, 0, 1, -2);
             var turned = Blocks.rotation(world, x(landed), y(landed), z(landed));
+            if (axis == Direction.EAST) test.expect(at(obstacle, STONE), "the wall stays in place during transit");
             test.expect(at(hub, Bearings.CHASSIS) && at(frame.offset(pivot, 0, 1, -1), STONE)
                 && at(landed, "Soil_Dirt") && Blocks.isClear(Blocks.type(world, x(tip), y(tip), z(tip)))
                 && Direction.of(Blocks.rotate(turned, 0, 1, 0)) == frame.forward().opposite()

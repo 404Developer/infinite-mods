@@ -359,6 +359,7 @@ final class BearingLoad {
         private final String[] ids = new String[size()];
         private final Map<Long, Long> moves = HashMap.newHashMap(size());
         private final LongOpenHashSet swept = new LongOpenHashSet();
+        private final LongOpenHashSet landings = new LongOpenHashSet();
         private final LongOpenHashSet gripping = hasSticker ? new LongOpenHashSet() : null;
         private boolean valid;
         private long nextCheck;
@@ -387,6 +388,7 @@ final class BearingLoad {
                     else clearance = BlockPos.offset(cell, face(world, cell));
                 }
                 moves.put(cell, to[i]);
+                landings.add(to[i]);
                 // A negative arc traverses the positive arc from its other end.
                 long start = piece.at(0, step > 0 ? index : index + step);
                 for (long offset : arc(BlockPos.x(start), BlockPos.z(start))) {
@@ -484,9 +486,15 @@ final class BearingLoad {
                 }
             }
             var networks = KineticNetworks.of(world);
+            var bearing = Bearing.at(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
+            boolean through = bearing != null && bearing.throughTerrain();
             for (long cell : swept) {
+                // The intermediate arc is visual. Keep real landing cells, riders, other
+                // rotors and unloaded sections protected in either clearance mode.
+                boolean transit = through && !landings.contains(cell);
                 if (networks.isSwept(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))
-                    || (moves.containsKey(cell) ? BlockMotion.occupied(world, cell) : !BlockMotion.path(world, cell))) {
+                    || transit && Blocks.section(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)) == null
+                    || (moves.containsKey(cell) || transit ? BlockMotion.occupied(world, cell) : !BlockMotion.path(world, cell))) {
                     return Result.BLOCKED;
                 }
             }

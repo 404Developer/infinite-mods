@@ -445,12 +445,16 @@ final class ScreenTests {
         maintainVisitor(player);
         Battery battery = Batteries.at(world, x, y, z + 2);
         Runnable open = () -> player.open(BatteryPage.open(player.ref(), BlockModule.getBlockEntity(world, x, y, z + 2)));
+        // Earlier visits can open cargo pages on this same connection. Stall this page's
+        // acknowledgements and count just the packets sent since the battery test began.
+        player.keepUp(false);
+        int priorPages = player.pagesSent();
         battery.setEnergy(100);
         open.run();
         test.later(3, () -> battery.setEnergy(101));
         test.later(4, () -> {
-            test.expect(player.pagesSent() == 1 && "100".equals(display(player)),
-                "a player who opens a battery's screen is sent nothing more till their game shows it (" + player.pagesSent() + ", " + display(player) + ")");
+            test.expect(player.pagesSent() - priorPages == 1 && "100".equals(display(player)),
+                "a player who opens a battery's screen is sent nothing more till their game shows it (" + (player.pagesSent() - priorPages) + ", " + display(player) + ")");
             player.keepUp(true);
         });
 

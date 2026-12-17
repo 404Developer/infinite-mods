@@ -40,7 +40,16 @@ public final class BearingUse extends BlockInteraction {
 
     static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
         var player = nearby(entities, entity, at);
-        String mode = player == null ? null : Bearings.cycle(world, at.x, at.y, at.z);
+        if (player == null) return false;
+        var movement = entities.getComponent(entity, MovementStatesComponent.getComponentType());
+        if (movement != null && movement.getMovementStates().crouching) {
+            var through = Bearings.clearance(world, at.x, at.y, at.z);
+            if (through != null) {
+                player.sendMessage(Message.translation(through ? "kinetic.bearing.through" : "kinetic.bearing.clear"));
+                return true;
+            }
+        }
+        String mode = Bearings.cycle(world, at.x, at.y, at.z);
         if (mode == null) {
             return false;
         }

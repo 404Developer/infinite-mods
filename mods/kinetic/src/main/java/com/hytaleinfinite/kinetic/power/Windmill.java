@@ -21,6 +21,8 @@ public final class Windmill implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Clockwise", Codec.BOOLEAN), (w, v) -> w.clockwise = v, w -> w.clockwise)
         .documentation("Whether it turns clockwise, looking at its front, where its sails are.")
         .add()
+        .append(new KeyedCodec<>("ThroughTerrain", Codec.BOOLEAN), (w, v) -> w.through = v, w -> w.through)
+        .documentation("Allow the visual rotor to pass through terrain.").add()
         .append(new KeyedCodec<>("Sails", Codec.INT_ARRAY), (w, v) -> w.sails = valid(v) ? v : new int[0], w -> w.sails)
         .documentation("Where each sail it carries is from it, three numbers each; none while it stands still.")
         .add()
@@ -32,6 +34,7 @@ public final class Windmill implements Component<ChunkStore> {
         .build();
 
     boolean clockwise = true;
+    boolean through;
     int[] sails = new int[0];
     WindmillRotor rotor = WindmillRotor.EMPTY;
     double pickup;
@@ -47,6 +50,7 @@ public final class Windmill implements Component<ChunkStore> {
 
     private Windmill(Windmill other) {
         clockwise = other.clockwise;
+        through = other.through;
         sails = other.sails.clone();
         rotor = other.rotor;
         pickup = other.pickup;
@@ -63,6 +67,8 @@ public final class Windmill implements Component<ChunkStore> {
     public boolean clockwise() {
         return clockwise;
     }
+
+    public boolean throughTerrain() { return through; }
 
     public int sailCount() { return sails.length / 3; }
     public int rotorSize() { return rotor == WindmillRotor.EMPTY ? sailCount() : rotor.size(); }
