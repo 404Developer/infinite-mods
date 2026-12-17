@@ -19,6 +19,10 @@
     {
       "Id": "Kinetic_Millstone",
       "Type": "Processing"
+    },
+    {
+      "Id": "Circuitry_Pulverizer",
+      "Type": "Processing"
     }
   ],
   "TimeSeconds": 4

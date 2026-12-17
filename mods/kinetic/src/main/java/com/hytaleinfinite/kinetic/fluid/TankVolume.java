@@ -69,6 +69,12 @@ final class TankVolume implements FluidPort {
         }
     }
 
+    List<KineticTank> end(boolean top) {
+        int count = width * width;
+        int start = top ? cells.size() - count : 0;
+        return cells.subList(start, start + count);
+    }
+
     int height() {
         return cells.size() / (width * width);
     }

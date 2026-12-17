@@ -77,6 +77,9 @@ def farm_kitchen() -> dict[str, dict]:
     add("Make_Meal", "Farmingbench", [("Plant_Crop_Wheat_Item", 2), ("Ingredient_Fibre", 1)],
         meal, category="Farming")
     add("Spiral_Nibs", "Kinetic_Millstone", [("Plant_Fruit_Spiral", 1)], "Kinetic_Spiral_Nibs", 2, seconds=4)
+    # One recipe owned by the pantry. An installed electric mill can use the same fruit and yield.
+    recipes["Provisions/Kinetic_Provisions_Spiral_Nibs"]["BenchRequirement"].append(
+        {"Id": "Circuitry_Pulverizer", "Type": "Processing"})
     add("Mill_Hay", "Kinetic_Millstone", [("Ingredient_Hay", 1)], meal, 4, seconds=4)
     compost = [(meal, 1), ("Soil_Dirt", 1), ("Ingredient_Fibre", 1)]
     add("Feed", "Farmingbench", compost, dressing, 2, category="Farming")

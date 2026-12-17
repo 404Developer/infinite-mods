@@ -108,7 +108,8 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, x + 3, y, z, "air", UP);
                 Blocks.place(world, x + 4, y, z, "air", UP);
                 Blocks.place(world, x + 5, y, z, "air", UP);
-                test.later(2, () -> new FluidSprayTests(test, world, x, y, z).run(visitor, then));
+                test.later(2, () -> new LayerTests(test, world, x, y, z).run(visitor,
+                    () -> new FluidSprayTests(test, world, x, y, z).run(visitor, then)));
             });
         });
     }

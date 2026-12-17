@@ -219,7 +219,7 @@ final class MachineTests {
 
     private void checkRecipes() {
         List<CraftingRecipe> recipes = MachineRecipes.of("Kinetic_Millstone");
-        test.expect(recipes.size() == 102, "the millstone has its 102 recipes (" + recipes.size() + ")");
+        test.expect(recipes.size() == 103, "the millstone has its 103 recipes (" + recipes.size() + ")");
         List<String> missing = new ArrayList<>();
         for (CraftingRecipe recipe : recipes) {
             MaterialQuantity input = recipe.getInput()[0];

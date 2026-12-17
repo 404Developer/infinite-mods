@@ -252,6 +252,8 @@ final class ElectricTests {
             }
         }
         test.expect(wrong.isEmpty(), "every ore is ground to dust, which smelts to the same bar " + wrong);
+        test.expect(makes(PULVERIZER, "Plant_Fruit_Spiral", 1, "Kinetic_Spiral_Nibs 2"),
+            "the pulverizer grinds a spiral fruit into two nibs");
         List<String> short_ = MachineRecipes.of("Kinetic_Millstone").stream()
             .map(recipe -> recipe.getInput()[0].getItemId())
             .filter(item -> MachineRecipes.find(PULVERIZER, new ItemStack(item, 1)) == null)

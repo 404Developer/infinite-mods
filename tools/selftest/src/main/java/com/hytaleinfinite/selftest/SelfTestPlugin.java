@@ -21,6 +21,7 @@ public final class SelfTestPlugin extends JavaPlugin {
     protected void setup() {
         TestStorage.setup(this);
         getEntityStoreRegistry().registerSystem(new CanisterTests.Protection());
+        getEntityStoreRegistry().registerSystem(new LayerTests.Protection());
         getEntityStoreRegistry().registerSystem(new RailWrenchTests.Protection());
         getEntityStoreRegistry().registerSystem(new RailDriverTests.ControlAccess());
         getEntityStoreRegistry().registerSystem(new QuarryCoverTests.BreakProbe());

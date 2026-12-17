@@ -59,6 +59,12 @@ public final class ItemVault implements Component<ChunkStore>, ItemPorts, ItemPo
     public int capacity() { return removed ? 0 : group == null ? SLOTS : group.sections.size() * SLOTS; }
     public Direction axis() { return front.axis() == 0 ? Direction.EAST : Direction.SOUTH; }
 
+    public long[] layer(Direction side) {
+        if (group == null || width() < 2 || side.axis() != axis().axis()
+                || length() >= width() * 3 || index != (side.sign() > 0 ? length() - 1 : 0)) return new long[0];
+        return group.sections.stream().filter(c -> c.index == index).mapToLong(c -> c.pos).toArray();
+    }
+
     /** Only this section drops when broken. */
     @Nonnull
     public List<ItemStack> contents() {

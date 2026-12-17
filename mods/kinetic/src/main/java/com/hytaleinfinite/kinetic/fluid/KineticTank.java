@@ -89,6 +89,14 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
         return volume;
     }
 
+    /** Positions across an end cap where another whole layer can attach. */
+    public long[] layer(Direction side) {
+        if (volume == null || volume.width < 2 || side.dy == 0
+                || volume.height() >= KineticSettings.current().tankHeight()) return new long[0];
+        var face = volume.end(side == Direction.UP);
+        return face.contains(this) ? face.stream().mapToLong(c -> c.position).toArray() : new long[0];
+    }
+
     /** The amount saved with this block, independent of its current neighbours. */
     public int storedAmount() {
         return share.amount();

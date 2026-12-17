@@ -31,6 +31,8 @@ public final class Blueprints {
 
     public static void setup(KineticPlugin plugin) {
         BlueprintArchive.setup(plugin.getDataDirectory());
+        StorageLayers.type = plugin.getEntityStoreRegistry().registerResource(StorageLayers.class, StorageLayers::new);
+        plugin.getEntityStoreRegistry().registerSystem(new StorageLayers.Observe());
         LiveMirror.type = plugin.getEntityStoreRegistry().registerResource(LiveMirror.class, LiveMirror::new);
         plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.Observe());
         BlueprintStation.type = plugin.getChunkStoreRegistry().registerComponent(
@@ -60,6 +62,7 @@ public final class Blueprints {
         plugin.getChunkStoreRegistry().registerSystem(stations);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(BlueprintStation.type, BlueprintStation::contents) {});
         WorldTicks.register(world -> {
+            world.getEntityStore().getStore().getResource(StorageLayers.type).tick(world);
             world.getEntityStore().getStore().getResource(LiveMirror.type).tick(world);
             for (long pos : stations.positions(world)) {
                 int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
