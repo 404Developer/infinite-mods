@@ -876,7 +876,9 @@ def ledger_cart():
       {anchor(28, 0, 256, 30)}
       Background: "{LEDGER}/TopIdle.png";
     }}"""
-    yield label(key+"cart", 78, 31, 156, 16, 18, "#3a2205")
+    yield button("Write", "Action", key+"write", 26, 30)
+    yield label(key+"cart", 78, 31, 150, 16, 18, "#3a2205")
+    yield button("Partial", "Action", "", 233, 30, dynamic=True)
     yield ledger_input("Destination", "address", 24, 61, 151, 25)
     yield button("Access", "Action", "", 187, 60, dynamic=True)
     yield button("Step", "Action", "", 238, 60, dynamic=True)

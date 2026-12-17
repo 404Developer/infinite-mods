@@ -32,7 +32,7 @@ final class StockNetwork {
     private StockNetwork() {}
 
     private record Store(long link, long machine, Freight packager, long inventory, ItemPort stock) {}
-    private record Pick(ItemStack example, int amount) {}
+    private record Pick(ItemStack example, int amount, int group) {}
     record Dispatch(int items, int boxes, String problem, @Nullable ItemStack missing) {
         Dispatch(String problem) { this(0, 0, problem, null); }
     }
@@ -148,24 +148,89 @@ final class StockNetwork {
         return second != null && first.reading() == second.reading();
     }
 
-    /** Identical stacks in different slots can share one parcel slot. */
+    /** The nine slots of one shipment group fit one reunited parcel. Split before withdrawal
+     * and share a slot across suppliers of the same item, including tools that stack to one. */
+    private static final class Plan {
+        final Map<Long, Batch> batches = new LinkedHashMap<>();
+        int slots;
+        int space;
+
+        void reserve(Store store, ItemStack line, int amount) {
+            var batch = batches.computeIfAbsent(store.machine, ignored -> new Batch(store));
+            while (amount > 0) {
+                if (space == 0) {
+                    slots++;
+                    space = Math.min(Parcel.LIMIT, line.getItem().getMaxStack());
+                }
+                int n = Math.min(amount, space);
+                batch.picks.add(new Pick(line.withQuantity(1), n, (slots - 1) / Parcel.SLOTS));
+                space -= n;
+                amount -= n;
+            }
+        }
+
+        Dispatch ship(World world, String address, int total, @Nullable StockTicket ticket, String product) {
+            int count = Math.ceilDiv(slots, Parcel.SLOTS);
+            if (count == 0) return new Dispatch("Stock short or busy");
+            // A recipe is loaded into a crafting wall as one physical set.
+            if (!product.isEmpty() && count > 1) return new Dispatch("Craft one parcel at a time");
+            int[] suppliers = new int[count];
+            var ids = new UUID[count];
+            for (int i = 0; i < count; i++) ids[i] = i == 0 && ticket != null ? ticket.id() : UUID.randomUUID();
+            for (var batch : batches.values()) {
+                int previous = -1;
+                for (var pick : batch.picks) {
+                    if (previous != pick.group && ++suppliers[pick.group] > OrderLabel.CAPACITY)
+                        return new Dispatch("Use fewer suppliers");
+                    previous = pick.group;
+                }
+            }
+
+            // No source moves until all requested lines and group sizes have been checked.
+            // A port changing during withdrawal leaves real, saved loose cargo for return.
+            int[] part = new int[count];
+            int boxes = 0;
+            for (var batch : batches.values()) {
+                if (!batch.take(world)) return new Dispatch("Supply changed");
+                for (var entry : batch.groups.entrySet()) {
+                    int i = entry.getKey();
+                    ItemStack box = Parcel.seal(entry.getValue(), address);
+                    if (box == null) return new Dispatch("Cannot seal");
+                    if (ticket != null) {
+                        box = ticket.attach(box);
+                        if (box == null) return new Dispatch("Cannot label");
+                    }
+                    box = new OrderLabel(ids[i], ++part[i], suppliers[i], product).attach(box);
+                    if (box == null) return new Dispatch("Cannot label");
+                    batch.boxes.add(box);
+                    boxes++;
+                }
+            }
+            for (var batch : batches.values()) {
+                var store = batch.store;
+                FreightSystem.dispatch(world, store.machine, store.packager, batch.boxes);
+                Freight link = FreightSystem.at(world, store.link);
+                if (link != null) {
+                    link.start();
+                    FreightSystem.changed(world, store.link);
+                }
+            }
+            return new Dispatch(total, boxes, "", null);
+        }
+    }
+
     private static final class Batch {
         final Store store;
         final List<Pick> picks = new ArrayList<>();
+        final Map<Integer, List<ItemStack>> groups = new LinkedHashMap<>();
+        final List<ItemStack> boxes = new ArrayList<>();
 
-        Batch(Store store) {
-            this.store = store;
-        }
-
-        int plan(ItemStack example, int needed) {
-            int found = Math.min(count(store.stock, example), needed);
-            if (found > 0) picks.add(new Pick(example, found));
-            return found;
-        }
+        Batch(Store store) { this.store = store; }
 
         boolean take(World world) {
             if (!store.packager.ready() || FreightSystem.at(world, store.machine) != store.packager) return false;
             for (Pick pick : picks) {
+                var group = groups.computeIfAbsent(pick.group, ignored -> new ArrayList<>());
                 int left = pick.amount;
                 while (left > 0) {
                     var withdrawn = store.stock.extract(left, stack -> matches(pick.example, stack), false);
@@ -173,6 +238,7 @@ final class StockNetwork {
                     Parcel.combine(store.packager.cargo, withdrawn);
                     FreightSystem.changed(world, store.machine);
                     if (!matches(pick.example, withdrawn) || withdrawn.getQuantity() > left) return false;
+                    Parcel.combine(group, withdrawn);
                     left -= withdrawn.getQuantity();
                 }
             }
@@ -181,21 +247,20 @@ final class StockNetwork {
     }
 
     static void request(World world, long pos, Freight requester) {
+        requester.lastSuccess = false;
         List<ItemStack> lines = requester.orderLines();
         if (lines.isEmpty()) {
             requester.blocked = "Choose an item";
             return;
         }
-        Dispatch result = send(world, pos, requester.network(), requester.destination(), lines, null);
-        if (result.items > 0) requester.start();
-        else requester.blocked = ShoppingListUse.paper(requester.sample()) && result.missing != null
+        Dispatch result = send(world, pos, requester.network(), requester.destination(), lines, null, "", requester.partial);
+        if (result.items > 0) {
+            requester.lastSuccess = true;
+            requester.start();
+        } else requester.blocked = ShoppingListUse.paper(requester.sample()) && result.missing != null
             ? "Short " + Format.items(result.missing) : result.problem;
     }
 
-    /**
-     * A shopping list and a Requester demand the entire order. A gauge can use a smaller
-     * shipment and request the next batch once the previous one has reached its store.
-     */
     static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
                          @Nullable StockTicket ticket) {
         return send(world, pos, network, address, lines, ticket, "");
@@ -203,57 +268,35 @@ final class StockNetwork {
 
     static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
                          @Nullable StockTicket ticket, String product) {
-        if (lines.isEmpty() || !ShoppingListUse.valid(lines)) return new Dispatch("Check the list");
+        return send(world, pos, network, address, lines, ticket, product, ticket != null);
+    }
+
+    static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
+                         @Nullable StockTicket ticket, String product, boolean partial) {
+        if (lines.isEmpty() || !ShoppingListUse.validOrder(lines)) return new Dispatch("Check the list");
         var sources = stores(world, pos, network, true);
-        var batches = new LinkedHashMap<Long, Batch>();
+        var plan = new Plan();
         int total = 0;
         for (ItemStack line : lines) {
+            plan.space = 0;
             int needed = line.getQuantity();
             var used = new HashSet<Long>();
             for (Store store : sources) {
                 if (used.contains(store.inventory)
                     || ticket != null && sameStore(world, store.inventory, ticket.destination())) continue;
-                Batch batch = batches.computeIfAbsent(store.machine, ignored -> new Batch(store));
-                if (batch.picks.size() >= Parcel.SLOTS) continue;
-                int reserved = batch.plan(line, needed);
+                int reserved = Math.min(count(store.stock, line), needed);
                 if (reserved > 0) {
+                    plan.reserve(store, line, reserved);
                     used.add(store.inventory);
                     needed -= reserved;
                     total += reserved;
                 }
                 if (needed == 0) break;
             }
-            if (needed > 0 && (ticket == null || total == 0)) {
+            if (needed > 0 && !partial) {
                 return new Dispatch(0, 0, "Stock short or busy", line.withQuantity(needed));
             }
         }
-        // No source moves until every line fits. Leave withdrawals as saved loose cargo
-        // on any mismatch. The Packagers then return them through their rear faces.
-        int suppliers = (int) batches.values().stream().filter(batch -> !batch.picks.isEmpty()).count();
-        if (suppliers > OrderLabel.CAPACITY) return new Dispatch("Use fewer suppliers");
-        UUID order = ticket == null ? UUID.randomUUID() : ticket.id();
-        var boxes = new LinkedHashMap<Store, ItemStack>();
-        for (Batch batch : batches.values()) {
-            if (batch.picks.isEmpty()) continue;
-            if (!batch.take(world)) return new Dispatch("Supply changed");
-            ItemStack box = Parcel.seal(batch.store.packager.cargo, address);
-            if (box == null) return new Dispatch("Cannot seal");
-            if (ticket != null) {
-                box = ticket.attach(box);
-                if (box == null) return new Dispatch("Cannot label");
-            }
-            box = new OrderLabel(order, boxes.size() + 1, suppliers, product).attach(box);
-            if (box == null) return new Dispatch("Cannot label");
-            boxes.put(batch.store, box);
-        }
-        boxes.forEach((store, box) -> {
-            FreightSystem.dispatch(world, store.machine, store.packager, box);
-            Freight link = FreightSystem.at(world, store.link);
-            if (link != null) {
-                link.start();
-                FreightSystem.changed(world, store.link);
-            }
-        });
-        return new Dispatch(total, boxes.size(), "", null);
+        return plan.ship(world, address, total, ticket, product);
     }
 }

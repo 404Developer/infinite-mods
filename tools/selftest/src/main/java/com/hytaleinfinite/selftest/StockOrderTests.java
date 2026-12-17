@@ -1,0 +1,154 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightSystem;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
+import com.hytaleinfinite.kinetic.ui.FreightScreen;
+import com.hytaleinfinite.kinetic.vault.ItemVault;
+import java.util.List;
+
+/** Continue with the reader, packager, supply and player from FreightScreenTests. */
+record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String STICK = "Ingredient_Stick";
+    private static final String IRON = "Ingredient_Bar_Iron";
+    private static final String COPPER = "Ingredient_Bar_Copper";
+
+    private Freight requester() { return Freight.at(world, x - 2, y, z); }
+    private Freight supplier() { return Freight.at(world, x, y, z); }
+    private ItemVault vault() { return ItemVault.at(world, x, y, z + 1); }
+
+    private boolean trigger() { return FreightSystem.trigger(world, x - 2, y, z); }
+    private int signal() {
+        var value = SignalReadings.read(world, x - 2, y, z, SignalReadings.Kind.ACTIVITY);
+        return value == null ? -1 : value.level();
+    }
+
+    private Freight reload(Freight f) {
+        var encoded = Freight.CODEC.encode(f, new ExtraInfo());
+        test.expect(encoded.equals(Freight.CODEC.encode(f.clone(), new ExtraInfo())), "order and result survive cloning");
+        return Freight.CODEC.decode(encoded, new ExtraInfo());
+    }
+
+    private void drain() {
+        var stock = vault();
+        for (int i = 0; i < ItemVault.SLOTS && stock.extract(999, s -> true, false) != null; i++) { }
+    }
+
+    private void supply(ItemStack line) {
+        int left = line.getQuantity();
+        while (left > 0) {
+            int count = Math.min(left, line.getItem().getMaxStack());
+            if (!test.expect(vault().insert(line.withQuantity(count), false) == count, "deposit real order stock")) return;
+            left -= count;
+        }
+    }
+
+    private void large() {
+        drain();
+        var paper = new ItemStack(ShoppingListUse.ITEM);
+        var lot = new ItemStack(COPPER, 256).withMetadata("Lot", Codec.INTEGER, 61);
+        var lines = List.of(new ItemStack(STICK, 256), new ItemStack(IRON, 256), lot);
+        lines.forEach(this::supply);
+        var nine = java.util.stream.IntStream.range(0, 9)
+            .mapToObj(i -> lot.withMetadata("Lot", Codec.INTEGER, i)).toList();
+        test.expect(nine.equals(ShoppingListUse.read(ShoppingListUse.write(paper, nine)))
+            && ShoppingListUse.write(paper, List.of(lot.withQuantity(257))) == null
+            && ShoppingListUse.write(paper, List.of(lot, lot.withQuantity(2))) == null
+            && ShoppingListUse.write(paper, List.of(new ItemStack(Parcel.LARGE))) == null
+            && ShoppingListUse.write(paper, List.of(paper)) == null,
+            "accept nine distinct 256-unit instructions and reject oversized, duplicate and nested lines");
+        test.expect(requester().order(ShoppingListUse.write(paper, lines)) && !requester().allowPartial()
+            && signal() == 0 && reload(requester()).orderLines().equals(lines) && trigger(),
+            "a large, exact three-line request has no physical overstack");
+    }
+
+    private void checkLarge() {
+        var press = supplier();
+        var saved = reload(press);
+        test.expect(vault().contents().isEmpty() && saved.contents().equals(press.contents())
+            && saved.contents().size() == 2 && saved.contents().stream().allMatch(Parcel::box),
+            "one source ships two saved packages without leaving duplicate loose cargo");
+        var port = ItemLookup.find(world, x, y, z, null);
+        for (var expected : saved.contents()) {
+            var box = port.extract(1, Parcel::box, false);
+            test.expect(expected.equals(box) && "12".equals(Parcel.destination(box)) && Parcel.contents(box).size() <= 9
+                && Parcel.contents(box).stream().allMatch(s -> s.getQuantity() <= Math.min(64, s.getItem().getMaxStack())),
+                "extract only legal physical stacks with the requested address");
+        }
+        var items = saved.contents().stream().flatMap(box -> Parcel.contents(box).stream()).toList();
+        for (var line : requester().orderLines()) {
+            test.expect(items.stream().filter(s -> line.equals(s.withQuantity(256))).mapToInt(ItemStack::getQuantity).sum() == 256,
+                "each exact variant totals 256 across packages");
+        }
+        test.expect(press.contents().isEmpty() && requester().activity() == 0 && signal() == 15
+            && reload(requester()).lastSuccess() && trigger(), "the last successful result stays high after the animation");
+    }
+
+    void use(PretendPlayer player, Runnable then) {
+        var actor = player.ref().getReference();
+        var store = actor.getStore();
+        var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        byte active = bar.getActiveSlot();
+        short slot = (short) Math.max(0, active);
+        var held = bar.getInventory().getItemStack(slot);
+        if (active < 0) bar.setActiveSlot((byte) slot, actor, store);
+        bar.getInventory().setItemStackForSlot(slot, new ItemStack(ShoppingListUse.ITEM));
+        var playerId = player.ref().getUuid();
+        var link = Freight.at(world, x - 3, y, z);
+        test.expect(link.togglePrivate(playerId) && Freight.at(world, x, y + 1, z).togglePrivate(playerId),
+            "return both test links to the public channel");
+        Blocks.place(world, x - 2, y, z, "Kinetic_Stock_Requester", RotationTuple.NONE);
+        player.open(FreightScreen.open(player.ref(), BlockModule.getBlockEntity(world, x - 3, y, z)));
+        test.later(4, () -> {
+            player.type("Search", STICK);
+            player.click("Step");
+            player.click("Step");
+            player.click("Step");
+            player.click("Partial");
+        });
+        test.later(9, () -> player.click("Pick0"));
+        test.later(13, () -> {
+            test.expect("256".equals(player.text("Amount0")) && "Some".equals(player.text("PartialText")),
+                "a visitor can order 256 at once and allow partial fulfillment");
+            player.click("Write");
+        });
+        test.later(18, () -> {
+            var sheet = bar.getInventory().getItemStack(slot);
+            test.expect(List.of(new ItemStack(STICK, 256)).equals(ShoppingListUse.read(sheet)) && requester().order(sheet)
+                && reload(requester()).allowPartial() && "4".equals(player.text("Total")),
+                "writing a reusable list sets the requester mode without spending stock");
+            requester().address(12);
+            test.expect(trigger(), "trigger the partial request");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(47, () -> {
+            var port = ItemLookup.find(world, x, y, z, null);
+            var box = port.extract(1, Parcel::box, false);
+            test.expect(signal() == 15 && List.of(new ItemStack(STICK, 4)).equals(Parcel.contents(box)),
+                "a short request sends the four available items exactly once");
+            large();
+        });
+        test.later(77, this::checkLarge);
+        test.later(82, () -> {
+            test.expect(signal() == 0 && !reload(requester()).lastSuccess() && supplier().contents().isEmpty(),
+                "a failed retry clears the held result and produces no extra packages");
+            if (ItemStack.isEmpty(held)) bar.getInventory().removeItemStackFromSlot(slot, false);
+            else bar.getInventory().setItemStackForSlot(slot, held, false);
+            if (active < 0) bar.setActiveSlot(active, actor, store);
+            Blocks.place(world, x - 2, y, z, "air", RotationTuple.NONE);
+            then.run();
+        });
+    }
+}

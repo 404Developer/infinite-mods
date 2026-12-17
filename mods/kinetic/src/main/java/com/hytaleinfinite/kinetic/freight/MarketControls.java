@@ -164,6 +164,7 @@ final class MarketControls {
                 if (m.kind() == FILTER) return "Unavailable";
                 List<ItemStack> lines = ShoppingListUse.read(held);
                 if (lines == null || lines.isEmpty()) return "Select a written list";
+                if (m.kind() == TABLE && !ShoppingListUse.valid(lines)) return "One stack per sale line";
                 m.lines.clear();
                 m.lines.addAll(lines);
                 if (m.kind() == TABLE) {

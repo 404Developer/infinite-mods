@@ -103,7 +103,7 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
                     && view.visible().contains("#ByName") && !view.visible().contains("#Empty"),
                     "the network shows a live header, total and six rows in name order");
                 test.expect(view.controls().containsAll(Set.of("#Plus", "#Minus", "#SortName", "#SortCount",
-                    "#Previous", "#Next", "#Close", "#Search", "#Destination", "#Pick5", "#Add0", "#Less0", "#Send"))
+                    "#Previous", "#Next", "#Close", "#Search", "#Destination", "#Pick5", "#Add0", "#Less0", "#Send", "#Write", "#Partial"))
                     && view.controls().stream().noneMatch(key -> key.startsWith("#Icon") || key.startsWith("#Product")),
                     "the ledger accepts text and row choices but never binds item pictures as storage");
             }
@@ -240,8 +240,10 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
             var press = ItemLookup.find(world, x + 24, y, z + 6, null);
             test.expect(press != null && press.extract(1, Parcel::box, false) != null, "recover the single paid ledger order");
             test.expect(!player.hasPage(), "the stock ledger closes by its own button");
-            clear();
-            then.run();
+            new StockOrderTests(test, world, x + 24, y, z + 6).use(player, () -> {
+                clear();
+                then.run();
+            });
         });
     }
 }

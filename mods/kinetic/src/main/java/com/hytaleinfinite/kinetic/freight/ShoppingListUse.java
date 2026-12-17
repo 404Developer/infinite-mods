@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.freight;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.protocol.InteractionState;
@@ -22,6 +23,8 @@ import javax.annotation.Nullable;
 /** Reusable instructions only. No stack read from a shopping list ever enters an inventory. */
 public final class ShoppingListUse extends SimpleInstantInteraction {
     public static final String ITEM = "Kinetic_Shopping_List";
+    public static final int ORDER_LIMIT = 256;
+    private static final String PARTIAL = "KineticAllowPartial";
     private static final String KEY = "KineticShoppingList";
     private static final String COST = "KineticShoppingCost";
     static final ArrayCodec<ItemStack> LINES = new ArrayCodec<>(ItemStack.CODEC, n -> {
@@ -34,6 +37,28 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
 
     static boolean paper(@Nullable ItemStack item) {
         return !ItemStack.isEmpty(item) && ITEM.equals(item.getItemId()) && item.getQuantity() == 1;
+    }
+
+    // Instructions may specify several physical stacks. A sale lot must fit one shipment.
+    static boolean validOrder(List<ItemStack> lines) {
+        if (lines.size() > Parcel.SLOTS) return false;
+        var seen = new HashSet<ItemStack>();
+        for (ItemStack line : lines) {
+            if (ItemStack.isEmpty(line) || line.getQuantity() < 1 || line.getQuantity() > ORDER_LIMIT
+                    || ITEM.equals(line.getItemId())) return false;
+            var unit = line.withQuantity(1);
+            if (!Parcel.packable(unit) || !seen.add(unit)) return false;
+        }
+        return true;
+    }
+
+    static boolean partial(@Nullable ItemStack sheet) {
+        if (!paper(sheet)) return false;
+        try {
+            return Boolean.TRUE.equals(sheet.getFromMetadataOrNull(PARTIAL, Codec.BOOLEAN));
+        } catch (RuntimeException damaged) {
+            return false;
+        }
     }
 
     static boolean valid(List<ItemStack> lines) {
@@ -55,7 +80,7 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
             ItemStack[] data = sheet.getFromMetadataOrNull(KEY, LINES);
             if (data == null) return List.of();
             List<ItemStack> lines = List.of(data);
-            return valid(lines) ? lines : null;
+            return validOrder(lines) ? lines : null;
         } catch (RuntimeException damaged) {
             return null;
         }
@@ -84,15 +109,28 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
 
     @Nullable
     static ItemStack write(ItemStack sheet, List<ItemStack> lines, @Nullable ItemStack price) {
-        if (!paper(sheet) || !valid(lines)) return null;
+        return write(sheet, lines, price, false);
+    }
+
+    @Nullable
+    public static ItemStack write(ItemStack sheet, List<ItemStack> lines, boolean partial) {
+        return write(sheet, lines, null, partial);
+    }
+
+    @Nullable
+    private static ItemStack write(ItemStack sheet, List<ItemStack> lines, @Nullable ItemStack price, boolean partial) {
+        if (!paper(sheet) || !validOrder(lines) || price != null && !valid(lines)) return null;
+        partial &= !lines.isEmpty();
         try {
             Message description = lines.isEmpty() ? sheet.getItem().getDescriptionTranslationMessage()
-                : Message.raw(summary(lines) + (price == null ? "" : "\nTotal · " + Format.items(price)));
+                : Message.raw(summary(lines) + (partial ? "\nAllow partial orders" : "") + (price == null ? "" : "\nTotal · " + Format.items(price)));
             ItemStack result = sheet.withMetadata(KEY, LINES, lines.toArray(ItemStack[]::new))
+                .withMetadata(PARTIAL, Codec.BOOLEAN, partial)
                 .withMetadata(COST, LINES, price == null ? new ItemStack[0] : new ItemStack[]{price})
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC,
                     new ItemDisplayMetadata(sheet.getItem().getTranslationMessage(), description));
-            return lines.equals(read(result)) && java.util.Objects.equals(price, cost(result)) ? result : null;
+            return lines.equals(read(result)) && partial == partial(result)
+                && java.util.Objects.equals(price, cost(result)) ? result : null;
         } catch (RuntimeException invalid) {
             return null;
         }
@@ -125,7 +163,7 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
             var price = cost(sheet);
             player.sendMessage(lines == null ? Message.translation("kinetic.market.invalid")
                 : lines.isEmpty() ? Message.translation("kinetic.market.empty")
-                : Message.join(Message.translation("kinetic.market.list"), Message.raw("\n" + summary(lines)
+                : Message.join(Message.translation("kinetic.market.list"), Message.raw("\n" + summary(lines) + (partial(sheet) ? "\nAllow partial orders" : "")
                     + (price == null ? "" : "\nTotal · " + Format.items(price)))));
         }
         context.getState().state = InteractionState.Finished;

@@ -57,6 +57,10 @@ public final class Freight implements Component<ChunkStore> {
         .documentation("Filter incoming mail at a port or redirect it at a repackager.").add()
         .append(new KeyedCodec<>("Sample", ItemStack.CODEC), (f, v) -> f.sample = ItemStack.isEmpty(v) ? null : v, f -> f.sample)
         .documentation("The order template. It never becomes inventory.").add()
+        .append(new KeyedCodec<>("AllowPartial", Codec.BOOLEAN), (f, v) -> f.partial = v, f -> f.partial)
+        .documentation("Let this requester send only the available part of its list.").add()
+        .append(new KeyedCodec<>("LastSuccess", Codec.BOOLEAN), (f, v) -> f.lastSuccess = v, f -> f.lastSuccess)
+        .documentation("Hold the result of the last request until the next attempt or order change.").add()
         .append(new KeyedCodec<>("Powered", Codec.BOOLEAN), (f, v) -> f.powered = v, f -> f.powered)
         .documentation("The last signal level, including across reloads.").add()
         .append(new KeyedCodec<>("Queued", Codec.BOOLEAN), (f, v) -> f.queued = v, f -> f.queued)
@@ -94,6 +98,8 @@ public final class Freight implements Component<ChunkStore> {
     int priority;
     private boolean addressed;
     @Nullable private ItemStack sample;
+    boolean partial;
+    boolean lastSuccess;
     boolean powered;
     boolean queued;
     int activity;
@@ -157,17 +163,25 @@ public final class Freight implements Component<ChunkStore> {
             ? StockNetwork.offers(world, BlockPos.pack(x, y, z), network) : List.of();
     }
 
+    public record Shipment(int count, String problem) {}
+
     public String dispatch(World world, int x, int y, int z, UUID player, String to, List<ItemStack> lines) {
-        if (kind != LINK || at(world, x, y, z) != this || !accessible(player)) return "Link unavailable";
-        if (paused()) return "Link paused by signal";
-        String destination = Parcel.clean(to);
-        if (destination.isEmpty()) return "Enter a delivery address";
-        var result = StockNetwork.send(world, BlockPos.pack(x, y, z), network, destination, lines, null);
-        if (result.items() == 0) return result.problem();
-        start();
-        FreightSystem.changed(world, BlockPos.pack(x, y, z));
-        return "";
+        return dispatch(world, x, y, z, player, to, lines, false).problem();
     }
+
+    public Shipment dispatch(World world, int x, int y, int z, UUID player, String to, List<ItemStack> lines, boolean some) {
+        if (kind != LINK || at(world, x, y, z) != this || !accessible(player)) return new Shipment(0, "Link unavailable");
+        if (paused()) return new Shipment(0, "Link paused by signal");
+        String destination = Parcel.clean(to);
+        if (destination.isEmpty()) return new Shipment(0, "Enter a delivery address");
+        var result = StockNetwork.send(world, BlockPos.pack(x, y, z), network, destination, lines, null, "", some);
+        if (result.items() > 0) {
+            start();
+            FreightSystem.changed(world, BlockPos.pack(x, y, z));
+        }
+        return new Shipment(result.items(), result.problem());
+    }
+
     public boolean addressed() { return addressed; }
     public boolean powered() { return powered; }
     public int activity() { return activity; }
@@ -222,11 +236,16 @@ public final class Freight implements Component<ChunkStore> {
             var lines = ShoppingListUse.read(example);
             if (lines == null || lines.isEmpty()) return false;
         }
+        partial = ShoppingListUse.partial(example);
+        lastSuccess = false;
         sample = ItemStack.isEmpty(example) ? null : example.withQuantity(Math.min(Parcel.LIMIT, example.getQuantity()));
         queued = false;
         blocked = "";
         return true;
     }
+
+    public boolean allowPartial() { return partial; }
+    public boolean lastSuccess() { return lastSuccess; }
 
     public List<ItemStack> orderLines() {
         if (kind != REQUESTER || sample == null) return List.of();
@@ -312,6 +331,8 @@ public final class Freight implements Component<ChunkStore> {
         copy.priority = priority;
         copy.addressed = addressed;
         copy.sample = sample;
+        copy.partial = partial;
+        copy.lastSuccess = lastSuccess;
         copy.powered = powered;
         copy.queued = queued;
         copy.activity = activity;

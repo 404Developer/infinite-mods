@@ -271,8 +271,12 @@ public final class FreightSystem {
     }
 
     static void dispatch(World world, long pos, Freight machine, ItemStack box) {
+        dispatch(world, pos, machine, List.of(box));
+    }
+
+    static void dispatch(World world, long pos, Freight machine, List<ItemStack> boxes) {
         machine.cargo.clear();
-        machine.cargo.add(box);
+        machine.cargo.addAll(boxes);
         machine.incoming = false;
         machine.start();
         machine.receiptSound = "Pack";
@@ -413,7 +417,8 @@ public final class FreightSystem {
         Freight f = Freight.at(world, x, y, z);
         if (f == null) return null;
         if (kind == SignalReadings.Kind.ACTIVITY) {
-            return new SignalReadings.Reading(kind, f.activity > 0 || f.flight > 0 ? 1 : 0, 1);
+            boolean active = f.kind() == REQUESTER ? f.lastSuccess : f.activity > 0 || f.flight > 0;
+            return new SignalReadings.Reading(kind, active ? 1 : 0, 1);
         }
         if (kind == SignalReadings.Kind.ITEMS && f.kind() <= POSTBOX) {
             int slots = f.kind() == POSTBOX ? MAIL_SLOTS : 1;
@@ -438,6 +443,8 @@ public final class FreightSystem {
         if (f.kind() == REQUESTER) {
             var order = f.orderLines();
             if (order.isEmpty()) lines.add("Use F with a sample or a written shopping list");
+            else lines.add((f.partial ? "Allow partial orders" : "Full orders only")
+                + (f.lastSuccess ? " · Last sent" : ""));
             for (ItemStack line : order) lines.add("Order " + Format.items(line));
         }
         if (f.kind() == LINK || f.kind() == REQUESTER) {
