@@ -20,7 +20,7 @@ public final class RailOrders {
         THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
-        CART_ROTATE, CART_PAUSE, CART_LOCK,
+        CART_ROTATE, CART_PAUSE, CART_LOCK, PACKED, PACK_SPLIT, PACK_FULL, PACK_INVALID,
         SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
         NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
@@ -35,6 +35,7 @@ public final class RailOrders {
         if (rail.car != null && rail.car.spacer) return Result.NO_WAGON;
         ItemStack held = hand.getItemStack(slot);
         boolean empty = ItemStack.isEmpty(held);
+        if (!empty && PackedCart.ID.equals(held.getItemId())) return PackedCart.place(world, pos, rail, hand, slot, held);
         boolean wagon = !empty && CartWorks.frame(held.getItemId());
         if (wagon && !CartWorks.matches(held.getItemId(), rail.gauge())) return Result.NO_ROOM;
         int line = !empty && Parcel.TAG.equals(held.getItemId()) ? Parcel.address(held) : 0;

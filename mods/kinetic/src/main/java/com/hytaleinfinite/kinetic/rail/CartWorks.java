@@ -279,6 +279,7 @@ public final class CartWorks {
             lines.add(turning + (car.parked && car.body == null ? " · Crouch-use Paper to change" : ""));
         }
         if (!car.parked) return;
+        if (car.length == 1) lines.add("Crouch and left-click the rail with a wrench to pack the cart");
         if (bogie && !fitted(car) && car.fitting == null) {
             lines.add("Span two bogies with one glued deck on level straight track to pair them");
         }

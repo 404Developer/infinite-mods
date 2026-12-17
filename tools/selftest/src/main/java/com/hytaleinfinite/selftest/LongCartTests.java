@@ -10,6 +10,11 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.rail.PackedCart;
+import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailCouplers;
@@ -105,8 +110,9 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
             take(end - 64, 3);
         });
         service();
-        test.step(365, this::clear);
-        return 366;
+        packing();
+        test.step(450, this::clear);
+        return 451;
     }
 
     private ItemStack use(int i, ItemStack held, boolean crouch, RailOrders.Result expected) {
@@ -178,6 +184,58 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
             if (i < 0) return;
             use(i, null, true, COLLECTED);
             use(i, null, true, RECOVERED);
+        });
+    }
+
+    private void packing() {
+        var stock = cart(98);
+        var copper = new ItemStack("Ingredient_Bar_Copper", 19).withMetadata("CartLot", Codec.INTEGER, 96);
+        var cargo = new ItemStack("Ingredient_Bar_Iron", 3).withMetadata("CartLot", Codec.INTEGER, 71);
+        long from = BlockPos.pack(x + 3, y, z), to = BlockPos.pack(x + 46, y, z);
+        var bag = new SimpleItemContainer((short) 1);
+        test.step(368, () -> {
+            use(3, stock, true, PARKED);
+            use(3, cargo, false, LOADED);
+            test.place(x + 3, y + 1, z, "Rock_Stone", Direction.UP);
+            test.place(x + 3, y + 2, z, MobileWorkshop.CHEST, Direction.UP);
+        });
+        test.step(381, () -> {
+            var chest = MobileHold.at(world, x + 3, y + 2, z);
+            test.expect(chest != null && chest.port(null).insert(copper, false) == 19
+                && Bonds.join(world, BlockPos.offset(from, Direction.UP), BlockPos.offset(from, 0, 2, 0)) == 1
+                && WagonBody.attach(world, from, false) == 2, "mount the paid chest above the loaded cart");
+            bag.setItemStackForSlot((short) 0, stock);
+            test.expect(PackedCart.pickup(world, from, bag) == PACK_FULL && rail(3).body() != null
+                && rail(3).contents().contains(copper), "no inventory slot leaves the complete cart in place");
+            bag.clear();
+            test.expect(PackedCart.pickup(world, from, bag) == PACKED && !rail(3).occupied()
+                && PackedCart.pickup(world, from, bag) == NO_WAGON, "pack a paid frame and its body exactly once");
+            test.place(x + 46, y + 2, z, "Rock_Stone", Direction.UP);
+        });
+        test.step(394, () -> {
+            var item = bag.getItemStack((short) 0);
+            if (!test.expect(!ItemStack.isEmpty(item) && PackedCart.ID.equals(item.getItemId()), "one unstackable cart kit")) return;
+            var decoded = ItemStack.CODEC.decode(ItemStack.CODEC.encode(item, new ExtraInfo()), new ExtraInfo());
+            bag.setItemStackForSlot((short) 0, decoded);
+            test.expect(RailOrders.use(world, x + 46, y, z, bag, (short) 0, false) == NO_ROOM
+                && !rail(46).occupied() && decoded.equals(bag.getItemStack((short) 0)), "obstructed destination preserves the sealed item");
+            Blocks.place(world, x + 46, y + 2, z, "air", RotationTuple.NONE);
+        });
+        test.step(408, () -> {
+            test.expect(RailOrders.use(world, x + 46, y, z, bag, (short) 0, false) == PARKED
+                && bag.isEmpty() && rail(46).contents().size() == 5 && rail(46).contents().contains(copper)
+                && stock.equals(rail(46).frame()) && cargo.equals(rail(46).cargo()), "restore exact inventory and glue in another chunk");
+            test.expect(WagonBody.attach(world, to, true) == 2, "set the transported chest down again");
+        });
+        test.step(422, () -> {
+            var chest = MobileHold.at(world, x + 46, y + 2, z);
+            test.expect(chest != null && chest.contents().equals(java.util.List.of(copper))
+                && Bonds.release(world, BlockPos.offset(to, Direction.UP)) == 1
+                && cargo.equals(use(46, null, true, COLLECTED)), "both independent marked loads survived the move");
+            test.expect(PackedCart.pickup(world, to, bag) == RECOVERED && stock.equals(bag.getItemStack((short) 0))
+                && !rail(46).occupied(), "an empty cart returns the marked frame without a wrapper");
+            var broken = new ItemStack(PackedCart.ID).withMetadata("KineticCartV1", Codec.STRING, "not a kit");
+            test.expect(broken.equals(use(46, broken, false, PACK_INVALID)) && !rail(46).occupied(), "an invalid kit cannot create or replace a frame");
         });
     }
 

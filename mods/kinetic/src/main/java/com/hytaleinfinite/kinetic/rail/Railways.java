@@ -64,6 +64,7 @@ public final class Railways {
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailUse", RailUse.class, RailUse.CODEC);
         WrenchRay.register(RailWrench::hit);
         WrenchInteraction.register(RailUse::wrench);
+        WrenchInteraction.registerTurn(RailWrench::pickup);
         Inspector.register(Railways::inspect);
         registerTrackSignals();
     }

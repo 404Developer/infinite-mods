@@ -1,0 +1,24 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Packed_Cart.name",
+    "Description": "kinetic.items.Kinetic_Packed_Cart.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Packed_Cart.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Packed_Cart_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Packed_Cart_Held.png",
+  "Scale": 0.444444,
+  "MaxStack": 1
+}

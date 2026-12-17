@@ -157,6 +157,7 @@ public final class RailWorkshopCargo {
         var drops = rail.contents();
         var cargo = aboard(rail);
         if (cargo != null) cargo.retire();
+        if (rail.car != null && rail.car.chest != null) TrainJobs.retireHold(rail.car.chest);
         return drops;
     }
 

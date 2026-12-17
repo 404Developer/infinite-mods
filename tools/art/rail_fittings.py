@@ -817,6 +817,26 @@ def workshop_cart():
     import compact_rail
     display(name + "_Frame", compact_rail.frame(False), name)
     service_carts()
+    packed_cart()
+
+
+def packed_cart():
+    """This shell cannot be fed to a recipe that calls for an empty frame."""
+    name = "Packed_Cart"
+    parcels = [
+        part("Parcel", (0, 30, 0), (46, 20, 20), BRASS),
+        *[part("Cord", (15 * s, 30, 0), (3, 22, 22), IVORY) for s in SIGNS],
+        part("Band", (0, 30, 0), (48, 3, 21), IVORY),
+        part("Seal", (0, 30, -11.5), (9, 9, 2), RED),
+        part("Label", (-8, 36, -11), (8, 4, 2), IVORY),
+    ]
+    body = rolling_stock(False, kit=parcels)
+    rail.check(name, body)
+    item = public_item(name, body, 24, -53, recipe=(1,))
+    item.pop("Recipe")
+    item.pop("Categories")
+    item["MaxStack"] = 1
+    write_json(item_file(name), item)
 
 
 def service_carts():
