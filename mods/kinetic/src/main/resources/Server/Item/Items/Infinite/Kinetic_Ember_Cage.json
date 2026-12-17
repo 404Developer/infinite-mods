@@ -41,6 +41,20 @@
       }
     ]
   },
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.5
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse"
+        }
+      ]
+    }
+  },
   "BlockType": {
     "Material": "Solid",
     "DrawType": "Model",

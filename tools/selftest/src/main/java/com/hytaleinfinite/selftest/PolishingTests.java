@@ -87,7 +87,7 @@ record PolishingTests(SelfTest test, World world, int x, int y, int z) {
         head.setRotation(new Rotation3f());
         int wait = world.getTps() + 4;
         test.later(wait, () -> {
-            test.expect(WorkshopUse.polish(world, visitor.ref()) && !WorkshopUse.polish(world, visitor.ref())
+            test.expect(WorkshopUse.primary(world, visitor.ref()) && !WorkshopUse.primary(world, visitor.ref())
                 && count(bar, WorkshopKit.LENS) == 1 && new ItemStack(CYAN).equals(off.getInventory().getItemStack(other))
                 && DepotTools.remaining(bar.getItemStack(slot)) == 7, "utility polishing spends one crystal and rejects a rapid duplicate");
             off.getInventory().removeItemStackFromSlot(other);
@@ -97,14 +97,18 @@ record PolishingTests(SelfTest test, World world, int x, int y, int z) {
             bar.setItemStackForSlot(next, new ItemStack(BRICK, 2), false);
         });
         test.later(wait * 2, () -> {
-            test.expect(WorkshopUse.polish(world, visitor.ref()) && count(bar, BRICK + "_Smooth") == 1
+            test.expect(WorkshopUse.primary(world, visitor.ref()) && count(bar, BRICK + "_Smooth") == 1
                 && new ItemStack(BRICK).equals(bar.getItemStack(next)) && DepotTools.remaining(bar.getItemStack(slot)) == 6,
                 "crouching polishes one rough brick from the next slot");
             motion.setMovementStates(new MovementStates());
         });
         test.later(wait * 3, () -> ground(visitor, ref, bar, slot, true));
         test.later(wait * 4, () -> ground(visitor, ref, bar, slot, false));
-        test.later(wait * 4 + 8, () -> {
+        var spirits = new SpiritTests(test, world, visitor);
+        test.later(wait * 5, () -> spirits.aim("Chicken", false));
+        test.later(wait * 6, () -> spirits.aim("Spirit_Ember", true));
+        test.later(wait * 7, () -> spirits.aim("Spirit_Ember", false));
+        test.later(wait * 7 + 8, () -> {
             restore(off.getInventory(), other, old);
             if (original < 0) off.setActiveSlot(original, ref, store);
             for (short i = 0; i < saved.length; i++) restore(bar, i, saved[i]);
@@ -126,7 +130,7 @@ record PolishingTests(SelfTest test, World world, int x, int y, int z) {
         var loose = DroppedItems.spawn(world, position, new Vector3d(), new ItemStack(CYAN, 2));
         int before = count(bar, WorkshopKit.LENS);
         test.later(3, () -> {
-            boolean success = WorkshopUse.polish(world, visitor.ref());
+            boolean success = WorkshopUse.primary(world, visitor.ref());
             var item = loose != null && loose.isValid() ? store.getComponent(loose, ItemComponent.getComponentType()) : null;
             test.expect(success != wall && item != null && new ItemStack(CYAN, wall ? 2 : 1).equals(item.getItemStack())
                 && count(bar, WorkshopKit.LENS) == before + (wall ? 0 : 1)

@@ -3,13 +3,18 @@ package com.hytaleinfinite.kinetic.workshop;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import javax.annotation.Nullable;
+import org.joml.Intersectiond;
+import org.joml.Vector2d;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -48,6 +53,49 @@ public final class WorkshopAim {
             var type = Blocks.type(world, x, y, z);
             return type == null ? Cell.UNKNOWN : type == BlockType.EMPTY ? Cell.CLEAR : Cell.TARGET;
         });
+    }
+
+    static boolean clear(World world, Vector3d eye, Vector3d toward, Vector3i at, int reach) {
+        return at.equals(trace(eye, toward, reach, (x, y, z) -> {
+            if (Blocks.type(world, x, y, z) != BlockType.EMPTY) return Cell.UNKNOWN;
+            return at.equals(x, y, z) ? Cell.TARGET : Cell.CLEAR;
+        }));
+    }
+
+    /** First creature or player on the sight line. A nearer body shields whatever is behind it. */
+    @Nullable
+    static Ref<EntityStore> living(World world, Ref<EntityStore> ref, int reach) {
+        var store = ref.getStore();
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var eye = BlockHit.eye(store, ref);
+        if (head == null || eye == null) return null;
+        var look = new Vector3d(head.getDirection()).normalize();
+        if (!look.isFinite() || !eye.isFinite()) return null;
+        var end = new Vector3d(eye).fma(reach, look);
+        var min = new Vector3d(eye).min(end).sub(.01, .01, .01);
+        var max = new Vector3d(eye).max(end).add(.01, .01, .01);
+        double nearest = Double.POSITIVE_INFINITY;
+        Ref<EntityStore> chosen = null;
+        var hit = new Vector2d();
+        for (var target : Creatures.touching(world, min, max)) {
+            if (ref.equals(target)) continue;
+            var transform = store.getComponent(target, TransformComponent.getComponentType());
+            var bounds = store.getComponent(target, BoundingBox.getComponentType());
+            var box = bounds == null ? null : bounds.getBoundingBox();
+            if (transform == null || box == null) continue;
+            var pos = transform.getPosition();
+            if (!Intersectiond.intersectRayAab(eye, look, new Vector3d(pos).add(box.min),
+                    new Vector3d(pos).add(box.max), hit)) continue;
+            double d = Math.max(.001, hit.x);
+            if (d <= reach && d < nearest) {
+                nearest = d;
+                chosen = target;
+            }
+        }
+        if (chosen == null) return null;
+        var p = new Vector3d(eye).fma(nearest, look).floor();
+        var cell = new Vector3i((int) p.x, (int) p.y, (int) p.z);
+        return clear(world, eye, look, cell, reach) ? chosen : null;
     }
 
     enum Cell { UNKNOWN, CLEAR, TARGET }

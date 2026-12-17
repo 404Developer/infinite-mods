@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.kinetic.mixing.EmberCage;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
@@ -101,12 +102,16 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         }
     }
 
+    private static boolean primary(Hand hand) {
+        return EmberCage.ID.equals(hand.item().getItemId()) ? SpiritCatching.capture(hand) : HandPolish.polish(hand);
+    }
+
     public static boolean activate(World world, PlayerRef player) {
         return activate(world, player, null, false);
     }
 
-    /** The charge interaction calls this path only when a full polishing stroke has completed. */
-    public static boolean polish(World world, PlayerRef player) {
+    /** Primary tool actions target a workpiece or creature along the player's sight line. */
+    public static boolean primary(World world, PlayerRef player) {
         return activate(world, player, null, true);
     }
 
@@ -129,9 +134,10 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             return false;
         }
         String id = held.getItemId();
-        if (freehand && !WorkshopKit.CLOTH.equals(id)) return false;
+        boolean cage = EmberCage.ID.equals(id);
+        if (cage && !freehand || freehand && !cage && !WorkshopKit.CLOTH.equals(id)) return false;
         int span = switch (id) {
-            case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD -> world.getTps() / 2;
+            case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD, EmberCage.ID -> world.getTps() / 2;
             case WorkshopKit.CLOTH, WorkshopKit.HELMET -> world.getTps();
             default -> CasingWork.FINISHES.containsKey(id) ? world.getTps() / 4 : -1;
         };
@@ -143,10 +149,10 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         boolean creative = store.getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative;
         var hand = new Hand(world, player, bar, slot, held, creative, WorkshopKit.crouching(store, ref), context);
         if (freehand) {
-            if (context == null) return HandPolish.polish(hand);
-            // Collecting a loose stack may remove its entity. Recheck the active cloth outside the entity iteration.
+            if (context == null) return primary(hand);
+            // Both actions may remove an entity. Recheck the active tool outside the entity iteration.
             var detached = hand.detached();
-            world.execute(() -> HandPolish.polish(detached));
+            world.execute(() -> primary(detached));
             return true;
         }
         var target = WorkshopAim.find(world, ref, id.equals(WorkshopKit.GRIP) ? WorkshopAim.REACH : 6);

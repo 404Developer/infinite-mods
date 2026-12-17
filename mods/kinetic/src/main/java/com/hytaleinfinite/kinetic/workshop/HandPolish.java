@@ -2,7 +2,6 @@ package com.hytaleinfinite.kinetic.workshop;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.Message;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -15,7 +14,6 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemPort;
-import com.hytaleinfinite.api.world.Blocks;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -51,13 +49,6 @@ final class HandPolish {
         return new Vector3i((int) Math.floor(point.x), (int) Math.floor(point.y), (int) Math.floor(point.z));
     }
 
-    private static boolean visible(World world, Vector3d eye, Vector3d toward, Vector3i at) {
-        return at.equals(WorkshopAim.trace(eye, toward, REACH, (x, y, z) -> {
-            if (Blocks.type(world, x, y, z) != BlockType.EMPTY) return WorkshopAim.Cell.UNKNOWN;
-            return at.equals(x, y, z) ? WorkshopAim.Cell.TARGET : WorkshopAim.Cell.CLEAR;
-        }));
-    }
-
     @Nullable
     private static Work loose(World world, Ref<EntityStore> ref, Vector3d eye) {
         var store = ref.getStore();
@@ -80,7 +71,7 @@ final class HandPolish {
             double distance = toward.lengthSquared();
             var at = cell(point);
             if (!Double.isFinite(along) || along < 0 || distance > REACH * REACH || distance >= best
-                || distance - along * along > .45 * .45 || !visible(world, eye, toward, at)) continue;
+                || distance - along * along > .45 * .45 || !WorkshopAim.clear(world, eye, toward, at, REACH)) continue;
             best = distance;
             picked = new Work(product, at, () -> candidate.isValid()
                 && DroppedItems.collect(world, candidate, new TakeOne(item)) == 1);
