@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -214,6 +215,14 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(Blocks.place(world, x + i, y + 8, z + 19, PULLEY, RotationTuple.NONE), "shared hoist pulley");
         }
         for (int i = 3; i <= 7; i++) put(i, 7, 19, i == 4 ? MobileWorkshop.CHEST : i == 5 ? DIRT : STONE, UP);
+        put(9, 2, 20, MOTOR, EAST);
+        speed(9, 2, 20, 0);
+        for (int i = 10; i <= 14; i++) put(i, 2, 20, GANTRY, i == 12 ? WEST : EAST);
+        put(14, 1, 20, SIGNAL, UP);
+        for (int i : new int[]{10, 12}) {
+            put(i, 3, 20, i == 10 ? CARRIAGE : MobileWorkshop.CAR, UP);
+            put(i, 4, 20, "Kinetic_Drill", UP);
+        }
         put(18, 8, 20, MOTOR, EAST);
         test.expect(Blocks.place(world, x + 19, y + 8, z + 20, PULLEY, RotationTuple.NONE), "pulley above a removable block");
         put(19, 3, 20, STONE, UP);
@@ -259,6 +268,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         speed(6, 8, 19, 128);
         speed(18, 8, 20, 128);
         speed(27, 2, 28, 256);
+        speed(9, 2, 20, 64);
         test.expect(drive(28, 2, 28).limit() == 384 && drive(3, 4, 5).limit() == 64,
             "new drums have 384 sections while a piston rack keeps its own limit");
         test.when(() -> crossing(3, 14), 24, () -> test.expect(crossing(3, 14),
@@ -289,7 +299,22 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             label + " · " + a.position() + " " + a.status() + " / " + b.position() + " " + b.status());
     }
 
+    private void output(int speed) {
+        var networks = KineticNetworks.of(world);
+        var source = networks.node(x + 9, y + 2, z + 20);
+        var first = networks.node(x + 10, y + 4, z + 20);
+        var second = networks.node(x + 12, y + 4, z + 20);
+        test.expect(source != null && first != null && second != null && first.speed() == speed && second.speed() == speed
+            && source.network().stress() == Math.abs(speed) * 8
+            && (speed != 0) == (first.network() == source.network()) && (speed != 0) == (second.network() == source.network()),
+            "braked screw shares power and stress with a drill on each carriage type at " + speed + " RPM · "
+                + (source == null ? "no source" : source.network().stress() + " SU")
+                + " · " + (first == null ? "missing" : first.speed()) + " / " + (second == null ? "missing" : second.speed()));
+    }
+
     private void out() {
+        output(64);
+        speed(9, 2, 20, -64);
         shared(4, "two drums lower a bonded load once and respect the shorter travel limit");
         put(7, 8, 20, SIGNAL, UP);
         test.expect(drive(19, 4, 11).length() == 0 && drive(19, 4, 11).status().equals("Home"),
@@ -374,6 +399,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void released() {
+        output(-64);
+        air(14, 1, 20);
         shared(4, "a signal on one pulley holds the entire returning load");
         put(5, 4, 19, FIXED, UP);
         air(7, 8, 20);
@@ -400,6 +427,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void home() {
+        output(0);
         shared(4, "an obstructed beam leaves both hooks and all bonds at the stop");
         air(5, 4, 19);
         speed(6, 8, 19, 128);

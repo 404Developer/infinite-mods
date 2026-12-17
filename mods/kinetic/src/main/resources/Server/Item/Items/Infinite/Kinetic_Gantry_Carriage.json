@@ -47,6 +47,15 @@
           "DrawType": "Empty"
         }
       }
+    },
+    "BlockEntity": {
+      "Components": {
+        "InfiniteKinetic": {
+          "Shape": "Face",
+          "Axis": "Y",
+          "Impact": 0
+        }
+      }
     }
   },
   "Categories": [

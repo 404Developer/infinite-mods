@@ -564,6 +564,8 @@ def emit(name, body, hit, craft=None, *, mechanism=None, rack_part=False, gantry
         block["VariantRotation"] = "NESW" if name == "Rope_Pulley" else "DoublePipe"
     if mechanism:
         components["InfiniteKinetic"] = drive(block, mechanism)
+    if name == "Gantry_Carriage":
+        components["InfiniteKinetic"] = {"Shape": "Face", "Axis": "Y", "Impact": 0}
     if mechanism or actuator:
         components["KineticLinearDrive"] = {"Limit": 384} if name == "Rope_Pulley" else {}
     if actuator:

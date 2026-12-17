@@ -1218,7 +1218,7 @@ public final class KineticNetworks {
      */
     private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, float capacity,
                         RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles, boolean fitted,
-                        @Nullable KineticChain.Drive chain, LongList spans) {
+                        @Nullable KineticChain.Drive chain, KineticSpans.Links spans) {
         boolean open() {
             return shifted && shape() == KineticShape.CLUTCH || shape() == KineticShape.SEQUENCER && control.setting() == 0;
         }
@@ -1781,10 +1781,11 @@ public final class KineticNetworks {
                         reach(next, other, ratio);
                     }
                 }
-                for (int i = 0; i < part.spans().size(); i++) {
-                    long next = part.spans().getLong(i);
+                for (int i = 0; i < part.spans().peers().size(); i++) {
+                    long next = part.spans().peers().getLong(i);
                     Part other = partAt(next);
-                    if (other != null && other.axis() == part.axis() && other.spans().contains(pos)) {
+                    if (other != null && part.spans().accepts(other.spans(), other.axis() == part.axis())
+                            && other.spans().peers().contains(pos)) {
                         reach(next, other, ratio);
                     }
                 }

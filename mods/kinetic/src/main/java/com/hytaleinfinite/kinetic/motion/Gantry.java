@@ -1,12 +1,15 @@
 package com.hytaleinfinite.kinetic.motion;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticSpans;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.LinkedHashMap;
@@ -17,6 +20,36 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 /** A continuous lead screw has one clock, even with opposite-facing sections and multiple carriages. */
 final class Gantry {
     private Gantry() {}
+
+    static void setup() {
+        KineticSpans.registerCorner(GANTRY, Gantry::outputs);
+        KineticSpans.registerCorner(CARRIAGE, Gantry::socket);
+        KineticSpans.registerCorner(MobileWorkshop.CAR, Gantry::socket);
+    }
+
+    /** A braked screw shares the actual motor budget with each perpendicular output. */
+    private static LongList outputs(World world, int x, int y, int z) {
+        long pos = BlockPos.pack(x, y, z);
+        var drive = LinearDrive.at(world, pos);
+        if (drive == null || !drive.gantryOutput) return LongList.of();
+        var cars = new LongArrayList(4);
+        int axis = facing(world, pos).axis();
+        for (Direction side : Direction.ALL) {
+            if (side.axis() == axis) continue;
+            long next = BlockPos.offset(pos, side);
+            if (rides(world, next, side)) cars.add(next);
+        }
+        return cars;
+    }
+
+    private static LongList socket(World world, int x, int y, int z) {
+        long car = BlockPos.pack(x, y, z);
+        Direction side = facing(world, car);
+        long pos = BlockPos.offset(car, side.opposite());
+        if (!GANTRY.equals(id(world, pos)) || facing(world, pos).axis() == side.axis()) return LongList.of();
+        var drive = LinearDrive.at(world, pos);
+        return drive != null && drive.gantryOutput ? LongList.of(pos) : LongList.of();
+    }
 
     static boolean shaft(World world, long pos, Direction axis) {
         return GANTRY.equals(id(world, pos)) && facing(world, pos).axis() == axis.axis();
@@ -92,7 +125,16 @@ final class Gantry {
             ready &= drive != null && rpm(world, pos) * facing(world, pos).sign() == rate;
             servicing |= drive != null && drive.servicing != 0;
         }
-        double distance = ready && !braked && !manual ? first.distance(rate, world.getTps()) : 0;
+        boolean switched = false;
+        for (long pos : track) {
+            var drive = LinearDrive.at(world, pos);
+            if (drive == null || drive.gantryOutput == braked) continue;
+            drive.gantryOutput = braked;
+            KineticNetworks.of(world).markDirtyAround(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            switched = true;
+        }
+        // Let the power network release the tools before taking the next travel step.
+        double distance = ready && !braked && !manual && !switched ? first.distance(rate, world.getTps()) : 0;
         int step = distance == 0 ? 0 : first.advance(rate, world.getTps());
         // Only a successful translation starts a passage. Blocked and docked cars stop at the endpoint.
         Passage previous = first.passage;

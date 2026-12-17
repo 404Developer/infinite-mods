@@ -69,6 +69,8 @@ public final class LinearDrive implements Component<ChunkStore> {
     String status = "Stopped";
     @Nullable AssemblyIssue issue;
     int drums = 1;
+    // Recomputed for the whole loaded screw. A saved brake must never reconnect a stale output.
+    boolean gantryOutput;
     int servicing;
     // Only the first section of a lead screw owns the last committed passage. On load the
     // placed blocks are already authoritative, so neither save nor clone the moving picture.

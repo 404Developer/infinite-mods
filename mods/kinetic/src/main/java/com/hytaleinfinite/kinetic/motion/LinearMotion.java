@@ -59,6 +59,7 @@ public final class LinearMotion {
 
     public static void setup(KineticPlugin plugin) {
         GantryDisplays.setup();
+        Gantry.setup();
         MotionControl.setup(plugin);
         MotionSettings.setup(plugin);
         Chassis.setup(plugin);
@@ -403,6 +404,9 @@ public final class LinearMotion {
         if (drive.issue != null) {
             lines.add(drive.issue.summary());
             lines.add(drive.issue.location());
+        }
+        if (GANTRY.equals(name)) {
+            lines.add(drive.gantryOutput ? "Signal brake · carriage output engaged" : "Signal the screw to drive carriage tools");
         }
         if (isActuator(name)) {
             lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));

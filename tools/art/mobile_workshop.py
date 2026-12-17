@@ -745,6 +745,8 @@ def emit(name, body, hit, craft, *, poses=(), states=None, loaded=None, rotation
     if name in ("Mobile_Saw", "Mobile_Deployer", "Mobile_Plough", "Mobile_Roller"):
         setting(block)
     sliding_items(name, body, item, loaded=loaded)
+    if name == "Work_Carriage":
+        block["BlockEntity"] = {"Components": {"InfiniteKinetic": {"Shape": "Face", "Axis": "Y", "Impact": 0}}}
     if states and ("Working" in states or "Linked" in states):
         mounted_tool(name, item, states)
     write_json(ITEMS / f"Items/Infinite/{key}.json", item)
