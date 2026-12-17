@@ -1,7 +1,11 @@
 package com.hytaleinfinite.kinetic.fluid;
 
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import java.util.HashSet;
 import java.util.Set;
+import javax.annotation.Nullable;
 
 /**
  * A finite set of liquid names, or everything except those names. A pipe graph may include an
@@ -14,6 +18,23 @@ record FluidSet(boolean except, Set<String> names) {
 
     static FluidSet only(String liquid) {
         return new FluidSet(false, Set.of(liquid));
+    }
+
+    /** Project only the filled containers of a validated list onto a pipe. */
+    @Nullable static FluidSet from(HandlingFilter rule) {
+        if (rule.attribute() || !rule.ready()) return null;
+        FluidSet combined = null;
+        for (var example : rule.examples()) {
+            FluidSet next;
+            if (Handling.FILTER.equals(example.getItemId())) {
+                next = from(HandlingFilter.read(example));
+            } else {
+                var measure = LiquidMeasure.drain(example);
+                next = measure == null ? null : only(measure.liquid());
+            }
+            if (next != null) combined = combined == null ? next : combined.union(next);
+        }
+        return combined == null || !rule.denies() ? combined : combined.inverse();
     }
 
     boolean allows(String liquid) {

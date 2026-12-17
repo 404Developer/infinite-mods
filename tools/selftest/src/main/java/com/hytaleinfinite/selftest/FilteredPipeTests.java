@@ -19,6 +19,9 @@ import com.hytaleinfinite.kinetic.fluid.HosePulley;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 
 import static com.hytaleinfinite.api.world.Direction.EAST;
 import static com.hytaleinfinite.api.world.Direction.SOUTH;
@@ -44,8 +47,9 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.step(384, this::passed);
         test.step(390, this::fitWindow);
         test.step(399, this::flowThroughWindow);
-        test.step(420, this::removeWindow);
-        return 421;
+        // The deny check holds the pump for nine ticks. Give the open route its original 30 ticks.
+        test.step(429, this::removeWindow);
+        return 430;
     }
 
     private void clear() {
@@ -278,6 +282,18 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         cycle(4, 3, 1);
         place(2, 2, "air");
         place(2, 2, FluidPipe.BLOCK);
+        var plain = new HandlingFilter().sample(new ItemStack("Ingredient_Stick", 1));
+        var empty = new ItemStack(FluidContainers.EMPTY, 1);
+        var liquids = plain.sample(FluidContainers.fill(empty, "Water")).sample(FluidContainers.fill(empty, "Lava"));
+        var nested = new HandlingFilter().sample(RoutingTools.write(new ItemStack(Handling.FILTER, 1), liquids));
+        test.expect(!MechanicalPumps.sampleList(world, x + 2, y + 1, z + 2, liquids)
+            && !MechanicalPumps.sampleList(world, x + 4, y + 1, z + 3, plain)
+            && MechanicalPumps.sampleList(world, x + 4, y + 1, z + 3, nested.change(false)),
+            "only filtered pipes with liquid samples take a card");
+        var valve = FluidPipe.at(world, x + 4, y + 1, z + 3);
+        var copy = FluidPipe.CODEC.decode(FluidPipe.CODEC.encode(valve.clone(), new ExtraInfo()), new ExtraInfo());
+        test.expect(!copy.allows("Lava") && !copy.allows("Water") && copy.allows("Milk")
+            && copy.selected().startsWith("Deny "), "save a denied list of liquid names including nested samples");
     }
 
     private void fitWindow() {
@@ -290,12 +306,22 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
     private void flowThroughWindow() {
         var pipe = FluidPipe.at(world, x + 2, y + 1, z + 2);
         var saved = FluidPipe.CODEC.decode(FluidPipe.CODEC.encode(pipe.clone(), new ExtraInfo()), new ExtraInfo());
-        test.expect(saved.cover() == FluidPipe.Cover.WINDOW && amount(4, 4) > 0
+        test.expect(amount(1, 2) == 256 && amount(4, 4) == 0, "a denied liquid stays in its source");
+        var card = new HandlingFilter().sample(new ItemStack(FluidContainers.WATER, 1))
+            .sample(new ItemStack(FluidContainers.LAVA, 1));
+        test.expect(MechanicalPumps.sampleList(world, x + 4, y + 1, z + 3, card),
+            "switch to an allow list while the pump turns");
+        test.later(9, () -> test.expect(saved.cover() == FluidPipe.Cover.WINDOW && amount(4, 4) > 0
+            && amount(1, 2) + amount(4, 4) == 256
             && Blocks.state(world, x + 2, y + 1, z + 2).startsWith("Water"),
-            "a saved window shows real water flowing toward the outlet");
+            "a saved window shows real water flowing through the revised list"));
     }
 
     private void removeWindow() {
+        var valve = FluidPipe.at(world, x + 4, y + 1, z + 3);
+        test.expect(valve.allows("Lava") && !valve.allows("Tar"), "the list keeps other liquids out");
+        cycle(4, 3, 1);
+        test.expect(valve.allows("Tar"), "a center tap clears the card and restores the dial");
         test.expect(amount(4, 4) == 256 && amount(1, 2) == 0
             && MechanicalPumps.fit(world, x + 2, y + 1, z + 2, FluidPipe.Cover.NONE),
             "a fitted run conserves the charge and can be uncased");

@@ -20,6 +20,8 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -68,6 +70,15 @@ public final class TankUse extends BlockInteraction {
         var held = items.getItemStack(slot);
         if (ItemStack.isEmpty(held) || context != null && (context.getHeldItemContainer() != items
                 || context.getHeldItemSlot() != slot || !held.equals(context.getHeldItem()))) return false;
+        if (storage == null && Handling.FILTER.equals(held.getItemId())) {
+            if (!MechanicalPumps.sampleList(world, at.x, at.y, at.z, HandlingFilter.read(held))) {
+                player.sendMessage(Message.translation("kinetic.pipe.needLiquids"));
+                return false;
+            }
+            var pipe = FluidPipe.at(world, at.x, at.y, at.z);
+            player.sendMessage(Message.translation("kinetic.pipe.sample").param("fluid", pipe.selected()));
+            return true;
+        }
         var measure = LiquidMeasure.drain(held);
         String sample = measure == null ? "" : measure.liquid();
         if (storage == null) {

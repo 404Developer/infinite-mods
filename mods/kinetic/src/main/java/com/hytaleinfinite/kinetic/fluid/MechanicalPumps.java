@@ -33,6 +33,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -218,6 +219,14 @@ public final class MechanicalPumps {
         else pipe.toggle(face);
         BlockEntities.markChanged(world, x, y, z);
         of(world).refresh(BlockPos.pack(x, y, z));
+        return true;
+    }
+
+    public static boolean sampleList(World world, int x, int y, int z, HandlingFilter card) {
+        FluidPipe pipe = FluidPipe.at(world, x, y, z);
+        if (pipe == null || !pipe.sample(FluidSet.from(card))) return false;
+        BlockEntities.markChanged(world, x, y, z);
+        of(world).edits.add(BlockPos.pack(x, y, z));
         return true;
     }
 

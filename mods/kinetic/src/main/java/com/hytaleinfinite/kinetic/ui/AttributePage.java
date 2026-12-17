@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
@@ -126,7 +127,8 @@ public final class AttributePage extends HeldItemPage {
             var name = !present ? "–" : saved.getItem() == null ? saved.getItemId()
                 : Format.name(saved.getItem(), playerRef.getLanguage());
             view.text("#Property" + row, (index + 1) + " · " + shortName(name));
-            view.text("#Test" + row, !present ? "" : RoutingTools.card(saved) ? "Card" : "Item");
+            view.text("#Test" + row, !present ? "" : RoutingTools.card(saved) ? "Card"
+                : LiquidMeasure.drain(saved) != null ? "Liquid" : "Item");
             view.text("#State" + row, present ? "Remove" : "");
             view.visible("#Active" + row, present);
             view.visible("#Rule" + row, present);

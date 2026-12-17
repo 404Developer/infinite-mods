@@ -16,7 +16,10 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
+import java.util.Arrays;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 
 /** A passive six-way joint. Its wrench settings and optional inlet filter apply in both directions. */
@@ -83,6 +86,15 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
         .documentation("The wrench selects the clicked face of a full casing.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), (p, v) -> p.filter = Filter.read(v), p -> p.filter.label)
         .documentation("Selected liquid or Any for a filter. Omit on a plain pipe.").add()
+        .append(new KeyedCodec<>("Liquids", Codec.STRING_ARRAY),
+            (p, v) -> p.card = new FluidSet(p.card != null && p.card.except(),
+                Arrays.stream(v).filter(s -> !s.isBlank()).collect(Collectors.toUnmodifiableSet())),
+            p -> p.card == null ? null : p.card.names().stream().sorted().toArray(String[]::new))
+        .documentation("Exact liquid names copied from a list filter.").add()
+        .append(new KeyedCodec<>("DenyLiquids", Codec.BOOLEAN), (p, v) -> {
+            if (v) p.card = new FluidSet(true, p.card == null ? Set.of() : p.card.names());
+        }, p -> p.card != null && p.card.except())
+        .documentation("Reject those liquids instead of admitting them.").add()
         .append(new KeyedCodec<>("Sample", Codec.STRING), (p, v) -> p.sample = v, p -> p.sample)
         .documentation("Exact fluid selected with a container, cleared by the wrench.").add().build();
 
@@ -110,6 +122,7 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
     private Direction front = Direction.UP;
     private Filter filter = Filter.PLAIN;
     private String sample = "";
+    private FluidSet card;
 
     @Nullable
     public static FluidPipe at(World world, int x, int y, int z) {
@@ -165,22 +178,39 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
     }
 
     public String selected() {
+        if (card != null) {
+            if (card.names().isEmpty()) return card.except() ? "Any" : "None";
+            return (card.except() ? "Deny " : "Allow ") + card.names().stream()
+                .map(FluidContainers::name).sorted().collect(Collectors.joining(", "));
+        }
         return sample.isEmpty() ? filter.label : sample;
     }
 
+    public boolean allows(String fluid) { return allowed().allows(fluid); }
+
     FluidSet allowed() {
+        if (card != null) return card;
         if (!sample.isEmpty()) return FluidSet.only(sample);
         return filter == Filter.PLAIN || filter == Filter.ANY ? FluidSet.ALL : FluidSet.only(filter.label);
     }
 
+    boolean sample(FluidSet fluids) {
+        if (filter == Filter.PLAIN || fluids == null) return false;
+        sample = "";
+        card = fluids;
+        return true;
+    }
+
     boolean sample(String fluid) {
         if (filter == Filter.PLAIN || fluid.isEmpty()) return false;
+        card = null;
         sample = fluid;
         return true;
     }
 
     boolean cycle() {
-        if (!sample.isEmpty()) {
+        if (card != null || !sample.isEmpty()) {
+            card = null;
             sample = "";
             return true;
         }
@@ -231,7 +261,7 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
             + ((open(front) ? 0 : 2) + (open(front.opposite()) ? 0 : 1));
         if (cover == Cover.CASE) return "Cased" + LOCAL_MASKS[rotation.index()][sockets & ~closed];
         int local = LOCAL_MASKS[rotation.index()][connections];
-        return (!sample.isEmpty() ? "Sample" : filter == Filter.PLAIN ? "Pipe" : filter.label) + local;
+        return (card != null || !sample.isEmpty() ? "Sample" : filter == Filter.PLAIN ? "Pipe" : filter.label) + local;
     }
 
     @Override
@@ -248,6 +278,7 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
         copy.front = front;
         copy.filter = filter;
         copy.sample = sample;
+        copy.card = card;
         return copy;
     }
 }
