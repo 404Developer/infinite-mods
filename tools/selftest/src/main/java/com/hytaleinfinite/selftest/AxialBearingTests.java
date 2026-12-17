@@ -29,7 +29,48 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
         for (Direction axis : Direction.ALL) rig(axis);
         workshop();
         spacedClock();
+        landing(5, 6, 0, 30, false);
+        landing(14, 6, 1, 30, true);
+        landing(5, 18, 2, 30, false);
+        landing(14, 18, 2, 5, true);
         return 168;
+    }
+
+    /** Reuse four of the released spindle positions to check stopping at and away from home. */
+    private void landing(int dx, int dz, int mode, int speed, boolean shouldRelease) {
+        int x = ox + dx, y = oy, z = oz + dz;
+        long pivot = pack(x, y, z);
+        long hub = offset(pivot, Direction.UP);
+        long tip = offset(hub, Direction.EAST);
+        test.step(104, () -> {
+            put(pivot, Bearings.MECHANICAL, Direction.UP);
+            put(hub, Bearings.CHASSIS, Direction.UP);
+            put(tip, STONE, Direction.UP);
+            put(offset(pivot, Direction.DOWN), "Kinetic_Creative_Motor", Direction.UP);
+        });
+        test.step(111, () -> {
+            for (int n = 0; n < mode; n++) Bearings.placement(world, x, y, z);
+            var bearing = Bearing.at(world, x, y, z);
+            var saved = Bearing.CODEC.decode(Bearing.CODEC.encode(bearing.clone(), new ExtraInfo()), new ExtraInfo());
+            test.expect(saved.stopMode().ordinal() == mode && KineticSource.set(world, x, y - 1, z, speed),
+                "keep the continuous bearing stop choice through a component reload · " + mode);
+        });
+        test.step(117, () -> test.expect(Bearings.toggle(world, x, y, z), "attach a continuous arm at " + speed + " RPM"));
+        test.step(117 + Math.round(world.getTps() * .36f), () -> {
+            var bearing = Bearing.at(world, x, y, z);
+            double angle = bearing.degrees(false);
+            test.expect(angle > 0 && (speed == 5 ? angle < 22.5 : angle > 45 && angle < 90)
+                && KineticSource.set(world, x, y - 1, z, 0), "cut power in mid-turn · " + angle);
+        });
+        test.step(161, () -> {
+            var bearing = Bearing.at(world, x, y, z);
+            test.expect(bearing != null && bearing.attached() != shouldRelease
+                && at(mode == 1 ? offset(hub, Direction.NORTH) : tip, STONE)
+                && (shouldRelease || bearing.state() == Bearing.State.STOPPED && bearing.degrees(false) > 45),
+                "power loss obeys " + mode + " at " + speed + " RPM without losing the arm · "
+                    + (bearing == null ? "missing" : bearing.state() + " " + bearing.degrees(false)));
+            clear(pivot);
+        });
     }
 
     /** Two separate hubs, a loose block in the gap, and an out-of-range third hand. */

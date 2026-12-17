@@ -67,6 +67,13 @@ public final class BearingUse extends BlockInteraction {
         if (player == null || part == null) {
             return false;
         }
+        if (part.continuous() && !ItemStack.isEmpty(held) && "Kinetic_Paper".equals(held.getItemId())) {
+            if (!Hands.holding(context, held)) return false;
+            var choice = Bearings.placement(world, at.x, at.y, at.z);
+            if (choice == null) return false;
+            player.sendMessage(Message.raw(choice));
+            return true;
+        }
         if (part.kind() != Bearing.Kind.TABLE) {
             var movement = entities.getComponent(entity, MovementStatesComponent.getComponentType());
             if (movement != null && movement.getMovementStates().crouching

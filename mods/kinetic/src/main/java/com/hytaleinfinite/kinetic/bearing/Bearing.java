@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.motion.StopMode;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
@@ -35,6 +36,10 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             (b, v) -> b.kind = v, b -> b.kind).documentation("Mechanical, Clockwork or Table.").add()
         .append(new KeyedCodec<>("Mode", Codec.INTEGER), (b, v) -> b.mode = Math.clamp(v, 0, DOOR), b -> b.mode)
         .documentation("Indexing program, clock hand order or item display style.").add()
+        .append(new KeyedCodec<>("StopMode", Codec.STRING), (b, v) -> b.stopMode = StopMode.read(v), b -> b.stopMode.name())
+        .documentation("How a continuous mechanical bearing settles when shaft power stops.").add()
+        .append(new KeyedCodec<>("Driven", Codec.BOOLEAN), (b, v) -> b.driven = v, b -> b.driven)
+        .documentation("Driven since the last manual attachment. A stationary new build stays attached.").add()
         .append(new KeyedCodec<>("ThroughTerrain", Codec.BOOLEAN), (b, v) -> b.through = v, b -> b.through)
         .documentation("Allow intermediate angles through terrain while protecting physical endpoints.").add()
         .append(new KeyedCodec<>("Steps", Codec.INTEGER), (b, v) -> b.steps = Math.clamp(v, 0, 4), b -> b.steps)
@@ -69,6 +74,10 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     private int mode;
     private int steps;
     private boolean held;
+    StopMode stopMode = StopMode.HOLD;
+    private boolean driven;
+    public StopMode stopMode() { return stopMode; }
+    public boolean continuous() { return kind == Kind.MECHANICAL && mode == 0; }
     private boolean through;
     private final Deck lower = new Deck();
     private final Deck upper = new Deck();
@@ -159,6 +168,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
 
     String cycle() {
         mode = (mode + 1) % choices().size();
+        driven = false;
         if (kind == Kind.CLOCKWORK) return mode(); // The hands catch up from their current angles.
         if (door()) {
             lower.set(lower.load.rebase(lower.index));
@@ -201,6 +211,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     }
 
     private void release(State reason) {
+        driven = false;
         held = false;
         activeTurn = null;
         lower.set(BearingLoad.EMPTY);
@@ -246,6 +257,12 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             return false;
         }
         boolean panel = lower.load.paused(world, pos, lower.index) || upper.load.paused(world, pos, upper.index);
+        if (!held && !panel && !signal && rpm == 0 && continuous() && driven && stopMode != StopMode.HOLD) {
+            double angle = degrees(false);
+            if (stopMode == StopMode.PLACE || Math.min(angle, 360 - angle) <= 22.5 + 1e-7) {
+                return settle(world, pos, touched, rate);
+            }
+        }
         if (held || panel || signal || !Float.isFinite(rpm) || rpm == 0) {
             state = held || panel || signal ? State.PAUSED : State.STOPPED;
             // Expose the switch at its real position so it can be used to resume.
@@ -259,6 +276,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         }
         double speed = Math.min(1, Math.abs(rpm) / (15.0 * rate));
         if (kind == Kind.MECHANICAL) {
+            driven = continuous();
             state = State.TURNING;
             boolean moved = advance(world, pos, lower, speed * Math.signum(rpm), false, touched);
             if (moved && attached() && mode != 0 && --steps <= 0) {
@@ -371,6 +389,18 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         }
     }
 
+    /** Ease to the closest safe cardinal pose. Never release through an obstructed final sweep. */
+    private boolean settle(World world, long pos, LongOpenHashSet touched, int rate) {
+        double target = Math.abs(lower.progress) >= .5 ? Math.signum(lower.progress) : 0;
+        double gap = target - lower.progress;
+        state = State.TURNING;
+        boolean moved = advance(world, pos, lower, Math.clamp(gap, -3.0 / rate, 3.0 / rate), false, touched);
+        if (attached() && state == State.TURNING && lower.progress == 0 && (target == 0 || moved)) {
+            release(State.RELEASED);
+        }
+        return moved;
+    }
+
     private boolean advance(World world, long pos, Deck deck, double change, boolean hand, LongOpenHashSet touched) {
         double next = deck.progress + change;
         if (Math.abs(next) < 1e-7) {
@@ -462,6 +492,8 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         copy.state = state;
         copy.steps = steps;
         copy.held = held;
+        copy.stopMode = stopMode;
+        copy.driven = driven;
         copy.through = through;
         copy.lower.copy(lower);
         copy.upper.copy(upper);

@@ -159,6 +159,16 @@ public final class Bearings {
         return true;
     }
 
+    @Nullable
+    public static String placement(World world, int x, int y, int z) {
+        var part = Bearing.at(world, x, y, z);
+        if (part == null || !part.continuous()) return null;
+        part.stopMode = part.stopMode.next();
+        BlockEntities.markChanged(world, x, y, z);
+        click(world, x, y, z);
+        return part.stopMode.label();
+    }
+
     /** A hand clutch holds an attached build without giving up its index or angle. */
     public static boolean clutch(World world, int x, int y, int z) {
         var part = Bearing.at(world, x, y, z);
@@ -237,6 +247,7 @@ public final class Bearings {
                 lines.add("Hands face up on walls or north on dials · first two hubs within 16 blocks");
             }
         }
+        if (part.continuous()) lines.add(part.stopMode().label() + " · F with Paper to change");
         if (part.door()) {
             lines.add("Signal on opens 90° · off returns to the starting position");
         }
