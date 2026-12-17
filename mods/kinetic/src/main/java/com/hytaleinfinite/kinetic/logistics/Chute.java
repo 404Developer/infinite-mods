@@ -100,7 +100,7 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     public boolean smart() { return smart; }
     public Direction outlet() { return outlet; }
     public int drop() { return outlet == Direction.DOWN ? 1 : drop; }
-    public boolean powered() { return powered; }
+    public boolean powered() { return smart && powered; }
     public boolean rising() { return air > 0; }
     public float airflow() { return air; }
     public boolean gathering() { return gathering && exact() && items != null && items.getQuantity() < amount(); }
@@ -199,7 +199,7 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
 
         @Override public boolean canExtract() {
             if (chute.powered() || chute.blocked) return false;
-            if (side == null || chute.sideOutput && side.dy == 0) return true;
+            if (side == null || side.dy == 0) return true;
             return chute.rising() ? side == Direction.UP : side == Direction.DOWN && chute.outlet == Direction.DOWN;
         }
 

@@ -381,6 +381,19 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("chutes".equals(System.getProperty("infinite.test"))) {
+                int last = new LogisticsCompletionTests(this, world, RAIL_YARD + 2, 162, OZ + 2).schedule();
+                last = Math.max(last, new SlopedChuteTests(this, world, LAB + 2, 258, OZ + 2).schedule());
+                step(last + 4, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the chute builder")) {
+                            var ducts = new ChuteUseTests(this, world, LAB + 4, 252, OZ + 5);
+                            later(12, () -> ducts.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("belts".equals(System.getProperty("infinite.test"))) {
                 int last = belts.schedule(30);
                 step(last + 5, () -> {

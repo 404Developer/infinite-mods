@@ -50,7 +50,6 @@ public final class Chutes {
     }
 
     public static void setup() {
-        SignalInputs.register("Kinetic_Chute", Chutes::signal);
         SignalReadings.register("Kinetic_Chute", Chutes::reading);
         SignalReadings.register("Kinetic_Smart_Chute", Chutes::reading);
         WrenchInteraction.register((world, buffer, player, pos) -> {
@@ -96,7 +95,7 @@ public final class Chutes {
     /** Shut the ports before belts or pipes can use them on the same tick. */
     public static void signal(World world, int x, int y, int z, int previous, int level) {
         Chute chute = at(world, x, y, z);
-        if (chute != null) {
+        if (chute != null && chute.smart()) {
             if (previous > 0) chute.settle = 0;
             power(world, x, y, z, chute, level);
         }
@@ -133,8 +132,10 @@ public final class Chutes {
             if (chute == null) {
                 continue;
             }
-            if (chute.settle > 0) chute.settle--;
-            power(world, x, y, z, chute, SignalInputs.level(world, x, y, z));
+            if (chute.smart()) {
+                if (chute.settle > 0) chute.settle--;
+                power(world, x, y, z, chute, SignalInputs.level(world, x, y, z));
+            }
             chute.blocked = chute.outlet() != Direction.DOWN
                 && !ChuteSlope.connected(world, x, y, z, chute.outlet(), chute.drop());
             if (chute.smart() || chute.outlet() != Direction.DOWN) {

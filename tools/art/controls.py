@@ -301,6 +301,8 @@ def build_signal_controls():
         item["Recipe"].update(OutputQuantity=1, Input=[{"ItemId": k, "Quantity": n} for k, n in recipe])
         block = item["BlockType"]
         block.pop("Supporting", None)
+        block.pop("InteractionHint", None)
+        block.pop("Interactions", None)
         block.update(states.pop("default"), VariantRotation="NESW", HitboxType=key, ParticleColor="#123D8F",
                      BlockEntity={"Components": {"KineticControl": {}}}, State={"Definitions": states})
         if not name.endswith("_Latch"):

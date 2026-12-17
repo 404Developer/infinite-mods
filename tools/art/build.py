@@ -7934,6 +7934,8 @@ def build_routing():
         data["Recipe"]["OutputQuantity"] = 2
         b = data["BlockType"]
         b.pop("Supporting", None)  # The chute is a support for chests. Belt fittings are not.
+        b.pop("InteractionHint", None)
+        b.pop("Interactions", None)
         base = "Blocks/Infinite/Kinetic/" + name
 
         def texture(suffix):

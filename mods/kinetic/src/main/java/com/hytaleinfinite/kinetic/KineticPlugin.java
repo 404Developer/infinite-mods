@@ -63,6 +63,7 @@ import com.hytaleinfinite.kinetic.vault.ItemVaults;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.fluid.PipeFluids;
 import com.hytaleinfinite.kinetic.logistics.Chute;
+import com.hytaleinfinite.kinetic.logistics.ChuteUse;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.DepotInteraction;
@@ -184,6 +185,8 @@ public final class KineticPlugin extends JavaPlugin {
         ItemLookup.registerComponent(depotType);
         chuteType = getChunkStoreRegistry().registerComponent(Chute.class, Chute.ID, Chute.CODEC);
         Chutes.setup();
+        getCodecRegistry(Interaction.CODEC).register(ChuteUse.ID, ChuteUse.class, ChuteUse.CODEC);
+        com.hytaleinfinite.api.ui.BlockScreen.register(FeedPage.ID, FeedPage::open);
         ItemLookup.registerComponent(chuteType);
         SignalInputs.register("Kinetic_Smart_Chute", Chutes::signal);
         SupplyCrate.setup(this);

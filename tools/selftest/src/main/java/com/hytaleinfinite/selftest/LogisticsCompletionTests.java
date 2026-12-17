@@ -341,9 +341,9 @@ final class LogisticsCompletionTests {
     }
 
     private void release() {
-        test.expect(chute(3, 3).powered() && !retained.canInsert() && retained.insert(copper(5), false) == 0
-            && Containers.stacks(chest(3, 4, RUN)).size() == 4 && chute(3, 3).isEmpty(),
-            "a signal closes ordinary chute ports and blocks inventory withdrawal");
+        test.expect(!chute(3, 3).powered() && retained.canInsert() && retained.canExtract()
+            && Containers.stacks(chest(3, 4, RUN)).size() == 3,
+            "ordinary chute ports keep moving cargo past a live signal");
         test.expect(chute(9, 2).rising() && chute(10, 3).rising() && chute(15, 4).rising()
             && chute(9, 2).isEmpty() && chute(10, 3).isEmpty()
             && Containers.stacks(chest(9, 1, RUN)).contains(copper(24)),

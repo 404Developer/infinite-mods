@@ -148,7 +148,8 @@ def looks(item):
 
 def build_slopes():
     def install(block):
-        # Keep the straight Smart Chute's Paused state and its filter interaction.
+        block["InteractionHint"] = "kinetic.interactionHints." + ("chute" if item == SMART else "chuteTake")
+        block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_Chute_Use"}]}}
         block.setdefault("State", {}).setdefault("Definitions", {}).update(states)
 
     original = b._made[0]

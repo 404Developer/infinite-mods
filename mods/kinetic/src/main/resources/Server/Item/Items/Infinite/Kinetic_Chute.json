@@ -70,6 +70,17 @@
         "KineticChute": {}
       }
     },
+    "InteractionHint": "kinetic.interactionHints.chuteTake",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "Kinetic_Chute_Use"
+          }
+        ]
+      }
+    },
     "State": {
       "Definitions": {
         "SlopeSouth": {

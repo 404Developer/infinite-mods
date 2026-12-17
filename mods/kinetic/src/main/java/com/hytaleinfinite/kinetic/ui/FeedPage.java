@@ -43,6 +43,11 @@ public final class FeedPage extends BlockScreen {
             return null;
         }
         World world = store.getExternalData().getWorld();
+        return open(player, world, pos);
+    }
+
+    @Nullable
+    public static FeedPage open(@Nonnull PlayerRef player, @Nonnull World world, @Nonnull Vector3i pos) {
         Chute chute = Chutes.at(world, pos.x, pos.y, pos.z);
         if (chute != null && chute.smart()) {
             return new FeedPage(player, world, pos, chute, null);
