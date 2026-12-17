@@ -160,6 +160,7 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
                         && new ItemStack(WOOD).equals(depot.held()) && depot.contents().contains(new ItemStack("Kinetic_Steel_Casing")),
                         "a hand also wraps one of two saw blanks on the depot");
                     Blocks.place(world, at.x, at.y, at.z, "air", UP);
+                    new FireboxTests(test, world, at.x, at.y, at.z).use(visitor);
                     if (ItemStack.isEmpty(old)) bar.removeItemStackFromSlot(slot);
                     else bar.setItemStackForSlot(slot, old, false);
                     if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);

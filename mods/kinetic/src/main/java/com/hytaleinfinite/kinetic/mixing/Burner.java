@@ -88,6 +88,9 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
         .add()
         .append(new KeyedCodec<>("Intake", Codec.INTEGER), (b, v) -> b.intake = Math.clamp(v, 0, 3), b -> b.intake)
         .documentation("Automatic fuel selection. Any, regular, fierce or closed.").add()
+        .append(new KeyedCodec<>("CreativeHeat", Codec.STRING), (b, v) -> b.fixed = fixedHeat(v),
+            b -> b.fixed == null ? "AUTO" : b.fixed.name())
+        .documentation("Heat held in Creative mode, or AUTO to burn the remaining fuel.").add()
         .build();
 
     private float secondsPerQuality = 10;
@@ -100,6 +103,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
     private Fuel fuel = Fuel.NONE;
     private float left;
     private int intake;
+    @Nullable private Heat fixed;
 
     public Burner() {}
 
@@ -108,6 +112,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
         fuel = other.fuel;
         left = other.left;
         intake = other.intake;
+        fixed = other.fixed;
     }
 
     @Override
@@ -129,9 +134,35 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
         }
     }
 
+    @Nullable
+    private static Heat fixedHeat(String name) {
+        return switch (name) {
+            case "FADING" -> Heat.FADING;
+            case "LIT" -> Heat.LIT;
+            case "HOT" -> Heat.HOT;
+            case "COLD" -> Heat.COLD;
+            default -> null;
+        };
+    }
+
+    public boolean fixed() {
+        return fixed != null;
+    }
+
+    void cycleHeat() {
+        fixed = switch (fixed) {
+            case null -> Heat.FADING;
+            case FADING -> Heat.LIT;
+            case LIT -> Heat.HOT;
+            case HOT -> Heat.COLD;
+            case COLD -> null;
+        };
+    }
+
     /** How hot it burns. */
     @Nonnull
     public Heat heat() {
+        if (fixed != null) return fixed;
         return switch (fuel) {
             case NONE -> Heat.COLD;
             case REGULAR -> left <= fadingBelow ? Heat.FADING : Heat.LIT;
@@ -159,7 +190,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
 
     @Override public ItemPort port(@Nullable Direction side) { return this; }
     @Override public boolean canExtract() { return false; }
-    @Override public boolean canInsert() { return intake != 3; }
+    @Override public boolean canInsert() { return !fixed() && intake != 3; }
     @Override @Nullable public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
         return null;
     }
@@ -184,7 +215,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
 
     /** Burns for {@code seconds}. */
     public void burn(float seconds) {
-        if (fuel == Fuel.NONE) {
+        if (fixed() || fuel == Fuel.NONE) {
             return;
         }
         left -= seconds;
@@ -208,7 +239,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
      * fiercely.
      */
     public boolean feed(@Nullable ItemStack stack, boolean simulate) {
-        if (ItemStack.isEmpty(stack)) {
+        if (fixed() || ItemStack.isEmpty(stack)) {
             return false;
         }
         Fuel kind;
@@ -263,7 +294,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
     }
 
     @Override
-    public Component<ChunkStore> clone() {
+    public Burner clone() {
         return new Burner(this);
     }
 }

@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -40,6 +41,8 @@ public final class BurnerInteraction extends BlockInteraction {
         short slot = context.getHeldItemSlot();
         if (ItemStack.isEmpty(held) || hand == null || slot < 0 || slot >= hand.getCapacity()
                 || !held.equals(hand.getItemStack(slot))) return false;
+        if (Burners.creativeHeat(world, block.x, block.y, block.z,
+            commandBuffer.getComponent(entity, Player.getComponentType()), held)) return true;
         int put = Burners.use(world, block.x, block.y, block.z, held);
         Hands.swap(commandBuffer, context, entity, held, put, List.of(), block);
         return put > 0;

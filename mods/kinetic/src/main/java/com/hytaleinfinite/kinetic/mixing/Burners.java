@@ -1,6 +1,8 @@
 package com.hytaleinfinite.kinetic.mixing;
 
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -62,7 +64,7 @@ public final class Burners {
             if (burner == null) {
                 continue;
             }
-            if (burner.fuel() != Burner.Fuel.NONE) {
+            if (!burner.fixed() && burner.fuel() != Burner.Fuel.NONE) {
                 burner.burn(seconds);
                 BlockEntities.markChanged(world, x, y, z);
             }
@@ -93,6 +95,18 @@ public final class Burners {
         return 1;
     }
 
+    /** Only a Creative player can pin heat. Automated feeds never switch modes. */
+    public static boolean creativeHeat(World world, int x, int y, int z, @Nullable Player player, @Nullable ItemStack held) {
+        if (!world.isInThread() || player == null || player.getGameMode() != GameMode.Creative
+            || ItemStack.isEmpty(held) || !"Kinetic_Ember_Cake".equals(held.getItemId())) return false;
+        var burner = at(world, x, y, z);
+        if (burner == null) return false;
+        burner.cycleHeat();
+        BlockEntities.markChanged(world, x, y, z);
+        Blocks.setState(world, x, y, z, state(burner.heat()));
+        return true;
+    }
+
     public static boolean cycleIntake(World world, int x, int y, int z) {
         if (!world.isInThread()) return false;
         Burner burner = at(world, x, y, z);
@@ -106,6 +120,16 @@ public final class Burners {
     public static void inspect(@Nonnull World world, int x, int y, int z, @Nonnull List<String> lines) {
         Burner burner = at(world, x, y, z);
         if (burner == null) {
+            return;
+        }
+        if (burner.fixed()) {
+            lines.add("Creative heat · " + switch (burner.heat()) {
+                case COLD -> "Out";
+                case FADING -> "Low";
+                case LIT -> "Lit";
+                case HOT -> "Fierce";
+            });
+            lines.add("Fuel paused · use Ember Cake in Creative to cycle");
             return;
         }
         int left = (int) Math.ceil(burner.left());
