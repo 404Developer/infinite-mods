@@ -31,6 +31,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import java.lang.ref.WeakReference;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -87,7 +88,20 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         ScopedValue.where(PLANNED, event).run(() -> player.getStore().invoke(player, event));
     }
 
-    public static boolean planned(PlaceBlockEvent event) { return PLANNED.isBound() && PLANNED.get() == event; }
+    private static final ThreadLocal<WeakReference<PlaceBlockEvent>> ALIGNED = new ThreadLocal<>();
+
+    /** An earlier helper already chose the final position and orientation for this event.
+     * Other placement listeners still see the original event, including clearance and permissions. */
+    public static void align(PlaceBlockEvent event, Vector3i target, RotationTuple rotation) {
+        event.setTargetBlock(target);
+        event.setRotation(rotation);
+        ALIGNED.set(new WeakReference<>(event));
+    }
+
+    public static boolean planned(PlaceBlockEvent event) {
+        var aligned = ALIGNED.get();
+        return PLANNED.isBound() && PLANNED.get() == event || aligned != null && aligned.get() == event;
+    }
 
     /** How far from the middle of a gear's face, across its axis, its axle reaches. */
     private static final double AXLE = 0.2;

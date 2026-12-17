@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.dependency.Order;
 import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
@@ -19,17 +20,18 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.GearAxles;
 import com.hytaleinfinite.api.kinetic.KineticAnimation;
-import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.List;
 import java.util.Set;
@@ -42,6 +44,11 @@ import org.joml.Vector3i;
 public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
     private static final String SHAFT = "Kinetic_Shaft";
     private static final Set<String> SHAFTS = Set.of(SHAFT, "Kinetic_Encased_Shaft");
+    private static final Set<String> RUNS = Set.of(SHAFT, LinearMotion.GANTRY, LinearMotion.POLE);
+    private static final Set<String> SAILS = Set.of("Kinetic_Sail", "Kinetic_Sail_Frame");
+    private static final Set<String> ROWS = Set.of("Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer",
+        "Kinetic_Mobile_Drill", "Kinetic_Mobile_Saw", "Kinetic_Mobile_Deployer", "Kinetic_Mobile_Roller",
+        "Kinetic_Mobile_Plough", "Kinetic_Mobile_Harvester");
     private static final Set<String> BARE = Set.of(SHAFT, "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel");
     private static final Set<String> CASINGS = Set.of("Kinetic_Riveted_Casing", "Kinetic_Steel_Casing",
         "Kinetic_Verdigris_Casing", "Kinetic_Porcelain_Casing", "Kinetic_Gilt_Casing", "Kinetic_Lacquer_Casing");
@@ -63,7 +70,16 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         return id.endsWith("_Brace") && casing(id.substring(0, id.length() - 6) + "_Casing");
     }
     static boolean fitting(String id) { return casing(id) || brace(id); }
-    static boolean material(String id) { return SHAFT.equals(id) || fitting(id); }
+    static boolean material(String id) { return extendsLine(id) || fitting(id); }
+
+    private static boolean extendsLine(String id) {
+        return RUNS.contains(id) || SAILS.contains(id) || ROWS.contains(id);
+    }
+
+    private static boolean joins(String held, String id) {
+        if (SHAFT.equals(held)) return SHAFTS.contains(id);
+        return SAILS.contains(held) ? SAILS.contains(id) : held.equals(id);
+    }
 
     @Override
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
@@ -81,14 +97,13 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         if (at == null || !GadgetHand.visible(world, hand.ref(), at)) return;
         var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
         if (anchor == null || anchor.empty()) return;
-        if (SHAFT.equals(stack.getItemId())) {
-            if (!SHAFTS.contains(anchor.id())) return;
+        if (extendsLine(stack.getItemId())) {
+            if (!joins(stack.getItemId(), anchor.id())) return;
             var end = extension(hand, at, anchor);
             if (end == null) event.setCancelled(true);
             else {
                 // Keep the native placement, charge and permission checks, including creative mode.
-                event.setTargetBlock(end.at());
-                event.setRotation(end.rotation());
+                KineticPlacement.align(event, end.at(), end.rotation());
                 if (target.equals(end.at())) return;
             }
         } else {
@@ -107,10 +122,12 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         var world = hand.world();
         var ref = hand.ref();
         var hit = BlockHit.of(world, ref.getStore(), ref, at);
-        var drive = KineticBlock.of(anchor.type());
-        var front = drive == null ? null : drive.front(anchor.rotation());
-        if (hit == null || front == null) return null;
-        var step = WrenchInteraction.nearestEnd(hit, d -> d.axis() == front.axis());
+        String held = hand.tool().getItemId();
+        var placed = BlockType.getAssetMap().getAsset(held);
+        boolean axial = RUNS.contains(held);
+        var front = Direction.of(Blocks.rotate(anchor.rotation(), 0, 1, 0));
+        if (hit == null || placed == null) return null;
+        var step = WrenchInteraction.nearestEnd(hit, d -> axial == (d.axis() == front.axis()));
         if (step == null) return null;
         var cursor = new Vector3i(at);
         for (int n = 1; n <= MAX_RUN; n++) {
@@ -121,14 +138,13 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             if (next == null) return null;
             if (next.empty()) {
                 if (!BlockMotion.clear(world, pos)
-                        || KineticPlacement.decide(world, Blocks.withoutState(anchor.type()), cursor,
+                        || KineticPlacement.decide(world, placed, cursor,
                             anchor.rotation(), null, null, true).refusal() != null) return null;
                 return new End(cursor, anchor.rotation());
             }
-            if (!SHAFTS.contains(next.id())) return null;
-            var nextDrive = KineticBlock.of(next.type());
-            var nextFront = nextDrive == null ? null : nextDrive.front(next.rotation());
-            if (nextFront == null || nextFront.axis() != step.axis()) return null;
+            if (!joins(held, next.id())) return null;
+            var nextFront = Direction.of(Blocks.rotate(next.rotation(), 0, 1, 0));
+            if (front.axis() != nextFront.axis() || ROWS.contains(held) && front != nextFront) return null;
         }
         return null;
     }
@@ -137,11 +153,11 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         if (world.getTick() % Math.max(1, world.getTps() / 3) != 0) return;
         for (var player : world.getPlayerRefs()) {
             var hand = GadgetHand.read(world, player);
-            if (hand == null || hand.crouch() || !SHAFT.equals(hand.tool().getItemId())) continue;
+            if (hand == null || hand.crouch() || !extendsLine(hand.tool().getItemId())) continue;
             var at = WorkshopAim.find(world, hand.ref(), 8);
             if (at == null) continue;
             var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
-            if (anchor == null || anchor.empty() || !SHAFTS.contains(anchor.id())) continue;
+            if (anchor == null || anchor.empty() || !joins(hand.tool().getItemId(), anchor.id())) continue;
             var end = extension(hand, at, anchor);
             if (end == null) continue;
             var p = end.at();

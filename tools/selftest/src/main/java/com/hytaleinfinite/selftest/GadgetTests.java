@@ -569,6 +569,21 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             stance(motion, false);
             for (int i = -1; i < 6; i++) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
             visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);
+            for (var id : new String[]{"Kinetic_Extension_Pole", "Kinetic_Gantry_Shaft", "Kinetic_Sail",
+                    "Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer", "Kinetic_Mobile_Roller"}) {
+                var normal = id.equals("Kinetic_Extension_Pole") || id.equals("Kinetic_Gantry_Shaft")
+                    ? Direction.EAST : Direction.SOUTH;
+                test.place(at.x, at.y, at.z, id, normal);
+                test.place(at.x + 1, at.y, at.z, id.equals("Kinetic_Sail") ? "Kinetic_Sail_Frame" : id, normal);
+                slot(bar, hand, new ItemStack(id, 2));
+                var line = place.apply(at, .86);
+                test.expect(!line.isCancelled() && new Vector3i(at).add(2, 0, 0).equals(line.getTargetBlock())
+                        && Direction.of(Blocks.rotate(line.getRotation(), 0, 1, 0)) == normal,
+                    "extend the aligned row of " + id + " · " + line.getTargetBlock() + " · " + line.getRotation());
+                test.place(at.x, at.y, at.z, "air", Direction.UP);
+                test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
+            }
+            slot(bar, hand, new ItemStack(WrenchInteraction.ID));
             for (int i = -1; i <= 1; i++) test.place(at.x + i, at.y, at.z, FluidPipe.BLOCK, Direction.UP);
         });
         var brace = new ItemStack("Kinetic_Steel_Brace", 2);
