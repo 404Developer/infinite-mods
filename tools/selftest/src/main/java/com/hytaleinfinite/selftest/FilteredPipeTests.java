@@ -62,6 +62,9 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + i, y + 1, z + j, MechanicalPump.BLOCK, axis);
         test.place(x + gx, y + 1, z + gz, COG, axis);
         test.place(x + gx - axis.dx, y + 1, z + gz - axis.dz, MOTOR, axis);
+        // Keep the factory dry until the source selection and filter settings have been applied.
+        test.expect(KineticSource.set(world, x + gx - axis.dx, y + 1, z + gz - axis.dz, 0),
+            "stop the new motor before priming the filter line");
     }
 
     private void build() {
@@ -171,7 +174,9 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         int lava = amount(6, 7);
         test.expect(lava > 0 && "Lava".equals(port(6, 7).fluid())
             && Inspector.inspect(world, x + 4, y + 1, z + 6).stream().anyMatch(s -> s.contains("320 mB/s")),
-            "lava follows the longer allowed path around the water filter");
+            "lava follows the longer allowed path around the water filter, received " + lava + " "
+                + port(6, 7).fluid() + " through " + Inspector.inspect(world, x + 2, y + 1, z + 7)
+                + " at " + Inspector.inspect(world, x + 4, y + 1, z + 6));
         cycle(4, 6, 2);
         test.later(8, () -> {
             test.expect(amount(6, 7) == lava, "changing only a filter invalidates the live route");
@@ -220,7 +225,8 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(amount(1, 2) == 224 && amount(4, 4) == 64, "a blocked common intake stops delivery");
         test.expect(!MechanicalPumps.cycleFilter(world, x + 4, y + 1, z + 7)
             && Inspector.inspect(world, x + 4, y + 1, z + 7).stream().anyMatch(s -> s.contains("320 mB/s")),
-            "replacing a restricted joint with plain pipe restores the short path and rejects a late filter use");
+            "replacing a restricted joint with plain pipe restores the short path and rejects a late filter use "
+                + Inspector.inspect(world, x + 4, y + 1, z + 7));
         FluidPipe pipe = FluidPipe.at(world, x + 5, y + 1, z + 2);
         var saved = FluidPipe.CODEC.decode(FluidPipe.CODEC.encode(pipe, new ExtraInfo()), new ExtraInfo());
         test.expect(!saved.open(EAST) && saved.filter() == FluidPipe.Filter.WATER && pipe.clone().filter() == saved.filter()

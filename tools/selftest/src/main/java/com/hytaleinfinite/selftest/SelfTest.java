@@ -270,6 +270,15 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("fluids".equals(System.getProperty("infinite.test"))) {
+                int last = new KineticTankTests(this, world, OX + 1, PIPE_Y, OZ + 1).schedule(60);
+                last = Math.max(last, new FluidValveTests(this, world, OX + 26, NY + 23, OZ + 18).schedule());
+                last = Math.max(last, new MechanicalPumpTests(this, world, OX + 1, PIPE_Y + 10, OZ + 2).schedule());
+                last = Math.max(last, new FillingTests(this, world, OX + 10, PIPE_Y + 14, OZ + 19).schedule());
+                last = Math.max(last, new HosePulleyTests(this, world, OX + 1, PIPE_Y + 15, OZ + 18).schedule(160));
+                last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
+                last = Math.max(last, new PressureNetworkTests(this, world, RAIL_YARD + 2, 210, OZ + 2).schedule());
+                step(last + 5, this::finish);
             } else if ("steam".equals(System.getProperty("infinite.test"))) {
                 int last = new SteamTests(this, world, YARD + 2, 98, OZ + 2).schedule();
                 step(last + 5, this::finish);

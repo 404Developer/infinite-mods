@@ -7,10 +7,15 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.fluid.PumpPlacement;
+
+import org.bson.BsonBoolean;
+import org.bson.BsonDocument;
+import org.bson.BsonInt32;
 
 import static com.hytaleinfinite.api.world.Direction.EAST;
 import static com.hytaleinfinite.api.world.Direction.UP;
@@ -119,6 +124,11 @@ final class MechanicalPumpTests {
     }
 
     private void fill() {
+        var settings = KineticSettings.CODEC.decode(new BsonDocument("PumpRange", new BsonInt32(200))
+            .append("PumpFollowsRotation", BsonBoolean.TRUE), new ExtraInfo());
+        test.expect(settings.pumpRange() == 128 && settings.pumpFollowsRotation()
+            && KineticSettings.current().pumpRange() == 16 && !KineticSettings.current().pumpFollowsRotation(),
+            "pump reach is bounded and the old reversing option is opt-in");
         test.expect(PumpPlacement.align(world, x + 4, y + 1, z + 2, UP).axis() == EAST.axis(),
             "pump placement follows a matching pair of pipe sockets");
         test.expectSpeed(x + 15, y + 2, z + 1, 0, "a motor cannot drive a pump through its lower fluid socket");
@@ -174,21 +184,22 @@ final class MechanicalPumpTests {
     }
 
     private void wrench() {
-        test.expect(source().amount() > before && straight().amount() == shut, "negative rotation reverses flow");
-        test.expect("Reverse".equals(Blocks.state(world, x + 4, y + 1, z + 2)), "the pump arrow follows reverse rotation");
+        test.expect(source().amount() < before && straight().amount() == shut, "shaft reversal keeps pumping along the arrow");
+        test.expect("ReverseFlipped".equals(Blocks.state(world, x + 4, y + 1, z + 2)), "reverse gear clip keeps the original arrow");
         conserve();
         before = source().amount();
         test.expect(MechanicalPumps.reverse(world, x + 4, y + 1, z + 2), "wrench reverses the pump");
     }
 
     private void bridge() {
-        test.expect(source().amount() < before, "wrench changes outlet under continuous drive");
-        test.expect("ReverseFlipped".equals(Blocks.state(world, x + 4, y + 1, z + 2)),
+        test.expect(source().amount() > before, "wrench changes outlet under continuous drive");
+        test.expect("Reverse".equals(Blocks.state(world, x + 4, y + 1, z + 2)),
             "the wrench flips the arrow without changing the direction of the cog");
         var pump = MechanicalPump.at(world, x + 4, y + 1, z + 2);
         var saved = MechanicalPump.CODEC.decode(MechanicalPump.CODEC.encode(pump, new ExtraInfo()), new ExtraInfo());
         test.expect(saved.flipped() && pump.clone().flipped(), "pump wrench setting survives saving and cloning");
         before = source().amount();
+        test.expect(MechanicalPumps.reverse(world, x + 4, y + 1, z + 2), "return to forward flow");
         pipe(3, 3);
         pipe(4, 3);
     }

@@ -29,6 +29,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.PipeConnections;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -257,7 +258,7 @@ public final class MechanicalPumps {
         if (axis == null) return null;
         float speed = KineticNetworks.of(world).speed(x, y, z);
         boolean reversed = speed == 0 ? Blocks.state(world, x, y, z).startsWith(KineticAnimation.REVERSE_STATE) : speed < 0;
-        return reversed != pump.flipped() ? axis.opposite() : axis;
+        return backwards(pump.flipped(), reversed) ? axis.opposite() : axis;
     }
 
     static boolean connects(World world, long pos, Direction d) {
@@ -397,7 +398,7 @@ public final class MechanicalPumps {
             path = PumpPath.trace(pos, front, pipes, filters);
             paths.put(pos, path);
         }
-        pressure.add(pos, pump, path, (speed < 0) != pump.flipped(), limit);
+        pressure.add(pos, pump, path, backwards(pump.flipped(), speed < 0), limit);
     }
 
     /** Tank sections can share one reservoir even when each is a separate placed block. */
@@ -416,12 +417,18 @@ public final class MechanicalPumps {
     }
 
     /** After switching the arrow, resume at the same tooth phase as the driving gear. */
+    private static boolean backwards(boolean flipped, boolean reverseSpin) {
+        return flipped != (reverseSpin && KineticSettings.current().pumpFollowsRotation());
+    }
+
     private static void show(World world, int x, int y, int z, Direction front,
                              @Nullable KineticNetworks.Node node, boolean flipped) {
         String old = Blocks.state(world, x, y, z);
         boolean reversed = node == null || node.speed() == 0
             ? old.startsWith(KineticAnimation.REVERSE_STATE) : node.speed() < 0;
-        String state = (reversed ? KineticAnimation.REVERSE_STATE : "") + (flipped ? "Flipped" : "");
+        // The reverse clip swaps the painted arrow too. Compensate without changing the gear's spin.
+        boolean swap = reversed != backwards(flipped, reversed);
+        String state = (reversed ? KineticAnimation.REVERSE_STATE : "") + (swap ? "Flipped" : "");
         if (state.isEmpty()) {
             state = Blocks.DEFAULT_STATE;
         }
@@ -447,7 +454,7 @@ public final class MechanicalPumps {
             Direction out = outlet(world, x, y, z, pump);
             float speed = KineticNetworks.of(world).speed(x, y, z);
             if (out != null) {
-                lines.add("Intake " + out.opposite() + " · outlet " + out + " · reach " + PumpPath.RANGE + " blocks each way");
+                lines.add("Intake " + out.opposite() + " · outlet " + out + " · reach " + KineticSettings.current().pumpRange() + " blocks each way");
             }
             String status = pump.moved == 0 ? pump.status : pump.fluid;
             lines.add(status + " · " + pump.moved * 20 + " / " + MechanicalPump.rate(speed) * 20 + " mB/s");

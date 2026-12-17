@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.fluid;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.ArrayDeque;
@@ -12,8 +13,6 @@ import javax.annotation.Nullable;
 
 /** Cached pipe paths contain coordinates only. Resolve every storage face again before moving fluid. */
 record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
-    static final int RANGE = 16;
-
     record Storage(Object identity, FluidPort port) {}
 
     @FunctionalInterface
@@ -72,6 +71,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
 
     /** Visit each joint once per liquid. A longer open path may admit what a short filtered path rejected. */
     private static List<Tap> search(long pump, Direction start, Long2IntMap pipes, Long2IntMap filters, Long2IntMap seen) {
+        int range = KineticSettings.current().pumpRange();
         List<Tap> taps = new ArrayList<>();
         var queue = new ArrayDeque<Step>();
         queue.add(new Step(pump, null, 0, FluidPipe.ALL, start));
@@ -90,7 +90,7 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, int bypass) {
                 }
                 if (!pipes.containsKey(next)) {
                     taps.add(new Tap(next, d.opposite(), here.distance == 0 ? null : here));
-                } else if (here.distance + 1 < RANGE && (pipes.get(next) & FluidPipe.bit(d.opposite())) != 0) {
+                } else if (here.distance + 1 < range && (pipes.get(next) & FluidPipe.bit(d.opposite())) != 0) {
                     int previous = seen.get(next);
                     int allowed = here.allowed & filters.getOrDefault(next, FluidPipe.ALL) & ~previous;
                     if (allowed != 0) {

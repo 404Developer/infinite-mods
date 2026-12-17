@@ -45,6 +45,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("TrainSections", Codec.INTEGER),
             (s, v) -> s.trainSections = Math.clamp(v, 0, 512), s -> s.trainSections)
         .documentation("Active track sections kept awake per world. Zero disables train loading.").add()
+        .append(new KeyedCodec<>("PumpRange", Codec.INTEGER),
+            (s, v) -> s.pumpRange = Math.clamp(v, 1, 128), s -> s.pumpRange)
+        .documentation("Pressure reach in blocks on each side of a powered pump.").add()
+        .append(new KeyedCodec<>("PumpFollowsRotation", Codec.BOOLEAN),
+            (s, v) -> s.pumpFollowsRotation = v, s -> s.pumpFollowsRotation)
+        .documentation("Also reverse the flow when the drive reverses, as in older machines.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -62,7 +68,12 @@ public final class KineticSettings {
     private int boostedRailSpeed = 40;
     private int trainSections = 96;
 
+    private int pumpRange = 16;
+    private boolean pumpFollowsRotation;
+
     static void use(KineticSettings settings) { active = settings; }
+    public int pumpRange() { return pumpRange; }
+    public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
