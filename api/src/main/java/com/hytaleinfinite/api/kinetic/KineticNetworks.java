@@ -1268,7 +1268,7 @@ public final class KineticNetworks {
      * @param chain the axis and current ratio of the two side sprockets, or null for other blocks
      */
     private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, float capacity, float impact,
-                        RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles, boolean fitted,
+                        RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles, String fitting,
                         @Nullable KineticChain.Drive chain, KineticSpans.Links spans) {
         boolean open() {
             return shifted && shape() == KineticShape.CLUTCH || shape() == KineticShape.SEQUENCER && control.setting() == 0;
@@ -1287,7 +1287,7 @@ public final class KineticNetworks {
                 return chain.variant();
             }
             if (shape() != KineticShape.SEQUENCER) {
-                return fitted ? "Fitted" + axles.variant() : shifted ? "Shifted" : axles.variant();
+                return !fitting.isEmpty() ? fitting + axles.variant() : shifted ? "Shifted" : axles.variant();
             }
             return switch (control.setting()) {
                 case 1 -> "";
@@ -1354,7 +1354,7 @@ public final class KineticNetworks {
         KineticChain.Drive chain = block.shape().isChain() ? KineticChain.read(world, x, y, z, block.shape(), rotation) : null;
         return new Part(block, front, side, speed, capacity * Math.abs(speed), rules.impact(id, block.impact()),
             rotation, block.shape().switchable() && isShifted(type), control, axles,
-            GearAxles.fitted(type), chain, KineticSpans.read(type, world, x, y, z));
+            GearAxles.fitting(type), chain, KineticSpans.read(type, world, x, y, z));
     }
 
     /** A neighbour's turn expressed about the clutch's front, including a gearbox's side ratio. */

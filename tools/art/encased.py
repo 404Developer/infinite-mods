@@ -86,9 +86,9 @@ def big_wheel(lo, hi):
     return parts
 
 
-def drive(name, ends):
+def drive(name, ends, enamel=None):
     large, shaft = name == "Large_Cogwheel", name == "Shaft"
-    enamel = RED if name == "Cogwheel" else COBALT
+    enamel = enamel or (RED if name == "Cogwheel" else COBALT)
     shell = housing(enamel, large, shaft, ends)
     lo, hi = (-16 if ends[1] else -12), (16 if ends[0] else 12)
     if shaft:
@@ -98,7 +98,7 @@ def drive(name, ends):
         # Four windows expose the axle and turning collar between the two bearings.
         for i, (x, z) in enumerate(b.CORNERS):
             shell.extend([
-                Box(f"Post{i}", (x * 8.5, 0, z * 8.5), size=(4, 10, 4), paint=b.metal(COBALT)),
+                Box(f"Post{i}", (x * 8.5, 0, z * 8.5), size=(4, 10, 4), paint=b.metal(enamel)),
                 Box(f"Clip{i}", (x * 8.5, 0, z * 8.5), size=(5, 2, 5), paint=b.metal(BRASS)),
             ])
     elif large:
@@ -131,6 +131,8 @@ def build(name):
     write_json(b.KINETIC / f"Server/Item/Block/Hitboxes/Infinite/{key}.json", hitbox_json(boxes))
     block.update(HitboxType=key, ParticleColor="#b21e1e" if name == "Cogwheel" else "#123d8f")
     states = block["State"]["Definitions"]
+    # Bare items may already carry decorative states from an earlier run.
+    block["State"]["Definitions"] = states = {"Reverse": states["Reverse"]}
     poses = b.spin_poses({"Rotor": ("y", 1)})
     variants = {"": (True, True)} if shaft else {
         "": (False, False), "AxleFront": (True, False), "AxleBack": (False, True), "AxleBoth": (True, True)}
@@ -155,6 +157,48 @@ def build(name):
             save_png(b.render_icon(model, yaw=-35, pitch=29, model_rotation=b.tilt("z", -55) if shaft else None),
                      common / item["Icon"])
     write_json(items / f"{key}.json", item)
+    fitted(name)
+
+
+def fitted(name):
+    """Reuse the enclosed geometry and both animations. Sockets are independent of the finish."""
+    from architecture import WORKSHOP
+    from worksite import SHOP
+    common = b.KINETIC / "Common"
+    shaft = name == "Shaft"
+    variants = {"": (True, True)} if shaft else {
+        "": (False, False), "AxleFront": (True, False), "AxleBack": (False, True), "AxleBoth": (True, True)}
+
+    def fit(block):
+        states = block["State"]["Definitions"]
+        for finish, (enamel, _, _, _) in {**WORKSHOP, **SHOP}.items():
+            prefix = "Fitted" + ("" if finish == "Riveted" else finish)
+            for variant, ends in variants.items():
+                suffix = "_" + variant if variant else ""
+                base = f"Blocks/Infinite/Kinetic/Encased_{name}{suffix}"
+                old = b._made[0]
+                try:
+                    b._made[0] = 22700
+                    model = drive(name, ends, enamel)
+                finally:
+                    b._made[0] = old
+                model.pack()
+                shape = base + ".blockymodel"
+                skin = f"Blocks/Infinite/Kinetic/Colours/{name}{suffix}_{finish}"
+                if model.to_json() != json.loads((common / shape).read_text(encoding="utf-8")):
+                    # A brass shell can share faces with the trim and change the texture layout.
+                    shape = skin + ".blockymodel"
+                    b.write_small_json(common / shape, model.to_json())
+                texture = skin + ".png"
+                if (finish == "Riveted" and name != "Cogwheel") or (finish == "Lacquer" and name == "Cogwheel"):
+                    texture = base + ".png"
+                else:
+                    save_png(model.texture, common / texture)
+                fitted = {"CustomModel": shape, "CustomModelTexture": [{"Texture": texture, "Weight": 1}],
+                          "HitboxType": "Kinetic_Encased_" + name}
+                states[prefix + variant] = fitted
+                states["Reverse" + prefix + variant] = {**fitted, **states["Reverse"]}
+    b.edit_item(b.KINETIC, "Kinetic_" + name, fit)
 
 
 if __name__ == "__main__":

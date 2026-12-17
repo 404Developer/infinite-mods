@@ -414,6 +414,13 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         return along == null ? null : positive(along.axis());
     }
 
+    /** Fitting a cover retains connected shafts and caps only the exposed ends. */
+    public static GearAxles sockets(World world, Vector3i at, Direction front) {
+        boolean a = connectsFrom(world, at, front);
+        boolean b = connectsFrom(world, at, front.opposite());
+        return a ? b ? GearAxles.BOTH : GearAxles.FRONT : b ? GearAxles.BACK : GearAxles.CLOSED;
+    }
+
     /** Whether the block beside this spot, the way {@code d}, connects toward it as a shaft would. */
     private static boolean connectsFrom(World world, Vector3i at, Direction d) {
         int x = at.x + d.dx;

@@ -1,7 +1,7 @@
 # Infinite Kinetic
 
 items.Kinetic_Shaft.name = Shaft
-items.Kinetic_Shaft.description = Carries rotation in a straight line. Point a shaft at the nearer half to extend a run up to 16 blocks away. Use a casing for a cover. Crouch for ordinary placement. Adds no shaft load.
+items.Kinetic_Shaft.description = Carries rotation in a straight line. Point a shaft at the nearer half to extend a run up to 16 blocks away. Use any of six casings for a reusable cover. Crouch for ordinary placement. Adds no shaft load.
 items.Kinetic_Fluid_Tank.name = Mechanical Fluid Tank
 items.Kinetic_Fluid_Tank.description = Stores 8,000 mB per block by default. Build square layers up to 3 by 3 and stack up to 32 high by default. Use a compatible container to transfer a full measure. Wrench to cover or reveal the windows. Lava lights open windows. Mount an engine to see pressure dials on the water gauges. Place on a square end with enough sections in hand to fill a layer. Crouch for one.
 items.Kinetic_Creative_Fluid_Tank.name = Creative Fluid Tank
@@ -85,7 +85,7 @@ items.Kinetic_Encased_Cogwheel.description = Meshes with other gears. Use the wr
 items.Kinetic_Encased_Large_Cogwheel.name = Encased Large Cogwheel
 items.Kinetic_Encased_Large_Cogwheel.description = Meshes with small gears at its corners and large gears at right angles. Use the wrench on either end to connect a shaft. Adds no shaft load.
 items.Kinetic_Cogwheel.name = Cogwheel
-items.Kinetic_Cogwheel.description = A shaft with teeth. Turns cogwheels beside it the other way, and large cogwheels at its corners at half its speed. Fit a reusable casing and wrench the ends to open or close them. Adds no shaft load.
+items.Kinetic_Cogwheel.description = A shaft with teeth. Turns cogwheels beside it the other way, and large cogwheels at its corners at half its speed. Fit any casing to cap unused ends. Wrench an end to open or close it. Adds no shaft load.
 items.Kinetic_Creative_Motor.name = Creative Motor
 items.Kinetic_Creative_Motor.description = Turns the drive at a set speed up to 256 RPM either way. Supplies 16,384 SU per RPM.
 items.Kinetic_Dynamo.name = Dynamo
@@ -93,7 +93,7 @@ items.Kinetic_Dynamo.description = Turns rotation into energy and hands it to th
 items.Kinetic_Speed_Gauge.name = Speed Gauge
 items.Kinetic_Speed_Gauge.description = A dial on each side shows speed. Green for Slow, blue for Moderate, amber for Fast. Adds no shaft load.
 items.Kinetic_Large_Cogwheel.name = Large Cogwheel
-items.Kinetic_Large_Cogwheel.description = A shaft with a gear two blocks across. Turns cogwheels at its corners twice as fast the other way, and large cogwheels at right angles to it. Fit a reusable casing and wrench the ends to open or close them. Adds no shaft load.
+items.Kinetic_Large_Cogwheel.description = A shaft with a gear two blocks across. Turns cogwheels at its corners twice as fast the other way, and large cogwheels at right angles to it. Fit any casing to cap unused ends. Wrench an end to open or close it. Adds no shaft load.
 items.Kinetic_Gearbox.name = Gearbox
 items.Kinetic_Gearbox.description = Passes rotation to shafts on its four sides, round a corner or straight through, which reverses it. Adds no shaft load.
 items.Kinetic_Clutch.name = Clutch

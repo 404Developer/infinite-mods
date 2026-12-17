@@ -110,7 +110,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             boolean pipe = FluidPipe.BLOCK.equals(anchor.id());
             if (!pipe && (brace(stack.getItemId()) || !BARE.contains(anchor.id()))) return;
             event.setCancelled(true);
-            if (!GearAxles.fitted(anchor.type())) Gadgets.use(world, viewer, at, false);
+            Gadgets.use(world, viewer, at, false);
         }
         Blocks.resend(world, target.x, target.y, target.z);
     }
@@ -169,7 +169,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     /** A direction change can switch the animation between the click and the deferred action. */
     static boolean sameDrive(ToolPlan.Block expected, ToolPlan.Block live) {
         return BARE.contains(expected.id()) && expected.id().equals(live.id()) && expected.rotation().equals(live.rotation())
-            && GearAxles.fitted(expected.type()) == GearAxles.fitted(live.type())
+            && GearAxles.fitting(expected.type()).equals(GearAxles.fitting(live.type()))
             && GearAxles.of(expected.type()) == GearAxles.of(live.type());
     }
 
@@ -195,7 +195,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             }
         } else {
             if (!fit && !(WrenchInteraction.ID.equals(tool) && hand.crouch() && GearAxles.fitted(drive.type()))) return false;
-            if (fit && (brace(tool) || hand.crouch() || GearAxles.fitted(drive.type()) || !BARE.contains(drive.id()))) return true;
+            if (fit && (brace(tool) || hand.crouch() || !BARE.contains(drive.id()))) return true;
         }
         if (!safe(hand, aim, drive, fit)) return true;
         var ref = hand.ref();
@@ -225,7 +225,16 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         }
         var reverse = KineticAnimation.REVERSE_STATE;
         String state = Blocks.state(world, at.x, at.y, at.z).startsWith(reverse) ? reverse : "";
-        if (fit) state += SHAFT.equals(drive.id()) ? "Fitted" : "FittedAxleBoth";
+        if (fit) {
+            String finish = tool.substring("Kinetic_".length(), tool.length() - "_Casing".length());
+            state += "Fitted" + (finish.equals("Riveted") ? "" : finish);
+            if (!SHAFT.equals(drive.id())) {
+                Direction front = Direction.of(Blocks.rotate(drive.rotation(), 0, 1, 0));
+                if (front == null) return true;
+                var sockets = GearAxles.fitted(drive.type()) ? GearAxles.of(drive.type()) : KineticPlacement.sockets(world, at, front);
+                state += sockets.variant();
+            }
+        }
         if (Blocks.setState(world, at.x, at.y, at.z, state.isEmpty() ? Blocks.DEFAULT_STATE : state)) {
             KineticNetworks.of(world).controlChanged(at.x, at.y, at.z);
             Gadgets.sound(world, aim.pos(), "Shift");

@@ -85,7 +85,7 @@
           "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel.png",
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Riveted.png",
               "Weight": 1
             }
           ],
@@ -95,7 +95,7 @@
           "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel.png",
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Riveted.png",
               "Weight": 1
             }
           ],
@@ -106,7 +106,7 @@
           "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.png",
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Riveted.png",
               "Weight": 1
             }
           ],
@@ -116,7 +116,7 @@
           "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.png",
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Riveted.png",
               "Weight": 1
             }
           ],
@@ -127,7 +127,7 @@
           "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.png",
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Riveted.png",
               "Weight": 1
             }
           ],
@@ -137,7 +137,7 @@
           "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.png",
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Riveted.png",
               "Weight": 1
             }
           ],
@@ -148,7 +148,7 @@
           "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
           "CustomModelTexture": [
             {
-              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.png",
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Riveted.png",
               "Weight": 1
             }
           ],
@@ -158,7 +158,427 @@
           "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
           "CustomModelTexture": [
             {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Riveted.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedVerdigris": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedVerdigris": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedVerdigrisAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedVerdigrisAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedVerdigrisAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedVerdigrisAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedVerdigrisAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedVerdigrisAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedSteel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedSteel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedSteelAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedSteelAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedSteelAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedSteelAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedSteelAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedSteelAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedLacquer": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedLacquer": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedLacquerAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedLacquerAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedLacquerAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedLacquerAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedLacquerAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
               "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedLacquerAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGilt": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedGilt": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGiltAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedGiltAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGiltAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedGiltAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGiltAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedGiltAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedPorcelain": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedPorcelain": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedPorcelainAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedPorcelainAxleFront": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleFront.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleFront_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedPorcelainAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedPorcelainAxleBack": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBack.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBack_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedPorcelainAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Cogwheel"
+        },
+        "ReverseFittedPorcelainAxleBoth": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Cogwheel_AxleBoth.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Cogwheel_AxleBoth_Porcelain.png",
               "Weight": 1
             }
           ],

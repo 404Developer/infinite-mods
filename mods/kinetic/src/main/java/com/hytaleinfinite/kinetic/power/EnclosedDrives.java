@@ -50,7 +50,7 @@ public final class EnclosedDrives {
         GearAxles next = axles.toggle(face == front);
         String reverse = KineticAnimation.REVERSE_STATE;
         String state = (Blocks.state(world, x, y, z).startsWith(reverse) ? reverse : "")
-            + (GearAxles.fitted(type) ? "Fitted" : "") + next.variant();
+            + GearAxles.fitting(type) + next.variant();
         if (!Blocks.setState(world, x, y, z, state.isEmpty() ? Blocks.DEFAULT_STATE : state)) {
             return false;
         }
@@ -62,7 +62,10 @@ public final class EnclosedDrives {
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         BlockType type = Blocks.type(world, x, y, z);
         GearAxles axles = GearAxles.of(type);
-        if (GearAxles.fitted(type)) lines.add("Fitted cover · Crouch and wrench to remove");
+        if (GearAxles.fitted(type)) {
+            var style = GearAxles.fitting(type).substring("Fitted".length());
+            lines.add((style.isEmpty() ? "Riveted" : style) + " cover · Crouch and wrench to remove");
+        }
         if (axles == GearAxles.FIXED) {
             return;
         }

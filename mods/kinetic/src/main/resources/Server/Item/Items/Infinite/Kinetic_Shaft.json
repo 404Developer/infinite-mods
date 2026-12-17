@@ -95,6 +95,111 @@
           ],
           "HitboxType": "Kinetic_Encased_Shaft",
           "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedVerdigris": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft"
+        },
+        "ReverseFittedVerdigris": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Verdigris.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedSteel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft"
+        },
+        "ReverseFittedSteel": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Steel.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedLacquer": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Lacquer.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft"
+        },
+        "ReverseFittedLacquer": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Lacquer.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedGilt": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Shaft_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft"
+        },
+        "ReverseFittedGilt": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Colours/Shaft_Gilt.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Gilt.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedPorcelain": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft"
+        },
+        "ReverseFittedPorcelain": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Encased_Shaft.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/Shaft_Porcelain.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Encased_Shaft",
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
         }
       }
     }

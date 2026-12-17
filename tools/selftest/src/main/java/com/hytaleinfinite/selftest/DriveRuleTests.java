@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.DriveRules;
+import com.hytaleinfinite.api.kinetic.GearAxles;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -71,6 +72,25 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void alignments() {
+        var spot = new Vector3i(x + 3, y, z);
+        test.expect(KineticPlacement.sockets(world, spot, Direction.EAST) == GearAxles.BACK
+            && KineticPlacement.sockets(world, spot, Direction.WEST) == GearAxles.FRONT
+            && KineticPlacement.sockets(world, spot, Direction.SOUTH) == GearAxles.CLOSED,
+            "fitted cogs leave connected sockets open and cap exposed ends");
+        for (String id : new String[]{"Kinetic_Shaft", "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel"}) {
+            var base = BlockType.getAssetMap().getAsset(id);
+            for (String finish : new String[]{"", "Steel", "Verdigris", "Lacquer", "Gilt", "Porcelain"}) {
+                var state = "Fitted" + finish;
+                for (String axle : id.endsWith("Shaft") ? new String[]{""} : new String[]{"", "AxleBack", "AxleFront", "AxleBoth"}) {
+                    var forward = base.getBlockForState(state + axle);
+                    var reverse = base.getBlockForState("Reverse" + state + axle);
+                    test.expect(forward != null && reverse != null && GearAxles.fitting(forward).equals(state)
+                        && GearAxles.fitting(reverse).equals(state) && GearAxles.of(forward).variant().equals(axle)
+                        && GearAxles.of(reverse) == GearAxles.of(forward),
+                        id + " keeps " + state + axle + " in both directions");
+                }
+            }
+        }
         for (int h = -1; h <= 1; h++) {
             for (int j = -1; j <= 1; j++) test.place(x + 3, y + h, z + j, "air", Direction.UP);
         }

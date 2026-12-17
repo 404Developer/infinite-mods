@@ -485,7 +485,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         var shaft = new Vector3i(at).add(1, 0, 0);
         var end = new Vector3i(at).add(4, 0, 0);
         var cog = "Kinetic_Large_Cogwheel";
-        var caseStack = new ItemStack("Kinetic_Riveted_Casing", 3);
+        var caseStack = new ItemStack("Kinetic_Verdigris_Casing", 3);
         var drive = RotationTuple.get(Blocks.rotationFacing(Direction.EAST));
         var side = RotationTuple.get(Blocks.rotationFacing(Direction.UP));
         var south = new Vector3i(0, 0, 1);
@@ -529,7 +529,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(KineticSource.set(world, at.x - 1, at.y, at.z, -18), "reverse the fitted gear");
         });
         test.later(click * 4, () -> {
-            test.expect("ReverseFittedAxleBack".equals(Blocks.state(world, at.x, at.y, at.z))
+            test.expect("ReverseFittedVerdigrisAxleBack".equals(Blocks.state(world, at.x, at.y, at.z))
                     && EnclosedDrives.toggle(world, at.x, at.y, at.z, Direction.EAST),
                 "reversal preserves both the cover and the blanked end · " + Blocks.state(world, at.x, at.y, at.z));
             visitor.stand(shaft.x + .5, shaft.y - 2, shaft.z + 4.5);
@@ -537,7 +537,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(click * 5, () -> {
             test.expectSpeed(at.x + 3, at.y, at.z, -18, "reopened gear transmits reverse power");
-            test.expect("ReverseFitted".equals(Blocks.state(world, shaft.x, shaft.y, shaft.z))
+            test.expect("ReverseFittedVerdigris".equals(Blocks.state(world, shaft.x, shaft.y, shaft.z))
                     && caseStack.equals(bar.getItemStack(hand)), "the fitted shaft carries rotation and consumes no casing · "
                         + Blocks.state(world, shaft.x, shaft.y, shaft.z) + " · " + bar.getItemStack(hand));
             slot(bar, hand, new ItemStack(SHAFT, 4));

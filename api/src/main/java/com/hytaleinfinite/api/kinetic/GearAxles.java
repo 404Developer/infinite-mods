@@ -41,17 +41,26 @@ public enum GearAxles {
             && FITTABLE.contains(Blocks.withoutState(type).getId());
     }
 
+    /** Decorative finish without the spin direction or the two independently moving sockets. */
+    public static String fitting(@Nullable BlockType type) {
+        if (!fitted(type)) return "";
+        String state = type.getCurrentInteractionState();
+        int end = state.indexOf("Axle");
+        return state.substring(state.indexOf("Fitted"), end < 0 ? state.length() : end);
+    }
+
     public static GearAxles of(@Nullable BlockType type) {
         BlockType base = Blocks.withoutState(type);
         if (base == null || !ADJUSTABLE.contains(base.getId()) && (!fitted(type) || base.getBlockForState("FittedAxleBoth") == null)) {
             return FIXED;
         }
-        return switch (type.getCurrentInteractionState()) {
-            case "AxleFront", "ReverseAxleFront", "FittedAxleFront", "ReverseFittedAxleFront" -> FRONT;
-            case "AxleBack", "ReverseAxleBack", "FittedAxleBack", "ReverseFittedAxleBack" -> BACK;
-            case "AxleBoth", "ReverseAxleBoth", "FittedAxleBoth", "ReverseFittedAxleBoth" -> BOTH;
-            case null, default -> CLOSED;
-        };
+        var state = type.getCurrentInteractionState();
+        if (state != null) {
+            if (state.endsWith("AxleFront")) return FRONT;
+            if (state.endsWith("AxleBack")) return BACK;
+            if (state.endsWith("AxleBoth")) return BOTH;
+        }
+        return CLOSED;
     }
 
     public boolean allows(boolean atFront) {
