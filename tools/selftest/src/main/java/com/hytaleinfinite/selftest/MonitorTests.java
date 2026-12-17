@@ -199,7 +199,7 @@ record MonitorTests(SelfTest test, World world, int x, int y, int z) {
     private void surround(int i, String storage, String sensor, String receiver) {
         put(i, 4, 7, storage);
         put(i + 2, 4, 7, WIRE);
-        put(i - 1, 4, 6, WIRE); // Touches the sides of two sensors, outside both outputs.
+        put(i - 1, 4, 6, WIRE); // Only threshold switches power their sides.
         for (Direction d : Direction.ALL) {
             test.place(x + i + d.dx, y + 4 + d.dy, z + 7 + d.dz, sensor, d.opposite());
             put(i + outletX(d), 4 + 2 * d.dy, 7 + 2 * d.dz, receiver);
@@ -214,8 +214,9 @@ record MonitorTests(SelfTest test, World world, int x, int y, int z) {
 
     private void wires(int i, int level) {
         int front = wire(i + 2, 4, 7), side = wire(i - 1, 4, 6);
-        test.expect(front == level && side == 0, "storage at x+" + i + " expected " + level
-            + " on its output wire and zero beside the sensors, got " + front + " and " + side);
+        int lateral = i == CHEST_X ? level : 0;
+        test.expect(front == level && side == lateral, "storage at x+" + i + " expected " + level
+            + " on its output wire and " + lateral + " beside the sensors, got " + front + " and " + side);
     }
 
     private static Direction side(Direction d) {
@@ -233,7 +234,10 @@ record MonitorTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(facing == d.opposite() && SignalOutputs.source(type) != null && SignalInputs.receiver(type) == null,
             "sensor at x+" + i + " on the " + d + " face still points into its storage and only supplies a signal");
         Direction side = side(d);
-        lamp(i + d.dx + side.dx, 4 + d.dy + side.dy, 7 + d.dz + side.dz, false);
+        lamp(i + d.dx + side.dx, 4 + d.dy + side.dy, 7 + d.dz + side.dz, i == CHEST_X);
+        var output = SignalOutputs.source(type);
+        test.expect(output != null && !output.sample(world, sx, sy, sz).emits(d.opposite()),
+            "the storage face remains isolated at x+" + i + " on " + d);
     }
 
     private ItemContainer inventory() {

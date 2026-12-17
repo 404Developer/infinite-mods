@@ -332,6 +332,7 @@ final class SelfTest {
             } else if ("meters".equals(System.getProperty("infinite.test"))) {
                 var settings = new SensorSettingsTests(this, world, OX + 20, MY - 16, OZ + 3);
                 int last = Math.max(settings.schedule(27), new WorkshopReadingTests(this, world, RAIL_YARD + 3, 187, OZ + 2).schedule());
+                last = Math.max(last, new MonitorTests(this, world, OX + 1, MY - 16, OZ + 1).schedule(60));
                 last = Math.max(last, new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(80));
                 step(last + 5, () -> {
                     var visitor = new PretendPlayer();
