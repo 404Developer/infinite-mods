@@ -53,6 +53,8 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
 
     final SimpleItemContainer items;
     private final boolean ordinary;
+    // Shared by viewers of this physical box. A saved or cloned inventory starts a fresh session.
+    CargoPage.Location viewed;
 
     public MobileHold() {
         items = new SimpleItemContainer(SLOTS);

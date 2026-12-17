@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
@@ -17,6 +18,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.Hands;
 import java.util.List;
@@ -24,13 +26,14 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** One click moves at most one stack or one whole canister. No live inventory view follows the car. */
+/** A quick transfer or a live view of the current chest when crouched. */
 public final class MobileAccess extends BlockInteraction {
     private static final BuilderCodec<MobileAccess> CODEC = BuilderCodec
         .builder(MobileAccess.class, MobileAccess::new, SimpleBlockInteraction.CODEC)
         .documentation("Load or empty a mounted chest or vessel.").build();
 
     static void register(JavaPlugin plugin) {
+        BlockScreen.register(MobileWorkshop.CHEST, CargoPage::open);
         plugin.getCodecRegistry(Interaction.CODEC).register("Kinetic_Mobile_Access", MobileAccess.class, CODEC);
     }
 
@@ -49,6 +52,9 @@ public final class MobileAccess extends BlockInteraction {
             || transform.getPosition().distanceSquared(block.x + .5, block.y + .5, block.z + .5) > 144) {
             return false;
         }
+        var movement = buffer.getComponent(entity, MovementStatesComponent.getComponentType());
+        if (!hold.tank && movement != null && movement.getMovementStates().crouching)
+            return BlockScreen.open(MobileWorkshop.CHEST, entity, buffer.getStore(), world, block);
         var hand = context.getHeldItemContainer();
         short slot = context.getHeldItemSlot();
         boolean empty = ItemStack.isEmpty(held);

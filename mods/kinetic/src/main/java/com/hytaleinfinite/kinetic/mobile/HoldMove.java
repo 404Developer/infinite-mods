@@ -62,6 +62,11 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
             MobileHold destination = MobileHold.at(world, to);
             if (destination != null && destination.tank == source.tank && !destination.filled()) {
                 destination.restore(source);
+                if (source.viewed != null) {
+                    destination.viewed = source.viewed;
+                    destination.viewed.pos = to;
+                    source.viewed = null;
+                }
                 // Only this successfully relocated chest may collect at the new cell.
                 destination.collectOnArrival = !moved ? source.collectOnArrival : collect && !destination.tank;
                 changed(world, to);

@@ -137,7 +137,12 @@ public abstract class BlockScreen extends CustomUIPage {
     /** Sets what changes all the time, like an amount that's counting up, every tick. The block's there. */
     protected void showLive(@Nonnull View view) {}
 
-    /** Its slots for items, always the same ones; none, unless the block holds any. The block's there. */
+    /** Called after a real inventory transfer. A moving container can report its current location. */
+    protected void inventoryChanged() {
+        BlockEntities.markChanged(world, x, y, z);
+    }
+
+    /** Slot identifiers are stable. A moving screen may reacquire their containers each time. */
     @Nonnull
     protected List<Slot> slots() {
         return List.of();
@@ -323,9 +328,7 @@ public abstract class BlockScreen extends CustomUIPage {
                 }
             }
         }
-        if (moved) {
-            BlockEntities.markChanged(world, x, y, z);
-        }
+        if (moved) inventoryChanged();
     }
 
     /** Puts what's in one of the player's slots in the first of the block's that has room; or, if none does, in place of what one has. */

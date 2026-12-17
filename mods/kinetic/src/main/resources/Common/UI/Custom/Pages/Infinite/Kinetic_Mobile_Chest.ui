@@ -1,0 +1,111 @@
+$C = "../../Common.ui";
+
+@CargoCell = ItemGrid {
+  @Left = 0;
+  @Top = 0;
+  Anchor: (Left: @Left, Top: @Top, Width: 56, Height: 56);
+  SlotsPerRow: 1;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 56, SlotIconSize: 48, SlotSpacing: 0, SlotBackground: "Kinetic_Routing/Sample.png");
+};
+
+@Pockets = ItemGrid {
+  @Top = 0;
+  @Height = 0;
+  Anchor: (Left: 32, Top: @Top, Width: 536, Height: @Height);
+  SlotsPerRow: 9;
+  AreItemsDraggable: false;
+  RenderItemQualityBackground: false;
+  RenderEmptySlots: true;
+  ShowScrollbar: false;
+  Style: (SlotSize: 56, SlotIconSize: 48, SlotSpacing: 4, SlotBackground: "Kinetic_Routing/Slot.png");
+};
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 600, Height: 720);
+    Group {
+      Anchor: (Left: 44, Top: 0, Width: 512, Height: 40);
+      Background: "Kinetic_Routing/TopIdle.png";
+    }
+    Group { Anchor: (Left: 4, Top: 35, Width: 592, Height: 679); Background: #0d1720; }
+    Group { Anchor: (Left: 8, Top: 38, Width: 584, Height: 672); Background: #ad7a3b; }
+    Group { Anchor: (Left: 12, Top: 42, Width: 576, Height: 664); Background: #253745; }
+    Group { Anchor: (Left: 14, Top: 44, Width: 572, Height: 58); Background: #172732; }
+    Group { Anchor: (Left: 24, Top: 112, Width: 552, Height: 192); Background: #11232c; }
+    Group { Anchor: (Left: 24, Top: 312, Width: 552, Height: 32); Background: #1a3039; }
+    Group { Anchor: (Left: 24, Top: 382, Width: 552, Height: 252); Background: #14232e; }
+    Group { Anchor: (Left: 24, Top: 636, Width: 552, Height: 64); Background: #14232e; }
+
+    Label {
+      Anchor: (Left: 32, Top: 53, Width: 360, Height: 34);
+      Style: (FontSize: 21, RenderBold: true, TextColor: #ffe2a3, VerticalAlignment: Center);
+      Text: %kinetic.mobile.chestTitle;
+    }
+    Label #Used {
+      Anchor: (Left: 410, Top: 54, Width: 104, Height: 34);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Close {
+      Anchor: (Left: 538, Top: 57, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+
+    @CargoCell #Cargo0 { @Left = 32; @Top = 120; }
+    @CargoCell #Cargo1 { @Left = 92; @Top = 120; }
+    @CargoCell #Cargo2 { @Left = 152; @Top = 120; }
+    @CargoCell #Cargo3 { @Left = 212; @Top = 120; }
+    @CargoCell #Cargo4 { @Left = 272; @Top = 120; }
+    @CargoCell #Cargo5 { @Left = 332; @Top = 120; }
+    @CargoCell #Cargo6 { @Left = 392; @Top = 120; }
+    @CargoCell #Cargo7 { @Left = 452; @Top = 120; }
+    @CargoCell #Cargo8 { @Left = 512; @Top = 120; }
+    @CargoCell #Cargo9 { @Left = 32; @Top = 180; }
+    @CargoCell #Cargo10 { @Left = 92; @Top = 180; }
+    @CargoCell #Cargo11 { @Left = 152; @Top = 180; }
+    @CargoCell #Cargo12 { @Left = 212; @Top = 180; }
+    @CargoCell #Cargo13 { @Left = 272; @Top = 180; }
+    @CargoCell #Cargo14 { @Left = 332; @Top = 180; }
+    @CargoCell #Cargo15 { @Left = 392; @Top = 180; }
+    @CargoCell #Cargo16 { @Left = 452; @Top = 180; }
+    @CargoCell #Cargo17 { @Left = 512; @Top = 180; }
+    @CargoCell #Cargo18 { @Left = 32; @Top = 240; }
+    @CargoCell #Cargo19 { @Left = 92; @Top = 240; }
+    @CargoCell #Cargo20 { @Left = 152; @Top = 240; }
+    @CargoCell #Cargo21 { @Left = 212; @Top = 240; }
+    @CargoCell #Cargo22 { @Left = 272; @Top = 240; }
+    @CargoCell #Cargo23 { @Left = 332; @Top = 240; }
+    @CargoCell #Cargo24 { @Left = 392; @Top = 240; }
+    @CargoCell #Cargo25 { @Left = 452; @Top = 240; }
+    @CargoCell #Cargo26 { @Left = 512; @Top = 240; }
+
+    Label {
+      Anchor: (Left: 32, Top: 312, Width: 536, Height: 32);
+      Style: (FontSize: 14, TextColor: #c9e8e5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.mobile.quickMove;
+    }
+    Label {
+      Anchor: (Left: 32, Top: 346, Width: 256, Height: 32);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe2a3, VerticalAlignment: Center);
+      Text: %kinetic.mobile.pockets;
+    }
+    Label #Position {
+      Anchor: (Left: 300, Top: 346, Width: 268, Height: 32);
+      Style: (FontSize: 14, TextColor: #9bc0d5, HorizontalAlignment: End, VerticalAlignment: Center);
+      Text: "";
+    }
+    @Pockets #Storage { @Top = 390; @Height = 236; }
+    @Pockets #Hotbar { @Top = 640; @Height = 56; }
+  }
+}

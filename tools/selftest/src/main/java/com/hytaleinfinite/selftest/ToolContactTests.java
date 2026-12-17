@@ -64,7 +64,7 @@ record ToolContactTests(SelfTest test, World world, int x, int y, int z) {
                             "a plough sends an upward and forward impulse without hurting the player · " + player.pushes());
                         player.stand(x + 3.5, y, z + .5);
                         test.place(x, y, z, "air", UP);
-                        then.run();
+                        new CargoPageTests(test, world, x, y, z).use(player, then);
                     });
                 });
             });
