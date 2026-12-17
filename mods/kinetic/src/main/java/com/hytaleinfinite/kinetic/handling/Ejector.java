@@ -32,20 +32,19 @@ final class Ejector {
     }
 
     static long landing(Station at) {
-        var h = at.unit();
-        return BlockPos.offset(at.pos(), h.distance * at.front().dx, h.rise, h.distance * at.front().dz);
+        return landing(at, at.unit().distance, at.unit().rise);
     }
 
-    private static ItemPort receiver(Station at) {
-        long dest = landing(at);
+    private static long landing(Station at, int distance, int rise) {
+        return BlockPos.offset(at.pos(), distance * at.front().dx, rise, distance * at.front().dz);
+    }
+
+    private static ItemPort receiver(Station at, long dest) {
         return Handling.target(at.world(), BlockPos.x(dest), BlockPos.y(dest), BlockPos.z(dest), Direction.UP);
     }
 
     static String aim(Station at, long target) {
         var h = at.unit();
-        if (h.stage == FLIGHT) {
-            return "Let the load land or crouch + F with empty hands to recover it";
-        }
         int dx = BlockPos.x(target) - at.x(), dz = BlockPos.z(target) - at.z();
         int distance = dx * at.front().dx + dz * at.front().dz;
         int rise = BlockPos.y(target) - at.y();
@@ -60,27 +59,26 @@ final class Ejector {
         return Handling.settings(at);
     }
 
-    private static double height(HandlingUnit h, double t) {
-        double arch = .75 + .21 * h.distance + .55 * Math.abs(h.rise);
-        return PAD + (1 + h.rise - PAD) * t + 4 * arch * t * (1 - t);
+    private static double height(int distance, int rise, double t) {
+        double arch = .75 + .21 * distance + .55 * Math.abs(rise);
+        return PAD + (1 + rise - PAD) * t + 4 * arch * t * (1 - t);
     }
 
-    static Vector3d position(Station at) {
-        var h = at.unit();
-        double t = h.stage == FLIGHT ? h.progress : 0;
-        return new Vector3d(at.x() + .5 + at.front().dx * t * h.distance,
-            at.y() + height(h, t), at.z() + .5 + at.front().dz * t * h.distance);
+    static Vector3d position(Station at, EjectorFlight flight) {
+        if (flight == null) return new Vector3d(at.x() + .5, at.y() + PAD, at.z() + .5);
+        double t = flight.progress;
+        return new Vector3d(at.x() + .5 + at.front().dx * t * flight.distance,
+            at.y() + height(flight.distance, flight.rise, t), at.z() + .5 + at.front().dz * t * flight.distance);
     }
 
     /** Trace the load including headroom, only through loaded cells. Check each segment again in flight. */
-    private static boolean clear(Station at, double from, double to) {
-        var h = at.unit();
-        int steps = Math.max(1, (int) Math.ceil((to - from) * (16 + 4 * (h.distance + Math.abs(h.rise)))));
+    private static boolean clear(Station at, int distance, int rise, double from, double to) {
+        int steps = Math.max(1, (int) Math.ceil((to - from) * (16 + 4 * (distance + Math.abs(rise)))));
         for (int i = 0; i <= steps; i++) {
             double t = from + (to - from) * i / steps;
-            int along = (int) Math.floor(.5 + h.distance * t);
+            int along = (int) Math.floor(.5 + distance * t);
             int x = at.x() + at.front().dx * along, z = at.z() + at.front().dz * along;
-            double y = at.y() + height(h, t);
+            double y = at.y() + height(distance, rise, t);
             for (int cell = (int) Math.floor(y); cell <= (int) Math.floor(y + .35); cell++) {
                 if (along == 0 && cell == at.y()) {
                     continue;
@@ -96,20 +94,24 @@ final class Ejector {
     static void tick(Station at, boolean locked) {
         var h = at.unit();
         if (!locked) {
+            if (h.cargo == null && h.flights.isEmpty()) h.status = "Waiting for items";
+            for (var iterator = h.flights.iterator(); iterator.hasNext();) {
+                if (fly(at, iterator.next())) iterator.remove();
+            }
             if (h.stage == IDLE && at.due()) {
                 DroppedItems.collect(at.world(), new Vector3d(at.x(), at.y() + .5, at.z()),
                     new Vector3d(at.x() + 1, at.y() + 1.2, at.z() + 1), new Handling.Inlet(at));
             }
-            if (h.stage == FLIGHT) {
-                fly(at);
-            } else if (h.cargo == null) {
-                h.status = "Waiting for items";
-            } else if (h.launchSize() > 0 && h.cargo.getQuantity() < h.capacity(h.cargo)) {
-                h.status = "Waiting for a full load";
-            } else if (at.rpm() == 0) {
-                h.status = "Needs a turning shaft";
-            } else {
-                wind(at);
+            if (h.cargo != null) {
+                if (h.launchSize() > 0 && h.cargo.getQuantity() < h.capacity(h.cargo)) {
+                    h.status = "Waiting for a full load";
+                } else if (at.rpm() == 0) {
+                    h.status = "Needs a turning shaft";
+                } else if (h.inFlight() >= 16) {
+                    h.status = "Waiting for landings";
+                } else {
+                    wind(at);
+                }
             }
         }
 
@@ -119,7 +121,7 @@ final class Ejector {
                 KineticNetworks.of(at.world()).playOnce(at.x(), at.y(), at.z(), .4);
             }
         } else {
-            at.state(h.cargo == null || h.stage == FLIGHT ? Blocks.DEFAULT_STATE : "Loaded");
+            at.state(h.cargo == null ? Blocks.DEFAULT_STATE : "Loaded");
         }
     }
 
@@ -137,13 +139,15 @@ final class Ejector {
         if (h.progress < 1 || !at.due()) {
             return;
         }
-        var target = receiver(at);
+        var target = receiver(at, landing(at));
         if (target == null || !target.canInsert() || target.insert(h.cargo, true) < h.cargo.getQuantity()) {
             h.status = "Landing port missing or full";
-        } else if (!clear(at, 0, 1)) {
+        } else if (!clear(at, h.distance, h.rise, 0, 1)) {
             h.status = "Flight path blocked or unloaded";
         } else {
-            h.begin(FLIGHT);
+            h.flights.add(new EjectorFlight(h.cargo, h.distance, h.rise, 0));
+            h.cargo = null;
+            h.begin(IDLE);
             h.status = "Airborne";
             h.openTicks = Math.max(1, Math.round(.4f * at.world().getTps()));
             at.save();
@@ -151,32 +155,33 @@ final class Ejector {
         }
     }
 
-    private static void fly(Station at) {
+    private static boolean fly(Station at, EjectorFlight flight) {
         var h = at.unit();
-        double seconds = .45 + .07 * Math.hypot(h.distance, h.rise);
-        double next = Math.min(1, h.progress + 1 / (seconds * at.world().getTps()));
-        if (!clear(at, h.progress, next)) {
+        double seconds = .45 + .07 * Math.hypot(flight.distance, flight.rise);
+        double next = Math.min(1, flight.progress + 1 / (seconds * at.world().getTps()));
+        if (!clear(at, flight.distance, flight.rise, flight.progress, next)) {
             h.status = "Flight paused · Clear the path";
-            return;
+            return false;
         }
-        if (h.progress != next) {
-            h.progress = next;
+        if (flight.progress != next) {
+            flight.progress = next;
             h.status = "Airborne";
             at.save();
         }
-        if (next == 1) {
-            var target = receiver(at);
-            int put = target == null || !target.canInsert() ? 0 : target.insert(h.cargo, false);
-            if (put > 0) {
-                h.give(put);
-                at.save();
-            }
-            if (h.cargo == null) {
-                h.begin(IDLE);
+        if (next < 1) return false;
+        var target = receiver(at, landing(at, flight.distance, flight.rise));
+        int put = target == null || !target.canInsert() ? 0 : target.insert(flight.cargo, false);
+        if (put > 0) {
+            h.record(put);
+            at.save();
+            int left = flight.cargo.getQuantity() - put;
+            if (left <= 0) {
                 h.status = "Delivered";
-            } else {
-                h.status = "Landing blocked · Holding cargo";
+                return true;
             }
+            flight.cargo = flight.cargo.withQuantity(left);
         }
+        h.status = "Landing blocked · Holding cargo";
+        return false;
     }
 }

@@ -4,17 +4,19 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.EnumCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
+import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
 import javax.annotation.Nullable;
 
-/** Exactly one owner of a moving stack. Both machines draw a disposable view of this field. */
+/** Owns each stack exactly once. Display entities are disposable views. */
 public final class HandlingUnit implements Component<ChunkStore> {
     public enum Stage { IDLE, PICKUP, DELIVERY, CHARGING, FLIGHT }
 
@@ -34,7 +36,12 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public static final BuilderCodec<HandlingUnit> CODEC = BuilderCodec.builder(HandlingUnit.class, HandlingUnit::new)
         .documentation("Saved cargo, arm ports, landing spot and filter on a handling station.")
         .append(new KeyedCodec<>("Cargo", ItemStack.CODEC), (h, v) -> h.cargo = ItemStack.isEmpty(v) ? null : v, h -> h.cargo)
-        .documentation("Actual items on the spring, in flight or in the claw.").add()
+        .documentation("Actual items on the spring or in the claw.").add()
+        .append(new KeyedCodec<>("Flights", new ArrayCodec<>(EjectorFlight.CODEC, EjectorFlight[]::new)),
+            (h, flights) -> {
+                for (var f : flights) if (f != null && !ItemStack.isEmpty(f.cargo)) h.flights.add(f);
+            }, h -> h.flights.isEmpty() ? null : h.flights.toArray(EjectorFlight[]::new))
+        .documentation("Launched loads in order, oldest first.").add()
         .append(new KeyedCodec<>("Filter", HandlingFilter.CODEC), (h, v) -> h.filter = v, h -> h.filter)
         .documentation("A copy of the applied card.").add()
         .append(new KeyedCodec<>("Batch", Codec.INTEGER), (h, v) -> {
@@ -77,6 +84,12 @@ public final class HandlingUnit implements Component<ChunkStore> {
         .documentation("Items actually handed over.").add()
         .afterDecode(h -> {
             h.outputs.andNot(h.inputs);
+            if (h.stage == Stage.FLIGHT) {
+                // A legacy spring stored its only launched stack in Cargo.
+                if (h.cargo != null) h.flights.add(new EjectorFlight(h.cargo, h.distance, h.rise, h.progress));
+                h.cargo = null;
+                h.begin(Stage.IDLE);
+            }
             if (h.stage == Stage.PICKUP && !h.inputs.get(h.port) || h.stage == Stage.DELIVERY && !h.outputs.get(h.port)) {
                 h.begin(Stage.IDLE);
             }
@@ -103,6 +116,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     }
 
     ItemStack cargo;
+    final List<EjectorFlight> flights = new ArrayList<>();
     HandlingFilter filter;
     int batch;
     int launchSize = -1;
@@ -127,9 +141,11 @@ public final class HandlingUnit implements Component<ChunkStore> {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
     }
 
-    @Nullable public ItemStack cargo() { return cargo; }
+    private boolean airborne() { return cargo == null && !flights.isEmpty(); }
+    public int inFlight() { return flights.size(); }
+    @Nullable public ItemStack cargo() { return airborne() ? flights.getFirst().cargo : cargo; }
     @Nullable public HandlingFilter filter() { return filter; }
-    public Stage stage() { return stage; }
+    public Stage stage() { return airborne() ? Stage.FLIGHT : stage; }
     public int batchSize() { return BATCHES[batch]; }
     public int launchSize() { return Math.max(0, launchSize); }
     String loadLabel() { return launchSize() == 0 ? "*" : Integer.toString(launchSize); }
@@ -137,7 +153,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
         int max = stack.getItem().getMaxStack();
         return launchSize() == 0 ? max : Math.min(max, launchSize);
     }
-    public double progress() { return progress; }
+    public double progress() { return airborne() ? flights.getFirst().progress : progress; }
     public boolean wholeStack() { return batch == BATCHES.length - 1; }
     public int inputs() { return mask(inputs); }
     public int outputs() { return mask(outputs); }
@@ -149,7 +165,13 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public long delivered() { return delivered; }
     public boolean single() { return single; }
     public String status() { return status; }
-    public List<ItemStack> contents() { return cargo == null ? List.of() : List.of(cargo); }
+    public List<ItemStack> contents() {
+        if (flights.isEmpty()) return cargo == null ? List.of() : List.of(cargo);
+        var items = new ArrayList<ItemStack>(flights.size() + 1);
+        for (var flight : flights) items.add(flight.cargo);
+        if (cargo != null) items.add(cargo);
+        return List.copyOf(items);
+    }
 
     boolean accepts(ItemStack stack) {
         return !ItemStack.isEmpty(stack) && (filter == null || filter.accepts(stack));
@@ -174,6 +196,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public HandlingUnit clone() {
         var copy = new HandlingUnit();
         copy.cargo = cargo;
+        for (var flight : flights) copy.flights.add(flight.copy());
         copy.filter = filter;
         copy.batch = batch;
         copy.launchSize = launchSize;

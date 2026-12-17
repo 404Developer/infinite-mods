@@ -5,6 +5,8 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
@@ -77,7 +79,42 @@ record EjectorTests(SelfTest test, World world, int x, int y, int z) {
             var landing = ItemLookup.find(world, x, y, z + 3, UP);
             test.expect(pad.contents().isEmpty() && stamped(7).equals(landing.extract(99, s -> true, false)),
                 "send the short load once without waiting for a full stack");
-            then.run();
+            overlap(pad, then);
         }));
+    }
+
+    private void overlap(HandlingUnit pad, Runnable then) {
+        KineticSource.set(world, x - 1, y, z, 256);
+        var in = ItemLookup.find(world, x, y, z, UP);
+        test.expect(in.insert(stamped(3), false) == 3, "reload a fast spring");
+        test.when(() -> pad.inFlight() == 1, 50, () -> {
+            var old = HandlingUnit.CODEC.encode(pad, new ExtraInfo()).asDocument();
+            var flight = old.remove("Flights").asArray().getFirst().asDocument();
+            old.put("Cargo", flight.get("Cargo"));
+            old.put("Progress", flight.get("Progress"));
+            old.put("Stage", new org.bson.BsonString("Flight"));
+            var restored = HandlingUnit.CODEC.decode(old, new ExtraInfo());
+            test.expect(restored.inFlight() == 1 && restored.contents().equals(java.util.List.of(stamped(3)))
+                && restored.progress() == pad.progress(), "move a legacy flight to the launch queue once");
+            test.expect(in.extract(10, s -> true, false) == null && in.insert(stamped(5), false) == 5,
+                "the airborne load is isolated and the spring can be fed again");
+            var copy = saved(pad);
+            test.expect(copy.inFlight() == 1 && copy.contents().equals(java.util.List.of(stamped(3), stamped(5))),
+                "preserve the flying and waiting loads independently");
+            test.when(() -> pad.inFlight() == 2, 35, () -> {
+                var pair = saved(pad);
+                test.expect(pair.inFlight() == 2 && pair.contents().equals(copy.contents())
+                    && pair.progress() > copy.progress() && Handling.shown(world, x, y, z).size() == 2,
+                    "two arcs fly at the same time, each with one display and its own clock");
+                test.expect(SignalReadings.read(world, x, y, z, SignalReadings.Kind.ITEMS).amount() == 8
+                    && in.extract(10, s -> true, false) == null, "read both loads once without exposing them to extraction");
+                test.when(() -> pad.delivered() == 15, 80, () -> {
+                    var out = ItemLookup.find(world, x, y, z + 3, UP);
+                    test.expect(pad.contents().isEmpty() && stamped(8).equals(out.extract(99, s -> true, false))
+                        && Handling.shown(world, x, y, z).isEmpty(), "land both loads exactly once and clear the displays");
+                    then.run();
+                });
+            });
+        });
     }
 }

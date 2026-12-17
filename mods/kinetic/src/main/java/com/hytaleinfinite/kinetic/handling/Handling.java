@@ -158,21 +158,26 @@ public final class Handling extends BlockTracker {
             if (unit.openTicks > 0) {
                 unit.openTicks--;
             }
-            var visible = unit.cargo == null ? null : display(at);
-            if (visible == null || Blocks.sectionRef(world, (int) Math.floor(visible.at().x()),
-                    (int) Math.floor(visible.at().y()), (int) Math.floor(visible.at().z())) == null) {
+            int n = unit.inFlight();
+            if (n == 0 && unit.cargo == null) {
                 DISPLAYS.show(world, pos);
-            } else {
-                DISPLAYS.show(world, pos, visible);
+                continue;
             }
+            var visible = new ItemDisplays.Shown[n + (unit.cargo == null ? 0 : 1)];
+            for (int i = 0; i < n; i++) visible[i] = display(at, unit.flights.get(i));
+            if (unit.cargo != null) visible[n] = display(at, null);
+            DISPLAYS.show(world, pos, visible);
         }
     }
 
-    private static ItemDisplays.Shown display(Station at) {
+    @Nullable
+    private static ItemDisplays.Shown display(Station at, @Nullable EjectorFlight flight) {
         boolean arm = ARM.equals(at.id);
-        Vector3d pos = arm ? MechanicalArm.position(at) : Ejector.position(at);
-        float angle = at.unit.stage == FLIGHT ? (float) (at.unit.progress * Math.PI * 2) : 0;
-        return new ItemDisplays.Shown(at.unit.cargo, pos, angle, arm ? .48f : .8f);
+        Vector3d pos = arm ? MechanicalArm.position(at) : Ejector.position(at, flight);
+        if (Blocks.sectionRef(at.world, (int) Math.floor(pos.x()), (int) Math.floor(pos.y()),
+                (int) Math.floor(pos.z())) == null) return null;
+        float angle = flight == null ? 0 : (float) (flight.progress * Math.PI * 2);
+        return new ItemDisplays.Shown(flight == null ? at.unit.cargo : flight.cargo, pos, angle, arm ? .48f : .8f);
     }
 
     public static List<ItemStack> shown(World world, int x, int y, int z) {
@@ -183,7 +188,9 @@ public final class Handling extends BlockTracker {
     @Nullable
     public static Vector3d location(World world, int x, int y, int z) {
         var at = station(world, x, y, z);
-        return at == null || at.unit.cargo == null ? null : display(at).at();
+        if (at == null || at.unit.cargo() == null) return null;
+        var visible = display(at, at.unit.cargo == null ? at.unit.flights.getFirst() : null);
+        return visible == null ? null : visible.at();
     }
 
     @Nullable
@@ -215,7 +222,7 @@ public final class Handling extends BlockTracker {
         }
 
         @Override public boolean canExtract() {
-            return EJECTOR.equals(at.id) && side != at.front && live() && at.unit.stage != FLIGHT;
+            return EJECTOR.equals(at.id) && side != at.front && live();
         }
 
         @Override
@@ -280,10 +287,12 @@ public final class Handling extends BlockTracker {
             if (at != null && EJECTOR.equals(at.id)) {
                 limit = h.cargo == null ? Math.max(1, h.launchSize()) : h.capacity(h.cargo);
             }
-            return new SignalReadings.Reading(kind, h.cargo == null ? 0 : h.cargo.getQuantity(), limit);
+            int count = h.cargo == null ? 0 : h.cargo.getQuantity();
+            for (var flight : h.flights) count += flight.cargo.getQuantity();
+            return new SignalReadings.Reading(kind, count, Math.max(count, limit));
         }
         if (kind == SignalReadings.Kind.ACTIVITY) {
-            return new SignalReadings.Reading(kind, h.stage != IDLE || h.openTicks > 0 ? 1 : 0, 1);
+            return new SignalReadings.Reading(kind, h.stage() != IDLE || h.openTicks > 0 ? 1 : 0, 1);
         }
         return null;
     }
@@ -304,7 +313,7 @@ public final class Handling extends BlockTracker {
             return;
         }
         var h = at.unit;
-        lines.add(h.status + (h.stage == IDLE ? "" : " · " + Math.round(h.progress * 100) + "%"));
+        lines.add(h.status + (h.stage() == IDLE ? "" : " · " + Math.round(h.progress() * 100) + "%"));
         lines.add(settings(at));
         if (ARM.equals(at.id)) {
             lines.add("Pickup · " + MechanicalArm.ports(at, h.inputs));
@@ -313,6 +322,9 @@ public final class Handling extends BlockTracker {
         lines.add(h.filter == null ? "Any item" : h.filter.describe());
         if (h.cargo != null) {
             lines.add("Carrying " + Format.items(h.cargo) + " · Crouch + F empty to recover");
+        }
+        if (!h.flights.isEmpty()) {
+            lines.add("In flight · " + h.inFlight() + " loads · Crouch + F empty to recover");
         }
         lines.add("Delivered · " + Format.number(h.delivered));
     }
