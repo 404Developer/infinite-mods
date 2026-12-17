@@ -260,13 +260,14 @@ final class AdvancedStockTests {
             "only one buyer can receive the last lot, even with the same displayed price");
         var empty = new SimpleItemContainer((short) 1);
         customer(empty, "Collect", shop.quote());
-        act(9, 0, "Collect");
-        test.expect(shop.contents().size() == 2 && Containers.stacks(empty).isEmpty(),
-            "guests and occupied slots cannot take the cash drawer");
-        act(9, 4, "Collect");
-        test.expect(shop.contents().size() == 1 && owner.getItemStack((short) 4).equals(iron(3)),
-            "the owner can collect an exact payment");
-        supply(9, 6, copper(18));
+        customer(empty, "Outlet", shop.quote());
+        test.expect(shop.contents().size() == 2 && Containers.stacks(empty).isEmpty() && !shop.outlet()
+            && ItemLookup.find(world, x + 9, y + 1, z + 5, Direction.DOWN) == null,
+            "guests cannot take the cash drawer or open its outlet");
+        shop.act(world, x + 9, y + 1, z + 5, empty, (short) 0, OWNER, "Collect", shop.quote());
+        test.expect(shop.contents().isEmpty() && iron(6).equals(empty.getItemStack((short) 0)),
+            "one click collects both exact payments into one slot");
+        supply(9, 6, copper(58));
         put(8, 5, SIGNAL);
     }
 
@@ -349,22 +350,58 @@ final class AdvancedStockTests {
     }
 
     private void cashUp() {
-        for (int n = 0; n < 8; n++) {
+        var shop = station(9);
+        int max = iron(1).getItem().getMaxStack();
+        owner.setItemStackForSlot((short) 4, iron(Math.min(99, max)));
+        act(9, 4, "Price");
+        for (int n = Math.min(99, max); n <= 100; n++) act(9, 4, "PriceUp");
+        test.expect(iron(100).equals(shop.price()) && !shop.enabled(), "a hundred-unit price is capped and requires reopening");
+        act(9, 4, "Enable");
+        var purse = wallet(iron(10), 13);
+        for (short i = 1; i <= 8; i++) purse.setItemStackForSlot(i, iron(10));
+        purse.setItemStackForSlot((short) 9, iron(10).withMetadata("Different", Codec.INTEGER, 1));
+        test.expect(customer(purse, "Buy", shop.quote()).startsWith("Need 100 ") && shop.contents().isEmpty(),
+            "a similar stack with a different lot cannot complete the price");
+        purse.setItemStackForSlot((short) 12, iron(13));
+        customer(purse, "Buy", shop.quote());
+        test.expect(copper(2).equals(purse.getItemStack((short) 0)) && iron(3).equals(purse.getItemStack((short) 12))
+            && Containers.stacks(purse).size() == 3 && shop.contents().stream().mapToInt(ItemStack::getQuantity).sum() == 100
+            && shop.contents().stream().allMatch(s -> s.getQuantity() <= max),
+            "take the price across ten slots, leave change and keep only legal payments");
+        var till = new SimpleItemContainer((short) 12);
+        shop.act(world, x + 9, y + 1, z + 5, till, (short) 0, OWNER, "Collect", shop.quote());
+        act(9, 1, "Price");
+        act(9, 1, "Enable");
+        for (int n = 0; n < 27; n++) {
             var paid = wallet(iron(3), 1);
-            customer(paid, "Buy", station(9).quote());
-            test.expect(copper(2).equals(paid.getItemStack((short) 0)), "trade number " + (n + 3) + " exchanges a full lot");
+            customer(paid, "Buy", shop.quote());
+            test.expect(copper(2).equals(paid.getItemStack((short) 0)), "trade number " + (n + 4) + " exchanges a full lot");
         }
         var refused = wallet(iron(3), 1);
-        customer(refused, "Buy", station(9).quote());
-        test.expect(station(9).sales() == 10 && reload(station(9)).contents().size() == 9
+        customer(refused, "Buy", shop.quote());
+        test.expect(shop.sales() == 30 && reload(shop).contents().size() == 27
             && refused.getItemStack((short) 0).equals(iron(3)) && copper(2).equals(take(9, 6, 64))
             && SignalReadings.read(world, x + 9, y + 1, z + 5, SignalReadings.Kind.ITEMS).level() == 15,
             "a full payment drawer leaves the last sale in both original inventories");
-        for (int i = 0; i < 8; i++) {
-            owner.removeItemStackFromSlot((short) 4);
-            act(9, 4, "Collect");
-        }
-        test.expect(station(9).contents().equals(List.of(iron(3))), "clear eight payments leaving one to recover on break");
+        act(9, 0, "Outlet");
+        var outlet = ItemLookup.find(world, x + 9, y + 1, z + 5, Direction.DOWN);
+        test.expect(reload(shop).outlet() && outlet != null && !outlet.canInsert() && outlet.insert(copper(1), false) == 0
+            && ItemLookup.find(world, x + 9, y + 1, z + 5, Direction.NORTH) == null && port(9, 5) == null
+            && iron(1).equals(outlet.extract(1, s -> true, true)) && shop.contents().size() == 27
+            && iron(3).equals(outlet.extract(3, s -> true, false)) && shop.contents().size() == 26,
+            "a pipe extracts through only the underside of an opted-in drawer");
+        act(9, 0, "Outlet");
+        test.expect(outlet != null && !outlet.canExtract() && outlet.extract(3, s -> true, false) == null,
+            "closing the drawer also disconnects retained pipe handles");
+
+        int needed = 25 * 3;
+        int slots = Math.ceilDiv(needed, max);
+        var bag = new SimpleItemContainer((short) slots);
+        if (max * slots > needed) bag.setItemStackForSlot((short) 0, iron(max * slots - needed));
+        shop.act(world, x + 9, y + 1, z + 5, bag, (short) 0, OWNER, "Collect", shop.quote());
+        test.expect(shop.contents().equals(List.of(iron(3))) && Containers.stacks(bag).stream()
+            .mapToInt(ItemStack::getQuantity).sum() == max * slots,
+            "take all fills the available space and preserves the last payment to recover on break");
     }
 
     private void release() {

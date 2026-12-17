@@ -255,7 +255,7 @@ def machine(kind, name, make, bounds):
                 skin.update(CustomModelAnimation=path + ".blockyanim", CustomModelAnimationSpeed=1, Looping=False)
             states[state] = skin
 
-    if name == "Parcel_Filter":
+    if name in ("Sale_Table", "Parcel_Filter"):
         data["Tags"] = {"Infinite": ["ItemPort"]}
     data["BlockType"] = {
         "BlockEntity": {"Components": {"KineticStockMarket": {"Kind": kind}}},

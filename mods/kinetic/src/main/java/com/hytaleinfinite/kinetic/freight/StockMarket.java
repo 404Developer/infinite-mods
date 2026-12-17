@@ -29,7 +29,8 @@ public final class StockMarket implements Component<ChunkStore> {
     static final int AUTO = 0;
     static final int PULSE = 1;
     static final int MANUAL = 2;
-    static final int DRAWER = 9;
+    public static final int DRAWER = 27;
+    static final int MAX_PRICE = 100;
     static final int STORE = 0, NETWORK = 1, RECIPE = 2;
     static final int MAX_TIMEOUT = 31 * 60;
     static final String ID = "KineticStockMarket";
@@ -71,6 +72,8 @@ public final class StockMarket implements Component<ChunkStore> {
         .documentation("Up to nine requested variants.").add()
         .append(new KeyedCodec<>("Bundle", Codec.BOOLEAN), (m, v) -> m.bundle = v, m -> m.bundle)
         .documentation("Sell the entire displayed shopping list for one stated price.").add()
+        .append(new KeyedCodec<>("PaymentOutlet", Codec.BOOLEAN), (m, v) -> m.outlet = v, m -> m.outlet)
+        .documentation("Allow automation under a sale table to collect the owner's payments.").add()
         .append(new KeyedCodec<>("Cargo", new ArrayCodec<>(ItemStack.CODEC, n -> {
             // A cancelled purchase may need to hold a refused return alongside existing payments.
             if (n > DRAWER + Parcel.SLOTS) throw new IllegalArgumentException("Table drawer overflow");
@@ -115,6 +118,7 @@ public final class StockMarket implements Component<ChunkStore> {
     String mailName = "";
     int target = Parcel.LIMIT;
     int mode;
+    boolean outlet;
     boolean switched;
     boolean bundle;
     boolean powered;
@@ -220,11 +224,19 @@ public final class StockMarket implements Component<ChunkStore> {
         return powered && (kind != GAUGE || mode != PULSE);
     }
 
+    public boolean outlet() { return kind == TABLE && outlet && owner != null; }
+
+    boolean paymentFits() {
+        if (price == null) return cargo.size() < DRAWER;
+        return ShoppingListUse.validPrice(price)
+            && cargo.size() + Math.ceilDiv(price.getQuantity(), price.getItem().getMaxStack()) <= DRAWER;
+    }
+
     boolean satisfied() {
         return switch (kind) {
             case GAUGE -> sample != null && current >= target;
             case TABLE -> enabled() && sample != null && current >= (bundle ? 1 : sample.getQuantity())
-                && cargo.size() < DRAWER;
+                && paymentFits();
             default -> !cargo.isEmpty();
         };
     }
@@ -233,7 +245,7 @@ public final class StockMarket implements Component<ChunkStore> {
         if (paused()) return "Signal pause";
         if (activity > 0) return "Active";
         if (kind == TABLE && !enabled()) return "Closed";
-        if (kind == TABLE && cargo.size() >= DRAWER) return "Collect payments";
+        if (kind == TABLE && !paymentFits()) return "Collect payments";
         if (!blocked.isEmpty()) return blocked;
         if (kind == GAUGE && pending > 0) return scope == RECIPE ? "Awaiting product" : "Awaiting delivery";
         if (kind == GAUGE && sample == null) return "Choose an item";
@@ -282,6 +294,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.mailName = mailName;
         m.target = target;
         m.mode = mode;
+        m.outlet = outlet;
         m.switched = switched;
         m.bundle = bundle;
         m.powered = powered;

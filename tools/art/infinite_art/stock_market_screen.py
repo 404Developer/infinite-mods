@@ -204,6 +204,8 @@ def table_controls():
         yield grid(icon, x + 2, 77)
         yield field(field_name, x + 32, 77, 100, 28, 14, "#fff1d5")
         yield action(button_name, x + 2, 108)
+    yield action("PriceDown", 174, 57, "-", "Small")
+    yield action("PriceUp", 284, 57, "+", "Small")
     yield caption("stock", 82, 105, 40, 23, 14, GOLD)
     yield field("Current", 122, 105, 40, 23)
     yield caption("sales", 225, 105, 40, 23, 14, GOLD)
@@ -211,7 +213,17 @@ def table_controls():
     yield field("BuyerGuide", 29, 130, 219, 21, 14, "#fff1d5")
     yield action("Enable", 32, 130, "", "Go")
     yield action("Collect", 90, 130, kind="Swap")
-    yield field("Drawer", 148, 130, 99, 21)
+    yield f"""Button #Outlet {{
+      {anchor(148,130,99,20)}
+      Visible: false;
+      Style: (
+        Default: (Background: #393c42),
+        Hovered: (Background: #505964),
+        Pressed: (Background: #202630),
+        Sounds: $C.@ButtonSounds
+      );
+      {field("Drawer", 0,0,99,20,15)}
+    }}"""
     yield action("Buy", 251, 130, kind="Go", public=True)
 
 

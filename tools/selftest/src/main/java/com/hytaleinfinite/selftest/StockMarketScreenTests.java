@@ -182,24 +182,38 @@ record StockMarketScreenTests(SelfTest test, World world, ScreenTests screens, i
                 && player.slots("Cost").equals(List.of("2 " + COIN)) && coins.equals(hand.getItemStack((short) 1)),
                 "setting an offer and price consumes neither template");
             var guest = InstrumentSnapshot.read(open(InstrumentSnapshot.viewer(), SHOP));
-            test.expect(!guest.visible().contains("#Price") && !guest.visible().contains("#Collect")
+            test.expect(!guest.visible().contains("#Price") && !guest.visible().contains("#Outlet") && !guest.visible().contains("#Collect")
                 && guest.controls().contains("#Buy"), "a buyer sees the offer without access to the till");
+            var storage = store.getComponent(ref, InventoryComponent.Storage.getComponentType());
+            if (test.expect(storage != null, "the buyer has bag storage beyond the hotbar")) {
+                var bag = storage.getInventory();
+                short free = -1;
+                for (short i = 0; i < bag.getCapacity(); i++) if (ItemStack.isEmpty(bag.getItemStack(i))) {
+                    free = i;
+                    break;
+                }
+                if (test.expect(free >= 0, "split the two coins between the selected slot and the bag")) {
+                    hand.setItemStackForSlot((short) 1, coins.withQuantity(1));
+                    bag.setItemStackForSlot(free, coins.withQuantity(1));
+                }
+            }
             player.click("Buy");
         });
         test.later(30, () -> {
             var counter = StockMarket.at(world, x + SHOP, y, z + 6);
             test.expect("1".equals(player.text("Sales")) && "3".equals(player.text("Current"))
                 && lot.equals(hand.getItemStack((short) 1)) && vault(SHOP).contents().equals(List.of(lot))
-                && counter != null && counter.contents().equals(List.of(coins)) && player.text("Drawer").contains("1 / 9"),
+                && counter != null && counter.contents().equals(List.of(coins)) && player.text("Drawer").contains("1 / 27"),
                 "one payment replaces the selected stack with one lot and leaves one lot in stock");
             screens.checkFeed("a printing sale receipt", open(InstrumentSnapshot.viewer(), SHOP), true);
-            player.click("Collect");
+            player.click("Outlet");
             player.click("Pick3");
             player.click("Collect");
         });
         test.later(34, () -> {
             test.expect(lot.equals(hand.getItemStack((short) 1)) && coins.equals(hand.getItemStack((short) 3))
-                && player.text("Drawer").contains("0 / 9"), "the till releases a payment only to an empty selected slot");
+                && player.text("Drawer").contains("0 / 27") && player.text("Drawer").contains("↓"),
+                "collect into the selected slot and enable the owner payment outlet");
             player.click(BlockScreen.CLOSE);
         });
         test.later(37, () -> player.open(filter));

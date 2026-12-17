@@ -52,6 +52,11 @@
       }
     ]
   },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
   "BlockType": {
     "Material": "Solid",
     "DrawType": "Model",

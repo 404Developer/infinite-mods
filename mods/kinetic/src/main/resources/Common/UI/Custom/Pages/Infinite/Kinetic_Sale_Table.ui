@@ -214,6 +214,38 @@ $C.@PageOverlay {
     }
     }
 
+    Button #PriceDown {
+      Anchor: (Left: 348, Top: 114, Width: 42, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+
+    Button #PriceUp {
+      Anchor: (Left: 568, Top: 114, Width: 42, Height: 38);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+
     Label {
       Anchor: (Left: 164, Top: 210, Width: 80, Height: 46);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -276,10 +308,20 @@ $C.@PageOverlay {
     }
     }
 
-    Label #Drawer {
-      Anchor: (Left: 296, Top: 260, Width: 198, Height: 42);
-      Style: (FontSize: 16, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+    Button #Outlet {
+      Anchor: (Left: 296, Top: 260, Width: 198, Height: 40);
+      Visible: false;
+      Style: (
+        Default: (Background: #393c42),
+        Hovered: (Background: #505964),
+        Pressed: (Background: #202630),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #Drawer {
+      Anchor: (Left: 0, Top: 0, Width: 198, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
+    }
     }
 
     Button #Buy {

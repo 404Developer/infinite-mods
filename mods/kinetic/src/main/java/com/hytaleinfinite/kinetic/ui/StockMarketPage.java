@@ -29,7 +29,7 @@ public final class StockMarketPage extends BlockScreen {
         "Pick5", "Pick6", "Pick7", "Pick8");
     private static final List<String> GAUGE = List.of("Sample", "Mode", "AccessNetwork", "Scope", "Expiry", "Enable", "Less", "Lower", "Higher", "More",
         "PrevNetwork", "NextNetwork", "PrevAddress", "NextAddress", "Request", "Reset", "Add", "Clear", "Read", "Order");
-    private static final List<String> TABLE = List.of("Sample", "Price", "Enable", "Collect", "Add", "Clear", "Read");
+    private static final List<String> TABLE = List.of("Sample", "Price", "PriceDown", "PriceUp", "Outlet", "Enable", "Collect", "Add", "Clear", "Read");
     private static final List<String> FILTER = List.of("PrevAddress", "NextAddress", "Mode", "Enable");
 
     private final StockMarket market;
@@ -128,7 +128,13 @@ public final class StockMarketPage extends BlockScreen {
             return;
         }
         // Never reconstruct a trade from a preview. The station checks the live slot, owner and price revision.
-        notice = market.act(world, x, y, z, hand.getInventory(), selected, playerRef.getUuid(), button, shownQuote);
+        ItemContainer inventory = hand.getInventory();
+        if (market.kind() == StockMarket.TABLE && (button.equals("Buy") || button.equals("Collect"))) {
+            var ref = playerRef.getReference();
+            if (ref == null || !nearby(ref)) return;
+            inventory = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+        }
+        notice = market.act(world, x, y, z, inventory, selected, playerRef.getUuid(), button, shownQuote);
         noticeUntil = world.getTick() + 3L * world.getTps();
     }
 
@@ -241,7 +247,8 @@ public final class StockMarketPage extends BlockScreen {
                 view.text("#PriceName", name(market.price(), 18));
                 view.text("#BuyerGuide", editing ? "" : word("buyHelp"));
                 view.text("#Sales", Format.number(market.sales()));
-                view.text("#Drawer", editing ? word("drawer") + " " + market.contents().size() + " / 9" : "");
+                String outlet = market.outlet() ? " ↓ " : " · ";
+                view.text("#Drawer", editing ? word("drawer") + outlet + market.contents().size() + " / " + StockMarket.DRAWER : "");
                 if (!editing && lastRefresh != 0 && shownQuote != market.quote()) {
                     notice = word("updated");
                     noticeUntil = world.getTick() + 3L * world.getTps();

@@ -54,8 +54,9 @@ final class MarketControls {
                 if (m.kind() == FILTER || price && m.kind() != TABLE) return "Unavailable";
                 if (m.pending > 0) return "Awaiting delivery";
                 if (!sample(held)) return "Select a loose item";
-                if (m.kind() == TABLE && held.getQuantity() > Parcel.LIMIT) return "Choose up to 64 per lot";
-                ItemStack template = held.withQuantity(Math.min(held.getQuantity(), Parcel.LIMIT));
+                int limit = price ? MAX_PRICE : Parcel.LIMIT;
+                if (m.kind() == TABLE && held.getQuantity() > limit) return "Choose up to " + limit + " per lot";
+                ItemStack template = held.withQuantity(Math.min(held.getQuantity(), limit));
                 if (price) m.price = template;
                 else {
                     m.sample = template;
@@ -64,6 +65,18 @@ final class MarketControls {
                 if (m.kind() == TABLE) m.switched = false;
                 m.current = 0;
                 result = price ? "Price set" : "Product set";
+            }
+            case "PriceUp", "PriceDown" -> {
+                if (m.kind() != TABLE || m.price == null) return "Set a price first";
+                int amount = Math.clamp(m.price.getQuantity() + (action.equals("PriceUp") ? 1 : -1), 1, MAX_PRICE);
+                m.price = m.price.withQuantity(amount);
+                m.switched = false;
+                result = "Price " + amount + " · Reopen to sell";
+            }
+            case "Outlet" -> {
+                if (m.kind() != TABLE) return "Unavailable";
+                m.outlet = !m.outlet;
+                result = m.outlet ? "Payments available underneath" : "Payment outlet closed";
             }
             case "Lower", "Higher", "Less", "More" -> {
                 if (m.kind() != GAUGE) return "Unavailable";

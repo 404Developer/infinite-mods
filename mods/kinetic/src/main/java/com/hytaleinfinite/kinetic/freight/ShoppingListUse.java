@@ -109,13 +109,18 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
         return write(sheet, lines, null);
     }
 
+    static boolean validPrice(@Nullable ItemStack price) {
+        return !ItemStack.isEmpty(price) && price.getQuantity() >= 1 && price.getQuantity() <= StockMarket.MAX_PRICE
+            && !ITEM.equals(price.getItemId()) && Parcel.packable(price.withQuantity(1));
+    }
+
     /** A quoted price is for comparison only. Every purchase checks the live table. */
     @Nullable
     public static ItemStack cost(@Nullable ItemStack sheet) {
         if (!paper(sheet)) return null;
         try {
             ItemStack[] price = sheet.getFromMetadataOrNull(COST, LINES);
-            return price != null && price.length == 1 && Parcel.packable(price[0]) && !paper(price[0]) ? price[0] : null;
+            return price != null && price.length == 1 && validPrice(price[0]) ? price[0] : null;
         } catch (RuntimeException damaged) {
             return null;
         }

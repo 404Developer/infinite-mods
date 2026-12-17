@@ -42,6 +42,7 @@ public final class StockMarketSystem {
         StockMarket.type = plugin.getChunkStoreRegistry().registerComponent(StockMarket.class, StockMarket.ID, StockMarket.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticShoppingListUse", ShoppingListUse.class, ShoppingListUse.CODEC);
         ItemLookup.registerProvider(ParcelFilter::find);
+        ItemLookup.registerProvider(PaymentOutlet::find);
         WrenchInteraction.register(StockMarketSystem::wrench);
         Inspector.register(StockMarketSystem::inspect);
         for (String block : BLOCKS) {
@@ -101,7 +102,7 @@ public final class StockMarketSystem {
             }
         }
         String state = m.paused() ? "Paused" : m.activity > 0 ? "Active"
-            : !m.blocked.isEmpty() || m.kind() == TABLE && m.cargo.size() >= DRAWER ? "Blocked"
+            : !m.blocked.isEmpty() || m.kind() == TABLE && !m.paymentFits() ? "Blocked"
             : m.satisfied() ? "Loaded" : Blocks.DEFAULT_STATE;
         Blocks.setState(world, x(pos), y(pos), z(pos), state);
     }
@@ -258,6 +259,7 @@ public final class StockMarketSystem {
                     lines.add((m.bundle() ? "Bundle" : Format.items(m.sample)) + " for " + Format.items(m.price));
                 }
                 lines.add(m.sales + " sold · Drawer " + m.cargo.size() + " / " + DRAWER);
+                if (m.outlet()) lines.add("Payment outlet open underneath");
             } else {
                 lines.add("Network " + m.network + " · Address " + m.destination());
                 lines.add("Target " + m.target + " · " + m.pending + " due");
