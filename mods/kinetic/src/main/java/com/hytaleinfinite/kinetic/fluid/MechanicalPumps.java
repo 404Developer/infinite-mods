@@ -196,7 +196,7 @@ public final class MechanicalPumps {
         if (pipe == null || (cover == FluidPipe.Cover.NONE) == (pipe.cover() == FluidPipe.Cover.NONE)) return false;
         long pos = BlockPos.pack(x, y, z);
         int sockets = connected(world, pos, pipe);
-        if (cover == FluidPipe.Cover.WINDOW || cover == FluidPipe.Cover.BRACE) {
+        if (cover == FluidPipe.Cover.WINDOW || cover.bracket()) {
             Direction axis = straight(sockets);
             if (axis == null) return false;
             var rotation = RotationTuple.get(Blocks.rotationFacing(axis));
@@ -565,7 +565,8 @@ public final class MechanicalPumps {
             if (pipe.cover() != FluidPipe.Cover.NONE) {
                 lines.add("Pipe fitting · " + switch (pipe.cover()) {
                     case WINDOW -> "Sight glass";
-                    case BRACE -> "Brace · straight only";
+                    case BRACE -> "Metal bracket · straight only";
+                    case WOOD_BRACE -> "Wooden bracket · straight only";
                     default -> "Casing · branches locked";
                 });
                 lines.add("Use the wrench's primary action to remove the fitting.");

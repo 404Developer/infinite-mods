@@ -4117,8 +4117,9 @@ def build_kinetic():
     from chain_drive import build_chain_drives
     for part in ("Shaft", "Cogwheel", "Large_Cogwheel"):
         encased(part)
-    from drive_supports import girders
+    from drive_supports import brackets, girders
     girders()
+    brackets()
     large_wheel()
     build_valve()
     flywheel()

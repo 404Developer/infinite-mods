@@ -452,6 +452,48 @@
             }
           ],
           "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedBracket_Wooden": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Shaft_Bracket_Wooden.blockymodel",
+          "HitboxType": "Kinetic_Bracket_Shaft",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Shaft_Bracket_Wooden.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedBracket_Wooden": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Shaft_Bracket_Wooden.blockymodel",
+          "HitboxType": "Kinetic_Bracket_Shaft",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Shaft_Bracket_Wooden.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "FittedBracket_Metal": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Shaft_Bracket_Metal.blockymodel",
+          "HitboxType": "Kinetic_Bracket_Shaft",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Shaft_Bracket_Metal.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ReverseFittedBracket_Metal": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Supports/Shaft_Bracket_Metal.blockymodel",
+          "HitboxType": "Kinetic_Bracket_Shaft",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Supports/Shaft_Bracket_Metal.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
         }
       }
     }

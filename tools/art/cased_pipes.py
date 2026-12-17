@@ -161,7 +161,7 @@ def build_pipes():
     add_fittings()
 
 
-def brace(closed):
+def brace(closed, wood=False):
     """A pair of brass straps and steel lugs hold the copper tube clear of side branches."""
     body = glass(closed)
     body.nodes.pop()  # Keep both port collars, replacing the glass tube.
@@ -169,7 +169,8 @@ def brace(closed):
     for low in (10, 19):
         body.nodes.extend(sh.slab("Strap", sh.rounded(14, 14, (3, 1)), low, low + 3, b.metal(BRASS)))
     for x in (-6, 6):
-        body.nodes.append(Box("Brace", (x, 16, 0), size=(3, 6, 10), paint=b.metal(STEEL)))
+        material = b.timber_grain(COPPER, BRASS) if wood else b.metal(STEEL)
+        body.nodes.append(Box("Brace", (x, 16, 0), size=(3, 6, 10), paint=material))
         for z in (-5.5, 5.5):
             body.nodes.append(Box("Pin", (x, 16, z), size=(2, 2, 1), paint=b.metal(BRASS)))
     return body
@@ -193,6 +194,13 @@ def add_fittings():
         name = f"Brace{closed}"
         if closed:
             pack(name, brace(closed), base)
+        states[name] = {**mesh, **texture(name), "HitboxType": GLASS}
+    wood = pack("WoodBrace0", brace(0, True))
+    mesh = save_model("WoodBrace", wood)
+    for closed in range(4):
+        name = f"WoodBrace{closed}"
+        if closed:
+            pack(name, brace(closed, True), wood)
         states[name] = {**mesh, **texture(name), "HitboxType": GLASS}
     b.edit_item_of_many_states(b.KINETIC, pipes.PIPE, lambda block: block["State"]["Definitions"].update(states))
 

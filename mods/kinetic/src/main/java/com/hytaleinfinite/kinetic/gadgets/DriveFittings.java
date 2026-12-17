@@ -69,10 +69,14 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     static boolean brace(String id) {
         return id.endsWith("_Brace") && casing(id.substring(0, id.length() - 6) + "_Casing");
     }
+    private static final String WOOD = "Kinetic_Wooden_Bracket";
+    private static final String METAL = "Kinetic_Metal_Bracket";
+    private static boolean bracket(String id) { return WOOD.equals(id) || METAL.equals(id); }
+
     private static boolean girder(String id) {
         return id.endsWith("_Girder") && casing(id.substring(0, id.length() - 7) + "_Casing");
     }
-    static boolean fitting(String id) { return casing(id) || brace(id) || girder(id); }
+    static boolean fitting(String id) { return casing(id) || brace(id) || girder(id) || bracket(id); }
     static boolean material(String id) { return extendsLine(id) || fitting(id); }
 
     private static boolean extendsLine(String id) {
@@ -192,7 +196,10 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
                 if (fit) return true;
                 cover = FluidPipe.Cover.NONE;
             } else {
-                cover = fit ? (brace(tool) ? FluidPipe.Cover.BRACE : FluidPipe.Cover.CASE) : FluidPipe.Cover.WINDOW;
+                if (!fit) cover = FluidPipe.Cover.WINDOW;
+                else if (WOOD.equals(tool)) cover = FluidPipe.Cover.WOOD_BRACE;
+                else if (METAL.equals(tool) || brace(tool)) cover = FluidPipe.Cover.BRACE;
+                else cover = FluidPipe.Cover.CASE;
                 if (cover != FluidPipe.Cover.CASE && !MechanicalPumps.straight(world, at.x, at.y, at.z)) {
                     if (fit) hand.tell("A brace needs two opposite connections.");
                     return fit;
@@ -222,7 +229,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
                 Gadgets.sound(world, aim.pos(), "Shift");
                 hand.tell(switch (cover) {
                     case CASE -> "Casing fitted. Existing branches locked.";
-                    case BRACE -> "Brace fitted. Side connections blocked.";
+                    case BRACE, WOOD_BRACE -> "Bracket fitted. Side connections blocked.";
                     case WINDOW -> "Sight glass fitted.";
                     case NONE -> "Pipe fitting removed.";
                 });
@@ -231,7 +238,9 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         }
         var reverse = KineticAnimation.REVERSE_STATE;
         String state = Blocks.state(world, at.x, at.y, at.z).startsWith(reverse) ? reverse : "";
-        if (fit && girder(tool)) {
+        if (fit && bracket(tool)) {
+            state += "FittedBracket_" + (WOOD.equals(tool) ? "Wooden" : "Metal");
+        } else if (fit && girder(tool)) {
             String finish = tool.substring("Kinetic_".length(), tool.length() - "_Girder".length());
             String up = Blocks.rotate(drive.rotation(), 1, 0, 0).y != 0 ? "X" : "Z";
             state += "FittedGirder_" + finish + "_" + up;
@@ -241,7 +250,8 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             if (!SHAFT.equals(drive.id())) {
                 Direction front = Direction.of(Blocks.rotate(drive.rotation(), 0, 1, 0));
                 if (front == null) return true;
-                var sockets = GearAxles.fitted(drive.type()) ? GearAxles.of(drive.type()) : KineticPlacement.sockets(world, at, front);
+                var sockets = GearAxles.of(drive.type());
+                if (sockets == GearAxles.FIXED) sockets = KineticPlacement.sockets(world, at, front);
                 state += sockets.variant();
             }
         }

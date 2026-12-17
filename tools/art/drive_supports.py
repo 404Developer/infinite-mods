@@ -60,5 +60,48 @@ def girders():
     b.edit_item(b.KINETIC, "Kinetic_Shaft", build)
 
 
+def bracket(wood, center):
+    """A fixed square journal with a clear 12-texel bore around the axle."""
+    body = b.timber_grain(px.COPPER, px.BRASS) if wood else b.metal(px.STEEL)
+    band = b.metal(px.BRASS if wood else px.GRAPHITE)
+    parts = []
+    for s in (-1, 1):
+        parts.append(Box(f"Cheek{s}", (s * 8, center, 0), size=(4, 6, 12), paint=body))
+        parts.append(Box(f"Crossbar{s}", (0, center, s * 8), size=(20, 6, 4), paint=body))
+        parts.append(Box(f"Foot{s}", (0, center, s * 12), size=(8, 4, 4), paint=band))
+        parts.append(Box(f"Plate{s}", (0, center, s * 15), size=(16, 6, 2), paint=body))
+        for a in (-1, 1):
+            parts.append(Box(f"Stud{s}_{a}", (a * 7, center + 3.5, s * 8), size=(2, 1, 2), paint=band))
+            parts.append(Box(f"Bolt{s}_{a}", (a * 7, center - 3.5, s * 8), size=(2, 1, 2), paint=band))
+    boxes = [((-10, center - 3, -10), (10, center + 3, 10)), ((-8, center - 3, -16), (8, center + 3, 16))]
+    return parts, boxes
+
+
+def brackets():
+    old = b._made[0]
+    try:
+        for name in ("Wooden", "Metal"):
+            wood = name == "Wooden"
+            b._made[0] = 22960
+            parts, boxes = bracket(wood, 16)
+            costs = [("Wood_Hardwood_Planks", 1), ("Ingredient_Stick", 2)] if wood else [
+                ("Kinetic_Plate_Iron", 1), ("Kinetic_Plate_Bronze", 1)]
+            architecture.block(f"Kinetic_{name}_Bracket", Model(parts), costs, 2, boxes, turn="Pipe", building=True)
+            for part, core in (("Shaft", b.shaft_parts), ("Cogwheel", b.cog_parts), ("Large_Cogwheel", b.large_cog_parts)):
+                b._made[0] = 22960
+                trim, boxes = bracket(wood, 16 if part == "Shaft" else 5)
+                boxes.append(((-6, 0, -6), (6, 32, 6)))
+                if part != "Shaft":
+                    boxes.append(((-16, 12, -16), (16, 20, 16)))
+                model = Model([b.rotor(*core()), *trim])
+                def apply(block):
+                    add(block, "FittedBracket_" + name, part + "_Bracket_" + name,
+                        "Kinetic_Bracket_" + part, model, boxes)
+                b.edit_item(b.KINETIC, "Kinetic_" + part, apply)
+    finally:
+        b._made[0] = old
+
+
 if __name__ == "__main__":
     girders()
+    brackets()

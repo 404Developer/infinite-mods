@@ -71,6 +71,7 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
             case "WINDOW" -> Cover.WINDOW;
             case "CASE" -> Cover.CASE;
             case "BRACE" -> Cover.BRACE;
+            case "WOOD_BRACE" -> Cover.WOOD_BRACE;
             default -> Cover.NONE;
         }, p -> p.cover.name())
         .documentation("Optional removable fitting on an ordinary pipe.").add()
@@ -85,7 +86,10 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
         .append(new KeyedCodec<>("Sample", Codec.STRING), (p, v) -> p.sample = v, p -> p.sample)
         .documentation("Exact fluid selected with a container, cleared by the wrench.").add().build();
 
-    public enum Cover { NONE, WINDOW, CASE, BRACE }
+    public enum Cover {
+        NONE, WINDOW, CASE, BRACE, WOOD_BRACE;
+        public boolean bracket() { return this == BRACE || this == WOOD_BRACE; }
+    }
 
     long dripAt;
     final FluidStore buffer = new FluidStore(FluidContainers.VOLUME);
@@ -119,7 +123,7 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
     public Cover cover() { return cover; }
     public boolean glass() { return glass || cover == Cover.WINDOW; }
     public boolean encased() { return encased || cover == Cover.CASE; }
-    boolean straight() { return glass() || cover == Cover.BRACE; }
+    boolean straight() { return glass() || cover.bracket(); }
 
     void fit(Cover next, int mask) {
         cover = next;
@@ -223,7 +227,8 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
 
     /** Routing, wrench clicks and the saved closed faces all stay in world coordinates. */
     String jointState(RotationTuple rotation, int connections) {
-        if (cover == Cover.BRACE) return "Brace" + ((open(front) ? 0 : 2) + (open(front.opposite()) ? 0 : 1));
+        if (cover.bracket()) return (cover == Cover.WOOD_BRACE ? "WoodBrace" : "Brace")
+            + ((open(front) ? 0 : 2) + (open(front.opposite()) ? 0 : 1));
         if (cover == Cover.CASE) return "Cased" + LOCAL_MASKS[rotation.index()][sockets & ~closed];
         int local = LOCAL_MASKS[rotation.index()][connections];
         return (!sample.isEmpty() ? "Sample" : filter == Filter.PLAIN ? "Pipe" : filter.label) + local;

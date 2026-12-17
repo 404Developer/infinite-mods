@@ -1,5 +1,9 @@
 # Infinite Kinetic
 
+items.Kinetic_Wooden_Bracket.name = Wooden Bracket
+items.Kinetic_Wooden_Bracket.description = Fit to a shaft or cogwheel for a fixed wooden support. On a straight pipe, blocks side branches. Crouch to place separately.
+items.Kinetic_Metal_Bracket.name = Metal Bracket
+items.Kinetic_Metal_Bracket.description = Fit to a shaft or cogwheel for a fixed metal support. On a straight pipe, blocks side branches. Crouch to place separately.
 items.Kinetic_Shaft.name = Shaft
 items.Kinetic_Shaft.description = Carries rotation in a straight line. Point a shaft at the nearer half to extend a run up to 16 blocks away. Use any of six casings for a reusable cover. Crouch for ordinary placement. Adds no shaft load.
 items.Kinetic_Fluid_Tank.name = Mechanical Fluid Tank

@@ -50,6 +50,7 @@ public enum GearAxles {
     }
 
     public static GearAxles of(@Nullable BlockType type) {
+        if (fitting(type).startsWith("FittedBracket_")) return FIXED;
         BlockType base = Blocks.withoutState(type);
         if (base == null || !ADJUSTABLE.contains(base.getId()) && (!fitted(type) || base.getBlockForState("FittedAxleBoth") == null)) {
             return FIXED;

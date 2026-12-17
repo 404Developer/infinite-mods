@@ -547,6 +547,22 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(Blocks.state(world, shaft.x, shaft.y, shaft.z).startsWith("ReverseFittedGirder_Steel_")
                     && bar.getItemStack(hand).getQuantity() == 2, "a girder carries its turning shaft without using the sample");
             test.expectSpeed(at.x + 3, at.y, at.z, -18, "the shaft turns through its girder");
+            slot(bar, hand, new ItemStack("Kinetic_Metal_Bracket", 2));
+            test.expect(place.apply(shaft, .5).isCancelled(), "replace the girder with a metal bracket");
+        });
+        test.later(click * 7, () -> {
+            test.expect("ReverseFittedBracket_Metal".equals(Blocks.state(world, shaft.x, shaft.y, shaft.z))
+                && bar.getItemStack(hand).getQuantity() == 2, "a turning shaft retains its bracket and both items");
+            visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);
+            slot(bar, hand, new ItemStack("Kinetic_Wooden_Bracket", 2));
+            test.expect(place.apply(at, .5).isCancelled(), "attach a wooden bracket around the large cog axle");
+        });
+        test.later(click * 8, () -> {
+            test.expect("ReverseFittedBracket_Wooden".equals(Blocks.state(world, at.x, at.y, at.z))
+                && GearAxles.of(Blocks.type(world, at.x, at.y, at.z)) == GearAxles.FIXED
+                && bar.getItemStack(hand).getQuantity() == 2, "wooden supports leave both cog ends connected");
+            test.expectSpeed(at.x + 3, at.y, at.z, -18, "two supports leave the drive running");
+            visitor.stand(shaft.x + .5, shaft.y - 2, shaft.z + 4.5);
             slot(bar, hand, new ItemStack(SHAFT, 4));
             visitor.forgetParticles();
             var event = place.apply(shaft, .72);
@@ -554,7 +570,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 "a shaft placed on a fitted run continues through an enclosed shaft to the first free cell · "
                     + event.getTargetBlock() + " " + event.getRotation());
         });
-        test.later(click * 8, () -> {
+        test.later(click * 10, () -> {
             test.expect(visitor.particles().stream().anyMatch(s -> s.startsWith("Kinetic_Blueprint_Outline " + (end.x + .5))),
                 "the player receives a private outline at the end of the shaft run");
             test.place(end.x, end.y, end.z, STONE, Direction.UP);
@@ -566,12 +582,12 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             slot(bar, hand, new ItemStack(WrenchInteraction.ID));
             click(visitor, shaft, false, "strip the cover from a turning shaft");
         });
-        test.later(click * 9, () -> {
+        test.later(click * 11, () -> {
             test.expect("Reverse".equals(Blocks.state(world, shaft.x, shaft.y, shaft.z)),
                 "the wrench leaves the original shaft, still reversed");
             click(visitor, at, false, "strip the cover from the large cog");
         });
-        test.later(click * 10, () -> {
+        test.later(click * 12, () -> {
             test.expect("Reverse".equals(Blocks.state(world, at.x, at.y, at.z)), "expose the original cog again");
             test.expectSpeed(at.x + 3, at.y, at.z, -18, "neither stripping action interrupts the axle");
             stance(motion, false);
@@ -595,26 +611,26 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = -1; i <= 1; i++) test.place(at.x + i, at.y, at.z, FluidPipe.BLOCK, Direction.UP);
         });
         var brace = new ItemStack("Kinetic_Steel_Brace", 2);
-        test.later(click * 11, () -> {
+        test.later(click * 13, () -> {
             head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
                 new Vector3d(at.x + .5, at.y + .5, at.z + .5)));
             test.expect(MechanicalPumps.toggle(world, at.x, at.y, at.z, Direction.DOWN), "close a spare pipe socket");
             click(visitor, at, true, "wrench a straight pipe into a sight glass");
         });
-        test.later(click * 12, () -> {
+        test.later(click * 14, () -> {
             var pipe = FluidPipe.at(world, at.x, at.y, at.z);
             test.expect(pipe.glass() && pipe.open(Direction.EAST) && !pipe.open(Direction.NORTH)
                 && "Window".equals(Blocks.state(world, at.x, at.y, at.z)), "the window takes the line axis in place");
             click(visitor, at, true, "remove the sight glass");
         });
-        test.later(click * 13, () -> {
+        test.later(click * 15, () -> {
             var pipe = FluidPipe.at(world, at.x, at.y, at.z);
             test.expect(!pipe.glass() && pipe.open(Direction.NORTH) && !pipe.open(Direction.DOWN),
                 "the original pipe remembers its closed face after removing glass");
             slot(bar, hand, caseStack);
             test.expect(place.apply(at, .5).isCancelled(), "fit a casing onto the existing pipe");
         });
-        test.later(click * 14, () -> {
+        test.later(click * 16, () -> {
             test.place(at.x, at.y + 1, at.z, FluidPipe.BLOCK, Direction.UP);
             var pipe = FluidPipe.at(world, at.x, at.y, at.z);
             test.expect(pipe.encased() && pipe.open(Direction.EAST) && !pipe.open(Direction.UP)
@@ -623,28 +639,41 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             slot(bar, hand, new ItemStack(WrenchInteraction.ID));
             click(visitor, at, true, "uncover the fluid line");
         });
-        test.later(click * 15, () -> {
+        test.later(click * 17, () -> {
             var pipe = FluidPipe.at(world, at.x, at.y, at.z);
             test.expect(!pipe.encased() && pipe.open(Direction.UP), "uncovered joint accepts the new vertical branch");
             test.place(at.x, at.y + 1, at.z, "air", Direction.UP);
         });
-        test.later(click * 16, () -> {
+        test.later(click * 18, () -> {
             slot(bar, hand, brace);
             test.expect(place.apply(at, .5).isCancelled(), "fit a brace around the line");
         });
         var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
         int[] count = {0};
-        test.later(click * 17, () -> {
+        test.later(click * 19, () -> {
             var pipe = FluidPipe.at(world, at.x, at.y, at.z);
             test.expect(pipe.cover() == FluidPipe.Cover.BRACE && pipe.open(Direction.WEST) && !pipe.open(Direction.UP)
                 && "Brace0".equals(Blocks.state(world, at.x, at.y, at.z)) && brace.equals(bar.getItemStack(hand)),
                 "the brace keeps both ends clear and stops lateral branches");
             slot(bar, hand, new ItemStack(WrenchInteraction.ID));
+            click(visitor, at, true, "remove the metal pipe brace");
+        });
+        test.later(click * 20, () -> {
+            slot(bar, hand, new ItemStack("Kinetic_Wooden_Bracket", 2));
+            test.expect(place.apply(at, .5).isCancelled(), "fit a wooden bracket around the pipe");
+        });
+        test.later(click * 21, () -> {
+            var pipe = FluidPipe.at(world, at.x, at.y, at.z);
+            var info = new com.hypixel.hytale.codec.ExtraInfo();
+            var saved = FluidPipe.CODEC.decode(FluidPipe.CODEC.encode(pipe, info), new com.hypixel.hytale.codec.ExtraInfo());
+            test.expect(saved.cover() == FluidPipe.Cover.WOOD_BRACE && pipe.open(Direction.EAST) && !pipe.open(Direction.UP)
+                && "WoodBrace0".equals(Blocks.state(world, at.x, at.y, at.z)), "a saved wooden support also prevents lateral branches");
+            slot(bar, hand, new ItemStack(WrenchInteraction.ID));
             stance(motion, true);
             count[0] = count(bag, FluidPipe.BLOCK);
             click(visitor, at, true, "recover the fitted pipe in one step");
         });
-        test.later(click * 18, () -> {
+        test.later(click * 22, () -> {
             test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, FluidPipe.BLOCK) == count[0] + 1,
                 "a fitted line returns exactly one ordinary pipe");
             stance(motion, false);
