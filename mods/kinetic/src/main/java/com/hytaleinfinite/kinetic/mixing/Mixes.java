@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.mixing;
 
 import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
+import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
@@ -8,6 +9,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -69,6 +71,8 @@ public final class Mixes {
         for (String bench : mixer.borrows()) {
             from.add(MachineRecipes.crafted(bench));
         }
+        from.add(KineticSettings.current().automaticMixing() ? MachineRecipes.automatic(BenchType.Crafting) : List.of());
+        from.add(KineticSettings.current().automaticBrewing());
         String key = mixer.recipes() + "|" + mixer.borrows() + "|" + mixer.brews();
         Known known = KNOWN.get(key);
         if (known == null || !sameLists(known.from(), from)) {
@@ -81,12 +85,15 @@ public final class Mixes {
     /** Kept separate from the press's one-stack recipes on belts and depots. */
     public static List<Mix> compacting() {
         List<CraftingRecipe> recipes = MachineRecipes.of(COMPACTING);
+        List<CraftingRecipe> crafting = KineticSettings.current().automaticPacking()
+            ? MachineRecipes.automatic(BenchType.Crafting) : List.of();
         Known known = KNOWN.get(COMPACTING);
-        if (known == null || known.from().getFirst() != recipes) {
+        if (known == null || known.from().getFirst() != recipes || known.from().getLast() != crafting) {
             List<Mix> mixes = new ArrayList<>();
             addBatches(mixes, recipes);
             mixes.sort(Comparator.comparingInt(Mix::size).reversed());
-            known = new Known(List.of(recipes), List.copyOf(mixes));
+            addCrafts(mixes, crafting, true);
+            known = new Known(List.of(recipes, crafting), List.copyOf(mixes));
             KNOWN.put(COMPACTING, known);
         }
         return known.mixes();
@@ -126,11 +133,44 @@ public final class Mixes {
                 MachineRecipes.Heat heat = brewed || MachineRecipes.burnsFuel(recipe) ? MachineRecipes.Heat.HEATED : MachineRecipes.Heat.NONE;
                 var item = new Mix(recipe, ingredients, heat, 1, size(ingredients));
                 mixes.add(item);
-                if (brewed) brew(mixes, item);
+                if (brewed && KineticSettings.current().automaticBrewing()) brew(mixes, item);
             }
         }
         mixes.sort(Comparator.comparingInt(Mix::size).reversed());
+        if (KineticSettings.current().automaticMixing()) addCrafts(mixes, MachineRecipes.automatic(BenchType.Crafting), false);
         return List.copyOf(mixes);
+    }
+
+    /** Dedicated recipes and existing cooking and alchemy jobs take precedence over generic bench crafts. */
+    private static void addCrafts(List<Mix> mixes, List<CraftingRecipe> recipes, boolean press) {
+        if (recipes.isEmpty()) return;
+        var included = new HashSet<String>();
+        var dedicated = new HashSet<String>();
+        for (var mix : mixes) {
+            included.add(mix.recipe().getId());
+            // Bench shortcuts for the same product must not bypass heat, liquids or a staged recipe.
+            for (var product : mix.made()) dedicated.add(product.getItemId());
+        }
+        var automatic = new ArrayList<Mix>();
+        for (var recipe : recipes) {
+            if (included.contains(recipe.getId()) || MachineRecipes.burnsFuel(recipe)) continue;
+            var input = MachineRecipes.ingredients(recipe);
+            if (input.isEmpty() || input.stream().anyMatch(p -> p.getQuantity() <= 0 || p.getQuantity() > 999
+                || p.getMetadata() != null && !p.getMetadata().isEmpty())) continue;
+            int cost = size(input), distinct = kinds(input);
+            if (cost < 2 || distinct > Basin.SLOTS || press != (distinct == 1 && (cost == 4 || cost == 9))) continue;
+            var output = recipe.getOutputs();
+            if (output == null || output.length == 0 || output.length > Basin.SLOTS
+                || java.util.Arrays.stream(output).anyMatch(p -> p.getItemId() == null || p.getQuantity() <= 0
+                    || MachineRecipes.chance(p) != 1)) continue;
+            var mix = new Mix(recipe, input, MachineRecipes.heat(recipe), 1, cost);
+            if (mix.made().isEmpty() || mix.made().stream().anyMatch(stack -> ItemStack.isEmpty(stack)
+                || dedicated.contains(stack.getItemId())
+                || !stack.isValid() || stack.getItem() == null || stack.getQuantity() > stack.getItem().getMaxStack())) continue;
+            automatic.add(mix);
+        }
+        automatic.sort(Comparator.comparingInt(Mix::size).reversed());
+        mixes.addAll(automatic);
     }
 
     /** Replace the bottle with one bucket of water or base potion. Preserve the original bottled job. */
@@ -245,6 +285,17 @@ public final class Mixes {
         if (!basin.isPoured() || !basin.selects(mix) || !basin.fluids.has(mix.take())
                 || !basin.fluids.fits(mix.take(), mix.give())) {
             return null;
+        }
+        // Do not allocate a multi-slot withdrawal plan for every bench recipe on a nearly empty basin.
+        for (var ingredient : mix.ingredients()) {
+            String item = ingredient.getItemId();
+            if (item == null) continue;
+            int needed = ingredient.getQuantity();
+            for (var stack : inputs) {
+                if (!ItemStack.isEmpty(stack) && item.equals(stack.getItemId())) needed -= stack.getQuantity();
+                if (needed <= 0) break;
+            }
+            if (needed > 0) return null;
         }
         int[] taken = MachineRecipes.take(mix.ingredients(), inputs);
         return taken != null && basin.hasRoomFor(mix.made(), taken) ? taken : null;

@@ -226,6 +226,7 @@ final class SelfTest {
                 });
             } else if ("processing".equals(System.getProperty("infinite.test"))) {
                 int last = new SawFilterTests(this, world, YARD + 2, 117, OZ + 20).schedule();
+                last = Math.max(last, new BasinWorkTests(this, world, YARD + 2, 117, OZ + 2).schedule());
                 last = Math.max(last, new MechanicalCrafterTests(this, world, OX + 2, 12, OZ + 2).schedule());
                 last = Math.max(last, presses.schedule(24));
                 last = Math.max(last, mixers.schedule(34));

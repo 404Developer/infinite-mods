@@ -172,6 +172,15 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("AutomaticSawRecipes", Codec.BOOLEAN),
             (s, v) -> s.automaticSawRecipes = v, s -> s.automaticSawRecipes)
         .documentation("Let saw tables use structural bench recipes requiring one stock material.").add()
+        .append(new KeyedCodec<>("AutomaticPacking", Codec.BOOLEAN),
+            (s, v) -> s.automaticPacking = v, s -> s.automaticPacking)
+        .documentation("Include ordinary crafts of four or nine equal ingredients in basin pressing.").add()
+        .append(new KeyedCodec<>("AutomaticMixing", Codec.BOOLEAN),
+            (s, v) -> s.automaticMixing = v, s -> s.automaticMixing)
+        .documentation("Let mixers also use basic crafting recipes with at least two inputs.").add()
+        .append(new KeyedCodec<>("AutomaticBrewing", Codec.BOOLEAN),
+            (s, v) -> s.automaticBrewing = v, s -> s.automaticBrewing)
+        .documentation("Add bulk liquid versions of compatible potion recipes to heated mixers.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -254,6 +263,10 @@ public final class KineticSettings {
 
     private boolean automaticSawRecipes = true;
 
+    private boolean automaticPacking = true;
+    private boolean automaticMixing = true;
+    private boolean automaticBrewing = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -297,6 +310,9 @@ public final class KineticSettings {
     public boolean breakOnDriveFault() { return breakOnDriveFault; }
     public boolean creativeCrateAlwaysActive() { return creativeCrateAlwaysActive; }
     public boolean automaticSawRecipes() { return automaticSawRecipes; }
+    public boolean automaticPacking() { return automaticPacking; }
+    public boolean automaticMixing() { return automaticMixing; }
+    public boolean automaticBrewing() { return automaticBrewing; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

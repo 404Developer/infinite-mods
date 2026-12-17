@@ -113,11 +113,41 @@ final class BasinWorkTests {
         recipes();
     }
 
+    private void automaticCrafts() {
+        var mixes = Mixes.of(new Mixer());
+        var packing = Mixes.compacting();
+        var pot = new Basin();
+        pot.insert(new ItemStack("Rock_Sandstone_Red", 3), false);
+        var cold = MachineRecipes.Heat.NONE;
+        test.expect(Mixes.find(packing, pot, cold) == null, "a structural batch three-quarters full stays put");
+        pot.insert(new ItemStack("Rock_Sandstone_Red"), false);
+        var clay = Mixes.find(packing, pot, cold);
+        test.expect(clay != null && clay.size() == 4 && Mixes.make(clay, pot, cold)
+            && pot.contents().equals(List.of(new ItemStack("Soil_Clay"))), "discover and press four red sandstone into clay");
+        test.expect(mixes.stream().noneMatch(m -> m.recipe() == (clay == null ? null : clay.recipe())),
+            "an equal four-item craft belongs to the press");
+        var builder = mixes.stream().filter(m -> m.made().stream().anyMatch(s -> s.getItemId().equals("Bench_Builders")))
+            .findFirst().orElse(null);
+        var basin = new Basin();
+        basin.insert(new ItemStack("Rock_Stone", 3), false);
+        basin.insert(new ItemStack("Wood_Oak_Trunk", 5), false);
+        test.expect(builder != null && !Mixes.make(builder, basin, cold) && basin.contents().size() == 2,
+            "recognize a basic bench recipe and refuse one missing log without spending stone");
+        basin.insert(new ItemStack("Wood_Oak_Trunk", 1), false);
+        test.expect(builder != null && Mixes.make(builder, basin, cold) && !Mixes.make(builder, basin, cold)
+            && basin.contents().equals(List.of(new ItemStack("Bench_Builders"))),
+            "mix six logs with three stone for a builder's bench · " + mixes.size() + " total mixes, " + packing.size() + " press jobs");
+        var recipeIds = new java.util.HashSet<String>();
+        test.expect(mixes.stream().filter(m -> !m.brewing()).allMatch(m -> recipeIds.add(m.recipe().getId())),
+            "recipes available at multiple benches have a single item entry");
+    }
+
     /** Read every generated recipe back through the real item and recipe registries. */
     private void recipes() {
         var liquid = Mixes.of(new Mixer()).stream()
             .filter(mix -> mix.recipe().getId().startsWith("Kinetic_Liquid_Mixing_")).toList();
-        var compact = Mixes.compacting();
+        var compact = Mixes.compacting().stream().filter(m -> m.recipe().getId().startsWith("Kinetic_Compacting_")).toList();
+        automaticCrafts();
         test.expect(liquid.size() >= 47 && liquid.size() == MachineRecipes.of(Mixes.LIQUID_MIXING).size()
             && compact.size() >= 36 && compact.size() == MachineRecipes.of(Mixes.COMPACTING).size(),
             "liquid mixing and compacting recipes all load (" + liquid.size() + " and " + compact.size() + ")");
