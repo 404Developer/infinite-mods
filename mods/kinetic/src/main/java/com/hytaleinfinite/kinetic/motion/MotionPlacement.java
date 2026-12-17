@@ -100,6 +100,13 @@ public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceB
             }
             return turn(mount == null ? toward : mount);
         }
+        if (CONTACT.equals(name)) {
+            for (Direction side : Direction.ALL) {
+                long near = BlockPos.offset(pos, side);
+                if (CONTACT.equals(id(world, near)) && facing(world, near) == side.opposite()) return turn(side);
+            }
+            return turn(toward);
+        }
         if (MobileWorkshop.socket(name)) {
             for (Direction side : Direction.ALL) {
                 long other = offset(pos, side, 2);
@@ -118,7 +125,7 @@ public final class MotionPlacement extends EntityEventSystem<EntityStore, PlaceB
                 continue;
             }
             Direction face = facing(world, near);
-            if ((CONTACT.equals(name) || STICKER.equals(name)) && (isPart(other) || CARRIAGE.equals(other) || MobileWorkshop.CAR.equals(other)
+            if (STICKER.equals(name) && (isPart(other) || CARRIAGE.equals(other) || MobileWorkshop.CAR.equals(other)
                 || CHASSIS.equals(other) || ADHESIVE.equals(other))) {
                 return turn(side);
             }

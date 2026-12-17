@@ -29,6 +29,8 @@ public final class LinearDrive implements Component<ChunkStore> {
         .documentation("Direction of the arm, retained when the body is removed.").add()
         .append(new KeyedCodec<>("Reverse", Codec.BOOLEAN), (d, v) -> d.reverse = v, d -> d.reverse)
         .documentation("Drive reversed by a wrench.").add()
+        .append(new KeyedCodec<>("SolidContact", Codec.BOOLEAN), (d, v) -> d.solidContact = v, d -> d.solidContact)
+        .documentation("Detect any solid block instead of a facing contact.").add()
         .append(new KeyedCodec<>("Tripped", Codec.BOOLEAN), (d, v) -> d.tripped = v, d -> d.tripped)
         .documentation("A missing part stops the drive until it is reset.").add()
         .append(new KeyedCodec<>("Loaded", Codec.BOOLEAN), (d, v) -> d.loaded = v, d -> d.loaded)
@@ -51,6 +53,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     int stock = -1;
     int rackFace;
     boolean reverse;
+    boolean solidContact;
     boolean tripped;
     boolean loaded;
     boolean workStop;
@@ -134,6 +137,7 @@ public final class LinearDrive implements Component<ChunkStore> {
         copy.stock = stock;
         copy.rackFace = rackFace;
         copy.reverse = reverse;
+        copy.solidContact = solidContact;
         copy.tripped = tripped;
         copy.loaded = loaded;
         copy.workStop = workStop;

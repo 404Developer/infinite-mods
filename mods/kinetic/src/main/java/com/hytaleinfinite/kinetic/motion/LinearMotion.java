@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -71,6 +72,19 @@ public final class LinearMotion {
         SignalInputs.register(GANTRY);
         SignalInputs.register(STICKER, LinearMotion::pulse);
         SignalOutputs.register(CONTACT, LinearMotion::contact);
+        BlockMotion.registerFitting(CONTACT, (world, from) -> {
+            LinearDrive drive = LinearDrive.at(world, from);
+            if (drive == null) return null;
+            boolean inverse = drive.reverse, solid = drive.solidContact;
+            return (where, pos) -> {
+                LinearDrive other = LinearDrive.at(where, pos);
+                if (other == null || !CONTACT.equals(id(where, pos))) return false;
+                other.reverse = inverse;
+                other.solidContact = solid;
+                changed(where, pos);
+                return true;
+            };
+        });
         Inspector.register(LinearMotion::inspect);
         WrenchInteraction.register((world, buffer, player, block) -> {
             var movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());
@@ -261,9 +275,10 @@ public final class LinearMotion {
         BlockType target = inBounds(world, ahead)
             ? Blocks.type(world, BlockPos.x(ahead), BlockPos.y(ahead), BlockPos.z(ahead)) : null;
         boolean active = drive != null && target != null && !target.isUnknown()
-            && (target.getMaterial() == BlockMaterial.Solid) != drive.reverse;
+            && (drive.solidContact ? target.getMaterial() == BlockMaterial.Solid
+                : CONTACT.equals(Blocks.withoutState(target).getId()) && facing(world, ahead) == face.opposite()) != drive.reverse;
         show(world, pos, active);
-        return new SignalOutputs.Output(active ? 15 : 0, face.opposite());
+        return SignalOutputs.Output.except(active ? 15 : 0, face);
     }
 
     @Nullable
@@ -303,8 +318,13 @@ public final class LinearMotion {
             show(world, pos, drive.held);
             key = drive.held ? "gripping" : "released";
         } else if (CONTACT.equals(name)) {
-            drive.reverse = !drive.reverse;
-            key = drive.reverse ? "inverted" : "sensing";
+            if (crouching) {
+                drive.solidContact = !drive.solidContact;
+                key = drive.solidContact ? "solidContact" : "pairContact";
+            } else {
+                drive.reverse = !drive.reverse;
+                key = drive.reverse ? "inverted" : "sensing";
+            }
         } else if (GANTRY.equals(name)) {
             key = Gantry.reverse(world, pos);
         } else if (drive.tripped) {
@@ -402,7 +422,9 @@ public final class LinearMotion {
             return;
         } else if (CONTACT.equals(name)) {
             int level = "On".equals(Blocks.state(world, x, y, z)) ? 15 : 0;
-            lines.add("Sensing " + facing(world, pos) + (drive.reverse ? " clear" : " occupied") + " · rear output " + level);
+            lines.add((drive.solidContact ? "Solid block " : "Facing contact ") + facing(world, pos)
+                + (drive.reverse ? " · inverted" : "") + " · other sides " + level);
+            lines.add("Wrench inverts · Crouch + wrench changes target");
             return;
         }
         lines.add(drive.status + " · " + (drive.reverse ? "reversed" : "normal") + " · wrench reverses");

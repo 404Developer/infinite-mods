@@ -216,6 +216,10 @@ final class BearingLoad {
                     continue;
                 }
                 String adjacent = Blocks.withoutState(type).getId();
+                if (LinearMotion.CONTACT.equals(adjacent)) {
+                    if (face(world, next) == d) queue.addLast(next);
+                    continue;
+                }
                 if ("Kinetic_Sticker".equals(adjacent)) {
                     continue; // A dock stays fixed. Its live grip is checked again at every step.
                 }
@@ -236,7 +240,7 @@ final class BearingLoad {
             pos = BlockPos.offset(pos, toward);
             if (distance(pivot, pos, axis) <= 0 || block(world, pos) == null) break;
             queue.addLast(pos);
-            if (MobileWorkshop.tool(block(world, pos))) break;
+            if (MobileWorkshop.tool(block(world, pos)) || LinearMotion.CONTACT.equals(block(world, pos))) break;
         }
     }
 
@@ -257,7 +261,7 @@ final class BearingLoad {
         var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         if (type != null) {
             String id = Blocks.withoutState(type).getId();
-            if (LinearMotion.CONTROL.equals(id) || MobileWorkshop.attachment(id)) return id;
+            if (LinearMotion.CONTROL.equals(id) || LinearMotion.CONTACT.equals(id) || MobileWorkshop.attachment(id)) return id;
         }
         return type == null || Blocks.isClear(type) ? null : type.getId();
     }

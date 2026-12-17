@@ -164,6 +164,10 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             put(i, 4, 6, CHASSIS, SOUTH);
             put(i, 4, 7, i == 9 ? STONE : DIRT, UP);
         }
+        put(10, 5, 7, CONTACT, UP);
+        wrench(10, 5, 7, false); // The motor can already start on the placement tick.
+        put(10, 6, 10, CONTACT, DOWN);
+        put(11, 6, 10, "Signals_Display", UP);
         put(11, 4, 10, CONTACT, WEST);
         put(12, 4, 10, "Signals_Display", UP);
         rack(15, STICKY, 3);
@@ -208,6 +212,10 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void start() {
+        wrench(11, 4, 10, true); // Opt into solid sensing.
+        var turn = MotionPlacement.align(world, new Vector3i(x + 10, y + 5, z + 10), CONTACT, NORTH);
+        test.expect(Direction.of(Blocks.rotate(turn, 0, 1, 0)) == UP,
+            "a contact faces its existing partner even when placed from the side");
         test.expect(BlockMotion.movable(world, pos(2, 4, 15)) && !BlockMotion.movable(world, pos(2, 3, 15)),
             "only the gantry carriage is movable");
         for (int i : new int[]{2, 8, 14, 21}) {
@@ -243,6 +251,10 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             && is(9, 4, 10, STONE) && is(10, 4, 10, DIRT), "sticky ram moves the whole platform");
         test.expect(Blocks.state(world, x + 11, y + 4, z + 10).equals("On")
             && Blocks.state(world, x + 12, y + 4, z + 10).equals("Level15"), "a touching load lights the rear signal display");
+        test.expect(is(10, 5, 10, CONTACT) && drive(10, 5, 10).reversed()
+            && SignalInputs.level(world, x + 11, y + 6, z + 10) == 15,
+            "the platform carries an inverted contact to a fixed facing receiver and lights its side display · "
+                + is(10, 5, 10, CONTACT) + " · " + SignalInputs.level(world, x + 11, y + 6, z + 10));
         var read = SignalReadings.read(world, x + 9, y + 4, z + 5, SignalReadings.Kind.ACTIVITY);
         test.expect(read != null && read.level() == 15, "full piston travel is visible on a machine reader");
         test.expect(SignalInputs.level(world, x + 15, y + 4, z + 5) == 15 && drive(15, 4, 5).length() == 0,
@@ -329,8 +341,26 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(drive(19, 8, 16).length() == 0 && is(19, 7, 16, CHASSIS) && is(19, 7, 17, STONE)
             && is(24, 3, 16, STONE), "a descending free hook picks up only the marked load on its return");
         var contact = SignalOutputs.source(Blocks.type(world, x + 11, y + 4, z + 10));
-        test.expect(contact != null && contact.sample(world, x + 11, y + 4, z + 10).equals(new SignalOutputs.Output(15, EAST)),
-            "a clear inverted contact emits through the back only");
+        test.expect(contact != null && contact.sample(world, x + 11, y + 4, z + 10).equals(SignalOutputs.Output.except(15, WEST)),
+            "a clear inverted contact emits everywhere except the sensing face");
+        test.expect(is(10, 5, 7, CONTACT) && drive(10, 5, 7).reversed()
+            && SignalInputs.level(world, x + 11, y + 6, z + 10) == 0,
+            "the contact rides home without picking up its partner and releases the side display");
+        long a = pos(22, 1, 13), b = pos(23, 1, 13);
+        put(22, 1, 13, CONTACT, EAST);
+        put(23, 1, 13, STONE, UP);
+        var pair = SignalOutputs.source(Blocks.type(world, x + 22, y + 1, z + 13));
+        test.expect(pair != null && pair.sample(world, x + 22, y + 1, z + 13).level() == 0,
+            "a new contact ignores an ordinary wall");
+        air(23, 1, 13);
+        put(23, 1, 13, CONTACT, UP);
+        test.expect(pair != null && pair.sample(world, x + 22, y + 1, z + 13).level() == 0,
+            "a contact ignores an unaligned partner");
+        wrench(22, 1, 13, false);
+        test.expect(!BlockMotion.carry(world, new long[]{a}, EAST) && drive(22, 1, 13).reversed(),
+            "a refused landing leaves both settings alone");
+        test.expect(BlockMotion.carry(world, new long[]{a, b}, EAST) && drive(23, 1, 13).reversed()
+            && !drive(24, 1, 13).reversed(), "overlapping contacts keep their own settings");
         air(13, 4, 17);
         wrench(9, 4, 5, false);
         speed(14, 4, 5, 0);

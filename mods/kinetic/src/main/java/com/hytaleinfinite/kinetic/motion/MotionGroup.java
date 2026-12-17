@@ -179,7 +179,9 @@ public final class MotionGroup {
                 if (BlockType.EMPTY_KEY.equals(neighbour)) {
                     continue;
                 }
-                if (CONTACT.equals(neighbour) && facing(world, near) == side.opposite()) {
+                if (CONTACT.equals(neighbour)) {
+                    // Only its backing can carry it. Never pick up a facing partner at a stop.
+                    if (carriesHolds && facing(world, near) == side && !add(near)) return NONE;
                     continue;
                 }
                 if (CONTROL.equals(neighbour)) {
@@ -249,7 +251,7 @@ public final class MotionGroup {
             }
             // A drill caps its mounting row. The rock touching its tip is a job, never cargo.
             String name = id(world, pos);
-            if (MobileWorkshop.tool(name) || workshop && MobileWorkshop.cargo(name)) {
+            if (CONTACT.equals(name) || MobileWorkshop.tool(name) || workshop && MobileWorkshop.cargo(name)) {
                 break;
             }
         }

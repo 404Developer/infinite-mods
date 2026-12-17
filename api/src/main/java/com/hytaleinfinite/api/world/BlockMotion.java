@@ -50,6 +50,7 @@ public final class BlockMotion {
         | SetBlockSettings.NO_SEND_AUDIO | SetBlockSettings.NO_SEND_PARTICLES
         | SetBlockSettings.NO_UPDATE_NEIGHBOR_CONNECTIONS;
     private static final Block AIR = new Block(BlockType.EMPTY_ID, BlockType.EMPTY, RotationTuple.NONE);
+    private static final Map<String, Capture> FITTINGS = new HashMap<>();
     private static final Set<String> REBUILDABLE = new HashSet<>();
     private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
@@ -62,6 +63,27 @@ public final class BlockMotion {
      */
     public static void registerRebuildable(@Nonnull String blockId) {
         REBUILDABLE.add(blockId);
+    }
+
+    /** Capture a detached copy of a fitting's settings. Returning null refuses the move. */
+    @FunctionalInterface
+    public interface Capture {
+        @Nullable Settings capture(World world, long source);
+    }
+
+    /** Restore either at the destination on success, or back at the source on rollback. */
+    @FunctionalInterface
+    public interface Settings {
+        boolean restore(World world, long position);
+    }
+
+    private record Fitting(long from, long to, Settings settings) {}
+
+    /** For non-inventory components only. These require a transaction and cannot be cut as scenery. */
+    public static void registerFitting(String block, Capture capture) {
+        if (FITTINGS.putIfAbsent(block, capture) != null) {
+            throw new IllegalArgumentException("Fitting already registered for " + block);
+        }
     }
 
     /** Whether this source can be included in a move. Attachment and destination checks follow in move. */
@@ -175,6 +197,7 @@ public final class BlockMotion {
         }
         // Capture all the sources first. A cell can be both a destination and a source.
         var containers = new ArrayList<StorageTransfer>();
+        var fittings = new ArrayList<Fitting>();
         Map<Long, Cell> before = new TreeMap<>();
         Map<Long, Block> after = HashMap.newHashMap(destinations.size());
         for (var entry : destinations.entrySet()) {
@@ -191,6 +214,13 @@ public final class BlockMotion {
                 var transfer = StorageTransfer.plan(world, from, entry.getValue());
                 if (transfer == null) return false;
                 containers.add(transfer);
+            } else if (cargo) {
+                Capture fitting = source.block().fitting();
+                if (fitting != null) {
+                    Settings snapshot = fitting.capture(world, from);
+                    if (snapshot == null) return false;
+                    fittings.add(new Fitting(from, entry.getValue(), snapshot));
+                }
             }
             Block turned = source.block().turn(axis, quarterTurns);
             if (after.put(entry.getValue(), turned) != null) {
@@ -227,7 +257,7 @@ public final class BlockMotion {
             }
             edits.add(cell);
         }
-        if (!apply(world, edits, after, containers)) return false;
+        if (!apply(world, edits, after, containers, fittings)) return false;
         if (riders != null) riders.land(world);
         return true;
     }
@@ -327,7 +357,9 @@ public final class BlockMotion {
             return null;
         }
         Block block = new Block(id, type, section.getRotation(index));
-        boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable();
+        if (!cargo && purpose != Purpose.SURVEY && block.fitting() != null) return null;
+        boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable()
+            && block.fitting() == null;
         if (purpose != Purpose.SURVEY && container && (!cargo || !block.fullFloor() || StorageTransfer.storage(world, pos) == null)) return null;
         return new Cell(pos, ref, section, block, container, water, level);
     }
@@ -387,7 +419,7 @@ public final class BlockMotion {
     }
 
     private static boolean apply(World world, ArrayList<Cell> edits, Map<Long, Block> after,
-                                 ArrayList<StorageTransfer> containers) {
+                                 ArrayList<StorageTransfer> containers, ArrayList<Fitting> fittings) {
         int written = 0;
         boolean committed = false;
         try {
@@ -407,6 +439,7 @@ public final class BlockMotion {
                     return false;
                 }
             }
+            for (Fitting fitting : fittings) if (!fitting.settings.restore(world, fitting.to)) return false;
             for (var cargo : containers) if (!cargo.reserve(world)) return false;
             for (var cargo : containers) if (!cargo.install(world)) return false;
             committed = true;
@@ -419,6 +452,11 @@ public final class BlockMotion {
                 for (var cargo : containers) cargo.withdraw();
                 rollback(world, edits, written);
                 for (var cargo : containers) cargo.restore(world);
+                for (Fitting fitting : fittings) {
+                    if (!fitting.settings.restore(world, fitting.from)) {
+                        LOGGER.atWarning().log("Could not restore fitting at %d in %s", fitting.from, world.getName());
+                    }
+                }
             }
         }
     }
@@ -478,6 +516,10 @@ public final class BlockMotion {
             return !empty() && REBUILDABLE.contains(Blocks.withoutState(type).getId());
         }
 
+        @Nullable Capture fitting() {
+            return empty() ? null : FITTINGS.get(Blocks.withoutState(type).getId());
+        }
+
         boolean trunk() {
             return !type.isState() && type.shouldIgnoreSupportWhenPlaced() && "Wood".equals(type.getGroup())
                 && type.getState() != null && type.getState().getStateNames().equals(Set.of("Stripped"));
@@ -523,8 +565,8 @@ public final class BlockMotion {
                     || type.isTrigger() || type.getTickProcedure() != null
                     // Grass and leaf-covered soil spread from the current cell without owning a timer or inventory.
                     || (type.getRandomTickProcedure() != null && !(type.getRandomTickProcedure() instanceof SpreadToProcedure))
-                    || (type.getInteractions() != null && !type.getInteractions().isEmpty() && !rebuildable())
-                    || (!simpleShape() && !rebuildable())) {
+                    || (type.getInteractions() != null && !type.getInteractions().isEmpty() && !rebuildable() && fitting() == null)
+                    || (!simpleShape() && !rebuildable() && fitting() == null)) {
                 return false;
             }
             float hardness = BlockBreaking.hardness(type);
