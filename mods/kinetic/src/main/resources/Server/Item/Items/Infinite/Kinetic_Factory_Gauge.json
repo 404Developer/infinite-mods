@@ -52,7 +52,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "VariantRotation": "NESW",
+    "VariantRotation": "All",
     "CustomModel": "Blocks/Infinite/Kinetic/Freight/Factory_Gauge.blockymodel",
     "CustomModelTexture": [
       {

@@ -183,7 +183,7 @@ final class StockTuningTests {
             visitor.stand(at.x + .5 + face.dx * 3, y + .5 + face.dy * 3 - height, at.z + .5 + face.dz * 3);
             store.getComponent(actor, HeadRotation.getComponentType()).setRotation(
                 Rotation3f.lookAt(-face.dx + .001, -face.dy, -face.dz));
-            for (var name : List.of("Kinetic_Repackager", "Kinetic_Packager")) {
+            for (var name : List.of(GAUGE, "Kinetic_Repackager", "Kinetic_Packager")) {
                 var held = new ItemStack(name);
                 bar.getInventory().setItemStackForSlot(slot, held, false);
                 var event = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(target), RotationTuple.NONE);
@@ -193,7 +193,14 @@ final class StockTuningTests {
                 test.expect(!event.isCancelled() && out == face && !turned.equals(event.getRotation())
                     && Blocks.place(world, target.x, target.y, target.z, name, event.getRotation()),
                     name + " takes its supply from the clicked store · outlet " + face);
-                if (name.equals("Kinetic_Repackager")) Blocks.place(world, target.x, target.y, target.z, "air", UP);
+                if (GAUGE.equals(name)) {
+                    var hit = BlockHit.of(world, target, new org.joml.Vector3d(
+                        target.x + .5 + 2 * face.dx, target.y + .5 + 2 * face.dy, target.z + .5 + 2 * face.dz),
+                        new org.joml.Vector3d(-face.dx, -face.dy, -face.dz));
+                    test.expect(hit.face() == face && hit.x() * face.dx + hit.y() * face.dy + hit.z() * face.dz < -.25,
+                        "the entire gauge fits flat against the support · " + face);
+                }
+                if (!name.equals("Kinetic_Packager")) Blocks.place(world, target.x, target.y, target.z, "air", UP);
             }
             var vault = ItemVault.at(world, at.x, y, at.z);
             test.expect(vault != null && vault.insert(new ItemStack("Ingredient_Bar_Copper", i + 1), false) == i + 1

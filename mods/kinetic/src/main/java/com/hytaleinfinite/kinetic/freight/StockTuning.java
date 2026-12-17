@@ -265,10 +265,11 @@ public final class StockTuning implements Resource<EntityStore> {
                 }
                 if (!"Kinetic_Packager".equals(held.getItemId())) return;
             }
-            if (LINK.equals(held.getItemId()) && !KineticPlacement.planned(event)) {
+            if ((LINK.equals(held.getItemId()) || GAUGE.equals(held.getItemId())) && !KineticPlacement.planned(event)) {
                 var support = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), at);
                 Direction outward = support == null ? null : Direction.of(at.x - support.x, at.y - support.y, at.z - support.z);
-                if (outward != null) event.setRotation(RotationTuple.get(Blocks.rotationFacing(outward)));
+                if (outward != null) event.setRotation(GAUGE.equals(held.getItemId())
+                    ? FreightFacing.outward(outward) : RotationTuple.get(Blocks.rotationFacing(outward)));
             }
             var player = chunk.getComponent(index, PlayerRef.getComponentType());
             if (player != null) store.getResource(type).pending.add(new Build(player.getUuid(), event,

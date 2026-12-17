@@ -101,7 +101,7 @@ final class WrenchParts {
     @Nullable
     static RotationTuple orient(ToolPlan.Block block, Direction chosen) {
         if (!matches(block.id()) || WrenchInteraction.part(block.id()) != null) return null;
-        if (FreightFacing.press(block.id())) return FreightFacing.outward(chosen);
+        if (FreightFacing.press(block.id()) || "Kinetic_Factory_Gauge".equals(block.id())) return FreightFacing.outward(chosen);
         if (!level(block)) return RotationTuple.get(Blocks.rotationFacing(chosen));
         if (chosen.dy != 0) return null;
         for (var rotation : RotationTuple.VALUES) {
@@ -118,7 +118,7 @@ final class WrenchParts {
         var part = WrenchInteraction.part(block.id());
         if (part != null) return part.turn(block.type(), block.rotation());
         var old = block.rotation();
-        if (FreightFacing.press(block.id())) return FreightFacing.turn(old, face);
+        if (FreightFacing.press(block.id()) || "Kinetic_Factory_Gauge".equals(block.id())) return FreightFacing.turn(old, face);
         if (level(block)) {
             return RotationTuple.of(old.yaw().add(Rotation.Ninety), old.pitch(), old.roll());
         }

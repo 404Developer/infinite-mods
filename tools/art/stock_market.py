@@ -9,22 +9,6 @@ from freight import block, shelf, move, swing
 
 
 @b.painter
-def marks(face, w, h, seed, state):
-    """A stepped scale in the stock link's glass, read by the travelling red cursor."""
-    img = px.fill(w, h, GRAPHITE, 1)
-    px.inset(img, STEEL, 0, 0, w - 1, h - 1)
-    for i in range(9):
-        x = w // 2 + 2 * (i - 4)
-        y = h - 4 - i // 2
-        lit = i <= {"Idle": 0, "Blocked": 1, "Paused": 2, "Active": 6, "Loaded": 8}[state]
-        ramp = (RED if state == "Blocked" else BRASS if state == "Paused" else TEAL) if lit else STEEL
-        px.rect(img, ramp, 3 if lit else 1, x, y, x, h - 4)
-        px.put(img, ramp, 4 if lit else 2, x, y)
-        px.put(img, IVORY, 3, x, h - 2)
-    return img
-
-
-@b.painter
 def register(face, w, h, seed):
     img = px.fill(w, h, GRAPHITE, 0)
     px.inset(img, STEEL, 0, 0, w - 1, h - 1)
@@ -70,38 +54,21 @@ def shopping_list():
 
 def gauge(state):
     cursor = 8 if state == "Loaded" else -8
+    # The backplate sits against the support. Keep the glass clear for live samples and counts.
     parts = [
-        *shelf("Skid", 22, 16, 0, 2, STEEL),
-        *shelf("Plinth", 24, 18, 2, 8, COBALT),
-        *shelf("Trim", 24, 18, 8, 9, BRASS),
-        *shelf("Deck", 20, 14, 9, 10, COBALT),
-        block("Socket", (0, 6, -11), (14, 8, 4), STEEL),
-        block("Back", (0, 6, -14.5), (12, 6, 3), BRASS),
-        block("Mast", (0, 12, 0), (10, 4, 8), STEEL),
-        block("Cradle", (0, 15, 0), (22, 2, 9), BRASS),
-        block("Housing", (0, 22, 0), (26, 12, 8), COBALT),
-        block("Cover", (0, 29, 0), (24, 2, 7), BRASS),
-        block("Cap", (0, 30.5, 0), (20, 1, 6), COBALT, top=f.lid(COBALT)),
-        block("Rim", (0, 22, 4.5), (24, 12, 1), BRASS),
-        block("Scale", (0, 22, 5.5), (22, 10, 1), GRAPHITE, front=marks(state)),
-        block("Rail", (0, 16.5, 6), (24, 1, 2), STEEL),
-        block("Pilot", (0, 5, 9.5), (12, 4, 1), f.LAMPS[state]),
-        block("Motor", (0, 22, -5), (18, 8, 2), RED),
+        block("Backplate", (0, 16, -15), (30, 30, 2), STEEL),
+        block("Case", (0, 16, -13), (32, 32, 2), COBALT),
+        block("Bezel", (0, 16, -11.5), (30, 30, 1), BRASS),
+        block("Glass", (0, 16, -10.5), (28, 26, 1), GRAPHITE),
+        block("Rail", (0, 2, -10.5), (26, 2, 1), STEEL),
         Node("Pointer", (cursor, 0, 0), children=[
-            block("Slider", (0, 16.5, 7.5), (5, 3, 1), BRASS),
-            block("Needle", (0, 22, 7.5), (2, 8, 1), RED),
-            block("Point", (0, 26.5, 7.5), (1, 1, 1), IVORY),
-            block("Knob", (0, 16.5, 8.5), (3, 2, 1), RED),
+            block("Slider", (0, 2, -9.5), (5, 2, 1), f.LAMPS[state]),
         ]),
     ]
     for side in (-1, 1):
-        x = side * 9
-        parts += [
-            block("Pillar", (x, 12, 0), (2, 4, 5), COPPER),
-            block("Stud", (x, 5, 9.5), (3, 4, 1), BRASS),
-            block("Boss", (side * 14, 22, 0), (2, 6, 6), BRASS),
-            block("Pivot", (side * 15.5, 22, 0), (1, 4, 4), STEEL),
-        ]
+        for height in (2, 30):
+            parts.append(block("Stud", (side * 14, height, -10.5), (2, 2, 1), COPPER))
+        parts.append(block("Lamp", (side * 7, 30, -10.5), (12, 2, 1), f.LAMPS[state]))
     tracks = {"Pointer": move((1, 0, 0), (0, 0), (4, 2), (9, 15), (11, 16), (15, 16), (20, 2), (23, 0))}
     return parts, tracks
 
@@ -188,11 +155,7 @@ def sorter(state):
 
 # Front is local -Z after turning the art to match the existing shipping machines.
 MACHINES = (
-    ("Factory_Gauge", gauge, [
-        ((-11, 0, -8), (11, 2, 8)), ((-12, 2, -10), (12, 10, 9)), ((-7, 2, 9), (7, 10, 16)),
-        ((-10, 10, -4), (10, 14, 4)), ((-11, 14, -5), (11, 16, 5)),
-        ((-13, 16, -8), (13, 28, 6)), ((-16, 19, -3), (16, 25, 3)), ((-12, 28, -4), (12, 31, 4)),
-    ]),
+    ("Factory_Gauge", gauge, [((-16, 0, 9), (16, 32, 16))]),
     ("Sale_Table", table, [
         ((-14, 0, -10), (14, 2, 10)), ((-15, 2, -11), (15, 10, 11)), ((-10, 4, -15), (10, 10, -11)),
         ((-16, 10, -12), (16, 12, 12)), ((-12, 12, -7), (0, 19, 4)), ((0, 12, -12), (11, 21, 3)),
@@ -269,6 +232,8 @@ def machine(kind, name, make, bounds):
             {"Type": "OpenCustomUI", "Page": {"Id": "Kinetic_Stock_Market"}},
         ]}},
     }
+    if name == "Factory_Gauge":
+        data["BlockType"]["VariantRotation"] = "All"
     f.save_item(name, data, bounds)
 
 

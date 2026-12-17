@@ -56,7 +56,7 @@ public final class GaugePanels {
         var right = Blocks.rotate(pose, -1, 0, 0);
         var up = Blocks.rotate(pose, 0, 1, 0);
         var origin = new Vector3d(x + .5, y + .5, z + .5);
-        var at = new Vector3d(origin).add(.39 * face.x - .09 * up.x, .39 * face.y - .09 * up.y, .39 * face.z - .09 * up.z);
+        var at = new Vector3d(origin).add(-.18 * face.x - .09 * up.x, -.18 * face.y - .09 * up.y, -.18 * face.z - .09 * up.z);
         float yaw = face.y == 0 ? (float) Math.atan2(-face.x, -face.z) : 0;
         displays.samples.show(world, pos, new ItemDisplays.Shown(market.sample(), at, yaw, (float) (face.y * Math.PI / 2), .57f));
         if (pose.index() == panel.rotation && panel.line.equals(line) && panel.ink.equals(ink) && panel.live(world)) return;
@@ -73,8 +73,8 @@ public final class GaugePanels {
             if (type == null || type.isUnknown()) continue;
             var prop = panel.letters[i] = new BlockProp();
             double offset = (i - (line.length() - 1) * .5) * .27 * scale;
-            var center = new Vector3d(origin).add(.325 * face.x + .195 * up.x + offset * right.x,
-                .325 * face.y + .195 * up.y + offset * right.y, .325 * face.z + .195 * up.z + offset * right.z);
+            var center = new Vector3d(origin).add(-.255 * face.x + .195 * up.x + offset * right.x,
+                -.255 * face.y + .195 * up.y + offset * right.y, -.255 * face.z + .195 * up.z + offset * right.z);
             if (!prop.move(world, type.getId(), pose.index(), center, 0)) continue;
             var ref = prop.live(world);
             if (ref != null) ref.getStore().addComponent(ref, EntityScaleComponent.getComponentType(), new EntityScaleComponent(scale));
