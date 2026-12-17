@@ -1,5 +1,6 @@
 package com.hytaleinfinite.api.item;
 
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nullable;
 
@@ -12,4 +13,10 @@ public interface ItemPorts {
     /** The block's port as seen through {@code side} (null: the block as a whole), or null if items can't go through there. */
     @Nullable
     ItemPort port(@Nullable Direction side);
+
+    /** Resolve a physical face against the current rotation, even immediately after a wrench turn. */
+    @Nullable
+    default ItemPort port(World world, int x, int y, int z, @Nullable Direction side) {
+        return port(side);
+    }
 }

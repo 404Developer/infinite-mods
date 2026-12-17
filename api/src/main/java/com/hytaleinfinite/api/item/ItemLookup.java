@@ -156,7 +156,7 @@ public final class ItemLookup {
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
             Component<ChunkStore> component = BlockModule.getComponent(type, world, bx, by, bz);
             if (component instanceof ItemPorts ports) {
-                ItemPort port = ports.port(side);
+                ItemPort port = ports.port(world, bx, by, bz, side);
                 return port == null ? null : new Saved(port, world, bx, by, bz, type, component);
             }
         }

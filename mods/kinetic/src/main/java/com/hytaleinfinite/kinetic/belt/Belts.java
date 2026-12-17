@@ -277,9 +277,15 @@ public final class Belts {
         if (Spout.at(world, x, y + 1, z) != null) {
             return passing == null || FluidContainers.empty(passing);
         }
-        KineticBlock over = KineticBlock.of(Blocks.type(world, x, y + 2, z));
-        return over != null && over.overhead() && Blocks.isClear(Blocks.type(world, x, y + 1, z))
-            && KineticNetworks.of(world).speed(x, y + 2, z) != 0;
+        for (Direction d : Direction.ALL) {
+            int mx = x + 2 * d.dx, my = y + 2 * d.dy, mz = z + 2 * d.dz;
+            KineticBlock machine = KineticBlock.of(Blocks.type(world, mx, my, mz));
+            if (machine == null || !machine.overhead()) continue;
+            if (machine.directionalWork() ? machine.front(Blocks.rotation(world, mx, my, mz)) != d : d != Direction.UP) continue;
+            if (Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz))
+                    && KineticNetworks.of(world).speed(mx, my, mz) != 0) return true;
+        }
+        return false;
     }
 
     /** What's at the end of a belt that it goes toward. */

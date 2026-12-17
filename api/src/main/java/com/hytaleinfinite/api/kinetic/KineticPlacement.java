@@ -186,7 +186,20 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         KineticBlock block = KineticBlock.of(held);
         Vector3i at = target;
         RotationTuple turned = null; // the game's way
-        if (block != null && block.overhead() && !crouching && ItemLookup.isWorkplace(world, target.x, target.y - 1, target.z)) {
+        if (block != null && block.directionalWork()) {
+            Clicked clicked = crouching || eye == null || look == null ? null : firstSurface(world, target, eye, look);
+            Direction shaft = clicked == null ? Direction.UP : clicked.normal();
+            if (!crouching && ItemLookup.isWorkplace(world, target.x - shaft.dx, target.y - shaft.dy, target.z - shaft.dz)) {
+                at = new Vector3i(target).add(shaft.dx, shaft.dy, shaft.dz);
+                turned = RotationTuple.get(Blocks.rotationFacing(shaft));
+            } else if (look != null) {
+                // Point the hand along the player's gaze. A single attached drive takes priority
+                // unless crouching. Printed builds supply a rotation but no gaze and keep it.
+                Direction front = crouching ? nearest(look.x, look.y, look.z).opposite()
+                    : facing(world, KineticShape.FACE, target, look, false);
+                turned = RotationTuple.get(Blocks.rotationFacing(front));
+            }
+        } else if (block != null && block.overhead() && !crouching && ItemLookup.isWorkplace(world, target.x, target.y - 1, target.z)) {
             at = new Vector3i(target.x, target.y + 1, target.z);
         }
         if (block != null && block.uprightShaft() && look != null && nearest(look.x, look.y, look.z) == Direction.DOWN && !crouching) {
@@ -204,7 +217,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                 front = crouching ? looking : looking.opposite();
             }
             turned = front == null ? null : RotationTuple.get(Blocks.rotationFacing(front));
-        } else if (block != null) {
+        } else if (block != null && !block.directionalWork()) {
             Direction front = null;
             switch (block.shape()) {
                 case FACE, BACK -> front = facing(world, block.shape(), target, look, crouching);
@@ -246,7 +259,8 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             return Placement.refuse(IN_THE_WAY);
         }
         if (!at.equals(target) && !Blocks.isClear(existing)) {
-            return Placement.refuse(block.overhead() ? NO_ROOM_ABOVE : NO_MESH);
+            return Placement.refuse(block.directionalWork() && at.y <= target.y ? IN_THE_WAY
+                : block.overhead() ? NO_ROOM_ABOVE : NO_MESH);
         }
         RotationTuple placed = turned != null ? turned : rotation;
         String refusal = room(world, block, at, block == null || placed == null ? null : block.front(placed), !Blocks.isClear(held));

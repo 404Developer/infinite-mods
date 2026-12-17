@@ -15,11 +15,13 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.belt.Belt;
@@ -52,6 +54,11 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
 
     int schedule() {
         test.step(0, this::clear);
+        test.step(12, this::faceDepots);
+        test.step(21, this::loadFaces);
+        test.step(106, this::checkFaces);
+        test.step(116, this::clear);
+        test.step(123, this::sweep);
         test.step(225, this::build);
         test.step(231, this::load);
         test.step(295, this::waiting);
@@ -86,6 +93,62 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
 
     private void place(int i, int h, int j, String id) {
         test.place(x + i, y + h, z + j, id, UP);
+    }
+
+    private Vector3i work(Direction d) {
+        return new Vector3i(x + 4 + 7 * (d.ordinal() % 3), y + (d == UP ? 4 : 1), z + 4 + 7 * (d.ordinal() / 3));
+    }
+
+    private void faceDepots() {
+        var type = BlockType.getAssetMap().getAsset(Deployer.BLOCK);
+        for (Direction d : Direction.ALL) {
+            Vector3i top = work(d);
+            test.place(top.x, top.y, top.z, "Kinetic_Depot", UP);
+            var gap = new Vector3i(top).sub(d.dx, d.dy, d.dz);
+            var at = new Vector3i(gap).sub(d.dx, d.dy, d.dz);
+            var eye = new Vector3d(at.x + .5 - d.dx, at.y + .5 - d.dy, at.z + .5 - d.dz);
+            var snap = KineticPlacement.decide(world, type, gap, RotationTuple.NONE, eye, new Vector3d(d.dx, d.dy, d.dz), false);
+            test.expect(snap.refusal() == null && at.equals(snap.target()) && snap.rotation() != null
+                    && KineticBlock.of(type).front(snap.rotation()) == d.opposite(),
+                "a worktop leaves one space and aims the hand " + d);
+            test.place(at.x, at.y, at.z, Deployer.BLOCK, d.opposite());
+            test.place(at.x - d.dx, at.y - d.dy, at.z - d.dz, MOTOR, d);
+        }
+    }
+
+    private void loadFaces() {
+        for (Direction d : Direction.ALL) {
+            Vector3i top = work(d);
+            var at = new Vector3i(top).sub(2 * d.dx, 2 * d.dy, 2 * d.dz);
+            var hand = Deployer.at(world, at.x, at.y, at.z);
+            var part = new ItemStack(COG, 2);
+            test.expect(Deployers.facing(world, at.x, at.y, at.z) == d
+                    && ItemLookup.find(world, at.x, at.y, at.z, d) == null
+                    && ItemLookup.find(world, at.x, at.y, at.z, d.opposite()).insert(part, false) == 2,
+                "keep the working face free and feed the shaft end " + d);
+            test.expect(Deployers.filter(world, at.x, at.y, at.z, part), "set a sample for " + d);
+            for (int i = 0; i < 6; i++) {
+                test.expect(Deployers.turn(world, at.x, at.y, at.z)
+                        && hand == Deployer.at(world, at.x, at.y, at.z)
+                        && part.equals(hand.hand()) && COG.equals(hand.supply())
+                        && Deployers.facing(world, at.x, at.y, at.z) == Direction.ALL[(d.ordinal() + i + 1) % 6],
+                    "a wrench turn preserves the live hand and supply sample " + d + " turn " + i);
+            }
+            test.expect(ItemLookup.find(world, top.x, top.y, top.z, UP)
+                    .insert(new ItemStack("Kinetic_Plate_Bronze", 1), false) == 1, "load the work " + d);
+            KineticSource.set(world, at.x - d.dx, at.y - d.dy, at.z - d.dz, d.sign() * 128);
+        }
+    }
+
+    private void checkFaces() {
+        for (Direction d : Direction.ALL) {
+            Vector3i top = work(d);
+            var arm = Deployer.at(world, top.x - 2 * d.dx, top.y - 2 * d.dy, top.z - 2 * d.dz);
+            var products = Depots.at(world, top.x, top.y, top.z).contents();
+            test.expect(arm != null && new ItemStack(COG, 1).equals(arm.hand())
+                    && products.equals(List.of(new ItemStack("Kinetic_Toothed_Disc", 1))),
+                "a powered hand works one item on a depot " + d + " with no extra charge");
+        }
     }
 
     private void station(int i, int j, String machine) {

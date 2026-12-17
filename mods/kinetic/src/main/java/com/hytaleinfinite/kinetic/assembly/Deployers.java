@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.assembly;
 
 import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
@@ -14,6 +15,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
@@ -21,6 +23,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
@@ -28,7 +31,7 @@ import com.hytaleinfinite.kinetic.machine.Presses;
 import java.util.List;
 import org.joml.Vector3d;
 
-/** The shaft drives a single stroke, with the item exchange at the bottom of the stroke. */
+/** The shaft drives a single stroke, with the item exchange at full extension. */
 public final class Deployers {
     private static final ItemDisplays DISPLAYS = new ItemDisplays();
 
@@ -40,6 +43,7 @@ public final class Deployers {
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(DeployerInteraction.ID, DeployerInteraction.class, DeployerInteraction.CODEC);
         Inspector.register(Deployers::inspect);
+        WrenchInteraction.register((world, buffer, player, pos) -> turn(world, pos.x, pos.y, pos.z));
         SignalInputs.register(Deployer.BLOCK);
         SignalReadings.register(Deployer.BLOCK, (world, x, y, z, kind) -> {
             Deployer arm = Deployer.at(world, x, y, z);
@@ -69,6 +73,23 @@ public final class Deployers {
         });
     }
 
+    /** The hand points away from the drive shaft in the local model. */
+    public static Direction facing(World world, int x, int y, int z) {
+        return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0));
+    }
+
+    public static boolean turn(World world, int x, int y, int z) {
+        if (!world.isInThread()) return false;
+        Deployer arm = Deployer.at(world, x, y, z);
+        if (arm == null) return false;
+        Direction next = Direction.ALL[(facing(world, x, y, z).ordinal() + 1) % Direction.ALL.length];
+        if (!Blocks.reorient(world, x, y, z, RotationTuple.get(Blocks.rotationFacing(next.opposite())))) return false;
+        arm.cancel();
+        KineticNetworks.of(world).markDirtyAround(x, y, z);
+        KineticNetworks.of(world).refreshLater(x, y, z);
+        return true;
+    }
+
     private static void tick(World world, long pos, int x, int y, int z) {
         Deployer arm = Deployer.at(world, x, y, z);
         if (arm == null) {
@@ -77,35 +98,41 @@ public final class Deployers {
         }
         KineticNetworks drive = KineticNetworks.of(world);
         float stroke = drive.stroke(x, y, z);
+        Direction d = facing(world, x, y, z);
+        if (arm.aiming != d) arm.cancel();
         boolean ready = drive.speed(x, y, z) != 0 && SignalInputs.level(world, x, y, z) == 0
-            && Blocks.isClear(Blocks.type(world, x, y - 1, z));
-        Worktop top = ready ? ItemLookup.worktop(world, x, y - 2, z) : null;
+            && Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz));
         if (!ready) {
-            arm.pending = null;
-            arm.action = null;
-        } else if (top == null) {
-            arm.pending = null;
-            useBelow(world, x, y, z, arm, drive, stroke);
+            arm.cancel();
         } else {
-            arm.action = null;
-            work(world, x, y, z, arm, top, drive, stroke);
+            arm.aiming = d;
+            Worktop top = ItemLookup.worktop(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz);
+            if (top == null) {
+                arm.pending = null;
+                useWorld(world, x, y, z, arm, drive, stroke);
+            } else {
+                arm.action = null;
+                work(world, x, y, z, arm, top, drive, stroke);
+            }
         }
-        show(world, pos, x, y, z, arm, stroke);
+        show(world, pos, x, y, z, arm, d, stroke);
     }
 
-    private static void useBelow(World world, int x, int y, int z, Deployer arm, KineticNetworks drive, float stroke) {
+    private static void useWorld(World world, int x, int y, int z, Deployer arm, KineticNetworks drive, float stroke) {
+        Direction d = arm.aiming;
+        int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
         if (arm.action != null && (stroke < 0 || stroke >= .5f)) {
             var contact = arm.action;
             arm.action = null;
-            if (contact.apply(world, x, y - 2, z, arm.hand())) {
+            if (contact.apply(world, tx, ty, tz, arm.hand())) {
                 arm.consumeOne();
                 BlockEntities.markChanged(world, x, y, z);
-                contact(world, x, y, z, false);
+                contact(world, x, y, z, d, false);
             }
             return;
         }
         if (stroke >= 0 && arm.action == null) return;
-        var next = DeployerUse.plan(world, x, y - 2, z, arm.hand());
+        var next = DeployerUse.plan(world, tx, ty, tz, arm.hand());
         if (arm.action != null && !arm.action.equals(next)) arm.action = null;
         if (stroke < 0 && next != null && drive.strike(x, y, z)) arm.action = next;
     }
@@ -125,7 +152,7 @@ public final class Deployers {
             arm.pending = null;
             if (arm.apply(top, expected, false)) {
                 BlockEntities.markChanged(world, x, y, z);
-                contact(world, x, y, z, expected.cost() == 0);
+                contact(world, x, y, z, arm.aiming, expected.cost() == 0);
             }
         }
         var next = SequencedAssembly.find(top.held(), arm.hand());
@@ -143,24 +170,29 @@ public final class Deployers {
         top.claim(starting);
     }
 
-    private static void contact(World world, int x, int y, int z, boolean stripping) {
+    private static Vector3d along(int x, int y, int z, Direction d, double distance) {
+        return new Vector3d(x + .5 + d.dx * distance, y + .5 + d.dy * distance, z + .5 + d.dz * distance);
+    }
+
+    private static void contact(World world, int x, int y, int z, Direction d, boolean stripping) {
+        var tip = along(x, y, z, d, 1.6);
         var store = world.getEntityStore().getStore();
         int sound = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Deployer", -1);
         if (sound >= 0) {
-            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + .5, y - 1, z + .5, store);
+            SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, tip.x, tip.y, tip.z, store);
         }
         ParticleUtil.spawnParticleEffect(stripping ? "Kinetic_Saw" : "Kinetic_Press",
-            new Vector3d(x + .5, y - 1.1, z + .5), store);
+            tip, store);
     }
 
-    private static void show(World world, long pos, int x, int y, int z, Deployer arm, float stroke) {
+    private static void show(World world, long pos, int x, int y, int z, Deployer arm, Direction d, float stroke) {
         ItemStack held = arm.hand();
         if (held == null) {
             DISPLAYS.show(world, pos);
             return;
         }
-        double down = stroke < 0 ? 0 : stroke < .5 ? Math.pow(stroke * 2, 3) : Math.min(1, (1 - stroke) * 3);
-        Vector3d grip = new Vector3d(x + .5, y - (12 + 25 * down) / 32, z + .5);
+        double extension = stroke < 0 ? 0 : stroke < .5 ? Math.pow(stroke * 2, 3) : Math.min(1, (1 - stroke) * 3);
+        Vector3d grip = along(x, y, z, d, (28 + 25 * extension) / 32);
         DISPLAYS.show(world, pos, new ItemDisplays.Shown(held, grip, 0, .58f));
     }
 
@@ -202,18 +234,21 @@ public final class Deployers {
         } else if (KineticNetworks.of(world).speed(x, y, z) == 0) {
             lines.add("Waiting for rotation");
         }
-        if (!Blocks.isClear(Blocks.type(world, x, y - 1, z))) {
-            lines.add("Clear the space directly under the hand");
+        Direction d = facing(world, x, y, z);
+        lines.add("Facing " + d.name().toLowerCase(java.util.Locale.ROOT) + " · wrench to turn");
+        if (!Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz))) {
+            lines.add("Clear the space directly in front of the hand");
             return;
         }
-        Worktop top = ItemLookup.worktop(world, x, y - 2, z);
+        int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
+        Worktop top = ItemLookup.worktop(world, tx, ty, tz);
         if (top == null && DeployerUse.accepts(hand)) {
-            var action = DeployerUse.plan(world, x, y - 2, z, hand);
-            lines.add(action == null ? "Check the support, bed, crop or burner two blocks below" : action.describe());
+            var action = DeployerUse.plan(world, tx, ty, tz, hand);
+            lines.add(action == null ? "Check the support, bed, crop or burner two blocks ahead" : action.describe());
             return;
         }
         if (top == null || ItemStack.isEmpty(top.held())) {
-            lines.add("Place work on a depot or moving belt two blocks below");
+            lines.add("Place work on a depot or moving belt two blocks ahead");
             if (hand != null && !arm.canExtract()) {
                 SequencedAssembly.suggest(null, hand, lines);
             }

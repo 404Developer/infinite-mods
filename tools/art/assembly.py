@@ -430,7 +430,7 @@ def machine(wall):
         inputs = [{"ItemId": "Kinetic_Cogwheel", "Quantity": 1}, {"ItemId": "Kinetic_Plate_Copper", "Quantity": 2},
                   {"ItemId": "Ingredient_Bar_Bronze", "Quantity": 1}, {"ResourceTypeId": "Wood_Planks", "Quantity": 4}]
     else:
-        drive_data.update(Overhead=True, Stroke=b.STROKE_FRAMES / 60)
+        drive_data.update(Overhead=True, DirectionalWork=True, Stroke=b.STROKE_FRAMES / 60)
         default = animate("Spin", arm_animation(False))
         states["Reverse"] = {"CustomModelAnimation": animate("Reverse", arm_animation(True))}
         inputs = [{"ItemId": "Kinetic_Cogwheel", "Quantity": 1}, {"ItemId": "Kinetic_Shaft", "Quantity": 1},
@@ -458,8 +458,7 @@ def machine(wall):
             "Interactions": {"Use": {"Interactions": [{"Type": "Kinetic_Use" + action}]}},
         },
     }
-    if wall:
-        item["BlockType"]["VariantRotation"] = "NESW"
+    item["BlockType"]["VariantRotation"] = "NESW" if wall else "Pipe"
     else:
         item["BlockType"]["Interactions"]["Use"]["RequireNewClick"] = True
     save_png(b.render_icon(body, yaw=-32 if wall else -38, pitch=21 if wall else 14, margin=.045),

@@ -80,6 +80,9 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Overhead", Codec.BOOLEAN), (b, v) -> b.overhead = v, b -> b.overhead)
         .documentation("Whether the block works from above, its arm reaching through the block below it to a worktop (a depot, say) under that. Put on a worktop, it goes a block higher.")
         .add()
+        .append(new KeyedCodec<>("DirectionalWork", Codec.BOOLEAN), (b, v) -> b.directionalWork = v, b -> b.directionalWork)
+        .documentation("For an overhead machine whose hand can point along any of the six axes, opposite its shaft.")
+        .add()
         .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (b, v) -> b.wide = v, b -> b.wide)
         .documentation("Whether the block needs clearance across its axis, as a large cogwheel or water wheel does.")
         .add()
@@ -149,6 +152,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private float dip;
     private boolean carried;
     private boolean overhead;
+    private boolean directionalWork;
     private float speed;
     private float capacity;
     private float impact;
@@ -175,6 +179,7 @@ public final class KineticBlock implements Component<ChunkStore> {
         dip = other.dip;
         carried = other.carried;
         overhead = other.overhead;
+        directionalWork = other.directionalWork;
         speed = other.speed;
         capacity = other.capacity;
         impact = other.impact;
@@ -262,6 +267,11 @@ public final class KineticBlock implements Component<ChunkStore> {
     /** Whether the block works on a {@link Worktop} two blocks below it. */
     public boolean overhead() {
         return overhead;
+    }
+
+    /** A two-block reach opposite the local top shaft, including horizontal and upward strokes. */
+    public boolean directionalWork() {
+        return overhead && directionalWork;
     }
 
     /** RPM this block drives its network at; 0 if it isn't a source. */

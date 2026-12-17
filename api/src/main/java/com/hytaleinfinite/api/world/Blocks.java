@@ -256,6 +256,25 @@ public final class Blocks {
         return place(world, x, y, z, id, rotation.index(), SetBlockSettings.NONE);
     }
 
+    /** Turn a single-cell block in place. Keep its exact state, inventory, and component references.
+     * Callers must check machine-specific clearance and refresh connections after the turn. */
+    public static boolean reorient(@Nonnull World world, int x, int y, int z, @Nonnull RotationTuple rotation) {
+        if (!world.isInThread() || base(world, x, y, z) != BlockPos.pack(x, y, z)) return false;
+        var ref = sectionRef(world, x, y, z);
+        BlockSection section = ref == null ? null
+            : world.getChunkStore().getStore().getComponent(ref, BlockSection.getComponentType());
+        if (section == null || rotation.equals(section.getRotation(x, y, z))) return false;
+        int id = section.get(x, y, z);
+        var type = BlockType.getAssetMap().getAsset(id);
+        if (type == null || type.isUnknown() || id == BlockType.EMPTY_ID || reservedPart(type)) return false;
+        var boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+        if (boxes == null || boxes.protrudesUnitBox()) return false;
+        int flags = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK
+            | SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER | SetBlockSettings.NO_UPDATE_STATE;
+        return BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z, id, type,
+            rotation.index(), FillerBlockUtil.NO_FILLER, flags);
+    }
+
     private static boolean place(World world, int x, int y, int z, String id, Direction facing, int settings) {
         return place(world, x, y, z, id, rotationFacing(facing), settings);
     }

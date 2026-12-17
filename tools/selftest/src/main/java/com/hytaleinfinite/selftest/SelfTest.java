@@ -212,6 +212,10 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("assembly".equals(System.getProperty("infinite.test"))) {
+                int last = new DeployerTests(this, world, OX + 2, 22, OZ + 2).schedule();
+                last = Math.max(last, new StationaryProductionTests(this, world, RAIL_YARD + 2, 114, OZ + 2).schedule());
+                step(last + 5, this::finish);
             } else if ("handling".equals(System.getProperty("infinite.test"))) {
                 int last = new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule();
                 last = Math.max(last, new BeltArmTests(this, world, LAB + 2, 106, OZ + 2).schedule());

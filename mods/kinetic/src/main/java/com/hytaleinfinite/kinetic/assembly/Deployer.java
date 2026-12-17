@@ -18,7 +18,7 @@ import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** A single supply stack, separate from the work on the belt or depot below. */
+/** A single supply stack, separate from the work on the belt or depot within reach. */
 public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPort {
     public static final String BLOCK = "Kinetic_Deployer";
     static final String ID = "KineticDeployer";
@@ -33,6 +33,13 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     // Nothing has been taken until contact. An interrupted stroke can restart safely after a reload.
     @Nullable SequencedAssembly.Application pending;
     @Nullable DeployerUse action;
+    @Nullable Direction aiming;
+
+    void cancel() {
+        action = null;
+        pending = null;
+        aiming = null;
+    }
     private String supply = "";
 
     public String supply() {
@@ -67,8 +74,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     ItemStack take() {
         ItemStack taken = hand;
         hand = null;
-        pending = null;
-        action = null;
+        cancel();
         return taken;
     }
 
@@ -76,6 +82,12 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Nullable
     public ItemPort port(@Nullable Direction side) {
         return side == Direction.DOWN ? null : this;
+    }
+
+    @Override
+    @Nullable
+    public ItemPort port(World world, int x, int y, int z, @Nullable Direction side) {
+        return side == Deployers.facing(world, x, y, z) ? null : this;
     }
 
     /** Top up from chutes and funnels without overwriting a different material or a worn tool. */

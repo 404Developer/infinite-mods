@@ -20,7 +20,7 @@ import com.hytaleinfinite.kinetic.mixing.Burners;
 import java.util.Set;
 import javax.annotation.Nullable;
 
-/** One downward stroke into the world. A change of tool, support or target cancels the stroke. */
+/** One stroke into the world. A change of tool, support or target cancels the stroke. */
 record DeployerUse(Action action, String supply, String product, BlockType target, BlockType floor) {
     enum Action { BUILD, SOW, GROW, FEED }
 
