@@ -89,7 +89,7 @@ final class SelfTest {
     private static final List<Yard> YARDS = List.of(new Yard(OX, TEST_HEIGHTS), new Yard(YARD, YARD_HEIGHTS),
         new Yard(LAB, LAB_HEIGHTS), new Yard(WORKS, LAB_HEIGHTS), new Yard(MOVING, LAB_HEIGHTS),
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
-        new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}),
+        new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136, 264}),
         new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}),
         new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168}),
         new Yard(MAIN_LINE, new int[]{264}), new Yard(MAIN_LINE + 32, new int[]{264}),
@@ -276,6 +276,7 @@ final class SelfTest {
                 last = Math.max(last, new MechanicalPumpTests(this, world, OX + 1, PIPE_Y + 10, OZ + 2).schedule());
                 last = Math.max(last, new FillingTests(this, world, OX + 10, PIPE_Y + 14, OZ + 19).schedule());
                 last = Math.max(last, new HosePulleyTests(this, world, OX + 1, PIPE_Y + 15, OZ + 18).schedule(160));
+                last = Math.max(last, new LakeTests(this, world, LIFT_TESTS + 6, 258, OZ + 6).schedule());
                 last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
                 last = Math.max(last, new PressureNetworkTests(this, world, RAIL_YARD + 2, 210, OZ + 2).schedule());
                 step(last + 5, this::finish);
@@ -513,6 +514,7 @@ final class SelfTest {
         last = Math.max(last, new FuelLineTests(this, world, OX + 9, PIPE_Y + 15, OZ + 7).schedule());
         last = Math.max(last, new FillingTests(this, world, OX + 10, PIPE_Y + 14, OZ + 19).schedule());
         last = Math.max(last, new HosePulleyTests(this, world, OX + 1, PIPE_Y + 15, OZ + 18).schedule(545));
+        last = Math.max(last, new LakeTests(this, world, LIFT_TESTS + 6, 258, OZ + 6).schedule());
         last = Math.max(last, new IntakeTests(this, world, OX + 2, PIPE_Y + 9, OZ + 28).schedule());
         last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
         last = Math.max(last, new GeneratorModuleTests(this, world, OX + 1, PIPE_Y + 6, OZ + 16).schedule());

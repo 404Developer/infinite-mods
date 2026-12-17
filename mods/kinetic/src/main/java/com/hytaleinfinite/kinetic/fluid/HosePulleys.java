@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.List;
 import javax.annotation.Nonnull;
 
@@ -114,8 +115,12 @@ public final class HosePulleys extends BlockTracker {
             : hose.searching() ? "Searching pool" : hose.fluid().isEmpty() ? "No source" : hose.fluid();
         lines.add("Hose · " + Math.round(hose.depth() * 10) / 10.0 + " blocks · " + status);
         lines.add("Pipe " + hose.socket() + " · Shaft " + hose.socket().opposite());
-        lines.add(hose.basin() ? "Basin · finite water and lava · wrench for single cell"
-            : "Single cell · renewable water · wrench for a finite basin");
+        lines.add(hose.basin() ? "Basin · finite water and lava · wrench for nozzle"
+            : "Nozzle · " + (hose.endless() ? "Endless supply" : "Finite sources") + " · wrench for a finite basin");
+        if (!hose.basin()) {
+            var settings = KineticSettings.current();
+            lines.add("Endless threshold · " + settings.hoseThreshold() + " connected sources");
+        }
         if (hose.settled()) {
             lines.add("Nozzle Y " + hose.tip() + (hose.basin() ? " · drain from here up, fill to here" : " · fill here"));
             if (!hose.fillStatus().isEmpty()) lines.add(hose.fillStatus());

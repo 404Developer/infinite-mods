@@ -58,6 +58,30 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("TankHeight", Codec.INTEGER),
             (s, v) -> s.tankHeight = Math.clamp(v, 1, 128), s -> s.tankHeight)
         .documentation("Maximum number of joined tank layers.").add()
+        .append(new KeyedCodec<>("HoseRange", Codec.INTEGER),
+            (s, v) -> s.hoseRange = Math.clamp(v, 1, 128), s -> s.hoseRange)
+        .documentation("Maximum hose depth and length of a connected path through a pool.").add()
+        .append(new KeyedCodec<>("HoseThreshold", Codec.INTEGER),
+            (s, v) -> s.hoseThreshold = Math.clamp(v, 1, 100000), s -> s.hoseThreshold)
+        .documentation("Connected sources at which an eligible water or lava pool becomes endless.").add()
+        .append(new KeyedCodec<>("HoseScanRate", Codec.INTEGER),
+            (s, v) -> s.hoseScanRate = Math.clamp(v, 1, 4096), s -> s.hoseScanRate)
+        .documentation("Pool cells explored per hose per tick.").add()
+        .append(new KeyedCodec<>("EndlessWater", Codec.BOOLEAN),
+            (s, v) -> s.endlessWater = v, s -> s.endlessWater)
+        .documentation("Large water pools supply hoses without being drained.").add()
+        .append(new KeyedCodec<>("EndlessLava", Codec.BOOLEAN),
+            (s, v) -> s.endlessLava = v, s -> s.endlessLava)
+        .documentation("Large lava pools supply hoses without being drained.").add()
+        .append(new KeyedCodec<>("SingleSourceWater", Codec.BOOLEAN),
+            (s, v) -> s.singleSourceWater = v, s -> s.singleSourceWater)
+        .documentation("Compatibility setting for hoses drawing renewable water from one source outside Basin mode.").add()
+        .append(new KeyedCodec<>("HoseDisposal", Codec.BOOLEAN),
+            (s, v) -> s.hoseDisposal = v, s -> s.hoseDisposal)
+        .documentation("Allow hoses to return liquid into a matching endless pool.").add()
+        .append(new KeyedCodec<>("PlaceFluidSources", Codec.BOOLEAN),
+            (s, v) -> s.placeFluidSources = v, s -> s.placeFluidSources)
+        .documentation("Allow Kinetic plumbing to place liquid source blocks in the world.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -81,11 +105,28 @@ public final class KineticSettings {
     private int tankCapacity = 8000;
     private int tankHeight = 32;
 
+    private int hoseRange = 128;
+    private int hoseThreshold = 10000;
+    private int hoseScanRate = 1024;
+    private boolean endlessWater = true;
+    private boolean endlessLava = true;
+    private boolean singleSourceWater;
+    private boolean hoseDisposal = true;
+    private boolean placeFluidSources = true;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
     public int tankCapacity() { return tankCapacity; }
     public int tankHeight() { return tankHeight; }
+    public int hoseRange() { return hoseRange; }
+    public int hoseThreshold() { return hoseThreshold; }
+    public int hoseScanRate() { return hoseScanRate; }
+    public boolean endlessWater() { return endlessWater; }
+    public boolean endlessLava() { return endlessLava; }
+    public boolean singleSourceWater() { return singleSourceWater; }
+    public boolean hoseDisposal() { return hoseDisposal; }
+    public boolean placeFluidSources() { return placeFluidSources; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

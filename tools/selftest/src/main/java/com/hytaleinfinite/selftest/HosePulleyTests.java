@@ -129,8 +129,8 @@ record HosePulleyTests(SelfTest test, World world, int x, int y, int z) {
 
     private void stop() {
         var tank = FluidLookup.find(world, x + 2, y + 4, z + 5, null);
-        test.expect(tank.amount() > 0 && tank.amount() + hose().buffered() == 1_000 && source(2, "Water_Source"),
-            "a mechanical pump divides one renewable bucket between the tank and hose");
+        test.expect(tank.amount() > 0 && tank.amount() + hose().buffered() == 1_000 && source(2, null) && !hose().endless(),
+            "a single water source pays one bucket split between the tank and hose");
         Blocks.place(world, x + 2, y + 4, z + 3, "air", UP);
     }
 

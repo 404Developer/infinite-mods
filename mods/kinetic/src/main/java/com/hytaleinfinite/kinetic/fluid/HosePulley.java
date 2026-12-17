@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -61,6 +62,10 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
     String stored() { return buffer.fluid(); }
     Direction socket() { return socket; }
     boolean settled() { return settled; }
+    public boolean endless() {
+        return settled && (pool != null ? pool.endless() : "Water".equals(source()) && !survey("Water"));
+    }
+
     boolean searching() { return pool != null && !pool.ready(); }
 
     void toggleBasin() {
@@ -96,7 +101,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         socket = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
         double before = depth;
         double travel = speed * 20.0 / (512.0 * Math.max(1, world.getTps()));
-        double target = Math.clamp(speed == 0 ? Math.round(depth) : depth + travel, 0, Math.min(REACH, y));
+        double target = Math.clamp(speed == 0 ? Math.round(depth) : depth + travel, 0, Math.min(KineticSettings.current().hoseRange(), y));
         // The hose is part of the controller model. Nothing is placed or destroyed along its path.
         for (int step = 1; step <= Math.ceil(target); step++) {
             BlockType type = Blocks.type(world, x, y - step, z);
@@ -120,13 +125,12 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
             fill = null;
         }
         String liquid = settled ? source() : "";
-        if (liquid.isEmpty() || !finite(liquid)) {
+        if (liquid.isEmpty() || !survey(liquid)) {
             pool = null;
         } else {
-            if (pool == null || !pool.connected(world)) {
-                pool = new HosePool(BlockPos.pack(x, tip(), z), liquid);
-            }
-            pool.advance(world);
+            long nozzle = BlockPos.pack(x, tip(), z);
+            if (pool == null || !pool.connected(world)) pool = new HosePool(nozzle, liquid, basin);
+            pool = pool.survey(world, nozzle, liquid, basin);
         }
         return changed;
     }
@@ -163,11 +167,12 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         };
     }
 
-    private boolean finite(String id) {
-        return basin || "Lava".equals(id);
+    private boolean survey(String id) {
+        var settings = KineticSettings.current();
+        return basin || !"Water".equals(id) || !settings.endlessWater() || !settings.singleSourceWater();
     }
 
-    /** Keep the original single-cell behaviour for old worlds until a player selects Basin mode. */
+    /** A nozzle can place only a supported source outside Basin mode. */
     private boolean supported(String id) {
         if (tip() <= 0 || Fluids.fluid(world, x, tip(), z) != null) return false;
         BlockType floor = Blocks.type(world, x, tip() - 1, z);
@@ -179,7 +184,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
     }
 
     private boolean available(String id) {
-        return settled && !id.isEmpty() && id.equals(source()) && (!finite(id)
+        return settled && !id.isEmpty() && id.equals(source()) && (!survey(id)
             || pool != null && pool.ready() && pool.connected(world));
     }
 
@@ -237,6 +242,12 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
                 || buffer.amount() >= BUCKET || buffer.amount() > 0 && !id.equals(buffer.fluid()) || !clear()) {
             return 0;
         }
+        var settings = KineticSettings.current();
+        if (settings.hoseDisposal() && buffer.amount() == 0 && endless() && available(id)) {
+            if (!simulate) splash();
+            return Math.min(BUCKET, amount);
+        }
+        if (!settings.placeFluidSources()) return 0;
         int accepted = Math.min(BUCKET - buffer.amount(), amount);
         boolean complete = buffer.amount() + accepted == BUCKET;
         long target = BlockPos.pack(x, tip(), z);
@@ -278,7 +289,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         }
         int drawn = Math.min(amount, Math.min(capacity(), held + BUCKET));
         if (!simulate) {
-            if (finite(id) && !pool.consume(world)) {
+            if (survey(id) && !pool.consume(world)) {
                 return 0;
             }
             buffer.set(id, held + BUCKET - drawn);

@@ -220,7 +220,7 @@ final class PressureNetworkTests {
         var input = FluidLookup.find(world, x + 1, y + 3, z + 4, null);
         test.expect(input != null && input.insert("Water", 6_400, false) == 6_400, "prime the upper half of a shared tank");
         test.expect(!hose().basin() && HosePulleys.toggleBasin(world, x + 9, y + 6, z + 17) && hose().basin(),
-            "a fresh winch keeps single-cell behaviour until the wrench selects Basin mode");
+            "a fresh winch starts in Nozzle mode and the wrench selects Basin mode");
     }
 
     private void filter() {
