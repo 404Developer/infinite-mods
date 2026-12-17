@@ -4,7 +4,6 @@ import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemDisplays;
-import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.Arrays;
 import org.joml.Vector3d;
@@ -58,7 +57,9 @@ final class Deliveries {
             best = rank;
             if (rank == 0) break;
         }
-        if (best != Integer.MAX_VALUE) {
+        Long remote = best == 0 ? null : PostOffice.of(world).remote(world, pos, address, best);
+        if (remote != null) target = remote;
+        if (best != Integer.MAX_VALUE || remote != null) {
             port.start();
             port.target = target;
             port.flight = STROKE + (int) Math.ceil(2 * Math.sqrt(distanceSquared(pos, target)));
@@ -73,14 +74,17 @@ final class Deliveries {
 
     private static void move(World world, long pos, Freight port) {
         long target = port.target;
-        if (!FreightSystem.loaded(world, target)) {
+        boolean offline = !FreightSystem.loaded(world, target);
+        String address = offline ? PostOffice.offlineAddress(world, target) : null;
+        if (offline && address == null) {
             port.blocked = "Postbox unloaded";
             port.retry = 8;
             return;
         }
         ItemStack box = port.cargo.getFirst();
-        Freight post = FreightSystem.at(world, target);
-        if (post == null || post.kind() != POSTBOX || !Parcel.matches(post.destination(), Parcel.destination(box))
+        Freight post = offline ? null : FreightSystem.at(world, target);
+        if (post != null && post.kind() == POSTBOX) address = post.destination();
+        if (address == null || !Parcel.matches(address, Parcel.destination(box))
             || distanceSquared(pos, target) > deliveryRange() * deliveryRange()) {
             // A demolished or re-addressed stop is no longer the destination. Look again from home.
             port.flight = port.elapsed = 0;
@@ -90,13 +94,14 @@ final class Deliveries {
             changed(world, pos);
             return;
         }
-        if (post.paused() || post.cargo.size() >= MAIL_SLOTS) {
+        if (!PostOffice.receive(world, target, box, true)) {
             port.blocked = "Postbox full or paused";
             port.retry = 8;
             return;
         }
         if (port.elapsed < port.flight) {
-            if (port.elapsed + 1 >= RELEASE && !loaded(world, point(pos, target, port.elapsed + 1, port.flight))) {
+            var next = point(pos, target, port.elapsed + 1, port.flight);
+            if (port.elapsed + 1 >= RELEASE && !loaded(world, next) && !(offline && inside(next, target))) {
                 port.blocked = "Route unloaded";
                 port.retry = 8;
                 return;
@@ -106,8 +111,7 @@ final class Deliveries {
             changed(world, pos);
         }
         if (port.elapsed >= port.flight) {
-            var destination = ItemLookup.find(world, x(target), y(target), z(target), null);
-            if (destination != null && destination.insert(box, false) == 1) {
+            if (PostOffice.receive(world, target, box, false)) {
                 port.give(0, 1);
                 changed(world, pos);
             } else {
@@ -130,6 +134,12 @@ final class Deliveries {
         return new Vector3d(x(pos) + .5 + t * (x(target) - x(pos)),
             y(pos) + lift + t * (y(target) - y(pos)) + 4 * height * t * (1 - t),
             z(pos) + .5 + t * (z(target) - z(pos)));
+    }
+
+    private static boolean inside(Vector3d point, long target) {
+        return ChunkUtil.chunkCoordinate((int) Math.floor(point.x)) == ChunkUtil.chunkCoordinate(x(target))
+            && ChunkUtil.chunkCoordinate((int) Math.floor(point.y)) == ChunkUtil.chunkCoordinate(y(target))
+            && ChunkUtil.chunkCoordinate((int) Math.floor(point.z)) == ChunkUtil.chunkCoordinate(z(target));
     }
 
     private static boolean loaded(World world, Vector3d at) {

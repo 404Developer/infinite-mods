@@ -105,6 +105,25 @@ public final class PostOffice implements Resource<ChunkStore> {
         }
     }
 
+    /** Prefer a loaded match of equal specificity. Tie-break unloaded matches by distance and position. */
+    @Nullable Long remote(World world, long origin, String address, int best) {
+        long range = FreightSystem.deliveryRange();
+        long distance = range * range;
+        Long found = null;
+        for (var tray : trays.values()) {
+            long d = FreightSystem.distanceSquared(tray.pos, origin);
+            if (d > range * range || tray.paused || tray.pending.size() == MAIL_SLOTS
+                    || FreightSystem.loaded(world, tray.pos)) continue;
+            int rank = Parcel.rank(tray.address, address);
+            if (rank < 0 || rank > best || rank == best && (found == null || d > distance || d == distance && tray.pos >= found))
+                continue;
+            best = rank;
+            distance = d;
+            found = tray.pos;
+        }
+        return found;
+    }
+
     @Nullable public static String offlineAddress(World world, long pos) {
         if (FreightSystem.loaded(world, pos)) return null;
         var tray = of(world).trays.get(pos);

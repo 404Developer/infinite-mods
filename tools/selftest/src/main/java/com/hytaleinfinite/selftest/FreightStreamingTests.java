@@ -45,6 +45,7 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
     void run(Runnable done) {
         load(() -> {
             build();
+            test.place(x, y, z - 2, "Kinetic_Delivery_Port", Direction.UP);
             test.later(5, () -> unload(done));
         }, done);
     }
@@ -62,7 +63,18 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
             && PostOffice.receive(world, pos(), letter, true) && PostOffice.of(world).waiting(pos()) == 0
             && !PostOffice.receive(world, pos(), Parcel.seal(List.of(new ItemStack("Ingredient_Stick")), "Elsewhere"), false),
             "the offline route still checks addresses and a simulation reserves nothing");
-        for (int i = 0; i < Freight.MAIL_SLOTS; i++) PostOffice.receive(world, pos(), letter, false);
+        var port = ItemLookup.find(world, x, y, z - 2, null);
+        test.expect(port != null && port.insert(letter, false) == 1, "a delivery port can send into the offline section");
+        test.later(50, () -> verify(putAway(), letter, done));
+    }
+
+    private boolean putAway() {
+        return PostOffice.of(world).waiting(pos()) == 1 && Freight.at(world, x, y, z - 2).contents().isEmpty();
+    }
+
+    private void verify(boolean delivered, ItemStack letter, Runnable done) {
+        test.expect(delivered, "one flight transferred ownership to the saved tray without a chunk ticket");
+        for (int i = 1; i < Freight.MAIL_SLOTS; i++) PostOffice.receive(world, pos(), letter, false);
         var encoded = PostOffice.CODEC.encode(PostOffice.of(world).clone(), new ExtraInfo());
         var saved = PostOffice.CODEC.decode(encoded, new ExtraInfo());
         test.expect(saved.waiting(pos()) == Freight.MAIL_SLOTS && !PostOffice.receive(world, pos(), letter, false)
@@ -76,6 +88,7 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
                 if (incoming != null) for (int i = 0; i < Freight.MAIL_SLOTS; i++)
                     exact &= letter.equals(incoming.extract(1, Parcel::box, false));
                 test.expect(exact && incoming.extract(1, Parcel::box, false) == null, "reloading the Postbox releases every letter exactly once");
+                test.place(x, y, z - 2, "air", Direction.UP);
                 test.place(x, y, z, "air", Direction.UP);
                 done.run();
             });
