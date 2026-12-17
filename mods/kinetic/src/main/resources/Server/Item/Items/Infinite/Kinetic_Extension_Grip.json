@@ -53,6 +53,7 @@
       }
     ]
   },
+  "MaxDurability": 200,
   "Interactions": {
     "Secondary": {
       "RequireNewClick": true,

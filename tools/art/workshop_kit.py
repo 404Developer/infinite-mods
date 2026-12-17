@@ -675,6 +675,8 @@ def equipment():
             if name == HELMET:
                 from diving import armour
                 armour(data, "Head", hide, .05, 7 * 11)
+        if name == GRIP:
+            data["MaxDurability"] = 200
         if name in ACTIONS:
             write_action(data, name, model)
         write_json(ITEMS / f"Kinetic_{name}.json", data)

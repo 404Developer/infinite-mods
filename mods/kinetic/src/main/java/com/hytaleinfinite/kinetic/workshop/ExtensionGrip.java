@@ -76,6 +76,10 @@ final class ExtensionGrip {
     }
 
     private static boolean apply(WorkshopUse.Hand hand, Vector3i at) {
+        return AirTools.run(hand, AirTools.GRIP, paid -> reach(paid, at));
+    }
+
+    private static boolean reach(WorkshopUse.Hand hand, Vector3i at) {
         var world = hand.world();
         var ref = WorkshopKit.live(world, hand.player());
         if (ref == null || !aimed(hand, at)) return false;

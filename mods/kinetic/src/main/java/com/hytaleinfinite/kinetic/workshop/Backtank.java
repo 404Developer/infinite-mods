@@ -41,6 +41,7 @@ public final class Backtank implements Component<ChunkStore> {
     public static final String ADAMANTITE = "Kinetic_Adamantite_Backtank";
     public static final String RUNE = "Kinetic_Capacity_Rune";
     private static final String CAPACITY = "KineticCapacity";
+    private static final String FRACTION = "KineticAirTenths";
     public static final short CHEST = (short) ItemArmorSlot.Chest.getValue();
     private static ComponentType<ChunkStore, Backtank> type;
     public static final BuilderCodec<Backtank> CODEC = BuilderCodec.builder(Backtank.class, Backtank::new)
@@ -63,6 +64,26 @@ public final class Backtank implements Component<ChunkStore> {
     public static boolean valid(@Nullable ItemStack item) {
         return !ItemStack.isEmpty(item) && item.getQuantity() == 1
             && (COPPER.equals(item.getItemId()) || ADAMANTITE.equals(item.getItemId()));
+    }
+
+    /** Tool strokes are charged in tenths. Whole-second breathing and pumping preserve the fractional part. */
+    public static int tenths(@Nullable ItemStack tank) {
+        if (!valid(tank)) return 0;
+        var part = tank.getFromMetadataOrNull(FRACTION, Codec.INTEGER);
+        int seconds = Headgear.air(tank);
+        return seconds * 10 + (seconds == Headgear.capacity(tank) || part == null ? 0 : Math.clamp(part, 0, 9));
+    }
+
+    @Nullable public static ItemStack spend(@Nullable ItemStack tank, int tenths) {
+        if (tenths <= 0 || !valid(tank) || tank.isBroken()) return null;
+        int left = tenths(tank) - tenths;
+        if (left < 0) return null;
+        return Headgear.charged(tank.withMetadata(FRACTION, Codec.INTEGER, left % 10), left / 10);
+    }
+
+    static ItemStack clampFraction(ItemStack tank) {
+        return tank.getFromMetadataOrNull(FRACTION, Codec.INTEGER) == null
+            ? tank : tank.withMetadata(FRACTION, Codec.INTEGER, 0);
     }
 
     public static int rank(@Nullable ItemStack tank) {

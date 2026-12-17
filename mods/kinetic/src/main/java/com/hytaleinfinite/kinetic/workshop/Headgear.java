@@ -58,6 +58,7 @@ public final class Headgear {
     public static ItemStack charged(ItemStack supply, int seconds) {
         int value = Math.clamp(seconds, 0, capacity(supply));
         var stack = supply.withMetadata(AIR, Codec.INTEGER, value);
+        if (value == capacity(supply) && Backtank.valid(supply)) stack = Backtank.clampFraction(stack);
         var display = supply.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
         var name = display != null && display.getName() != null ? display.getName() : supply.getItem().getTranslationMessage();
         var details = supply.getItem().getDescriptionTranslationMessage();
