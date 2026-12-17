@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.InstrumentPlacement;
 import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
@@ -59,6 +60,8 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
             test.place(bx, y, z + 2, "Signals_Display", UP);
         }
         for (var face : Direction.ALL) {
+            var lever = Controls.mountLever(face);
+            test.expect(Direction.of(Blocks.rotate(lever, 0, 1, 0)) == face, "mount an analog lever on " + face);
             var cell = new Vector3i(x + 12, y, z + 9);
             for (String id : List.of(Instruments.BELL, Instruments.WIRELESS, Instruments.OBSERVER)) {
                 var turn = InstrumentPlacement.align(world, cell, id, face, null);
@@ -67,6 +70,17 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(outward == face, id + " mounts on the " + face + " face");
             }
         }
+        test.place(x + 3, y, z + 5, "Kinetic_Analog_Lever", EAST);
+        for (int i : new int[]{1, 6}) {
+            test.place(x + i, y, z + 5, "Signals_Display", UP);
+            test.place(x + i + 1, y, z + 5, "Rock_Stone", UP);
+        }
+        for (int i : new int[]{4, 8}) {
+            test.place(x + i, y, z + 5, Instruments.WIRELESS, EAST);
+            for (int n = 1; n < 14; n++) InstrumentUse.adjust(world, x + i, y, z + 5, true, null, false);
+        }
+        InstrumentUse.adjust(world, x + 8, y, z + 5, false, null, false);
+        Controls.configure(world, x + 3, y, z + 5, 9);
         test.place(x, y - 1, z + 8, "Kinetic_Depot", UP);
         Vector3i at = new Vector3i(x, y, z + 8);
         var aim = InstrumentPlacement.align(world, at, Instruments.OBSERVER, WEST, null);
@@ -130,6 +144,9 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void sides() {
+        test.expect(SignalInputs.level(world, x + 1, y, z + 5) == 9 && SignalInputs.level(world, x + 6, y, z + 5) == 9,
+            "the wall lever and the wireless receiver carry nine through their separate supports");
+        Controls.configure(world, x + 3, y, z + 5, 0);
         test.expect(level(11, 8) == 15 && level(12, 8) == 14 && level(25, 8) == 1
             && SignalInputs.level(world, x + 11, y, z + 10) == 15,
             "a pulse selects and holds an Auto lamp and gives the whole row a distance reading");
@@ -154,6 +171,8 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void check() {
+        test.expect(SignalInputs.level(world, x + 1, y, z + 5) == 0 && SignalInputs.level(world, x + 6, y, z + 5) == 0,
+            "turning off the lever releases both supports");
         test.expect(SignalInputs.level(world, x + 11, y, z + 10) == 1 && level(11, 8) == 1
             && Instrument.at(world, x + 11, y, z + 8).output() == 0
             && SignalInputs.level(world, x + 25, y, z + 9) == 15,

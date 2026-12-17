@@ -71,7 +71,8 @@ public final class Instruments {
                 }
                 int level = s == null ? 0 : s.output;
                 return switch (id) {
-                    case WIRELESS -> new SignalOutputs.Output(level, null);
+                    case WIRELESS -> new SignalOutputs.Output(level, null, 0, s != null && s.receiving
+                        ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)) : null);
                     case OBSERVER -> SignalOutputs.Output.except(level, front(world, x, y, z).opposite());
                     case BELL -> new SignalOutputs.Output(level, null, 0,
                         Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)));

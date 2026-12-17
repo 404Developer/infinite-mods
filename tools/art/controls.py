@@ -303,7 +303,8 @@ def build_signal_controls():
         block.pop("Supporting", None)
         block.pop("InteractionHint", None)
         block.pop("Interactions", None)
-        block.update(states.pop("default"), VariantRotation="NESW", HitboxType=key, ParticleColor="#123D8F",
+        block.update(states.pop("default"), VariantRotation="DoublePipe" if name == LEVER else "NESW",
+                     HitboxType=key, ParticleColor="#123D8F",
                      BlockEntity={"Components": {"KineticControl": {}}}, State={"Definitions": states})
         if not name.endswith("_Latch"):
             block.update(InteractionHint="kinetic.interactionHints.control",

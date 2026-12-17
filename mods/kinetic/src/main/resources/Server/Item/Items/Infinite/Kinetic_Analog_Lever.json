@@ -73,7 +73,7 @@
     },
     "CustomModelAnimation": "Blocks/Infinite/Kinetic/Controls/Analog_Lever_Release.blockyanim",
     "Looping": false,
-    "VariantRotation": "NESW",
+    "VariantRotation": "DoublePipe",
     "State": {
       "Definitions": {
         "Level_1": {

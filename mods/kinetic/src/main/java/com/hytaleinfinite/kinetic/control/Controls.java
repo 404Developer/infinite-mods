@@ -72,6 +72,14 @@ public final class Controls {
         return base == null ? null : KINDS.get(base.getId());
     }
 
+    public static RotationTuple mountLever(Direction face) {
+        for (var turn : RotationTuple.VALUES) {
+            if (Direction.of(Blocks.rotate(turn, 0, 1, 0)) == face
+                && (face.dy != 0 || front(turn) == Direction.UP)) return turn;
+        }
+        return RotationTuple.NONE;
+    }
+
     static Direction front(RotationTuple rotation) {
         return Direction.of(Blocks.rotate(rotation, 0, 0, 1));
     }
@@ -121,7 +129,9 @@ public final class Controls {
         }
         int output = control.logic.output(kind);
         show(world, x, y, z, kind, output);
-        return new SignalOutputs.Output(output, face);
+        Direction support = kind == Kind.LEVER
+            ? Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)) : null;
+        return new SignalOutputs.Output(output, face, 0, support);
     }
 
     private static void show(World world, int x, int y, int z, Kind kind, int output) {
