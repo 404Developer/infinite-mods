@@ -15,6 +15,8 @@ import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
@@ -129,6 +131,9 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
         long middle = frame.offset(pivot, 1, 1, 0);
         long tip = frame.offset(pivot, 2, 1, 0);
         long obstacle = frame.offset(pivot, 1, 1, -1);
+        boolean sticker = axis == Direction.UP;
+        long pad = frame.offset(pivot, -1, 1, 0), landedPad = frame.offset(pivot, 0, 1, 1);
+        long parcel = frame.offset(pivot, -2, 1, 0), drop = frame.offset(pivot, 0, 1, 2);
         test.step(9, () -> {
             clear(pivot);
             put(motor, "Kinetic_Creative_Motor", axis);
@@ -136,13 +141,18 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             put(hub, Bearings.CHASSIS, axis);
             put(middle, STONE, Direction.UP);
             put(tip, "Soil_Dirt", frame.right());
+            if (sticker) {
+                put(pad, LinearMotion.STICKER, frame.right().opposite());
+                put(parcel, STONE, Direction.UP);
+                LinearMotion.adjust(world, x(pad), y(pad), z(pad), false);
+            }
         });
         test.step(15, () -> test.expect(KineticSource.set(world, x(motor), y(motor), z(motor), 30),
             "power the shaft behind the " + axis + " spindle"));
         test.step(23, () -> {
             test.expect(Math.abs(KineticNetworks.of(world).speed(x, y, z) - 30) < .01
                 && "Quarter turn".equals(Bearings.cycle(world, x, y, z))
-                && Bearings.toggle(world, x, y, z) && Bearing.at(world, x, y, z).size() == 3,
+                && Bearings.toggle(world, x, y, z) && Bearing.at(world, x, y, z).size() == (sticker ? 4 : 3),
                 "the " + axis + " bearing captures its plane and connects to a rear motor");
             if (axis == Direction.EAST) put(obstacle, STONE, Direction.UP);
         });
@@ -154,7 +164,7 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             }
             var data = Bearing.CODEC.encode(bearing, new ExtraInfo());
             var restored = Bearing.CODEC.decode(data, new ExtraInfo());
-            test.expect(restored != null && restored.size() == 3 && data.equals(Bearing.CODEC.encode(restored, new ExtraInfo())),
+            test.expect(restored != null && restored.size() == (sticker ? 4 : 3) && data.equals(Bearing.CODEC.encode(restored, new ExtraInfo())),
                 "the " + axis + " selection survives saving in local spindle coordinates");
             if (axis == Direction.EAST) {
                 test.expect(bearing.state() == Bearing.State.BLOCKED && at(tip, "Soil_Dirt") && at(obstacle, STONE),
@@ -170,6 +180,24 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
                 && Direction.of(Blocks.rotate(turned, 0, 1, 0)) == frame.forward().opposite()
                 && !Bearing.at(world, x, y, z).attached(), "the " + axis + " arm lands with matching block orientation");
         });
+        if (sticker) {
+            test.step(69, () -> {
+                var grip = LinearDrive.at(world, x(landedPad), y(landedPad), z(landedPad));
+                test.expect(grip != null && grip.gripping() && at(drop, STONE)
+                    && Blocks.isClear(Blocks.type(world, x(parcel), y(parcel), z(parcel))),
+                    "the rotary pad brings its loose cargo around the arc");
+                LinearMotion.adjust(world, x(landedPad), y(landedPad), z(landedPad), false);
+                test.expect(Bearings.toggle(world, x, y, z), "start a second turn after releasing the parcel");
+            });
+            test.step(98, () -> {
+                long next = frame.offset(pivot, 1, 1, 0);
+                var grip = LinearDrive.at(world, x(next), y(next), z(next));
+                test.expect(grip != null && !grip.gripping() && at(drop, STONE)
+                        && Blocks.isClear(Blocks.type(world, x(tip), y(tip), z(tip))),
+                    "the rotating arm leaves released cargo at the station · " + Bearing.at(world, x, y, z).state()
+                        + " · pad=" + grip + " · drop=" + at(drop, STONE));
+            });
+        }
         test.step(100, () -> clear(pivot));
     }
 }

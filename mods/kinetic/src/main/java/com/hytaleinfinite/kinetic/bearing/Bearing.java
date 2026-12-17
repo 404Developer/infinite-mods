@@ -302,7 +302,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             return false;
         }
         if (activeTurn == null) {
-            activeTurn = lower.load.new Turn(world, pos, lower.index, step);
+            activeTurn = lower.load.plan(world, pos, lower.index, step, false);
         }
         switch (activeTurn.advance(world, touched, next + 1e-10 >= 1)) {
             case CLEAR -> {
@@ -365,7 +365,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         }
         int step = next < 0 ? -1 : 1;
         if (deck.motion == null || deck.motion.direction() != step) {
-            deck.motion = deck.load.new Turn(world, pos, deck.index, step);
+            deck.motion = deck.load.plan(world, pos, deck.index, step, kind == Kind.CLOCKWORK);
         }
         // Clock hands straddle their nearest physical pose. An indexer must finish
         // a complete quarter before it can spend a step or release its payload.
@@ -382,12 +382,12 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             if (Math.abs(next) < 1e-7) {
                 // Keep the same props over exact 90-degree boundaries while
                 // the shaft runs. A stop retires them at this real landing.
-                if (!hand) deck.motion = deck.load.new Turn(world, pos, deck.index, step);
+                if (!hand) deck.motion = deck.load.plan(world, pos, deck.index, step, kind == Kind.CLOCKWORK);
                 return true;
             }
             // Retain the fraction beyond the cell boundary, but only after
             // validating the next sweep. The two arcs share their endpoint.
-            deck.motion = deck.load.new Turn(world, pos, deck.index, next < 0 ? -1 : 1);
+            deck.motion = deck.load.plan(world, pos, deck.index, next < 0 ? -1 : 1, kind == Kind.CLOCKWORK);
             outcome = deck.motion.advance(world, touched, false, landed, false);
         }
         switch (outcome) {

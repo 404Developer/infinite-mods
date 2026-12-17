@@ -38,6 +38,7 @@ final class BearingLoad {
     private static final String LINEAR = "Kinetic_Linear_Chassis";
     private final List<Piece> pieces;
     private final boolean hasControl;
+    private final boolean hasSticker;
     final boolean workshop;
 
     // A nonzero group identifies pieces bonded together at attachment. It is local to this selection.
@@ -59,6 +60,7 @@ final class BearingLoad {
     private BearingLoad(List<Piece> pieces) {
         this.pieces = List.copyOf(pieces);
         workshop = pieces.stream().anyMatch(p -> MobileWorkshop.mounted(p.block));
+        hasSticker = pieces.stream().anyMatch(p -> LinearMotion.STICKER.equals(p.block));
         hasControl = pieces.stream().anyMatch(p -> LinearMotion.CONTROL.equals(p.block));
     }
 
@@ -190,6 +192,7 @@ final class BearingLoad {
                 }
             }
             selected.add(new Piece(dx, dy, dz, name, groups.get(pos)));
+            if (LinearMotion.STICKER.equals(name)) continue; // Its cargo is picked at each departure.
             if (groups.containsKey(root)) {
                 continue; // No incidental pickup of a touching frame, wall or neighbouring door.
             }
@@ -216,12 +219,9 @@ final class BearingLoad {
                     continue;
                 }
                 String adjacent = Blocks.withoutState(type).getId();
-                if (LinearMotion.CONTACT.equals(adjacent)) {
+                if (LinearMotion.CONTACT.equals(adjacent) || LinearMotion.STICKER.equals(adjacent)) {
                     if (face(world, next) == d) queue.addLast(next);
                     continue;
-                }
-                if ("Kinetic_Sticker".equals(adjacent)) {
-                    continue; // A dock stays fixed. Its live grip is checked again at every step.
                 }
                 boolean hub = Bearings.CHASSIS.equals(name);
                 if (GLUE.equals(name) || GLUE.equals(adjacent)
@@ -240,7 +240,8 @@ final class BearingLoad {
             pos = BlockPos.offset(pos, toward);
             if (distance(pivot, pos, axis) <= 0 || block(world, pos) == null) break;
             queue.addLast(pos);
-            if (MobileWorkshop.head(block(world, pos)) || LinearMotion.CONTACT.equals(block(world, pos))) break;
+            if (MobileWorkshop.head(block(world, pos)) || LinearMotion.CONTACT.equals(block(world, pos))
+                    || LinearMotion.STICKER.equals(block(world, pos))) break;
         }
     }
 
@@ -261,7 +262,8 @@ final class BearingLoad {
         var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         if (type != null) {
             String id = Blocks.withoutState(type).getId();
-            if (LinearMotion.CONTROL.equals(id) || LinearMotion.CONTACT.equals(id) || MobileWorkshop.mounted(id)) return id;
+            if (LinearMotion.CONTROL.equals(id) || LinearMotion.CONTACT.equals(id) || LinearMotion.STICKER.equals(id)
+                    || MobileWorkshop.mounted(id)) return id;
         }
         return type == null || Blocks.isClear(type) ? null : type.getId();
     }
@@ -279,12 +281,13 @@ final class BearingLoad {
         return MobileWorkshop.cargo(name) ? MotionGroup.looseCargo(world, pos, name) : BlockMotion.carryable(world, pos);
     }
 
-    private static boolean docked(World world, long from) {
+    private static boolean docked(World world, long from, Map<Long, Long> moves) {
         for (Direction d : Direction.ALL) {
             long pos = BlockPos.offset(from, d);
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             var type = Blocks.withoutState(Blocks.type(world, x, y, z));
-            if (type != null && "Kinetic_Sticker".equals(type.getId()) && face(world, pos) == d.opposite()) {
+            if (type != null && LinearMotion.STICKER.equals(type.getId()) && !moves.containsKey(pos)
+                    && face(world, pos) == d.opposite()) {
                 var dock = LinearDrive.at(world, x, y, z);
                 if (dock == null || dock.gripping()) {
                     return true;
@@ -292,6 +295,55 @@ final class BearingLoad {
             }
         }
         return false;
+    }
+
+    /** Keep loose cargo out of the permanently saved deck. Each arm takes a fresh grip at a
+     * physical landing, with the same bounds and whole glue joints as the original assembly. */
+    Turn plan(World world, long pivot, int index, int step, boolean clock) {
+        if (!hasSticker) return new Turn(world, pivot, index, step);
+        var loaded = loaded(world, pivot, index, clock);
+        if (loaded != null) return loaded.new Turn(world, pivot, index, step);
+        var blocked = new Turn(world, pivot, index, step);
+        blocked.valid = false;
+        return blocked;
+    }
+
+    @Nullable
+    private BearingLoad loaded(World world, long pivot, int index, boolean clock) {
+        var frame = AxialRotation.about(face(world, pivot));
+        var members = new LongOpenHashSet();
+        var current = new ArrayList<>(rebase(index).pieces);
+        int group = 0;
+        for (Piece piece : current) {
+            members.add(piece.at(frame, pivot, 0));
+            group = Math.max(group, piece.group);
+        }
+        var settings = KineticSettings.current();
+        int radius = settings.bearingRadius();
+        for (int i = 0; i < current.size(); i++) {
+            Piece piece = current.get(i);
+            if (!LinearMotion.STICKER.equals(piece.block)) continue;
+            long pad = piece.at(frame, pivot, 0);
+            var drive = LinearDrive.at(world, BlockPos.x(pad), BlockPos.y(pad), BlockPos.z(pad));
+            if (drive == null || !drive.gripping()) continue;
+            long cargo = BlockPos.offset(pad, face(world, pad));
+            if (members.contains(cargo) || BlockMotion.path(world, cargo)) continue;
+            var bonded = Bonds.group(world, cargo);
+            if (bonded.length == 0 || bonded.length + current.size() > settings.movingBlocks()) return null;
+            int joint = bonded.length > 1 ? ++group : 0;
+            if (joint > MAX) return null;
+            for (long pos : bonded) {
+                int x = distance(pivot, pos, frame.right());
+                int y = distance(pivot, pos, frame.axis());
+                int z = distance(pivot, pos, frame.forward());
+                var name = block(world, pos);
+                if (name == null || !members.add(pos) || !inside(x, y, z) || clock && y != piece.y
+                        || y > settings.bearingHeight() || x * x + z * z > radius * radius
+                        || !available(world, pos)) return null;
+                current.add(new Piece(x, y, z, name, joint));
+            }
+        }
+        return current.size() == size() ? this : new BearingLoad(current).rebase(-index);
     }
 
     enum Result { CLEAR, MOVED, BLOCKED, EDITED, WORKING }
@@ -307,6 +359,7 @@ final class BearingLoad {
         private final String[] ids = new String[size()];
         private final Map<Long, Long> moves = HashMap.newHashMap(size());
         private final LongOpenHashSet swept = new LongOpenHashSet();
+        private final LongOpenHashSet gripping = hasSticker ? new LongOpenHashSet() : null;
         private boolean valid;
         private long nextCheck;
 
@@ -326,6 +379,13 @@ final class BearingLoad {
                 if (facing == null) return;
                 rotations[i] = facing.index();
                 ids[i] = piece.block;
+                long clearance = cell;
+                if (LinearMotion.STICKER.equals(piece.block)) {
+                    var pad = LinearDrive.at(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
+                    if (pad == null) return;
+                    if (pad.gripping()) gripping.add(cell);
+                    else clearance = BlockPos.offset(cell, face(world, cell));
+                }
                 moves.put(cell, to[i]);
                 // A negative arc traverses the positive arc from its other end.
                 long start = piece.at(0, step > 0 ? index : index + step);
@@ -336,7 +396,9 @@ final class BearingLoad {
                         || distance(pivot, at, frame.axis()) != piece.y) {
                         return;
                     }
-                    swept.add(at);
+                    // A released pad retracts from its working face. Its full-cube sweep
+                    // would otherwise catch the corner of the parcel it just put down.
+                    if (at != clearance || at == cell || at == to[i]) swept.add(at);
                 }
             }
             valid = true;
@@ -396,7 +458,13 @@ final class BearingLoad {
                 long cell = from[i];
                 long above = BlockPos.offset(cell, Direction.UP);
                 long behind = BlockPos.offset(cell, frame.axis().opposite());
-                if (docked(world, cell) || !available(world, cell)
+                if (LinearMotion.STICKER.equals(ids[i])) {
+                    var pad = LinearDrive.at(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
+                    if (pad == null || pad.gripping() != gripping.contains(cell)) return Result.BLOCKED;
+                    long cargo = BlockPos.offset(cell, face(world, cell));
+                    if (pad.gripping() && !moves.containsKey(cargo) && !BlockMotion.path(world, cargo)) return Result.BLOCKED;
+                }
+                if (docked(world, cell, moves) || !available(world, cell)
                     || frame.axis().dy == 0 && !moves.containsKey(above) && BlockMotion.occupied(world, above)
                     || cell != to[i] && Bearing.at(world, BlockPos.x(behind), BlockPos.y(behind), BlockPos.z(behind)) != null) {
                     return Result.BLOCKED;
