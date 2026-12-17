@@ -29,7 +29,7 @@ public final class StockMarketPage extends BlockScreen {
         "Pick5", "Pick6", "Pick7", "Pick8");
     private static final List<String> GAUGE = List.of("Sample", "Mode", "AccessNetwork", "Scope", "Expiry", "Enable", "Less", "Lower", "Higher", "More",
         "PrevNetwork", "NextNetwork", "PrevAddress", "NextAddress", "Request", "Reset", "Add", "Clear", "Read", "Order");
-    private static final List<String> TABLE = List.of("Sample", "Price", "PriceDown", "PriceUp", "Outlet", "Enable", "Collect", "Add", "Clear", "Read");
+    private static final List<String> TABLE = List.of("Sample", "Price", "PriceDown", "PriceUp", "Ship", "Outlet", "Enable", "Collect", "Add", "Clear", "Read");
     private static final List<String> FILTER = List.of("PrevAddress", "NextAddress", "Mode", "Enable");
 
     private final StockMarket market;
@@ -175,6 +175,9 @@ public final class StockMarketPage extends BlockScreen {
         if (market.kind() == StockMarket.GAUGE && !ItemStack.isEmpty(chosen) && Parcel.TAG.equals(chosen.getItemId())) {
             return "Click a Mail arrow to use " + Parcel.destination(chosen);
         }
+        if (market.shipping()) return "Ships to " + market.destination() + " · Link " + market.networkLabel();
+        if (editing && market.kind() == StockMarket.TABLE && !ItemStack.isEmpty(chosen) && Parcel.TAG.equals(chosen.getItemId()))
+            return "Ship uses your closest private link within 16";
         if (market.bundle()) {
             return word(editing && !market.enabled() ? "bundleSetup" : "bundleHelp");
         }
@@ -245,7 +248,11 @@ public final class StockMarketPage extends BlockScreen {
             if (table) {
                 view.slots("#Cost", List.of(icon(market.price())));
                 view.text("#PriceName", name(market.price(), 18));
-                view.text("#BuyerGuide", editing ? "" : word("buyHelp"));
+                view.visible("#Outlet", editing && !market.shipping());
+                view.visible("#Collect", editing && !market.shipping());
+                view.text("#ShipText", market.shipping() ? "Local" : "Ship");
+                view.text("#BuyerGuide", market.shipping() && !editing ? "Ships to " + shorten(market.destination(), 25)
+                    : editing ? "" : word("buyHelp"));
                 view.text("#Sales", Format.number(market.sales()));
                 String outlet = market.outlet() ? " ↓ " : " · ";
                 view.text("#Drawer", editing ? word("drawer") + outlet + market.contents().size() + " / " + StockMarket.DRAWER : "");

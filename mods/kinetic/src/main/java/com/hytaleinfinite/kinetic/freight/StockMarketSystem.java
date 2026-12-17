@@ -135,6 +135,10 @@ public final class StockMarketSystem {
         m.current = 0;
         m.blocked = "";
         if (m.sample == null) return null;
+        if (m.shipping()) {
+            MarketOrder.measure(world, pos, m);
+            return null;
+        }
         if (m.kind() == GAUGE && m.scope != STORE) {
             m.current = StockNetwork.count(world, pos, m.network, m.sample);
             if (m.scope == RECIPE && m.pending > 0 && m.current >= m.expected) {
@@ -279,6 +283,7 @@ public final class StockMarketSystem {
                     lines.add((m.bundle() ? "Bundle" : Format.items(m.sample)) + " for " + Format.items(m.price));
                 }
                 lines.add(m.sales + " sold · Drawer " + m.cargo.size() + " / " + DRAWER);
+                if (m.shipping()) lines.add("Stock Link " + m.networkLabel() + " · Ships to " + m.destination());
                 if (m.outlet()) lines.add("Payment outlet open underneath");
             } else {
                 lines.add("Network " + m.networkLabel() + " · Address " + m.destination());

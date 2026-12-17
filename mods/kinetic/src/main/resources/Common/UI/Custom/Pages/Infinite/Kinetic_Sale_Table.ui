@@ -435,6 +435,22 @@ $C.@PageOverlay {
     }
     }
 
+    Button #Ship {
+      Anchor: (Left: 498, Top: 416, Width: 106, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ShipText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
     Label {
       Anchor: (Left: 64, Top: 474, Width: 232, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);

@@ -16,7 +16,8 @@ final class MarketControls {
     static String apply(World world, long pos, StockMarket m, ItemContainer hand, short slot, UUID player,
                         String action, int quote) {
         if (m.kind() == TABLE && "Buy".equals(action)) {
-            return TradeCounter.buy(world, pos, m, hand, slot, quote);
+            return m.shipping() ? MarketOrder.buy(world, pos, m, hand, slot, quote)
+                : TradeCounter.buy(world, pos, m, hand, slot, quote);
         }
         ItemStack held = hand.getItemStack(slot);
         if (m.kind() != FILTER && "Copy".equals(action)) {
@@ -80,7 +81,14 @@ final class MarketControls {
                 m.cloth = colour;
                 result = "Finish · " + colour.replace('_', ' ');
             }
+            case "Ship" -> {
+                if (m.kind() != TABLE) return "Unavailable";
+                boolean wasShipping = m.shipping();
+                result = MarketOrder.connect(world, pos, m, player, held);
+                if (wasShipping == m.shipping()) return result;
+            }
             case "Outlet" -> {
+                if (m.shipping()) return "Collect at the Stock Link";
                 if (m.kind() != TABLE) return "Unavailable";
                 m.outlet = !m.outlet;
                 result = m.outlet ? "Payments available underneath" : "Payment outlet closed";

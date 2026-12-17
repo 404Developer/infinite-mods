@@ -105,6 +105,8 @@ public final class StockMarket implements Component<ChunkStore> {
         .documentation("Number still awaiting delivery, including partial loads.").add()
         .append(new KeyedCodec<>("PrivateNetwork", Codec.BOOLEAN), (m, v) -> m.locked = v, m -> m.locked)
         .documentation("Use only stock links bound to the gauge owner.").add()
+        .append(new KeyedCodec<>("Register", Codec.LONG), (m, v) -> m.register = v, m -> m.register)
+        .documentation("Private stock link used for storefront sales and payment collection.").add()
         .append(new KeyedCodec<>("Scope", Codec.INTEGER), (m, v) -> m.scope = Math.clamp(v, STORE, RECIPE), m -> m.scope)
         .documentation("Rear inventory, linked network or production order.").add()
         .append(new KeyedCodec<>("Timeout", Codec.INTEGER),
@@ -139,6 +141,7 @@ public final class StockMarket implements Component<ChunkStore> {
     @Nullable UUID owner;
     @Nullable UUID builder;
     @Nullable UUID group;
+    long register;
     int network = 1;
     int address = 1;
     String mailName = "";
@@ -203,6 +206,7 @@ public final class StockMarket implements Component<ChunkStore> {
     public int current() { return kind == FILTER ? cargo.size() : current; }
     public int pending() { return pending; }
     public boolean locked() { return locked; }
+    public boolean shipping() { return kind == TABLE && scope == NETWORK; }
     public boolean monitorsNetwork() { return scope == NETWORK; }
     public boolean ordersRecipes() { return scope == RECIPE; }
     public String scope() { return scope == STORE ? "Rear" : scope == NETWORK ? "Network" : "Recipe"; }
@@ -373,6 +377,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.restockTicks = restockTicks;
         m.pending = pending;
         m.locked = locked;
+        m.register = register;
         m.scope = scope;
         m.timeout = timeout;
         m.waiting = waiting;

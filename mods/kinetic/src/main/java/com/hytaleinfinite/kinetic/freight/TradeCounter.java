@@ -58,10 +58,10 @@ final class TradeCounter {
         boolean complete = withdraw(stock, lines, taken);
         ItemStack goods = !complete ? null : shop.bundle() ? Parcel.seal(taken, shop.destination()) : taken.getFirst();
         var escrow = new SimpleItemContainer((short) debits.size());
-        if (goods == null || !charge(hand, debits, escrow)
+        if (goods == null || !charge(hand, debits, escrow, 1)
                 || !payment.equals(hand.getItemStack(first.slot))
                 || !hand.replaceItemStackInSlot(first.slot, payment, goods).succeeded()) {
-            refund(world, pos, hand, debits, escrow);
+            refund(world, pos, hand, debits, escrow, 1);
             // A port that changed between the preflight and the withdrawal may reject a return.
             // Save every refused remainder in the owner's drawer, including across a restart.
             for (ItemStack lot : taken) {
@@ -100,10 +100,10 @@ final class TradeCounter {
         return lines.equals(taken);
     }
 
-    private record Debit(short slot, ItemStack before, int amount) {}
+    record Debit(short slot, ItemStack before, int amount) {}
 
     /** Prefer a selected matching stack, then exact payments and small stacks that free space. */
-    private static List<Debit> payment(ItemStack price, ItemContainer hand, short selected) {
+    static List<Debit> payment(ItemStack price, ItemContainer hand, short selected) {
         var candidates = new ArrayList<Debit>();
         int total = price.getQuantity();
         for (short i = 0; i < hand.getCapacity(); i++) {
@@ -136,8 +136,8 @@ final class TradeCounter {
         return empty;
     }
 
-    private static boolean charge(ItemContainer hand, List<Debit> debits, ItemContainer escrow) {
-        for (short i = 1; i < debits.size(); i++) {
+    static boolean charge(ItemContainer hand, List<Debit> debits, ItemContainer escrow, int first) {
+        for (short i = (short) first; i < debits.size(); i++) {
             var d = debits.get(i);
             if (!d.before.equals(hand.getItemStack(d.slot))
                 || Containers.move(hand, d.slot, escrow, i, d.amount) != d.amount) return false;
@@ -145,8 +145,8 @@ final class TradeCounter {
         return true;
     }
 
-    private static void refund(World world, long pos, ItemContainer hand, List<Debit> debits, ItemContainer escrow) {
-        for (short i = 1; i < debits.size(); i++) {
+    static void refund(World world, long pos, ItemContainer hand, List<Debit> debits, ItemContainer escrow, int first) {
+        for (short i = (short) first; i < debits.size(); i++) {
             var d = debits.get(i);
             if (ItemStack.isEmpty(escrow.getItemStack(i))) continue;
             Containers.move(escrow, i, hand, d.slot, d.amount);

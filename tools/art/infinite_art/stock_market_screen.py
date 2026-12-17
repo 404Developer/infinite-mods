@@ -246,6 +246,8 @@ def list_controls(machine):
         yield action(name, 34 + 54 * i, 209, public=name == "Copy")
     if machine == GAUGE:
         yield action("Order", 249, 208, kind="Go")
+    if machine == TABLE:
+        yield action("Ship", 249, 208, "", "Go")
     yield caption("slot", 32, 237, 116, 18, 15, GOLD)
     yield field("Chosen", 150, 237, 152, 18, 15)
     yield grid("Bar", 34, 256, 9)
