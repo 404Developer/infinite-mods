@@ -1,0 +1,105 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Ember_Cage.name",
+    "Description": "kinetic.items.Kinetic_Ember_Cage.description"
+  },
+  "Categories": [
+    "Infinite.Machines"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Ember_Cage.png",
+  "IconProperties": {
+    "Scale": 0.58823,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -14
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Rock_Stone_Cobble",
+        "Quantity": 4
+      }
+    ],
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Ember_Cage.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Ember_Cage.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Burner",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3a3d42",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.cage",
+    "Interactions": {
+      "Use": {
+        "Interactions": [
+          {
+            "Type": "Kinetic_Burner"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Coals": {
+          "Light": {
+            "Color": "#b72"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Furnace_On",
+              "TargetNodeName": "Fire",
+              "Scale": 0.55
+            }
+          ]
+        },
+        "Veil": {
+          "Light": {
+            "Color": "#59c"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Blue",
+              "TargetNodeName": "Fire",
+              "Scale": 0.55
+            }
+          ],
+          "AmbientSoundEventId": "SFX_Kinetic_Veil_Flame"
+        }
+      }
+    }
+  },
+  "MaxStack": 1
+}

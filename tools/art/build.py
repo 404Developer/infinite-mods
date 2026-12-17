@@ -2959,6 +2959,14 @@ def mix_bits_picture() -> np.ndarray:
     return particle_frames(img)
 
 
+def build_ember_cage():
+    """An iron cage before a spirit moves in. The two fires share its open grate and flame socket."""
+    made, _made[0] = _made[0], MIXER_SEEDS + 120
+    item = "Kinetic_Ember_Cage"
+    block(KINETIC, "Kinetic", "Ember_Cage", item, burner_model(), None, px.KINETIC + (TEAL, AMBER, PEARL))
+    _made[0] = made
+
+
 def build_mixer() -> None:
     """The mixer, its animations, and the basin and burner under it."""
     ramps = px.KINETIC
@@ -3027,6 +3035,7 @@ def build_mixer() -> None:
         b["State"] = {"Definitions": states}
 
     edit_item(KINETIC, "Kinetic_Burner", burner_item)
+    build_ember_cage()
     save_png(mix_bits_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Mixing.png")
     _made[0] = made
 

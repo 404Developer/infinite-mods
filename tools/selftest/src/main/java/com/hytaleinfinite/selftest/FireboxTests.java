@@ -6,12 +6,32 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.fan.Airing;
+import com.hytaleinfinite.kinetic.mixing.EmberCage;
 import com.hytaleinfinite.kinetic.mixing.Burner;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import java.util.ArrayList;
 import static com.hytaleinfinite.api.world.Direction.UP;
 
 record FireboxTests(SelfTest test, World world, int x, int y, int z) {
+    private void cage() {
+        var coal = new ItemStack("Ingredient_Charcoal");
+        var veil = new ItemStack("Ingredient_Void_Essence");
+        test.place(x, y, z, EmberCage.ID, UP);
+        test.expect(EmberCage.at(world, x, y, z) && Burners.at(world, x, y, z) == null && Airing.at(world, x, y, z) == null,
+            "an unlit cage passes plain air");
+        test.expect(!EmberCage.light(world, x, y, z, null) && !EmberCage.light(world, x, y, z, new ItemStack("Rock_Stone"))
+            && EmberCage.light(world, x, y, z, coal) && Airing.at(world, x, y, z) == Airing.SMOKING
+            && !EmberCage.light(world, x, y, z, coal), "charcoal starts smoking once");
+        test.expect(EmberCage.light(world, x, y, z, veil) && Airing.at(world, x, y, z) == Airing.HAUNTING
+            && Burners.heat(world, x, y, z) == Burner.Heat.COLD && !EmberCage.light(world, x, y, z, veil),
+            "Void Essence changes a lit cage to haunting without heating a Basin");
+        test.expect(EmberCage.light(world, x, y, z, ItemStack.EMPTY) && Airing.at(world, x, y, z) == null,
+            "empty hand snuffs a lit cage");
+        Blocks.place(world, x, y, z, "air", UP);
+        test.expect(!EmberCage.light(world, x, y, z, coal), "a stale use cannot light a removed cage");
+    }
+
     void use(PretendPlayer visitor) {
         var ref = visitor.ref().getReference();
         var store = ref.getStore();
@@ -19,6 +39,7 @@ record FireboxTests(SelfTest test, World world, int x, int y, int z) {
         var mode = player.getGameMode();
         var cake = new ItemStack("Kinetic_Ember_Cake");
         var essence = new ItemStack("Ingredient_Fire_Essence");
+        cage();
         test.place(x, y, z, "Kinetic_Burner", UP);
         try {
             Player.setGameMode(ref, GameMode.Adventure, store);

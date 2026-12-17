@@ -37,6 +37,12 @@ public final class BurnerInteraction extends BlockInteraction {
         if (entity == null) {
             return false;
         }
+        if (EmberCage.at(world, block.x, block.y, block.z)) {
+            if (!ItemStack.isEmpty(held) && !Hands.holding(context, held)) return false;
+            if (!EmberCage.light(world, block.x, block.y, block.z, held)) return false;
+            if (!ItemStack.isEmpty(held)) Hands.swap(commandBuffer, context, entity, held, 1, List.of(), block);
+            return true;
+        }
         var hand = context.getHeldItemContainer();
         short slot = context.getHeldItemSlot();
         if (ItemStack.isEmpty(held) || hand == null || slot < 0 || slot >= hand.getCapacity()

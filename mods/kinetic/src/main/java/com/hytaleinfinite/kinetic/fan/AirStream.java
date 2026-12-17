@@ -4,6 +4,7 @@ import com.hypixel.hytale.math.shape.Box;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.mixing.EmberCage;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import javax.annotation.Nonnull;
@@ -119,7 +120,7 @@ final class AirStream {
     private static boolean isAiry(BlockType type) {
         var base = Blocks.withoutState(type);
         String id = base == null ? type.getId() : base.getId();
-        if ("Kinetic_Burner".equals(id) || Airing.screen(id) != null) {
+        if (EmberCage.ID.equals(id) || "Kinetic_Burner".equals(id) || Airing.screen(id) != null) {
             return true;
         }
         for (String airy : AIRY) {

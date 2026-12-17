@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.mixing.Burner;
 import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.mixing.EmberCage;
 import com.hytaleinfinite.api.world.Fluids;
 import java.util.ArrayList;
 import java.util.List;
@@ -112,6 +113,13 @@ public enum Airing implements Treatment {
             return null;
         }
         String block = type.getId();
+        if (EmberCage.ID.equals(block)) {
+            return switch (Blocks.state(world, x, y, z)) {
+                case EmberCage.SMOKE -> SMOKING;
+                case EmberCage.VEIL -> HAUNTING;
+                default -> null;
+            };
+        }
         if ("Kinetic_Burner".equals(block)) {
             var burner = Burners.at(world, x, y, z);
             return burner == null ? null : burner.heat() == Burner.Heat.COLD ? SMOKING : BLASTING;
