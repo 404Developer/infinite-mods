@@ -86,7 +86,7 @@ final class ElevatorCabin {
     /** A failed read or a loose cable anchor prevents dispatch, even on the downward trip. */
     static int scan(ElevatorDeck deck, int glue) {
         if (deck.joined() < 0) return OUTSIDE;
-        int occupied = 0, adhesive = 0;
+        int occupied = 0, adhesive = 0, gates = 0;
         for (int bit = 0; bit < 9; bit++) {
             if ((deck.mask() & 1 << bit) == 0) {
                 continue;
@@ -111,18 +111,23 @@ final class ElevatorCabin {
                 if (bit == 4 && h < 3 || ElevatorDeck.ANCHOR.equals(name) != (flag == ROOF_CENTER)) {
                     return DISCONNECTED;
                 }
+                if (Elevators.GATE.equals(name)) {
+                    // Only the four central aisles have a well-defined opening side.
+                    if ((bit & 1) == 0 || h > 2 || h == 2 && !carries(gates, bit, 1)) return DISCONNECTED;
+                    gates |= flag;
+                }
                 occupied |= flag;
                 if (LinearMotion.ADHESIVE.equals(name)) {
                     adhesive |= flag;
                 }
             }
         }
-        int joined = (int) (deck.joined() >>> 9);
+        int joined = (int) (deck.joined() >>> 9) | gates;
         if ((joined & ~occupied) != 0) return DISCONNECTED;
         int load = connected(occupied, adhesive, glue, joined);
         // A quick-glued or adhesive wall may itself have a general glue joint.
         // Follow that group too, or refuse to shear it against a shaft wall.
-        int visited = joined;
+        int visited = joined & ~gates;
         while ((load & ~visited) != 0) {
             int bit = Integer.numberOfTrailingZeros(load & ~visited);
             long at = BlockPos.offset(ElevatorDeck.panel(deck.center(), bit % 9), 0, bit / 9 + 1, 0);
@@ -144,12 +149,14 @@ final class ElevatorCabin {
             && Math.abs(b.max.x - 1) < 1e-7 && Math.abs(b.max.y - 1) < 1e-7 && Math.abs(b.max.z - 1) < 1e-7;
     }
 
-    /** Only registered controls can bring block data into a moving cabin. */
+    /** The cabin gate has a transient shaft link. Powered controls need a full settings snapshot. */
     static boolean movable(World world, long pos) {
         BlockType type = Elevators.type(world, pos);
         return type != null && (!type.hasSupport() || type.shouldIgnoreSupportWhenPlaced())
             && !KineticNetworks.of(world).isSwept(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))
-            && (MountedControl.handles(Blocks.withoutState(type).getId())
+            && (Elevators.GATE.equals(Blocks.withoutState(type).getId())
+                ? ElevatorStop.at(world, pos) != null
+                : MountedControl.handles(Blocks.withoutState(type).getId())
                 ? BlockMotion.carryable(world, pos) && MountedControl.capture(world, pos) != null
                 : type.getBlockEntity() == null && Blocks.withoutState(type).getBlockEntity() == null
                     && BlockMotion.movable(world, pos));

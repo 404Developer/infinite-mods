@@ -153,8 +153,11 @@ public final class Elevators {
             if (PLATFORM.equals(name)) {
                 continue;
             }
-            ElevatorRoute route = INDICATOR.equals(name) && !CONTACT.equals(id(world, BlockPos.offset(pos, Direction.DOWN)))
-                ? null : resolve(columns, pos, name);
+            // Stack a second gate over the sill for a full-height opening, even at the highest stop.
+            long below = BlockPos.offset(pos, Direction.DOWN);
+            long sill = GATE.equals(name) && GATE.equals(id(world, below)) ? below : pos;
+            ElevatorRoute route = INDICATOR.equals(name) && !CONTACT.equals(id(world, below))
+                ? null : resolve(columns, sill, name);
             if (route != null) {
                 route.add(pos, name);
                 stop.link = route.pulley;
@@ -335,7 +338,8 @@ public final class Elevators {
         int level = lift.number(INDICATOR.equals(name) ? y - 1 : y);
         if (CONTACT.equals(name) || INDICATOR.equals(name) || GATE.equals(name)) {
             lines.add(level == 0 ? "Fit a call contact at this landing" : lift.floorLabel(level) + " · Y " + lift.floors[level - 1]);
-            if (CONTACT.equals(name)) lines.add("F with a timetable to name this floor");
+            if (CONTACT.equals(name)) lines.add("F with a timetable to set the name, code and door sides");
+            if (GATE.equals(name)) lines.add("Set one or two gates on the middle panel of a cabin edge to ride with it");
         }
         lines.add(lift.status);
         if (CONTROLS.equals(name)) {

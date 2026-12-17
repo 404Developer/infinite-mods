@@ -297,6 +297,7 @@ final class ElevatorTests {
         obstacle.build();
         broken.build();
         visitor.build();
+        visitor.put(0, LOW, -2, GATE);
         visitor.put(2, LOW, 1, Instruments.LINK);
         cargo.build();
         protectedLoad.build();
@@ -565,6 +566,9 @@ final class ElevatorTests {
         test.later(4, () -> {
             player.type("Entry", "Foundry");
             player.type("Code", "f1");
+            player.click("Doors");
+            player.click("Doors");
+            player.click("Doors");
         });
         test.later(8, () -> player.click("Save"));
         test.later(13, () -> {
@@ -572,6 +576,8 @@ final class ElevatorTests {
                 "the sign names a contact and its linked board without changing the number");
             test.expect(Instruments.configure(world, block.x, block.y, block.z + 1, 16,
                 Instrument.Port.REAR, Instrument.Mode.FLOOR_CODE, 0, "", ""), "switch to the compact landing code");
+            test.expect("Doors  South".equals(player.text("DoorsText")) && Blocks.DEFAULT_STATE.equals(visitor.state(0, LOW, -2))
+                && "Open".equals(visitor.state(0, LOW, 2)), "serve the south doors only at this landing");
             player.type("Entry", "invalid|two");
         });
         test.later(17, () -> player.click("Save"));
@@ -585,6 +591,8 @@ final class ElevatorTests {
             test.expect("Foundry".equals(visitor.lift().floorName(1)) && "F1".equals(visitor.lift().floorCode(1))
                 && visitor.lift().calls().length == 0 && link != null && link.value() == 1 && "F1".equals(link.text()),
                 "both names survive a component reload and the compact display keeps floor one");
+            test.expect(Blocks.DEFAULT_STATE.equals(visitor.state(0, LOW, -2)) && "Open".equals(visitor.state(0, LOW, 2)),
+                "the landing retains its selected door side after a contact reload");
             proceed.run();
         });
     }

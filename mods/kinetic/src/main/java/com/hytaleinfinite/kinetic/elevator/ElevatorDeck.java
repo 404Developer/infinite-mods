@@ -188,13 +188,18 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                 }
                 long from = BlockPos.offset(pos, 0, h, 0);
                 String block = id(world, from);
-                if (PLATFORM.equals(block)) {
+                if (GATE.equals(block)) {
+                    ElevatorStop door = ElevatorStop.at(world, from);
+                    if (door == null || door.link != pulley || !ElevatorCabin.movable(world, from)) {
+                        return "Connect the cabin gates to this shaft only";
+                    }
+                } else if (PLATFORM.equals(block)) {
                     if (!proxy(from, ElevatorStop.at(world, from), h)) return "Check the moving wall panels";
                     custom |= 1L << (h * 9 + bit);
                 } else if (!ElevatorCabin.movable(world, from)) {
                     return "Use intact building blocks for the cabin and remove attachments";
                 } else if ((joined != 0 || controls.glue != 0) && !CabinFrames.parts().contains(block)
-                        && !MountedControl.handles(block) && ElevatorCabin.full(world, from)) {
+                        && !GATE.equals(block) && !MountedControl.handles(block) && ElevatorCabin.full(world, from)) {
                     custom |= 1L << (h * 9 + bit);
                 }
                 if (!usable(from, false) || attached(from, 0)) {

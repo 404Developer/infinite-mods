@@ -208,7 +208,10 @@ def route_panel():
 
 def sign(landing=False):
     yield label("", 24, 60, 166, 24, 18, MINT, " #Current")
-    yield label(TEXT+"current", 214, 59, 88, 25, 15, WHITE)
+    if landing:
+        yield key("Doors", "Action", 203, 61)
+    else:
+        yield label(TEXT+"current", 214, 59, 88, 25, 15, WHITE)
     yield f"""TextField #Entry {{
       {anchor(23, 91, 121 if landing else 168, 22)}
       Padding: (Left: 10, Right: 10);

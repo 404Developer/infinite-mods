@@ -45,6 +45,17 @@ final class ExpressLiftTests {
         test.expect(KineticSource.set(world, cx - 1, MOTOR, z, rpm), "drive a 140-block lift at " + rpm);
     }
 
+    private boolean gatesClosed = true;
+
+    private boolean gate(int bottom, boolean open) {
+        for (int y = bottom; y <= bottom + 1; y++) {
+            var type = Blocks.withoutState(Blocks.type(world, x + 1, y, z));
+            if (type == null || !Elevators.GATE.equals(type.getId())
+                || open != "Open".equals(Blocks.state(world, x + 1, y, z))) return false;
+        }
+        return true;
+    }
+
     void schedule() {
         new LiftRiderTests(test, world, x, LOW, z + 12).schedule();
         test.step(1, () -> {
@@ -54,9 +65,12 @@ final class ExpressLiftTests {
         test.step(12, () -> {
             build(x);
             build(x + 9);
+            test.place(x + 1, LOW, z, Elevators.GATE, Direction.EAST);
+            test.place(x + 1, LOW + 1, z, Elevators.GATE, Direction.EAST);
             test.place(x + 10, JAM, z, "Rock_Calcite", Direction.UP);
         });
         test.step(24, () -> {
+            test.expect(gate(LOW, true), "the double cabin gate opens while boarding");
             for (int cx : new int[]{x, x + 9}) {
                 var drive = Elevator.at(world, cx, MOTOR, z);
                 test.expect(drive != null && drive.stops() == 2 && drive.floor() == 1 && drive.speedLimit() == 39.8
@@ -74,6 +88,10 @@ final class ExpressLiftTests {
             double next = lift.height();
             fastest = Math.max(fastest, (next - previous) * world.getTps());
             smooth &= next >= previous && next <= HIGH && lift.stops() == 2;
+            if (next > LOW && next < HIGH) {
+                int sill = Math.floorDiv(lift.step() - 1, 32) + 1;
+                gatesClosed &= gate(sill, false);
+            }
             previous = next;
         });
         test.step(end, () -> {
@@ -82,6 +100,9 @@ final class ExpressLiftTests {
             double cap = Math.min(39.8, KineticSettings.current().maxRotationSpeed() / 12.8);
             test.expect(lift != null && lift.floor() == 2 && smooth && previous == HIGH && Math.abs(fastest - cap) < .001,
                 "cross every shaft section and respect the live speed cap · " + fastest + " / " + cap + " at " + previous);
+            test.expect(gatesClosed && gate(HIGH, true) && Blocks.type(world, x + 1, LOW, z) == BlockType.EMPTY
+                && Blocks.type(world, x + 1, LOW + 1, z) == BlockType.EMPTY,
+                "both cabin gates stay closed in motion and reopen at the highest stop without leaving copies");
             test.expect(jammed != null && jammed.height() > LOW + 64 && jammed.height() <= JAM - 2
                 && "Rock_Calcite".equals(Blocks.type(world, x + 10, JAM, z).getId()) && jammed.destination() == 2,
                 "a single high obstacle halts the whole moving deck before contact · "

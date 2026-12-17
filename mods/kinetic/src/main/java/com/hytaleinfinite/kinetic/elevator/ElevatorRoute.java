@@ -87,11 +87,28 @@ final class ElevatorRoute {
         }
     }
 
+    private boolean opens(long pos) {
+        int y = BlockPos.y(pos);
+        if (!lift.docked(y)) {
+            if (!lift.docked(y - 1) || !GATE.equals(id(world, BlockPos.offset(pos, 0, -1, 0)))) return false;
+            y--;
+        }
+        // A floor can have multiple call buttons. Default buttons don't override an explicit choice.
+        for (long at : contacts) {
+            if (BlockPos.y(at) != y) continue;
+            ElevatorStop stop = ElevatorStop.at(world, at);
+            if (stop != null && stop.doors != ElevatorStop.Doors.ALL) return stop.doors.opens(pulley, pos);
+        }
+        return true;
+    }
+
     /** Never close through a person standing in the doorway. */
     private boolean doors(boolean departing) {
         boolean clear = true;
         for (long pos : gates) {
-            boolean open = !departing && lift.docked(BlockPos.y(pos));
+            // A cabin gate can have changed cells on this very step.
+            if (!GATE.equals(id(world, pos))) continue;
+            boolean open = !departing && opens(pos);
             if (open == "Open".equals(state(world, pos))) {
                 continue;
             }

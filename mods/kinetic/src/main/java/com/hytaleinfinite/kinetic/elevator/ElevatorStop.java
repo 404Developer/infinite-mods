@@ -17,6 +17,8 @@ public final class ElevatorStop implements Component<ChunkStore> {
     static final long NONE = Long.MIN_VALUE;
     static ComponentType<ChunkStore, ElevatorStop> type;
     public static final BuilderCodec<ElevatorStop> CODEC = BuilderCodec.builder(ElevatorStop.class, ElevatorStop::new)
+        .append(new KeyedCodec<>("DoorSides", Codec.STRING), (s, v) -> s.doors = Doors.read(v), s -> s.doors.name())
+        .documentation("Sides to open on arrival at this landing.").add()
         .append(new KeyedCodec<>("Code", Codec.STRING), (s, v) -> s.code = LandingPage.code(v), s -> s.code)
         .documentation("Optional short floor code on this call contact.").add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (s, v) -> s.name = LandingPage.clean(v), s -> s.name)
@@ -37,6 +39,30 @@ public final class ElevatorStop implements Component<ChunkStore> {
         .documentation("Custom cells awaiting restoration, stored on the controls in four layers of nine.").add()
         .build();
 
+    enum Doors {
+        ALL("All", 15), NORTH("North", 1), EAST("East", 2), SOUTH("South", 4), WEST("West", 8),
+        NS("N/S", 5), EW("E/W", 10), CLOSED("Off", 0);
+
+        final String label;
+        final int mask;
+        Doors(String label, int mask) {
+            this.label = label;
+            this.mask = mask;
+        }
+
+        static Doors read(String value) {
+            for (var sides : values()) if (sides.name().equals(value)) return sides;
+            return ALL;
+        }
+
+        boolean opens(long pulley, long gate) {
+            int x = BlockPos.x(gate) - BlockPos.x(pulley);
+            int z = BlockPos.z(gate) - BlockPos.z(pulley);
+            return (mask & (z < 0 ? 1 : x > 0 ? 2 : z > 0 ? 4 : 8)) != 0;
+        }
+    }
+
+    Doors doors = Doors.ALL;
     String name = "";
     String code = "";
     long carrier = NONE;
@@ -70,6 +96,7 @@ public final class ElevatorStop implements Component<ChunkStore> {
         ElevatorStop copy = new ElevatorStop();
         copy.name = name;
         copy.code = code;
+        copy.doors = doors;
         copy.high = high;
         copy.carrier = carrier;
         copy.glue = glue;
