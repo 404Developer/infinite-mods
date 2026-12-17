@@ -219,7 +219,8 @@ final class Gantry {
                         drive.status = "Use one carrier per working assembly";
                         continue;
                     }
-                    var result = WorkshopStep.run(world, load, way, claimed, i == 0, step != 0);
+                    var result = WorkshopStep.run(world, load, way, claimed, i == 0, step != 0,
+                        Math.abs(distance) * world.getTps());
                     drive.status = result.status();
                     if (result.servicing()) {
                         drive.servicing |= bit;

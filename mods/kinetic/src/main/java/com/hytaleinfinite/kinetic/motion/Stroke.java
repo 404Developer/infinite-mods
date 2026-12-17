@@ -307,7 +307,8 @@ record Stroke(World world, long base, String name, LinearDrive drive, Direction 
             return drive.cargo.same(cells) || stop("Load changed · checking attachments");
         }
         var result = WorkshopStep.prepare(world, cells, way, claimed, end, true, way == face ? cells[0] : tip,
-            way == face ? LongSet.of() : tips());
+            way == face ? LongSet.of() : tips(),
+            Math.abs(team == null ? drive.distance(rpm(world, base), world.getTps()) : team.rate()) * world.getTps());
         if (result.ready() || result.finished()) return true;
         return stop(result.status());
     }

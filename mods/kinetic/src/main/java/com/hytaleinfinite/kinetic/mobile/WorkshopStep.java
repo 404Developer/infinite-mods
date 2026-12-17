@@ -37,8 +37,13 @@ public final class WorkshopStep {
     private WorkshopStep() {}
 
     public static Result run(World world, long[] payload, Direction way, LongSet claimed, boolean end, boolean step) {
+        return run(world, payload, way, claimed, end, step, 0);
+    }
+
+    public static Result run(World world, long[] payload, Direction way, LongSet claimed, boolean end, boolean step,
+                             double blocksPerSecond) {
         if (payload.length == 0) return BLOCKED;
-        var visit = prepare(world, payload, way, claimed, end, step, payload[0]);
+        var visit = prepare(world, payload, way, claimed, end, step, payload[0], LongSet.of(), blocksPerSecond);
         if (!visit.ready()) return visit;
         if (!HoldMove.translate(world, payload, way, true)) return BLOCKED;
         for (long pos : payload) {
@@ -57,19 +62,20 @@ public final class WorkshopStep {
      */
     public static Result prepare(World world, long[] payload, Direction way, LongSet claimed, boolean end,
                                  boolean step, long tip) {
-        return prepare(world, payload, way, claimed, end, step, tip, LongSet.of());
+        return prepare(world, payload, way, claimed, end, step, tip, LongSet.of(), 0);
     }
 
     /** A hoist with several drums vacates every attached hook in the same step. */
     public static Result prepare(World world, long[] payload, Direction way, LongSet claimed, boolean end,
-                                 boolean step, long tip, LongSet retreating) {
-        return visit(world, payload, way, claimed, end, step, tip, null, retreating);
+                                 boolean step, long tip, LongSet retreating, double blocksPerSecond) {
+        return visit(world, payload, way, claimed, end, step, tip, null, retreating, blocksPerSecond);
     }
 
     /** Service the real positions of a mechanical bearing before each powered quarter turn. */
     public static Result rotary(World world, long[] payload, LongSet claimed, long pivot, Direction axis, int sign) {
         var spin = new Spin(pivot, AxialRotation.about(axis), sign);
-        return visit(world, payload, spin.motion(payload[0]), claimed, false, true, pivot, spin, LongSet.of());
+        double rpm = KineticNetworks.of(world).speed(BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
+        return visit(world, payload, spin.motion(payload[0]), claimed, false, true, pivot, spin, LongSet.of(), Math.abs(rpm) / 25.6);
     }
 
     private record Spin(long pivot, AxialRotation frame, int sign) {
@@ -84,7 +90,7 @@ public final class WorkshopStep {
     }
 
     private static Result visit(World world, long[] payload, Direction way, LongSet claimed, boolean end,
-                                boolean step, long tip, Spin spin, LongSet retreating) {
+                                boolean step, long tip, Spin spin, LongSet retreating, double blocksPerSecond) {
         var frame = new LongOpenHashSet(payload);
         if (frame.isEmpty() || frame.size() != payload.length || frame.size() > BlockMotion.MAX_BLOCKS) return BLOCKED;
         var disabled = new HashSet<String>();
@@ -140,7 +146,7 @@ public final class WorkshopStep {
             return busy ? DOCKED : WAIT;
         }
         var freight = new ContainerPort(boxes, boxes);
-        var jobs = new WorkshopJobs(world, way, frame, claimed, freight, tanks, waitForSpace);
+        var jobs = new WorkshopJobs(world, way, frame, claimed, freight, tanks, waitForSpace, blocksPerSecond);
         if (spin == null && !end) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);
@@ -160,7 +166,7 @@ public final class WorkshopStep {
             if (!socket(name)) {
                 var tool = MobileTool.at(world, pos);
                 boolean complete = tool.done;
-                var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks, waitForSpace);
+                var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks, waitForSpace, blocksPerSecond);
                 busy |= local.waiting(pos, name, face(world, pos), tool, end);
                 if (!complete && tool.done) {
                     changed(world, pos);

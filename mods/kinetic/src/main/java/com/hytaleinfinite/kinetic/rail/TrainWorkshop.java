@@ -32,8 +32,11 @@ final class TrainWorkshop {
         long next() { return offset(head.pos(), way); }
     }
 
-    private TrainWorkshop(World world) {
-        this.world = world;
+    private final double speed;
+
+    private TrainWorkshop(Train train) {
+        this.world = train.world();
+        this.speed = Math.abs(train.head().wagon().drive.speed());
     }
 
     boolean stationary() { return platform; }
@@ -46,7 +49,7 @@ final class TrainWorkshop {
         if (tick < order.dockWake) return;
         for (var car : train.cars()) {
             if (!equipped(car.wagon())) continue;
-            var visit = new TrainWorkshop(world);
+            var visit = new TrainWorkshop(train);
             visit.platform = true;
             visit.retry = order.dockWake != 0;
             order.dockWake = 0;
@@ -60,7 +63,7 @@ final class TrainWorkshop {
         for (var car : train.cars()) {
             if (!equipped(car.wagon())) continue;
             if (!train.world().isInThread() || train.head().wagon().phase != 0 || train.head().wagon().parked) return false;
-            var visit = new TrainWorkshop(train.world());
+            var visit = new TrainWorkshop(train);
             if (WagonClearance.clear(train, exit, visit)) return true;
             for (var part : train.cars()) part.wagon().status = visit.reason;
             return false;
@@ -98,7 +101,7 @@ final class TrainWorkshop {
         var end = path.getLast().body();
         var way = heading(pose);
         int turns = body.turns(way);
-        var jobs = TrainJobs.begin(world, way, frame, claimed, cargo.holds());
+        var jobs = TrainJobs.begin(world, way, frame, claimed, cargo.holds(), speed);
         for (int i = 0; i < count; i++) {
             var part = body.parts().get(i);
             if (!MobileWorkshop.tool(part.id())) continue;

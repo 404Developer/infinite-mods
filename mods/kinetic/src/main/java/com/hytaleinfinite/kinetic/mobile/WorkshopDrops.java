@@ -137,7 +137,7 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
                                  ContainerPort freight, boolean simulate) {
         var block = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         if (!BlockBreaking.effective(block, held)) return false;
-        var job = new WorkshopJobs(world, direction, LongSets.EMPTY_SET, LongSets.EMPTY_SET, freight, List.of(), true);
+        var job = new WorkshopJobs(world, direction, LongSets.EMPTY_SET, LongSets.EMPTY_SET, freight, List.of(), true, 0);
         if (!BlockMotion.cuttable(world, pos) || !job.safeCut(pos, null, true)
                 || !fits(freight, block, false, 1)) return false;
         return simulate || gather(world, pos, block, freight, false, held);

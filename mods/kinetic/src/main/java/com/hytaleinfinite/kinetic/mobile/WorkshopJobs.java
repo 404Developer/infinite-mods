@@ -11,12 +11,13 @@ import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
-import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.machine.TreeFelling;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -31,7 +32,7 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** One visit by a working assembly. Plans exist only for this tick and reserve no inventory. */
 record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, ContainerPort freight,
-                    List<MobileHold> tanks, boolean waitForSpace) {
+                    List<MobileHold> tanks, boolean waitForSpace, double blocksPerSecond) {
     private static final ContainerPort GROUND = new ContainerPort(List.of(), List.of());
 
     // Always validate the drop table. Only a chest set to wait reserves the maximum
@@ -110,7 +111,14 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
 
     private boolean drillable(long pos) {
         var target = block(pos);
-        if (target == null || target.isState()) return false;
+        if (target == null || target == BlockType.EMPTY || target.isUnknown()) return false;
+        if (!KineticSettings.current().naturalDrillingOnly()) {
+            // Never drill through inventories, drive parts, rails, active machinery or planted crops.
+            String id = Blocks.withoutState(target).getId();
+            return !id.startsWith("Kinetic_") && !id.startsWith("Signals_") && !id.startsWith("Circuitry_")
+                && target.getFarming() == null && BlockMotion.cuttable(world, pos) && safeCut(pos, null, true);
+        }
+        if (target.isState()) return false;
         String name = target.getId();
         boolean natural = STONE.contains(name) || name.startsWith("Ore_")
             || name.startsWith("Rock_") && name.endsWith("_Cobble")
@@ -121,6 +129,14 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
                 default -> false;
             };
         return natural && safeCut(pos, null, false);
+    }
+
+    private Stroke drill(long pos, MobileTool tool) {
+        Stroke cut = gather(pos, tool, false);
+        // Five blocks per second corresponds to a 128 RPM linear drive. A stopped
+        // visit still pays a finite windup. The tool rechecks the target at impact.
+        double rate = blocksPerSecond > 0 ? Math.clamp(blocksPerSecond / 5, .4, 3) : 1;
+        return new Stroke(cut.key(), cut.seconds() / rate, cut.action());
     }
 
     private boolean leaves(long pos) {
@@ -208,7 +224,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         if (end && forward.axis() == way.axis() || forward == way.opposite() || !available(pos)) return null;
         return switch (name) {
-            case DRILL -> drillable(pos) && MountedMachines.accepts(world, head, pos) ? gather(pos, tool, false) : null;
+            case DRILL -> drillable(pos) && MountedMachines.accepts(world, head, pos) ? drill(pos, tool) : null;
             case SAW -> saw(pos, tool);
             case HARVESTER -> ripe(pos, block(pos)) ? gather(pos, tool, true) : null;
             default -> null;

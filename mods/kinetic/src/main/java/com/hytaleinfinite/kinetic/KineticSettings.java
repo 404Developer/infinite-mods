@@ -109,6 +109,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("PulleyPickup", Codec.BOOLEAN),
             (s, v) -> s.pulleyPickup = v, s -> s.pulleyPickup)
         .documentation("Let a descending free hook catch the movable block it lands on. Disable to require a marked pickup.").add()
+        .append(new KeyedCodec<>("NaturalDrillingOnly", Codec.BOOLEAN),
+            (s, v) -> s.naturalDrillingOnly = v, s -> s.naturalDrillingOnly)
+        .documentation("Limit moving drill heads to natural rock, ore, cobble and soil instead of ordinary breakable building materials.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -156,6 +159,8 @@ public final class KineticSettings {
     private int pistonPoles = 64;
     private boolean pulleyPickup = true;
 
+    private boolean naturalDrillingOnly;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -178,6 +183,7 @@ public final class KineticSettings {
     public int ropeLength() { return ropeLength; }
     public int pistonPoles() { return pistonPoles; }
     public boolean pulleyPickup() { return pulleyPickup; }
+    public boolean naturalDrillingOnly() { return naturalDrillingOnly; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

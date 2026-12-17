@@ -24,7 +24,8 @@ public final class TrainJobs {
     }
 
     /** Use the live holds. A stroke replans its exact target and supply on every visit, including impact. */
-    public static TrainJobs begin(World world, Direction way, LongSet frame, LongSet claimed, List<MobileHold> holds) {
+    public static TrainJobs begin(World world, Direction way, LongSet frame, LongSet claimed, List<MobileHold> holds,
+                                  double blocksPerSecond) {
         List<ItemContainer> boxes = new ArrayList<>();
         boolean waitForSpace = false;
         List<MobileHold> tanks = new ArrayList<>();
@@ -36,7 +37,7 @@ public final class TrainJobs {
                 waitForSpace |= hold.waitForSpace();
             }
         }
-        return new TrainJobs(new WorkshopJobs(world, way, frame, claimed, new ContainerPort(boxes, boxes), tanks, waitForSpace));
+        return new TrainJobs(new WorkshopJobs(world, way, frame, claimed, new ContainerPort(boxes, boxes), tanks, waitForSpace, blocksPerSecond));
     }
 
     private boolean active(Head head) {
