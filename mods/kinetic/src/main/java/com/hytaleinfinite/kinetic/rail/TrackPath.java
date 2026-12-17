@@ -64,7 +64,7 @@ record TrackPath(Direction front, Direction right) {
         boolean reaches(World world, String station) {
             Rail stop = Railways.at(world, destination);
             if (stop == null && !Railways.loaded(world, destination)) RailTickets.search(world, destination);
-            return stop != null && stop.kind() == STOP && stop.gauge() == gauge && station.equalsIgnoreCase(stop.name)
+            return stop != null && stop.kind() == STOP && stop.gauge() == gauge && com.hytaleinfinite.kinetic.NamePattern.matches(station, stop.name)
                 && !stop.occupied();
         }
     }
@@ -101,7 +101,7 @@ record TrackPath(Direction front, Direction right) {
             Direction exit = path.exit(rail, from, locked);
             if (exit == null) continue;
             Step step = new Step(entry, exit, previous.distance + 1, previous);
-            if (rail.kind() == STOP && station.equalsIgnoreCase(rail.name)) {
+            if (rail.kind() == STOP && com.hytaleinfinite.kinetic.NamePattern.matches(station, rail.name)) {
                 Map<Entry, Direction> exits = new HashMap<>();
                 for (Step s = step; s.entry != null; s = s.previous) exits.put(s.entry, s.exit);
                 // Keep the shortest occupied platform as a fallback. A free namesake

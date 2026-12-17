@@ -94,7 +94,10 @@ record Train(World world, List<Car> cars) {
             return;
         }
         lead.drive.start(train);
-        while (lead.drive.remaining() > 0) {
+        // Even a slow service with less than one movement unit this tick still keeps platform time.
+        boolean atStop = lead.phase == 0 && train.head().rail.kind() == STOP;
+        while (lead.drive.remaining() > 0 || atStop) {
+            atStop = false;
             train = train.travel();
             if (train == null) {
                 lead.drive.stop();
@@ -192,6 +195,7 @@ record Train(World world, List<Car> cars) {
                     }
                 } else if (head.rail.kind() == STOP && head.rail.line() == w.line && !serve()) return null;
             }
+            if (w.drive.remaining() == 0) return this;
             if (head.rail.kind() == POWERED && !on(world, head.pos, head.rail)) {
                 status("Brake · Apply a signal or use F");
                 return null;

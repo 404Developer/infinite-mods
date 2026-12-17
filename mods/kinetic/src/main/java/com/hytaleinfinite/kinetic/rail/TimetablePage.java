@@ -19,8 +19,9 @@ import org.joml.Vector3i;
 
 /** Each visitor edits a private draft. A competing edit invalidates the old page before it can commit. */
 public final class TimetablePage extends BlockScreen {
+    private static final int ROWS = 8;
     private static final List<String> BUTTONS = buttonsForTrip();
-    private static final List<Integer> TIMES = List.of(0, 1, 2, 5, 10, 15, 30, 45, 60);
+    private static final List<Integer> TIMES = List.of(0, 1, 2, 5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600);
 
     private final long pos;
     private final Rail rail;
@@ -32,6 +33,9 @@ public final class TimetablePage extends BlockScreen {
     private String current;
     private String draft = "";
     private int row;
+    private String title = "";
+    private String titleInput = "";
+    private boolean tools;
     private boolean repeat = true;
     private String notice = "";
 
@@ -45,6 +49,7 @@ public final class TimetablePage extends BlockScreen {
         names = train == null ? List.of() : RailSections.nearby(train);
         installed = lead == null ? null : lead.schedule;
         if (installed != null) {
+            title = installed.title();
             calls.addAll(installed.visits());
             repeat = installed.repeat();
             row = Math.min(installed.index(), Math.max(0, calls.size() - 1));
@@ -63,8 +68,9 @@ public final class TimetablePage extends BlockScreen {
 
     private static List<String> buttonsForTrip() {
         List<String> keys = new ArrayList<>(List.of("Add", "Remove", "Earlier", "Later", "Previous", "Next",
-            "Mode", "Less", "More", "Repeat", "Save"));
-        for (int i = 0; i < RailSchedule.LIMIT; i++) keys.add("Row" + i);
+            "Mode", "Less", "More", "Repeat", "Save", "PrevPage", "NextPage", "Tools", "SetTarget",
+            "Append", "Write", "Read", "Rename", "Start", "Slower", "Faster"));
+        for (int i = 0; i < ROWS; i++) keys.add("Row" + i);
         return List.copyOf(keys);
     }
 
@@ -87,11 +93,98 @@ public final class TimetablePage extends BlockScreen {
     }
 
     @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save") : BUTTONS; }
-    @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of(); }
+    @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
+        if (lead != null) {
+            if (field.equals("Title")) titleInput = value.length() > 64 ? "" : value;
+            else draft = RailSchedule.destination(value);
+            return;
+        }
         draft = RailSchedule.clean(value);
         notice = draft.isEmpty() ? "Use a short name starting with a letter or number" : "";
+    }
+
+    private void card(boolean writing) {
+        var ref = playerRef.getReference();
+        var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        short slot = bar.getActiveSlot();
+        var inventory = bar.getInventory();
+        var held = inventory.getItemStack(slot);
+        if (held == null || held.getQuantity() != 1 || !RailDispatch.TIMETABLE.equals(held.getItemId())) {
+            notice = "Hold a single timetable";
+            return;
+        }
+        if (writing) {
+            if (calls.isEmpty()) {
+                notice = "Add a stop before copying";
+                return;
+            }
+            var sheet = new RailSchedule(calls, repeat, title).write(held);
+            notice = inventory.replaceItemStackInSlot(slot, held, sheet).succeeded()
+                ? "Copied " + calls.size() + " stops to this timetable" : "Timetable changed · Try again";
+        } else {
+            var sheet = RailSchedule.readCard(held);
+            if (sheet == null) {
+                notice = "This timetable has no saved route";
+                return;
+            }
+            calls.clear();
+            calls.addAll(sheet.visits());
+            row = 0;
+            title = sheet.title();
+            repeat = sheet.repeat();
+            tools = false;
+            notice = "Copied from timetable · Save route to install";
+        }
+    }
+
+    private void commit(int start) {
+        var order = calls.isEmpty() ? null : new RailSchedule(calls, repeat, title);
+        if (RailDispatch.program(world, pos, order, start)) {
+            installed = lead.schedule;
+            row = start;
+            tools = false;
+            notice = (installed == null ? "Numbered line restored" : "Saved from stop " + (start + 1))
+                + " · Close, then F with empty hand to depart";
+        }
+    }
+
+    private void options(String key) {
+        switch (key) {
+            case "Write", "Read" -> card(key.equals("Write"));
+            case "Rename" -> {
+                String name = RailSchedule.clean(titleInput);
+                if (name.isEmpty() && !titleInput.isBlank()) notice = "Use up to 18 letters or numbers for the service";
+                else {
+                    title = name;
+                    notice = name.isEmpty() ? "Service name cleared" : "Save route to keep this service name";
+                }
+            }
+            case "SetTarget", "Append" -> {
+                if (draft.isEmpty()) {
+                    notice = "Type a destination first · Use * to match any text";
+                    return;
+                }
+                if (calls.isEmpty() || key.equals("Append")) {
+                    if (calls.size() == RailSchedule.LIMIT) {
+                        notice = "No room for another stop";
+                        return;
+                    }
+                    calls.add(new Visit(draft, Action.VISIT, 2));
+                    row = calls.size() - 1;
+                } else calls.set(row, calls.get(row).to(draft));
+                tools = false;
+            }
+            case "Start" -> {
+                if (!calls.isEmpty()) commit(row);
+            }
+            case "Slower", "Faster" -> {
+                if (calls.isEmpty()) return;
+                var call = calls.get(row);
+                calls.set(row, call.limit(Math.clamp(call.speed() + (key.equals("Faster") ? 5 : -5), 5, 100)));
+            }
+        }
     }
 
     /** Station matching in the editor follows the same case-insensitive ordering as dispatch. */
@@ -112,12 +205,21 @@ public final class TimetablePage extends BlockScreen {
             } else notice = "Enter a valid station name first";
             return;
         }
+        if (key.equals("Tools")) {
+            tools = !tools;
+            return;
+        }
+        if (tools) {
+            options(key);
+            return;
+        }
+        if (key.equals("PrevPage") || key.equals("NextPage")) {
+            int page = row / ROWS + (key.equals("NextPage") ? 1 : -1);
+            if (page >= 0 && page * ROWS < calls.size()) row = page * ROWS;
+            return;
+        }
         if (key.equals("Save")) {
-            var order = calls.isEmpty() ? null : new RailSchedule(calls, repeat);
-            if (RailDispatch.program(world, pos, order)) {
-                installed = lead.schedule;
-                notice = (installed == null ? "Numbered line restored" : "Timetable saved") + " · Close, then F with empty hand to depart";
-            }
+            commit(0);
             return;
         }
         if (key.equals("Repeat")) {
@@ -127,7 +229,7 @@ public final class TimetablePage extends BlockScreen {
         if (key.equals("Add")) {
             if (calls.size() == RailSchedule.LIMIT) return;
             if (names.isEmpty()) {
-                notice = "Name a nearby stop with this timetable first";
+                notice = "Use Tools to type a destination, or name a nearby stop";
                 return;
             }
             int index = calls.isEmpty() ? stationIndex(current) : stationIndex(calls.get(row).station()) + 1;
@@ -137,7 +239,7 @@ public final class TimetablePage extends BlockScreen {
         }
         if (calls.isEmpty()) return;
         if (key.startsWith("Row")) {
-            int selected = key.charAt(3) - '0';
+            int selected = row / ROWS * ROWS + key.charAt(3) - '0';
             if (selected < calls.size()) row = selected;
             return;
         }
@@ -156,17 +258,21 @@ public final class TimetablePage extends BlockScreen {
                 if (names.isEmpty()) return;
                 int index = stationIndex(call.station());
                 int next = Math.floorMod(key.equals("Next") ? index + 1 : Math.max(0, index) - 1, names.size());
-                calls.set(row, new Visit(names.get(next), call.action(), call.seconds()));
+                calls.set(row, call.to(names.get(next)));
             }
             case "Mode" -> {
                 Action[] choices = Action.values();
-                calls.set(row, new Visit(call.station(), choices[(call.action().ordinal() + 1) % choices.length], call.seconds()));
+                calls.set(row, call.task(choices[(call.action().ordinal() + 1) % choices.length]));
             }
             case "Less", "More" -> {
                 int step = Math.clamp(TIMES.indexOf(call.seconds()) + (key.equals("More") ? 1 : -1), 0, TIMES.size() - 1);
-                calls.set(row, new Visit(call.station(), call.action(), TIMES.get(step)));
+                calls.set(row, call.delay(TIMES.get(step)));
             }
         }
+    }
+
+    private static String duration(Visit call) {
+        return call.seconds() >= 60 && call.seconds() % 60 == 0 ? (call.seconds() / 60) + " m" : call.seconds() + " s";
     }
 
     @Override protected void show(@Nonnull View view) {
@@ -176,16 +282,34 @@ public final class TimetablePage extends BlockScreen {
             return;
         }
         boolean editing = !calls.isEmpty();
+        view.visible("#RoutePanel", !tools);
+        view.visible("#Options", tools);
+        view.text("#ToolsText", tools ? "Back" : "Tools");
+        if (tools) {
+            view.text("#Service", title.isEmpty() ? "Unnamed service" : title);
+            view.text("#Selected", editing ? "Stop " + (row + 1) + " · " + calls.get(row).station() : "No stop selected");
+            view.text("#Speed", editing ? calls.get(row).speed() + "%" : "–");
+            view.visible("#Limit", editing);
+            view.text("#Notice", notice.isEmpty() ? "Copy writes to this item · Paste replaces your draft" : notice);
+            return;
+        }
+        int first = row / ROWS * ROWS;
+        int pages = Math.max(1, Math.ceilDiv(calls.size(), ROWS));
+        view.text("#Page", (row / ROWS + 1) + "/" + pages);
+        view.visible("#PrevPage", first > 0);
+        view.visible("#NextPage", first + ROWS < calls.size());
         view.visible("#Empty", !editing);
-        for (int i = 0; i < RailSchedule.LIMIT; i++) {
-            boolean visible = i < calls.size();
+        for (int i = 0; i < ROWS; i++) {
+            int index = first + i;
+            boolean visible = index < calls.size();
             view.visible("#Row" + i, visible);
-            view.visible("#Mark" + i, visible && i == row);
+            view.visible("#Mark" + i, visible && index == row);
             if (!visible) continue;
-            Visit call = calls.get(i);
+            Visit call = calls.get(index);
+            view.text("#Number" + i, Integer.toString(index + 1));
             view.text("#Station" + i, call.station());
             view.text("#Task" + i, call.action().label);
-            view.text("#Delay" + i, call.seconds() + " s");
+            view.text("#Delay" + i, duration(call));
         }
         view.visible("#Add", calls.size() < RailSchedule.LIMIT);
         view.visible("#Editor", editing);
@@ -194,12 +318,12 @@ public final class TimetablePage extends BlockScreen {
         view.visible("#Later", editing && row + 1 < calls.size());
         view.text("#RepeatText", repeat ? "Loop route" : "One trip");
         view.text("#SaveText", editing ? "Save route" : "Use line");
-        String tip = names.isEmpty() ? "Name a nearby stop with this timetable first" : "Add a stop to begin · Use line restores normal service";
+        String tip = names.isEmpty() ? "Use Tools to type a destination, or name a nearby stop" : "Add a stop to begin · Use line restores normal service";
         if (editing) {
             var call = calls.get(row);
             view.text("#Destination", call.station());
             view.text("#ModeText", call.action().label);
-            view.text("#Duration", call.seconds() + " s");
+            view.text("#Duration", duration(call));
             tip = switch (call.action()) {
                 case VISIT -> "Wait at this stop without moving cargo";
                 case LOAD -> "Wait for cargo in at least one car";

@@ -144,7 +144,7 @@ record JunctionTests(SelfTest test, World world, int left, int y, int z) {
                 label + "name west and home platforms");
             use(0, 4, wheel, true, PARKED);
             use(0, 4, copper, false, LOADED);
-            sendTo(0, 4, "West");
+            sendTo(0, 4, "w*ST");
         }
 
         void sendTo(int dx, int dz, String station) {

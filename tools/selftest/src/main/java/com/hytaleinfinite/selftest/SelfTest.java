@@ -189,7 +189,8 @@ final class SelfTest {
                 last = Math.max(last, new JunctionTests(this, world, MAIN_LINE + 16, 264, OZ + 23).schedule());
                 last = Math.max(last, new ChainSignalTests(this, world, MAIN_LINE + 194, 264, OZ + 22).schedule());
                 last = Math.max(last, new RailTests(this, world, WORKS + 2, 66, OZ + 2).schedule());
-                last = Math.max(last, new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2).schedule());
+                var timetable = new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2);
+                last = Math.max(last, timetable.schedule());
                 last = Math.max(last, new StandardTrainTests(this, world, ROUTE_TESTS, 34, OZ).schedule());
                 last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
                 last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
@@ -198,7 +199,15 @@ final class SelfTest {
                 last = Math.max(last, new BodyLinkTests(this, world, ROUTE_TESTS, 258, OZ).schedule());
                 last = Math.max(last, new AdjacentCouplingTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
                 last = Math.max(last, new GaugeCouplingTests(this, world, ROUTE_TESTS, 66, OZ).schedule());
-                step(last + 5, this::finish);
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a timetable editor")) {
+                            later(15, () -> timetable.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("motion".equals(System.getProperty("infinite.test"))) {
                 var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
                 int last = Math.max(motion.schedule(), crushers.schedule(38));

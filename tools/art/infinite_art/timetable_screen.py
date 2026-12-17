@@ -100,16 +100,63 @@ def key(key_id, kind, x, y, text="", extra="", *, hidden=False):
     }}"""
 
 
+def panel(key_id, children):
+    return "Group #" + key_id + " {\n      Visible: false;\n      LayoutMode: Full;\n      " + "\n      ".join(children) + "\n    }"
+
+
+def entry(field, placeholder, x, y, w, length=18):
+    return f"""TextField #{field} {{
+      {anchor(x, y, w, 20)}
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: {WHITE});
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: {TEXT}{placeholder};
+      MaxLength: {length};
+    }}"""
+
+
+def options():
+    yield label(TEXT+"service", 23, 55, 196, 13, 14, GOLD)
+    yield label("", 23, 69, 196, 20, 16, MINT, " #Service")
+    yield entry("Title", "routeName", 23, 91, 196)
+    yield key("Rename", "Action", 66, 113, TEXT+"renameRoute")
+    yield label("", 23, 135, 196, 20, 16, MINT, " #Selected")
+    yield entry("Target", "pattern", 23, 157, 196)
+    yield key("SetTarget", "Action", 66, 179, TEXT+"replace")
+    yield key("Append", "Action", 66, 201, TEXT+"append")
+    yield label(TEXT+"any", 23, 223, 196, 20, 14, GOLD)
+    yield label(TEXT+"card", 236, 64, 120, 14, 14, GOLD)
+    yield key("Write", "Action", 240, 80, TEXT+"write")
+    yield key("Read", "Action", 240, 105, TEXT+"read")
+    yield panel("Limit", [
+        label(TEXT+"speed", 236, 162, 120, 19, 14, GOLD),
+        key("Slower", "Step", 240, 192, "-"),
+        label("", 265, 192, 61, 21, 17, MINT, " #Speed"),
+        key("Faster", "Step", 329, 192, "+"),
+        label(TEXT+"skip", 236, 223, 120, 21, 14, GOLD),
+        key("Start", "Commit", 240, 248, TEXT+"start"),
+    ])
+
+
 def board():
+    yield key("Tools", "Small", 285, 22)
+    yield panel("RoutePanel", route_panel())
+    yield panel("Options", options())
+
+
+def route_panel():
+    yield key("PrevPage", "Step", 24, 22, "<", hidden=True)
+    yield label("", 46, 22, 31, 21, 15, WHITE, " #Page")
+    yield key("NextPage", "Step", 77, 22, ">", hidden=True)
     # BlockScreen sends only visibility changes. Every conditional element starts hidden.
     # Keep room for an 18-character stop name without borrowing space from its task.
-    columns = (("stop", "Station", 17, 123, WHITE), ("task", "Task", 140, 35, MINT),
+    columns = (("stop", "Station", 21, 119, WHITE), ("task", "Task", 140, 35, MINT),
                ("wait", "Delay", 175, 21, GOLD))
     for title, _, x, w, _ in columns:
         yield label(TEXT+title, 22+x, 55, w, 13, 14, GOLD)
     for i in range(8):
         children = [f'Group #Mark{i} {{ {anchor(2, 2, 4, 16)} Background: "{PANEL}/Mark.png"; Visible: false; }}',
-                    label(str(i+1), 6, 0, 11, 20, 14, GOLD)]
+                    label("", 6, 0, 15, 20, 14, GOLD, f" #Number{i}")]
         children.extend(label("", x, 0, w, 20, 14, colour, f" #{field}{i}")
                         for _, field, x, w, colour in columns)
         yield key(f"Row{i}", "Call", 22, 69+22*i, extra="\n      ".join(children), hidden=True)

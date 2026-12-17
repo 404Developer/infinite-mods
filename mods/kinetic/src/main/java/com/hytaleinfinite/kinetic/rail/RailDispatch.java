@@ -80,11 +80,15 @@ public final class RailDispatch {
 
     /** Install a fresh copy on the head. A null order restores numbered-line service. */
     public static boolean program(World world, long pos, @Nullable RailSchedule schedule) {
+        return program(world, pos, schedule, 0);
+    }
+
+    static boolean program(World world, long pos, @Nullable RailSchedule schedule, int row) {
         if (!world.isInThread() || schedule != null && schedule.next() == null) return false;
         Train train = editable(world, pos);
         if (train == null) return false;
         Wagon head = train.head().wagon();
-        head.schedule = schedule == null ? null : new RailSchedule(schedule.visits(), schedule.repeat());
+        head.schedule = schedule == null ? null : schedule.startingAt(row);
         head.dwell = Wagon.ARRIVING;
         head.retry = 0;
         for (var car : train.cars()) {
@@ -122,7 +126,7 @@ public final class RailDispatch {
         if (order == null || order.remaining >= 0 || lead.dwell == Wagon.SERVED) return;
         var call = order.next();
         if (call != null && call.action() == RailSchedule.Action.SIGNAL
-            && call.station().equalsIgnoreCase(train.head().rail().name)) {
+            && call.matches(train.head().rail().name)) {
             order.remaining = call.seconds() * train.world().getTps();
             train.save();
         }
@@ -136,7 +140,7 @@ public final class RailDispatch {
         var call = order.next();
         if (call == null) return "Invalid timetable · Park and replace the route";
         var rail = train.head().rail();
-        if (rail.kind() == STOP && call.station().equalsIgnoreCase(rail.name) && lead.dwell != Wagon.SERVED) {
+        if (rail.kind() == STOP && call.matches(rail.name) && lead.dwell != Wagon.SERVED) {
             if (lead.dwell == Wagon.ARRIVING) {
                 lead.dwell = 0;
                 for (var car : train.cars()) car.wagon().boost = 0;
@@ -169,7 +173,7 @@ public final class RailDispatch {
                 return "Timetable complete · F to repeat";
             }
             // Consecutive tasks can unload and then take on another cargo at the same platform.
-            if (order.visits().size() > 1 && order.next().station().equalsIgnoreCase(rail.name)) {
+            if (order.visits().size() > 1 && order.next().matches(rail.name)) {
                 lead.dwell = Wagon.ARRIVING;
                 train.save();
                 return "";
@@ -215,7 +219,7 @@ public final class RailDispatch {
         var last = train.last();
         // A long train may already have its rear frame centred on the next platform.
         // A path search starts one joint beyond it and would miss that zero-distance call.
-        if (last.pos() != head.pos() && last.rail().kind() == STOP && station.equalsIgnoreCase(last.rail().name)) {
+        if (last.pos() != head.pos() && last.rail().kind() == STOP && order.next().matches(last.rail().name)) {
             order.retry = 0;
             train.reverse();
             return "";
@@ -263,8 +267,9 @@ public final class RailDispatch {
         var timetable = order(world, pos);
         if (timetable != null && timetable.next() != null) {
             var call = timetable.next();
+            if (!timetable.title().isEmpty()) lines.add("Service · " + timetable.title());
             lines.add((timetable.repeat() ? "Loop " : "Trip ") + (timetable.index() + 1) + "/" + timetable.visits().size()
-                + " · " + call.station() + " · " + call.action().label
+                + " · " + call.station() + " · " + call.action().label + (call.speed() == 100 ? "" : " · " + call.speed() + "%")
                 + (timetable.remaining < 0 ? "" : " · " + Math.ceilDiv(timetable.remaining, world.getTps()) + " s"));
         }
         if (rail.parked()) lines.add("F with timetable to edit a route");

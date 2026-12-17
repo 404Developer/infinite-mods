@@ -516,7 +516,9 @@ final class RailScheduleTests {
         player.stand(x + 14.5, y, z + 22.5);
         Runnable finish = () -> {
             if (player.hasPage()) player.dismiss();
-            test.expect(tool.equals(bar.getInventory().getItemStack(slot)), "the timetable remains reusable after both edits");
+            var carried = RailSchedule.readCard(bar.getInventory().getItemStack(slot));
+            test.expect(carried != null && carried.index() == 0 && carried.visits().size() == 9
+                && carried.title().equals("Copper Local"), "the copied timetable remains reusable with no train progress");
             bar.getInventory().setItemStackForSlot(slot, old, false);
             if (active < 0) bar.setActiveSlot(active, ref, store);
             player.stand(start.x, start.y, start.z);
@@ -528,7 +530,75 @@ final class RailScheduleTests {
             track(15, 21, STRAIGHT, NORTH);
             track(15, 22, STOP, NORTH);
         });
-        test.later(9, () -> edit(player, finish));
+        test.later(9, () -> edit(player, () -> {
+            test.expect(tool.equals(bar.getInventory().getItemStack(slot)), "ordinary timetable edits leave the tool blank");
+            portable(player, finish);
+        }));
+    }
+
+    private void portable(PretendPlayer player, Runnable finish) {
+        var blank = new ItemStack(RailDispatch.TIMETABLE, 1);
+        var max = new Visit("P*er", VISIT, RailSchedule.MAX_WAIT, 5);
+        var full = new RailSchedule(java.util.Collections.nCopies(RailSchedule.LIMIT, max), false, "Long service");
+        var card = RailSchedule.readCard(full.write(blank));
+        test.expect(card != null && card.visits().equals(full.visits()) && !card.repeat()
+            && card.next().matches("PIER") && !card.next().matches("Prime") && !card.next().matches(""),
+            "keep a full hour, minimum speed and case-insensitive wildcard on every card row");
+        test.expect(RailSchedule.readCard(blank.withMetadata("KineticTimetable", new BsonString("bad"))) == null,
+            "a malformed card cannot install a partial route");
+        long pos = pos(15, 22);
+        var page = TimetablePage.open(player.ref(), world, new Vector3i(x + 15, y, z + 22), false);
+        if (!test.expect(page != null, "open a clean draft to copy a service")) {
+            finish.run();
+            return;
+        }
+        player.open(page);
+        for (int i = 0; i < 8; i++) test.later(4 + 4 * i, () -> player.click("Add"));
+        test.later(36, () -> player.click("Tools"));
+        test.later(40, () -> player.type("Title", "Copper Local"));
+        test.later(44, () -> player.click("Rename"));
+        test.later(48, () -> player.type("Target", "* Pi*r"));
+        test.later(52, () -> player.click("Append"));
+        test.later(56, () -> {
+            test.expect("2/2".equals(player.text("Page")) && "9".equals(player.text("Number0"))
+                && "* Pi*r".equals(player.text("Station0")) && !player.seen().contains("#Row1"),
+                "typed wildcard creates page two and hides old rows");
+            player.click("Tools");
+        });
+        test.later(60, () -> player.click("Slower"));
+        test.later(64, () -> player.click("Write"));
+        test.later(68, () -> {
+            test.expect("95%".equals(player.text("Speed")) && RailDispatch.order(world, pos) == null,
+                "copying the edited route to a card keeps the parked train unchanged");
+            player.click("Tools");
+        });
+        test.later(72, () -> player.click("Remove"));
+        test.later(76, () -> {
+            test.expect("1/1".equals(player.text("Page")), "deleting the last row removes its page");
+            player.click("Tools");
+        });
+        test.later(80, () -> player.click("Read"));
+        test.later(84, () -> {
+            test.expect("1/2".equals(player.text("Page")) && RailDispatch.order(world, pos) == null,
+                "paste restores two pages without installing them");
+            player.click("NextPage");
+        });
+        test.later(88, () -> player.click("Tools"));
+        test.later(92, () -> player.click("Start"));
+        test.later(96, () -> {
+            var order = RailDispatch.order(world, pos);
+            test.expect(order != null && order.title().equals("Copper Local") && order.index() == 8
+                && order.next().equals(new Visit("* Pi*r", VISIT, 2, 95)) && rail(15, 22).parked(),
+                "save from here keeps title, selected call, speed and parking brake");
+            player.click("PrevPage");
+        });
+        test.later(100, () -> player.click("Save"));
+        test.later(104, () -> {
+            var order = RailDispatch.order(world, pos);
+            test.expect(order != null && order.index() == 0 && order.visits().size() == 9,
+                "ordinary save resets progress and keeps the copied ninth call");
+            finish.run();
+        });
     }
 
     private void edit(PretendPlayer player, Runnable finish) {

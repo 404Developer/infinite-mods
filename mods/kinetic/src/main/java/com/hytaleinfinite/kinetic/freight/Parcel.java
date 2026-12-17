@@ -71,23 +71,7 @@ public final class Parcel {
 
     /** Only a receiving filter can expand '*'. Never interpret a sender's label as a pattern. */
     public static boolean matches(String filter, String address) {
-        if (address.isEmpty() || filter.isEmpty()) return false;
-        if (filter.indexOf('*') < 0) return filter.equalsIgnoreCase(address);
-        int i = 0, j = 0, star = -1, retry = 0;
-        while (j < address.length()) {
-            if (i < filter.length() && filter.charAt(i) == '*') {
-                star = i++;
-                retry = j;
-            } else if (i < filter.length() && filter.regionMatches(true, i, address, j, 1)) {
-                i++;
-                j++;
-            } else if (star >= 0) {
-                i = star + 1;
-                j = ++retry;
-            } else return false;
-        }
-        while (i < filter.length() && filter.charAt(i) == '*') i++;
-        return i == filter.length();
+        return com.hytaleinfinite.kinetic.NamePattern.matches(filter, address);
     }
 
     /** A fresh tag starts at one. An unlabelled shell from the item catalogue is never valid freight. */

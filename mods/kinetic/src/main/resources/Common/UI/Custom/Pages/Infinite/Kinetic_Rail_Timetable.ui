@@ -120,25 +120,75 @@ $C.@PageOverlay {
       );
     }
 
-    Label {
-      Anchor: (Left: 78, Top: 110, Width: 246, Height: 26);
+    Button #Tools {
+      Anchor: (Left: 570, Top: 44, Width: 92, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Small.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ToolsText {
+      Anchor: (Left: 0, Top: 0, Width: 92, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Group #RoutePanel {
+      Visible: false;
+      LayoutMode: Full;
+      Button #PrevPage {
+      Anchor: (Left: 48, Top: 44, Width: 44, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+      Label #Page {
+      Anchor: (Left: 92, Top: 44, Width: 62, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #NextPage {
+      Anchor: (Left: 154, Top: 44, Width: 44, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+      Label {
+      Anchor: (Left: 86, Top: 110, Width: 238, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.timetable.stop;
     }
-
-    Label {
+      Label {
       Anchor: (Left: 324, Top: 110, Width: 70, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.timetable.task;
     }
-
-    Label {
+      Label {
       Anchor: (Left: 394, Top: 110, Width: 42, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.timetable.wait;
     }
-
-    Button #Row0 {
+      Button #Row0 {
       Anchor: (Left: 44, Top: 138, Width: 396, Height: 40);
       Visible: false;
       Style: (
@@ -148,13 +198,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Group #Mark0 { Anchor: (Left: 4, Top: 4, Width: 8, Height: 32); Background: "Kinetic_Rail_Timetable/Mark.png"; Visible: false; }
-      Label {
-      Anchor: (Left: 12, Top: 0, Width: 22, Height: 40);
+      Label #Number0 {
+      Anchor: (Left: 12, Top: 0, Width: 30, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "1";
+      Text: "";
     }
       Label #Station0 {
-      Anchor: (Left: 34, Top: 0, Width: 246, Height: 40);
+      Anchor: (Left: 42, Top: 0, Width: 238, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -169,8 +219,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Button #Row1 {
+      Button #Row1 {
       Anchor: (Left: 44, Top: 182, Width: 396, Height: 40);
       Visible: false;
       Style: (
@@ -180,13 +229,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Group #Mark1 { Anchor: (Left: 4, Top: 4, Width: 8, Height: 32); Background: "Kinetic_Rail_Timetable/Mark.png"; Visible: false; }
-      Label {
-      Anchor: (Left: 12, Top: 0, Width: 22, Height: 40);
+      Label #Number1 {
+      Anchor: (Left: 12, Top: 0, Width: 30, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "2";
+      Text: "";
     }
       Label #Station1 {
-      Anchor: (Left: 34, Top: 0, Width: 246, Height: 40);
+      Anchor: (Left: 42, Top: 0, Width: 238, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -201,8 +250,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Button #Row2 {
+      Button #Row2 {
       Anchor: (Left: 44, Top: 226, Width: 396, Height: 40);
       Visible: false;
       Style: (
@@ -212,13 +260,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Group #Mark2 { Anchor: (Left: 4, Top: 4, Width: 8, Height: 32); Background: "Kinetic_Rail_Timetable/Mark.png"; Visible: false; }
-      Label {
-      Anchor: (Left: 12, Top: 0, Width: 22, Height: 40);
+      Label #Number2 {
+      Anchor: (Left: 12, Top: 0, Width: 30, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "3";
+      Text: "";
     }
       Label #Station2 {
-      Anchor: (Left: 34, Top: 0, Width: 246, Height: 40);
+      Anchor: (Left: 42, Top: 0, Width: 238, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -233,8 +281,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Button #Row3 {
+      Button #Row3 {
       Anchor: (Left: 44, Top: 270, Width: 396, Height: 40);
       Visible: false;
       Style: (
@@ -244,13 +291,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Group #Mark3 { Anchor: (Left: 4, Top: 4, Width: 8, Height: 32); Background: "Kinetic_Rail_Timetable/Mark.png"; Visible: false; }
-      Label {
-      Anchor: (Left: 12, Top: 0, Width: 22, Height: 40);
+      Label #Number3 {
+      Anchor: (Left: 12, Top: 0, Width: 30, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "4";
+      Text: "";
     }
       Label #Station3 {
-      Anchor: (Left: 34, Top: 0, Width: 246, Height: 40);
+      Anchor: (Left: 42, Top: 0, Width: 238, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -265,8 +312,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Button #Row4 {
+      Button #Row4 {
       Anchor: (Left: 44, Top: 314, Width: 396, Height: 40);
       Visible: false;
       Style: (
@@ -276,13 +322,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Group #Mark4 { Anchor: (Left: 4, Top: 4, Width: 8, Height: 32); Background: "Kinetic_Rail_Timetable/Mark.png"; Visible: false; }
-      Label {
-      Anchor: (Left: 12, Top: 0, Width: 22, Height: 40);
+      Label #Number4 {
+      Anchor: (Left: 12, Top: 0, Width: 30, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "5";
+      Text: "";
     }
       Label #Station4 {
-      Anchor: (Left: 34, Top: 0, Width: 246, Height: 40);
+      Anchor: (Left: 42, Top: 0, Width: 238, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -297,8 +343,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Button #Row5 {
+      Button #Row5 {
       Anchor: (Left: 44, Top: 358, Width: 396, Height: 40);
       Visible: false;
       Style: (
@@ -308,13 +353,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Group #Mark5 { Anchor: (Left: 4, Top: 4, Width: 8, Height: 32); Background: "Kinetic_Rail_Timetable/Mark.png"; Visible: false; }
-      Label {
-      Anchor: (Left: 12, Top: 0, Width: 22, Height: 40);
+      Label #Number5 {
+      Anchor: (Left: 12, Top: 0, Width: 30, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "6";
+      Text: "";
     }
       Label #Station5 {
-      Anchor: (Left: 34, Top: 0, Width: 246, Height: 40);
+      Anchor: (Left: 42, Top: 0, Width: 238, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -329,8 +374,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Button #Row6 {
+      Button #Row6 {
       Anchor: (Left: 44, Top: 402, Width: 396, Height: 40);
       Visible: false;
       Style: (
@@ -340,13 +384,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Group #Mark6 { Anchor: (Left: 4, Top: 4, Width: 8, Height: 32); Background: "Kinetic_Rail_Timetable/Mark.png"; Visible: false; }
-      Label {
-      Anchor: (Left: 12, Top: 0, Width: 22, Height: 40);
+      Label #Number6 {
+      Anchor: (Left: 12, Top: 0, Width: 30, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "7";
+      Text: "";
     }
       Label #Station6 {
-      Anchor: (Left: 34, Top: 0, Width: 246, Height: 40);
+      Anchor: (Left: 42, Top: 0, Width: 238, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -361,8 +405,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Button #Row7 {
+      Button #Row7 {
       Anchor: (Left: 44, Top: 446, Width: 396, Height: 40);
       Visible: false;
       Style: (
@@ -372,13 +415,13 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
       Group #Mark7 { Anchor: (Left: 4, Top: 4, Width: 8, Height: 32); Background: "Kinetic_Rail_Timetable/Mark.png"; Visible: false; }
-      Label {
-      Anchor: (Left: 12, Top: 0, Width: 22, Height: 40);
+      Label #Number7 {
+      Anchor: (Left: 12, Top: 0, Width: 30, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "8";
+      Text: "";
     }
       Label #Station7 {
-      Anchor: (Left: 34, Top: 0, Width: 246, Height: 40);
+      Anchor: (Left: 42, Top: 0, Width: 238, Height: 40);
       Style: (FontSize: 14, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
@@ -393,8 +436,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Group #Empty {
+      Group #Empty {
       Anchor: (Left: 52, Top: 272, Width: 380, Height: 36);
       Visible: false;
       LayoutMode: Full;
@@ -404,8 +446,7 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.timetable.empty;
     }
     }
-
-    Button #Add {
+      Button #Add {
       Anchor: (Left: 38, Top: 500, Width: 102, Height: 42);
       Visible: false;
       Style: (
@@ -420,8 +461,7 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.timetable.add;
     }
     }
-
-    Button #Remove {
+      Button #Remove {
       Anchor: (Left: 144, Top: 500, Width: 98, Height: 42);
       Visible: false;
       Style: (
@@ -436,8 +476,7 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.timetable.remove;
     }
     }
-
-    Button #Earlier {
+      Button #Earlier {
       Anchor: (Left: 250, Top: 500, Width: 92, Height: 42);
       Visible: false;
       Style: (
@@ -452,8 +491,7 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.timetable.earlier;
     }
     }
-
-    Button #Later {
+      Button #Later {
       Anchor: (Left: 350, Top: 500, Width: 92, Height: 42);
       Visible: false;
       Style: (
@@ -468,8 +506,7 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.timetable.later;
     }
     }
-
-    Group #Editor {
+      Group #Editor {
       Visible: false;
       LayoutMode: Full;
       Label {
@@ -568,8 +605,7 @@ $C.@PageOverlay {
     }
     }
     }
-
-    Button #Repeat {
+      Button #Repeat {
       Anchor: (Left: 480, Top: 448, Width: 220, Height: 42);
       Style: (
         Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
@@ -583,8 +619,7 @@ $C.@PageOverlay {
       Text: "";
     }
     }
-
-    Button #Save {
+      Button #Save {
       Anchor: (Left: 480, Top: 496, Width: 220, Height: 42);
       Style: (
         Default: (Background: "Kinetic_Rail_Timetable/Commit.png"),
@@ -596,6 +631,184 @@ $C.@PageOverlay {
       Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
       Style: (FontSize: 15, RenderBold: true, TextColor: #3b2208, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
+    }
+    }
+    }
+
+    Group #Options {
+      Visible: false;
+      LayoutMode: Full;
+      Label {
+      Anchor: (Left: 46, Top: 110, Width: 392, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.service;
+    }
+      Label #Service {
+      Anchor: (Left: 46, Top: 138, Width: 392, Height: 40);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91f1ed, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      TextField #Title {
+      Anchor: (Left: 46, Top: 182, Width: 392, Height: 40);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.timetable.routeName;
+      MaxLength: 18;
+    }
+      Button #Rename {
+      Anchor: (Left: 132, Top: 226, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.renameRoute;
+    }
+    }
+      Label #Selected {
+      Anchor: (Left: 46, Top: 270, Width: 392, Height: 40);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91f1ed, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      TextField #Target {
+      Anchor: (Left: 46, Top: 314, Width: 392, Height: 40);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 17, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.timetable.pattern;
+      MaxLength: 18;
+    }
+      Button #SetTarget {
+      Anchor: (Left: 132, Top: 358, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.replace;
+    }
+    }
+      Button #Append {
+      Anchor: (Left: 132, Top: 402, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.append;
+    }
+    }
+      Label {
+      Anchor: (Left: 46, Top: 446, Width: 392, Height: 40);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.any;
+    }
+      Label {
+      Anchor: (Left: 472, Top: 128, Width: 240, Height: 28);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.card;
+    }
+      Button #Write {
+      Anchor: (Left: 480, Top: 160, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.write;
+    }
+    }
+      Button #Read {
+      Anchor: (Left: 480, Top: 210, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.read;
+    }
+    }
+      Group #Limit {
+      Visible: false;
+      LayoutMode: Full;
+      Label {
+      Anchor: (Left: 472, Top: 324, Width: 240, Height: 38);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.speed;
+    }
+      Button #Slower {
+      Anchor: (Left: 480, Top: 384, Width: 44, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+      Label #Speed {
+      Anchor: (Left: 530, Top: 384, Width: 122, Height: 42);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #91f1ed, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Faster {
+      Anchor: (Left: 658, Top: 384, Width: 44, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+      Label {
+      Anchor: (Left: 472, Top: 446, Width: 240, Height: 42);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffda7a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.skip;
+    }
+      Button #Start {
+      Anchor: (Left: 480, Top: 496, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Commit.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CommitHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CommitPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3b2208, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.start;
+    }
+    }
     }
     }
 
