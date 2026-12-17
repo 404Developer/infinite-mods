@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.fluid;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
@@ -15,24 +16,33 @@ import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
 /** A nozzle one or two blocks above a depot or a level belt. Only the bottom face is reserved. */
-public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort {
+public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort, MachineOwners.Machine {
     static final String ID = "KineticSpout";
     static ComponentType<ChunkStore, Spout> type;
     public static final BuilderCodec<Spout> CODEC = BuilderCodec.builder(Spout.class, Spout::new)
+        .append(new KeyedCodec<>("Owner", Codec.UUID_STRING), (s, v) -> s.owner = v, s -> s.owner)
+        .documentation("Builder for protection checks when applying water to soil.").add()
         .append(new KeyedCodec<>("Tank", FluidStore.CODEC), (s, v) -> s.tank.set(v.fluid(), v.amount()), s -> s.tank)
         .documentation("Liquid available for filling one canister.").add()
         .append(new KeyedCodec<>("Stroke", FillingStroke.CODEC), (s, v) -> s.stroke = v, s -> s.stroke)
         .documentation("Filling progress.").add().build();
 
+    @Nullable private UUID owner;
+    @Override @Nullable public UUID owner() { return owner; }
+    @Override public void bind(UUID builder) { if (owner == null) owner = builder; }
+
     final FluidStore tank = new FluidStore(VOLUME);
     FillingStroke stroke = new FillingStroke();
+    @Nullable private SpoutTarget target;
 
     @Nullable
     public static Spout at(World world, int x, int y, int z) {
@@ -71,7 +81,17 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
         return job == null ? null : job.transfer();
     }
 
-    void tick(@Nullable Worktop top, int tps) {
+    void tick(World world, int x, int y, int z, @Nullable Worktop top) {
+        int tps = world.getTps();
+        var next = top == null && !stroke.returning() ? SpoutTarget.find(world, x, y, z, this) : null;
+        if (!java.util.Objects.equals(next, target)) {
+            if (!stroke.returning()) stroke.reset();
+            target = next;
+        }
+        if (next != null) {
+            if (stroke.ready(fluid()) && stroke.advance(tps) && !next.apply(world, x, y, z, this)) stroke.reset();
+            return;
+        }
         var work = top == null ? null : top.held();
         var transfer = transfer(work);
         boolean waiting = transfer != null || amount() == 0 && LiquidMeasure.empty(work);
@@ -99,6 +119,8 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
     @Override
     public Spout clone() {
         Spout copy = new Spout();
+        copy.owner = owner;
+        copy.target = target;
         copy.tank.set(fluid(), amount());
         copy.stroke = stroke.copy();
         return copy;

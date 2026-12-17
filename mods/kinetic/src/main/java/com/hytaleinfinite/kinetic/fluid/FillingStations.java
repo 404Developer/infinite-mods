@@ -76,7 +76,7 @@ public final class FillingStations {
         }
         boolean active = spout.stroke.active();
         var top = below(world, x, y, z);
-        spout.tick(top, world.getTps());
+        spout.tick(world, x, y, z, top);
         if (active || spout.stroke.active()) {
             BlockEntities.markChanged(world, x, y, z);
         }
@@ -129,6 +129,8 @@ public final class FillingStations {
                 lines.add("Applying liquid");
             } else if (transfer != null) {
                 lines.add("Needs " + transfer.amount() + " mB of " + FluidContainers.name(transfer.liquid()));
+            } else if (top == null && "Water".equals(spout.fluid())) {
+                lines.add("Dry tilled soil · 100 mB  /  Dirt to Mud · 250 mB");
             } else if (spout.amount() < FluidContainers.VOLUME) {
                 lines.add("Needs " + (FluidContainers.VOLUME - spout.amount()) + " mB to fill a canister");
             } else {

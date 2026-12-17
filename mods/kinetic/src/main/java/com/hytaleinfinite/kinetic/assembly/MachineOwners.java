@@ -13,6 +13,7 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
@@ -29,6 +30,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.fluid.Spout;
+import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -37,14 +40,28 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** Bind a hand to its actual builder after placement, including a confirmed remote print.
+/** Bind terrain machines to their actual builder after placement, including a confirmed remote print.
  * Terrain changes use that player's ordinary protection events without taking anything from their bag. */
-public final class DeployerOwners implements Resource<EntityStore> {
-    static ResourceType<EntityStore, DeployerOwners> type;
-    private record Placement(UUID owner, PlaceBlockEvent event, Vector3i at) {}
+public final class MachineOwners implements Resource<EntityStore> {
+    static ResourceType<EntityStore, MachineOwners> type;
+    public interface Machine {
+        @Nullable UUID owner();
+        void bind(UUID builder);
+    }
+
+    private record Placement(UUID owner, String block, PlaceBlockEvent event, Vector3i at) {}
+
+    @Nullable
+    private static Machine find(World world, String id, Vector3i at) {
+        return switch (id) {
+            case Deployer.BLOCK -> Deployer.at(world, at.x, at.y, at.z);
+            case SpoutRecipes.ID -> Spout.at(world, at.x, at.y, at.z);
+            default -> null;
+        };
+    }
     private final List<Placement> placed = new ArrayList<>();
 
-    @Override public DeployerOwners clone() { return new DeployerOwners(); }
+    @Override public MachineOwners clone() { return new MachineOwners(); }
 
     static final class Observe extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
         Observe() { super(PlaceBlockEvent.class); }
@@ -60,11 +77,13 @@ public final class DeployerOwners implements Resource<EntityStore> {
             var held = event.getItemInHand();
             var at = event.getTargetBlock();
             if (event.isCancelled() || at == null || !event.getChunkGrid().isMainChunkGrid()
-                    || held == null || !Deployer.BLOCK.equals(held.getBlockKey())) return;
+                    || held == null) return;
+            var id = held.getBlockKey();
+            if (!Deployer.BLOCK.equals(id) && !SpoutRecipes.ID.equals(id)) return;
             var world = store.getExternalData().getWorld();
             var player = chunk.getComponent(index, PlayerRef.getComponentType());
-            if (player != null && Deployer.at(world, at.x, at.y, at.z) == null) {
-                store.getResource(type).placed.add(new Placement(player.getUuid(), event, new Vector3i(at)));
+            if (player != null && find(world, id, at) == null) {
+                store.getResource(type).placed.add(new Placement(player.getUuid(), id, event, new Vector3i(at)));
             }
         }
     }
@@ -74,9 +93,9 @@ public final class DeployerOwners implements Resource<EntityStore> {
         for (var placement : placed) {
             var at = placement.at;
             if (placement.event.isCancelled() || !at.equals(placement.event.getTargetBlock())) continue;
-            var arm = Deployer.at(world, at.x, at.y, at.z);
-            if (arm == null || arm.owner != null) continue;
-            arm.owner = placement.owner;
+            var machine = find(world, placement.block, at);
+            if (machine == null || machine.owner() != null) continue;
+            machine.bind(placement.owner);
             BlockEntities.markChanged(world, at.x, at.y, at.z);
         }
         placed.clear();
@@ -135,12 +154,22 @@ public final class DeployerOwners implements Resource<EntityStore> {
             return !event.isCancelled() && at.equals(event.getTargetBlock()) && rotation.equals(event.getRotation())
                 && unit.equals(event.getItemInHand()) && ref.equals(player(world, arm.owner));
         }
+        return permitUse(world, arm.owner, x, y, z, action.target());
+    }
+
+    /** Run the same cancellable use hook before altering terrain, without taking anything from the player. */
+    public static boolean permitUse(World world, @Nullable UUID owner, int x, int y, int z, BlockType target) {
+        if (owner == null) return true;
+        var ref = player(world, owner);
+        if (ref == null) return false;
+        var at = new Vector3i(x, y, z);
+        var store = ref.getStore();
         var manager = store.getComponent(ref, InteractionModule.get().getInteractionManagerComponent());
         if (manager == null) return false;
         var context = InteractionContext.forInteraction(manager, ref, InteractionType.Use, store);
-        var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(at), action.target());
+        var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(at), target);
         store.invoke(ref, event);
-        return !event.isCancelled() && at.equals(event.getTargetBlock()) && event.getBlockType() == action.target()
-            && ref.equals(player(world, arm.owner));
+        return !event.isCancelled() && at.equals(event.getTargetBlock()) && event.getBlockType() == target
+            && ref.equals(player(world, owner));
     }
 }

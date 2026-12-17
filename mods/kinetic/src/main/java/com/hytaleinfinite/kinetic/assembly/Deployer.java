@@ -28,7 +28,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 /** A single supply stack, separate from the work on the belt or depot within reach. */
-public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPort {
+public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPort, MachineOwners.Machine {
     public static final String BLOCK = "Kinetic_Deployer";
     static final String ID = "KineticDeployer";
     static ComponentType<ChunkStore, Deployer> type;
@@ -60,7 +60,8 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Nullable UUID owner;
     @Nullable String blocked;
 
-    @Nullable public UUID owner() { return owner; }
+    @Override @Nullable public UUID owner() { return owner; }
+    @Override public void bind(UUID builder) { if (owner == null) owner = builder; }
 
     public boolean punching() { return punch; }
 

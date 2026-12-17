@@ -43,7 +43,7 @@ public final class Deployers {
 
     public static void setup(KineticPlugin plugin) {
         Deployer.type = plugin.getChunkStoreRegistry().registerComponent(Deployer.class, Deployer.ID, Deployer.CODEC);
-        DeployerOwners.type = plugin.getEntityStoreRegistry().registerResource(DeployerOwners.class, DeployerOwners::new);
+        MachineOwners.type = plugin.getEntityStoreRegistry().registerResource(MachineOwners.class, MachineOwners::new);
         ItemLookup.registerComponent(Deployer.type);
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(DeployerInteraction.ID, DeployerInteraction.class, DeployerInteraction.CODEC);
@@ -77,12 +77,12 @@ public final class Deployers {
     }
 
     public static void start(KineticPlugin plugin) {
-        plugin.getEntityStoreRegistry().registerSystem(new DeployerOwners.Observe());
+        plugin.getEntityStoreRegistry().registerSystem(new MachineOwners.Observe());
         BlockTracker arms = new BlockTracker(Deployer.type) {};
         plugin.getChunkStoreRegistry().registerSystem(arms);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Deployer.type, Deployer::contents) {});
         WorldTicks.register(world -> {
-            world.getEntityStore().getStore().getResource(DeployerOwners.type).bind(world);
+            world.getEntityStore().getStore().getResource(MachineOwners.type).bind(world);
             long[] positions = arms.positions(world);
             DISPLAYS.keep(world, positions);
             for (long pos : positions) {
@@ -161,7 +161,7 @@ public final class Deployers {
             var hit = arm.blow;
             arm.blow = null;
             if (!hit.equals(DeployerStrike.plan(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz, d, arm))) return;
-            if (!DeployerOwners.permit(world, arm, hit)) {
+            if (!MachineOwners.permit(world, arm, hit)) {
                 arm.blocked = "Waiting for permission to break the target";
                 return;
             }
@@ -172,7 +172,7 @@ public final class Deployers {
             }
         } else if (stroke < 0) {
             var hit = DeployerStrike.plan(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz, d, arm);
-            if (hit != null && hit.creature() == null && !DeployerOwners.present(world, arm)) {
+            if (hit != null && hit.creature() == null && !MachineOwners.present(world, arm)) {
                 arm.blocked = "Waiting for the builder to return to this world";
                 return;
             }
@@ -189,7 +189,7 @@ public final class Deployers {
             arm.action = null;
             var input = arm.hand();
             if (!contact.equals(DeployerUse.plan(world, tx, ty, tz, d, input)) || !contact.fits(arm)) return;
-            if (!DeployerOwners.permit(world, arm, contact, tx, ty, tz)) {
+            if (!MachineOwners.permit(world, arm, contact, tx, ty, tz)) {
                 arm.blocked = "Waiting for permission to change the target";
                 return;
             }
@@ -203,7 +203,7 @@ public final class Deployers {
         if (stroke >= 0 && arm.action == null) return;
         var next = DeployerUse.plan(world, tx, ty, tz, d, arm.hand());
         if (next != null && !next.fits(arm)) next = null;
-        if (next != null && DeployerOwners.terrain(next) && !DeployerOwners.present(world, arm)) {
+        if (next != null && MachineOwners.terrain(next) && !MachineOwners.present(world, arm)) {
             arm.action = null;
             arm.blocked = "Waiting for the builder to return to this world";
             return;

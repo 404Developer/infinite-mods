@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.adventure.farming.states.TilledSoilBlock;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -13,6 +14,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
@@ -85,6 +87,8 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(792, this::clear);
         test.step(798, this::sheetLine);
         test.step(804, this::feedSheet);
+        test.step(804, this::irrigate);
+        test.step(945, this::garden);
         test.step(846, this::measureSheet);
         test.step(890, this::pressSheet);
         test.step(953, this::foldSheet);
@@ -101,10 +105,52 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + i, y + 1, z, DEPOT, UP);
             test.place(x + i, y + 2, z, SPOUT, UP);
         }
+        for (int i = 0; i < 7; i++) {
+            test.place(x + i, y + 1, z + 6, switch (i) {
+                case 1, 5 -> "Soil_Dirt_Tilled";
+                case 2 -> "Kinetic_Basin";
+                default -> "Soil_Dirt";
+            }, UP);
+            test.place(x + i, y + (i == 0 ? 2 : 3), z + 6, SPOUT, UP);
+        }
+        test.place(x + 1, y + 2, z + 6, "Plant_Crop_Wheat_Block", UP);
+        test.place(x + 3, y + 2, z + 6, "Rock_Stone", UP);
         for (int offset : List.of(0, 3)) {
             test.place(x + 6, y + 1, z + offset, DEPOT, UP);
             test.place(x + 6, y + 3, z + offset, "Kinetic_Press", UP);
             test.place(x + 7, y + 3, z + offset, MOTOR, Direction.WEST);
+        }
+    }
+
+    private Spout sprinkler(int i) {
+        return Spout.at(world, x + i, y + (i == 0 ? 2 : 3), z + 6);
+    }
+
+    private void irrigate() {
+        var builder = java.util.UUID.randomUUID();
+        sprinkler(4).bind(builder);
+        var copy = Spout.CODEC.decode(Spout.CODEC.encode(sprinkler(4), new ExtraInfo()), new ExtraInfo());
+        test.expect(builder.equals(copy.owner()) && builder.equals(copy.clone().owner()), "a nozzle remembers its builder");
+        for (int i = 0; i < 7; i++) {
+            sprinkler(i).insert(i == 2 ? "Lava" : "Water", i == 6 ? 249 : 600, false);
+        }
+    }
+
+    private void garden() {
+        test.expect(sprinkler(0).amount() == 350 && "Soil_Mud".equals(Blocks.type(world, x, y + 1, z + 6).getId()),
+            "250 mB of water turns dirt directly under a Spout into mud once");
+        for (int i : List.of(1, 5)) {
+            var bed = BlockEntities.get(TilledSoilBlock.getComponentType(), world, x + i, y + 1, z + 6);
+            test.expect(bed != null && bed.getWateredUntil() != null && sprinkler(i).amount() == 500,
+                "the bed stays watered for one measure with or without crops · " + i);
+        }
+        var basin = Basins.at(world, x + 2, y + 1, z + 6);
+        test.expect(basin.fluidPorts(UP).stream().anyMatch(p -> p.fluid().equals("Lava") && p.amount() == 500)
+            && sprinkler(2).amount() == 100, "two full cups of lava reach the open Basin");
+        for (int i : List.of(3, 4, 6)) {
+            test.expect(sprinkler(i).amount() == (i == 6 ? 249 : 600)
+                && "Soil_Dirt".equals(Blocks.type(world, x + i, y + 1, z + 6).getId()),
+                "obstructions, absent owners and short measures protect the dirt · " + i);
         }
     }
 
