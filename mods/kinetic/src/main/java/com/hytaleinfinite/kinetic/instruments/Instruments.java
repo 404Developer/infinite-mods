@@ -55,18 +55,26 @@ public final class Instruments {
         Radio.setup(plugin);
         WrenchInteraction.register(InstrumentUse::wrench);
         Inspector.register(Instruments::inspect);
+        SignalInputs.register(WIRELESS);
         SignalInputs.register(LINK); // Links select one of the six settled face readings.
-        for (String id : List.of(WIRELESS, OBSERVER, TUBE, LAMP, BELL)) {
+        for (String id : List.of(OBSERVER, TUBE, LAMP, BELL)) {
             SignalInputs.registerDirectional(id, false);
         }
-        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK)) {
+        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, BELL)) {
             SignalOutputs.register(id, (world, x, y, z) -> {
                 Instrument s = Instrument.at(world, x, y, z);
                 if (s != null && WIRELESS.equals(id)) {
                     s.sampleBy = 0; // The wiring step has now observed this high or low.
                 }
-                var face = CLOCK.equals(id) ? Direction.DOWN : front(world, x, y, z);
-                return new SignalOutputs.Output(s == null ? 0 : s.output, face);
+                int level = s == null ? 0 : s.output;
+                return switch (id) {
+                    case WIRELESS -> new SignalOutputs.Output(level, null);
+                    case OBSERVER -> SignalOutputs.Output.except(level, front(world, x, y, z).opposite());
+                    case BELL -> new SignalOutputs.Output(level, null, 0,
+                        Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)));
+                    case CLOCK -> new SignalOutputs.Output(level, Direction.DOWN);
+                    default -> new SignalOutputs.Output(level, front(world, x, y, z));
+                };
             });
             SignalReadings.register(id, (world, x, y, z, kind) -> {
                 if (kind != SignalReadings.Kind.ACTIVITY) {
@@ -79,6 +87,7 @@ public final class Instruments {
     }
 
     public static void start(JavaPlugin plugin) {
+        plugin.getEntityStoreRegistry().registerSystem(new InstrumentPlacement());
         BlockTracker tracker = new BlockTracker(Instrument.type) {};
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         WorldTicks.register(world -> tick(world, tracker.positions(world)));
@@ -91,7 +100,7 @@ public final class Instruments {
 
     static Direction front(World world, int x, int y, int z) {
         Direction front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1));
-        return front != null && front.dy == 0 ? front : Direction.SOUTH;
+        return front != null ? front : Direction.SOUTH;
     }
 
     /** Change a complete link programme on the world thread. Readings come from the next settled frame. */
@@ -174,7 +183,7 @@ public final class Instruments {
             switch (at.id) {
                 case WIRELESS -> {
                     if (!s.receiving) {
-                        int level = at.input(world);
+                        int level = SignalInputs.level(world, x, y, z);
                         frame.send(pos, s.channel, level);
                         s.output = 0;
                         s.reading = Reading.signal(level);
@@ -238,6 +247,7 @@ public final class Instruments {
                 at.save(world);
             }
         }
+        s.output = world.getTick() < s.pulseUntil ? 15 : 0;
         s.reading = new Reading(s.count, "rings");
         if (world.getTick() >= s.holdUntil) {
             at.show(world, Blocks.DEFAULT_STATE);
@@ -264,6 +274,8 @@ public final class Instruments {
             at.show(world, "Ringing");
         }
         s.holdUntil = world.getTick() + 12;
+        s.pulseUntil = world.getTick() + Math.max(1, world.getTps());
+        s.output = 15;
         at.save(world);
         InstrumentUse.sound(world, x, y, z, s.tone.sound);
     }
@@ -321,13 +333,13 @@ public final class Instruments {
             lines.add(s.text.length() > 64 ? s.text.substring(0, 63) + "…" : s.text);
         }
         switch (id) {
-            case WIRELESS -> lines.add((s.receiving ? "Output " + front : "Input " + front.opposite()) + " · Range 256");
-            case OBSERVER -> lines.add("Watching " + front.opposite() + " · Output " + front + " · " + s.output + " / 15");
+            case WIRELESS -> lines.add((s.receiving ? "Output" : "Input") + " on all sides · Range 256");
+            case OBSERVER -> lines.add("Watching " + front.opposite() + " · Other sides " + s.output + " / 15");
             case LINK -> {
                 lines.add("Source " + s.port.side(front) + (s.reading == null ? " unavailable" : " · Range 64"));
                 lines.add(Format.number(s.count) + " pulses · Wrench to reset");
             }
-            case BELL -> lines.add("Rings on a rising signal from " + front.opposite());
+            case BELL -> lines.add("Trigger " + front.opposite() + " · One-second output " + s.output + " / 15");
             case LAMP -> lines.add("Output " + front + " · " + s.output + " / 15 · Wrench for colour or latch");
             case CLOCK -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
             case BOARD, TUBE -> {

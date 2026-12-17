@@ -52,7 +52,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "VariantRotation": "NESW",
+    "VariantRotation": "DoublePipe",
     "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Workshop_Bell.blockymodel",
     "CustomModelTexture": [
       {

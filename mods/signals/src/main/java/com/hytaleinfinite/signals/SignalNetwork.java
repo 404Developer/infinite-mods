@@ -611,7 +611,7 @@ public final class SignalNetwork {
                 return accepts(side);
             }
             if (output != null) {
-                return output.face() == null || output.face() == side;
+                return output.emits(side);
             }
             if (logic == null || logic.kind == Kind.PLATE || logic.kind == Kind.DAYLIGHT) {
                 return true;
@@ -972,7 +972,10 @@ public final class SignalNetwork {
                     terrain.watch(world, BlockPos.offset(part.pos, Direction.DOWN), Direction.UP);
                 }
                 part.level = part.output.level();
-                continue; // No strong power through a support.
+                if (part.output.support() != null) {
+                    drive(world, mounts, BlockPos.offset(part.pos, part.output.support()), part.level);
+                }
+                continue;
             }
             if (part.surface != null) {
                 for (Part panel : part.surface.planes) {

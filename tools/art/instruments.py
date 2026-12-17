@@ -766,7 +766,7 @@ def build_block(name):
     if name in DRIVES:
         components["InfiniteKinetic"] = DRIVES[name]
     data["BlockType"] = {
-        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "NESW",
+        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe" if name in (RADIO, OBSERVER) else "NESW",
         **looks.pop(""), "HitboxType": key, "State": {"Definitions": looks},
         "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#123D8F",
         "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},

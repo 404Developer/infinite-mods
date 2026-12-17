@@ -114,7 +114,7 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
     private void build() {
         put(0, 0, LEVER);
         put(0, 1, WIRELESS);
-        put(2, 0, CONSTANT);
+        put(3, 1, CONSTANT); // Feed the second transmitter from its side.
         put(2, 1, WIRELESS);
         put(4, 1, WIRELESS);
         put(4, 2, DISPLAY);
@@ -295,8 +295,8 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void measure() {
-        test.expect(signal(4, 2) == 15 && signal(5, 1) == 0 && signal(7, 2) == 0,
-            "the strongest wireless sender wins on the receiving face only, with a quiet second channel");
+        test.expect(signal(4, 2) == 15 && signal(5, 1) == 15 && signal(7, 2) == 0,
+            "the strongest wireless sender reaches the receiver front and side, with a quiet second channel");
         state(4, 1, "ReceiveOn", "wireless receiver shows reception");
         test.expect(reload(7, 1).channel() == 2, "the receiver keeps its frequency");
         test.expect(at(9, 1).value() == 42 && signal(9, 2) == 15 && STICK.equals(reload(9, 1).filter()),

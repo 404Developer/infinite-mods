@@ -129,6 +129,7 @@ public final class Instrument implements Component<ChunkStore> {
     long nextTapTick;
     long sampleBy;
     long holdUntil;
+    long pulseUntil;
     @Nullable Reading reading;
     @Nullable Long source;
     int digits;
@@ -183,6 +184,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.tone = tone;
         copy.output = output;
         copy.holdUntil = holdUntil;
+        copy.pulseUntil = pulseUntil;
         copy.reading = reading;
         copy.source = source;
         copy.digits = digits;

@@ -4,6 +4,12 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalInputs;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.InstrumentPlacement;
+import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.signal.SignalReadings.Kind;
 import com.hytaleinfinite.api.world.Blocks;
@@ -28,6 +34,7 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, this::clear);
         test.step(245, this::build);
         test.step(253, this::charge);
+        test.step(264, this::sides);
         test.step(281, this::check);
         test.step(310, this::stopped);
         test.step(315, this::clear);
@@ -35,7 +42,7 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void clear() {
-        for (int i = -1; i <= 24; i++) for (int j = 0; j <= 4; j++) {
+        for (int i = -1; i <= 24; i++) for (int j = 0; j <= 10; j++) {
             for (int h = -1; h <= 1; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
         }
     }
@@ -49,6 +56,29 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
                 "place a comparator behind " + PARTS.get(i));
             test.place(bx, y, z + 2, "Signals_Display", UP);
         }
+        for (var face : Direction.ALL) {
+            var cell = new Vector3i(x + 12, y, z + 9);
+            for (String id : List.of(Instruments.BELL, Instruments.WIRELESS, Instruments.OBSERVER)) {
+                var turn = InstrumentPlacement.align(world, cell, id, face, null);
+                var outward = turn == null ? null : Direction.of(Instruments.OBSERVER.equals(id)
+                    ? Blocks.rotate(turn, 0, 0, 1) : Blocks.rotate(turn, 0, 1, 0));
+                test.expect(outward == face, id + " mounts on the " + face + " face");
+            }
+        }
+        test.place(x, y - 1, z + 8, "Kinetic_Depot", UP);
+        Vector3i at = new Vector3i(x, y, z + 8);
+        var aim = InstrumentPlacement.align(world, at, Instruments.OBSERVER, WEST, null);
+        test.expect(aim != null && Direction.of(Blocks.rotate(aim, 0, 0, 1)) == UP
+            && Blocks.place(world, at.x, at.y, at.z, Instruments.OBSERVER, aim),
+            "an observer finds the only meter below it even when aimed at a wall");
+        test.place(x + 1, y, z + 8, "Signals_Display", UP);
+        test.place(x + 4, y - 1, z + 8, "Kinetic_Depot", UP);
+        test.place(x + 4, y, z + 8, "Kinetic_Threshold_Switch", DOWN);
+        test.place(x + 5, y, z + 8, "Signals_Display", UP);
+        test.place(x + 8, y, z + 8, Instruments.BELL, EAST);
+        test.place(x + 7, y, z + 8, "Rock_Stone", UP);
+        test.place(x + 6, y, z + 8, "Signals_Display", UP);
+        test.place(x + 9, y, z + 8, "Signals_Display", UP);
         test.place(x - 1, y, z, "Kinetic_Creative_Motor", EAST);
         test.place(x + 3, y, z, "SelfTest_Weak_Motor", EAST);
         test.place(x + 5, y, z, "Kinetic_Dynamo", WEST);
@@ -69,6 +99,9 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
         var copper = new ItemStack("Ingredient_Bar_Copper");
         int max = copper.getItem().getMaxStack();
         var stack = copper.withQuantity(max);
+        Depots.at(world, x, y - 1, z + 8).port(UP).insert(stack, false);
+        Depots.at(world, x + 4, y - 1, z + 8).port(UP).insert(stack, false);
+        InstrumentUse.adjust(world, x + 8, y, z + 8, false, null, false);
         for (int i = 8; i <= 20; i += 4) test.expect(level(i, 0) == 0, "empty " + PARTS.get(i / 4) + " measures zero");
         var basin = Basins.at(world, x + 12, y, z);
         test.expect(Depots.at(world, x + 8, y, z).port(UP).insert(stack, false) == max
@@ -81,6 +114,22 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
             "a specific basin liquid measurement includes all four reservoirs");
         test.expect(Belts.use(world, x + 24, y, z + 2, stack, new java.util.ArrayList<>()) == max,
             "place a stack by hand on the middle section of a stopped belt");
+    }
+
+    private void sides() {
+        for (int i : new int[]{0, 4}) {
+            var source = SignalOutputs.source(Blocks.type(world, x + i, y, z + 8));
+            var output = source == null ? null : source.sample(world, x + i, y, z + 8);
+            for (Direction side : Direction.ALL) {
+                test.expect(output != null && output.level() == 15 && output.emits(side) == (side != DOWN),
+                    "sensor " + i + " powers every face except the storage below it · " + side);
+            }
+            test.expect(SignalInputs.level(world, x + i + 1, y, z + 8) == 15,
+                "sensor " + i + " powers a real display on the side");
+        }
+        test.expect(SignalInputs.level(world, x + 6, y, z + 8) == 15
+            && SignalInputs.level(world, x + 9, y, z + 8) == 15,
+            "a wall bell sends a pulse both directly and through its stone support");
     }
 
     private void check() {
@@ -96,6 +145,9 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void stopped() {
+        test.expect(SignalInputs.level(world, x + 6, y, z + 8) == 0
+            && SignalInputs.level(world, x + 9, y, z + 8) == 0
+            && Instrument.at(world, x + 8, y, z + 8).count() == 1, "a bell pulse expires without retriggering");
         test.expect(SignalInputs.level(world, x, y, z + 2) == 0 && SignalInputs.level(world, x + 8, y, z + 2) == 0,
             "a stopped gauge and empty depot release the comparator outputs");
     }

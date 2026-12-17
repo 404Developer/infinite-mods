@@ -155,7 +155,7 @@ def build_bell():
     }))
     data = item(BELL, resting, resting)
     data.update(Categories=["Infinite.Signals"], PlayerAnimationsId="Block", BlockType={
-        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "NESW",
+        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe",
         "CustomModel": path + ".blockymodel", "CustomModelTexture": [{"Texture": path + ".png", "Weight": 1}],
         "HitboxType": key, "State": {"Definitions": {"Ringing": {
             "CustomModelAnimation": animation, "Looping": False,

@@ -10,8 +10,21 @@ import javax.annotation.Nullable;
 
 /** Outputs are sampled before the wiring driver settles and publishes any inputs for this step. */
 public final class SignalOutputs {
-    /** Face is in world space. A null face broadcasts to all six neighbours. */
-    public record Output(int level, @Nullable Direction face) {
+    /** Directions are in world space. A null face broadcasts to all unmasked neighbours.
+     * A strong output can additionally power a conducting block on its support side. */
+    public record Output(int level, @Nullable Direction face, int excluded, @Nullable Direction support) {
+        public Output(int level, @Nullable Direction face) {
+            this(level, face, 0, null);
+        }
+
+        public static Output except(int level, Direction target) {
+            return new Output(level, null, 1 << target.ordinal(), null);
+        }
+
+        public boolean emits(Direction side) {
+            return (face == null || face == side) && (excluded & (1 << side.ordinal())) == 0;
+        }
+
         public Output {
             level = Math.clamp(level, 0, SignalInputs.MAX);
         }

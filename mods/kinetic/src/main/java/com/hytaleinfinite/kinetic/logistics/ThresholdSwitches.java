@@ -49,7 +49,7 @@ public final class ThresholdSwitches {
         Direction face = target(world, x, y, z);
         ThresholdSwitch sensor = ThresholdSwitch.at(world, x, y, z);
         if (sensor == null) {
-            return new SignalOutputs.Output(0, face.opposite());
+            return SignalOutputs.Output.except(0, face);
         }
         int tx = x + face.dx, ty = y + face.dy, tz = z + face.dz;
         Reading next = SignalReadings.read(world, tx, ty, tz, sensor.kind());
@@ -62,7 +62,7 @@ public final class ThresholdSwitches {
         int bars = fill == 0 ? 0 : 1 + (int) (fill * 4);
         String state = bars == 0 ? (powered ? "On" : Blocks.DEFAULT_STATE) : (powered ? "On" : "Level") + bars;
         Blocks.setState(world, x, y, z, state);
-        return new SignalOutputs.Output(powered ? 15 : 0, face.opposite());
+        return SignalOutputs.Output.except(powered ? 15 : 0, face);
     }
 
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
@@ -75,6 +75,6 @@ public final class ThresholdSwitches {
         lines.add("Reading " + face + " · " + (reading == null ? sensor.kind() + " unavailable"
             : reading.kind() + " " + sensor.percentText() + (sensor.kind() == SignalReadings.Kind.AUTO ? " (auto)" : "")));
         lines.add("Low " + sensor.low() + "% · High " + sensor.high() + "%" + (sensor.inverted() ? " · Inverted" : ""));
-        lines.add("Output " + face.opposite() + " · " + (sensor.powered() ? 15 : 0) + " / 15");
+        lines.add("Other sides · " + (sensor.powered() ? 15 : 0) + " / 15");
     }
 }
