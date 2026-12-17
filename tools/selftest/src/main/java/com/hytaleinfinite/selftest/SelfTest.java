@@ -298,7 +298,8 @@ final class SelfTest {
                 last = Math.max(last, new AdvancedStockTests(this, world, WORKS + 2, 34, OZ + 2).schedule());
                 var market = new StockMarketScreenTests(this, world, screens, WORKS + 2, 50, OZ + 2);
                 last = Math.max(last, market.schedule());
-                step(last + 5, () -> {
+                var mail = new FreightStreamingTests(this, world, LAB + 4, 218, OZ + 32);
+                step(last + 5, () -> mail.run(() -> {
                     var visitor = new PretendPlayer();
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
@@ -307,7 +308,7 @@ final class SelfTest {
                             later(15, () -> tuning.use(visitor, () -> ledger.use(visitor, () -> market.use(visitor, this::finish))));
                         } else finish();
                     });
-                });
+                }));
             } else if ("chain".equals(System.getProperty("infinite.test"))) {
                 int last = new ChainConveyorTests(this, world, WORKS + 2, 18, OZ + 2).schedule();
                 step(last + 5, () -> {

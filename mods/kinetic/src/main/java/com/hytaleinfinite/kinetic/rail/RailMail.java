@@ -2,12 +2,13 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.freight.PostOffice;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
@@ -15,11 +16,9 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class RailMail {
     private RailMail() {}
 
-    record Counter(long pos, Freight box) {
+    record Counter(long pos, String address, @Nullable Freight box) {
         boolean deliver(World world, ItemStack parcel) {
-            if (!Parcel.matches(box.destination(), Parcel.destination(parcel))) return false;
-            var port = ItemLookup.find(world, x(pos), y(pos), z(pos), null);
-            return port != null && port.insert(parcel, false) == 1;
+            return PostOffice.receive(world, pos, parcel, false);
         }
     }
 
@@ -30,7 +29,12 @@ final class RailMail {
         for (var face : new Direction[]{side, side.opposite(), Direction.DOWN}) {
             long pos = offset(stop, face);
             var box = Freight.at(world, x(pos), y(pos), z(pos));
-            if (box != null && box.kind() == Freight.POSTBOX && !box.powered()) boxes.add(new Counter(pos, box));
+            if (box != null && box.kind() == Freight.POSTBOX && !box.powered()) {
+                boxes.add(new Counter(pos, box.destination(), box));
+            } else if (box == null) {
+                var address = PostOffice.offlineAddress(world, pos);
+                if (address != null) boxes.add(new Counter(pos, address, null));
+            }
         }
         return boxes;
     }
@@ -40,7 +44,7 @@ final class RailMail {
         String address = Parcel.destination(parcel);
         for (int priority = 0; priority <= 2; priority++) {
             for (var counter : counters) {
-                if (Parcel.rank(counter.box.destination(), address) == priority && counter.deliver(world, parcel)) return true;
+                if (Parcel.rank(counter.address, address) == priority && counter.deliver(world, parcel)) return true;
             }
         }
         return false;
@@ -53,7 +57,7 @@ final class RailMail {
         var boxes = counters(train.world(), pos);
         if (boxes.isEmpty()) return false;
         if (call.action() == RailSchedule.Action.FETCH) {
-            return boxes.stream().anyMatch(c -> !c.box.outgoing().isEmpty())
+            return boxes.stream().anyMatch(c -> c.box != null && !c.box.outgoing().isEmpty())
                 && train.cars().stream().anyMatch(car -> !car.wagon().spacer && car.wagon().mail.size() < Freight.MAIL_SLOTS);
         }
         for (var car : train.cars()) {
@@ -67,10 +71,8 @@ final class RailMail {
 
     private static boolean accepts(World world, List<Counter> boxes, ItemStack parcel) {
         for (var counter : boxes) {
-            if (!Parcel.matches(counter.box.destination(), Parcel.destination(parcel))) continue;
-            long pos = counter.pos;
-            var port = ItemLookup.find(world, x(pos), y(pos), z(pos), null);
-            if (port != null && port.insert(parcel, true) == 1) return true;
+            if (!Parcel.matches(counter.address, Parcel.destination(parcel))) continue;
+            if (PostOffice.receive(world, counter.pos, parcel, true)) return true;
         }
         return false;
     }
@@ -89,6 +91,7 @@ final class RailMail {
                 changed = true;
             }
             for (var counter : counters) {
+                if (counter.box == null) continue;
                 while (wagon.mail.size() < Freight.MAIL_SLOTS) {
                     var box = counter.box.collectMail(world, counter.pos);
                     if (box == null) break;

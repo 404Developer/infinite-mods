@@ -1,0 +1,84 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.freight.PostOffice;
+import java.util.List;
+
+/** A real chunk removal at the edge of the stock test area, outside the pinned sections. */
+record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
+    private void load(Runnable ready, Runnable done) {
+        var future = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(x, y, z);
+        test.when(future::isDone, 20 * world.getTps(), () -> {
+            if (!test.expect(future.isDone() && !future.isCompletedExceptionally() && future.join() != null
+                    && future.join().isValid(), "load the far Postbox section")) {
+                done.run();
+                return;
+            }
+            var ref = future.join();
+            var store = world.getChunkStore().getStore();
+            var section = store.getComponent(ref, ChunkSection.getComponentType());
+            section.resetActiveTimer();
+            var nonTicking = ChunkStore.REGISTRY.getNonTickingComponentType();
+            if (store.getComponent(ref, nonTicking) != null) store.tryRemoveComponent(ref, nonTicking);
+            test.later(2, ready);
+        });
+    }
+
+    private long pos() { return BlockPos.pack(x, y, z); }
+
+    private void build() {
+        test.place(x, y, z, "Kinetic_Postbox", Direction.UP);
+        Freight.at(world, x, y, z).address("Last stop");
+    }
+
+    void run(Runnable done) {
+        load(() -> {
+            build();
+            test.later(5, () -> unload(done));
+        }, done);
+    }
+
+    private void unload(Runnable done) {
+        var ref = Blocks.sectionRef(world, x, y, z);
+        var section = ref == null ? null : world.getChunkStore().getStore().getComponent(ref, ChunkSection.getComponentType());
+        if (!test.expect(section != null && !section.shouldKeepLoaded(), "the mail section is free to unload")) {
+            done.run();
+            return;
+        }
+        world.getChunkStore().removeSection(ref, RemoveReason.UNLOAD);
+        var letter = Parcel.seal(List.of(new ItemStack("Ingredient_Stick", 2)), "Last stop");
+        test.expect("Last stop".equals(PostOffice.offlineAddress(world, pos()))
+            && PostOffice.receive(world, pos(), letter, true) && PostOffice.of(world).waiting(pos()) == 0
+            && !PostOffice.receive(world, pos(), Parcel.seal(List.of(new ItemStack("Ingredient_Stick")), "Elsewhere"), false),
+            "the offline route still checks addresses and a simulation reserves nothing");
+        for (int i = 0; i < Freight.MAIL_SLOTS; i++) PostOffice.receive(world, pos(), letter, false);
+        var encoded = PostOffice.CODEC.encode(PostOffice.of(world).clone(), new ExtraInfo());
+        var saved = PostOffice.CODEC.decode(encoded, new ExtraInfo());
+        test.expect(saved.waiting(pos()) == Freight.MAIL_SLOTS && !PostOffice.receive(world, pos(), letter, false)
+            && Blocks.sectionRef(world, x, y, z) == null, "save and restore eighteen mail items without loading the Postbox");
+        load(() -> {
+            // A forced section removal in the scratch world discards its unsaved block data.
+            if (Freight.at(world, x, y, z) == null) build();
+            test.later(28, () -> {
+                var incoming = ItemLookup.find(world, x, y, z, null);
+                boolean exact = PostOffice.of(world).waiting(pos()) == 0 && incoming != null;
+                if (incoming != null) for (int i = 0; i < Freight.MAIL_SLOTS; i++)
+                    exact &= letter.equals(incoming.extract(1, Parcel::box, false));
+                test.expect(exact && incoming.extract(1, Parcel::box, false) == null, "reloading the Postbox releases every letter exactly once");
+                test.place(x, y, z, "air", Direction.UP);
+                done.run();
+            });
+        }, done);
+    }
+}
