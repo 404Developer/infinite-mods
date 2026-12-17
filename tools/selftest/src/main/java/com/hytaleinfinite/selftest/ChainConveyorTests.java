@@ -67,6 +67,7 @@ final class ChainConveyorTests {
         test.step(207, this::hilltop);
         test.step(218, this::exchange);
         test.step(245, this::orbit);
+        test.step(249, this::mailroom);
         test.step(142, this::unpin);
         test.step(150, this::unblock);
         test.step(163, this::inFlight);
@@ -97,7 +98,7 @@ final class ChainConveyorTests {
 
     private void sweep() {
         DroppedItems.collect(world, new Vector3d(x, y - 1, z), new Vector3d(x + 27, y + 8, z + 27),
-            ContainerPort.of(new SimpleItemContainer((short) 64)));
+            ContainerPort.of(new SimpleItemContainer((short) 160)));
     }
 
     private void put(int i, int h, int j, String id) {
@@ -138,6 +139,8 @@ final class ChainConveyorTests {
         for (int[] p : new int[][]{{11, 17}, {7, 17}, {15, 17}, {11, 14}, {11, 20}}) put(p[0], 3, p[1], WHEEL);
         test.place(x + 7, y + 2, z + 17, MOTOR, UP);
         put(15, 2, 17, "Kinetic_Shaft");
+        put(11, 2, 17, STATION);
+        put(11, 2, 20, STATION);
         put(10, 1, 14, "Kinetic_Postbox");
         put(4, 1, 22, "Kinetic_Depot");
         put(4, 4, 8, MOTOR);
@@ -208,6 +211,7 @@ final class ChainConveyorTests {
         join(11, 17, 11, 14);
         join(11, 17, 11, 20);
         KineticSource.set(world, x + 7, y + 2, z + 17, 32);
+        duplex();
         ChainUse.tune(world, pos(26, 2, 26), Parcel.tune(new ItemStack(Parcel.TAG), "House *"));
         speed(4, 8, 128);
         speed(4, 22, 128);
@@ -226,12 +230,59 @@ final class ChainConveyorTests {
         test.expect(port(4, 2, 8, UP) == null && port(4, 3, 8, EAST) == null && !input.canExtract()
             && input.insert(batch(1), false) == 0 && input.insert(new ItemStack(Parcel.SMALL, 1), false) == 0
             && input.insert(mail, true) == 1 && tray(4, 8).cargo() == null && input.insert(mail, false) == 1
-            && input.insert(mail, false) == 0, "only a genuine sealed parcel occupies the single input tray");
+            && input.insert(mail, true) == 1 && tray(4, 8).loadCount() == 1,
+            "a sender stores only sealed parcels and simulates further insertions without spending them");
         wrench(4, 2, 22, true);
         wrench(4, 2, 22, false);
         wrench(20, 2, 22, true);
         test.expect(trayPort(4, 22).insert(mail, false) == 0 && port(4, 1, 22, UP).insert(batch(7), false) == 7,
             "a loose-item sender rejects wrapped mail and can draw real stock from a depot");
+    }
+
+    private static ItemStack addressed(String address) {
+        return Parcel.seal(List.of(batch(1)), address);
+    }
+
+    private void duplex() {
+        for (int j : new int[]{17, 20}) {
+            wrench(11, 2, j, false);
+            wrench(11, 2, j, false);
+            ChainUse.tune(world, pos(11, 2, j), Parcel.tune(new ItemStack(Parcel.TAG), j == 17 ? "North" : "South"));
+        }
+        var port = trayPort(11, 17);
+        var south = trayPort(11, 20);
+        boolean filled = true;
+        for (int i = 1; i <= 17; i++) filled &= port.insert(numbered(i), false) == 1;
+        test.expect(filled && port.canInsert() && port.canExtract() && port.insert(addressed("North"), false) == 0
+                && port.insert(addressed("South"), false) == 1 && port.insert(numbered(18), false) == 0
+                && port.extract(1, Parcel::box, true) == null && south.insert(addressed("North"), false) == 1,
+            "Both accepts eighteen outgoing parcels, rejects local mail and never exposes outgoing mail for collection");
+        var before = saved(tray(11, 17));
+        test.expect(before.pending().size() == 18 && before.sending() && before.receiving()
+                && before.pending().getLast().equals(addressed("South")), "mail direction and order persist");
+        var legacy = ChainNode.CODEC.encode(tray(11, 20), new ExtraInfo()).asDocument();
+        legacy.remove("Outbox");
+        legacy.remove("Both");
+        legacy.put("Sending", new org.bson.BsonBoolean(true));
+        legacy.put("Cargo", ItemStack.CODEC.encode(numbered(1), new ExtraInfo()));
+        var restored = ChainNode.CODEC.decode(legacy, new ExtraInfo());
+        test.expect(restored.pending().equals(List.of(numbered(1))) && restored.received().isEmpty(),
+            "a sender's former single tray restores to the outgoing queue");
+    }
+
+    private void mailroom() {
+        var north = saved(tray(11, 17));
+        var meter = SignalReadings.read(world, x + 11, y + 2, z + 17, SignalReadings.Kind.ITEMS);
+        test.expect(north.pending().size() == 17 && north.received().equals(List.of(addressed("North")))
+                && meter.amount() == 18 && meter.capacity() == 18 && meter.level() == 15
+                && addressed("South").equals(trayPort(11, 20).extract(1, Parcel::box, false)),
+            "two stations exchange mail while seventeen unmatched addresses wait without blocking useful work");
+        var port = trayPort(11, 17);
+        test.expect(addressed("North").equals(port.extract(1, Parcel::box, true))
+                && addressed("North").equals(port.extract(1, Parcel::box, false))
+                && port.extract(1, Parcel::box, false) == null && tray(11, 17).pending().size() == 17
+                && SignalReadings.read(world, x + 11, y + 2, z + 17, SignalReadings.Kind.ITEMS).level() == 14,
+            "only received parcels are available, and the shared item reading falls when one leaves");
     }
 
     private void hill() {
@@ -302,11 +353,11 @@ final class ChainConveyorTests {
         var all = new java.util.ArrayList<ItemStack>();
         for (var hook : north.loads()) all.add(hook.cargo());
         for (var hook : south.loads()) all.add(hook.cargo());
-        all.add(tray(7, 5).cargo());
-        all.add(tray(7, 11).cargo());
+        all.addAll(tray(7, 5).received());
+        all.addAll(tray(7, 11).received());
         boolean exact = all.size() == 40;
         for (int i = 1; i <= 20; i++) exact &= all.remove(numbered(i)) && all.remove(parcel(i));
-        test.expect(exact && all.isEmpty() && north.loadCount() == 19 && south.loadCount() == 19
+        test.expect(exact && all.isEmpty() && north.loadCount() < 20 && south.loadCount() < 20
                 && parcel(1).equals(tray(7, 5).cargo()) && numbered(1).equals(tray(7, 11).cargo()),
             "two completely full wheels exchange their first hooks and conserve all forty different loads");
         // The newly isolated upper wheel has no drive. Connect its own motor before checking the orbit.
@@ -434,18 +485,18 @@ final class ChainConveyorTests {
     private void backPressure() {
         test.expect(parcel(4).equals(tray(16, 8).cargo()) && tray(10, 14).transfers() == 1,
             "a different address takes the east exit");
-        test.expect(trayPort(4, 8).insert(parcel(5), false) == 1, "a second shipment queues behind the full receiver");
+        test.expect(trayPort(4, 8).insert(parcel(5), false) == 1, "a second shipment can share the receiver with its first parcel");
     }
 
     private void makeRoom() {
-        test.expect(parcel(5).equals(tray(4, 8).cargo()) && wheel(4, 8).cargo() == null
+        test.expect(tray(4, 8).cargo() == null && parcel(5).equals(wheel(4, 8).cargo())
             && parcel(4).equals(trayPort(16, 8).extract(1, s -> true, false)),
-            "a full destination leaves the next sealed package recoverable at the origin");
+            "an occupied destination with spare capacity accepts another shipment");
     }
 
     private void finish() {
         test.expect(parcel(5).equals(tray(16, 8).cargo()) && tray(4, 8).cargo() == null && tray(16, 8).transfers() == 2,
-            "making room restarts delivery once");
+            "the next delivery arrives once");
         test.expect(batch(6).equals(port(4, 1, 22, UP).extract(64, s -> true, false)) && tray(20, 22).cargo() == null,
             "reverse delivery returns all six ordinary items to the depot");
         var stale = trayPort(20, 22);
@@ -506,15 +557,19 @@ final class ChainConveyorTests {
     private void queuedHooks() {
         var start = wheel(2, 26);
         var end = wheel(26, 26);
-        test.expect(start.loadCount() == 0 && start.transfers() == 20 && end.loadCount() == 19
-                && tray(26, 26).transfers() == 1 && numbered(1).equals(trayPort(26, 26).extract(1, Parcel::box, false)),
-            "a full receiving tray queues the other nineteen loads on the wheel");
+        var filled = saved(tray(26, 26));
+        test.expect(start.loadCount() == 0 && start.transfers() == 20 && end.loadCount() == 2
+                && filled.received().size() == 18 && filled.transfers() == 18
+                && numbered(1).equals(trayPort(26, 26).extract(1, Parcel::box, false)),
+            "eighteen parcels fit in the receiver and only the last two queue on the wheel");
     }
 
     private void breakQueue() {
-        test.expect(numbered(2).equals(trayPort(26, 26).extract(1, Parcel::box, false)) && wheel(26, 26).loadCount() == 18,
+        test.expect(numbered(2).equals(trayPort(26, 26).extract(1, Parcel::box, false)) && wheel(26, 26).loadCount() == 1
+                && tray(26, 26).received().getLast().equals(numbered(19)),
             "the next queued load arrives once in order");
         put(26, 3, 26, "air");
+        put(26, 2, 26, "air");
     }
 
     private void recoverQueue() {

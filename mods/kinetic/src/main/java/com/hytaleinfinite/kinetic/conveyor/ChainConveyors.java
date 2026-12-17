@@ -160,16 +160,16 @@ public final class ChainConveyors extends BlockTracker {
         var c = ChainNode.at(world, x, y, z);
         if (c == null) return null;
         return switch (kind) {
-            case ITEMS -> !c.station() ? new SignalReadings.Reading(kind, c.loadCount(), ChainNode.CAPACITY)
-                : new SignalReadings.Reading(kind, c.cargo == null ? 0 : c.cargo.getQuantity(),
-                c.cargo != null && c.cargo.getItem() != null && !Parcel.box(c.cargo) ? c.cargo.getItem().getMaxStack() : 1);
-            case ACTIVITY -> new SignalReadings.Reading(kind, c.station() ? (c.stroke > 0 ? 1 : 0) : c.rpm == 0 ? 0 : 1, 1);
+            case ITEMS -> !c.station() || !c.loose ? new SignalReadings.Reading(kind, c.loadCount(), c.capacity())
+                : new SignalReadings.Reading(kind, c.cargo() == null ? 0 : c.cargo().getQuantity(),
+                c.cargo() != null && c.cargo().getItem() != null ? c.cargo().getItem().getMaxStack() : 1);
+            case ACTIVITY -> new SignalReadings.Reading(kind, c.station() ? (c.stroke > 0 || c.sendStroke > 0 ? 1 : 0) : c.rpm == 0 ? 0 : 1, 1);
             default -> null;
         };
     }
 
     static String setting(ChainNode c) {
-        if (c.station()) return (c.sending ? "Send" : "Receive") + (c.loose ? " items · " : " parcels · ")
+        if (c.station()) return (c.both ? "Both" : c.sending ? "Send" : "Receive") + (c.loose ? " items · " : " parcels · ")
             + (c.sending && !c.loose ? "Use box labels" : "Address " + c.destination());
         String exits = c.kind == ChainNode.JUNCTION ? c.branch < 0 ? " · Auto" : " · Exit " + (c.spans[c.branch] == null ? c.branch() : c.spans[c.branch].label()) : "";
         return c.connections() + " links · " + Format.number(c.rpm) + " RPM" + exits;
@@ -182,7 +182,9 @@ public final class ChainConveyors extends BlockTracker {
         lines.add(c.status);
         if (!c.station()) lines.add("Hooks · " + c.loadCount() + " / " + ChainNode.CAPACITY);
         if (c.station()) {
-            lines.add("Wrench to swap direction · Crouch + wrench for cargo type");
+            if (!c.loose) lines.add("Mail · " + c.loadCount() + " / " + c.capacity() + " · " + c.inbox.size()
+                + " received · " + c.outbox.size() + " to send");
+            lines.add("Wrench to change mode · Crouch + wrench for cargo type");
             lines.add("F with a tag sets address · Inventory below");
         } else {
             for (int i = 0; i < 4; i++) {

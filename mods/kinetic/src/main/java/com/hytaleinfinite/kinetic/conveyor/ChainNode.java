@@ -19,9 +19,14 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 
-/** Wheels own their departing loads. A station has one separate tray. */
+/** Wheels own departing loads. Stations share one capacity between incoming and outgoing mail. */
 public final class ChainNode implements Component<ChunkStore> {
     public static final int CAPACITY = 20;
+    public static final int MAIL_CAPACITY = 18;
+    private static final ArrayCodec<ItemStack> MAIL = new ArrayCodec<>(ItemStack.CODEC, count -> {
+        if (count > MAIL_CAPACITY) throw new IllegalArgumentException("Station queue too long");
+        return new ItemStack[count];
+    });
     public record Load(ItemStack cargo, String destination, @Nullable Direction exit, double distance) {}
 
     static final String ID = "KineticChainConveyor";
@@ -44,6 +49,12 @@ public final class ChainNode implements Component<ChunkStore> {
         .documentation("Chosen exit from a junction, or -1 for automatic routing.").add()
         .append(new KeyedCodec<>("Sending", Codec.BOOLEAN), (c, v) -> c.sending = v, c -> c.sending)
         .documentation("Whether the tray loads hooks.").add()
+        .append(new KeyedCodec<>("Both", Codec.BOOLEAN), (c, v) -> c.both = v, c -> c.both)
+        .documentation("Accept mail addressed here and forward other mail.").add()
+        .append(new KeyedCodec<>("Inbox", MAIL), (c, v) -> c.inbox.addAll(List.of(v)), c -> c.inbox.toArray(ItemStack[]::new))
+        .documentation("Mail waiting for the inventory below.").add()
+        .append(new KeyedCodec<>("Outbox", MAIL), (c, v) -> c.outbox.addAll(List.of(v)), c -> c.outbox.toArray(ItemStack[]::new))
+        .documentation("Mail supplied for dispatch.").add()
         .append(new KeyedCodec<>("Loose", Codec.BOOLEAN), (c, v) -> c.loose = v, c -> c.loose)
         .documentation("Use ordinary items instead of sealed parcels.").add()
         .append(new KeyedCodec<>("Address", Codec.INTEGER), (c, v) -> c.address = Math.clamp(v, 1, 16), c -> c.address)
@@ -63,6 +74,9 @@ public final class ChainNode implements Component<ChunkStore> {
             return new ChainHook[size];
         })), (c, v) -> c.hooks.addAll(List.of(v)), c -> c.hooks.toArray(ChainHook[]::new))
         .documentation("Independent hook positions in dispatch order.").add()
+        .append(new KeyedCodec<>("SendingStroke", Codec.INTEGER),
+            (c, v) -> c.sendStroke = Math.clamp(v, 0, ChainLine.STROKE), c -> c.sendStroke)
+        .documentation("Ticks left before sending again.").add()
         .append(new KeyedCodec<>("Stroke", Codec.INTEGER), (c, v) -> c.stroke = Math.clamp(v, 0, ChainLine.STROKE), c -> c.stroke)
         .documentation("Ticks remaining before the tray can make another transfer.").add()
         .append(new KeyedCodec<>("Transfers", Codec.LONG), (c, v) -> c.transfers = Math.max(0, v), c -> c.transfers)
@@ -75,15 +89,18 @@ public final class ChainNode implements Component<ChunkStore> {
     final ChainSpan[] spans = new ChainSpan[4];
     int branch = -1;
     boolean sending;
+    boolean both;
+    final ArrayList<ItemStack> inbox = new ArrayList<>();
+    final ArrayList<ItemStack> outbox = new ArrayList<>();
     boolean loose;
     int address = 1;
     String mailName = "";
     final ArrayList<ChainHook> hooks = new ArrayList<>();
-    ItemStack cargo; // Station tray, also the legacy single-hook field until restore.
+    private ItemStack cargo; // Pre-queue saves for both stations and wheels.
     private int exit = -1;
     private double distance;
     long transfers;
-    int stroke;
+    int stroke, sendStroke;
 
     // The rest is rebuilt from the loaded world. None of the displays can produce an item.
     LongList driveLinks = LongList.of();
@@ -97,14 +114,34 @@ public final class ChainNode implements Component<ChunkStore> {
     }
 
     public boolean station() { return kind == STATION; }
-    public boolean sending() { return sending; }
+    public boolean sending() { return sending || both; }
+    public boolean receiving() { return !sending; }
+    public List<ItemStack> received() { return List.copyOf(inbox); }
+    public List<ItemStack> pending() { return List.copyOf(outbox); }
+    boolean canForward(ItemStack item) {
+        return sending() && accepts(item, loose) && (!both || !Parcel.matches(destination(), Parcel.destination(item)));
+    }
+    boolean readyToReceive() { return receiving() && room() && (!loose || stroke == 0); }
+    boolean readyToExtract() { return receiving() && (!loose || stroke == 0); }
     public boolean loose() { return loose; }
     private void restore() {
         for (var hook : hooks) if (ItemStack.isEmpty(hook.cargo)) throw new IllegalArgumentException("Missing hook cargo");
         if (station()) {
             if (!hooks.isEmpty()) throw new IllegalArgumentException("Unexpected hooks under a wheel");
+            if (loose || sending) both = false;
+            if (cargo != null) {
+                (sending ? outbox : inbox).addFirst(cargo);
+                cargo = null;
+                if (sending) {
+                    sendStroke = stroke;
+                    stroke = 0;
+                }
+            }
+            if (loadCount() > capacity() || inbox.stream().anyMatch(item -> ItemStack.isEmpty(item))
+                    || outbox.stream().anyMatch(item -> ItemStack.isEmpty(item))) throw new IllegalArgumentException("Invalid station contents");
             return;
         }
+        if (!inbox.isEmpty() || !outbox.isEmpty()) throw new IllegalArgumentException("Unexpected station mail on a wheel");
         if (cargo != null) {
             if (hooks.size() == CAPACITY) throw new IllegalArgumentException("Extra legacy load");
             var old = new ChainHook(cargo, destination(cargo));
@@ -134,14 +171,19 @@ public final class ChainNode implements Component<ChunkStore> {
         address = Math.max(1, n);
         mailName = n == 0 ? name : "";
     }
-    @Nullable public ItemStack cargo() { return hooks.isEmpty() ? cargo : hooks.getFirst().cargo; }
+    @Nullable public ItemStack cargo() {
+        if (!hooks.isEmpty()) return hooks.getFirst().cargo;
+        if (!inbox.isEmpty()) return inbox.getFirst();
+        return outbox.isEmpty() ? null : outbox.getFirst();
+    }
     public double distance() { return hooks.isEmpty() ? 0 : hooks.getFirst().distance; }
-    public int loadCount() { return station() ? cargo == null ? 0 : 1 : hooks.size(); }
+    public int capacity() { return !station() ? CAPACITY : loose ? 1 : MAIL_CAPACITY; }
+    public int loadCount() { return station() ? inbox.size() + outbox.size() : hooks.size(); }
     public List<Load> loads() {
         return hooks.stream().map(h -> new Load(h.cargo, h.destination, h.direction(), h.distance)).toList();
     }
 
-    boolean room() { return station() ? cargo == null : hooks.size() < CAPACITY; }
+    boolean room() { return loadCount() < capacity(); }
     public long transfers() { return transfers; }
     public float rpm() { return rpm; }
     public String status() { return status; }
@@ -220,9 +262,8 @@ public final class ChainNode implements Component<ChunkStore> {
     @Nullable
     ItemStack take() {
         if (!hooks.isEmpty()) return hooks.removeFirst().cargo;
-        var held = cargo;
-        cargo = null;
-        return held;
+        if (!inbox.isEmpty()) return inbox.removeFirst();
+        return outbox.isEmpty() ? null : outbox.removeFirst();
     }
 
     /** A sealed box keeps its own destination. The station setting addresses ordinary loads. */
@@ -238,7 +279,8 @@ public final class ChainNode implements Component<ChunkStore> {
 
     List<ItemStack> contents() {
         List<ItemStack> out = new ArrayList<>();
-        if (cargo != null) out.add(cargo);
+        out.addAll(inbox);
+        out.addAll(outbox);
         for (var hook : hooks) out.add(hook.cargo);
         // One stack per paid connection keeps refunds below the spool stack limit.
         for (int i = 0; i < links.length; i++) {
@@ -255,6 +297,10 @@ public final class ChainNode implements Component<ChunkStore> {
         System.arraycopy(spans, 0, copy.spans, 0, spans.length);
         copy.branch = branch;
         copy.sending = sending;
+        copy.both = both;
+        copy.inbox.addAll(inbox);
+        copy.outbox.addAll(outbox);
+        copy.sendStroke = sendStroke;
         copy.loose = loose;
         copy.address = address;
         copy.mailName = mailName;

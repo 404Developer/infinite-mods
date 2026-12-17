@@ -21,17 +21,17 @@ record ChainPort(Site tray) implements ItemPort {
         return at != null && at.node().station() ? new ChainPort(at) : null;
     }
 
-    @Override public boolean canInsert() { return tray.live() && tray.node().sending && !tray.paused(); }
+    @Override public boolean canInsert() { return tray.live() && tray.node().sending() && !tray.paused(); }
     @Override public boolean canExtract() {
-        return tray.live() && !tray.node().sending && tray.node().stroke == 0 && !tray.paused();
+        return tray.live() && tray.node().readyToExtract() && !tray.paused();
     }
 
     @Override
     public int insert(@Nonnull ItemStack stack, boolean simulate) {
         var c = tray.node();
-        if (!canInsert() || c.cargo != null || !ChainNode.accepts(stack, c.loose)) return 0;
+        if (!canInsert() || !c.room() || !c.canForward(stack)) return 0;
         if (!simulate) {
-            c.cargo = stack;
+            c.outbox.add(stack);
             tray.save();
         }
         return stack.getQuantity();
@@ -41,16 +41,23 @@ record ChainPort(Site tray) implements ItemPort {
     @Override
     public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
         var c = tray.node();
-        if (max <= 0 || !canExtract() || c.cargo == null || !filter.test(c.cargo)) return null;
-        var stack = c.cargo.withQuantity(Math.min(max, c.cargo.getQuantity()));
-        if (!simulate) remove(tray, stack.getQuantity());
-        return stack;
+        if (max <= 0 || !canExtract()) return null;
+        for (int i = 0; i < c.inbox.size(); i++) {
+            var item = c.inbox.get(i);
+            if (!filter.test(item)) continue;
+            var stack = item.withQuantity(Math.min(max, item.getQuantity()));
+            if (!simulate) remove(tray, i, stack.getQuantity());
+            return stack;
+        }
+        return null;
     }
 
-    private static void remove(Site tray, int count) {
-        var c = tray.node();
-        int left = c.cargo.getQuantity() - count;
-        c.cargo = left <= 0 ? null : c.cargo.withQuantity(left);
+    private static void remove(Site tray, int index, int count) {
+        var inbox = tray.node().inbox;
+        var item = inbox.get(index);
+        int left = item.getQuantity() - count;
+        if (left <= 0) inbox.remove(index);
+        else inbox.set(index, item.withQuantity(left));
         tray.save();
     }
 
@@ -66,22 +73,27 @@ record ChainPort(Site tray) implements ItemPort {
 
     static void push(Site tray) {
         var c = tray.node();
-        if (c.cargo == null || c.sending || tray.paused()) return;
+        if (c.inbox.isEmpty() || !c.readyToExtract() || tray.paused()) return;
         var to = below(tray);
         if (to == null || !to.canInsert()) return;
-        int sent = to.insert(c.cargo, false);
-        if (sent > 0) remove(tray, sent);
+        for (int i = 0; i < c.inbox.size(); i++) {
+            int sent = to.insert(c.inbox.get(i), false);
+            if (sent > 0) {
+                remove(tray, i, sent);
+                return;
+            }
+        }
     }
 
     /** Don't remove an item from the inventory until a matching, reachable receiver exists. */
     static void pull(Site tray, Predicate<ItemStack> route) {
         var c = tray.node();
-        if (c.cargo != null || !c.sending || tray.paused()) return;
+        if (!c.room() || !c.sending() || tray.paused()) return;
         var from = below(tray);
         if (from == null || !from.canExtract()) return;
-        var cargo = from.extract(c.loose ? 64 : 1, s -> ChainNode.accepts(s, c.loose) && route.test(s), false);
+        var cargo = from.extract(c.loose ? 64 : 1, s -> c.canForward(s) && route.test(s), false);
         if (!ItemStack.isEmpty(cargo)) {
-            c.cargo = cargo;
+            c.outbox.add(cargo);
             tray.save();
         }
     }

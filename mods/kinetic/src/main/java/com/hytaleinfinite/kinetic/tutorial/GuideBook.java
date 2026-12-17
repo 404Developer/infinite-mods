@@ -381,13 +381,13 @@ public final class GuideBook {
 
         lesson("chain", "Chain deliveries", Section.SUPPLY, Scene.BELT,
             "spool station shipping overhead",
-            "Each wheel has 20 hooks. A station holds one stack. Use one spool per 2.5 blocks, rounded up.",
+            "Each wheel has 20 hooks. A station holds 18 parcels. Use one spool per 2.5 blocks, rounded up.",
             step("Chain_Conveyor", "Wheels",
                 "Run up to four lines per wheel, 2.5 to 32 blocks each. Climb up to 45°. Shaft power travels both ways."),
             step("Chain_Spool", "Join",
                 "Right-click one wheel with a Chain Spool, then the other. Use both strands at once. Named stations take priority over a catch-all."),
             step("Chain_Station", "Stations",
-                "Put a Chain Station below each wheel. Wrench to set send or receive. Crouch and wrench to change the cargo type.")),
+                "Mount a station under a wheel. Wrench for Receive, Send or Both. Crouch and wrench for single stacks.")),
 
         lesson("gantry", "Build a moving workshop", Section.MOTION, Scene.TRAVEL,
             "travel gantry shaft mobile carriage glue",

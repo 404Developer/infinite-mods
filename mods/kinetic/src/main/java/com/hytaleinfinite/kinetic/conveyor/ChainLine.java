@@ -27,7 +27,7 @@ final class ChainLine {
     private final List<Wheel> wheels = new ArrayList<>();
     private final List<Site> trays = new ArrayList<>();
     private final Long2ObjectOpenHashMap<Wheel> byPosition = new Long2ObjectOpenHashMap<>();
-    private record Route(String destination, boolean loose) {}
+    private record Route(Wheel line, String destination, boolean loose) {}
     private final Map<Route, Map<Wheel, Integer>> routes = new HashMap<>();
 
     static final class Wheel {
@@ -35,6 +35,7 @@ final class ChainLine {
         final ChainNode node;
         final Wheel[] peers = new Wheel[4];
         Site tray;
+        List<Wheel> line;
         boolean visited, paused, jammed, waiting;
         int visible;
 
@@ -51,7 +52,7 @@ final class ChainLine {
         boolean receiver(String address, boolean loose) {
             if (tray == null || node.rpm == 0) return false;
             var t = tray.node();
-            return !t.sending && Parcel.matches(t.destination(), address) && t.loose == loose && !tray.paused();
+            return t.receiving() && Parcel.matches(t.destination(), address) && t.loose == loose && !tray.paused();
         }
 
         void waitFor(String reason) {
@@ -84,13 +85,14 @@ final class ChainLine {
             if (w != null) w.tray = tray;
             var t = tray.node();
             if (!tray.paused()) {
-                if (t.stroke > 0) {
-                    t.stroke--;
+                if (t.stroke > 0 || t.sendStroke > 0) {
+                    if (t.stroke > 0) t.stroke--;
+                    if (t.sendStroke > 0) t.sendStroke--;
                     tray.save();
                 }
-                if (!t.sending && t.stroke == 0 && due(tray)) ChainPort.push(tray);
+                if (t.readyToExtract() && due(tray)) ChainPort.push(tray);
             }
-            t.status = w == null ? "Place a wheel above" : t.cargo != null ? "Tray loaded" : "Ready";
+            t.status = w == null ? "Place a wheel above" : !t.room() ? "Tray full" : t.loadCount() > 0 ? "Tray loaded" : "Ready";
         }
         for (Wheel w : wheels) connect(w);
         for (Wheel w : wheels) {
@@ -116,8 +118,8 @@ final class ChainLine {
         for (Site tray : trays) {
             var t = tray.node();
             if (tray.paused()) t.status = "Paused by signal";
-            tray.state(tray.paused() ? "Paused" : t.stroke > 0 ? (t.sending ? "Sending" : "Receiving")
-                : t.cargo != null ? "Full" : t.sending ? "ReadySend" : "ReadyReceive");
+            tray.state(tray.paused() ? "Paused" : t.sendStroke > 0 ? "Sending" : t.stroke > 0 ? "Receiving"
+                : t.loadCount() > 0 ? "Full" : t.sending ? "ReadySend" : "ReadyReceive");
         }
     }
 
@@ -190,6 +192,7 @@ final class ChainLine {
         }
         if (settling) rpm = 0;
         for (Wheel w : group) {
+            w.line = group;
             w.paused = paused;
             w.jammed = fault != null;
             w.node.rpm = paused || w.jammed ? 0 : rpm;
@@ -311,23 +314,24 @@ final class ChainLine {
         var c = w.node;
         if (w.tray == null || c.hooks.isEmpty()) return;
         var t = w.tray.node();
-        if (t.cargo != null || t.stroke > 0) return;
+        if (!t.readyToReceive()) return;
         for (int i = 0; i < c.hooks.size(); i++) {
             var hook = c.hooks.get(i);
             if (hook.exit < 0 && w.receiver(hook.destination, !Parcel.box(hook.cargo))
                     && Integer.valueOf(HERE).equals(route(w, hook.destination, !Parcel.box(hook.cargo)))) {
-                t.cargo = c.hooks.remove(i).cargo;
-                dock(w, "Received");
+                t.inbox.add(c.hooks.remove(i).cargo);
+                dock(w, false);
                 return;
             }
         }
     }
 
-    private void dock(Wheel w, String status) {
+    private void dock(Wheel w, boolean send) {
         var t = w.tray.node();
-        t.status = status;
+        t.status = send ? "Sent" : "Received";
         t.transfers++;
-        t.stroke = STROKE;
+        if (send) t.sendStroke = STROKE;
+        else t.stroke = STROKE;
         w.tray.save();
         w.at.save();
         w.tray.sound();
@@ -338,18 +342,19 @@ final class ChainLine {
         if (c.rpm == 0) return;
         if (c.room() && w.tray != null) {
             var t = w.tray.node();
-            if (t.sending && !w.tray.paused() && t.stroke == 0) {
-                if (t.cargo == null && due(w.tray))
+            if (t.sending() && !w.tray.paused() && t.sendStroke == 0) {
+                if (t.room() && due(w.tray))
                     ChainPort.pull(w.tray, s -> route(w, t.destination(s), t.loose) != null);
-                if (t.cargo != null) {
-                    String address = t.destination(t.cargo);
-                    if (route(w, address, t.loose) == null) {
-                        t.status = "No open route to " + address;
-                        w.waitFor(t.status);
-                    } else {
-                        c.hooks.add(new ChainHook(t.take(), address));
-                        dock(w, "Sent");
-                    }
+                for (int i = 0; i < t.outbox.size(); i++) {
+                    String address = t.destination(t.outbox.get(i));
+                    if (route(w, address, t.loose) == null) continue;
+                    c.hooks.add(new ChainHook(t.outbox.remove(i), address));
+                    dock(w, true);
+                    break;
+                }
+                if (t.sendStroke == 0 && !t.outbox.isEmpty()) {
+                    t.status = "No open route to " + t.destination(t.outbox.getFirst());
+                    if (!t.both) w.waitFor(t.status);
                 }
             }
         }
@@ -376,8 +381,10 @@ final class ChainLine {
 
     @Nullable
     private Integer route(Wheel w, String address, boolean loose) {
-        var key = new Route(address, loose);
-        var side = routes.computeIfAbsent(key, k -> paths(wheels, address, loose)).get(w);
+        var key = new Route(w.line.getFirst(), address, loose);
+        // Distinct addresses on unrelated lines should not generate world-sized routing tables.
+        if (routes.size() >= 128 && !routes.containsKey(key)) routes.clear();
+        var side = routes.computeIfAbsent(key, k -> paths(w.line, address, loose)).get(w);
         return side != null && side == FULL ? null : side;
     }
 
@@ -392,7 +399,7 @@ final class ChainLine {
                 for (Wheel w : wheels) {
                     if (exits.containsKey(w) || w.tray == null || !w.receiver(address, loose)) continue;
                     var t = w.tray.node();
-                    if (reserve != (t.cargo != null || t.stroke != 0)) continue;
+                    if (reserve == t.readyToReceive()) continue;
                     String filter = t.destination();
                     int rank = filter.indexOf('*') < 0 ? 0 : filter.equals("*") ? 2 : 1;
                     if (tier != rank) continue;
