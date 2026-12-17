@@ -103,7 +103,7 @@ def belt_part(name: str, kind: str, slope: bool, links: list[str]) -> dict:
     drops = {"DropList": {"Container": {"Type": "Multiple", "Containers": [drop, {"Type": "Single", "Item": {"ItemId": "Kinetic_Shaft"}}]}}} if shaft else {"ItemId": "Kinetic_Belt"}
     belt = {"Kind": kind, "Slope": True} if slope else {"Kind": kind}
     return {
-        "TranslationProperties": {"Name": "kinetic.items.Kinetic_Belt.name"},
+        "TranslationProperties": {"Name": "kinetic.items.Kinetic_Belt.name", "Description": "kinetic.items.Kinetic_Belt.description"},
         "Icon": "Icons/ItemsGenerated/Kinetic_Belt.png",
         "Variant": True,
         "PlayerAnimationsId": "Block",

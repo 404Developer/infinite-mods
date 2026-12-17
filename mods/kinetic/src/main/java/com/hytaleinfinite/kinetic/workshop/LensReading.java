@@ -1,0 +1,132 @@
+package com.hytaleinfinite.kinetic.workshop;
+
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.bearing.Bearing;
+import com.hytaleinfinite.kinetic.mixing.Mixers;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/** Visible data only. Never walk a private ledger or an arbitrary block's inventory on hover. */
+record LensReading(String name, String heading, List<String> lines, int bar, boolean warning) {
+    static final int LINES = 6;
+    static final int SEGMENTS = 12;
+    private static final Set<String> INSTRUMENTS = Set.of(
+        "Fluid_Tank", "Creative_Fluid_Tank", "Fluid_Valve", "Mechanical_Pump", "Hose_Pulley", "Spout", "Item_Drain",
+        "Basin", "Mixer", "Burner", "Steam_Engine", "Steam_Whistle", "Boiler_Gauge", "Millstone", "Crushing_Wheel",
+        "Mechanical_Arm", "Weighted_Ejector", "Item_Hatch", "Deployer", "Press", "Drill", "Mechanical_Saw", "Harvester",
+        "Fan", "Depot", "Funnel", "Filtered_Funnel", "Belt_Tunnel", "Sorting_Tunnel", "Chute", "Smart_Chute",
+        "Analog_Lever", "Pulse_Extender", "Pulse_Repeater", "Toggle_Latch", "Powered_Latch", "Timer", "Threshold_Switch",
+        "Display_Link", "Number_Tube", "Clock", "Indicator_Lamp", "Wireless_Link", "Smart_Observer", "Display_Board",
+        "Rope_Pulley", "Gantry_Shaft", "Mechanical_Piston", "Sticky_Mechanical_Piston", "Mechanical_Bearing",
+        "Windmill_Bearing", "Clockwork_Bearing", "Turntable", "Valve_Handle", "Mechanical_Crafter",
+        "Chain_Conveyor", "Chain_Junction", "Chain_Station", "Water_Wheel", "Large_Water_Wheel", "Dynamo", "Elevator_Pulley");
+
+    String line(int index) { return index < lines.size() ? lines.get(index) : ""; }
+    int height() { return lines.size() <= 1 ? 1 : lines.size() <= 3 ? 2 : 3; }
+
+    static LensReading air(int seconds) {
+        int remaining = Math.clamp(seconds, 0, Headgear.CAPACITY);
+        return new LensReading("Diving Helmet", "AIR RESERVE",
+            List.of("%d min %02d s remaining".formatted(remaining / 60, remaining % 60)),
+            segments(remaining, Headgear.CAPACITY), remaining <= 30);
+    }
+
+    @Nullable
+    static LensReading read(World world, Vector3i at, String language, boolean goggles, boolean crouching) {
+        long pos = Blocks.base(world, at.x, at.y, at.z);
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var type = Blocks.withoutState(Blocks.type(world, x, y, z));
+        if (type == null || !type.getId().startsWith("Kinetic_")) return null;
+        String id = type.getId().substring(8);
+        var node = KineticBlock.of(type) == null ? null : KineticNetworks.of(world).node(x, y, z);
+        var warning = fault(world, x, y, z, id, node);
+        if (!goggles && warning == null) return null;
+        var item = Item.getAssetMap().getAsset(type.getId());
+        String name = fit(item == null ? id.replace('_', ' ') : Format.name(item, language), 30);
+        if (!goggles) return new LensReading(name, "DRIVE WARNING", List.of(warning), -1, true);
+
+        var lines = new ArrayList<String>(LINES);
+        int bar = -1;
+        String heading = "WORKSHOP";
+        if (node != null) {
+            var network = node.network();
+            heading = network.status().name().replace('_', ' ') + "    ·    " + Format.number(node.speed()) + " RPM";
+            if (node.capacity() > 0) lines.add("Part supply    " + Format.number(node.capacity()) + " SU");
+            if (node.stress() > 0) lines.add("Part demand    " + Format.number(node.stress()) + " SU");
+            if (lines.isEmpty()) lines.add("Drive    " + network.size() + (network.size() == 1 ? " block" : " blocks"));
+            lines.add(fit("Network    " + Format.number(network.stress()) + " / " + Format.number(network.capacity()) + " SU", 42));
+            bar = segments(network.stress(), network.capacity());
+        }
+        if (warning != null) lines.add(warning);
+        int limit = crouching ? LINES : 3;
+        if (lines.size() < limit && (INSTRUMENTS.contains(id) || id.startsWith("Belt_"))) {
+            for (String line : Inspector.inspect(world, x, y, z)) {
+                if (lines.size() >= limit) break;
+                if (extra(line)) lines.add(fit(line, 41));
+            }
+        }
+        if (lines.isEmpty()) return null;
+        if (crouching && node != null && lines.size() < limit && !lines.getFirst().startsWith("Drive    ")) {
+            lines.add("Connected blocks    " + node.network().size());
+        }
+        return new LensReading(name, heading, List.copyOf(lines), bar, warning != null);
+    }
+
+    private static boolean extra(String line) {
+        return !line.isBlank() && !line.startsWith("Speed:") && !line.startsWith("Drives at:")
+            && !line.startsWith("Network:") && !line.startsWith("Stress:") && !line.startsWith("Part demand")
+            && !line.startsWith("Part supply") && !line.startsWith("Wrench ·") && !line.startsWith("Use the Infinite Wrench");
+    }
+
+    private static int segments(float value, float capacity) {
+        if (value <= 0) return 0;
+        return capacity <= 0 ? SEGMENTS : Math.clamp((int) Math.ceil(SEGMENTS * value / capacity), 1, SEGMENTS);
+    }
+
+    private static String fit(String raw, int limit) {
+        String line = raw.replace('\n', ' ').replace('\r', ' ').strip();
+        return line.codePointCount(0, line.length()) <= limit ? line
+            : line.substring(0, line.offsetByCodePoints(0, limit - 1)).stripTrailing() + "…";
+    }
+
+    @Nullable
+    private static String fault(World world, int x, int y, int z, String id, @Nullable KineticNetworks.Node node) {
+        if (node != null) {
+            String reason = switch (node.network().status()) {
+                case OVERSTRESSED -> "Overloaded · add power or slow a load";
+                case JAMMED -> "Jammed · check drive directions";
+                case TOO_FAST -> "Too fast · reduce the gear ratio";
+                case TOO_LARGE -> "Too large · split the drive network";
+                default -> null;
+            };
+            if (reason != null) return reason;
+            if ("Mixer".equals(id) && node.isTurning()) {
+                var mixer = Mixers.at(world, x, y, z);
+                if (mixer != null && Math.abs(node.speed()) < mixer.leastSpeed()) {
+                    return "Mixing needs " + Format.number(mixer.leastSpeed()) + " RPM";
+                }
+            }
+        }
+        if (id.equals("Mechanical_Bearing") || id.equals("Clockwork_Bearing") || id.equals("Turntable")) {
+            var bearing = Bearing.at(world, x, y, z);
+            if (bearing != null && bearing.state() == Bearing.State.BLOCKED) return "Blocked · check the turning area";
+            if (bearing != null && bearing.state() == Bearing.State.CHANGED) return "Build changed · assemble it again";
+        } else if (id.equals("Mechanical_Piston") || id.equals("Sticky_Mechanical_Piston")
+                || id.equals("Gantry_Shaft") || id.equals("Rope_Pulley")) {
+            var drive = LinearDrive.at(world, x, y, z);
+            if (drive != null && drive.tripped()) return fit(drive.status(), 41);
+        }
+        return null;
+    }
+}

@@ -241,6 +241,17 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("hud".equals(System.getProperty("infinite.test"))) {
+                var hud = new GoggleTests(this, world, RAIL_YARD + 9, 182, OZ + 24);
+                step(8, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect an instrument operator")) {
+                            later(15, () -> hud.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("drive".equals(System.getProperty("infinite.test"))) {
                 var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
                 int last = Math.max(gadgets.schedule(),
@@ -656,6 +667,7 @@ final class SelfTest {
         var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
         last = Math.max(last, gadgets.schedule());
         screens.visit(gadgets::use);
+        screens.visit(new GoggleTests(this, world, RAIL_YARD + 9, 182, OZ + 24)::use);
         var farmSupplies = new FarmSupplyTests(this, world, RAIL_YARD + 2, 194, OZ + 2);
         last = Math.max(last, farmSupplies.schedule());
         screens.visit(farmSupplies::use);

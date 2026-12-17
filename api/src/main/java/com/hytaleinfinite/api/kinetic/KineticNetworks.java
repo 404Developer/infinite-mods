@@ -214,8 +214,16 @@ public final class KineticNetworks {
      *     gearbox: of the sides its model's X axis points through, as for {@code speed})
      * @param reading what it shows if it's a gauge, 0 to {@link KineticAnimation#GAUGE_LEVELS};
      *     -1 for a block without one
+     * @param stress this part’s contribution to the solved demand, even on a stalled network
+     * @param capacity this source’s share of the network budget at its own set speed
      */
-    public record Node(float speed, Network network, double rest, double ratio, int reading) {
+    public record Node(float speed, Network network, double rest, double ratio, int reading,
+                       float stress, float capacity) {
+        /** Compatibility constructor for externally supplied readings. */
+        public Node(float speed, Network network, double rest, double ratio, int reading) {
+            this(speed, network, rest, ratio, reading, 0, 0);
+        }
+
         public boolean isTurning() {
             return speed != 0;
         }
@@ -1302,7 +1310,8 @@ public final class KineticNetworks {
             return null;
         }
         float sign = part.ownSign() * faceFactor(part, face) * front.sign();
-        return new Node(node.speed() * sign, node.network(), node.rest(), node.ratio() * sign, -1);
+        return new Node(node.speed() * sign, node.network(), node.rest(), node.ratio() * sign, -1,
+            node.stress(), node.capacity());
     }
 
     /** RPM arriving at the chosen end from a neighbouring shaft, viewed along the block's front. */
@@ -1482,7 +1491,9 @@ public final class KineticNetworks {
                 case SPEED -> KineticAnimation.gaugeLevel(speed);
                 case STRESS -> stressReading;
             };
-            Node node = new Node(speed, network, rest, ratio, reading);
+            Node node = new Node(speed, network, rest, ratio, reading,
+                part.block().impact() * Math.abs(rootSpeed * walk.ratios.get(pos)),
+                anySource ? part.block().capacity() * Math.abs(part.speed()) : 0);
             Node old = nodes.put(pos, node);
             if (node.isGauge() && !shown.containsKey(pos)) {
                 shown.put(pos, 0); // A new gauge's needle rises from the bottom of its scale.

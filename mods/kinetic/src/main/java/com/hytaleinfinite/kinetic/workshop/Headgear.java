@@ -15,8 +15,6 @@ import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntitySta
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.core.util.NotificationUtil;
-import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -97,43 +95,13 @@ public final class Headgear {
         var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType());
         ItemStack hat = armor == null || armor.getInventory().getCapacity() <= HEAD ? null : armor.getInventory().getItemStack(HEAD);
         String id = ItemStack.isEmpty(hat) || hat.getMaxDurability() > 0 && hat.isBroken() ? "" : hat.getItemId();
-        if (WorkshopKit.GOGGLES.equals(id)) {
-            survey(world, ref, player, session, hat);
-        } else {
-            session.reading = null;
-        }
+        GoggleHud.refresh(world, ref, player, WorkshopKit.GOGGLES.equals(id), WorkshopKit.HELMET.equals(id) ? air(hat) : -1);
         if (WorkshopKit.HELMET.equals(id) && session.nextBreath <= world.getTick()) {
             int rate = Math.max(1, world.getTps());
             // Preserve one-second spacing even when the sample interval doesn't divide the tick rate.
             session.nextBreath = (session.nextBreath + rate > world.getTick() ? session.nextBreath : world.getTick()) + rate;
             breathe(world, ref, player, armor.getInventory(), hat);
         }
-    }
-
-    private static void survey(World world, Ref<EntityStore> ref, PlayerRef player, WorkshopKit.Session session, ItemStack hat) {
-        var reading = read(world, WorkshopAim.find(world, ref, 8));
-        if (reading == null) {
-            session.reading = null;
-            return;
-        }
-        if (world.getTick() < session.nextReading || reading.equals(session.reading)) {
-            return;
-        }
-        session.nextReading = world.getTick() + Math.max(1, world.getTps());
-        session.reading = reading;
-        String status = switch (reading.status()) {
-            case RUNNING -> "running";
-            case IDLE -> "idle";
-            case OVERSTRESSED -> "overload";
-            case JAMMED -> "jam";
-            case TOO_FAST -> "fast";
-            case TOO_LARGE -> "large";
-        };
-        var title = Message.translation("kinetic.workshop.speed").param("rpm", Format.number(reading.rpm()))
-            .param("state", Message.translation("kinetic.workshop." + status));
-        var body = Message.translation("kinetic.workshop.load").param("used", Format.number(reading.used()))
-            .param("available", Format.number(reading.capacity())).param("size", reading.size());
-        NotificationUtil.sendNotification(player.getPacketHandler(), title, body, hat.toPacket());
     }
 
     /** Refill native oxygen only in water, only when short, and after paying for the breath. */

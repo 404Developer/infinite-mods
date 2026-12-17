@@ -1,0 +1,144 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
+import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.workshop.Headgear;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import org.joml.Vector3d;
+
+/** Observe the actual HUD packets sent to one connected player as the world changes under the reticle. */
+record GoggleTests(SelfTest test, World world, int x, int y, int z) {
+    void use(PretendPlayer visitor, Runnable then) {
+        tooltips();
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var manager = store.getComponent(ref, Player.getComponentType()).getHudManager();
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var pose = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType()).getInventory();
+        var original = armor.getItemStack(Headgear.HEAD);
+        var oldPose = pose.getMovementStates();
+        var oldPosition = new Vector3d(store.getComponent(ref, TransformComponent.getComponentType()).getPosition());
+        var oldRotation = new Rotation3f(head.getRotation());
+        String key = "Infinite_Kinetic_Instruments";
+        var text = visitor.instruments;
+        int wait = Math.max(8, world.getTps() / 2);
+        int[] updates = {0};
+        visitor.stand(x + .5, y - 1, z + 4.5);
+        var eye = BlockHit.eye(store, ref);
+        var look = Rotation3f.lookAt(eye, new Vector3d(x + .5, y + .5, z + .5));
+        head.setRotation(look);
+        equip(armor, null);
+        test.place(x - 1, y, z, "SelfTest_Weak_Motor", Direction.EAST);
+        test.place(x, y, z, "Kinetic_Dynamo", Direction.WEST);
+        test.later(wait, () -> {
+            var node = KineticNetworks.of(world).node(x, y, z);
+            test.expect(node != null && node.speed() == 0 && node.stress() > 0 && node.stress() == node.network().stress(),
+                "an overloaded dynamo still accounts for its own requested SU");
+            test.expect(manager.getCustomHud(key) != null && text.getOrDefault("Line0", "").contains("Overloaded"),
+                "an uncovered eye sees a fault on the aimed drive · " + text);
+            equip(armor, new ItemStack(WorkshopKit.GOGGLES));
+        });
+        test.later(2 * wait, () -> {
+            test.expect("Dynamo".equals(text.get("PartName")) && text.getOrDefault("Mode", "").contains("OVERSTRESSED")
+                    && text.getOrDefault("Line0", "").contains("Part demand") && text.getOrDefault("Line1", "").contains("Network"),
+                "equipped goggles show the part, stopped speed, individual and shared load · " + text);
+            test.place(x - 1, y, z, "Kinetic_Creative_Motor", Direction.EAST);
+            test.place(x, y, z, "Kinetic_Shaft", Direction.EAST);
+        });
+        test.later(3 * wait, () -> KineticSource.set(world, x - 1, y, z, -32));
+        test.later(4 * wait, () -> {
+            var motor = KineticNetworks.of(world).node(x - 1, y, z);
+            test.expect(motor != null && motor.capacity() == 32 * 16384 && motor.capacity() == motor.network().capacity(),
+                "the generator shows only its solved contribution");
+            test.expect("Shaft".equals(text.get("PartName")) && text.getOrDefault("Mode", "").contains("-32 RPM")
+                    && text.getOrDefault("Line2", "").isEmpty(),
+                "looking at the same cell follows a new part and clears the fault · " + text);
+            updates[0] = visitor.instrumentUpdates.get();
+        });
+        test.later(6 * wait, () -> {
+            test.expect(updates[0] == visitor.instrumentUpdates.get(), "a steady instrument sends no repeat packets");
+            head.setRotation(Rotation3f.lookAt(eye, new Vector3d(x - .5, y + .5, z + .5)));
+            var crouch = new MovementStates();
+            crouch.onGround = true;
+            crouch.crouching = true;
+            pose.setMovementStates(crouch);
+        });
+        test.later(7 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("524,288 SU")
+                    && text.values().stream().anyMatch(s -> s.contains("Connected blocks")),
+                "crouching on a source shows exact supply and network size · " + text);
+            pose.setMovementStates(oldPose);
+            head.setRotation(look);
+            test.place(x, y, z, "Kinetic_Fluid_Tank", Direction.UP);
+        });
+        test.later(8 * wait, () -> {
+            var tank = KineticTank.at(world, x, y, z);
+            test.expect(tank != null && tank.fluidPort(null).insert("Water", 1375, false) == 1375, "fill a tank in sight");
+        });
+        test.later(9 * wait, () -> {
+            test.expect(text.values().stream().anyMatch(s -> s.contains("1,375") && s.contains("mB")),
+                "a non-drive shows changing liquid contents · " + text);
+            head.setRotation(Rotation3f.lookAt(eye, new Vector3d(x + .5, y + 8, z + 4.5)));
+        });
+        test.later(10 * wait, () -> {
+            test.expect(manager.getCustomHud(key) == null && text.isEmpty(),
+                "looking away clears the overlay for this wearer · " + text);
+            equip(armor, Headgear.charged(new ItemStack(WorkshopKit.HELMET), 73));
+        });
+        test.later(11 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("1 min 13 s"), "helmet shows remaining air · " + text);
+            equip(armor, null);
+            head.setRotation(look);
+        });
+        test.later(12 * wait, () -> {
+            test.expect(manager.getCustomHud(key) == null && text.isEmpty(), "removing the helmet clears the air meter");
+            test.place(x, y, z, "air", Direction.UP);
+            test.place(x - 1, y, z, "air", Direction.UP);
+            equip(armor, original);
+            head.setRotation(oldRotation);
+            visitor.stand(oldPosition.x, oldPosition.y, oldPosition.z);
+            then.run();
+        });
+    }
+
+    private void tooltips() {
+        int count = 0;
+        for (var type : BlockType.getAssetMap().getAssetMap().values()) {
+            if (type.isState() || !type.getId().startsWith("Kinetic_")) continue;
+            var drive = KineticBlock.of(type);
+            var item = Item.getAssetMap().getAsset(type.getId());
+            if (drive == null || item == null) continue;
+            var key = item.getDescriptionTranslationKey();
+            var text = key == null ? null : I18nModule.get().getMessage(I18nModule.DEFAULT_LANGUAGE, key);
+            String rate = drive.capacity() > 0 ? "Supplies " + Format.number(drive.capacity()) + " SU per RPM"
+                : drive.impact() > 0 ? "load · " + Format.number(drive.impact()) + " SU per RPM" : "Adds no shaft load.";
+            test.expect(text != null && text.contains(rate), "inventory shaft rating matches " + type.getId() + " · " + rate);
+            count++;
+        }
+        test.expect(count >= 53, "all drive and attachment descriptions are checked · " + count);
+    }
+
+    private static void equip(ItemContainer armor, ItemStack item) {
+        if (item == null) armor.removeItemStackFromSlot(Headgear.HEAD, false);
+        else armor.setItemStackForSlot(Headgear.HEAD, item, false);
+    }
+}

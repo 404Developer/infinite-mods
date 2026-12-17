@@ -96,6 +96,8 @@ public final class Kinetics {
             String way = own > 0 ? " counterclockwise from its front" : own < 0 ? " clockwise from its front" : "";
             lines.add("Drives at: " + Format.number(Math.abs(own)) + " RPM" + way);
         }
+        if (node.stress() > 0) lines.add("Part demand · " + Format.number(node.stress()) + " SU");
+        if (node.capacity() > 0) lines.add("Part supply · " + Format.number(node.capacity()) + " SU");
         KineticNetworks.Network network = node.network();
         String status = switch (network.status()) {
             case RUNNING -> "running";

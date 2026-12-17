@@ -18,6 +18,7 @@ import com.hypixel.hytale.protocol.io.ConnectionHandler;
 import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.entities.ChangeVelocity;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
+import com.hypixel.hytale.protocol.packets.interface_.CustomHud;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPage;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
@@ -86,6 +87,8 @@ final class PretendPlayer {
     private final Map<String, List<String>> slots = new ConcurrentHashMap<>();
     private final Map<String, String> texts = new ConcurrentHashMap<>();
     private final AtomicInteger pages = new AtomicInteger();
+    final Map<String, String> instruments = new ConcurrentHashMap<>();
+    final AtomicInteger instrumentUpdates = new AtomicInteger();
     /** Effects they've seen, each as its name and where it was, and what they've been told. */
     private final List<String> particles = new CopyOnWriteArrayList<>();
     /** Those of them that haven't been taken away, though they may have faded since. */
@@ -288,6 +291,17 @@ final class PretendPlayer {
             arrived.teleportAck = new TeleportAck(arrival.teleportId);
             arrived.absolutePosition = arrival.modelTransform.position;
             game.handle(arrived);
+        } else if (packet instanceof CustomHud hud && "Infinite_Kinetic_Instruments".equals(hud.hudId)) {
+            if (hud.clear) instruments.clear();
+            if (hud.commands != null) {
+                for (var command : hud.commands) {
+                    if (command.selector != null && command.data != null && command.selector.endsWith(".Text")) {
+                        var value = BsonDocument.parse(command.data).getString("0").getValue();
+                        instruments.put(command.selector.substring(1, command.selector.indexOf('.')), value);
+                    }
+                }
+            }
+            instrumentUpdates.incrementAndGet();
         } else if (packet instanceof CustomPage page) {
             if (page.isInitial) {
                 seen.clear();

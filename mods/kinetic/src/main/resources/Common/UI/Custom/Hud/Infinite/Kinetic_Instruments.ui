@@ -1,0 +1,84 @@
+// The labels occupy a fixed area off the reticle. The backdrop follows the number of lines.
+Group {
+  HitTestVisible: false;
+  LayoutMode: Middle;
+  Group {
+    Anchor: (Width: 868, Height: 214);
+    LayoutMode: Full;
+    Group {
+      Anchor: (Right: 0, Top: 0, Width: 364, Height: 214);
+      LayoutMode: Full;
+      Group #Panel1 {
+        Anchor: (Top: 0, Left: 0, Width: 364, Height: 101);
+        Background: #0d1b26(0.93);
+        Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 101); Background: #4fc8bc; }
+        Group { Anchor: (Left: 4, Top: 0, Width: 360, Height: 1); Background: #416678; }
+        Group { Anchor: (Left: 4, Top: 100, Width: 360, Height: 1); Background: #416678; }
+      }
+      Group #Panel2 {
+        Anchor: (Top: 0, Left: 0, Width: 364, Height: 145);
+        Background: #0d1b26(0.93);
+        Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 145); Background: #4fc8bc; }
+        Group { Anchor: (Left: 4, Top: 0, Width: 360, Height: 1); Background: #416678; }
+        Group { Anchor: (Left: 4, Top: 144, Width: 360, Height: 1); Background: #416678; }
+      }
+      Group #Panel3 {
+        Anchor: (Top: 0, Left: 0, Width: 364, Height: 211);
+        Background: #0d1b26(0.93);
+        Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 211); Background: #4fc8bc; }
+        Group { Anchor: (Left: 4, Top: 0, Width: 360, Height: 1); Background: #416678; }
+        Group { Anchor: (Left: 4, Top: 210, Width: 360, Height: 1); Background: #416678; }
+      }
+      Group #Warning { Anchor: (Left: 0, Top: 0, Width: 4, Height: 61); Background: #ff9360; }
+      Label #Mode {
+        Anchor: (Left: 18, Top: 8, Width: 330, Height: 17);
+        Style: (FontSize: 13, RenderBold: true, TextColor: #ffc47d, VerticalAlignment: Center);
+      }
+      Label #PartName {
+        Anchor: (Left: 17, Top: 26, Width: 332, Height: 25);
+        Style: (FontSize: 19, RenderBold: true, TextColor: #f3f7f5, VerticalAlignment: Center);
+      }
+      Group #Scale {
+        Anchor: (Left: 18, Top: 56, Width: 330, Height: 5);
+        LayoutMode: Full;
+        Background: #294654;
+        Group #Tick0 { Anchor: (Left: 0, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick1 { Anchor: (Left: 27, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick2 { Anchor: (Left: 54, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick3 { Anchor: (Left: 81, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick4 { Anchor: (Left: 108, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick5 { Anchor: (Left: 135, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick6 { Anchor: (Left: 162, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick7 { Anchor: (Left: 189, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick8 { Anchor: (Left: 216, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick9 { Anchor: (Left: 243, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick10 { Anchor: (Left: 270, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+        Group #Tick11 { Anchor: (Left: 297, Top: 0, Width: 25, Height: 5); Background: #75e0cd; }
+      }
+      Label #Line0 {
+        Anchor: (Left: 18, Top: 68, Width: 333, Height: 21);
+        Style: (FontSize: 14, TextColor: #e3f1f5, VerticalAlignment: Center);
+      }
+      Label #Line1 {
+        Anchor: (Left: 18, Top: 90, Width: 333, Height: 21);
+        Style: (FontSize: 14, TextColor: #8ee0d7, VerticalAlignment: Center);
+      }
+      Label #Line2 {
+        Anchor: (Left: 18, Top: 112, Width: 333, Height: 21);
+        Style: (FontSize: 14, TextColor: #c1d6df, VerticalAlignment: Center);
+      }
+      Label #Line3 {
+        Anchor: (Left: 18, Top: 134, Width: 333, Height: 21);
+        Style: (FontSize: 14, TextColor: #c1d6df, VerticalAlignment: Center);
+      }
+      Label #Line4 {
+        Anchor: (Left: 18, Top: 156, Width: 333, Height: 21);
+        Style: (FontSize: 14, TextColor: #c1d6df, VerticalAlignment: Center);
+      }
+      Label #Line5 {
+        Anchor: (Left: 18, Top: 178, Width: 333, Height: 21);
+        Style: (FontSize: 14, TextColor: #c1d6df, VerticalAlignment: Center);
+      }
+    }
+  }
+}

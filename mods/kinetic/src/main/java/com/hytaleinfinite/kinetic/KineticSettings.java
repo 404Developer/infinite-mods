@@ -9,6 +9,12 @@ import com.hytaleinfinite.api.world.BlockMotion;
 public final class KineticSettings {
     public static final BuilderCodec<KineticSettings> CODEC = BuilderCodec.builder(KineticSettings.class, KineticSettings::new)
         .documentation("Server settings for Kinetic.")
+        .append(new KeyedCodec<>("GogglesRange", Codec.INTEGER),
+            (s, v) -> s.gogglesRange = Math.clamp(v, 1, 16), s -> s.gogglesRange)
+        .documentation("Engineer Goggles range in blocks, measured from the wearer's eyes.").add()
+        .append(new KeyedCodec<>("HoverWarnings", Codec.BOOLEAN),
+            (s, v) -> s.hoverWarnings = v, s -> s.hoverWarnings)
+        .documentation("Warn about stalled drives and blocked machines even without Engineer Goggles.").add()
         .append(new KeyedCodec<>("MovingBlocks", Codec.INTEGER),
             (s, v) -> s.movingBlocks = Math.clamp(v, 1, BlockMotion.MAX_BLOCKS), s -> s.movingBlocks)
         .documentation("Maximum blocks in a new moving load.").add()
@@ -43,6 +49,8 @@ public final class KineticSettings {
 
     private static volatile KineticSettings active = new KineticSettings();
 
+    private int gogglesRange = 8;
+    private boolean hoverWarnings = true;
     private int movingBlocks = BlockMotion.MAX_BLOCKS;
     private int chassisReach = 16;
     private int bearingRadius = 32;
@@ -56,6 +64,8 @@ public final class KineticSettings {
 
     static void use(KineticSettings settings) { active = settings; }
     public static KineticSettings current() { return active; }
+    public int gogglesRange() { return gogglesRange; }
+    public boolean hoverWarnings() { return hoverWarnings; }
     public int movingBlocks() { return movingBlocks; }
     public int chassisReach() { return chassisReach; }
     public int bearingRadius() { return bearingRadius; }

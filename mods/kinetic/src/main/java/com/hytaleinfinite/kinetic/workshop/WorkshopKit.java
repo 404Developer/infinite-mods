@@ -93,10 +93,8 @@ public final class WorkshopKit {
         final ToolboxUse.Selection selection = new ToolboxUse.Selection();
         long nextUse;
         long nextDraw;
-        long nextReading;
         long nextBreath;
         long lastSeen;
-        @Nullable Headgear.Reading reading;
     }
 
     static Session session(ComponentAccessor<EntityStore> entities, Ref<EntityStore> ref) {
