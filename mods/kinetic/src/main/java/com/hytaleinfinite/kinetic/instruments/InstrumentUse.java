@@ -22,7 +22,11 @@ import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -144,6 +148,22 @@ public final class InstrumentUse extends BlockInteraction {
                 }
             }
             case BOARD, TUBE -> {
+                if (!wrench && !crouch) {
+                    if (!ItemStack.isEmpty(held) && WorkshopKit.CLIPBOARD.equals(held.getItemId())) {
+                        var notes = ClipboardBook.lines(held, false).stream().filter(note -> !note.done())
+                            .map(ClipboardBook.Line::text).toList();
+                        if (notes.isEmpty()) return "Write an unchecked note on the clipboard first";
+                        return write(world, x, y, z, id, s.channel, notes);
+                    }
+                    if (!ItemStack.isEmpty(held) && Parcel.TAG.equals(held.getItemId())) {
+                        String address = Parcel.destination(held);
+                        if (address.isEmpty()) return "Name the address tag first";
+                        return write(world, x, y, z, id, s.channel, List.of(address));
+                    }
+                    if (ItemStack.isEmpty(held) && !s.caption.isEmpty()) {
+                        return write(world, x, y, z, id, s.channel, List.of(""));
+                    }
+                }
                 int channel = Instrument.tune(s.channel, crouch || wrench);
                 if (!tuneRow(world, x, y, z, id, s.channel, channel, BOARD.equals(id) && !wrench)) {
                     return "Sign too large to tune together · Wrench to tune a single row";
@@ -176,8 +196,41 @@ public final class InstrumentUse extends BlockInteraction {
         return setting(id, s);
     }
 
+    /** Unchecked notes fill matching rows downward, without retuning live sources. */
+    private static String write(World world, int x, int y, int z, String id, int channel, List<String> notes) {
+        var first = collect(world, x, y, z, id, channel, false);
+        if (first == null || first.isEmpty()) return "Row too wide to write";
+        int count = 0;
+        for (int i = 0; i < notes.size(); i++) {
+            var cells = i == 0 ? first : collect(world, x, y - i, z, id, channel, false);
+            if (cells == null || cells.size() != first.size() || cells.getFirst().front() != first.getFirst().front()
+                || cells.getFirst().pos() != BlockPos.offset(first.getFirst().pos(), 0, -i, 0)) break;
+            String text = DisplayText.clean(notes.get(i).replace('|', ' '));
+            if (text.isEmpty() && !notes.get(i).isEmpty()) break;
+            for (Station at : cells) {
+                at.device().caption = text;
+                at.save(world);
+            }
+            count++;
+        }
+        if (count == 0) return "Use letters, numbers or punctuation on the sign";
+        if (notes.getFirst().isEmpty()) return "Cleared row · Listening on channel " + channel;
+        return "Written " + count + " of " + notes.size() + " rows · Empty hand clears one row";
+    }
+
     /** Change only a loaded rectangle. Check its shape before changing any channel. */
     private static boolean tuneRow(World world, int x, int y, int z, String id, int old, int channel, boolean sign) {
+        var cells = collect(world, x, y, z, id, old, sign);
+        if (cells == null || cells.isEmpty()) return false;
+        for (Station at : cells) {
+            at.device().channel = channel;
+            at.save(world);
+        }
+        return true;
+    }
+
+    @Nullable
+    private static List<Station> collect(World world, int x, int y, int z, String id, int old, boolean sign) {
         Direction face = front(world, x, y, z);
         Direction right = Direction.of(face.dz, 0, -face.dx);
         long here = BlockPos.pack(x, y, z);
@@ -188,7 +241,7 @@ public final class InstrumentUse extends BlockInteraction {
                 break;
             }
             if (distance >= 63) {
-                return false;
+                return null;
             }
             left = next;
         }
@@ -199,7 +252,7 @@ public final class InstrumentUse extends BlockInteraction {
                 break;
             }
             if (cells.size() >= 64) {
-                return false;
+                return null;
             }
             cells.add(at);
         }
@@ -225,18 +278,14 @@ public final class InstrumentUse extends BlockInteraction {
                     if (row.size() != width || cell(world, pos, id, old, face) != null) {
                         break;
                     }
-                    if (cells.size() + width > 256) {
-                        return false;
+                    if (cells.size() + width > 1024) {
+                        return null;
                     }
                     cells.addAll(row);
                 }
             }
         }
-        for (Station at : cells) {
-            at.device().channel = channel;
-            at.save(world);
-        }
-        return true;
+        return cells;
     }
 
     @Nullable

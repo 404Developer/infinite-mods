@@ -23,6 +23,10 @@ import com.hytaleinfinite.kinetic.instruments.Instrument.Port;
 import com.hytaleinfinite.kinetic.instruments.Instrument.Tone;
 import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
 import com.hytaleinfinite.kinetic.instruments.RemoteControl;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import java.util.List;
 import java.util.UUID;
 import org.bson.BsonDocument;
 import org.bson.BsonString;
@@ -56,7 +60,24 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         test.step(release + 12, this::split);
         test.step(release + 17, this::fallback);
         int burst = release + 22;
+        test.step(burst - 4, this::writeSign);
+        test.step(burst - 3, () -> test.expect(!"GlyphM".equals(state(5, 1, 8))
+            && state(5, 1, 8).startsWith("Glyph"), "a 64 RPM board advances through a preceding letter"));
         test.step(burst, this::burst);
+        test.step(burst + 1, this::readSign);
+        test.step(burst + 10, () -> InstrumentUse.adjust(world, x + 6, y, z + 8, false,
+            Parcel.tune(new ItemStack(Parcel.TAG, 1), "Ramp"), false));
+        test.step(burst + 11, () -> row(0, "RAMP", "GlyphR", "GlyphA", "GlyphM", "GlyphP"));
+        test.step(burst + 15, () -> {
+            use(6, 0, 8, false, false);
+            use(14, 0, 7, false, false);
+        });
+        test.step(burst + 20, () -> {
+            test.expect(at(7, 0, 8).caption().isEmpty() && at(7, 0, 8).channel() == 13
+                && !at(7, 0, 8).text().equals("RAMP") && at(7, 1, 8).text().equals("MINE"),
+                "clearing just the lower caption restores its channel without disturbing the top");
+            test.expect("Value15".equals(state(14, 0, 7)), "a cleared tube goes back to local signal strength");
+        });
         test.step(burst + 2, () -> tap(PARTNER, 15, 1));
         test.step(burst + 4, () -> tap(OPERATOR, 15, 1));
         test.step(burst + 6, () -> tap(PARTNER, 15, 2));
@@ -266,6 +287,23 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         row(0, "IDLE", "GlyphI", "GlyphD", "GlyphL", "GlyphE");
         test.expect(at(8, 0, 8).height() == 2 && at(12, 0, 4).value() == 2,
             "matching rows join again and use the general message when a dedicated source is removed");
+    }
+
+    private void writeSign() {
+        var book = ClipboardBook.write(new ItemStack(WorkshopKit.CLIPBOARD, 1), false, List.of(
+            new ClipboardBook.Line("done", true), new ClipboardBook.Line("Mine", false), new ClipboardBook.Line("Dock", false)));
+        InstrumentUse.adjust(world, x + 6, y + 1, z + 8, false, book, false);
+        InstrumentUse.adjust(world, x + 14, y, z + 7, false, Parcel.tune(new ItemStack(Parcel.TAG, 1), "AB"), false);
+    }
+
+    private void readSign() {
+        row(1, "MINE", "GlyphM", "GlyphI", "GlyphN", "GlyphE");
+        row(0, "DOCK", "GlyphD", "GlyphO", "GlyphC", "GlyphK");
+        var sign = at(5, 1, 8);
+        var restored = Instrument.CODEC.decode(Instrument.CODEC.encode(sign.clone(), new ExtraInfo()), new ExtraInfo());
+        test.expect(restored.caption().equals("MINE") && "AB".equals(at(14, 0, 7).text())
+            && tubeLetters(world, x + 14, y, z + 7) == 2, "keep a clipboard caption through reload and show two tag letters");
+        KineticSource.set(world, x + 5, y, z + 7, 128);
     }
 
     private void tap(UUID who, int channel, int presses) {

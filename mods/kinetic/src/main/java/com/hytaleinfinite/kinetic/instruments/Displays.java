@@ -35,7 +35,7 @@ final class Displays {
                         if (BOARD.equals(at.id())) {
                             boards.put(at.pos(), row);
                         } else {
-                            show(world, row, frame.tube(at.pos(), at.device().channel), 1, 1);
+                            show(world, row, frame.tube(at.pos(), at.device().channel), 1, 1, at);
                         }
                     }
                 }
@@ -117,7 +117,7 @@ final class Displays {
                     }
                 }
             }
-            show(world, row, line <= last ? continuation : general, line, height);
+            show(world, row, line <= last ? continuation : general, line, height, anchor);
             line++;
         }
     }
@@ -139,11 +139,14 @@ final class Displays {
         return null;
     }
 
-    private static void show(World world, List<Station> row, @Nullable Radio.Message message, int line, int height) {
+    private static void show(World world, List<Station> row, @Nullable Radio.Message message, int line, int height,
+                             Station anchor) {
         boolean board = BOARD.equals(row.getFirst().id());
+        String written = row.getFirst().device().caption;
+        if (!written.isEmpty()) message = null;
         int level = 0;
         String aspect = null;
-        if (!board && message == null) {
+        if (!board && message == null && written.isEmpty()) {
             for (Station at : row) {
                 long p = at.pos();
                 aspect = aspect(world, p);
@@ -155,7 +158,11 @@ final class Displays {
         if (!board && message != null && message.letteringOnly()) reading = new Reading(0, "text");
         boolean letters = message != null && (message.letteringOnly() || !message.text().isEmpty());
         String text = letters ? DisplayText.line(message.text(), board ? line - Math.max(1, message.line()) + 1 : 1) : "";
-        if (aspect != null) {
+        if (!written.isEmpty()) {
+            reading = new Reading(0, "written");
+            text = written;
+            letters = true;
+        } else if (aspect != null) {
             text = aspect.toUpperCase(java.util.Locale.ROOT);
             reading = new Reading(aspect.equals("Red") ? 0 : aspect.equals("Amber") ? 1 : 2, "aspect");
         }
@@ -185,7 +192,7 @@ final class Displays {
             s.height = height;
             s.digits = row.size() * width;
             s.source = message == null ? null : message.position();
-            boolean driven = !board || at.rpm(world) >= 30;
+            float rpm = board ? at.rpm(world) : 0;
             String state;
             if (aspect != null) state = "Value" + aspect;
             else if (letters && !board) {
@@ -193,10 +200,45 @@ final class Displays {
                 state = Blocks.DEFAULT_STATE;
             } else if (letters) state = DisplayText.cell(text, --column, row.size(), step);
             else state = remaining > 0 ? digits(number, width == 2) : Blocks.DEFAULT_STATE;
-            at.show(world, driven ? state : Blocks.DEFAULT_STATE);
+            at.show(world, board ? flap(world, anchor, s, state, rpm) : state);
             remaining -= width;
             number /= width == 2 ? 100 : 10;
         }
+    }
+
+    /** Change a slow split flap in a few visible steps. Fast drives settle in the same tick. */
+    private static String flap(World world, Station anchor, Instrument s, String state, float rpm) {
+        if (rpm < 30 || Blocks.DEFAULT_STATE.equals(state)) {
+            s.flap = "";
+            s.flippingUntil = 0;
+            return Blocks.DEFAULT_STATE;
+        }
+        long now = world.getTick();
+        if (!state.equals(s.flap)) {
+            s.flap = state;
+            // Keep the first deadline on rapidly changing readings, so an active counter can settle.
+            if (now > s.flippingUntil) {
+                int frames = rpm >= 128 ? 0 : Math.clamp(Math.round(4f * world.getTps() / rpm), 1, 6);
+                s.flippingUntil = now + frames;
+            }
+            var sign = anchor.device();
+            if (now >= sign.clackAfter) {
+                long p = anchor.pos();
+                InstrumentUse.click(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p));
+                sign.clackAfter = now + Math.max(1, world.getTps() / 4);
+            }
+        }
+        if (rpm >= 128 || now >= s.flippingUntil) {
+            s.flippingUntil = 0;
+            return state;
+        }
+        int left = (int) (s.flippingUntil - now);
+        if (state.startsWith("Value")) return digits(100 + Integer.parseInt(state.substring(5)) - left, true);
+        char target = state.charAt(5);
+        if (state.length() == 6 && target >= 'A' && target <= 'Z') {
+            return "Glyph" + (char) ('A' + Math.floorMod(target - 'A' - left, 26));
+        }
+        return "Glyph" + Math.floorMod(target - '0' - left, 10);
     }
 
     static String digits(long number, boolean board) {

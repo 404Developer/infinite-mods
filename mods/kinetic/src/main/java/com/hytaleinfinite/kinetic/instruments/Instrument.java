@@ -155,6 +155,9 @@ public final class Instrument implements Component<ChunkStore> {
     int row;
     int height;
     String text = "";
+    String flap = "";
+    long flippingUntil;
+    long clackAfter;
 
     @Nullable
     public static Instrument at(World world, int x, int y, int z) {
