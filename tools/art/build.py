@@ -7970,7 +7970,7 @@ def build_routing():
             b["VariantRotation"] = "DoublePipe"
         if advanced or not tunnel:
             b["InteractionHint"] = "kinetic.interactionHints." + ("routing" if tunnel else "feedFunnel" if advanced else "reverseFunnel")
-            action = {"Type": "OpenCustomUI", "Page": {"Id": "Kinetic_Routing"}} if tunnel else {"Type": "Kinetic_Funnel_Flow"}
+            action = {"Type": "Kinetic_Funnel_Flow"}
             b["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [action]}}
         states = {}
         if not tunnel:

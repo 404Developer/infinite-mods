@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.ser
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -20,6 +21,8 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.ui.RoutingPage;
 import java.util.Arrays;
 import java.util.List;
@@ -314,6 +317,12 @@ public final class BeltRouting {
             return;
         }
         if (gate.funnel()) {
+            if (gate.kind() == BeltGate.Kind.FILTERED) {
+                var sample = gate.samples().getItemStack((short) 0);
+                String name = ItemStack.isEmpty(sample) ? "Any item"
+                    : RoutingTools.card(sample) ? HandlingFilter.read(sample).describe() : Format.items(sample);
+                lines.add((gate.exact() ? "Exactly " : "Up to ") + gate.amount() + " · " + name);
+            }
             lines.add((gate.feeding ? "From " : "Into ") + socket(world, x, y, z) + (gate.powered ? " · Paused" : ""));
             if (Belts.ride(world, x, y - 1, z) != null && socket(world, x, y, z).dy == 0) {
                 lines.add((gate.retracted() ? "Retracted" : "Extended") + " · Crouch and right-click with a wrench to adjust");

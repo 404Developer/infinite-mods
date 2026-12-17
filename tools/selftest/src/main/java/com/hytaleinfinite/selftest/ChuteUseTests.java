@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.ChuteUse;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
@@ -78,6 +79,22 @@ record ChuteUseTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(25, () -> {
             test.expect(Containers.stacks(bag).equals(java.util.List.of(cargo)), "one complete Smart Chute load reaches the player");
+            bag.clear();
+            var movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+            var state = new MovementStates();
+            state.crouching = true;
+            movement.setMovementStates(state);
+            var choice = new ItemStack("Ingredient_Stick", 6);
+            bar.getInventory().setItemStackForSlot((short) 0, choice);
+            test.expect(retrieve(visitor, x + 2) && smart.exact() && smart.amount() == 6 && smart.isEmpty()
+                && smart.sample().equals(choice.withQuantity(1)) && !retrieve(visitor, x)
+                && choice.equals(bar.getInventory().getItemStack((short) 0)), "copy a stack and its size onto a paused smart chute only");
+            var tag = Parcel.tune(new ItemStack(Parcel.TAG), "Sawmill *");
+            bar.getInventory().setItemStackForSlot((short) 0, tag);
+            test.expect(retrieve(visitor, x + 2) && smart.filter() != null && smart.filter().ready() && smart.amount() == 6
+                && smart.exact() && tag.equals(((Chute) smart.clone()).sample())
+                && tag.equals(bar.getInventory().getItemStack((short) 0)), "an address rule keeps its label and the previous exact amount");
+            movement.setMovementStates(new MovementStates());
             bag.clear();
             test.expect(Chutes.cover(world, x, y, z, Chute.Cover.WINDOW)
                 && Chutes.cover(world, x + 2, y, z, Chute.Cover.WINDOW), "open both inspection windows");

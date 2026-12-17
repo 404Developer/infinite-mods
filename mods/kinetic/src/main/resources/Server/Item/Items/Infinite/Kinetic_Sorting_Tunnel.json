@@ -83,10 +83,7 @@
         "RequireNewClick": true,
         "Interactions": [
           {
-            "Type": "OpenCustomUI",
-            "Page": {
-              "Id": "Kinetic_Routing"
-            }
+            "Type": "Kinetic_Funnel_Flow"
           }
         ]
       }

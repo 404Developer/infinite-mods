@@ -21,6 +21,14 @@ import org.joml.Vector3i;
 public final class Hands {
     private Hands() {}
 
+    /** Reject a stale use when the player switched slots or changed the stack during the interaction. */
+    public static boolean holding(InteractionContext context, @Nullable ItemStack held) {
+        var hand = context.getHeldItemContainer();
+        short slot = context.getHeldItemSlot();
+        return !ItemStack.isEmpty(held) && hand != null && slot >= 0 && slot < hand.getCapacity()
+            && held.equals(hand.getItemStack(slot));
+    }
+
     /**
      * Takes {@code put} of what a player holds, which they've put in a machine (unless they have no
      * end of it, in Creative), and gives them what they've taken out.

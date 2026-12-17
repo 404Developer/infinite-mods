@@ -233,6 +233,26 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
                     test.expect(GateInteraction.wrench(world, buffer, ref, side), "wrench the side of a fitted tunnel");
             });
         });
+        var motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var old = motion.getMovementStates();
+        test.later(99, () -> {
+            player.stand(x + 3.5, y + 1, z + 6.5);
+            store.getComponent(ref, HeadRotation.getComponentType()).setRotation(
+                Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(x + .5, y + 1.5, z + 6.5)));
+            var stance = new MovementStates();
+            stance.crouching = true;
+            motion.setMovementStates(stance);
+            stock.setItemStackForSlot((short) 0, cargo);
+            var sorter = BeltGate.at(world, x, y + 1, z + 6);
+            test.expect(supply(player, new Vector3i(x, y + 1, z + 6))
+                    && cargo.withQuantity(1).equals(sorter.samples().getItemStack((short) 1))
+                    && ItemStack.isEmpty(sorter.samples().getItemStack((short) 0))
+                    && ItemStack.isEmpty(sorter.samples().getItemStack((short) 2))
+                    && ItemStack.isEmpty(sorter.samples().getItemStack((short) 3))
+                    && cargo.equals(stock.getItemStack((short) 0)), "copy a sample straight onto the east exit");
+            motion.setMovementStates(old);
+            stock.setItemStackForSlot((short) 0, new ItemStack("Infinite_Wrench"));
+        });
         test.later(110, () -> {
             test.expect(Blocks.state(world, x, y + 1, z + 8).startsWith("Open2"),
                 "only the east-facing shutter retracts for the builder");
@@ -242,8 +262,6 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
                 "tunnels cover bare treads in their own finish and respect a manual casing");
             for (int i : new int[]{5, 6, 8}) test.place(x, y + 1, z + i, "air", Direction.UP);
         });
-        var motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
-        var old = motion.getMovementStates();
         test.later(135, () -> {
             test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintRedCaseSteel")
                     && Blocks.state(world, x, y, z + 6).endsWith("TintRed")
@@ -287,6 +305,17 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
             var stance = new MovementStates();
             stance.crouching = true;
             motion.setMovementStates(stance);
+            var sample = new ItemStack("Ingredient_Stick", 7);
+            stock.setItemStackForSlot((short) 0, sample);
+            test.expect(supply(player, at) && gate.exact() && gate.amount() == 7
+                && gate.flow() == BeltGate.Flow.AUTO && sample.withQuantity(1).equals(gate.samples().getItemStack((short) 0))
+                && sample.equals(stock.getItemStack((short) 0)) && count(chest, "Ingredient_Stick") == 0,
+                "copy a filtered funnel rule and size without feeding it or changing flow");
+            var card = new ItemStack("Kinetic_Item_Filter");
+            stock.setItemStackForSlot((short) 0, card);
+            test.expect(supply(player, at) && gate.exact() && gate.amount() == 7
+                && card.equals(gate.samples().getItemStack((short) 0)), "a filter card keeps the existing batch size");
+            stock.setItemStackForSlot((short) 0, new ItemStack("Infinite_Wrench"));
             store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
                 for (int i = 0; i < chunk.size(); i++) if (chunk.getReferenceTo(i).equals(ref))
                     test.expect(GateInteraction.wrench(world, buffer, ref, lip), "crouching with the wrench changes overhang");

@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Hands;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.ui.RoutingPage;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -27,7 +28,7 @@ import org.joml.Vector3i;
 public final class GateInteraction extends BlockInteraction {
     static final String ID = "Kinetic_Funnel_Flow";
     static final BuilderCodec<GateInteraction> CODEC = BuilderCodec.builder(GateInteraction.class,
-        GateInteraction::new, SimpleBlockInteraction.CODEC).documentation("Feed or adjust a funnel.").build();
+        GateInteraction::new, SimpleBlockInteraction.CODEC).documentation("Feed a funnel or adjust a routing filter.").build();
 
     @Override
     protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> buffer,
@@ -39,16 +40,27 @@ public final class GateInteraction extends BlockInteraction {
                               @Nullable ItemStack held, Vector3i block) {
         var actor = context.getEntity();
         var gate = BeltGate.at(world, block.x, block.y, block.z);
-        if (actor == null || gate == null || !gate.funnel()) return false;
+        if (actor == null || gate == null || gate.kind() == BeltGate.Kind.TUNNEL) return false;
         var movement = buffer.getComponent(actor, MovementStatesComponent.getComponentType());
         boolean crouch = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
-        if (ItemStack.isEmpty(held) || crouch) {
-            return gate.kind() == BeltGate.Kind.FILTERED
+        boolean sorter = gate.kind() == BeltGate.Kind.SORTER;
+        if (!ItemStack.isEmpty(held) && !Hands.holding(context, held)) return false;
+        if (crouch && !ItemStack.isEmpty(held) && (sorter || gate.kind() == BeltGate.Kind.FILTERED)) {
+            var hit = sorter ? BlockHit.of(world, buffer, actor, block) : null;
+            int side = sorter ? (hit == null ? -1 : BeltGate.SIDES.indexOf(hit.face())) : 0;
+            if (side >= 0) {
+                gate.sample(side, held);
+                if (!sorter && !RoutingTools.card(held)) gate.amount(held.getQuantity());
+                BlockEntities.markChanged(world, block.x, block.y, block.z);
+                var ref = buffer.getComponent(actor, PlayerRef.getComponentType());
+                if (ref != null) ref.sendMessage(Message.translation("kinetic.gate.sample"));
+                return true;
+            }
+        }
+        if (sorter || ItemStack.isEmpty(held) || crouch) {
+            return sorter || gate.kind() == BeltGate.Kind.FILTERED
                 ? BlockScreen.open(RoutingPage.ID, actor, buffer.getStore(), world, block) : reverse(world, buffer, actor, block);
         }
-        var hand = context.getHeldItemContainer();
-        short slot = context.getHeldItemSlot();
-        if (hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) return false;
         var receiver = BeltRouting.inlet(world, block.x, block.y, block.z, null);
         int sent = receiver == null ? 0 : receiver.insert(held, false);
         if (sent <= 0) return false;

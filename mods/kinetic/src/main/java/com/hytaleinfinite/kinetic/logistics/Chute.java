@@ -9,7 +9,6 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.Direction;
-import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import java.util.List;
@@ -130,9 +129,9 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
         sample = null;
         if (!ItemStack.isEmpty(example)) {
             String id = example.getItemId();
-            if (Handling.FILTER.equals(id) || Handling.ATTRIBUTE.equals(id)) {
+            if (RoutingTools.card(example)) {
                 filter = HandlingFilter.read(example);
-                sample = RoutingTools.write(new ItemStack(id, 1), filter);
+                sample = example.withQuantity(1);
             } else {
                 sample = new ItemStack(id, 1);
             }
