@@ -161,6 +161,7 @@ final class StockNetwork {
     /** The nine slots of one shipment group fit one reunited parcel. Split before withdrawal
      * and share a slot across suppliers of the same item, including tools that stack to one. */
     private static final class Plan {
+        List<String> pattern = List.of();
         final Map<Long, Batch> batches = new LinkedHashMap<>();
         final Demand demand;
 
@@ -225,7 +226,7 @@ final class StockNetwork {
                         box = ticket.attach(box);
                         if (box == null) return new Dispatch("Cannot label");
                     }
-                    box = new OrderLabel(ids[i], ++part[i], suppliers[i], product).attach(box);
+                    box = new OrderLabel(ids[i], ++part[i], suppliers[i], product, pattern).attach(box);
                     if (box == null) return new Dispatch("Cannot label");
                     batch.boxes.add(box);
                     boxes++;
@@ -313,6 +314,7 @@ final class StockNetwork {
         }
 
         var plan = new Plan(Demand.RESTOCK);
+        if (gauge.stamped()) plan.pattern = com.hytaleinfinite.kinetic.crafting.CraftingGrid.pattern(product, lines);
         for (int craft = 0; craft < sets; craft++) {
             plan.slots = craft * Parcel.SLOTS;
             for (int i = 0; i < lines.size(); i++) {

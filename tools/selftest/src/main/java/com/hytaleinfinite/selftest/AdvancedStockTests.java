@@ -472,6 +472,9 @@ final class AdvancedStockTests {
         owner.setItemStackForSlot((short) 6, new ItemStack("Kinetic_Shaft", 1));
         act(11, 6, "Sample");
         act(11, 0, "Scope");
+        act(11, 0, "Stamp");
+        test.expect(!reload(station(11)).stamped(), "save an opt-out from layout stamps");
+        act(11, 0, "Stamp");
         supply(23, 6, new ItemStack(IRON, 3));
         act(11, 0, "Request");
         test.expect("Recipe".equals(station(11).scope()) && reload(station(11)).pending() == 12
@@ -484,7 +487,9 @@ final class AdvancedStockTests {
         for (int i = 0; i < 3; i++) {
             var parcel = take(23, 7, 1);
             test.expect(Parcel.contents(parcel).equals(List.of(new ItemStack(IRON, 1))) && Parcel.address(parcel) == 15
-                && sent.add(parcel) && station(11).pending() == 12,
+                && sent.add(parcel) && station(11).pending() == 12
+                && com.hytaleinfinite.kinetic.freight.OrderLabel.read(parcel).pattern()
+                    .equals(List.of(IRON, "", "", "", "", "", "", "", "")),
                 "one distinct sealed shipment per craft and no premature acknowledgement · " + i);
         }
         test.expect(take(23, 7, 1) == null, "no fourth craft without a fourth ingredient");

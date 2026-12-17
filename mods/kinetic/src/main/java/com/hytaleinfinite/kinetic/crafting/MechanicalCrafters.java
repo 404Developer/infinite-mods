@@ -45,7 +45,7 @@ public final class MechanicalCrafters {
         plugin.getCodecRegistry(Interaction.CODEC).register(CrafterInteraction.ID, CrafterInteraction.class, CrafterInteraction.CODEC);
         ItemLookup.registerComponent(MechanicalCrafter.type);
         ParcelHandlers.registerReceiver(BLOCK, (world, pos, face, delivery, simulate) ->
-            CraftingParcels.load(world, pos, delivery.contents(), delivery.product(), simulate));
+            CraftingParcels.load(world, pos, delivery.contents(), delivery.product(), delivery.pattern(), simulate));
         SignalInputs.register(BLOCK, MechanicalCrafters::signal);
         WrenchInteraction.register((world, buffer, player, block) -> {
             int x = block.x, y = block.y, z = block.z;

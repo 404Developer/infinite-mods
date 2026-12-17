@@ -141,6 +141,12 @@ final class MarketControls {
                 m.pulse = false;
                 result = m.kind() == TABLE ? m.mode() : m.enabled() ? "Enabled" : "Off";
             }
+            case "Stamp" -> {
+                if (m.kind() != GAUGE || m.scope != RECIPE) return "Select Recipe first";
+                if (m.pending > 0) return "Awaiting delivery";
+                m.stamp = !m.stamp;
+                result = m.stamp ? "Send matching 3x3 layouts" : "Send ingredients without layout";
+            }
             case "Scope" -> {
                 if (m.kind() != GAUGE) return "Unavailable";
                 if (m.pending > 0) return "Awaiting delivery";

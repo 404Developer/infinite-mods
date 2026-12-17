@@ -277,11 +277,16 @@ final class MechanicalCrafterTests {
         long at = BlockPos.pack(bracket.bx(1), bracket.by(1), bracket.bz(1));
         var supply = List.of(new ItemStack(STICK, 2), new ItemStack("Wood_Tropicalwood_Planks"));
         String product = "Kinetic_Wooden_Bracket";
+        var grid = com.hytaleinfinite.kinetic.crafting.CraftingGrid.pattern(product, supply);
+        test.expect(grid.size() == 9 && grid.get(0).equals("Wood_Tropicalwood_Planks")
+            && grid.get(1).equals(STICK) && grid.get(3).equals(STICK) && grid.get(4).isEmpty()
+            && !CraftingParcels.load(world, at, supply, product, grid.reversed(), false),
+            "look up an L shaped layout and refuse an altered stamp before loading");
         test.expect(MechanicalCrafters.select(world, bracket.bx(1), bracket.by(1), bracket.bz(1), new ItemStack(STICK))
             && !CraftingParcels.load(world, at, supply, product, false)
             && MechanicalCrafters.select(world, bracket.bx(1), bracket.by(1), bracket.bz(1), null)
-            && CraftingParcels.load(world, at, supply, product, true) && bracket.face(0, 0).item() == null
-            && CraftingParcels.load(world, at, supply, product, false)
+            && CraftingParcels.load(world, at, supply, product, grid, true) && bracket.face(0, 0).item() == null
+            && CraftingParcels.load(world, at, supply, product, grid, false)
             && one(bracket.face(0, 0).item(), "Wood_Tropicalwood_Planks", 1) && bracket.root().item() == null,
             "a pack design refuses a conflicting filter, then unpacks reversed stacks onto the correct faces");
         var parts = List.of(new ItemStack("Wood_Oak_Trunk", 6), new ItemStack("Rock_Stone", 3));

@@ -143,6 +143,21 @@ $C.@PageOverlay {
     }
     }
 
+    Button #Stamp {
+      Anchor: (Left: 428, Top: 102, Width: 178, Height: 24);
+      Style: (
+        Default: (Background: #393c42),
+        Hovered: (Background: #505964),
+        Pressed: (Background: #202630),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #StampText {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
     ItemGrid #Product {
       Anchor: (Left: 62, Top: 126, Width: 56, Height: 56);
       SlotsPerRow: 1;

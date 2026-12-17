@@ -27,7 +27,7 @@ public final class StockMarketPage extends BlockScreen {
     public static final String ID = "Kinetic_Stock_Market";
     private static final List<String> SLOTS = List.of("Pick0", "Pick1", "Pick2", "Pick3", "Pick4",
         "Pick5", "Pick6", "Pick7", "Pick8");
-    private static final List<String> GAUGE = List.of("Sample", "Mode", "AccessNetwork", "Scope", "Expiry", "Enable", "Less", "Lower", "Higher", "More",
+    private static final List<String> GAUGE = List.of("Sample", "Mode", "AccessNetwork", "Stamp", "Scope", "Expiry", "Enable", "Less", "Lower", "Higher", "More",
         "PrevNetwork", "NextNetwork", "PrevAddress", "NextAddress", "Request", "Reset", "Add", "Clear", "Read", "Order");
     private static final List<String> TABLE = List.of("Sample", "Price", "PriceDown", "PriceUp", "Ship", "Outlet", "Enable", "Collect", "Add", "Clear", "Read");
     private static final List<String> FILTER = List.of("PrevAddress", "NextAddress", "Mode", "Enable");
@@ -278,6 +278,8 @@ public final class StockMarketPage extends BlockScreen {
                 view.visible("#Panel", plate.panelCount() > 1);
                 view.visible("#Access", plate.panelCount() == 1);
                 view.text("#PanelText", "Panel " + (plate.indexOf(market) + 1) + "/" + plate.panelCount());
+                view.visible("#Stamp", editing && market.ordersRecipes());
+                view.text("#StampText", market.stamped() ? "Grid 3x3" : "Grid off");
                 view.text("#ScopeText", market.scope() + " ›");
                 view.text("#ExpiryText", "Wait " + market.timeout());
                 view.text("#Target", Format.number(market.target()));

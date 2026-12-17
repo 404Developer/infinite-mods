@@ -24,9 +24,15 @@ public final class ParcelHandlers {
     private ParcelHandlers() {}
 
     /** The product is empty for ordinary cargo. Contents have already passed manifest validation. */
-    public record Delivery(@Nonnull String destination, @Nonnull String product, @Nonnull List<ItemStack> contents) {
+    public record Delivery(@Nonnull String destination, @Nonnull String product, @Nonnull List<ItemStack> contents,
+                           @Nonnull List<String> pattern) {
+        public Delivery(String destination, String product, List<ItemStack> contents) {
+            this(destination, product, contents, List.of());
+        }
+
         public Delivery {
             contents = List.copyOf(contents);
+            pattern = List.copyOf(pattern);
         }
     }
 

@@ -64,6 +64,13 @@ public final class CraftingParcels {
      * a neighbouring wall. One outlet in a connected graph of single arrows excludes a loop.
      */
     public static boolean load(World world, long origin, List<ItemStack> goods, String product, boolean simulate) {
+        return load(world, origin, goods, product, List.of(), simulate);
+    }
+
+    public static boolean load(World world, long origin, List<ItemStack> goods, String product,
+                               List<String> grid, boolean simulate) {
+        // A stamped order must still match a real recipe. The wall may use an equivalent mirrored layout.
+        if (!grid.isEmpty() && !grid.equals(CraftingGrid.pattern(product, goods))) return false;
         var originBlock = MechanicalCrafter.at(world, x(origin), y(origin), z(origin));
         if (originBlock == null || goods.isEmpty()) return false;
         Direction front = MechanicalCrafters.front(world, x(origin), y(origin), z(origin));

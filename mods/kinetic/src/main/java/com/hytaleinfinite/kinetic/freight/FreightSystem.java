@@ -358,7 +358,8 @@ public final class FreightSystem {
             if (ticket.waitForGauge(world, store)) return false;
         }
         var label = OrderLabel.read(box);
-        var cargo = new ParcelHandlers.Delivery(Parcel.destination(box), label == null ? "" : label.product(), contents);
+        var cargo = new ParcelHandlers.Delivery(Parcel.destination(box), label == null ? "" : label.product(),
+            contents, label == null ? List.of() : label.pattern());
         if (!handler.receive(world, pos, face, cargo, simulate)) return false;
         if (!simulate && ticket != null) {
             for (var item : contents) ticket.received(world, store, item, item.getQuantity());

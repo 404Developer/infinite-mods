@@ -109,6 +109,8 @@ public final class StockMarket implements Component<ChunkStore> {
             .documentation("Use only stock links bound to the gauge owner.").add()
             .append(new KeyedCodec<>("Register", Codec.LONG), (m, v) -> m.register = v, m -> m.register)
             .documentation("Private stock link used for storefront sales and payment collection.").add()
+            .append(new KeyedCodec<>("Stamp", Codec.BOOLEAN), (m, v) -> m.stamp = v, m -> m.stamp)
+            .documentation("Stamp known crafting layouts onto recipe shipments.").add()
             .append(new KeyedCodec<>("Scope", Codec.INTEGER), (m, v) -> m.scope = Math.clamp(v, STORE, RECIPE), m -> m.scope)
             .documentation("Rear inventory, linked network or production order.").add()
             .append(new KeyedCodec<>("Timeout", Codec.INTEGER),
@@ -178,6 +180,7 @@ public final class StockMarket implements Component<ChunkStore> {
     int restockTicks;
     int pending;
     boolean locked;
+    boolean stamp = true;
     int scope;
     int timeout = KineticSettings.current().gaugeExpirySeconds();
     int waiting;
@@ -255,6 +258,7 @@ public final class StockMarket implements Component<ChunkStore> {
     public int pending() { return pending; }
     public boolean locked() { return locked; }
     public boolean incomplete() { return kind == GAUGE && incomplete; }
+    public boolean stamped() { return stamp; }
     public boolean shipping() { return kind == TABLE && scope == NETWORK; }
     public boolean monitorsNetwork() { return scope == NETWORK; }
     public boolean ordersRecipes() { return scope == RECIPE; }
@@ -435,6 +439,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.pending = pending;
         m.locked = locked;
         m.register = register;
+        m.stamp = stamp;
         m.scope = scope;
         m.timeout = timeout;
         m.waiting = waiting;
