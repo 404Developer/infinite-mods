@@ -49,6 +49,15 @@ public final class InstrumentPlacement extends EntityEventSystem<EntityStore, Pl
             return;
         }
         String key = item.getBlockKey();
+        if (Instruments.LINK.equals(key)) {
+            var world = store.getExternalData().getWorld();
+            var clicked = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), at);
+            if (clicked != null) {
+                Radio.spectrum(world).pairing.placing(chunk.getComponent(index, PlayerRef.getComponentType()), world, event, at,
+                    Direction.of(clicked.x - at.x, clicked.y - at.y, clicked.z - at.z));
+            }
+            return;
+        }
         if (!Instruments.WIRELESS.equals(key) && !Instruments.BELL.equals(key) && !Instruments.TUBE.equals(key) && !Instruments.BOARD.equals(key)
             && !Instruments.OBSERVER.equals(key) && !Instruments.SIGN.equals(key) && !Instruments.PLACARD.equals(key)) return;
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());

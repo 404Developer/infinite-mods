@@ -1,0 +1,81 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.instruments.DisplayPairing;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.UP;
+
+record DisplayPairingTests(SelfTest test, World world, Vector3i at) {
+    void run(PretendPlayer visitor, Runnable then) {
+        int x = at.x, y = at.y, z = at.z;
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var items = bar.getInventory();
+        short slot = bar.getActiveSlot();
+        var before = items.getItemStack(slot);
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var prior = new Rotation3f(head.getRotation());
+        var link = new Vector3i(x + 5, y, z);
+        visitor.stand(x + .5, y - 1, z + 3.5);
+        items.setItemStackForSlot(slot, new ItemStack(Instruments.LINK, 2), false);
+        test.place(x, y, z, Instruments.TUBE, UP);
+        test.place(x + 3, y, z, Instruments.TUBE, UP);
+        test.place(x, y, z - 1, Instruments.LINK, UP);
+        test.place(x + 4, y, z, "Rock_Stone", UP);
+        test.later(5, () -> {
+            test.expect(Instruments.configure(world, x, y, z - 1, 1, Instrument.Port.REAR, Instrument.Mode.TEXT, 0, "BASE", "")
+                && DisplayPairing.select(world, visitor.ref(), at, false), "mark one cell with a display link in the active hand");
+            visitor.stand(x + 8.5, y - 1, z + .5);
+            var eye = BlockHit.eye(store, ref);
+            head.setRotation(Rotation3f.lookAt(new Vector3d(x + 5, y + .5, z + .5).sub(eye)));
+            var event = new PlaceBlockEvent(world.getChunkStore(), items.getItemStack(slot), new Vector3i(link), RotationTuple.NONE);
+            store.invoke(ref, event);
+            event.setCancelled(true);
+        });
+        test.later(9, () -> {
+            var event = new PlaceBlockEvent(world.getChunkStore(), items.getItemStack(slot), new Vector3i(link), RotationTuple.NONE);
+            store.invoke(ref, event);
+            test.expect(!event.isCancelled() && event.getTargetBlock().equals(link)
+                && Blocks.place(world, link.x, y, z, Instruments.LINK, event.getRotation()), "retry the normal placement on a stone face");
+        });
+        test.later(14, () -> {
+            var s = Instrument.at(world, link.x, y, z);
+            var saved = Instrument.CODEC.decode(Instrument.CODEC.encode(s));
+            test.expect(saved.port() == Instrument.Port.LEFT && Long.valueOf(BlockPos.pack(x, y, z)).equals(saved.destination()),
+                "the uncancelled link remembers the clicked source and marked cell · " + saved.destination() + " " + saved.port());
+            test.expect(Instruments.configure(world, link.x, y, z, 1, s.port(), Instrument.Mode.TEXT, 0, "MINE", ""),
+                "programme the targeted link on the same channel as an ambient broadcast");
+            test.place(x + 1, y, z, Instruments.TUBE, UP);
+        });
+        test.later(19, () -> {
+            test.expect("MINE".equals(Instrument.at(world, x, y, z).text()) && "MINE".equals(Instrument.at(world, x + 1, y, z).text())
+                && "BASE".equals(Instrument.at(world, x + 3, y, z).text()), "only the marked row hears the private message after growing");
+            InstrumentUse.adjust(world, link.x, y, z, true, null, false);
+        });
+        test.later(23, () -> {
+            test.expect(Instrument.at(world, link.x, y, z).destination() == null
+                && "BASE".equals(Instrument.at(world, x, y, z).text()) && "MINE".equals(Instrument.at(world, x + 3, y, z).text()),
+                "clearing the destination restores nearest-channel behaviour");
+            items.setItemStackForSlot(slot, before, false);
+            head.setRotation(prior);
+            for (int i : new int[]{0, 1, 3, 4, 5}) test.place(x + i, y, z, "air", UP);
+            test.place(x, y, z - 1, "air", UP);
+            then.run();
+        });
+    }
+}

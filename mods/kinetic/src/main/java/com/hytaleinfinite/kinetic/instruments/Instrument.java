@@ -81,6 +81,8 @@ public final class Instrument implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Frequency", Codec.STRING),
             (s, v) -> s.pair = Frequency.read(v), s -> s.pair == null ? null : s.pair.code())
         .documentation("An ordered pair of item identifiers on a wireless link.").add()
+        .append(new KeyedCodec<>("DisplayTarget", Codec.LONG), (s, v) -> s.destination = v, s -> s.destination)
+        .documentation("Specific board or tube cell, overriding numbered broadcast.").add()
         .append(new KeyedCodec<>("Channel", Codec.INTEGER), (s, v) -> s.channel = Math.clamp(v, 1, CHANNELS), s -> s.channel)
         .documentation("Wireless or display channel. The two networks are separate.").add()
         .append(new KeyedCodec<>("Receiving", Codec.BOOLEAN), (s, v) -> s.receiving = v, s -> s.receiving)
@@ -139,6 +141,7 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("Pitch of a workshop bell.").add()
         .build();
 
+    @Nullable Long destination;
     @Nullable Frequency pair;
     int channel = 1;
     boolean receiving;
@@ -196,6 +199,7 @@ public final class Instrument implements Component<ChunkStore> {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
     }
 
+    @Nullable public Long destination() { return destination; }
     public Frequency frequency() { return pair == null ? Frequency.numbered(channel) : pair; }
     public boolean receiving() { return receiving; }
     public int channel() { return channel; }
@@ -231,6 +235,7 @@ public final class Instrument implements Component<ChunkStore> {
     public Instrument clone() {
         Instrument copy = new Instrument();
         copy.channel = channel;
+        copy.destination = destination;
         copy.pair = pair;
         copy.receiving = receiving;
         copy.mode = mode;

@@ -35,6 +35,7 @@ final class Displays {
                         if (BOARD.equals(at.id())) {
                             boards.put(at.pos(), row);
                         } else {
+                            frame.gather(at.pos(), row);
                             show(world, row, frame.tube(at.pos(), at.device().channel), 1, 1, at);
                         }
                     }
@@ -97,11 +98,12 @@ final class Displays {
     private static void sign(World world, Long2ObjectMap<List<Station>> boards, Radio frame, List<Station> top) {
         var anchor = top.getFirst();
         int channel = anchor.device().channel;
-        var general = frame.nearest(anchor.pos(), channel, 0);
         int height = 0;
         for (var row = top; row != null; row = adjacent(boards, row, Direction.DOWN)) {
+            frame.gather(anchor.pos(), row);
             height += row.getFirst().device().twoLines ? 2 : 1;
         }
+        var general = frame.nearest(anchor.pos(), channel, 0);
         int line = 1;
         Radio.Message continuation = null;
         int last = 0;

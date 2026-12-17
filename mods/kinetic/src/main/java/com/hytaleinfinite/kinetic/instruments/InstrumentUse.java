@@ -60,6 +60,9 @@ public final class InstrumentUse extends BlockInteraction {
         }
         String id = block(world, at.x, at.y, at.z);
         boolean crouch = crouching(entities, entity);
+        if ((BOARD.equals(id) || TUBE.equals(id)) && !ItemStack.isEmpty(held) && LINK.equals(held.getItemId())) {
+            return DisplayPairing.select(world, player, at, crouch);
+        }
         if (PLACARD.equals(id) || STAND.equals(id)) {
             var bar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
             if (bar == null) return false;
@@ -166,7 +169,8 @@ public final class InstrumentUse extends BlockInteraction {
                     s.count = s.elapsed = s.throughput = 0;
                     s.rate = null;
                 } else if (crouch) {
-                    s.channel = Instrument.tune(s.channel, false);
+                    if (s.destination != null) s.destination = null;
+                    else s.channel = Instrument.tune(s.channel, false);
                 } else {
                     s.mode = s.mode.next(false);
                 }

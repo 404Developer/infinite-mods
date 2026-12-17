@@ -35,6 +35,7 @@ final class Radio {
         final com.hytaleinfinite.api.item.ItemDisplays placards = new com.hytaleinfinite.api.item.ItemDisplays();
         final BoardLetters boards = new BoardLetters();
         final SignLetters signs = new SignLetters();
+        final DisplayPairing pairing = new DisplayPairing();
         final RemoteStand stands = new RemoteStand();
         final RemoteKeys keys = new RemoteKeys();
         Radio latest;
@@ -102,6 +103,8 @@ final class Radio {
     private final Map<Frequency, List<Transmission>> power = new HashMap<>();
     private final Map<Frequency, List<Command>> commands = new HashMap<>();
     private final Map<Integer, List<Message>> data = new HashMap<>();
+    private final Map<Long, List<Message>> targets = new HashMap<>();
+    private final Map<Long, List<Message>> grouped = new HashMap<>();
     private final long tick;
     private final int sampleWindow;
 
@@ -116,6 +119,7 @@ final class Radio {
 
     static void sample(World world, Radio frame) {
         var state = spectrum(world);
+        state.pairing.tick(world);
         state.stands.check(world);
         state.keys.sample(world, frame);
         state.clicks.sample(world.getTick(), frame);
@@ -199,8 +203,24 @@ final class Radio {
     }
 
     void publish(long from, Instrument link) {
-        data.computeIfAbsent(link.channel, unused -> new ArrayList<>())
-            .add(new Message(from, link.reading, link.line, link.text, link.mode == Instrument.Mode.TEXT));
+        var message = new Message(from, link.reading, link.line, link.text, link.mode == Instrument.Mode.TEXT);
+        if (link.destination == null) data.computeIfAbsent(link.channel, unused -> new ArrayList<>()).add(message);
+        else if (withinDisplayRange(from, link.destination)) {
+            targets.computeIfAbsent(link.destination, unused -> new ArrayList<>()).add(message);
+        }
+    }
+
+    static boolean withinDisplayRange(long from, long to) {
+        return distance(from, to) <= DISPLAY_RANGE * DISPLAY_RANGE;
+    }
+
+    /** A marked cell remains the destination even when the row grows beyond it. */
+    void gather(long anchor, List<Instruments.Station> row) {
+        if (targets.isEmpty()) return;
+        for (var cell : row) {
+            var linked = targets.get(cell.pos());
+            if (linked != null) grouped.computeIfAbsent(anchor, unused -> new ArrayList<>()).addAll(linked);
+        }
     }
 
     /** A whole row listens at its rightmost digit. At equal distance the packed position wins. */
@@ -219,8 +239,9 @@ final class Radio {
     @Nullable
     Message nearest(long to, int channel, int line) {
         Message best = null;
-        long limit = DISPLAY_RANGE * DISPLAY_RANGE;
-        var links = data.get(channel);
+        var direct = line == -1 ? null : grouped.get(to);
+        long limit = direct == null ? DISPLAY_RANGE * DISPLAY_RANGE : Long.MAX_VALUE;
+        var links = direct == null ? data.get(channel) : direct;
         if (links != null) {
             for (var link : links) {
                 if (line == -1 && link.letteringOnly || line >= 0 && link.line != line) {

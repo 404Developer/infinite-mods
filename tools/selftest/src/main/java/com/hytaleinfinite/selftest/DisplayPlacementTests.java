@@ -80,7 +80,7 @@ record DisplayPlacementTests(SelfTest test, World world, Vector3i at) {
         test.later(delay, () -> {
             hand.setItemStackForSlot(slot, before, false);
             head.setRotation(initial);
-            new BoardLetterTests(test, world, at).run(then);
+            new BoardLetterTests(test, world, at).run(() -> new DisplayPairingTests(test, world, at).run(visitor, then));
         });
     }
 }

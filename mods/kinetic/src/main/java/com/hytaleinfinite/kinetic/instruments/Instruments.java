@@ -398,7 +398,7 @@ public final class Instruments {
     }
 
     static String setting(String id, Instrument s) {
-        String channel = "Channel " + s.channel;
+        String channel = s.destination == null ? "Channel " + s.channel : "Display " + BlockPos.toString(s.destination);
         return switch (id) {
             case STAND -> s.displayItem == null ? "Empty stand · F with a remote"
                 : s.output > 0 ? "In use · Comparator 15" : "Ready · F empty-handed";
