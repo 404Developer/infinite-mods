@@ -302,7 +302,7 @@ final class StockNetwork {
                 if (!matches(line, route.item())) continue;
                 origin = route.source(world, pos, gauge);
                 if (origin == null) return new Dispatch("Check ingredient gauge");
-                location = route.block();
+                location = route.block(world);
                 break;
             }
             var sources = networks.get(origin);

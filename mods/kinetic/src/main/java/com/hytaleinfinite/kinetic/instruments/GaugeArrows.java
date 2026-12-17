@@ -41,7 +41,7 @@ final class GaugeArrows {
             for (var route : product.routes()) {
                 var source = route.source(world, pos, product);
                 if (source == null) continue;
-                var from = route.block();
+                var from = route.block(world);
                 var origin = StockMarket.at(world, x(from), y(from), z(from));
                 if (origin == null || origin.indexOf(source) < 0) continue;
                 var basis = new Basis(world, pos);

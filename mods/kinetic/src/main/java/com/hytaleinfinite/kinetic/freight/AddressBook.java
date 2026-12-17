@@ -57,6 +57,36 @@ public final class AddressBook {
         return machine.kind() == Freight.REPACKAGER && !machine.addressed() ? "" : machine.destination();
     }
 
+    /** Suggest only stops which actually feed a nearby parcel input. A sending port goes the other way. */
+    static String suggest(World world, long origin, java.util.UUID player) {
+        long best = 16L * 16 + 1;
+        String address = "";
+        for (int kind : new int[]{Freight.PACKAGER, Freight.REPACKAGER}) {
+            for (long press : FreightSystem.nearby(world, origin, kind)) {
+                long distance = FreightSystem.distanceSquared(origin, press);
+                if (distance >= best) break;
+                var machine = FreightSystem.at(world, press);
+                if (machine == null || !machine.accessible(player) || machine.relay()) continue;
+                var tray = com.hytaleinfinite.kinetic.conveyor.ChainNode.at(world,
+                    BlockPos.x(press), BlockPos.y(press) + 1, BlockPos.z(press));
+                if (tray != null && tray.station() && tray.receiving() && !tray.loose() && !tray.destination().isBlank()) {
+                    best = distance;
+                    address = tray.destination();
+                    continue;
+                }
+                for (var side : com.hytaleinfinite.api.world.Direction.ALL) {
+                    long box = BlockPos.offset(press, side);
+                    var post = FreightSystem.at(world, box);
+                    if (post == null || post.kind() != Freight.POSTBOX || FreightSystem.front(world, box) != side.opposite()) continue;
+                    best = distance;
+                    address = post.destination();
+                    break;
+                }
+            }
+        }
+        return address;
+    }
+
     /** Public mail stops only. An unfiltered intake takes every address. */
     public static String at(World world, int x, int y, int z) {
         var station = Freight.at(world, x, y, z);

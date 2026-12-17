@@ -188,7 +188,7 @@ final class StockTuningTests {
         motion.setMovementStates(crouching);
         var hand = bar.getInventory();
         var paired = hand.getItemStack(slot);
-        for (int dx : new int[]{1, 4, 10}) {
+        for (int dx : new int[]{1, 4, 9, 10}) {
             var gaugePos = new Vector3i(x + dx, y, z + 10);
             place(paired, gaugePos, null, false);
         }
@@ -286,6 +286,12 @@ final class StockTuningTests {
         set(visitor, 10, "Scope");
         set(visitor, 10, "Scope");
         var product = StockMarket.at(world, x + 10, y, z + 10);
+        Blocks.place(world, x + 10, y, z + 8, "Kinetic_Packager", RotationTuple.NONE);
+        Blocks.place(world, x + 10, y + 1, z + 8, "Kinetic_Chain_Station", RotationTuple.NONE);
+        var tray = com.hytaleinfinite.kinetic.conveyor.ChainNode.at(world, x + 10, y + 1, z + 8);
+        tray.address("Engine works");
+        test.expect(set(visitor, 10, "Suggest").contains("Engine works") && product.destination().equals("Engine works"),
+            "choose the address of a receiving tray over a press");
         for (int origin : new int[]{1, 4}) {
             wand(visitor, origin, false);
             wand(visitor, 10, false);
@@ -318,6 +324,17 @@ final class StockTuningTests {
             && first.contents().isEmpty() && second.contents().isEmpty(), "a retuned source stops both withdrawals");
         hand.setItemStackForSlot(slot, shaft, false);
         set(visitor, 4, "Sample");
+        wand(visitor, 4, true);
+        wand(visitor, 1, false);
+        test.expect(StockMarket.at(world, x + 1, y, z + 10).sample().equals(bronze),
+            "a moving gauge cannot overwrite an occupied panel");
+        wand(visitor, 4, true);
+        wand(visitor, 9, false);
+        var moved = StockMarket.at(world, x + 9, y, z + 10);
+        test.expect(StockMarket.at(world, x + 4, y, z + 10).sample() == null && shaft.equals(moved.sample())
+            && !moved.locked() && "K7".equals(moved.networkLabel())
+            && copy.routes().getLast().source(world, com.hytaleinfinite.api.world.BlockPos.pack(x + 10, y, z + 10), product) == moved,
+            "even a connection saved before the move finds the new position");
         String result = set(visitor, 10, "Request");
         if (!test.expect(product.pending() == 1 && first.contents().size() == 1 && second.contents().size() == 1,
             "draw one complete set across both networks · " + result)) return;

@@ -2,6 +2,10 @@ package com.hytaleinfinite.kinetic.freight;
 
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import javax.annotation.Nonnull;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -36,6 +40,9 @@ import static com.hytaleinfinite.kinetic.freight.StockMarket.*;
 public final class StockMarketSystem {
     public static final List<String> BLOCKS = List.of("Kinetic_Factory_Gauge", "Kinetic_Sale_Table", "Kinetic_Parcel_Filter", MarketCloth.ID);
     private static final int PERIOD = 30;
+    private static BlockTracker tracker;
+
+    static long[] positions(World world) { return tracker.positions(world); }
 
     private StockMarketSystem() {}
 
@@ -53,7 +60,20 @@ public final class StockMarketSystem {
     }
 
     public static void start(JavaPlugin plugin) {
-        var tracker = new BlockTracker(StockMarket.type) {};
+        tracker = new BlockTracker(StockMarket.type) {
+            @Override
+            public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
+                                       @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+                super.onEntityRemove(ref, reason, store, buffer);
+                if (reason != RemoveReason.REMOVE) return;
+                var plate = buffer.getComponent(ref, StockMarket.type);
+                if (plate == null) return;
+                for (int i = 0; i < plate.panelCount(); i++) {
+                    var id = plate.panel(i).panelId;
+                    if (id != null) StockDirectory.removePanel(buffer, id);
+                }
+            }
+        };
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(StockMarket.type, StockMarket::contents) {});
         WorldTicks.register(world -> {

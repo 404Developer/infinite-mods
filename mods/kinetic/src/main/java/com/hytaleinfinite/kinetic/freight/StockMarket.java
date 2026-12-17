@@ -425,8 +425,30 @@ public final class StockMarket implements Component<ChunkStore> {
     @Override
     public StockMarket clone() {
         var m = new StockMarket();
-        m.kind = kind;
+        copySettings(m);
         for (var insert : inserts) m.inserts.add(insert.clone());
+        return m;
+    }
+
+    /** A move changes two cells without replacing either plate or disturbing the other panels. */
+    void moveInto(StockMarket empty) {
+        boolean signal = powered, other = empty.powered;
+        UUID original = builder;
+        copySettings(empty);
+        new StockMarket().copySettings(this);
+        builder = original;
+        powered = signal;
+        empty.powered = other;
+        empty.retry = empty.current = 0;
+        empty.pulse = false;
+    }
+
+    private void copySettings(StockMarket m) {
+        m.lines.clear();
+        m.cargo.clear();
+        m.deliveries.clear();
+        m.routes.clear();
+        m.kind = kind;
         m.cloth = cloth;
         m.owner = owner;
         m.builder = builder;
@@ -467,6 +489,5 @@ public final class StockMarket implements Component<ChunkStore> {
         m.retry = retry;
         m.incomplete = incomplete;
         m.blocked = blocked;
-        return m;
     }
 }

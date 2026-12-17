@@ -41,14 +41,14 @@ public final class GaugeRoute {
         this.style = style;
     }
 
-    public long block() { return block; }
+    public long block(World world) { return StockDirectory.location(world, id, block); }
     public int style() { return style; }
     public ItemStack item() { return item; }
 
     boolean valid() { return id != null && !ItemStack.isEmpty(item); }
     GaugeRoute copy() { return new GaugeRoute(block, id, item, style); }
 
-    record Mark(long block, UUID id, long expires) {}
+    record Mark(long block, UUID id, long expires, boolean moving) {}
 
     @Nullable
     private static StockMarket find(World world, long pos, UUID id) {
@@ -75,6 +75,7 @@ public final class GaugeRoute {
 
     @Nullable
     public StockMarket source(World world, long pos, StockMarket product) {
+        long block = block(world);
         var panel = find(world, block, id);
         if (panel == null || panel == product || !together(world, block, pos) || !compatible(panel, product)
             || panel.sample == null || !StockNetwork.matches(panel.sample, item)) return null;
@@ -83,11 +84,38 @@ public final class GaugeRoute {
 
     static boolean sleeping(World world, long pos, StockMarket product) {
         for (var route : product.routes) {
-            if (!FreightSystem.loaded(world, route.block)) return true;
+            if (!FreightSystem.loaded(world, route.block(world))) return true;
             var source = route.source(world, pos, product);
-            if (source != null && StockDirectory.incomplete(world, route.block, source)) return true;
+            if (source != null && StockDirectory.incomplete(world, route.block(world), source)) return true;
         }
         return false;
+    }
+
+    private static String move(World world, Mark mark, long pos, StockMarket dest, UUID player) {
+        var source = find(world, mark.block, mark.id);
+        if (source == null || !source.editable(player) || !source.controlsAccess(player) || !dest.controlsAccess(player))
+            return "Only the builder can move gauges";
+        if (!together(world, mark.block, pos)) return "Use the same surface within 16 blocks";
+        if (source.pending > 0 || dest.pending > 0 || source.activity > 0) return "Finish the delivery first";
+        if (dest.sample != null || !dest.lines.isEmpty() || !dest.routes.isEmpty() || dest.panelId != null || dest.enabled())
+            return "Choose a blank gauge";
+        for (var route : source.routes) {
+            long from = route.block(world);
+            if (!FreightSystem.loaded(world, from) || !together(world, from, pos)) return "Check the ingredient distance";
+        }
+        for (long other : StockMarketSystem.positions(world)) {
+            if (FreightSystem.distanceSquared(other, mark.block) > RANGE * RANGE) continue;
+            var plate = StockMarket.at(world, x(other), y(other), z(other));
+            if (plate == null) continue;
+            for (int i = 0; i < plate.panelCount(); i++) for (var route : plate.panel(i).routes) {
+                if (mark.id.equals(route.id) && !together(world, other, pos)) return "A product would be out of range";
+            }
+        }
+        source.moveInto(dest);
+        StockDirectory.moved(world, mark.id, pos);
+        FreightSystem.changed(world, pos);
+        FreightSystem.changed(world, mark.block);
+        return "Gauge moved with its connections";
     }
 
     static String use(World world, Map<UUID, Mark> marks, UUID player, long pos, StockMarket panel, boolean remove) {
@@ -101,13 +129,15 @@ public final class GaugeRoute {
                 panel.panelId = UUID.randomUUID();
                 FreightSystem.changed(world, pos);
             }
-            marks.put(player, new Mark(pos, panel.panelId, now + 180L * world.getTps()));
+            marks.put(player, new Mark(pos, panel.panelId, now + 180L * world.getTps(), remove));
+            if (remove) return "Move · Use on a blank gauge";
             return "Marked " + Format.items(panel.sample) + " · Use on a Recipe gauge";
         }
         if (pos == mark.block && mark.id.equals(panel.panelId)) return "Gauge mark cleared";
+        if (mark.moving) return move(world, mark, pos, panel, player);
         if (!panel.ordersRecipes() || panel.sample == null) return "Select Recipe and a product first";
         for (var route : panel.routes) {
-            if (route.block != mark.block || !route.id.equals(mark.id)) continue;
+            if (route.block(world) != mark.block || !route.id.equals(mark.id)) continue;
             if (remove) {
                 if (panel.pending != 0) return "Awaiting delivery";
                 panel.routes.remove(route);

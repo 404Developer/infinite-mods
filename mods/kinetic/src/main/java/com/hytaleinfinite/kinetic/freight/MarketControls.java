@@ -141,6 +141,13 @@ final class MarketControls {
                 m.pulse = false;
                 result = m.kind() == TABLE ? m.mode() : m.enabled() ? "Enabled" : "Off";
             }
+            case "Suggest" -> {
+                if (m.kind() != GAUGE || m.pending > 0) return "Finish the delivery first";
+                String address = AddressBook.suggest(world, pos, player);
+                if (address.isBlank()) return "No receiving station nearby";
+                m.address(address);
+                result = "Suggested · " + address;
+            }
             case "Stamp" -> {
                 if (m.kind() != GAUGE || m.scope != RECIPE) return "Select Recipe first";
                 if (m.pending > 0) return "Awaiting delivery";

@@ -37,7 +37,20 @@ final class StockDirectory implements Resource<ChunkStore> {
         .append(new KeyedCodec<>("Suppliers", Codec.STRING_ARRAY), StockDirectory::restore,
             d -> d.supplies.values().stream().map(Supply::write).toArray(String[]::new))
         .documentation("Link, press and storage positions followed by the active supply network.").add()
+        .append(new KeyedCodec<>("MovedPanels", Codec.STRING_ARRAY), (d, rows) -> {
+            for (var row : rows) {
+                int split = row.indexOf('/');
+                if (split != 36) continue;
+                try {
+                    d.moved.put(UUID.fromString(row.substring(0, split)), Long.parseLong(row.substring(split + 1)));
+                } catch (IllegalArgumentException invalid) {
+                    // An invalid reference is not permission to use a replacement panel.
+                }
+            }
+        }, d -> d.moved.entrySet().stream().map(e -> e.getKey() + "/" + e.getValue()).toArray(String[]::new))
+        .documentation("Last position of moved ingredient gauges, including connections to sleeping customers.").add()
         .build();
+    private final java.util.Map<UUID, Long> moved = new java.util.HashMap<>();
     private final Long2ObjectOpenHashMap<Supply> supplies = new Long2ObjectOpenHashMap<>();
 
     private void restore(String[] rows) {
@@ -56,6 +69,7 @@ final class StockDirectory implements Resource<ChunkStore> {
     @Override public StockDirectory clone() {
         var copy = new StockDirectory();
         copy.supplies.putAll(supplies);
+        copy.moved.putAll(moved);
         return copy;
     }
 
@@ -64,6 +78,14 @@ final class StockDirectory implements Resource<ChunkStore> {
     }
 
     private static StockDirectory of(World world) { return world.getChunkStore().getStore().getResource(type); }
+
+    static long location(World world, UUID id, long fallback) {
+        return of(world).moved.getOrDefault(id, fallback);
+    }
+
+    static void moved(World world, UUID id, long block) { of(world).moved.put(id, block); }
+
+    static void removePanel(CommandBuffer<ChunkStore> buffer, UUID id) { buffer.getResource(type).moved.remove(id); }
 
     static void forget(CommandBuffer<ChunkStore> buffer, long pos) {
         buffer.getResource(type).supplies.remove(pos);
