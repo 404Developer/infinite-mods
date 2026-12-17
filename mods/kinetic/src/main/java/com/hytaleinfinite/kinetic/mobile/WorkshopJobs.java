@@ -31,7 +31,13 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** One visit by a working assembly. Plans exist only for this tick and reserve no inventory. */
 record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, ContainerPort freight,
-                    List<MobileHold> tanks) {
+                    List<MobileHold> tanks, boolean waitForSpace) {
+    private static final ContainerPort GROUND = new ContainerPort(List.of(), List.of());
+
+    // Always validate the drop table. Only a chest set to wait reserves the maximum
+    // possible yield. Actual drops still try every chest before falling to the ground.
+    private ContainerPort capacity() { return waitForSpace ? freight : GROUND; }
+
     static final Set<String> STONE = Set.of("Rock_Stone", "Rock_Basalt", "Rock_Marble", "Rock_Slate",
         "Rock_Sandstone", "Rock_Granite", "Rock_Quartzite", "Rock_Shale", "Rock_Volcanic", "Rock_Limestone",
         "Soil_Dirt", "Soil_Grass", "Soil_Clay", "Soil_Gravel", "Soil_Sand");
@@ -145,7 +151,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         BlockType target = block(pos);
         double duration = harvest ? .15 : Math.clamp(BlockBreaking.hardness(target) / 8, .15, .8);
         return new Stroke(pos + "/" + target.getId(), duration, () -> {
-            if (!WorkshopDrops.fits(freight, target, harvest, 1)) {
+            if (!WorkshopDrops.fits(capacity(), target, harvest, 1)) {
                 tool.status = "Fit or empty a Mobile Chest";
                 return false;
             }
@@ -168,7 +174,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         String trunk = id(world, pos);
         double seconds = Math.clamp(BlockBreaking.hardness(block(pos)) / 8 + (logs.length - 1) * .025, .15, 1.5);
         return new Stroke(trunk + "/" + Arrays.hashCode(logs), seconds, () -> {
-            if (!WorkshopDrops.fitsTree(freight, targets)) {
+            if (!WorkshopDrops.fitsTree(capacity(), targets)) {
                 tool.status = "Make room for the whole tree";
                 return false;
             }

@@ -178,6 +178,8 @@ final class LinearControlTests {
                 && Bonds.join(world, pos(14, 6, 17), pos(15, 6, 17)) == 1
                 && Bonds.join(world, pos(21, 8, 18), pos(21, 7, 18)) == 1, "bond three working loads");
         var supply = ItemLookup.find(world, x + 2, y + 5, z + 19, UP);
+        test.expect(MobileWorkshop.adjust(world, x + 21, y + 8, z + 18, true) != null
+            && MobileHold.at(world, x + 21, y + 8, z + 18).waitForSpace(), "choose to wait for space on the pulley");
         var full = ItemLookup.find(world, x + 21, y + 8, z + 18, UP);
         int filled = 0;
         for (int i = 0; full != null && i < MobileHold.SLOTS; i++) filled += full.insert(new ItemStack(TANK, 1), false);

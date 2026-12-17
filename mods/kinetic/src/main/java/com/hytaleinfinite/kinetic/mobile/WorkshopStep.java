@@ -92,6 +92,7 @@ public final class WorkshopStep {
         List<Long> holds = new ArrayList<>();
         List<MobileHold> tanks = new ArrayList<>();
         List<ItemContainer> boxes = new ArrayList<>();
+        boolean waitForSpace = false;
         for (long pos : payload) {
             if (claimed.contains(pos)) {
                 return BLOCKED;
@@ -110,7 +111,10 @@ public final class WorkshopStep {
                 }
                 holds.add(pos);
                 if (hold.tank) tanks.add(hold);
-                else boxes.add(hold.items);
+                else {
+                    boxes.add(hold.items);
+                    waitForSpace |= hold.waitForSpace();
+                }
             } else if (tool(name)) {
                 if (MobileTool.at(world, pos) == null) {
                     return BLOCKED;
@@ -136,7 +140,7 @@ public final class WorkshopStep {
             return busy ? DOCKED : WAIT;
         }
         var freight = new ContainerPort(boxes, boxes);
-        var jobs = new WorkshopJobs(world, way, frame, claimed, freight, tanks);
+        var jobs = new WorkshopJobs(world, way, frame, claimed, freight, tanks, waitForSpace);
         if (spin == null && !end) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);
@@ -156,7 +160,7 @@ public final class WorkshopStep {
             if (!socket(name)) {
                 var tool = MobileTool.at(world, pos);
                 boolean complete = tool.done;
-                var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks);
+                var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks, waitForSpace);
                 busy |= local.waiting(pos, name, face(world, pos), tool, end);
                 if (!complete && tool.done) {
                     changed(world, pos);

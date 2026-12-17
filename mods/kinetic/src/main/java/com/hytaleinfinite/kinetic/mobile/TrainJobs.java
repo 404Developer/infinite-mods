@@ -26,13 +26,17 @@ public final class TrainJobs {
     /** Use the live holds. A stroke replans its exact target and supply on every visit, including impact. */
     public static TrainJobs begin(World world, Direction way, LongSet frame, LongSet claimed, List<MobileHold> holds) {
         List<ItemContainer> boxes = new ArrayList<>();
+        boolean waitForSpace = false;
         List<MobileHold> tanks = new ArrayList<>();
         for (var hold : holds) {
             if (hold.retired || hold.inTransit) continue;
             if (hold.tank) tanks.add(hold);
-            else boxes.add(hold.items);
+            else {
+                boxes.add(hold.items);
+                waitForSpace |= hold.waitForSpace();
+            }
         }
-        return new TrainJobs(new WorkshopJobs(world, way, frame, claimed, new ContainerPort(boxes, boxes), tanks));
+        return new TrainJobs(new WorkshopJobs(world, way, frame, claimed, new ContainerPort(boxes, boxes), tanks, waitForSpace));
     }
 
     private boolean active(Head head) {

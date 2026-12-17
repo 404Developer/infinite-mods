@@ -233,7 +233,10 @@ final class TrainWorkshopTests {
             "supply a filtered long-reach builder, marked copper and a partially filled tank");
         var protectedBox = box(safe);
         test.expect(protectedBox != null && protectedBox.insert(reserve, false) == 2, "stock a separate machine in the drill path");
-        var blocked = box(offset(full, UP));
+        var stopBox = offset(full, UP);
+        test.expect(MobileWorkshop.adjust(world, x(stopBox), y(stopBox), z(stopBox), true) != null
+            && hold(stopBox).waitForSpace(), "set the full wagon to wait before assembly");
+        var blocked = box(stopBox);
         int inserted = 0;
         for (int i = 0; blocked != null && i < MobileHold.SLOTS; i++) inserted += blocked.insert(new ItemStack(TANK), false);
         test.expect(inserted == MobileHold.SLOTS && blocked.insert(new ItemStack(COBBLE), true) == 0,

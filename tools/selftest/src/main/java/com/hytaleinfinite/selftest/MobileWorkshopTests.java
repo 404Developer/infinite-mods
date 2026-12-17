@@ -72,6 +72,7 @@ final class MobileWorkshopTests {
     private int sliding;
     private boolean intact = true;
     private boolean landedWithCargo;
+    private final SimpleItemContainer overflow = new SimpleItemContainer((short) 4);
 
     MobileWorkshopTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -519,6 +520,8 @@ final class MobileWorkshopTests {
     }
 
     private void observe() {
+        DroppedItems.collect(world, new Vector3d(x + 16, y, z + 20), new Vector3d(x + 21, y + 8, z + 23),
+            ContainerPort.of(overflow));
         if ("Sliding".equals(state(5, 3, 5))) {
             approaching = true;
             earlyTransfer |= count(5, 1, BAR) != 0 || amount(5, 5, 1) != 7000
@@ -615,10 +618,9 @@ final class MobileWorkshopTests {
         remove(4, 5, 22);
         test.expect(count(23, 12, COPPER) == 11 && count(18, 8, COPPER) == 0,
             "power on the fixed port reverses the default transfer for that visit");
-        var full = box(16, 21);
-        test.expect(is(16, 3, 21, CAR) && is(18, 4, 21, STONE) && count(16, 21, TANK) == MobileHold.SLOTS
-            && full != null && full.extract(1, s -> true, false) != null,
-            "a full chest holds the cutter without breaking rock until space is made");
+        test.expect(is(22, 3, 21, CAR) && !is(18, 4, 21, STONE) && count(22, 21, TANK) == MobileHold.SLOTS
+            && overflow.countItemStacks(s -> "Rock_Stone_Cobble".equals(s.getItemId())) == 1,
+            "an ordinary full chest lets the drill move on and leaves one cobble loose at the cut");
     }
 
     private void returnTrip() {
@@ -646,8 +648,8 @@ final class MobileWorkshopTests {
         drive(16, 12, 0);
         drive(16, 17, 0);
         drive(16, 21, 0);
-        test.expect(count(22, 21, "Rock_Stone_Cobble") == 1 && count(22, 21, TANK) == MobileHold.SLOTS - 1,
-            "clearing one slot collects one cut and releases the blocked carriage");
+        test.expect(count(22, 21, "Rock_Stone_Cobble") == 0 && count(22, 21, TANK) == MobileHold.SLOTS,
+            "no tank was displaced to make room for the loose drop");
     }
 
     private void home() {

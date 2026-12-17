@@ -39,6 +39,8 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         .documentation("Liquid vessel instead of an item chest.").add()
         .append(new KeyedCodec<>("Loading", Codec.BOOLEAN), (h, v) -> h.loading = v, h -> h.loading)
         .documentation("Take from the station when docking.").add()
+        .append(new KeyedCodec<>("WaitForSpace", Codec.BOOLEAN), (h, v) -> h.waitForSpace = v, h -> h.waitForSpace)
+        .documentation("Hold mounted cutters until there is room for all their drops.").add()
         .append(new KeyedCodec<>("Cargo", SimpleItemContainer.CODEC), (h, v) -> Containers.copy(v, h.items), h -> h.items)
         .documentation("Cargo stacks with their original item data.").add()
         .append(new KeyedCodec<>("Liquid", FluidStore.CODEC), MobileHold::fill, h -> h.liquid)
@@ -52,6 +54,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     final FluidStore liquid = new FluidStore(CAPACITY);
     boolean tank;
     boolean loading;
+    boolean waitForSpace;
     boolean inTransit;
     boolean retired;
     boolean collectOnArrival;
@@ -67,6 +70,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     }
 
     public boolean loading() { return loading; }
+    public boolean waitForSpace() { return waitForSpace; }
     public boolean tank() { return tank; }
     public int amount() { return liquid.amount(); }
     public String fluid() { return liquid.fluid(); }
@@ -91,6 +95,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
 
     void restore(MobileHold source) {
         loading = source.loading;
+        waitForSpace = source.waitForSpace;
         fill(source.liquid);
         Containers.copy(source.items, items);
     }

@@ -184,6 +184,8 @@ final class MobileSurfaceTests {
         var drum = MobileTool.at(world, pos(2, 4, 4));
         test.expect(drum != null && BRICK.equals(drum.sample()), "drum rejects an invalid sample without losing its filter");
 
+        test.expect(adjust(world, x + 12, y + 4, z + 3, true) != null
+            && MobileHold.at(world, x + 12, y + 4, z + 3).waitForSpace(), "reserve room for an entire tree");
         var full = ItemLookup.find(world, x + 12, y + 4, z + 3, UP);
         int taken = 0;
         for (int slot = 0; full != null && slot < MobileHold.SLOTS; slot++) {

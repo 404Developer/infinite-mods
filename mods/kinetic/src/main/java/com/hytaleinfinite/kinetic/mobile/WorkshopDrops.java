@@ -111,7 +111,7 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
         } else {
             possible.add(new ItemStack(item == null || item.isBlank() ? type.getId() : item, count));
         }
-        // A bare tool leaves its actual drops in the world. A fitted store must fit the entire stroke.
+        // A bare tool or a build allowing overflow still needs a valid drop table.
         if (test.into().isEmpty()) return true;
         for (int i = 0; i < cells; i++) {
             for (var stack : possible) {
@@ -137,7 +137,7 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
                                  ContainerPort freight, boolean simulate) {
         var block = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         if (!BlockBreaking.effective(block, held)) return false;
-        var job = new WorkshopJobs(world, direction, LongSets.EMPTY_SET, LongSets.EMPTY_SET, freight, List.of());
+        var job = new WorkshopJobs(world, direction, LongSets.EMPTY_SET, LongSets.EMPTY_SET, freight, List.of(), true);
         if (!BlockMotion.cuttable(world, pos) || !job.safeCut(pos, null, true)
                 || !fits(freight, block, false, 1)) return false;
         return simulate || gather(world, pos, block, freight, false, held);

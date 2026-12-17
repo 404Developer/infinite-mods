@@ -4,6 +4,7 @@ import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
@@ -99,7 +100,9 @@ public final class MobileWorkshop {
         });
         Inspector.register(MobileWorkshop::inspect);
         WrenchInteraction.register((world, buffer, entity, at) -> {
-            Message msg = adjust(world, at.x, at.y, at.z);
+            var movement = buffer.getComponent(entity, MovementStatesComponent.getComponentType());
+            var states = movement == null ? null : movement.getMovementStates();
+            Message msg = adjust(world, at.x, at.y, at.z, states != null && states.crouching);
             if (msg == null) {
                 return false;
             }
@@ -139,9 +142,19 @@ public final class MobileWorkshop {
 
     @Nullable
     public static Message adjust(World world, int x, int y, int z) {
+        return adjust(world, x, y, z, false);
+    }
+
+    @Nullable
+    public static Message adjust(World world, int x, int y, int z, boolean crouching) {
         long pos = BlockPos.pack(x, y, z);
         var hold = MobileHold.at(world, pos);
         if (hold != null && !hold.retired && !hold.inTransit) {
+            if (!hold.tank && crouching) {
+                hold.waitForSpace = !hold.waitForSpace;
+                changed(world, pos);
+                return Message.translation(hold.waitForSpace ? "kinetic.mobile.waitForSpace" : "kinetic.mobile.overflow");
+            }
             hold.loading = !hold.loading;
             changed(world, pos);
             return Message.translation(hold.loading ? "kinetic.mobile.load" : "kinetic.mobile.unload");
@@ -208,6 +221,8 @@ public final class MobileWorkshop {
                 } else {
                     var contents = hold.contents();
                     lines.add(contents.size() + " / " + MobileHold.SLOTS + " stacks · F to load or take");
+                    lines.add(hold.waitForSpace ? "Tools wait for space" : "Excess tool drops fall loose");
+                    lines.add("Crouch + wrench to change overflow");
                     contents.stream().limit(3).map(Format::items).forEach(lines::add);
                 }
                 lines.add((hold.loading ? "Load at dock" : "Unload at dock") + " · wrench to reverse");
