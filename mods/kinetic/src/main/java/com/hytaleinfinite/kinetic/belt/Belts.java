@@ -448,6 +448,35 @@ public final class Belts {
             return lying;
         }
 
+        boolean current() {
+            long pos = path.block(index);
+            return world.isInThread() && equals(Belts.ride(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
+        }
+
+        /** Only the cargo over this block is available. Processing tools and arm reservations take precedence. */
+        @Nullable
+        ItemStack take(int max, Predicate<ItemStack> filter, boolean simulate, @Nullable Grasp grip) {
+            if (max <= 0 || !current()) return null;
+            long now = world.getTick();
+            for (var it = belt.things.iterator(); it.hasNext();) {
+                var thing = it.next();
+                if (thing.waits > 0 || thing.block() != index || ItemStack.isEmpty(thing.items)) continue;
+                boolean claimed = thing.grippedUntil > now;
+                if (claimed && (grip == null || thing.gripper != grip.arm)) continue;
+                if (!simulate && grip != null && !claimed || !filter.test(thing.items)) continue;
+                int n = Math.min(max, thing.items.getQuantity());
+                var taken = thing.items.withQuantity(n);
+                if (!simulate) {
+                    thing.grippedUntil = 0;
+                    if (n == thing.items.getQuantity()) it.remove();
+                    else thing.items = thing.items.withQuantity(thing.items.getQuantity() - n);
+                    changed();
+                }
+                return taken;
+            }
+            return null;
+        }
+
         /** Takes off all that's in reach here. */
         List<ItemStack> take() {
             List<ItemStack> taken = new ArrayList<>();
@@ -500,7 +529,7 @@ public final class Belts {
         }
     }
 
-    /** Arms may stop one stack in reach without turning all belts into extractable inventories. */
+    /** Arms can reserve a passing stack while the gripper travels to it. */
     @Nullable
     public static Grasp grasp(World world, int x, int y, int z, long arm) {
         var ride = ride(world, x, y, z);
@@ -534,6 +563,7 @@ public final class Belts {
 
         /** A claim lasts through the next belt step. Broken, unloaded and unpowered arms release automatically. */
         public boolean hold(ItemStack sample) {
+            if (!ride.current()) return false;
             long now = ride.world.getTick();
             for (var thing : ride.belt.things) {
                 if (!here(thing) || !thing.items.isStackableWith(sample)) continue;
@@ -545,6 +575,7 @@ public final class Belts {
         }
 
         public void renew() {
+            if (!ride.current()) return;
             long now = ride.world.getTick();
             for (var thing : ride.belt.things) {
                 if (thing.gripper == arm && now < thing.grippedUntil && here(thing)) {
@@ -557,23 +588,7 @@ public final class Belts {
         @Override
         @Nullable
         public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-            if (max <= 0) return null;
-            long now = ride.world.getTick();
-            for (var it = ride.belt.things.iterator(); it.hasNext();) {
-                var thing = it.next();
-                if (!here(thing) || !filter.test(thing.items)) continue;
-                if (!simulate && (thing.gripper != arm || thing.grippedUntil <= now)) continue;
-                int n = Math.min(max, thing.items.getQuantity());
-                var taken = thing.items.withQuantity(n);
-                if (!simulate) {
-                    thing.grippedUntil = 0;
-                    if (n == thing.items.getQuantity()) it.remove();
-                    else thing.items = thing.items.withQuantity(thing.items.getQuantity() - n);
-                    ride.changed();
-                }
-                return taken;
-            }
-            return null;
+            return ride.take(max, filter, simulate, this);
         }
     }
 
@@ -593,18 +608,23 @@ public final class Belts {
         @Override
         @Nullable
         public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-            return null;
+            return ride.take(max, filter, simulate, null);
+        }
+
+        @Override public long storageBase(long adjacentBase) {
+            return ride.path.block(0);
         }
 
         @Override
         public boolean canInsert() {
+            if (!ride.current()) return false;
             int way = ride.way();
             return way != 0 && side != Direction.DOWN && side != out(ride.path, way);
         }
 
         @Override
         public boolean canExtract() {
-            return false;
+            return ride.current();
         }
     }
 

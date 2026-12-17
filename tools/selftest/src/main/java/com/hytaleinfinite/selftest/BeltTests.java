@@ -150,6 +150,8 @@ final class BeltTests {
         test.step(from + 51, () -> test.when(() -> inChest(line, y, z0 + 6, WHEAT) == 4 && inChest(line, y, z0 + 6, STICK) == 1, 200, this::checkIntoChest));
         test.step(from + 52, () -> test.when(() -> inChest(slope, y + 3, z0 + 4, STICK) == 1, 200, this::checkUpTheSlope));
         test.step(from + 53, () -> test.when(() -> inChest(pressed, y, z0 + 5, IRON_PLATE) == 3, 400, this::checkPressed));
+        test.step(from + 80, () -> test.expect(inChest(ox + 26, y + 1, zr + 7, WHEAT) == 5
+            && Belts.things(world, ox + 25, y, zr + 5).isEmpty(), "a rising chute lifts the remaining stack from a moving belt into its side chest"));
         test.step(from + 132, () -> insert(line, "Signals_Lever", 1));
         test.step(from + 144, () -> insert(line, "Signals_Button", 1));
         test.step(from + 148, () -> {
@@ -244,6 +246,13 @@ final class BeltTests {
         belt(ox + 19, y, zr, y + 3, zr);
         // A part of a belt on its own.
         test.place(ox + 25, y, zr, "Kinetic_Belt_Middle", Direction.UP);
+        // A fan over a chute lifts passing cargo straight into a side chest.
+        test.place(ox + 24, y, zr + 5, MOTOR, Direction.EAST);
+        belt(ox + 25, y, zr + 5, y, zr + 9);
+        test.place(ox + 25, y + 1, zr + 7, "Kinetic_Chute", Direction.UP);
+        test.place(ox + 25, y + 2, zr + 7, "Kinetic_Fan", Direction.DOWN);
+        test.place(ox + 25, y + 3, zr + 7, MOTOR, Direction.DOWN);
+        test.place(ox + 26, y + 1, zr + 7, CHEST, Direction.UP);
         test.log("built the belts");
     }
 
@@ -277,6 +286,8 @@ final class BeltTests {
     }
 
     private void speedUp() {
+        KineticSource.set(world, ox + 24, y, zr + 5, 64);
+        KineticSource.set(world, ox + 25, y + 3, zr + 7, -128);
         KineticSource.set(world, line - 1, y, z0, 64);
         KineticSource.set(world, blocked - 1, y, z0, 256);
         KineticSource.set(world, off - 1, y, z0, 256);
@@ -406,7 +417,20 @@ final class BeltTests {
         ItemPort under = ItemLookup.find(world, line, y, z0 + 3, Direction.DOWN);
         test.expect((front == null || !front.canInsert()) && (under == null || !under.canInsert()), "but not through the end it goes toward, nor from underneath");
         test.expect(Belts.port(world, built, y, z0, Direction.UP) == null, "there's no belt where there's only shafts");
-        test.expect(top != null && top.extract(64, s -> true, true) == null, "nothing can be taken off one by a machine");
+        test.expect(top != null && top.canExtract() && new ItemStack(WHEAT, 2).equals(top.extract(2, s -> true, true))
+            && top.extract(64, s -> s.getItemId().equals(STICK), false) == null, "a belt port previews the requested count on its own block");
+        var input = ItemLookup.find(world, ox + 25, y, zr + 5, Direction.UP);
+        var bottom = ItemLookup.find(world, ox + 25, y, zr + 5, Direction.DOWN);
+        var next = ItemLookup.find(world, ox + 25, y, zr + 6, Direction.UP);
+        var gripper = Belts.grasp(world, ox + 25, y, zr + 5, 9418);
+        var wheat = new ItemStack(WHEAT, 8);
+        test.expect(input != null && input.insert(wheat, false) == 8 && bottom != null && bottom.canExtract()
+            && next != null && next.extract(64, s -> true, false) == null
+            && wheat.withQuantity(2).equals(bottom.extract(2, s -> true, false))
+            && wheat.withQuantity(6).equals(input.extract(64, s -> true, true)), "a lower port taps only two from this section");
+        test.expect(gripper != null && gripper.hold(wheat) && input != null && input.extract(64, s -> true, true) == null
+            && bottom != null && bottom.extract(64, s -> true, false) == null && wheat.withQuantity(1).equals(gripper.extract(1, s -> true, false)),
+            "a passing load claimed by an arm stays with that arm until it takes its share");
 
         insert(blocked, STICK, 1);
         insert(off, STICK, 2);
@@ -547,6 +571,8 @@ final class BeltTests {
     }
 
     private void checkUnderPress() {
+        var below = ItemLookup.find(world, pressed, y, z0 + 2, Direction.DOWN);
+        test.expect(below != null && below.extract(64, s -> true, false) == null, "a chute cannot steal a stack from a working press");
         List<Double> places = Belts.places(world, pressed, y, z0);
         test.expect(underPress() && !places.isEmpty() && near(places.getFirst(), 2.5), "bars stop under a press over a belt, in the middle of its block " + places);
     }
