@@ -274,16 +274,17 @@ public final class FreightSystem {
 
     /** Send one intact shipment before packing loose goods. Keep its receipts and any external marks. */
     private static void pack(World world, long pos, Freight station, ItemPort source) {
+        String address = AddressBook.press(world, pos, station);
         ItemStack sealed = source.extract(1, item -> Parcel.box(item) && !Parcel.contents(item).isEmpty(), false);
         ItemStack box;
         if (!ItemStack.isEmpty(sealed)) {
             station.cargo.add(sealed);
             changed(world, pos);
-            box = Parcel.seal(Parcel.contents(sealed), station.destination(), sealed);
+            box = Parcel.seal(Parcel.contents(sealed), address, sealed);
         } else {
             collect(world, pos, station, source, Parcel::packable, Parcel.SLOTS * Parcel.LIMIT);
             if (station.cargo.isEmpty()) return;
-            box = Parcel.seal(station.cargo, station.destination());
+            box = Parcel.seal(station.cargo, address);
         }
         if (box == null) station.blocked = "Cannot seal";
         else dispatch(world, pos, station, box);
@@ -363,7 +364,8 @@ public final class FreightSystem {
             machine.retry = RETRY;
             return;
         }
-        if (machine.kind() == REPACKAGER && machine.addressed()) {
+        String address = machine.kind() == REPACKAGER ? AddressBook.press(world, pos, machine) : "";
+        if (!address.isEmpty()) {
             var batch = new ArrayList<>(contents);
             ItemPort source = adjacent(world, pos, front(world, pos).opposite());
             // A tracked parcel keeps its receipt through a redirect. Never combine two receipts.
@@ -386,7 +388,7 @@ public final class FreightSystem {
                 }
                 batch.addAll(extra);
             }
-            ItemStack redirected = Parcel.seal(batch, machine.destination(), machine.cargo.size() == 1 ? first : null);
+            ItemStack redirected = Parcel.seal(batch, address, machine.cargo.size() == 1 ? first : null);
             if (redirected != null) {
                 dispatch(world, pos, machine, redirected);
             } else {
@@ -489,9 +491,11 @@ public final class FreightSystem {
         Freight f = Freight.at(world, x, y, z);
         if (f == null) return;
         Direction face = front(world, BlockPos.pack(x, y, z));
+        String address = f.kind() == PACKAGER || f.kind() == REPACKAGER
+            ? AddressBook.press(world, BlockPos.pack(x, y, z), f) : f.destination();
         lines.add(f.status() + " · " + switch (f.kind()) {
-            case PACKAGER -> "Address " + f.destination() + " · Supply " + face.opposite() + " · Send " + face;
-            case REPACKAGER -> (f.addressed() ? "Redirect to " + f.destination() : "Unpack") + " · Out " + face;
+            case PACKAGER -> "Address " + address + " · Supply " + face.opposite() + " · Send " + face;
+            case REPACKAGER -> (!address.isEmpty() ? "Redirect to " + address : "Unpack") + " · Out " + face;
             case PORT -> (f.addressed() ? "Address " + f.destination() : "All addresses") + " · Range " + deliveryRange();
             case POSTBOX -> "Address " + f.destination() + " · " + f.cargo.size() + " / " + MAIL_SLOTS + " · Out " + face;
             case LINK -> (f.locked() ? "Private" : "Public") + " network " + f.network() + " · Priority " + f.priority();

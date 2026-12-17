@@ -4,6 +4,9 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
@@ -34,13 +37,30 @@ public final class AddressBook {
         return List.copyOf(book.names.values());
     }
 
+    /** Use the first active # line on a board facing away from this press. Never change its saved tag. */
+    static String press(World world, long pos, Freight machine) {
+        for (var face : Direction.ALL) {
+            int x = BlockPos.x(pos) + face.dx, y = BlockPos.y(pos) + face.dy, z = BlockPos.z(pos) + face.dz;
+            var board = PostedClipboard.at(world, x, y, z);
+            if (board == null || board.item() == null
+                || Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0)) != face) continue;
+            for (var line : ClipboardBook.lines(board.item(), false)) {
+                String text = line.text().strip();
+                if (line.done() || !text.startsWith("#")) continue;
+                String address = Parcel.clean(text.substring(1).strip());
+                if (!address.isEmpty()) return address;
+            }
+        }
+        return machine.kind() == Freight.REPACKAGER && !machine.addressed() ? "" : machine.destination();
+    }
+
     /** Public mail stops only. An unfiltered intake takes every address. */
     public static String at(World world, int x, int y, int z) {
         var station = Freight.at(world, x, y, z);
         if (station != null) return switch (station.kind()) {
             case Freight.PORT -> station.addressed() ? station.destination() : "*";
-            case Freight.POSTBOX, Freight.PACKAGER -> station.destination();
-            case Freight.REPACKAGER -> station.addressed() ? station.destination() : "";
+            case Freight.POSTBOX -> station.destination();
+            case Freight.PACKAGER, Freight.REPACKAGER -> press(world, BlockPos.pack(x, y, z), station);
             default -> "";
         };
         var node = ChainNode.at(world, x, y, z);

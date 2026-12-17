@@ -150,7 +150,8 @@ public final class FreightUse extends BlockInteraction {
             player.sendMessage(text("reserved"));
             return false;
         } else if (FreightSystem.trigger(world, at.x, at.y, at.z)) {
-            player.sendMessage(text("queued").param("address", station.destination()));
+            player.sendMessage(text("queued").param("address", station.kind() == PACKAGER
+                ? AddressBook.press(world, pos, station) : station.destination()));
         } else {
             player.sendMessage(text(station.kind() == REQUESTER && station.sample() == null ? "sample" : "empty"));
             return false;

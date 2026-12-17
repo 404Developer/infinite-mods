@@ -14,9 +14,13 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.AddressBook;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightSystem;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
@@ -52,7 +56,7 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
         sneaking.crouching = true;
         var board = AddressBook.record(new ItemStack(WorkshopKit.CLIPBOARD), "Workshop west")
             .withMetadata("WorkStamp", Codec.INTEGER, 117);
-        Blocks.place(world, x, y, z, "Rock_Stone", Direction.UP);
+        Blocks.place(world, x, y, z, "Kinetic_Packager", Direction.UP);
         int step = 4;
         for (var face : FACES) {
             var target = new Vector3i(x + face.dx, y + face.dy, z + face.dz);
@@ -69,6 +73,9 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
                     && Direction.of(Blocks.rotate(r, 0, 1, 0)) == face
                     && (face.dy != 0 || Direction.of(Blocks.rotate(r, 0, 0, 1)) == Direction.UP),
                     "post the entire clipboard with the writing side out and clip upright · " + face);
+                test.expect("Workshop west".equals(AddressBook.at(world, x, y, z))
+                    && "1".equals(Freight.at(world, x, y, z).destination()),
+                    "the board at " + face + " supplies an address without rewriting the press");
             });
             if (face != Direction.EAST) {
                 test.later(step + 3, () -> Blocks.place(world, target.x, target.y, target.z, "air", Direction.UP));
@@ -79,6 +86,10 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
         var at = new Vector3i(x + 1, y, z);
         test.later(step, () -> {
             motion.setMovementStates(stance);
+            Blocks.place(world, x, y, z + 1, "Kinetic_Depot", Direction.UP);
+            var depot = ItemLookup.find(world, x, y, z + 1, Direction.UP);
+            test.expect(depot != null && depot.insert(new ItemStack("Ingredient_Bar_Copper", 3), false) == 3
+                && FreightSystem.trigger(world, x, y, z), "press a shipment using the posted destination");
             test.expect(AddressBook.collect(visitor.ref(), slot).contains("Workshop west"),
                 "a nearby posted clipboard contributes an address even with an empty hand");
             test.expect(PostedClipboard.open(world, visitor.ref(), at), "open a shared work order on the wall");
@@ -129,10 +140,26 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
             visitor.stand(x + 35.5, y, z);
             test.expect(!AddressBook.collect(visitor.ref(), slot).contains("Workshop west")
                 && !PostedClipboard.open(world, visitor.ref(), at), "a distant board grants no address or editing access");
+            var output = ItemLookup.find(world, x, y, z, null);
+            var box = output == null ? null : output.extract(1, Parcel::box, false);
+            test.expect("Workshop west".equals(Parcel.destination(box)),
+                "the shipment bears its posted address");
+            Blocks.place(world, x, y, z + 1, "air", Direction.UP);
+            Blocks.place(world, x, y, z, "Kinetic_Repackager", Direction.UP);
+            var redirect = ItemLookup.find(world, x, y, z, null);
+            var marked = Parcel.seal(List.of(new ItemStack("Ingredient_Bar_Iron")), "Original");
+            test.expect(redirect != null && redirect.insert(marked, false) == 1, "redirect from a board without setting a tag");
+        });
+        test.later(step + 94, () -> {
+            var output = ItemLookup.find(world, x, y, z, null);
+            var box = output == null ? null : output.extract(1, Parcel::box, false);
+            test.expect("Workshop west".equals(Parcel.destination(box)) && Parcel.contents(box)
+                .equals(List.of(new ItemStack("Ingredient_Bar_Iron"))), "the repackager keeps the contents and follows the board");
             Blocks.place(world, at.x, at.y, at.z, "air", Direction.UP);
+            test.expect(AddressBook.at(world, x, y, z).isEmpty(), "taking the board down restores unpack mode");
             Blocks.place(world, x, y, z, "air", Direction.UP);
         });
-        test.later(step + 41, () -> {
+        test.later(step + 100, () -> {
             var changed = ClipboardBook.write(board, false, List.of(new ClipboardBook.Line("#Workshop west", false),
                 new ClipboardBook.Line("Prepare spare shafts", false)));
             recover(changed);
