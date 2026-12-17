@@ -110,7 +110,7 @@ public final class StockMarketPage extends BlockScreen {
 
     @Override @Nonnull protected List<String> buttons() { return keys; }
 
-    @Override protected boolean requiresCurrentView(@Nonnull String button) { return "Buy".equals(button); }
+    @Override protected boolean requiresCurrentView(@Nonnull String button) { return "Buy".equals(button) || "Copy".equals(button) && market.shipping(); }
 
     @Override
     protected void click(@Nonnull String button) {
@@ -175,6 +175,8 @@ public final class StockMarketPage extends BlockScreen {
         if (market.kind() == StockMarket.GAUGE && !ItemStack.isEmpty(chosen) && Parcel.TAG.equals(chosen.getItemId())) {
             return "Click a Mail arrow to use " + Parcel.destination(chosen);
         }
+        if (market.shipping() && !ItemStack.isEmpty(chosen) && ShoppingListUse.ITEM.equals(chosen.getItemId()))
+            return "Copy adds an offer · Buy pays the whole list";
         if (market.shipping()) return "Ships to " + market.destination() + " · Link " + market.networkLabel();
         if (editing && market.kind() == StockMarket.TABLE && !ItemStack.isEmpty(chosen) && Parcel.TAG.equals(chosen.getItemId()))
             return "Ship uses your closest private link within 16";

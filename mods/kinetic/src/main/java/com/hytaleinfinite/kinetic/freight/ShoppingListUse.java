@@ -109,6 +109,12 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
         return write(sheet, lines, null);
     }
 
+    /** Quoted totals are for display. The actual debit is calculated at the register. */
+    public static List<ItemStack> totals(@Nullable ItemStack sheet) {
+        var quoted = cost(sheet);
+        return quoted == null ? MarketBasket.prices(sheet) : List.of(quoted);
+    }
+
     static boolean validPrice(@Nullable ItemStack price) {
         return !ItemStack.isEmpty(price) && price.getQuantity() >= 1 && price.getQuantity() <= StockMarket.MAX_PRICE
             && !ITEM.equals(price.getItemId()) && Parcel.packable(price.withQuantity(1));
@@ -143,7 +149,7 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
         try {
             Message description = lines.isEmpty() ? sheet.getItem().getDescriptionTranslationMessage()
                 : Message.raw(summary(lines) + (partial ? "\nAllow partial orders" : "") + (price == null ? "" : "\nTotal · " + Format.items(price)));
-            ItemStack result = sheet.withMetadata(KEY, LINES, lines.toArray(ItemStack[]::new))
+            ItemStack result = MarketBasket.clear(sheet).withMetadata(KEY, LINES, lines.toArray(ItemStack[]::new))
                 .withMetadata(PARTIAL, Codec.BOOLEAN, partial)
                 .withMetadata(COST, LINES, price == null ? new ItemStack[0] : new ItemStack[]{price})
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC,
@@ -179,11 +185,11 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
             player.sendMessage(Message.translation("kinetic.market.clear"));
         } else {
             var lines = read(sheet);
-            var price = cost(sheet);
+            var prices = totals(sheet);
             player.sendMessage(lines == null ? Message.translation("kinetic.market.invalid")
                 : lines.isEmpty() ? Message.translation("kinetic.market.empty")
                 : Message.join(Message.translation("kinetic.market.list"), Message.raw("\n" + summary(lines) + (partial(sheet) ? "\nAllow partial orders" : "")
-                    + (price == null ? "" : "\nTotal · " + Format.items(price)))));
+                    + (prices.isEmpty() ? "" : "\nTotal\n" + summary(prices)))));
         }
         context.getState().state = InteractionState.Finished;
     }

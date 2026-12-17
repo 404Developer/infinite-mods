@@ -92,30 +92,35 @@ final class MarketOrder {
         var lines = offer(shop);
         if (lines.isEmpty() || !ShoppingListUse.valid(lines)) return "Check the offer";
         var selected = hand.getItemStack(slot);
+        if (MarketBasket.present(selected)) return MarketBasket.checkout(world, shop.register, desk, hand, slot);
         if (ShoppingListUse.paper(selected) && (!lines.equals(ShoppingListUse.read(selected))
                 || !shop.price.equals(ShoppingListUse.cost(selected)))) return "Check the list and price";
         return pay(world, shop.register, desk, shop.destination(), List.of(new Sale(pos, shop)), lines,
-            List.of(shop.price), hand, slot);
+            List.of(shop.price), hand, slot).message();
     }
 
     record Sale(long pos, StockMarket shop) {}
 
-    static String pay(World world, long register, Freight desk, String address, List<Sale> sales, List<ItemStack> lines,
+    record Payment(String message, boolean paid) {
+        Payment(String problem) { this(problem, false); }
+    }
+
+    static Payment pay(World world, long register, Freight desk, String address, List<Sale> sales, List<ItemStack> lines,
                       List<ItemStack> prices, ItemContainer hand, short slot) {
-        if (!fits(desk, prices)) return "Collect register payments";
+        if (!fits(desk, prices)) return new Payment("Collect register payments");
         var debits = new ArrayList<TradeCounter.Debit>();
         for (var price : prices) {
             var parts = TradeCounter.payment(price, hand, slot);
-            if (parts.isEmpty()) return "Need " + Format.items(price);
+            if (parts.isEmpty()) return new Payment("Need " + Format.items(price));
             debits.addAll(parts);
         }
         var escrow = new SimpleItemContainer((short) debits.size());
         desk.reserving = true;
         boolean paid = false;
         try {
-            if (!TradeCounter.charge(hand, debits, escrow, 0)) return "Payment cancelled";
+            if (!TradeCounter.charge(hand, debits, escrow, 0)) return new Payment("Payment cancelled");
             var sent = StockNetwork.send(world, register, desk.network(), address, lines, null);
-            if (sent.items() == 0) return sent.problem();
+            if (sent.items() == 0) return new Payment(sent.problem());
             // Draw only the actual paid stacks. Coalesce split inventory slots of each exact variant.
             for (var price : prices) {
                 int limit = price.getItem().getMaxStack();
@@ -132,7 +137,7 @@ final class MarketOrder {
                 FreightSystem.changed(world, sale.pos);
             }
             FreightSystem.sound(world, sales.getFirst().pos, "Sale");
-            return receipt;
+            return new Payment(receipt, true);
         } finally {
             desk.reserving = false;
             if (!paid) TradeCounter.refund(world, register, hand, debits, escrow, 0);

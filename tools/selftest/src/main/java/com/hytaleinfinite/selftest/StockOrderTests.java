@@ -256,7 +256,7 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
             else bar.getInventory().setItemStackForSlot(slot, held, false);
             if (active < 0) bar.setActiveSlot(active, actor, store);
             Blocks.place(world, x - 2, y, z, "air", RotationTuple.NONE);
-            queue(playerId, link, () -> new NetworkShopTests(test, world, x, y, z, playerId).use(then));
+            queue(playerId, link, () -> new NetworkShopTests(test, world, x, y, z, playerId).use(player, then));
         });
     }
 }

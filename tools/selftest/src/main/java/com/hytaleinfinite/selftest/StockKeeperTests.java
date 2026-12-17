@@ -36,7 +36,7 @@ record StockKeeperTests(SelfTest test, World world, int x, int y, int z) {
         return InteractionContext.forInteraction(manager, actor, InteractionType.Use, store);
     }
 
-    private boolean useBurner(Ref<EntityStore> actor) {
+    boolean useBurner(Ref<EntityStore> actor) {
         var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context(actor),
             new Vector3i(x, y, z), Blocks.type(world, x, y, z));
         actor.getStore().invoke(actor, event);

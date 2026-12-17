@@ -10,7 +10,9 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementControllerType;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseEntityEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -22,6 +24,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.mixing.BurnerInteraction;
@@ -30,7 +33,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** Empty-hand shortcuts to the one adjacent ledger. Keep its normal permissions, range and live quotes. */
+/** Open the adjacent ledger empty-handed, or pay a list without exposing its private stock. */
 final class StockKeeper {
     private StockKeeper() {}
 
@@ -74,8 +77,14 @@ final class StockKeeper {
         if (!actor.isValid() || actor.getStore() != store) return false;
         var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
         var body = store.getComponent(actor, TransformComponent.getComponentType());
+        var held = held(bar);
         return body != null && body.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) <= 36
-            && bar != null && (bar.getActiveSlot() < 0 || ItemStack.isEmpty(bar.getInventory().getItemStack(bar.getActiveSlot())));
+            && bar != null && (ItemStack.isEmpty(held) || MarketBasket.present(held));
+    }
+
+    @Nullable
+    private static ItemStack held(@Nullable InventoryComponent.Hotbar bar) {
+        return bar == null || bar.getActiveSlot() < 0 ? null : bar.getInventory().getItemStack(bar.getActiveSlot());
     }
 
     private static boolean visit(Store<EntityStore> store, Ref<EntityStore> actor, Vector3i at,
@@ -86,7 +95,11 @@ final class StockKeeper {
         if (desk == null) return false;
         var link = Freight.at(world, desk.x, desk.y, desk.z);
         var viewer = store.getComponent(actor, PlayerRef.getComponentType());
-        if (viewer == null || link == null || !link.accessible(viewer.getUuid())) return false;
+        var sheet = held(store.getComponent(actor, InventoryComponent.Hotbar.getComponentType()));
+        boolean shopping = MarketBasket.present(sheet);
+        if (viewer == null || link == null || !(shopping ? link.locked() : link.accessible(viewer.getUuid()))) return false;
+        var states = store.getComponent(actor, MovementStatesComponent.getComponentType());
+        boolean pay = states != null && states.getMovementStates() != null && states.getMovementStates().crouching;
         var keeper = new Vector3i(at);
         world.execute(() -> {
             if (!available(store, actor, keeper) || !actor.equals(viewer.getReference()) || !desk.equals(counter(world, keeper))
@@ -94,6 +107,20 @@ final class StockKeeper {
                     || (target == null ? !burner(world, keeper) : !keeper.equals(seat(store, target)))) return;
             var player = store.getComponent(actor, Player.getComponentType());
             if (player == null || player.getPageManager().getCustomPage() != null) return;
+            var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+            if (!java.util.Objects.equals(sheet, held(bar))) return;
+            if (shopping) {
+                if (!pay) {
+                    viewer.sendMessage(Message.raw("Crouch + F to pay this shopping list"));
+                    return;
+                }
+                var items = InventoryComponent.getCombined(store, actor, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+                var pos = BlockPos.pack(desk.x, desk.y, desk.z);
+                if (sheet.equals(items.getItemStack(bar.getActiveSlot()))) {
+                    viewer.sendMessage(Message.raw(MarketBasket.checkout(world, pos, link, items, bar.getActiveSlot())));
+                }
+                return;
+            }
             var page = FreightScreen.open(viewer, BlockModule.getBlockEntity(world, desk.x, desk.y, desk.z));
             if (page != null) player.getPageManager().openCustomPage(actor, store, page);
         });

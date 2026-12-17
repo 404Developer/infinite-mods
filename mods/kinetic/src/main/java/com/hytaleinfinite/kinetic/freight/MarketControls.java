@@ -22,6 +22,7 @@ final class MarketControls {
         ItemStack held = hand.getItemStack(slot);
         if (m.kind() != FILTER && "Copy".equals(action)) {
             if (!ShoppingListUse.paper(held)) return "Select a shopping list";
+            if (m.shipping()) return MarketBasket.copy(world, pos, m, hand, slot, quote);
             List<ItemStack> lines = m.lines;
             if (lines.isEmpty() && m.kind() == TABLE && m.sample != null) lines = List.of(m.sample);
             if (lines.isEmpty()) return "Add items first";
