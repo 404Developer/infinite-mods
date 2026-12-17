@@ -17,7 +17,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
-import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.Hands;
 import com.hytaleinfinite.kinetic.conveyor.ChainConveyors.Site;
@@ -70,8 +69,8 @@ public final class ChainUse extends BlockInteraction {
         if (!at.node().station() && crouch) {
             var hit = BlockHit.of(world, entities, entity, block);
             if (hit == null) return false;
-            var side = WrenchInteraction.nearestEnd(hit, d -> d.dy == 0 && at.node().links[index(d)] != 0);
-            result = side == null ? "No chains attached" : unlink(world, at.pos(), side);
+            int side = at.node().closest(hit.x(), hit.y(), hit.z());
+            result = side < 0 ? "No chains attached" : unlink(world, at.pos(), side);
         } else {
             result = adjust(world, at.pos(), crouch);
         }
@@ -123,7 +122,7 @@ public final class ChainUse extends BlockInteraction {
         if (mark == null) {
             if (at.node().full()) return "All four sockets are in use";
             marks.put(player, new Selection(at.pos(), new WeakReference<>(at.node()), now + 60L * world.getTps()));
-            return "First wheel marked · Pick another in line, 2 to " + RANGE + " blocks away";
+            return "First wheel marked · Pick another, 2.5 to " + RANGE + " blocks away";
         }
         var first = site(world, mark.pos);
         if (first == null || first.node() != mark.wheel.get()) return "Starting wheel changed · Select again";

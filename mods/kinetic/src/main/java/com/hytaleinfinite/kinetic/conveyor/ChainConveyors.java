@@ -26,7 +26,6 @@ import com.hytaleinfinite.kinetic.freight.Parcel;
 import it.unimi.dsi.fastutil.longs.LongList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.kinetic.conveyor.ChainNode.SIDES;
@@ -95,12 +94,12 @@ public final class ChainConveyors extends BlockTracker {
         }
 
         void detach(int side, Site refundAt) {
-            boolean refund = node.links[side] > 0;
+            int refund = node.links[side] > 0 ? node.spans[side].cost() : 0;
             node.detach(side);
             save();
-            if (refund) {
+            if (refund > 0) {
                 world.execute(() -> DroppedItems.scatter(world, refundAt.x(), refundAt.y(), refundAt.z(),
-                    List.of(new ItemStack(SPOOL, 1))));
+                    List.of(new ItemStack(SPOOL, refund))));
             }
         }
     }
@@ -111,30 +110,26 @@ public final class ChainConveyors extends BlockTracker {
         return node == null ? null : new Site(world, pos, node);
     }
 
-    /** Validate both sockets, the path and the actual hand before spending a spool. */
+    /** Validate both sockets, slope, length and the entire payment before changing either end. */
     public static String link(World world, long from, long to, ItemContainer hand, short slot) {
         Site a = site(world, from), b = site(world, to);
         if (a == null || b == null || a.node.station() || b.node.station()) return "Select two loaded wheels";
-        int dx = b.x() - a.x(), dz = b.z() - a.z();
-        int length = Math.abs(dx) + Math.abs(dz);
-        if (a.y() != b.y() || dx != 0 && dz != 0 || length < 2 || length > RANGE)
-            return "Line wheels up at one height, 2 to " + RANGE + " blocks apart";
-        Direction d = Direction.of(Integer.signum(dx), 0, Integer.signum(dz));
-        int side = index(d), back = side ^ 2;
-        if (a.node.links[side] != 0 || b.node.links[back] != 0) return "That side already has a chain";
-        if (a.node.full() || b.node.full()) return "All four sockets on a wheel are in use";
-        if (!clear(a, side, length)) return "Clear a two-block-high path for the chain and cargo";
-        if (crosses(world, a, b)) return "Use a junction where two chains cross";
+        var span = ChainSpan.between(b.x() - a.x(), b.y() - a.y(), b.z() - a.z());
+        if (span == null) return "Space wheels 2.5 to " + RANGE + " blocks apart · At most a 45° climb";
+        if (a.node.linkedTo(from, to) || b.node.linkedTo(to, from)) return "Already linked";
+        int side = a.node.socket(span.dx(), span.dz()), back = b.node.socket(-span.dx(), -span.dz());
+        if (side < 0 || back < 0) return "All four sockets on a wheel are in use";
         var stack = hand == null || slot < 0 || slot >= hand.getCapacity() ? null : hand.getItemStack(slot);
-        if (ItemStack.isEmpty(stack) || !SPOOL.equals(stack.getItemId())
-            || !hand.removeItemStackFromSlot(slot, stack, 1).succeeded()) return "Hold a chain spool";
-        long token = ThreadLocalRandom.current().nextLong(1, 1L << 57) << 6 | length;
-        a.node.links[side] = token;
-        b.node.links[back] = -token;
+        int cost = span.cost();
+        if (ItemStack.isEmpty(stack) || !SPOOL.equals(stack.getItemId()) || stack.getQuantity() < cost
+            || !hand.removeItemStackFromSlot(slot, stack, cost).succeeded()) return "Hold " + cost + " chain spools";
+        long token = span.token();
+        a.node.setLink(side, token);
+        b.node.setLink(back, -token);
         a.save();
         b.save();
         a.sound();
-        return "Linked " + length + " blocks " + d + " · Reverse the shaft to send back";
+        return "Linked " + Format.number((float) span.length()) + " blocks · " + span.label() + " · " + cost + " spools";
     }
 
     static int index(Direction d) {
@@ -144,46 +139,20 @@ public final class ChainConveyors extends BlockTracker {
         return -1;
     }
 
-    /** A straight, level overhead span occupies the row and needs headroom for its load below. */
-    static boolean clear(Site a, int side, int length) {
-        Direction d = SIDES[side];
-        for (int i = 1; i < length; i++) {
-            int x = a.x() + d.dx * i, z = a.z() + d.dz * i;
-            if (!Blocks.isClear(Blocks.type(a.world, x, a.y(), z))
-                || !Blocks.isClear(Blocks.type(a.world, x, a.y() - 1, z))) return false;
-        }
-        return true;
-    }
-
-    private static boolean crosses(World world, Site a, Site b) {
-        // Check perpendicular spans only at build time. Parallel overlap would contain a solid wheel.
-        int minX = Math.min(a.x(), b.x()), maxX = Math.max(a.x(), b.x());
-        int minZ = Math.min(a.z(), b.z()), maxZ = Math.max(a.z(), b.z());
-        for (long pos : tracker.positions(world)) {
-            if (BlockPos.y(pos) != a.y()) continue;
-            int x = BlockPos.x(pos), z = BlockPos.z(pos);
-            if (x > minX && x < maxX && Math.abs(z - minZ) < RANGE
-                || z > minZ && z < maxZ && Math.abs(x - minX) < RANGE) {
-                var other = site(world, pos);
-                if (other == null) continue;
-                int across = minX != maxX ? minZ - z : minX - x;
-                int side = minX != maxX ? (across > 0 ? 2 : 0) : (across > 0 ? 1 : 3);
-                if (other.node.length(side) > Math.abs(across)) return true;
-            }
-        }
-        return false;
-    }
-
     public static String unlink(World world, long pos, Direction d) {
+        return unlink(world, pos, index(d));
+    }
+
+    static String unlink(World world, long pos, int side) {
         var a = site(world, pos);
-        int side = index(d);
         if (a == null || side < 0 || a.node.links[side] == 0) return "No chain on that side";
         var b = site(world, a.node.other(pos, side));
         if (b == null) return "Bring the other wheel into view first";
-        if (b.node.links[side ^ 2] == -a.node.links[side]) b.detach(side ^ 2, a);
+        int back = b.node.paired(a.node.links[side]);
+        if (back >= 0 && b.node.other(b.pos, back) == pos) b.detach(back, a);
         a.detach(side, a);
         a.sound();
-        return "Chain released · Collect the spool here";
+        return "Chain released · Collect the spools here";
     }
 
     @Nullable
@@ -202,7 +171,7 @@ public final class ChainConveyors extends BlockTracker {
     static String setting(ChainNode c) {
         if (c.station()) return (c.sending ? "Send" : "Receive") + (c.loose ? " items · " : " parcels · ")
             + (c.sending && !c.loose ? "Use box labels" : "Address " + c.destination());
-        String exits = c.kind == ChainNode.JUNCTION ? c.branch < 0 ? " · Auto" : " · Exit " + c.branch() : "";
+        String exits = c.kind == ChainNode.JUNCTION ? c.branch < 0 ? " · Auto" : " · Exit " + (c.spans[c.branch] == null ? c.branch() : c.spans[c.branch].label()) : "";
         return c.connections() + " links · " + Format.number(c.rpm) + " RPM" + exits;
     }
 
@@ -217,7 +186,7 @@ public final class ChainConveyors extends BlockTracker {
             lines.add("F with a tag sets address · Inventory below");
         } else {
             for (int i = 0; i < 4; i++) {
-                if (c.links[i] != 0) lines.add(SIDES[i] + " · " + c.length(i) + " blocks · "
+                if (c.links[i] != 0) lines.add(c.spans[i].label() + " · " + Format.number((float) c.length(i)) + " blocks · "
                     + ((c.links[i] > 0) == (c.rpm >= 0) ? "Out" : "In"));
             }
             if (c.connections() == 0) lines.add("Use a spool on this wheel, then another");

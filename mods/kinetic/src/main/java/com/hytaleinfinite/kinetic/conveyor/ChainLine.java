@@ -33,7 +33,7 @@ final class ChainLine {
         final ChainNode node;
         final Wheel[] peers = new Wheel[4];
         Site tray;
-        boolean visited, blocked, paused, jammed, waiting;
+        boolean visited, paused, jammed, waiting;
         int visible;
 
         Wheel(Site at) {
@@ -135,19 +135,13 @@ final class ChainLine {
                 if (type != null && (template == null || template.station())) w.at.detach(i, w.at);
                 continue;
             }
-            if (other.node.links[i ^ 2] != -c.links[i]) {
+            int back = other.node.paired(c.links[i]);
+            if (back < 0 || other.node.other(pos, back) != w.at.pos()) {
                 w.at.detach(i, w.at);
                 continue;
             }
             w.peers[i] = other;
-            if (c.links[i] > 0) {
-                if (ChainConveyors.clear(w.at, i, c.length(i))) {
-                    w.visible |= 1 << i;
-                    other.visible |= 1 << (i ^ 2);
-                } else {
-                    w.blocked = true;
-                }
-            }
+            w.visible |= 1 << i;
         }
     }
 
@@ -165,7 +159,6 @@ final class ChainLine {
             Wheel w = group.get(i);
             Site at = w.at;
             paused |= at.paused();
-            if (w.blocked) fault = "Clear the chain and the space below it";
             var shaft = power.node(at.x(), at.y(), at.z());
             if (shaft == null) {
                 settling = true;
@@ -250,7 +243,7 @@ final class ChainLine {
                 continue;
             }
             lane.sort((a, b) -> Double.compare(b.distance, a.distance));
-            int length = c.length(side);
+            double length = c.length(side);
             double end = length;
             for (var hook : lane) {
                 if (!next.node.room()) end = Math.min(end, length - SPACING);
@@ -360,7 +353,9 @@ final class ChainLine {
             Wheel current = queue.remove();
             for (int i = 0; i < 4; i++) {
                 Wheel from = current.peers[i];
-                if (from != null && from.out(i ^ 2) && exits.putIfAbsent(from, i ^ 2) == null) queue.add(from);
+                if (from == null) continue;
+                int back = from.node.paired(current.node.links[i]);
+                if (back >= 0 && from.out(back) && exits.putIfAbsent(from, back) == null) queue.add(from);
             }
         }
         return exits;

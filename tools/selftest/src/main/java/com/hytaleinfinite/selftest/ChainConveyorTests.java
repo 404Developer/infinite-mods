@@ -63,6 +63,8 @@ final class ChainConveyorTests {
         test.step(365, this::breakQueue);
         test.step(373, this::recoverQueue);
         test.step(135, this::enable);
+        test.step(146, this::climb);
+        test.step(207, this::hilltop);
         test.step(142, this::unpin);
         test.step(150, this::unblock);
         test.step(163, this::inFlight);
@@ -81,10 +83,10 @@ final class ChainConveyorTests {
     }
 
     private void clear() {
-        for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {4, 20, 22, 22}, {18, 25, 15, 17}, {7, 15, 14, 20}, {2, 27, 25, 27}}) {
+        for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {18, 27, 3, 12}, {4, 20, 22, 22}, {18, 25, 15, 17}, {7, 15, 14, 20}, {2, 27, 25, 27}}) {
             for (int i = r[0]; i <= r[1]; i++) {
                 for (int j = r[2]; j <= r[3]; j++) {
-                    for (int h = 0; h <= 4; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
+                    for (int h = 0; h <= 9; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
                 }
             }
         }
@@ -140,6 +142,15 @@ final class ChainConveyorTests {
         put(10, 4, 8, POWER);
         put(7, 3, 5, WHEEL);
         put(7, 3, 11, WHEEL);
+        put(19, 3, 4, WHEEL);
+        put(19, 4, 4, MOTOR);
+        put(25, 9, 12, WHEEL);
+        put(25, 8, 12, STATION);
+        put(22, 8, 8, WHEEL);
+        put(19, 6, 6, WHEEL);
+        put(19, 3, 6, WHEEL);
+        put(27, 3, 3, WHEEL);
+        put(21, 5, 7, STONE);
         put(2, 3, 26, WHEEL);
         put(2, 4, 26, MOTOR);
         put(26, 3, 26, WHEEL);
@@ -162,22 +173,29 @@ final class ChainConveyorTests {
         test.expect(spool.getMaxStack() == 16 && root != null && root.toPacket().requireNewClick
             && root.getInteractionIds().length == 1 && Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]) instanceof ChainUse,
             "a chain spool selects once per secondary click");
-        spools = holding(new ItemStack(SPOOL, 8));
+        spools = holding(new ItemStack(SPOOL, 16));
         join(4, 8, 10, 8);
         join(10, 8, 10, 3);
         join(10, 8, 16, 8);
         join(10, 8, 10, 14);
-        join(4, 22, 20, 22);
-        join(19, 16, 24, 16);
         join(4, 8, 10, 8);
         join(7, 5, 7, 11);
-        join(4, 8, 10, 3);
         test.expect(spools.getItemStack(SLOT).getQuantity() == 2 && wheel(10, 8).connections() == 4
-            && wheel(4, 8).connections() == 1 && wheel(7, 5).connections() == 0,
-            "four sockets and six paid runs reject duplicate, crossing and diagonal attempts without charging");
+            && wheel(4, 8).connections() == 1 && wheel(7, 5).connections() == 1,
+            "a crossing stays independent and a duplicate costs nothing, including on a full hub");
+        join(4, 22, 20, 22);
+        test.expect(spools.getItemStack(SLOT).getQuantity() == 2 && wheel(4, 22).connections() == 0,
+            "an underpaid long span cannot take part of the stack or leave a half-link");
+        join(19, 16, 24, 16);
+        test.expect(ItemStack.isEmpty(spools.getItemStack(SLOT)) && wheel(19, 16).spoolsOwned() == 2,
+            "a five-block run costs two spools exactly");
+        spools = holding(new ItemStack(SPOOL, 7));
+        join(4, 22, 20, 22);
+        spools = holding(new ItemStack(SPOOL, 10));
         join(2, 26, 26, 26);
+        hill();
         speed(2, 26, 128);
-        spools = holding(new ItemStack(SPOOL, 4));
+        spools = holding(new ItemStack(SPOOL, 8));
         join(7, 17, 11, 17);
         join(11, 17, 15, 17);
         join(11, 17, 11, 14);
@@ -207,6 +225,50 @@ final class ChainConveyorTests {
         wrench(20, 2, 22, true);
         test.expect(trayPort(4, 22).insert(mail, false) == 0 && port(4, 1, 22, UP).insert(batch(7), false) == 7,
             "a loose-item sender rejects wrapped mail and can draw real stock from a depot");
+    }
+
+    private void hill() {
+        spools = holding(new ItemStack(SPOOL, 8));
+        long from = pos(19, 3, 4);
+        link(world, from, pos(19, 6, 6), spools, SLOT);
+        link(world, from, pos(19, 3, 6), spools, SLOT);
+        join(27, 3, 2, 26);
+        test.expect(spools.getItemStack(SLOT).getQuantity() == 8 && wheel(19, 4).connections() == 0,
+            "a climb above 45 degrees, a two-block run and a run over 32 blocks are free to cancel");
+        link(world, from, pos(25, 9, 12), spools, SLOT);
+        link(world, from, pos(22, 8, 8), spools, SLOT);
+        var frozen = saved(wheel(19, 4));
+        test.expect(ItemStack.isEmpty(spools.getItemStack(SLOT)) && frozen.connections() == 2
+                && frozen.spoolsOwned() == 8,
+            "non-cardinal and 45 degree runs share a bearing and keep their two prices after a save");
+        var legacy = ChainNode.CODEC.encode(wheel(19, 4), new ExtraInfo()).asDocument();
+        for (String name : List.of("North", "East", "South", "West")) legacy.remove(name);
+        legacy.put("East", new org.bson.BsonInt64(913L << 6 | 31));
+        var old = ChainNode.CODEC.decode(legacy, new ExtraInfo());
+        test.expect(saved(old).spoolsOwned() == 1 && old.connections() == 1,
+            "a legacy 31-block span still refunds only the one spool actually used");
+        speed(19, 4, 128);
+        ChainUse.load(world, from, holding(parcel(8)), SLOT);
+    }
+
+    private void climb() {
+        var point = ChainDisplays.hook(world, x + 19, y + 3, z + 4);
+        var current = wheel(19, 4);
+        double u = current.distance() / Math.sqrt(136);
+        test.expect(point != null && u > 0 && u < 1 && Math.abs(point.y - (y + 3.63 + 6 * u)) < .001
+            && Math.abs(point.x - (x + 19.5 + 6 * u - .25)) < .001
+            && Math.abs(point.z - (z + 4.5 + 8 * u + .1875)) < .001
+            && shaft(22, 8, 8).speed() == 128 && shaft(25, 9, 12).speed() == 128,
+            "a suspended load follows the uphill diagonal with a constant strand offset and two remote drives");
+    }
+
+    private void hilltop() {
+        test.expect(parcel(8).equals(port(25, 8, 12, EAST).extract(1, Parcel::box, false))
+            && wheel(19, 4).transfers() == 1 && wheel(19, 4).loadCount() == 0,
+            "one intact parcel reaches the raised station through a wall without colliding with the other line");
+        unlink(world, pos(25, 9, 12), NORTH);
+        test.expect(wheel(19, 4).spoolsOwned() == 3 && wheel(19, 4).connections() == 1,
+            "unlinking from the high end leaves its neighbour's other socket paid");
     }
 
     private KineticNetworks.Node shaft(int i, int h, int j) {
@@ -239,8 +301,8 @@ final class ChainConveyorTests {
     }
 
     private void unblock() {
-        test.expect(wheel(10, 8).branch() == null && "Jammed".equals(state(4, 8)) && mail.equals(tray(4, 8).cargo()),
-            "an obstruction below the chain prevents dispatch without consuming the shipment");
+        test.expect(wheel(10, 8).branch() == null && wheel(4, 8).rpm() == 128 && mail.equals(wheel(4, 8).cargo()),
+            "building below the chain does not interrupt a running shipment");
         put(6, 2, 8, "air");
     }
 
@@ -418,9 +480,9 @@ final class ChainConveyorTests {
         DroppedItems.collect(world, new Vector3d(x + 17, y, z + 14), new Vector3d(x + 26, y + 7, z + 18), recovered);
         test.expect(wheel(24, 16).connections() == 0 && parcel(9).equals(recovered.extract(2, Parcel::box, false))
             && recovered.extract(2, Parcel::box, false) == null
-            && new ItemStack(SPOOL, 1).equals(recovered.extract(4, s -> SPOOL.equals(s.getItemId()), false))
+            && new ItemStack(SPOOL, 2).equals(recovered.extract(4, s -> SPOOL.equals(s.getItemId()), false))
             && ChainDisplays.shown(world, x + 19, y + 3, z + 16).isEmpty(),
-            "breaking the owner drops one sealed load and one spool and removes the other half and its visuals");
+            "breaking the owner drops one sealed load and two spools and removes the other half and its visuals");
         test.expect(wheel(10, 8).connections() == 3 && wheel(16, 8).connections() == 0,
             "releasing from the far end detaches both sockets");
     }

@@ -381,9 +381,9 @@ public final class GuideBook {
 
         lesson("chain", "Chain deliveries", Section.SUPPLY, Scene.BELT,
             "spool station shipping overhead",
-            "Each wheel owns 20 hooks. A station holds one stack. Leave a clear level run.",
+            "Each wheel has 20 hooks. A station holds one stack. Use one spool per 2.5 blocks, rounded up.",
             step("Chain_Conveyor", "Wheels",
-                "Join up to four level lines per wheel, 2 to 32 blocks each. Shafts above or below share rotation across the line."),
+                "Run up to four lines per wheel, 2.5 to 32 blocks each. Climb up to 45°. Shaft power travels both ways."),
             step("Chain_Spool", "Join",
                 "Right-click one wheel with a Chain Spool, then the other. Positive rotation carries goods from first to second."),
             step("Chain_Station", "Stations",

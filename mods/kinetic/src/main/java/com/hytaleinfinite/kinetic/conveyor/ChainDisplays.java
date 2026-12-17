@@ -17,8 +17,6 @@ import java.util.List;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
-import static com.hytaleinfinite.kinetic.conveyor.ChainNode.SIDES;
-
 /** Non-persistent views of a wheel's spans, tracer links and hook. No parcel data goes to these entities. */
 public final class ChainDisplays {
     public static final String SPAN = "Kinetic_Conveyor_Span";
@@ -31,6 +29,7 @@ public final class ChainDisplays {
     private static final double BEND = Math.PI * RADIUS;
 
     private int layout = -1;
+    private final long[] built = new long[4];
     private long position;
     private int spans;
     private Shown[] parts;
@@ -54,15 +53,6 @@ public final class ChainDisplays {
         return Math.abs(rpm) / (18.0 * Math.max(1, world.getTps()));
     }
 
-    private static Vector3d point(Site at, Direction d, double along, double across) {
-        return new Vector3d(at.x() + .5 + d.dx * along - d.dz * across,
-            at.y() + 20.0 / 32 + (d.dx == 0 ? 0 : .005), at.z() + .5 + d.dz * along + d.dx * across);
-    }
-
-    private static float yaw(Direction d) {
-        return (float) Math.atan2(d.dx, d.dz);
-    }
-
     /** Follow both tangent runs and the two semicircles around the wheels without jumping at a seam. */
     private Shown tracer(Site at, int side, double offset) {
         double length = at.node().length(side), half = length + BEND, lap = half * 2;
@@ -73,27 +63,31 @@ public final class ChainDisplays {
         double angle = Math.max(0, position - length) / RADIUS;
         double along = Math.min(length, position) + RADIUS * Math.sin(angle);
         double across = RADIUS * Math.cos(angle);
-        Direction d = SIDES[side];
-        Vector3d point = point(at, d, returning ? length - along : along, returning ? -across : across);
+        var span = at.node().spans[side];
+        Vector3d point = span.point(at, returning ? length - along : along, returning ? -across : across);
         if (marker == null) marker = new ItemStack(LINK, 1);
-        return new Shown(marker, point, yaw(d) + (float) angle, 2f);
+        return new Shown(marker, point, span.yaw() + (float) angle, angle == 0 ? span.pitch() : 0, 2f);
     }
 
-    private void assemble(Site at, int mask, int shape) {
-        layout = shape;
+    private void assemble(Site at, int mask) {
+        layout = mask;
+        System.arraycopy(at.node().links, 0, built, 0, built.length);
         position = at.pos();
         int size = 0;
         for (int i = 0; i < 4; i++) {
-            if ((mask & 1 << i) != 0) size += at.node().length(i);
+            if ((mask & 1 << i) != 0) size += at.node().spans[i].pieces();
         }
         parts = new Shown[size + Integer.bitCount(mask) * 2 + ChainNode.CAPACITY];
         spans = 0;
         ItemStack link = new ItemStack(SPAN, 1);
         for (int i = 0; i < 4; i++) {
             if ((mask & 1 << i) == 0) continue;
-            Direction d = SIDES[i];
-            for (int j = 0; j < at.node().length(i); j++) {
-                parts[spans++] = new Shown(link, point(at, d, j + .5, 0), yaw(d), 2f);
+            var span = at.node().spans[i];
+            // Split the sub-block remainder between the two hubs, keeping the eyes of each
+            // one-block model aligned with the next and preserving the distance between strands.
+            double first = .5 + (span.length() - span.pieces()) * .5;
+            for (int j = 0; j < span.pieces(); j++) {
+                parts[spans++] = new Shown(link, span.point(at, first + j, 0), span.yaw(), span.pitch(), 2f);
             }
         }
     }
@@ -106,21 +100,18 @@ public final class ChainDisplays {
     }
 
     private static Vector3d attachment(Site at, ChainHook hook) {
-        Direction d = hook.exit < 0 ? Direction.EAST : hook.direction();
-        double across = hook.exit >= 0 && at.node().links[hook.exit] < 0 ? -RADIUS : RADIUS;
-        return point(at, d, hook.distance, across);
+        if (hook.exit < 0 || at.node().spans[hook.exit] == null)
+            return new Vector3d(at.x() + .5, at.y() + 20.0 / 32, at.z() + .5 + RADIUS);
+        double across = at.node().links[hook.exit] < 0 ? -RADIUS : RADIUS;
+        return at.node().spans[hook.exit].point(at, hook.distance, across);
     }
 
     void draw(Site at, int visible, String state) {
         var c = at.node();
         int available = visible;
-        int shape = 0;
-        for (int i = 0; i < 4; i++) {
-            if (c.links[i] <= 0) visible &= ~(1 << i);
-            if ((visible & 1 << i) != 0) shape |= c.length(i) << (6 * i);
-        }
-        boolean rebuilt = shape != layout || position != at.pos();
-        if (rebuilt) assemble(at, visible, shape);
+        for (int i = 0; i < 4; i++) if (c.links[i] <= 0) visible &= ~(1 << i);
+        boolean rebuilt = visible != layout || position != at.pos() || !java.util.Arrays.equals(c.links, built);
+        if (rebuilt) assemble(at, visible);
         if (c.rpm != 0) travel += Math.copySign(step(at.world(), c.rpm), c.rpm);
         if (rebuilt || c.rpm != 0) {
             int cursor = spans;
@@ -138,10 +129,10 @@ public final class ChainDisplays {
                 docked = true; // Staged hooks share the same waiting point. Draw it only once.
             } else if ((available & 1 << hook.exit) == 0) continue;
             Vector3d point = attachment(at, hook);
-            if (Blocks.sectionRef(at.world(), (int) Math.floor(point.x), at.y(), (int) Math.floor(point.z)) != null) {
+            if (Blocks.sectionRef(at.world(), (int) Math.floor(point.x), (int) Math.floor(point.y), (int) Math.floor(point.z)) != null) {
                 String id = Parcel.LARGE.equals(hook.cargo.getItemId()) ? LARGE : Parcel.box(hook.cargo) ? HOOK : LOAD;
                 var crate = crates.computeIfAbsent(id, key -> new ItemStack(key, 1));
-                parts[cursor++] = new Shown(crate, point, hook.exit < 0 ? 0 : yaw(hook.direction()), 2f);
+                parts[cursor++] = new Shown(crate, point, hook.exit < 0 ? 0 : c.spans[hook.exit].yaw(), 2f);
             }
         }
         java.util.Arrays.fill(parts, cursor, parts.length, null);

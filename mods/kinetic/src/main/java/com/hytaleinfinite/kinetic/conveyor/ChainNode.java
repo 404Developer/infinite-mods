@@ -33,13 +33,13 @@ public final class ChainNode implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Kind", Codec.INTEGER), (c, v) -> c.kind = Math.clamp(v, 0, STATION), c -> c.kind)
         .documentation("Wheel, junction or station.").add()
         .append(new KeyedCodec<>("North", Codec.LONG), (c, v) -> c.setLink(0, v), c -> c.links[0])
-        .documentation("Signed span identity to the north.").add()
+        .documentation("Signed span identity for the north socket.").add()
         .append(new KeyedCodec<>("East", Codec.LONG), (c, v) -> c.setLink(1, v), c -> c.links[1])
-        .documentation("Signed span identity to the east.").add()
+        .documentation("Signed span identity for the east socket.").add()
         .append(new KeyedCodec<>("South", Codec.LONG), (c, v) -> c.setLink(2, v), c -> c.links[2])
-        .documentation("Signed span identity to the south.").add()
+        .documentation("Signed span identity for the south socket.").add()
         .append(new KeyedCodec<>("West", Codec.LONG), (c, v) -> c.setLink(3, v), c -> c.links[3])
-        .documentation("Signed span identity to the west.").add()
+        .documentation("Signed span identity for the west socket.").add()
         .append(new KeyedCodec<>("Branch", Codec.INTEGER), (c, v) -> c.branch = Math.clamp(v, -1, 3), c -> c.branch)
         .documentation("Chosen exit from a junction, or -1 for automatic routing.").add()
         .append(new KeyedCodec<>("Sending", Codec.BOOLEAN), (c, v) -> c.sending = v, c -> c.sending)
@@ -72,6 +72,7 @@ public final class ChainNode implements Component<ChunkStore> {
 
     int kind;
     final long[] links = new long[4];
+    final ChainSpan[] spans = new ChainSpan[4];
     int branch = -1;
     boolean sending;
     boolean loose;
@@ -153,21 +154,61 @@ public final class ChainNode implements Component<ChunkStore> {
 
     boolean full() { return connections() >= links.length; }
 
-    // A pair stores opposite tokens. Only the positive end can refund the spool.
-    // The six low bits encode the length in blocks so stale halves can be located on reload.
-    private void setLink(int side, long link) {
-        int length = (int) (Math.abs(link) & 63);
-        if (length >= 2 && length <= ChainConveyors.RANGE) links[side] = link;
+    void setLink(int side, long token) {
+        var span = ChainSpan.decode(token, SIDES[side]);
+        links[side] = span == null ? 0 : token;
+        spans[side] = span;
     }
 
-    int length(int side) { return (int) (Math.abs(links[side]) & 63); }
+    double length(int side) { return spans[side] == null ? 0 : spans[side].length(); }
 
-    long other(long pos, int side) {
-        return BlockPos.offset(pos, SIDES[side].dx * length(side), 0, SIDES[side].dz * length(side));
+    long other(long pos, int side) { return spans[side].other(pos); }
+
+    int socket(int dx, int dz) {
+        int best = -1, score = Integer.MIN_VALUE;
+        for (int i = 0; i < SIDES.length; i++) {
+            int toward = SIDES[i].dx * dx + SIDES[i].dz * dz;
+            if (links[i] == 0 && toward > score) {
+                score = toward;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    int paired(long token) {
+        for (int i = 0; i < links.length; i++) if (links[i] == -token) return i;
+        return -1;
+    }
+
+    boolean linkedTo(long here, long there) {
+        for (var span : spans) if (span != null && span.other(here) == there) return true;
+        return false;
+    }
+
+    int closest(double x, double y, double z) {
+        int side = -1;
+        double score = -Double.MAX_VALUE;
+        for (int i = 0; i < spans.length; i++) {
+            if (spans[i] == null) continue;
+            double dot = spans[i].toward(x, y, z);
+            if (dot > score) {
+                score = dot;
+                side = i;
+            }
+        }
+        return side;
+    }
+
+    public int spoolsOwned() {
+        int total = 0;
+        for (int i = 0; i < links.length; i++) if (links[i] > 0) total += spans[i].cost();
+        return total;
     }
 
     void detach(int side) {
         links[side] = 0;
+        spans[side] = null;
         for (var hook : hooks) if (hook.exit == side) hook.dock();
         if (branch == side) branch = -1;
     }
@@ -195,11 +236,10 @@ public final class ChainNode implements Component<ChunkStore> {
         List<ItemStack> out = new ArrayList<>();
         if (cargo != null) out.add(cargo);
         for (var hook : hooks) out.add(hook.cargo);
-        int spools = 0;
-        for (long link : links) {
-            if (link > 0) spools++;
+        // One stack per paid connection keeps refunds below the spool stack limit.
+        for (int i = 0; i < links.length; i++) {
+            if (links[i] > 0) out.add(new ItemStack(ChainConveyors.SPOOL, spans[i].cost()));
         }
-        if (spools != 0) out.add(new ItemStack(ChainConveyors.SPOOL, spools));
         return out;
     }
 
@@ -208,6 +248,7 @@ public final class ChainNode implements Component<ChunkStore> {
         ChainNode copy = new ChainNode();
         copy.kind = kind;
         System.arraycopy(links, 0, copy.links, 0, links.length);
+        System.arraycopy(spans, 0, copy.spans, 0, spans.length);
         copy.branch = branch;
         copy.sending = sending;
         copy.loose = loose;
