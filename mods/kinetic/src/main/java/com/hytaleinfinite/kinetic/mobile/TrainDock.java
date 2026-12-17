@@ -81,6 +81,7 @@ public final class TrainDock {
         arm.seen = tick;
         boolean fluid = FLUID.equals(head.name());
         if (arm.travel != way || tick - arm.last >= KineticSettings.current().interfaceIdleTicks()) {
+            if (arm.link != null) arm.link.close();
             arm.done = true;
             arm.show(Blocks.DEFAULT_STATE, 0);
             station.show(Blocks.DEFAULT_STATE, 0);
@@ -92,6 +93,7 @@ public final class TrainDock {
         String action = tick < arm.started + extend ? "Extending" : "Linked";
         arm.show(action, tick + 2);
         station.show(action, tick + 2);
+        if ("Linked".equals(action)) DockLink.connect(world, head, peer, station, cargo);
         if (tick >= arm.next) {
             arm.next = tick + Math.max(1, tps / 15);
             int moved = pulse(world, rear, face.opposite(), frame, cargo.holds(), arm, fluid);
@@ -121,7 +123,7 @@ public final class TrainDock {
     private static int pulse(World world, long rear, Direction side, LongSet frame,
                              List<MobileHold> holds, MobileTool arm, boolean fluid) {
         long base = Blocks.base(world, x(rear), y(rear), z(rear));
-        if (frame.contains(base) || !loaded(world, base) || moving(world, rear)
+        if (frame.contains(base) || !loaded(world, base) || moving(world, rear) || socket(id(world, rear))
                 || base != rear && moving(world, base)) return 0;
         var tank = fluid ? FluidLookup.find(world, x(rear), y(rear), z(rear), side) : null;
         var bin = fluid ? null : ItemLookup.find(world, x(rear), y(rear), z(rear), side);

@@ -7,15 +7,20 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.FluidPorts;
+import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
+import java.util.List;
 import javax.annotation.Nullable;
 
 /** Settings and completed visits survive saves. Windup and inventory previews are always rechecked. */
-public final class MobileTool implements Component<ChunkStore> {
+public final class MobileTool implements Component<ChunkStore>, ItemPorts, FluidPorts {
     static ComponentType<ChunkStore, MobileTool> type;
     public static final BuilderCodec<MobileTool> CODEC = BuilderCodec.builder(MobileTool.class, MobileTool::new)
         .append(new KeyedCodec<>("Mode", Codec.STRING), (t, v) -> t.settings = t.settings.withMode(v),
@@ -42,6 +47,21 @@ public final class MobileTool implements Component<ChunkStore> {
     boolean done;
     Direction travel;
     String target = "";
+    DockLink link;
+
+    @Override @Nullable public ItemPort port(@Nullable Direction side) {
+        return link == null ? null : link.items(this);
+    }
+
+    @Override @Nullable public FluidPort fluidPort(@Nullable Direction side) {
+        var ports = fluidPorts(side);
+        for (var tank : ports) if (tank.amount() > 0) return tank;
+        return ports.isEmpty() ? null : ports.getFirst();
+    }
+
+    @Override public List<FluidPort> fluidPorts(@Nullable Direction side) {
+        return link == null ? List.of() : link.tanks(this);
+    }
 
     @Nullable
     public static MobileTool at(World world, long pos) {
@@ -91,6 +111,7 @@ public final class MobileTool implements Component<ChunkStore> {
 
     /** Begin a fresh visit after the carrier has committed its departure. Keep the tool settings. */
     public void reset() {
+        if (link != null) link.close();
         started = next = last = seen = until = 0;
         action = Blocks.DEFAULT_STATE;
         transferred = 0;

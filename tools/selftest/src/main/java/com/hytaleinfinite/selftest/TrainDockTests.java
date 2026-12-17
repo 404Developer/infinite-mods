@@ -278,6 +278,10 @@ final class TrainDockTests {
                         long station = cell(DOCK, part.dy(), 3);
                         var reading = SignalReadings.read(world, x(station), y(station), z(station), SignalReadings.Kind.AUTO);
                         if (reading == null || reading.level() != 15) fault = "linked port did not drive its comparator";
+                        if (ITEMS.equals(part.id()) && ItemLookup.find(world, x(station), y(station), z(station), UP) == null)
+                            fault = "latched wagon chest missing from station";
+                        if (FLUID.equals(part.id()) && FluidLookup.find(world, x(station), y(station), z(station), UP) == null)
+                            fault = "latched wagon tank missing from station";
                         latched++;
                     }
                 }

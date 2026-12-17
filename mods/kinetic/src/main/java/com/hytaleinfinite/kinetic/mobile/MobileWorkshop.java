@@ -85,14 +85,18 @@ public final class MobileWorkshop {
         MobileSetting.register(plugin);
         ItemLookup.registerComponent(MobileHold.type);
         FluidLookup.registerComponent(MobileHold.type);
+        ItemLookup.registerComponent(MobileTool.type);
+        FluidLookup.registerComponent(MobileTool.type);
         SignalInputs.register(ITEMS);
         SignalInputs.register(FLUID);
         for (String socket : List.of(ITEMS, FLUID)) {
             SignalReadings.register(socket, (world, x, y, z, kind) -> {
-                if (kind != SignalReadings.Kind.ACTIVITY) return null;
                 var tool = MobileTool.at(world, BlockPos.pack(x, y, z));
-                return tool == null ? null : new SignalReadings.Reading(kind, "Linked".equals(tool.action(world.getTick())) ? 1 : 0, 1);
-            });
+                if (tool == null) return null;
+                if (kind == SignalReadings.Kind.ACTIVITY)
+                    return new SignalReadings.Reading(kind, "Linked".equals(tool.action(world.getTick())) ? 1 : 0, 1);
+                return tool.link == null ? null : tool.link.reading(kind);
+            }, SignalReadings.Kind.ACTIVITY);
         }
         SignalReadings.register(CHEST, (world, x, y, z, kind) -> {
             var hold = MobileHold.at(world, x, y, z);
@@ -134,6 +138,7 @@ public final class MobileWorkshop {
                     Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), tool.pose(world.getTick()));
                 }
                 if (world.getTick() >= tool.until) {
+                    if (tool.link != null) tool.link.close();
                     tool.until = -1;
                 }
             }
@@ -245,7 +250,7 @@ public final class MobileWorkshop {
                 lines.add(switch (name) {
                     case DRILL -> "Cut breakable blocks · bring a Mobile Chest";
                     case HARVESTER -> "Gather ripe crops and berries · trim wild foliage";
-                    default -> "Face a matching port across one or two air blocks · storage behind fixed port";
+                    default -> "Face a matching port across one or two air blocks · connect automation to the fixed port";
                 });
             }
             if (socket(name)) {
