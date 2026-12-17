@@ -617,6 +617,21 @@ final class ChainConveyorTests {
         test.expect(ordered && hooks == 20 && original.loads().equals(loads),
             "twenty spaced hooks keep their own label, distance and visible load · " + hooks);
         var old = ChainNode.CODEC.encode(original, new ExtraInfo()).asDocument();
+        var extra = old.getArray("Hooks");
+        extra.add(extra.get(0));
+        var draining = ChainNode.CODEC.decode(old, new ExtraInfo());
+        test.expect(draining.capacity() == 20 && draining.loadCount() == 21 && saved(draining).loadCount() == 21,
+            "lowering the hook limit retains each outstanding delivery until the wheel can drain");
+        var settings = com.hytaleinfinite.kinetic.KineticSettings.CODEC.decode(org.bson.BsonDocument.parse("""
+            {"ChainCapacity":35,"DeliveryRange":50,"GaugeRestockSeconds":7,"GaugeExpirySeconds":30}
+            """), new ExtraInfo());
+        test.expect(settings.chainCapacity() == 35 && settings.deliveryRange() == 50 && settings.gaugeRestockSeconds() == 7
+            && settings.gaugeExpirySeconds() == 30, "configure hook capacity, port distance and gauge timings independently");
+        var limits = com.hytaleinfinite.kinetic.KineticSettings.CODEC.decode(org.bson.BsonDocument.parse("""
+            {"ChainCapacity":200,"GaugeRestockSeconds":0}
+            """), new ExtraInfo());
+        test.expect(limits.chainCapacity() == 64 && limits.gaugeRestockSeconds() == 1,
+            "the chain save limit and minimum restock interval bound extreme settings");
         old.remove("Hooks");
         old.put("Cargo", ItemStack.CODEC.encode(numbered(3), new ExtraInfo()));
         old.put("Exit", new org.bson.BsonInt32(1));

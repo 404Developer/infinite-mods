@@ -21,7 +21,7 @@ import javax.annotation.Nullable;
 
 /** Wheels own departing loads. Stations share one capacity between incoming and outgoing mail. */
 public final class ChainNode implements Component<ChunkStore> {
-    public static final int CAPACITY = 20;
+    private static final int SAVED_HOOK_LIMIT = 64;
     public static final int MAIL_CAPACITY = 18;
     private static final ArrayCodec<ItemStack> MAIL = new ArrayCodec<>(ItemStack.CODEC, count -> {
         if (count > MAIL_CAPACITY) throw new IllegalArgumentException("Station queue too long");
@@ -74,7 +74,7 @@ public final class ChainNode implements Component<ChunkStore> {
             (c, v) -> c.distance = Double.isFinite(v) ? Math.clamp(v, 0, ChainConveyors.RANGE) : 0, c -> c.distance)
         .documentation("Blocks already travelled from the owning wheel.").add()
         .append(new KeyedCodec<>("Hooks", new ArrayCodec<>(ChainHook.CODEC, size -> {
-            if (size > CAPACITY) throw new IllegalArgumentException("Too many chain loads");
+            if (size > SAVED_HOOK_LIMIT) throw new IllegalArgumentException("Too many chain loads");
             return new ChainHook[size];
         })), (c, v) -> c.hooks.addAll(List.of(v)), c -> c.hooks.toArray(ChainHook[]::new))
         .documentation("Independent hook positions in dispatch order.").add()
@@ -151,7 +151,7 @@ public final class ChainNode implements Component<ChunkStore> {
         }
         if (!inbox.isEmpty() || !outbox.isEmpty()) throw new IllegalArgumentException("Unexpected station mail on a wheel");
         if (cargo != null) {
-            if (hooks.size() == CAPACITY) throw new IllegalArgumentException("Extra legacy load");
+            if (hooks.size() == SAVED_HOOK_LIMIT) throw new IllegalArgumentException("Extra legacy load");
             var old = new ChainHook(cargo, destination(cargo));
             old.exit = exit;
             old.distance = exit < 0 ? 0 : distance;
@@ -185,7 +185,7 @@ public final class ChainNode implements Component<ChunkStore> {
         return outbox.isEmpty() ? null : outbox.getFirst();
     }
     public double distance() { return hooks.isEmpty() ? 0 : hooks.getFirst().distance; }
-    public int capacity() { return !station() ? CAPACITY : loose ? 1 : MAIL_CAPACITY; }
+    public int capacity() { return !station() ? com.hytaleinfinite.kinetic.KineticSettings.current().chainCapacity() : loose ? 1 : MAIL_CAPACITY; }
     public int loadCount() { return station() ? inbox.size() + outbox.size() : hooks.size(); }
     public List<Load> loads() {
         return hooks.stream().map(h -> new Load(h.cargo, h.destination, h.direction(), h.distance)).toList();

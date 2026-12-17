@@ -192,7 +192,7 @@ public final class ChainConveyors extends BlockTracker {
         if (c == null) return;
         lines.add(setting(c));
         lines.add(c.status);
-        if (!c.station()) lines.add("Hooks · " + c.loadCount() + " / " + ChainNode.CAPACITY);
+        if (!c.station()) lines.add("Hooks · " + c.loadCount() + " / " + c.capacity());
         if (c.station()) {
             if (c.anchored()) lines.add((c.onSpan() ? "Span from " : "Wheel at ")
                 + BlockPos.x(c.mount) + ", " + BlockPos.y(c.mount) + ", " + BlockPos.z(c.mount));

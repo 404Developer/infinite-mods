@@ -33,6 +33,7 @@ public final class ChainDisplays {
     private long position;
     private int spans;
     private Shown[] parts;
+    private int slots;
     private ItemStack marker;
     private final java.util.Map<String, ItemStack> crates = new java.util.HashMap<>();
     private double travel;
@@ -77,7 +78,8 @@ public final class ChainDisplays {
         for (int i = 0; i < 4; i++) {
             if ((mask & 1 << i) != 0) size += at.node().spans[i].pieces();
         }
-        parts = new Shown[size + Integer.bitCount(mask) * 2 + ChainNode.CAPACITY];
+        slots = Math.max(at.node().capacity(), at.node().loadCount());
+        parts = new Shown[size + Integer.bitCount(mask) * 2 + slots];
         spans = 0;
         ItemStack link = new ItemStack(SPAN, 1);
         for (int i = 0; i < 4; i++) {
@@ -114,7 +116,7 @@ public final class ChainDisplays {
         int available = visible;
         for (int i = 0; i < 4; i++) if (c.links[i] <= 0) visible &= ~(1 << i);
         boolean rebuilt = visible != layout || position != at.pos() || !java.util.Arrays.equals(c.links, built);
-        if (rebuilt) assemble(at, visible);
+        if (rebuilt || c.loadCount() > slots) assemble(at, visible);
         if (c.rpm != 0) travel += Math.copySign(step(at.world(), c.rpm), c.rpm);
         if (rebuilt || c.rpm != 0) {
             int cursor = spans;
@@ -124,7 +126,7 @@ public final class ChainDisplays {
                 parts[cursor++] = tracer(at, i, c.length(i) + BEND);
             }
         }
-        int cursor = parts.length - ChainNode.CAPACITY;
+        int cursor = parts.length - slots;
         boolean docked = false;
         for (var hook : c.hooks) {
             if (hook.exit < 0) {

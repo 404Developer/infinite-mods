@@ -102,7 +102,9 @@ public final class StockMarketSystem {
                     m.pulse = false;
                     FreightSystem.changed(world, pos);
                 }
-                if (m.scope == STORE && m.mode == AUTO) m.restockTicks = 5 * Math.max(1, world.getTps());
+                if (m.scope == STORE && m.mode == AUTO) {
+                    m.restockTicks = com.hytaleinfinite.kinetic.KineticSettings.current().gaugeRestockSeconds() * Math.max(1, world.getTps());
+                }
                 request(world, pos, m, false);
             } else {
                 measure(world, pos, m);
