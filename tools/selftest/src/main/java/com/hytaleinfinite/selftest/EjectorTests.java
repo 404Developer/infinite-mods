@@ -2,7 +2,14 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -10,7 +17,9 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingUse;
@@ -85,8 +94,75 @@ record EjectorTests(SelfTest test, World world, int x, int y, int z) {
             var landing = ItemLookup.find(world, x, y, z + 3, UP);
             test.expect(pad.contents().isEmpty() && stamped(7).equals(landing.extract(99, s -> true, false)),
                 "send the short load once without waiting for a full stack");
-            overlap(pad, then);
+            overlap(pad, () -> mark(visitor, then));
         }));
+    }
+
+    private PlaceBlockEvent place(PretendPlayer visitor, ItemStack held, Vector3i at) {
+        var ref = visitor.ref().getReference();
+        var event = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(at), RotationTuple.NONE);
+        ref.getStore().invoke(ref, event);
+        return event;
+    }
+
+    private void mark(PretendPlayer visitor, Runnable then) {
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        bar.setActiveSlot((byte) 0, ref, store);
+        var held = new ItemStack(Handling.EJECTOR, 2);
+        bar.getInventory().setItemStackForSlot((short) 0, held);
+        var origin = new Vector3i(x + 18, y, z);
+        test.place(x + 18, y - 1, z, "Rock_Stone", UP);
+        test.place(x + 18, y + 2, z + 8, "Rock_Stone", UP);
+        visitor.stand(x + 18.5, y + 4, z + 8.5);
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var down = new Rotation3f();
+        down.setPitch((float) (-Math.PI / 2));
+        head.setRotation(down);
+        if (head.getDirection().y > -.99) {
+            down.setPitch((float) (Math.PI / 2));
+            head.setRotation(down);
+        }
+        var movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var crouch = new MovementStates();
+        crouch.crouching = true;
+        movement.setMovementStates(crouch);
+        test.expect(place(visitor, held, new Vector3i(x + 18, y + 3, z + 8)).isCancelled()
+            && held.equals(bar.getInventory().getItemStack((short) 0)), "mark a landing without spending an ejector");
+        movement.setMovementStates(new MovementStates());
+        visitor.stand(x + 18.5, y + 2, z + .5);
+        test.expect(place(visitor, held, new Vector3i(origin).add(1, 0, 0)).isCancelled(),
+            "reject a sideways throw before placing the spring");
+        var cancelled = place(visitor, held, origin);
+        cancelled.setCancelled(true);
+        visitor.forgetParticles();
+        int pause = world.getTps() / 2 + 5;
+        test.later(pause, () -> {
+            test.expect(visitor.particles().stream().filter(s -> s.startsWith("Kinetic_Belt_Route ")).count() >= 6,
+                "a valid course is outlined before placement, even after a cancelled attempt");
+            visitor.forgetParticles();
+            test.place(x + 18, y + 5, z + 4, "Rock_Stone", UP);
+        });
+        test.later(2 * pause, () -> {
+            test.expect(visitor.particles().stream().filter(s -> s.startsWith("Kinetic_Belt_Blocked ")).count() >= 6,
+                "a solid obstacle changes the arc colour");
+            test.place(x + 18, y + 5, z + 4, "air", UP);
+            var event = place(visitor, held, origin);
+            test.expect(!event.isCancelled() && Blocks.place(world, origin.x, origin.y, origin.z, Handling.EJECTOR,
+                event.getRotation()), "place the marked spring facing the course");
+            visitor.forgetParticles();
+            bar.getInventory().setItemStackForSlot((short) 0, new ItemStack(WrenchInteraction.ID, 1));
+        });
+        test.later(3 * pause, () -> {
+            var placed = HandlingUnit.at(world, origin.x, origin.y, origin.z);
+            test.expect(placed != null && placed.distance() == 8 && placed.rise() == 2,
+                "apply the marked landing only to the successfully placed spring");
+            test.expect(visitor.particles().stream().filter(s -> s.startsWith("Kinetic_Belt_Route ")).count() >= 6,
+                "looking at the installed ejector with the wrench shows its course");
+            bar.getInventory().clear();
+            then.run();
+        });
     }
 
     private HandlingUnit launcher(int i) {

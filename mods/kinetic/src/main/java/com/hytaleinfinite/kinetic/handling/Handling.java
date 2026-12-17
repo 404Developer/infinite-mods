@@ -68,6 +68,9 @@ public final class Handling extends BlockTracker {
         Handling handling = new Handling();
         var registry = plugin.getChunkStoreRegistry();
         plugin.getEntityStoreRegistry().registerSystem(new ArmPlacement());
+        var placement = new EjectorPlacement();
+        plugin.getEntityStoreRegistry().registerSystem(placement);
+        WorldTicks.register(placement::tick);
         registry.registerSystem(handling);
         registry.registerSystem(new ScatterOnBreak<>(HandlingUnit.type, HandlingUnit::contents) {});
         WorldTicks.register(handling::tick);
