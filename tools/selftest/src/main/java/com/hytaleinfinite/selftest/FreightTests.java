@@ -63,6 +63,11 @@ final class FreightTests {
         test.step(208, this::clear);
         test.step(212, this::build);
         test.step(220, this::stock);
+        test.step(220, this::relayInput);
+        test.step(235, this::relayPulse);
+        test.step(243, () -> put(5, 8, "air"));
+        test.step(314, this::relayOutput);
+        test.step(390, this::redirectedRelay);
         test.step(220, this::stockFilteredChest);
         test.step(225, this::request);
         test.step(225, this::checkFilteredShortage);
@@ -93,6 +98,7 @@ final class FreightTests {
         Blocks.place(world, x + 8, y + 2, z + 8, "air", Direction.UP);
         Blocks.place(world, x + 10, y + 2, z + 10, "air", Direction.UP);
         for (int[] cell : new int[][] {
+            {4, 7}, {4, 8}, {4, 9}, {5, 8},
             {2, 13}, {2, 12}, {2, 11}, {1, 11}, {3, 11}, {3, 14}, {4, 14},
             {6, 13}, {6, 12}, {6, 11}, {12, 11}, {12, 10}, {12, 9},
             {2, 6}, {2, 5}, {4, 4}, {6, 4}, {6, 3}, {8, 6}, {8, 5}, {10, 6}, {10, 5},
@@ -208,6 +214,10 @@ final class FreightTests {
             station(i, 12, PACKAGER);
             test.place(x + i, y + 2, z + 12, FreightSystem.BLOCKS.get(LINK), Direction.UP);
         }
+        station(4, 8, REPACKAGER);
+        put(4, 7, ItemVault.BLOCK);
+        put(4, 9, ItemVault.BLOCK);
+        test.expect(at(4, 8).toggleRelay() && reload(at(4, 8)).relay(), "an empty repackager remembers signal relay mode");
         station(3, 14, REQUESTER);
         station(2, 11, PORT);
         station(3, 11, POSTBOX);
@@ -285,6 +295,35 @@ final class FreightTests {
         test.expect(at(8, 8).contents().isEmpty() && outgoing.size() == 1
             && Parcel.contents(outgoing.getFirst()).equals(List.of(batch(2))),
             "the nearer filter cannot hide a second view of the same inventory");
+    }
+
+    private ItemStack sealedRelay;
+
+    private void relayInput() {
+        sealedRelay = Parcel.seal(List.of(batch(6)), "Old mill").withMetadata("RelayMark", Codec.INTEGER, 781);
+        supply(4, 9, sealedRelay);
+        supply(4, 9, Parcel.seal(List.of(batch(1)), "Old pier"));
+    }
+
+    private void relayPulse() {
+        test.expect(at(4, 8).contents().isEmpty() && port(4, 9).extract(1, Parcel::box, true).equals(sealedRelay)
+            && port(4, 8).insert(sealedRelay, true) == 0, "an idle relay waits for a signal before drawing stock");
+        put(5, 8, SIGNAL);
+    }
+
+    private void relayOutput() {
+        test.expect(sealedRelay.equals(take(4, 7)) && take(4, 7) == null
+            && "Old pier".equals(Parcel.destination(port(4, 9).extract(1, Parcel::box, true))),
+            "one short signal forwards one parcel with the original wrapper, stamp and address");
+        at(4, 8).address("New quay");
+        put(5, 8, SIGNAL);
+    }
+
+    private void redirectedRelay() {
+        var box = take(4, 7);
+        test.expect("New quay".equals(Parcel.destination(box)) && Parcel.contents(box).equals(List.of(batch(1)))
+            && take(4, 9) == null && take(4, 7) == null, "a sustained signal forwards sealed goods to an override address");
+        put(5, 8, "air");
     }
 
     private void stock() {

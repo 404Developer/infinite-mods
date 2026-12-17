@@ -63,6 +63,8 @@ public final class Freight implements Component<ChunkStore> {
         .documentation("A lower signal level supplies stock first.").add()
         .append(new KeyedCodec<>("Addressed", Codec.BOOLEAN), (f, v) -> f.addressed = v, f -> f.addressed)
         .documentation("Filter incoming mail at a port or redirect it at a repackager.").add()
+        .append(new KeyedCodec<>("SealedRelay", Codec.BOOLEAN), (f, v) -> f.relay = v, f -> f.relay)
+        .documentation("Let a signal draw packages and keep them sealed, even without a new address.").add()
         .append(new KeyedCodec<>("Sample", ItemStack.CODEC), (f, v) -> f.sample = ItemStack.isEmpty(v) ? null : v, f -> f.sample)
         .documentation("The order template. It never becomes inventory.").add()
         .append(new KeyedCodec<>("AllowPartial", Codec.BOOLEAN), (f, v) -> f.partial = v, f -> f.partial)
@@ -105,6 +107,7 @@ public final class Freight implements Component<ChunkStore> {
     @Nullable private UUID builder;
     int priority;
     private boolean addressed;
+    private boolean relay;
     @Nullable private ItemStack sample;
     boolean partial;
     boolean lastSuccess;
@@ -193,6 +196,16 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public boolean addressed() { return addressed; }
+    public boolean relay() { return kind == REPACKAGER && relay; }
+
+    public boolean toggleRelay() {
+        if (kind != REPACKAGER || incoming || activity > 0 || !cargo.isEmpty() || !fragments.isEmpty()) return false;
+        relay = !relay;
+        queued = false;
+        retry = 0;
+        blocked = "";
+        return true;
+    }
     public boolean powered() { return powered; }
     public int activity() { return activity; }
     public int flight() { return flight; }
@@ -283,7 +296,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     boolean paused() {
-        return powered && kind != REQUESTER && kind != PACKAGER;
+        return powered && kind != REQUESTER && kind != PACKAGER && !relay();
     }
 
     public boolean canDismantle() {
@@ -321,7 +334,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     boolean ready() {
-        return !reserving && activity == 0 && cargo.isEmpty() && !queued && !paused();
+        return !reserving && activity == 0 && cargo.isEmpty() && (relay() ? powered || queued : !queued) && !paused();
     }
 
     boolean trigger() {
@@ -373,6 +386,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.partial = partial;
         copy.lastSuccess = lastSuccess;
         copy.powered = powered;
+        copy.relay = relay;
         copy.queued = queued;
         copy.activity = activity;
         copy.incoming = incoming;

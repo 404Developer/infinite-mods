@@ -77,6 +77,7 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
                 if (stack == null) return;
             }
         }
+        if (station.relay()) station.queued = false;
         station.cargo.add(stack);
         station.incoming = station.kind() == PACKAGER || station.kind() == REPACKAGER;
         if (station.kind() == PORT) {

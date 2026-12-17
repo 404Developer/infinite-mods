@@ -70,7 +70,7 @@ public final class FreightUse extends BlockInteraction {
 
     private static Message setting(Freight station) {
         return text(switch (station.kind()) {
-            case REPACKAGER -> "redirect";
+            case REPACKAGER -> station.relay() ? "relayAddress" : "redirect";
             case PORT -> "filter";
             case POSTBOX -> "postbox";
             default -> "destination";
@@ -107,7 +107,13 @@ public final class FreightUse extends BlockInteraction {
             if (hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) {
                 return false;
             }
-            if (Parcel.TAG.equals(held.getItemId()) && !Parcel.destination(held).isEmpty()) {
+            if (station.kind() == REPACKAGER && "Kinetic_Paper".equals(held.getItemId()) && crouching(entities, entity)) {
+                if (!station.toggleRelay()) {
+                    player.sendMessage(text("relayBusy"));
+                    return false;
+                }
+                player.sendMessage(text(station.relay() ? "relay" : "automatic"));
+            } else if (Parcel.TAG.equals(held.getItemId()) && !Parcel.destination(held).isEmpty()) {
                 if (station.kind() == REQUESTER && crouching(entities, entity)) {
                     if (!station.togglePrivate(player.getUuid())) return false;
                     player.sendMessage(text(station.locked() ? "locked" : "shared"));
@@ -131,7 +137,7 @@ public final class FreightUse extends BlockInteraction {
             }
         } else if (crouching(entities, entity) && (station.kind() == PORT || station.kind() == REPACKAGER)) {
             station.clearFilter();
-            player.sendMessage(text(station.kind() == PORT ? "all" : "unpack"));
+            player.sendMessage(text(station.kind() == PORT ? "all" : station.relay() ? "relay" : "unpack"));
         } else if (crouching(entities, entity) && station.kind() == REQUESTER) {
             station.order(null);
             player.sendMessage(text("clear"));

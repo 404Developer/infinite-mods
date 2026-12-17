@@ -179,7 +179,7 @@ public final class FreightSystem {
         station.powered = stop;
         if (station.powered) {
             if (station.kind() == PACKAGER && !linked(world, BlockPos.pack(x, y, z))
-                || station.kind() == REQUESTER && station.sample() != null) station.queued = true;
+                || station.kind() == REQUESTER && station.sample() != null || station.relay()) station.queued = true;
         }
         station.retry = 0;
         BlockEntities.markChanged(world, x, y, z);
@@ -235,7 +235,8 @@ public final class FreightSystem {
             }
             station.queued = true;
         }
-        if (station.queued && station.cargo.isEmpty()) {
+        if (station.relay() && !station.queued && !station.powered && station.cargo.isEmpty()) return;
+        if (station.queued && !station.relay() && station.cargo.isEmpty()) {
             station.queued = false;
             if (station.kind() == REQUESTER) {
                 StockNetwork.request(world, pos, station);
@@ -368,6 +369,7 @@ public final class FreightSystem {
             return;
         }
         String address = machine.kind() == REPACKAGER ? AddressBook.press(world, pos, machine) : "";
+        if (machine.relay() && address.isEmpty()) address = Parcel.destination(first);
         if (!address.isEmpty()) {
             var batch = new ArrayList<>(contents);
             ItemPort source = adjacent(world, pos, front(world, pos).opposite());
@@ -499,7 +501,8 @@ public final class FreightSystem {
             ? AddressBook.press(world, BlockPos.pack(x, y, z), f) : f.destination();
         lines.add(f.status() + " · " + switch (f.kind()) {
             case PACKAGER -> "Address " + address + " · Supply " + face.opposite() + " · Send " + face;
-            case REPACKAGER -> (!address.isEmpty() ? "Redirect to " + address : "Unpack") + " · Out " + face;
+            case REPACKAGER -> (f.relay() ? "Signal relay · " : "")
+                + (!address.isEmpty() ? "Redirect to " + address : f.relay() ? "Keep address" : "Unpack") + " · Out " + face;
             case PORT -> (f.addressed() ? "Address " + f.destination() : "All addresses") + " · Range " + deliveryRange();
             case POSTBOX -> "Address " + f.destination() + " · " + f.cargo.size() + " / " + MAIL_SLOTS + " · Out " + face;
             case LINK -> (f.locked() ? "Private" : "Public") + " network " + f.network() + " · Priority " + f.priority();
