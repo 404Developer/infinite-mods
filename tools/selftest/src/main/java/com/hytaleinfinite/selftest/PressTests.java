@@ -545,7 +545,7 @@ final class PressTests {
             storage.clear();
             test.expect(!use(player, at, DeployerInteraction::use), "a second empty-hand use cannot duplicate it");
             place(x, y, z, "air");
-            then.run();
+            test.deployerProtection(player, then);
         });
     }
 

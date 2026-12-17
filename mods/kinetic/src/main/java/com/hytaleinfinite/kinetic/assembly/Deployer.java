@@ -22,6 +22,7 @@ import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -41,7 +42,9 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         .append(new KeyedCodec<>("Returns", SimpleItemContainer.CODEC), (d, v) -> Containers.copy(v, d.returns), d -> d.returns)
         .documentation("Products collected by this hand, separate from its feed slot.").add()
         .append(new KeyedCodec<>("Punch", Codec.BOOLEAN), (d, v) -> d.punch = v, d -> d.punch)
-        .documentation("Strike with a tool or weapon instead of applying items.").add().build();
+        .documentation("Strike with a tool or weapon instead of applying items.").add()
+        .append(new KeyedCodec<>("Owner", Codec.UUID_STRING), (d, v) -> d.owner = v, d -> d.owner)
+        .documentation("The player who placed this hand, used for terrain permission checks.").add().build();
 
     private final SimpleItemContainer returns = new SimpleItemContainer((short) 10);
     final ContainerPort output = ContainerPort.of(returns);
@@ -54,6 +57,10 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Nullable Direction aiming;
     @Nullable DeployerStrike blow;
     private boolean punch;
+    @Nullable UUID owner;
+    @Nullable String blocked;
+
+    @Nullable public UUID owner() { return owner; }
 
     public boolean punching() { return punch; }
 
@@ -77,6 +84,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         pending = null;
         blow = null;
         aiming = null;
+        blocked = null;
     }
 
     public String supply() {
@@ -220,6 +228,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         copy.supply = supply;
         copy.rule = rule;
         copy.punch = punch;
+        copy.owner = owner;
         return copy;
     }
 }

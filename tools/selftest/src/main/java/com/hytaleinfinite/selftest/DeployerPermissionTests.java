@@ -1,0 +1,130 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.ArchetypeChunk;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.assembly.Deployers;
+import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import javax.annotation.Nonnull;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.DOWN;
+import static com.hytaleinfinite.api.world.Direction.UP;
+
+/** The connected visitor places both hands and stays out of the way. Deny, retarget, then allow. */
+final class DeployerPermissionTests {
+    private static final String STONE = "Rock_Stone", PICK = "Tool_Pickaxe_Iron";
+    private static volatile DeployerPermissionTests active;
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private PlayerRef builder;
+    private int places, breaks;
+    private boolean allow;
+
+    DeployerPermissionTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    static final class Placement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
+        Placement() { super(PlaceBlockEvent.class); }
+        @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
+        @Override
+        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
+            var trial = active;
+            if (trial != null && trial.world == store.getExternalData().getWorld()
+                    && trial.builder == chunk.getComponent(index, PlayerRef.getComponentType())
+                    && event.getTargetBlock().equals(trial.x, trial.y + 1, trial.z) && event.getItemInHand() != null
+                    && STONE.equals(event.getItemInHand().getItemId()) && event.getItemInHand().getQuantity() == 1) {
+                trial.places++;
+                if (!trial.allow) event.setTargetBlock(new Vector3i(trial.x + 1, trial.y + 1, trial.z));
+            }
+        }
+    }
+
+    static final class Break extends EntityEventSystem<EntityStore, BreakBlockEvent> {
+        Break() { super(BreakBlockEvent.class); }
+        @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
+        @Override
+        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull BreakBlockEvent event) {
+            var trial = active;
+            if (trial != null && trial.world == store.getExternalData().getWorld()
+                    && trial.builder == chunk.getComponent(index, PlayerRef.getComponentType())
+                    && event.getTargetBlock().equals(trial.x + 5, trial.y + 1, trial.z) && event.getItemInHand() != null
+                    && PICK.equals(event.getItemInHand().getItemId()) && STONE.equals(event.getBlockType().getId())) {
+                trial.breaks++;
+                if (!trial.allow) event.setCancelled(true);
+            }
+        }
+    }
+
+    void use(PretendPlayer visitor, Runnable next) {
+        builder = visitor.ref();
+        for (int dx : new int[]{0, 5}) {
+            test.place(x + dx, y, z, STONE, UP);
+            var at = new Vector3i(x + dx, y + 3, z);
+            var event = new PlaceBlockEvent(world.getChunkStore(), new ItemStack(Deployer.BLOCK, 1), at, RotationTuple.NONE);
+            LiveMirror.generated(builder.getReference(), event);
+            test.expect(!event.isCancelled() && at.equals(event.getTargetBlock())
+                    && Blocks.place(world, at.x, at.y, at.z, Deployer.BLOCK, event.getRotation()), "place a hand as a player " + dx);
+            test.place(x + dx, y + 4, z, "Kinetic_Creative_Motor", DOWN);
+        }
+        test.place(x + 5, y + 1, z, STONE, UP);
+        test.later(5, () -> load(next));
+    }
+
+    private void load(Runnable next) {
+        var build = Deployer.at(world, x, y + 3, z);
+        var mine = Deployer.at(world, x + 5, y + 3, z);
+        var owner = builder.getUuid();
+        test.expect(owner.equals(build.owner()) && owner.equals(mine.clone().owner())
+                && owner.equals(Deployer.CODEC.decode(Deployer.CODEC.encode(build, new ExtraInfo()), new ExtraInfo()).owner()),
+            "two printed hands and a save remember their real builder");
+        var pick = new ItemStack(PICK, 1).withMaxDurability(12).withDurability(12);
+        test.expect(build.insert(new ItemStack(STONE, 2), false) == 2 && Deployers.toggleMode(world, x + 5, y + 3, z)
+                && mine.insert(pick, false) == 1, "load protected hands");
+        active = this;
+        for (int dx : new int[]{0, 5}) KineticSource.set(world, x + dx, y + 4, z, 256);
+        test.when(() -> places > 0 && breaks > 0, 60, () -> {
+            test.expect(places > 0 && breaks > 0 && build.hand() != null && build.hand().getQuantity() == 2
+                    && pick.equals(mine.hand()) && Blocks.isClear(Blocks.type(world, x, y + 1, z))
+                    && Blocks.isClear(Blocks.type(world, x + 1, y + 1, z))
+                    && STONE.equals(Blocks.type(world, x + 5, y + 1, z).getId()),
+                "retargeted placement and cancelled mining spend no materials or wear");
+            allow = true;
+            test.when(() -> !mine.products().isEmpty() && !Blocks.isClear(Blocks.type(world, x, y + 1, z)), 90, () -> {
+                active = null;
+                test.expect(places > 1 && breaks > 1 && build.hand() != null && build.hand().getQuantity() == 1
+                        && STONE.equals(Blocks.type(world, x, y + 1, z).getId())
+                        && Blocks.isClear(Blocks.type(world, x + 5, y + 1, z)) && mine.products().size() == 1,
+                    "a fresh authorised stroke can build and mine in the same world at a distance");
+                for (int dx : new int[]{0, 5}) {
+                    var hand = Deployer.at(world, x + dx, y + 3, z);
+                    Deployers.toggleMode(world, x + dx, y + 3, z);
+                    for (int slot = 0; slot < 3; slot++) hand.extract(99, s -> true, false);
+                    for (int h = 4; h >= 0; h--) Blocks.place(world, x + dx, y + h, z, "air", UP);
+                }
+                next.run();
+            });
+        });
+    }
+}

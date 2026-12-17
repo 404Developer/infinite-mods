@@ -43,6 +43,7 @@ public final class Deployers {
 
     public static void setup(KineticPlugin plugin) {
         Deployer.type = plugin.getChunkStoreRegistry().registerComponent(Deployer.class, Deployer.ID, Deployer.CODEC);
+        DeployerOwners.type = plugin.getEntityStoreRegistry().registerResource(DeployerOwners.class, DeployerOwners::new);
         ItemLookup.registerComponent(Deployer.type);
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(DeployerInteraction.ID, DeployerInteraction.class, DeployerInteraction.CODEC);
@@ -76,10 +77,12 @@ public final class Deployers {
     }
 
     public static void start(KineticPlugin plugin) {
+        plugin.getEntityStoreRegistry().registerSystem(new DeployerOwners.Observe());
         BlockTracker arms = new BlockTracker(Deployer.type) {};
         plugin.getChunkStoreRegistry().registerSystem(arms);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Deployer.type, Deployer::contents) {});
         WorldTicks.register(world -> {
+            world.getEntityStore().getStore().getResource(DeployerOwners.type).bind(world);
             long[] positions = arms.positions(world);
             DISPLAYS.keep(world, positions);
             for (long pos : positions) {
@@ -145,17 +148,35 @@ public final class Deployers {
         show(world, pos, x, y, z, arm, d, stroke);
     }
 
+    /** A protection listener can turn, unload or remove the machine during the callback. */
+    private static boolean current(World world, int x, int y, int z, Deployer arm, Direction d, ItemStack hand) {
+        return Deployer.at(world, x, y, z) == arm && arm.aiming == d && facing(world, x, y, z) == d
+            && java.util.Objects.equals(hand, arm.hand()) && SignalInputs.level(world, x, y, z) == 0
+            && Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz));
+    }
+
     private static void strike(World world, int x, int y, int z, Deployer arm, KineticNetworks drive, float stroke) {
         Direction d = arm.aiming;
         if (arm.blow != null && (stroke < 0 || stroke >= .5f)) {
             var hit = arm.blow;
             arm.blow = null;
-            if (hit.apply(world, arm)) {
+            if (!hit.equals(DeployerStrike.plan(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz, d, arm))) return;
+            if (!DeployerOwners.permit(world, arm, hit)) {
+                arm.blocked = "Waiting for permission to break the target";
+                return;
+            }
+            arm.blocked = null;
+            if (current(world, x, y, z, arm, d, hit.tool()) && hit.apply(world, arm)) {
                 BlockEntities.markChanged(world, x, y, z);
                 contact(world, x, y, z, d, false);
             }
         } else if (stroke < 0) {
             var hit = DeployerStrike.plan(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz, d, arm);
+            if (hit != null && hit.creature() == null && !DeployerOwners.present(world, arm)) {
+                arm.blocked = "Waiting for the builder to return to this world";
+                return;
+            }
+            if (hit == null) arm.blocked = null;
             if (hit != null && drive.strike(x, y, z)) arm.blow = hit;
         }
     }
@@ -166,7 +187,14 @@ public final class Deployers {
         if (arm.action != null && (stroke < 0 || stroke >= .5f)) {
             var contact = arm.action;
             arm.action = null;
-            if (contact.apply(world, tx, ty, tz, arm)) {
+            var input = arm.hand();
+            if (!contact.equals(DeployerUse.plan(world, tx, ty, tz, d, input)) || !contact.fits(arm)) return;
+            if (!DeployerOwners.permit(world, arm, contact, tx, ty, tz)) {
+                arm.blocked = "Waiting for permission to change the target";
+                return;
+            }
+            arm.blocked = null;
+            if (current(world, x, y, z, arm, d, input) && contact.apply(world, tx, ty, tz, arm)) {
                 BlockEntities.markChanged(world, x, y, z);
                 contact(world, x, y, z, d, false);
             }
@@ -175,6 +203,12 @@ public final class Deployers {
         if (stroke >= 0 && arm.action == null) return;
         var next = DeployerUse.plan(world, tx, ty, tz, d, arm.hand());
         if (next != null && !next.fits(arm)) next = null;
+        if (next != null && DeployerOwners.terrain(next) && !DeployerOwners.present(world, arm)) {
+            arm.action = null;
+            arm.blocked = "Waiting for the builder to return to this world";
+            return;
+        }
+        if (next == null) arm.blocked = null;
         if (arm.action != null && !arm.action.equals(next)) arm.action = null;
         if (stroke < 0 && next != null && drive.strike(x, y, z)) arm.action = next;
     }
@@ -285,6 +319,10 @@ public final class Deployers {
         Direction d = facing(world, x, y, z);
         lines.add("Facing " + d.name().toLowerCase(java.util.Locale.ROOT) + " · wrench to turn");
         lines.add((arm.punching() ? "Strike" : "Use") + " · crouch and wrench to switch");
+        if (arm.blocked != null) {
+            lines.add(arm.blocked);
+            return;
+        }
         if (!Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz))) {
             lines.add("Clear the space directly in front of the hand");
             return;

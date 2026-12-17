@@ -215,7 +215,15 @@ final class SelfTest {
             } else if ("assembly".equals(System.getProperty("infinite.test"))) {
                 int last = new DeployerTests(this, world, OX + 2, 22, OZ + 2).schedule();
                 last = Math.max(last, new StationaryProductionTests(this, world, RAIL_YARD + 2, 114, OZ + 2).schedule());
-                step(last + 5, this::finish);
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a deployer builder")) {
+                            later(15, () -> deployerProtection(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("handling".equals(System.getProperty("infinite.test"))) {
                 int last = new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule();
                 last = Math.max(last, new BeltArmTests(this, world, LAB + 2, 106, OZ + 2).schedule());
@@ -736,6 +744,10 @@ final class SelfTest {
             first.run();
             second.run();
         });
+    }
+
+    void deployerProtection(PretendPlayer visitor, Runnable next) {
+        new DeployerPermissionTests(this, world, OX + 7, 22, OZ + 10).use(visitor, next);
     }
 
     /** Runs a step some ticks from now. */
