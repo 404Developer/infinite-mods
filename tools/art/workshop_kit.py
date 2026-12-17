@@ -795,6 +795,8 @@ def build():
         posted_clipboard()
         import diving
         diving.build()
+        import produce_cannon
+        produce_cannon.build()
         build_screen()
     finally:
         b._made[0] = seed

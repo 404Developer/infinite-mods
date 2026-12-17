@@ -1,0 +1,18 @@
+{
+  "Model": "Items/Infinite/Kinetic/Produce/Cauliflower.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Produce/Cauliflower.png",
+  "HitBox": {
+    "Max": {
+      "X": 0.1875,
+      "Y": 0.1875,
+      "Z": 0.1875
+    },
+    "Min": {
+      "X": -0.1875,
+      "Y": -0.1875,
+      "Z": -0.1875
+    }
+  },
+  "MinScale": 1,
+  "MaxScale": 1
+}

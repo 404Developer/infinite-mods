@@ -45,6 +45,7 @@ public final class WorkshopKit {
 
     public static void setup(JavaPlugin plugin) {
         Backtank.setup(plugin);
+        PotatoCannon.setup(plugin);
         var chunks = plugin.getChunkStoreRegistry();
         PostedClipboard.type = chunks.registerComponent(PostedClipboard.class, "KineticPostedClipboard", PostedClipboard.CODEC);
         Toolbox.type = chunks.registerComponent(Toolbox.class, Toolbox.ID, Toolbox.CODEC);
@@ -106,6 +107,7 @@ public final class WorkshopKit {
         @Nullable ExtensionGrip.Open remote;
         final ToolboxUse.Selection selection = new ToolboxUse.Selection();
         long nextUse;
+        long nextShot;
         long nextDraw;
         long nextBreath;
         boolean jumping;

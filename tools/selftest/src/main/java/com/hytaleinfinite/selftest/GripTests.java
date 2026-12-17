@@ -199,7 +199,7 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             visitor.stand(before.x, before.y, before.z);
             head.setRotation(look);
             if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
-            then.run();
+            new CannonTests(test, world, x, y, z).use(visitor, then);
         });
     }
 }

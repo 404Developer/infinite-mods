@@ -1,0 +1,151 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.projectile.component.Projectile;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.workshop.Backtank;
+import com.hytaleinfinite.kinetic.workshop.Headgear;
+import com.hytaleinfinite.kinetic.workshop.PotatoCannon;
+import com.hytaleinfinite.kinetic.workshop.Produce;
+import org.joml.Vector3d;
+
+record CannonTests(SelfTest test, World world, int x, int y, int z) {
+    private boolean fire(PretendPlayer visitor) {
+        boolean[] fired = {false};
+        var actor = visitor.ref().getReference();
+        actor.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
+                fired[0] = PotatoCannon.fire(buffer, actor, null);
+            }
+        });
+        return fired[0];
+    }
+
+    private int flying(Produce kind) {
+        int[] shots = {0};
+        var type = PotatoCannon.Shot.type();
+        world.getEntityStore().getStore().forEachChunk(type, (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var flight = chunk.getComponent(i, type);
+                if (flight.round() == kind && chunk.getComponent(i, Projectile.getComponentType()) != null) shots[0]++;
+            }
+        });
+        return shots[0];
+    }
+
+    private static void restore(ItemContainer items, short slot, ItemStack item) {
+        if (ItemStack.isEmpty(item)) items.removeItemStackFromSlot(slot, false);
+        else items.setItemStackForSlot(slot, item, false);
+    }
+
+    void use(PretendPlayer visitor, Runnable then) {
+        var cannon = new ItemStack(PotatoCannon.ID);
+        var binding = HeldToolAssetTests.binding(cannon, InteractionType.Primary);
+        test.expect(binding != null && Interaction.getAssetMap().getAsset(binding.getInteractionIds()[0]) instanceof PotatoCannon
+            && cannon.getMaxDurability() == 100 && Produce.values().length == 24, "the 100-shot cannon binds a native primary action");
+        for (var round : Produce.values()) {
+            var config = round.projectile();
+            test.expect(Item.getAssetMap().getAsset(round.item()) != null && Produce.of(new ItemStack(round.item())) == round
+                && config != null && config.getModel() != null && config.getLaunchForce() > 0
+                && config.getInteractions().containsKey(InteractionType.ProjectileHit)
+                && config.getInteractions().containsKey(InteractionType.ProjectileMiss)
+                && round.power() >= 1 && round.power() <= 15 && round.reload() >= 5 && round.reload() <= 100,
+                "live ammunition profile · " + round);
+        }
+        var tank = Headgear.charged(new ItemStack(Backtank.COPPER), 900);
+        var last = tank;
+        for (int i = 0; i < 200; i++) last = Backtank.spend(last, 45);
+        test.expect(last != null && Backtank.tenths(last) == 0 && Backtank.spend(last, 45) == null,
+            "exactly 200 shots per base tank");
+        var actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var head = store.getComponent(actor, HeadRotation.getComponentType());
+        var pose = store.getComponent(actor, TransformComponent.getComponentType());
+        var before = new Vector3d(pose.getPosition());
+        var rotation = new Rotation3f(head.getRotation());
+        var mode = store.getComponent(actor, Player.getComponentType()).getGameMode();
+        if (mode != GameMode.Adventure) Player.setGameMode(actor, GameMode.Adventure, store);
+        var main = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var armor = store.getComponent(actor, InventoryComponent.Armor.getComponentType()).getInventory();
+        var bar = main.getInventory();
+        byte active = main.getActiveSlot();
+        if (active < 0) main.setActiveSlot((byte) 0, actor, store);
+        short slot = main.getActiveSlot();
+        short next = (short) ((slot + 1) % bar.getCapacity());
+        var tool = bar.getItemStack(slot);
+        var food = bar.getItemStack(next);
+        var chest = armor.getItemStack(Backtank.CHEST);
+        armor.setItemStackForSlot(Backtank.CHEST, tank, false);
+        bar.setItemStackForSlot(slot, cannon, false);
+        bar.setItemStackForSlot(next, new ItemStack(Produce.POTATO.item(), 2), false);
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            Blocks.place(world, x + i, y - 1, z + j, "Rock_Stone", Direction.UP);
+            Blocks.place(world, x + i, y + j, z - 2, "Rock_Stone", Direction.UP);
+        }
+        double height = BlockHit.eye(store, actor).y - pose.getPosition().y;
+        visitor.stand(x + .5, y + .5 - height, z + 6.5);
+        head.setRotation(Rotation3f.lookAt(.001, .04, -1));
+        var result = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + .01, z + .5), new Rotation3f());
+        var target = result == null ? null : result.first();
+        var stats = target == null ? null : store.getComponent(target, EntityStatMap.getComponentType());
+        int hp = DefaultEntityStatTypes.getHealth();
+        float health = stats == null ? 0 : stats.get(hp).get();
+        test.later(3, () -> {
+            if (target != null && target.isValid()) {
+                var at = new Vector3d(store.getComponent(target, TransformComponent.getComponentType()).getPosition()).add(0, .58, 0);
+                head.setRotation(Rotation3f.lookAt(BlockHit.eye(store, actor), at));
+            }
+            boolean fired = fire(visitor);
+            int n = flying(Produce.POTATO);
+            test.expect(fired && n == 1 && !fire(visitor) && bar.getItemStack(next).getQuantity() == 1
+                && cannon.equals(bar.getItemStack(slot)) && Backtank.tenths(armor.getItemStack(Backtank.CHEST)) == 8955,
+                "one live potato, 4.5 seconds of air and a reload lock · fired=" + fired + " count=" + n);
+        });
+        int reload = 9 + Produce.POTATO.delay(world.getTps());
+        test.later(reload, () -> {
+            float after = target == null || !target.isValid() ? 0 : stats.get(hp).get();
+            test.expect(health > after && flying(Produce.POTATO) == 0, "a potato hits once and despawns · " + health + " to " + after);
+            if (target != null && target.isValid()) store.removeEntity(target, RemoveReason.REMOVE);
+            armor.removeItemStackFromSlot(Backtank.CHEST, false);
+            bar.setItemStackForSlot(next, new ItemStack(Produce.RICE.item(), 2), false);
+            head.setRotation(Rotation3f.lookAt(.001, 0, -1));
+            boolean fired = fire(visitor);
+            int n = flying(Produce.RICE);
+            test.expect(fired && n == 8 && bar.getItemStack(next).getQuantity() == 1
+                && bar.getItemStack(slot).getDurability() == 99, "one rice makes eight projectiles for one point of wear · " + n);
+        });
+        test.later(reload + 25, () -> {
+            test.expect(flying(Produce.RICE) == 0, "a wall stops the whole spread");
+            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+                Blocks.place(world, x + i, y - 1, z + j, "air", Direction.UP);
+                Blocks.place(world, x + i, y + j, z - 2, "air", Direction.UP);
+            }
+            restore(bar, slot, tool);
+            restore(bar, next, food);
+            restore(armor, Backtank.CHEST, chest);
+            if (active < 0) main.setActiveSlot(active, actor, store);
+            visitor.stand(before.x, before.y, before.z);
+            head.setRotation(rotation);
+            if (mode != GameMode.Adventure) Player.setGameMode(actor, mode, store);
+            then.run();
+        });
+    }
+}

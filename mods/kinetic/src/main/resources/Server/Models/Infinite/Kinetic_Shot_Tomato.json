@@ -1,0 +1,18 @@
+{
+  "Model": "Items/Infinite/Kinetic/Produce/Tomato.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Produce/Tomato.png",
+  "HitBox": {
+    "Max": {
+      "X": 0.1406,
+      "Y": 0.1406,
+      "Z": 0.1406
+    },
+    "Min": {
+      "X": -0.1406,
+      "Y": -0.1406,
+      "Z": -0.1406
+    }
+  },
+  "MinScale": 1,
+  "MaxScale": 1
+}

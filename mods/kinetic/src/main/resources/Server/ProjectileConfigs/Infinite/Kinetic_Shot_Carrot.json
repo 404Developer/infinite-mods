@@ -1,0 +1,30 @@
+{
+  "Model": "Kinetic_Shot_Carrot",
+  "LaunchForce": 40,
+  "Physics": {
+    "Type": "Standard",
+    "Gravity": 12,
+    "TerminalVelocityAir": 56,
+    "TerminalVelocityWater": 9,
+    "RotationMode": "VelocityDamped",
+    "Bounciness": 0
+  },
+  "Interactions": {
+    "ProjectileHit": {
+      "Interactions": [
+        {
+          "Type": "KineticProduceImpact"
+        },
+        "Common_Projectile_Despawn"
+      ]
+    },
+    "ProjectileMiss": {
+      "Interactions": [
+        {
+          "Type": "KineticProduceImpact"
+        },
+        "Common_Projectile_Despawn"
+      ]
+    }
+  }
+}

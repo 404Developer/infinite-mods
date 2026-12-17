@@ -1,0 +1,67 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Potato_Cannon.name",
+    "Description": "kinetic.items.Kinetic_Potato_Cannon.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Potato_Cannon.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Kinetic/Potato_Cannon_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Potato_Cannon_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Precision_Drive",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Brass",
+        "Quantity": 3
+      },
+      {
+        "ItemId": "Kinetic_Fluid_Pipe",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Leather_Light",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "MaxDurability": 100,
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticCannon"
+        }
+      ]
+    }
+  }
+}
