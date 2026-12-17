@@ -53,6 +53,10 @@ public final class Freight implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Builder", Codec.STRING),
             (f, v) -> f.builder = v.isEmpty() ? null : UUID.fromString(v), f -> f.builder == null ? "" : f.builder.toString())
         .documentation("Placer allowed to configure this stock station.").add()
+        .append(new KeyedCodec<>("StockGroup", Codec.STRING),
+            (f, value) -> f.group = value.isEmpty() ? null : UUID.fromString(value),
+            f -> f.group == null ? "" : f.group.toString())
+        .documentation("Optional pairing shared by stations copied from the same link.").add()
         .append(new KeyedCodec<>("Network", Codec.INTEGER), (f, v) -> f.network = Math.clamp(v, 1, Parcel.ADDRESSES), f -> f.network)
         .documentation("Stock network, independent of mailing addresses.").add()
         .append(new KeyedCodec<>("PrivateNetwork", Codec.STRING),
@@ -105,6 +109,7 @@ public final class Freight implements Component<ChunkStore> {
     private int network = 1;
     @Nullable private UUID owner;
     @Nullable private UUID builder;
+    @Nullable UUID group;
     int priority;
     private boolean addressed;
     private boolean relay;
@@ -146,6 +151,18 @@ public final class Freight implements Component<ChunkStore> {
         mailName = n == 0 ? name : "";
     }
     public int network() { return network; }
+    public String networkLabel() { return (group == null ? "" : "K") + network; }
+
+    /** A stale ledger must discard its previous selection even when the number and owner still match. */
+    @Nullable public UUID stockGroup() { return group; }
+
+    public boolean pair(UUID player) {
+        if (!configurable(player) || queued || kind != LINK && (kind != REQUESTER || group == null)) return false;
+        if (builder == null) builder = player;
+        group = group == null ? UUID.randomUUID() : null;
+        blocked = "";
+        return true;
+    }
     public int priority() { return priority; }
     @Nullable UUID owner() { return owner; }
     public boolean locked() { return owner != null; }
@@ -378,6 +395,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.address = address;
         copy.mailName = mailName;
         copy.network = network;
+        copy.group = group;
         copy.owner = owner;
         copy.builder = builder;
         copy.priority = priority;

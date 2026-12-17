@@ -47,12 +47,14 @@ final class StockNetwork {
         StockMarket gauge = sourceLink == null ? StockMarket.at(world, x(origin), y(origin), z(origin)) : null;
         UUID owner = sourceLink != null ? sourceLink.owner() : gauge != null && gauge.locked ? gauge.owner : null;
         if (gauge != null && gauge.locked && owner == null) return stores;
+        UUID group = sourceLink != null ? sourceLink.group : gauge == null ? null : gauge.group;
         var inventories = new IdentityHashMap<Object, Long>();
         int range = owner == null ? KineticSettings.current().publicStockRange() : 0;
         for (long pos : FreightSystem.nearby(world, origin, LINK)) {
             if (range > 0 && FreightSystem.distanceSquared(origin, pos) > (long) range * range) continue;
             Freight link = FreightSystem.at(world, pos);
-            if (link == null || link.paused() || link.network() != network || !Objects.equals(link.owner(), owner)) {
+            if (link == null || link.paused() || link.network() != network || !Objects.equals(link.owner(), owner)
+                    || !Objects.equals(group, link.group)) {
                 continue;
             }
             var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));

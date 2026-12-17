@@ -49,6 +49,11 @@ public final class FreightScreen extends BlockScreen {
     private int page;
     private int pages = 1;
     private int network;
+    private java.util.UUID group;
+
+    private boolean differentNetwork() {
+        return network != link.network() || locked != link.locked() || !java.util.Objects.equals(group, link.stockGroup());
+    }
     private boolean locked;
     private boolean materials;
     private boolean partial;
@@ -72,6 +77,7 @@ public final class FreightScreen extends BlockScreen {
         super(player, world, pos, "Pages/Infinite/" + ID + ".ui");
         this.link = link;
         network = link.network();
+        group = link.stockGroup();
         locked = link.locked();
     }
 
@@ -123,7 +129,7 @@ public final class FreightScreen extends BlockScreen {
     @Override protected void click(@Nonnull String button) {
         if (!nearby() || !BUTTONS.contains(button)) return;
         // A second event in the same tick may sort the new list. Never act on a stale cart or row.
-        if ((network != link.network() || locked != link.locked())
+        if (differentNetwork()
             && !button.equals("SortName") && !button.equals("SortCount")) return;
         notice = "";
         switch (button) {
@@ -283,12 +289,13 @@ public final class FreightScreen extends BlockScreen {
     }
 
     @Override protected void show(@Nonnull View view) {
-        if (network != link.network() || locked != link.locked()) {
+        if (differentNetwork()) {
             resetCart();
             page = 0;
             network = link.network();
+            group = link.stockGroup();
             locked = link.locked();
-            notice = locked ? "Private · Only your locked stations" : "Public · Shared with all players";
+            notice = locked ? "Private · Only your locked stations" : group == null ? "Public · Shared with all players" : "Paired · Copy this link to connect";
         }
         paused = link.powered();
         lastScan = world.getTick();
@@ -298,7 +305,7 @@ public final class FreightScreen extends BlockScreen {
         empty = shown.isEmpty();
         pages = Math.max(1, Math.ceilDiv(shown.size(), ROWS));
         page = Math.min(page, pages - 1);
-        view.text("#Network", Integer.toString(network));
+        view.text("#Network", link.networkLabel());
         view.text("#Page", (page + 1) + " / " + pages);
         view.text("#Total", Format.number(shown.stream().mapToLong(Row::count).sum()));
         view.visible("#Empty", empty && !search.active());
@@ -343,7 +350,7 @@ public final class FreightScreen extends BlockScreen {
     }
 
     @Override protected void showLive(@Nonnull View view) {
-        if (network != link.network() || locked != link.locked() || paused != link.powered() || world.getTick() - lastScan >= 15) {
+        if (differentNetwork() || paused != link.powered() || world.getTick() - lastScan >= 15) {
             show(view);
         }
         boolean scanning = !paused && (!empty || link.activity() > 0);

@@ -260,7 +260,7 @@ public final class StockMarketPage extends BlockScreen {
                 view.text("#Target", Format.number(market.target()));
                 view.text("#Pending", Format.number(market.pending()));
                 view.text("#AccessNetworkText", market.locked() ? "You" : "All");
-                view.text("#Network", Integer.toString(market.network()));
+                view.text("#Network", market.networkLabel());
             }
         }
         view.text("#Status", shorten(market.status(), 24));

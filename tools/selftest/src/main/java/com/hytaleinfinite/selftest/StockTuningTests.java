@@ -112,6 +112,9 @@ final class StockTuningTests {
     }
 
     private void install(PretendPlayer visitor) {
+        var reader = Freight.at(world, x, y, z + 10);
+        test.expect(reader.pair(visitor.ref().getUuid()) && reader.networkLabel().equals("K7") && reader.stockGroup() != null,
+            "start a distinct paired network without changing the channel");
         var held = mark(visitor, LINK, 7);
         var store = actor.getStore();
         for (int i = 0; i < FACES.size(); i++) {
@@ -135,7 +138,11 @@ final class StockTuningTests {
         UUID owner = visitor.ref().getUuid(), other = new UUID(2391, 144);
         var reader = Freight.at(world, x, y, z + 10);
         test.expect(reader.ledger(world, x, y, z + 10).equals(List.of(new Freight.Stock("Ingredient_Bar_Iron", 21))),
-            "all six mounting faces supply the same stock ledger");
+            "all six mounting faces supply the same paired stock ledger");
+        var info = new com.hypixel.hytale.codec.ExtraInfo();
+        var saved = Freight.CODEC.decode(Freight.CODEC.encode(reader, info), info);
+        test.expect(reader.stockGroup().equals(saved.stockGroup()) && !reader.pair(other)
+            && reader.stockGroup().equals(reader.clone().stockGroup()), "save, clone and protect the pairing");
         for (int i = 0; i < FACES.size(); i++) {
             var p = mount(i);
             var link = Freight.at(world, p.x, p.y, p.z);
@@ -145,6 +152,11 @@ final class StockTuningTests {
         }
         var cancelled = Freight.at(world, x + 3, y, z + 10);
         test.expect(cancelled.network() == 1 && cancelled.configurable(other), "a cancelled placement cannot claim a later block");
+        cancelled.cycleNetwork(6);
+        test.expect(cancelled.ledger(world, x + 3, y, z + 10).isEmpty() && cancelled.pair(owner)
+            && cancelled.network() == reader.network() && !cancelled.stockGroup().equals(reader.stockGroup())
+            && cancelled.ledger(world, x + 3, y, z + 10).isEmpty() && cancelled.pair(owner) && cancelled.stockGroup() == null,
+            "neither the same public number nor an independently paired reader can reach these six suppliers");
         test.expect(reader.togglePrivate(owner), "tune the reader to a private network");
         place(mark(visitor, REQUESTER, -7), new Vector3i(x + 5, y, z + 10), null, false);
         place(mark(visitor, GAUGE, -7), new Vector3i(x + 7, y, z + 10), null, false);
@@ -213,6 +225,8 @@ final class StockTuningTests {
             UUID owner = visitor.ref().getUuid(), other = new UUID(14, 26);
             var gauge = StockMarket.at(world, x + 7, y, z + 10);
             var requester = Freight.at(world, x + 5, y, z + 10);
+            test.expect("K7".equals(gauge.networkLabel()) && Freight.at(world, x, y, z + 10).stockGroup().equals(requester.stockGroup())
+                && "K7".equals(gauge.clone().networkLabel()), "copy the hidden channel onto a requester and a gauge");
             test.expect(gauge != null && requester != null && gauge.locked() && gauge.network() == 7 && gauge.editable(owner) && !gauge.editable(other)
                 && requester.locked() && requester.network() == 7 && requester.accessible(owner) && !requester.accessible(other),
                 "private placements pair with the builder's own channel and deny other users");

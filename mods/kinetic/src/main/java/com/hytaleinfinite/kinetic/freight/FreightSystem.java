@@ -505,8 +505,8 @@ public final class FreightSystem {
                 + (!address.isEmpty() ? "Redirect to " + address : f.relay() ? "Keep address" : "Unpack") + " · Out " + face;
             case PORT -> (f.addressed() ? "Address " + f.destination() : "All addresses") + " · Range " + deliveryRange();
             case POSTBOX -> "Address " + f.destination() + " · " + f.cargo.size() + " / " + MAIL_SLOTS + " · Out " + face;
-            case LINK -> (f.locked() ? "Private" : "Public") + " network " + f.network() + " · Priority " + f.priority();
-            case REQUESTER -> (f.locked() ? "Private" : "Public") + " network " + f.network() + " · Address " + f.destination();
+            case LINK -> (f.locked() ? "Private" : "Public") + " network " + f.networkLabel() + " · Priority " + f.priority();
+            case REQUESTER -> (f.locked() ? "Private" : "Public") + " network " + f.networkLabel() + " · Address " + f.destination();
             default -> "Stock network " + f.network() + " · Address " + f.destination();
         });
         if (f.kind() == PACKAGER && linked(world, BlockPos.pack(x, y, z))) lines.add("Stock orders only · Stock Link attached");

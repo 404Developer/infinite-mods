@@ -47,6 +47,10 @@ public final class StockMarket implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Builder", Codec.STRING),
             (m, v) -> m.builder = v.isEmpty() ? null : UUID.fromString(v), m -> m.builder == null ? "" : m.builder.toString())
         .documentation("Placer of a gauge on a shared stock network.").add()
+        .append(new KeyedCodec<>("StockGroup", Codec.STRING),
+            (m, value) -> m.group = value.isEmpty() ? null : UUID.fromString(value),
+            m -> m.group == null ? "" : m.group.toString())
+        .documentation("Optional pairing shared by stations copied from the same link.").add()
         .append(new KeyedCodec<>("Network", Codec.INTEGER), (m, v) -> m.network = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.network)
         .documentation("Source stock network.").add()
         .append(new KeyedCodec<>("Address", Codec.INTEGER), (m, v) -> m.address = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.address)
@@ -131,6 +135,7 @@ public final class StockMarket implements Component<ChunkStore> {
     private int kind;
     @Nullable UUID owner;
     @Nullable UUID builder;
+    @Nullable UUID group;
     int network = 1;
     int address = 1;
     String mailName = "";
@@ -179,6 +184,7 @@ public final class StockMarket implements Component<ChunkStore> {
 
     public int kind() { return kind; }
     public int network() { return network; }
+    public String networkLabel() { return (group == null ? "" : "K") + network; }
     public int address() { return mailName.isEmpty() ? address : 0; }
     public String destination() { return mailName.isEmpty() ? Integer.toString(address) : mailName; }
 
@@ -343,6 +349,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.owner = owner;
         m.builder = builder;
         m.network = network;
+        m.group = group;
         m.address = address;
         m.mailName = mailName;
         m.target = target;

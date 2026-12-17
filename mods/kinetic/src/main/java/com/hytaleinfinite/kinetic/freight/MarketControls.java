@@ -98,7 +98,7 @@ final class MarketControls {
                 if (m.kind() != GAUGE) return "Unavailable";
                 if (m.pending > 0) return "Awaiting delivery";
                 m.network = Freight.cycle(m.network, delta);
-                result = "Network " + m.network;
+                result = "Network " + m.networkLabel();
             }
             case "NextAddress", "PrevAddress" -> {
                 if (m.kind() == TABLE) return "Unavailable";

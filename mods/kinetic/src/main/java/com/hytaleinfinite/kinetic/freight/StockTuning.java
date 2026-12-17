@@ -38,6 +38,7 @@ import org.joml.Vector3i;
 /** A tuned stack remembers the channel and privacy setting. The placer supplies the identity. */
 public final class StockTuning implements Resource<EntityStore> {
     private static final String KEY = "KineticStockChannel";
+    private static final String GROUP = "KineticStockGroup";
     private static final String ORDER = "KineticRequestOrder";
     private static final String ADDRESS = "KineticRequestAddress";
     private static final String LINK = "Kinetic_Stock_Link";
@@ -72,6 +73,22 @@ public final class StockTuning implements Resource<EntityStore> {
         }
     }
 
+    @Nullable
+    private static UUID group(ItemStack held) {
+        try {
+            var value = held.getFromMetadataOrNull(GROUP, Codec.STRING);
+            return value == null || value.isEmpty() ? null : UUID.fromString(value);
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    private static ItemStack tune(ItemStack held, int number, @Nullable UUID group) {
+        var tuned = held.withMetadata(KEY, Codec.INTEGER, number);
+        if (group == null && group(held) == null) return tuned;
+        return tuned.withMetadata(GROUP, Codec.STRING, group == null ? "" : group.toString());
+    }
+
     public static boolean requester(@Nullable ItemStack item) {
         return !ItemStack.isEmpty(item) && REQUESTER.equals(item.getItemId());
     }
@@ -87,7 +104,7 @@ public final class StockTuning implements Resource<EntityStore> {
         int number = link.locked() ? -link.network() : link.network();
         try {
             var description = Message.raw(address + (partial ? " · Some" : " · All") + "\n" + ShoppingListUse.summary(lines));
-            var item = held.withMetadata(KEY, Codec.INTEGER, number)
+            var item = tune(held, number, link.group)
                 .withMetadata(ORDER, ItemStack.CODEC, order).withMetadata(ADDRESS, Codec.STRING, address)
                 .withMetadata(ItemDisplayMetadata.KEYED_CODEC,
                     new ItemDisplayMetadata(held.getItem().getTranslationMessage(), description));
@@ -122,6 +139,7 @@ public final class StockTuning implements Resource<EntityStore> {
                 m.builder = build.builder;
                 if (build.channel != 0) {
                     m.network = Math.abs(build.channel);
+                    m.group = group(build.event.getItemInHand());
                     if (build.channel < 0) {
                         m.locked = true;
                         m.owner = build.builder;
@@ -130,6 +148,7 @@ public final class StockTuning implements Resource<EntityStore> {
             } else {
                 var f = Freight.at(world, at.x, at.y, at.z);
                 if (f == null || !f.install(build.builder, build.channel)) continue;
+                if (build.channel != 0) f.group = group(build.event.getItemInHand());
                 if (f.kind() == Freight.REQUESTER) applyOrder(f, build.event.getItemInHand());
             }
             BlockEntities.markChanged(world, at.x, at.y, at.z);
@@ -153,28 +172,57 @@ public final class StockTuning implements Resource<EntityStore> {
             short slot = bar == null ? -1 : bar.getActiveSlot();
             if (slot < 0 || slot >= bar.getInventory().getCapacity()) return;
             var held = bar.getInventory().getItemStack(slot);
-            if (ItemStack.isEmpty(held) || !ITEMS.contains(held.getItemId())) return;
+            if (ItemStack.isEmpty(held)) return;
+            boolean pairing = "Kinetic_Paper".equals(held.getItemId()) && FreightUse.crouching(buffer, ref);
+            if (!pairing && !ITEMS.contains(held.getItemId())) return;
             var player = FreightUse.nearby(buffer, ref, at);
             if (player == null || !ref.equals(player.getReference()) || !ref.equals(event.getContext().getEntity())) return;
             var world = store.getExternalData().getWorld();
             var source = Freight.at(world, at.x, at.y, at.z);
+            if (pairing) {
+                var gauge = StockMarket.at(world, at.x, at.y, at.z);
+                boolean resetGauge = gauge != null && gauge.kind() == StockMarket.GAUGE && gauge.group != null;
+                if (!resetGauge && (source == null || source.kind() != Freight.LINK
+                        && (source.kind() != Freight.REQUESTER || source.group == null))) return;
+                event.setCancelled(true);
+                if (resetGauge) {
+                    if (!gauge.controlsAccess(player.getUuid()) || gauge.pending > 0) {
+                        player.sendMessage(Message.raw("Only the owner can disconnect an idle gauge"));
+                        return;
+                    }
+                    gauge.group = null;
+                    gauge.current = gauge.retry = 0;
+                    gauge.switched = gauge.pulse = false;
+                } else if (!source.pair(player.getUuid())) {
+                    player.sendMessage(Message.raw("Only the builder can change an idle network"));
+                    return;
+                }
+                BlockEntities.markChanged(world, at.x, at.y, at.z);
+                player.sendMessage(Message.raw(!resetGauge && source.group != null
+                    ? "New paired network · Use F with a Link, Requester or Gauge to copy"
+                    : "Disconnected · Back on numbered channels"));
+                return;
+            }
             int number;
+            UUID group;
             if (source != null && (source.kind() == Freight.LINK || source.kind() == Freight.REQUESTER)) {
                 if (!source.accessible(player.getUuid())) return;
                 number = source.locked() ? -source.network() : source.network();
+                group = source.group;
             } else {
                 var gauge = StockMarket.at(world, at.x, at.y, at.z);
                 if (gauge == null || gauge.kind() != StockMarket.GAUGE || gauge.locked && !gauge.editable(player.getUuid())) return;
                 number = gauge.locked ? -gauge.network : gauge.network;
+                group = gauge.group;
             }
             // The normal link interaction also opens the ledger to write the selected products.
             boolean open = requester(held) && source != null && source.kind() == Freight.LINK;
             if (!open) event.setCancelled(true);
-            var tuned = held.withMetadata(KEY, Codec.INTEGER, number);
+            var tuned = tune(held, number, group);
             if (channel(tuned) == number && (held.equals(tuned)
                     || bar.getInventory().replaceItemStackInSlot(slot, held, tuned).succeeded())) {
                 player.sendMessage(Message.raw(
-                    (number < 0 ? "Your private network " : "Public network ") + Math.abs(number)
+                    (number < 0 ? "Your private network " : "Public network ") + (group == null ? "" : "K") + Math.abs(number)
                     + (open ? " · Use Write to save an order" : " · Place to connect")));
             }
         }

@@ -273,7 +273,7 @@ public final class StockMarketSystem {
                 lines.add(m.sales + " sold · Drawer " + m.cargo.size() + " / " + DRAWER);
                 if (m.outlet()) lines.add("Payment outlet open underneath");
             } else {
-                lines.add("Network " + m.network + " · Address " + m.destination());
+                lines.add("Network " + m.networkLabel() + " · Address " + m.destination());
                 lines.add("Target " + m.target + " · " + m.pending + " due" + (m.shipments() > 1 ? " in " + m.shipments() + " orders" : ""));
                 lines.add("Expiry " + m.timeout() + (m.pending > 0 ? " · Waiting " + m.waiting + "s" : ""));
                 if (m.pending > 0) lines.add(m.scope == RECIPE ? "Return products to linked storage"
