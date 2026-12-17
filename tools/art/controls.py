@@ -306,6 +306,8 @@ def build_signal_controls():
         block.update(states.pop("default"), VariantRotation="DoublePipe" if name == LEVER else "NESW",
                      HitboxType=key, ParticleColor="#123D8F",
                      BlockEntity={"Components": {"KineticControl": {}}}, State={"Definitions": states})
+        if name in ("Pulse_Repeater", "Pulse_Extender"):
+            block["BlockEntity"]["Components"]["KineticControl"] = {"Setting": 2, "Queue": False}
         if not name.endswith("_Latch"):
             block.update(InteractionHint="kinetic.interactionHints.control",
                          Interactions={"Use": {"RequireNewClick": True,

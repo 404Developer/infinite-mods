@@ -39,13 +39,27 @@ public final class ControlLogicChecks {
         for (Kind kind : new Kind[]{Kind.TIMER, Kind.EXTENDER, Kind.REPEATER}) {
             control = new ControlLogic();
             control.configure(kind, Integer.MIN_VALUE);
-            check(control.setting(kind) == (kind == Kind.TIMER ? 4 : 2), kind + " minimum");
+            check(control.setting(kind) == 2, kind + " minimum");
             control.configure(kind, Integer.MAX_VALUE);
-            check(control.setting(kind) == 1200, kind + " maximum");
+            check(control.setting(kind) == 72_000, kind + " maximum");
         }
+        trace(Kind.TIMER, 2, "0000000010", "0101010100");
+        control = new ControlLogic();
+        control.queue = false;
+        control.inverted = true;
+        control.configure(Kind.REPEATER, 6);
+        for (int i = 1; i <= 12; i++) {
+            control.step(Kind.REPEATER, i == 1 || i == 3, false);
+            check(control.output(Kind.REPEATER) == (i == 6 || i == 7 ? 0 : 15), "single inverted pulse");
+            control = control.copy();
+        }
+        control = new ControlLogic();
+        control.phase = 1198;
+        control.restoreMinuteClock(new int[]{0, -1, 1200, 1198});
+        check(Arrays.equals(control.pending(), new int[]{1198, 1200}), "old wrapped delay");
         changeSettings();
         reloadHeldInput();
-        for (int delay : new int[]{2, 3, 4, 20, 1199, 1200}) {
+        for (int delay : new int[]{2, 3, 4, 20, 1199, 1200, 72_000}) {
             repeat(delay);
         }
         System.out.println("Control logic checks passed");
@@ -110,7 +124,7 @@ public final class ControlLogicChecks {
     private static void repeat(int delay) {
         ControlLogic control = new ControlLogic();
         control.configure(Kind.REPEATER, delay);
-        for (int i = 1; i <= 4000; i++) {
+        for (int i = 1; i <= Math.max(4000, delay * 2 + 10); i++) {
             control.step(Kind.REPEATER, (i - 1) % 5 < 2, false);
             boolean high = i >= delay && (i - delay) % 5 < 2;
             check(control.output(Kind.REPEATER) == (high ? 15 : 0), "delay " + delay + " step " + i);

@@ -5,8 +5,11 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 564, Height: 408);
-    Background: "Kinetic_Pulse_Control/Panel.png";
+    Anchor: (Width: 564, Height: 462);
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 564, Height: 408);
+      Background: "Kinetic_Pulse_Control/Panel.png";
 
     Group #TopIdle {
       Anchor: (Left: 58, Top: 0, Width: 448, Height: 64);
@@ -352,6 +355,82 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
         Sounds: $C.@ButtonsCancel
       );
+    }
+    }
+    Group #Timing {
+      LayoutMode: Full;
+      Anchor: (Left: 22, Top: 408, Width: 518, Height: 54);
+      Background: #112b45;
+      Button #BackMinute {
+      Anchor: (Left: 8, Top: 8, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-1 m";
+    }
+    }
+      Button #Minute {
+      Anchor: (Left: 102, Top: 8, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+1 m";
+    }
+    }
+      Button #Hour {
+      Anchor: (Left: 196, Top: 8, Width: 86, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Rate.png"),
+        Hovered: (Background: "Kinetic_Controls/RateHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/RatePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 86, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "1 h";
+    }
+    }
+      Button #Invert {
+      Anchor: (Left: 290, Top: 6, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #InvertText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Queue {
+      Anchor: (Left: 404, Top: 6, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #QueueText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
     }
   }
 }

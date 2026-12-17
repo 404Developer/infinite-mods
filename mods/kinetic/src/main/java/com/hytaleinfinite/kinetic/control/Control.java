@@ -26,9 +26,22 @@ public final class Control implements Component<ChunkStore> {
         .documentation("High steps including the present one, or one for a set latch.").add()
         .append(new KeyedCodec<>("RearHigh", Codec.BOOLEAN), (c, v) -> c.logic.restoreRear(v), c -> c.logic.rearHigh)
         .documentation("Last rear level for controls triggered by a rising edge.").add()
-        .append(new KeyedCodec<>("Pending", Codec.INT_ARRAY), (c, v) -> c.logic.restorePending(v), c -> c.logic.pending())
+        .append(new KeyedCodec<>("Inverted", Codec.BOOLEAN), (c, v) -> c.logic.inverted = v, c -> c.logic.inverted)
+        .documentation("Reverse the output of a timed control.").add()
+        .append(new KeyedCodec<>("Queue", Codec.BOOLEAN), (c, v) -> c.logic.queue = v, c -> c.logic.queue)
+        .documentation("Accept another rising edge while counting down.").add()
+        .append(new KeyedCodec<>("Pending", Codec.INT_ARRAY), (c, v) -> c.oldSlots = v, c -> null)
+        .documentation("Legacy one-minute clock.").add()
+        .append(new KeyedCodec<>("PendingSteps", Codec.INT_ARRAY), (c, v) -> c.logic.restorePending(v), c -> c.logic.pending())
         .documentation("Steps of the repeater clock at which delayed pulses start.").add()
-        .build();
+        .afterDecode(c -> {
+            if (c.oldSlots != null) {
+                c.logic.restoreMinuteClock(c.oldSlots);
+                c.oldSlots = null;
+            }
+        }).build();
+
+    private int[] oldSlots;
 
     ControlLogic logic = new ControlLogic();
 

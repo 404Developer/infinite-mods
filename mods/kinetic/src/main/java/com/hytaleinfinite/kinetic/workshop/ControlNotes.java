@@ -63,7 +63,9 @@ public enum ControlNotes {
                 var station = BlueprintStation.at(world, x, y, z);
                 yield station == null ? null : station.settings();
             }
-            case LEVER, TIMER, REPEATER, EXTENDER -> new int[]{Controls.setting(world, x, y, z)};
+            case LEVER -> new int[]{Controls.setting(world, x, y, z)};
+            case TIMER, REPEATER, EXTENDER -> new int[]{Controls.setting(world, x, y, z),
+                Controls.inverted(world, x, y, z) ? 1 : 0, Controls.queue(world, x, y, z) ? 1 : 0};
             case MOTOR -> {
                 Float speed = KineticSource.get(world, x, y, z);
                 yield speed == null ? null : new int[]{Math.round(speed)};
@@ -123,14 +125,17 @@ public enum ControlNotes {
             }
             return true;
         }
+        if (this == TIMER || this == REPEATER || this == EXTENDER) {
+            return (settings.length == 1 || settings.length == 3 && (settings[1] == 0 || settings[1] == 1)
+                && (settings[2] == 0 || this == REPEATER && settings[2] == 1))
+                && settings[0] >= 2 && settings[0] <= Controls.MAX_STEPS;
+        }
         if (settings.length != 1) {
             return false;
         }
         int value = settings[0];
         return switch (this) {
             case LEVER -> value >= 0 && value <= 15;
-            case TIMER -> value >= 4 && value <= 1200;
-            case REPEATER, EXTENDER -> value >= 2 && value <= 1200;
             case MOTOR, CONTROLLER -> value >= -KineticSource.maxSpeed() && value <= KineticSource.maxSpeed()
                 && (this == CONTROLLER || value != 0);
             case HANDLE -> value >= -180 && value <= 180 && value != 0;
@@ -151,6 +156,7 @@ public enum ControlNotes {
             }
             case LEVER, TIMER, REPEATER, EXTENDER -> {
                 Controls.configure(world, x, y, z, settings[0]);
+                if (settings.length == 3) Controls.mode(world, x, y, z, settings[1] == 1, settings[2] == 1);
                 return Controls.setting(world, x, y, z) == settings[0];
             }
             case MOTOR -> {

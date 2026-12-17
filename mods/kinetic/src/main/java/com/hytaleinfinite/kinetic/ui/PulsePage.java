@@ -19,7 +19,8 @@ import org.joml.Vector3i;
 /** Adjust a signal strength or a time in twentieths of a second. Changes take effect immediately. */
 public final class PulsePage extends BlockScreen {
     public static final String ID = "KineticControlSettings";
-    private static final List<String> BUTTONS = List.of("Less", "Minus", "Plus", "More", "Short", "Medium", "Long", "Reset");
+    private static final List<String> BUTTONS = List.of("Less", "Minus", "Plus", "More", "Short", "Medium", "Long", "Reset",
+        "BackMinute", "Minute", "Hour", "Invert", "Queue");
     private final Ref<ChunkStore> block;
     private final String id;
     private final boolean analog;
@@ -61,6 +62,11 @@ public final class PulsePage extends BlockScreen {
     @Override
     protected void click(@Nonnull String button) {
         int current = Controls.setting(world, x, y, z);
+        if (!analog && (button.equals("Invert") || button.equals("Queue"))) {
+            Controls.mode(world, x, y, z, Controls.inverted(world, x, y, z) ^ button.equals("Invert"),
+                Controls.queue(world, x, y, z) ^ button.equals("Queue"));
+            return;
+        }
         int jump = analog ? 5 : 20;
         int value = switch (button) {
             case "Less" -> current - jump;
@@ -70,7 +76,10 @@ public final class PulsePage extends BlockScreen {
             case "Short" -> analog ? 1 : 5;
             case "Medium" -> analog ? 8 : 100;
             case "Long" -> analog ? 15 : 600;
-            case "Reset" -> analog ? 0 : 20;
+            case "Reset" -> analog ? 0 : id.equals("Kinetic_Timer") ? 20 : 2;
+            case "BackMinute" -> analog ? current : current - 1200;
+            case "Minute" -> analog ? current : current + 1200;
+            case "Hour" -> analog ? current : Controls.MAX_STEPS;
             default -> current;
         };
         if (value != current) {
@@ -92,9 +101,15 @@ public final class PulsePage extends BlockScreen {
         view.text("#MediumText", analog ? "8" : "5 s");
         view.text("#LongText", analog ? "15" : "30 s");
         int value = Controls.setting(world, x, y, z);
+        view.visible("#Timing", !analog);
+        view.visible("#Queue", id.equals("Kinetic_Pulse_Repeater"));
+        view.text("#QueueText", text("customUI.pulse." + (Controls.queue(world, x, y, z) ? "queued" : "single")));
+        view.text("#InvertText", text("customUI.pulse." + (Controls.inverted(world, x, y, z) ? "inverted" : "normal")));
         int fraction = value % 20 * 5;
+        int seconds = value / 20 % 60;
         view.text("#Setting", analog ? value + " / 15" :
-            value / 20 + (fraction < 10 ? ".0" : ".") + fraction + " s");
+            (value >= 1200 ? value / 1200 + (seconds < 10 ? ":0" : ":") : "") + seconds
+                + (fraction < 10 ? ".0" : ".") + fraction + (value < 1200 ? " s" : ""));
     }
 
     @Override

@@ -4,7 +4,7 @@ import java.util.BitSet;
 
 /** One call to step consumes the inputs settled at the previous signal boundary. */
 final class ControlLogic {
-    static final int MAX_STEPS = 1200;
+    static final int MAX_STEPS = 72_000;
     static final int DEFAULT_STEPS = 20;
     private static final int PULSE = 2;
 
@@ -25,18 +25,20 @@ final class ControlLogic {
         int clamp(int value) {
             return switch (this) {
                 case LEVER -> Math.clamp(value, 0, 15);
-                case REPEATER, EXTENDER -> Math.clamp(value, 2, MAX_STEPS);
-                case TIMER -> Math.clamp(value, 4, MAX_STEPS);
+                case REPEATER, EXTENDER, TIMER -> Math.clamp(value, 2, MAX_STEPS);
                 case POWERED_LATCH, TOGGLE_LATCH -> 0;
             };
         }
     }
 
-    // Empty block templates share a codec. Only the timed controls have a nonzero default.
+    // A control saved before per-block defaults used one second and queued every edge.
+    // New repeater and extender block templates explicitly supply two steps.
     int value = -1;
     int phase;
     int active;
     boolean rearHigh;
+    boolean inverted;
+    boolean queue = true;
     private boolean resumeHigh;
     private final BitSet pending = new BitSet(0);
 
@@ -45,7 +47,7 @@ final class ControlLogic {
     }
 
     int output(Kind kind) {
-        return kind == Kind.LEVER ? setting(kind) : active > 0 ? 15 : 0;
+        return kind == Kind.LEVER ? setting(kind) : (active > 0) != inverted ? 15 : 0;
     }
 
     /** An interval change starts a new timer cycle. Already scheduled pulses keep their due time. */
@@ -75,7 +77,7 @@ final class ControlLogic {
         switch (kind) {
             case LEVER -> { return false; }
             case REPEATER -> {
-                fired = repeat(rear && !rearHigh);
+                fired = repeat(rear && !rearHigh && (queue || pending.isEmpty()));
                 rearHigh = rear;
             }
             case EXTENDER -> active = rear ? setting(kind) + 1 : Math.max(0, active - 1);
@@ -85,7 +87,7 @@ final class ControlLogic {
                     active = 0;
                 } else if (++phase >= setting(kind)) {
                     phase = 0;
-                    active = PULSE;
+                    active = Math.min(PULSE, setting(kind) - 1);
                 } else if (active > 0) {
                     active--;
                 }
@@ -135,6 +137,13 @@ final class ControlLogic {
         resumeHigh = high;
     }
 
+    /** Translate slots of the former 1,200-step clock without postponing a wrapped pulse. */
+    void restoreMinuteClock(int[] slots) {
+        for (int slot : slots) {
+            if (slot >= 0 && slot < 1200) pending.set(slot < phase ? slot + 1200 : slot);
+        }
+    }
+
     void restorePending(int[] slots) {
         pending.clear();
         if (slots == null) {
@@ -153,6 +162,8 @@ final class ControlLogic {
         copy.phase = phase;
         copy.active = active;
         copy.rearHigh = rearHigh;
+        copy.inverted = inverted;
+        copy.queue = queue;
         copy.resumeHigh = resumeHigh;
         copy.pending.or(pending);
         return copy;

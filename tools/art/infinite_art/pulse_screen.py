@@ -110,6 +110,13 @@ def save_all(folder):
     for i in range(17):
         save(escapement(i), parts / f"Top{i or 'Idle'}@2x.png")
     rows = "\n\n    ".join(controls())
+    extra = "\n      ".join((
+        button("BackMinute", "Rate", "-1 m", 4, 4),
+        button("Minute", "Rate", "+1 m", 51, 4),
+        button("Hour", "Rate", "1 h", 98, 4),
+        button("Invert", "Go", "", 145, 3, True),
+        button("Queue", "Go", "", 202, 3, True),
+    ))
     layout = f"""// tools/art/infinite_art/pulse_screen.py
 $C = "../../Common.ui";
 
@@ -117,8 +124,11 @@ $C.@PageOverlay {{
   LayoutMode: Middle;
   Group {{
     LayoutMode: Full;
-    Anchor: (Width: {W*2}, Height: {H*2});
-    Background: "{NAME}/Panel.png";
+    Anchor: (Width: {W*2}, Height: {H*2 + 54});
+    Group {{
+      LayoutMode: Full;
+      {anchor(0, 0, W, H)}
+      Background: "{NAME}/Panel.png";
 
     {rows}
 
@@ -130,6 +140,13 @@ $C.@PageOverlay {{
         Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
         Sounds: $C.@ButtonsCancel
       );
+    }}
+    }}
+    Group #Timing {{
+      LayoutMode: Full;
+      {anchor(11, H, 259, 27)}
+      Background: #112b45;
+      {extra}
     }}
   }}
 }}

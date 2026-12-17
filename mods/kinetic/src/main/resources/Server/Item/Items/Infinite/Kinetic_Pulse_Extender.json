@@ -68,7 +68,10 @@
     },
     "BlockEntity": {
       "Components": {
-        "KineticControl": {}
+        "KineticControl": {
+          "Setting": 2,
+          "Queue": false
+        }
       }
     },
     "VariantRotation": "NESW",

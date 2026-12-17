@@ -22,6 +22,7 @@ import javax.annotation.Nullable;
 /** Floor controls read the last settled inputs and publish the next output together. */
 public final class Controls {
     private static final Map<String, Kind> KINDS = new HashMap<>();
+    public static final int MAX_STEPS = ControlLogic.MAX_STEPS;
     private static final int STEPS_PER_SECOND = 20;
 
     private Controls() {}
@@ -102,6 +103,26 @@ public final class Controls {
         }
     }
 
+    public static boolean inverted(World world, int x, int y, int z) {
+        Control control = Control.at(world, x, y, z);
+        return control != null && control.logic.inverted;
+    }
+
+    public static boolean queue(World world, int x, int y, int z) {
+        Control control = Control.at(world, x, y, z);
+        return control != null && kind(Blocks.type(world, x, y, z)) == Kind.REPEATER && control.logic.queue;
+    }
+
+    public static void mode(World world, int x, int y, int z, boolean inverted, boolean queue) {
+        Control control = Control.at(world, x, y, z);
+        Kind kind = kind(Blocks.type(world, x, y, z));
+        if (control == null || (kind != Kind.REPEATER && kind != Kind.EXTENDER && kind != Kind.TIMER)) return;
+        control.logic.inverted = inverted;
+        if (kind == Kind.REPEATER) control.logic.queue = queue;
+        BlockEntities.markChanged(world, x, y, z);
+        show(world, x, y, z, kind, control.logic.output(kind));
+    }
+
     /** Safe to call from screens and the probe. Reading the output never advances the clock. */
     public static int output(World world, int x, int y, int z) {
         Control control = Control.at(world, x, y, z);
@@ -168,6 +189,8 @@ public final class Controls {
                 + (logic.queued() > 0 ? " · Queued " + logic.queued() : ""));
             default -> {}
         }
+        if (logic.inverted) lines.add("Inverted");
+        if (kind == Kind.REPEATER) lines.add(logic.queue ? "Queue every pulse" : "Ignore pulses while waiting");
         lines.add("Output " + face + " · " + logic.output(kind) + " / 15");
     }
 

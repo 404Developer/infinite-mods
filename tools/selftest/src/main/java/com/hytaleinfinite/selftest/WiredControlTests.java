@@ -178,9 +178,9 @@ final class WiredControlTests {
     private void configureControls() {
         timer.flip(0);
         for (Line line : List.of(repeater, extender, timer)) {
-            test.expect(line.setting() == 20, line.id + " starts at one second");
-            line.configure(1, line == timer ? 4 : 2);
-            line.configure(1201, 1200);
+            test.expect(line.setting() == (line == timer ? 20 : 2), line.id + " starts at its preset interval");
+            line.configure(1, 2);
+            line.configure(72_001, 72_000);
         }
         repeater.configure(7, 7);
         extender.configure(6, 6);

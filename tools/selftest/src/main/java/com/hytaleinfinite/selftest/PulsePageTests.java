@@ -60,10 +60,14 @@ record PulsePageTests(SelfTest test, World world, int x, int y, int z) {
         test.later(25, () -> {
             player.click("Short");
             player.click("Minus");
+            player.click("Invert");
+            player.click("Queue");
         });
         test.later(29, () -> {
             test.expect("0.20 s".equals(player.text("Setting")) && Controls.setting(world, x + 3, y, z) == 4,
                 "pulse delay adjusts in twentieths of a second");
+            test.expect(Controls.inverted(world, x + 3, y, z) && Controls.queue(world, x + 3, y, z)
+                && Controls.output(world, x + 3, y, z) == 15, "an inverted queued repeater idles high");
             player.click(BlockScreen.CLOSE);
         });
         test.later(32, () -> player.open(page(player, 2)));
@@ -82,16 +86,28 @@ record PulsePageTests(SelfTest test, World world, int x, int y, int z) {
             player.click("Less");
         });
         test.later(50, () -> {
-            test.expect(Controls.setting(world, x + 9, y, z) == 4, "the timer respects its minimum period");
+            test.expect(Controls.setting(world, x + 9, y, z) == 2, "the timer respects its minimum period");
             test.place(x + 9, y, z - 1, "Signals_Constant", UP);
+            player.click("Hour");
+            player.click("Minute");
+            player.click("Invert");
+        });
+        test.later(54, () -> {
+            test.expect("60:00.00".equals(player.text("Setting")) && Controls.setting(world, x + 9, y, z) == 72_000
+                && Controls.output(world, x + 9, y, z) == 15, "an inhibited inverted timer rests high at the one hour limit");
+            player.click("BackMinute");
+        });
+        test.later(58, () -> {
+            test.expect(Controls.setting(world, x + 9, y, z) == 70_800, "subtract a minute from the timer");
+            player.click("Invert");
             player.click("Reset");
         });
-        test.later(56, () -> {
+        test.later(64, () -> {
             screens.checkFeed("a stopped timer", page(player, 3), false);
             test.expect("1.00 s".equals(player.text("Setting")) && Controls.setting(world, x + 9, y, z) == 20,
                 "the timer resets to one second");
             player.click(BlockScreen.CLOSE);
         });
-        test.later(59, then);
+        test.later(67, then);
     }
 }
