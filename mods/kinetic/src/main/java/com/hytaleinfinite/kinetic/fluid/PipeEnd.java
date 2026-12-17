@@ -119,7 +119,7 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
             var other = Fluids.fluid(world, x(cell), y(cell), z(cell));
             rock = Cooling.into(world, cell, id, other);
             poured = rock != null ? Cooling.place(world, cell, rock, other)
-                : measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), id + "_Source", 1);
+                : measure < VOLUME || Fluids.set(world, x(cell), y(cell), z(cell), WorldLiquids.sourceId(id), 1);
         }
         if (n > 0) PipeSpray.drip(world, pipe, at, cell, id);
         if (poured) {

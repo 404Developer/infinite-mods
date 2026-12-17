@@ -100,7 +100,7 @@ public final class CanisterUse extends SimpleInstantInteraction {
         if (held.getQuantity() > 1 && ContainerPort.of(inventory).insert(result, true) != 1) return false;
         var measure = new FluidStore(VOLUME);
         if (take) measure.set(id, VOLUME);
-        if (!Fluids.set(world, x, y, z, take ? null : id + "_Source", take ? 0 : 1)) return false;
+        if (!Fluids.set(world, x, y, z, take ? null : WorldLiquids.sourceId(id), take ? 0 : 1)) return false;
         if (!FluidContainers.exchange(measure, items, slot, held, inventory)) {
             Fluids.set(world, x, y, z, old == null ? null : old.getId(), level);
             return false;

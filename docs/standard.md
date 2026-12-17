@@ -780,6 +780,27 @@ and marks real changes for saving. Check for null. Look up both ends before
 transferring. Pass the source, destination and maximum volume to
 `FluidLookup.move(from, to, max)` to get the volume that moved.
 
+Use `FluidLookup.findAll(world, x, y, z, side)` to visit all ports behind one
+connection. Compare `FluidLookup.identity(port)` by reference to detect the
+same reservoir behind two faces. Transfer through the original port to preserve
+its permissions and save behavior.
+
+A registered Hytale liquid works with the shared canister. For a tank-only liquid
+or a custom world source name, register the id in plugin setup.
+
+```java
+FluidContainers.register("MyMod_Coolant", "Coolant");
+FluidContainers.register("MyMod_Sap", "Sap", "MyMod_Sap_Spring");
+```
+
+Use the same stable id on the fluid port. Extra ids travel in the sample canister's
+metadata. Use `FluidContainers.fill(empty, id)` and `FluidContainers.fluid(stack)`
+to encode and recover the liquid. `WorldLiquids.hasSource(id)` checks for the
+corresponding world asset. The default source name adds `_Source`. An explicit
+source name allows a different convention. Each id and source must be unique.
+Repeating the same registration is safe. A missing source leaves tank transfers
+available and prevents pouring the liquid into the world.
+
 Both `insert(id, amount, simulate)` and `extract(id, amount, simulate)` return the
 volume accepted. A simulation must leave the port unchanged. The port must honour
 that volume or any smaller amount until its state changes. This lets a pipe check

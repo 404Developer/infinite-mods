@@ -381,13 +381,23 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
     private void samples() {
         var empty = new ItemStack(EMPTY, 12);
         for (String id : new String[]{"Poison", "Slime", "Slime_Red", "Tar", "Tar_Void",
-                "Honey", "Chocolate", "BuildersTea", "Milk", "Water_Finite"}) {
+                "Honey", "Chocolate", "BuildersTea", "Milk", "Water_Finite", "SelfTest_Coolant", "SelfTest_Sap"}) {
             var filled = FluidContainers.fill(empty, id);
             test.expect(filled != null && filled.getQuantity() == 1 && filled.getItem() != null
                 && id.equals(FluidContainers.fluid(filled)) && one(FluidContainers.drain(filled), EMPTY)
                 && empty.getQuantity() == 12 && spout().insert(id, 1_000, true) == 1_000,
                 "round trip the full identity of " + id + " through a portable measure");
         }
+        FluidContainers.register("SelfTest_Sap", "Test Sap", "SelfTest_Sap_Spring");
+        boolean conflict = false;
+        try {
+            FluidContainers.register("Other_Liquid", "Other", "SelfTest_Sap_Spring");
+        } catch (IllegalArgumentException expected) {
+            conflict = true;
+        }
+        test.expect(conflict && "Test Sap".equals(FluidContainers.name("SelfTest_Sap"))
+            && WorldLiquids.hasSource("SelfTest_Sap") && !WorldLiquids.hasSource("SelfTest_Coolant")
+            && !FluidContainers.supported("Other_Liquid"), "source aliases are unique and tank-only registrations stay portable");
         test.expect(FluidContainers.fill(empty, "ImaginaryLiquid") == null
             && FluidContainers.fluid(new ItemStack(EMPTY + "_Sample", 1)).isEmpty(),
             "a blank or unregistered sample creates no liquid");

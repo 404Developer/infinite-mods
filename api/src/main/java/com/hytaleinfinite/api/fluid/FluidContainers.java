@@ -22,8 +22,20 @@ public final class FluidContainers {
 
     private FluidContainers() {}
 
+    /** Give an add-on liquid a stable canister identity without requiring a new item asset. */
+    public static void register(String id, String displayName) {
+        register(id, displayName, null);
+    }
+
+    /** Use a nonstandard source id for world transfers. World placement always requires a real asset. */
+    public static void register(String id, String displayName, @Nullable String sourceId) {
+        WorldLiquids.register(id, displayName, sourceId);
+    }
+
     @Nonnull
     public static String name(@Nonnull String id) {
+        String registered = WorldLiquids.name(id);
+        if (registered != null) return registered;
         return switch (id) {
             case "CrudeOil" -> "Crude Oil";
             case "HeavyOil" -> "Heavy Oil";
@@ -54,7 +66,7 @@ public final class FluidContainers {
 
     public static boolean supported(@Nonnull String fluid) {
         if (fluid.isBlank() || fluid.length() > 128) return false;
-        if (!"Sample".equals(skin(fluid))) return true;
+        if (!"Sample".equals(skin(fluid)) || WorldLiquids.name(fluid) != null) return true;
         if ("MosshornMilk".equals(fluid) || LiquidMeasure.potion(fluid) || WorldLiquids.hasSource(fluid)) return true;
         var asset = Fluid.getAssetMap().getAsset(fluid);
         return asset != null && asset != Fluid.EMPTY && !asset.isUnknown() && fluid.equals(asset.getId());

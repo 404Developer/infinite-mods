@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.annotation.Nonnull;
@@ -20,6 +21,8 @@ public final class SelfTestPlugin extends JavaPlugin {
     @Override
     protected void setup() {
         TestStorage.setup(this);
+        FluidContainers.register("SelfTest_Coolant", "Test Coolant");
+        FluidContainers.register("SelfTest_Sap", "Test Sap", "SelfTest_Sap_Spring");
         getEntityStoreRegistry().registerSystem(new CanisterTests.Protection());
         getEntityStoreRegistry().registerSystem(new LayerTests.Protection());
         getEntityStoreRegistry().registerSystem(new RailWrenchTests.Protection());

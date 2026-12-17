@@ -91,6 +91,18 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(TankUse.use(world, ref, new Vector3i(x + 5, y, z)) && milk.equals(items.getItemStack(slot))
                 && "Milk".equals(FluidPipe.at(world, x + 5, y, z).selected()),
                 "a filled bucket programs an industrial filter without being spent");
+            var coolant = FluidContainers.fill(empty, "SelfTest_Coolant");
+            items.setItemStackForSlot(slot, coolant, false);
+            test.expect(TankUse.use(world, ref, drain) && TankUse.use(world, ref, drain)
+                && TankUse.use(world, ref, spout) && TankUse.use(world, ref, spout) && coolant.equals(items.getItemStack(slot)),
+                "an add-on liquid transfers through the drain and spout without a world asset");
+            test.expect(TankUse.use(world, ref, new Vector3i(x + 5, y, z))
+                && "SelfTest_Coolant".equals(FluidPipe.at(world, x + 5, y, z).selected())
+                && TankUse.use(world, ref, source) && "SelfTest_Coolant".equals(creative.fluid()),
+                "an add-on canister programs the filter and the entire creative supply");
+            items.setItemStackForSlot(slot, poison, false);
+            test.expect(TankUse.use(world, ref, source) && "Poison".equals(creative.fluid()),
+                "switch the creative supply from an add-on to a tinted sample");
             items.setItemStackForSlot(slot, empty, false);
             visitor.stand(x + 24, y, z + 1);
             test.expect(!TankUse.use(world, ref, source) && FluidContainers.empty(items.getItemStack(slot)), "reject remote tank use");

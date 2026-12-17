@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.fluid;
 
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -31,7 +32,7 @@ final class HoseBasin {
     private HoseBasin() {}
 
     static Target find(World world, long nozzle, String fluid) {
-        String source = fluid + "_Source";
+        String source = WorldLiquids.sourceId(fluid);
         Target target = search(nozzle, pos -> {
             var block = Blocks.type(world, x(pos), y(pos), z(pos));
             if (block == null) return Cell.UNSAFE;

@@ -59,7 +59,7 @@ record CanisterTests(SelfTest test, World world, int x, int y, int z) {
         try {
             inventory.clear();
             var empty = new ItemStack(FluidContainers.EMPTY);
-            for (String id : List.of("Water", "Lava", "Honey", "Chocolate", "Tar_Void", "Poison")) {
+            for (String id : List.of("Water", "Lava", "Honey", "Chocolate", "Tar_Void", "Poison", "SelfTest_Sap")) {
                 var full = FluidContainers.fill(empty, id);
                 items.setItemStackForSlot(slot, full, false);
                 test.expect(CanisterUse.use(world, actor) && empty.equals(items.getItemStack(slot))

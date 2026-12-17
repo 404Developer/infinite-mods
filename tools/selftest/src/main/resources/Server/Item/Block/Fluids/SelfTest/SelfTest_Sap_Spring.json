@@ -1,0 +1,9 @@
+{
+  "MaxFluidLevel": 1,
+  "Opacity": "Transparent",
+  "Textures": [{"Weight": 1, "All": "BlockTextures/Infinite/Kinetic/Fluid_Honey.png"}],
+  "ParticleColor": "#d78a16",
+  "BlockParticleSetId": "Water",
+  "BlockSoundSetId": "Mud",
+  "FluidFXId": "Mud"
+}

@@ -54,7 +54,7 @@ public final class Fluids {
 
     /** Whether the fluid is a source, which stays where it is and never flows. */
     public static boolean isSource(@Nullable Fluid fluid) {
-        return fluid != null && fluid.getId() != null && fluid.getId().endsWith("_Source");
+        return com.hytaleinfinite.api.fluid.WorldLiquids.source(fluid);
     }
 
     /**

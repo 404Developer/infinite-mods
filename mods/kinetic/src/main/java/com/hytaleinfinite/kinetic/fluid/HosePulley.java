@@ -191,7 +191,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         BlockType floor = Blocks.type(world, x, tip() - 1, z);
         var below = Fluids.fluid(world, x, tip() - 1, z);
         if (below != null) {
-            return (id + "_Source").equals(below.getId());
+            return WorldLiquids.sourceId(id).equals(below.getId());
         }
         return floor != null && floor.getMaterial() == BlockMaterial.Solid;
     }
@@ -292,7 +292,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
             if (!complete) {
                 return buffer.insert(id, accepted, false);
             }
-            if (!Fluids.set(world, BlockPos.x(target), BlockPos.y(target), BlockPos.z(target), id + "_Source", 1)) {
+            if (!Fluids.set(world, BlockPos.x(target), BlockPos.y(target), BlockPos.z(target), WorldLiquids.sourceId(id), 1)) {
                 return 0;
             }
             buffer.set("", 0);
