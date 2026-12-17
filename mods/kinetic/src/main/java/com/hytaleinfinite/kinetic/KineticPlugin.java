@@ -274,7 +274,9 @@ public final class KineticPlugin extends JavaPlugin {
         getChunkStoreRegistry().registerSystem(new BlockConfigSync<>(crankType) {});
         HandCranks handCranks = new HandCranks(crankType, cranks);
         WorldTicks.register(handCranks::tick);
-        KineticNetworks.onChange(new DriveEffects());
+        var effects = new DriveEffects();
+        KineticNetworks.onChange(effects);
+        WorldTicks.register(effects::tick);
 
         BlockTracker wheels = new BlockTracker(wheelType) {};
         getChunkStoreRegistry().registerSystem(wheels);

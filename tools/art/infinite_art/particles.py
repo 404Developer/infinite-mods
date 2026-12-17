@@ -178,6 +178,27 @@ def write_drive_particles(resources: Path) -> None:
     from math import cos, sin, tau
     folder = resources / FOLDER
 
+    for name, colour in (("Kinetic_Overload", "#6B3A32"), ("Kinetic_Recovery", "#F6F7EC")):
+        smoke = name == "Kinetic_Overload"
+        cloud = spawner("Kinetic_Smoke.png", .5, (.43, .72) if smoke else (.22, .37), (4, 4) if smoke else (9, 9), (0, 3),
+                        start={"Scale": {"X": span(.31, .48)}, "Color": colour, "Opacity": .85},
+                        animation={"0": {"Opacity": 1}, "50": {"Opacity": .8}, "100": {"Opacity": 0}},
+                        attractor={"LinearAcceleration": vector((0, 1, 0), .55)},
+                        speed=(.35, .86) if smoke else (1.9, 2.5), pitch=(50, 90) if smoke else (-75, 75), spread=.18)
+        cloud["SpawnRate"] = span(180, 180)
+        write_json(folder / "Spawners" / f"{name}.particlespawner", cloud)
+        spawners = [{"SpawnerId": name, "FixedRotation": True, "PositionOffset": {"Y": .52 if smoke else 0}}]
+        if smoke:
+            # A translucent wash over each face leaves the stopped mechanism and its fitted parts visible.
+            warning = spawner("Kinetic_Smoke.png", 0, (.56, .64), (1, 1), (0, 3),
+                              start={"Scale": {"X": span(.94, 1.04)}, "Color": "#FF4527", "Opacity": .42},
+                              animation={"0": {"Opacity": .9}, "40": {"Opacity": 1}, "100": {"Opacity": 0}},
+                              attractor={"LinearAcceleration": vector((0, 0, 0), 0)}, spread=0)
+            write_json(folder / "Spawners" / "Kinetic_Overload_Glow.particlespawner", warning)
+            spawners.extend({"SpawnerId": "Kinetic_Overload_Glow", "FixedRotation": True,
+                             "PositionOffset": vector(way, .53)} for way in WAYS.values())
+        write_json(folder / f"{name}.particlesystem", {"Spawners": spawners, "CullDistance": 32, "BoundingRadius": 1.8})
+
     for tier, colour, duration in (("Slow", "#88E49F", .65), ("Moderate", "#6AD9FF", .43), ("Fast", "#FFC15D", .28)):
         name = "Kinetic_Ring_" + tier
         dot = spawner("Kinetic_Sparks.png", 0, (.16, .16), (1, 1), (0, 3),

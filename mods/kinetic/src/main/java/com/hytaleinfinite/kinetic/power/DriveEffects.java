@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Bits;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
@@ -22,27 +23,76 @@ public final class DriveEffects implements KineticNetworks.ChangeListener {
     private static final class Budget {
         long tick = -1;
         int left;
+        int puffs;
+        final LongLinkedOpenHashSet stalled = new LongLinkedOpenHashSet();
+        final Long2LongOpenHashMap puffAfter = new Long2LongOpenHashMap();
         final Long2LongOpenHashMap recent = new Long2LongOpenHashMap();
 
-        boolean ready(long now, long pos) {
+        void reset(long now) {
             if (tick != now) {
                 tick = now;
                 left = 8;
+                puffs = 12;
                 recent.values().removeIf((long until) -> until <= now);
             }
-            return left > 0 && !recent.containsKey(pos);
         }
+    }
+
+    /** Cycle through stalls in delivery order, including factories bigger than the packet budget. */
+    public void tick(World world) {
+        var budget = worlds.get(world);
+        if (budget == null || budget.stalled.isEmpty()) return;
+        long now = world.getTick();
+        budget.reset(now);
+        var networks = KineticNetworks.of(world);
+        boolean occupied = !world.getPlayerRefs().isEmpty();
+        int checks = Math.min(64, budget.stalled.size());
+        for (int i = 0; i < checks && budget.puffs > 0; i++) {
+            long pos = budget.stalled.removeFirstLong();
+            var node = networks.node(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (node == null || node.network().status() != KineticNetworks.Status.OVERSTRESSED) {
+                budget.puffAfter.remove(pos);
+                continue;
+            }
+            budget.stalled.add(pos);
+            if (!occupied || budget.puffAfter.get(pos) > now) continue;
+            budget.puffAfter.put(pos, now + Math.max(1, world.getTps()));
+            puff(world, budget, pos, "Kinetic_Overload");
+        }
+    }
+
+    private void puff(World world, Budget budget, long pos, String effect) {
+        budget.reset(world.getTick());
+        if (budget.puffs <= 0) return;
+        var at = new Vector3d(BlockPos.x(pos) + .5, BlockPos.y(pos) + .5, BlockPos.z(pos) + .5);
+        var viewers = Bits.near(world, at);
+        if (viewers.isEmpty()) return;
+        budget.puffs--;
+        ParticleUtil.spawnParticleEffect(effect, at, viewers, world.getEntityStore().getStore());
     }
 
     @Override
     public void changed(World world, long pos, Direction front, @Nullable KineticNetworks.Node before, KineticNetworks.Node after) {
+        if (after.network().status() == KineticNetworks.Status.OVERSTRESSED) {
+            worlds.computeIfAbsent(world, w -> new Budget()).stalled.add(pos);
+            return;
+        }
+        if (before != null && before.network().status() == KineticNetworks.Status.OVERSTRESSED) {
+            var budget = worlds.get(world);
+            if (budget != null) {
+                budget.stalled.remove(pos);
+                budget.puffAfter.remove(pos);
+                if (after.network().status() == KineticNetworks.Status.RUNNING) puff(world, budget, pos, "Kinetic_Recovery");
+            }
+        }
         if (world.getPlayerRefs().isEmpty()) return;
         var tier = DriveRules.current().tier(after.speed());
         if (tier == DriveRules.Tier.NONE || before != null && before.speed() == after.speed()) return;
         var axis = after.speed() < 0 ? front.opposite() : front;
         String way = axis.name().charAt(0) + axis.name().substring(1).toLowerCase(Locale.ROOT);
         var budget = worlds.computeIfAbsent(world, w -> new Budget());
-        if (!budget.ready(world.getTick(), pos)) return;
+        budget.reset(world.getTick());
+        if (budget.left <= 0 || budget.recent.containsKey(pos)) return;
         var at = new Vector3d(BlockPos.x(pos) + .5, BlockPos.y(pos) + .5, BlockPos.z(pos) + .5);
         var viewers = Bits.near(world, at);
         if (viewers.isEmpty()) return;

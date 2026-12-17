@@ -1,0 +1,67 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Overload",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "Y": 0.52
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Overload_Glow",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.53,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Overload_Glow",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.53,
+        "Y": 0.0,
+        "Z": 0.0
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Overload_Glow",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.53,
+        "Z": 0.0
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Overload_Glow",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.53,
+        "Z": 0.0
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Overload_Glow",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.53
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Overload_Glow",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": -0.53
+      }
+    }
+  ],
+  "CullDistance": 32,
+  "BoundingRadius": 1.8
+}

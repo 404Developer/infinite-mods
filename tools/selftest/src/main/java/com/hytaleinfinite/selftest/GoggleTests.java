@@ -46,6 +46,7 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         var text = visitor.instruments;
         int wait = Math.max(8, world.getTps() / 2);
         int[] updates = {0};
+        String location = " " + (x + .5) + " " + (y + .5) + " " + (z + .5);
         visitor.stand(x + .5, y - 1, z + 4.5);
         var eye = BlockHit.eye(store, ref);
         var look = Rotation3f.lookAt(eye, new Vector3d(x + .5, y + .5, z + .5));
@@ -65,10 +66,14 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
             test.expect("Dynamo".equals(text.get("PartName")) && text.getOrDefault("Mode", "").contains("OVERSTRESSED")
                     && text.getOrDefault("Line0", "").contains("Part demand") && text.getOrDefault("Line1", "").contains("Network"),
                 "equipped goggles show the part, stopped speed, individual and shared load · " + text);
+            test.expect(visitor.particles().contains("Kinetic_Overload" + location), "overload smoke reaches nearby players");
             test.place(x - 1, y, z, "Kinetic_Creative_Motor", Direction.EAST);
-            test.place(x, y, z, "Kinetic_Shaft", Direction.EAST);
         });
-        test.later(3 * wait, () -> KineticSource.set(world, x - 1, y, z, -32));
+        test.later(3 * wait, () -> {
+            test.expect(visitor.particles().contains("Kinetic_Recovery" + location), "the same dynamo puffs once when power returns");
+            test.place(x, y, z, "Kinetic_Shaft", Direction.EAST);
+            KineticSource.set(world, x - 1, y, z, -32);
+        });
         test.later(4 * wait, () -> {
             var motor = KineticNetworks.of(world).node(x - 1, y, z);
             test.expect(motor != null && motor.capacity() == 32 * 16384 && motor.capacity() == motor.network().capacity(),
@@ -77,11 +82,13 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
                     && "Moderate".equals(text.get("TierModerate")) && text.getOrDefault("TierSlow", "").isEmpty()
                     && text.getOrDefault("Line2", "").isEmpty(),
                 "looking at the same cell follows a new part and clears the fault · " + text);
-            test.expect(visitor.particles().contains("Kinetic_Ring_Moderate_West " + (x + .5) + " " + (y + .5) + " " + (z + .5)),
+            test.expect(visitor.particles().contains("Kinetic_Ring_Moderate_West" + location),
                 "a reversed shaft sends a blue rotation ring about its west axis");
             updates[0] = visitor.instrumentUpdates.get();
         });
         test.later(6 * wait, () -> {
+            test.expect(visitor.particles().stream().filter(("Kinetic_Recovery" + location)::equals).count() == 1,
+                "steady power does not repeat the recovery effect");
             test.expect(updates[0] == visitor.instrumentUpdates.get(), "a steady instrument sends no repeat packets");
             head.setRotation(Rotation3f.lookAt(eye, new Vector3d(x - .5, y + .5, z + .5)));
             var crouch = new MovementStates();
