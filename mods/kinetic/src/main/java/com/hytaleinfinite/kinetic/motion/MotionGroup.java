@@ -32,6 +32,7 @@ public final class MotionGroup {
     private boolean hoist;
     private boolean carriesHolds;
     private boolean hasTool;
+    private LongSet clamps;
     private LongSet previous;
     private final LongLinkedOpenHashSet blocks = new LongLinkedOpenHashSet();
     private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
@@ -172,6 +173,15 @@ public final class MotionGroup {
             boolean chassis = CHASSIS.equals(name);
             boolean radial = RADIAL.equals(name);
             Direction forward = MountedMachines.HARVESTER.equals(name) ? MobileWorkshop.face(world, pos) : facing(world, pos);
+            if (STICKER.equals(name)) {
+                var sticker = LinearDrive.at(world, pos);
+                if (sticker == null) {
+                    AssemblyIssue.fail(world, pos, "Sticker unavailable");
+                    return NONE;
+                }
+                long cargo = BlockPos.offset(pos, forward);
+                if (sticker.held && !empty(world, cargo) && !BlockMotion.path(world, cargo) && !add(cargo)) return NONE;
+            }
             if (chassis) {
                 var setting = Chassis.get(world, pos, false);
                 if (setting.faces().front() && !row(pos, forward, setting.limit())
@@ -203,10 +213,15 @@ public final class MotionGroup {
                     continue;
                 }
                 if (STICKER.equals(neighbour)) {
-                    LinearDrive pad = LinearDrive.at(world, near);
-                    if (pad == null || pad.held && facing(world, near) == side.opposite()) {
-                        AssemblyIssue.fail(world, near, "Locked by sticker");
-                        return NONE;
+                    Direction normal = facing(world, near);
+                    if (carriesHolds && normal == side && !add(near)) return NONE;
+                    if (normal == side.opposite()) {
+                        LinearDrive pad = LinearDrive.at(world, near);
+                        if (pad == null || pad.held) {
+                            // The cargo may be visited before the frame carrying this pad.
+                            if (clamps == null) clamps = new LongOpenHashSet();
+                            clamps.add(near);
+                        }
                     }
                     continue;
                 }
@@ -227,6 +242,11 @@ public final class MotionGroup {
                     return NONE;
                 }
             }
+        }
+        if (clamps != null) for (long pad : clamps) {
+            if (blocks.contains(pad)) continue;
+            AssemblyIssue.fail(world, pad, "Locked by sticker");
+            return NONE;
         }
         return blocks.toLongArray();
     }
@@ -275,7 +295,7 @@ public final class MotionGroup {
             }
             // A drill caps its mounting row. The rock touching its tip is a job, never cargo.
             String name = id(world, pos);
-            if (CONTACT.equals(name) || MobileWorkshop.head(name) || workshop && MobileWorkshop.cargo(name)) {
+            if (CONTACT.equals(name) || STICKER.equals(name) || MobileWorkshop.head(name) || workshop && MobileWorkshop.cargo(name)) {
                 break;
             }
         }

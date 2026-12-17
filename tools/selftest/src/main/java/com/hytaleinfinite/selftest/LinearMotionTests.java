@@ -174,6 +174,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             put(i, 4, 6, CHASSIS, SOUTH);
             put(i, 4, 7, i == 9 ? STONE : DIRT, UP);
         }
+        put(8, 4, 7, STICKER, WEST);
+        put(7, 4, 7, STONE, UP);
+        wrench(8, 4, 7, false);
         put(10, 5, 7, CONTACT, UP);
         wrench(10, 5, 7, false); // The motor can already start on the placement tick.
         put(10, 6, 10, CONTACT, DOWN);
@@ -329,6 +332,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "three poles push a two-block row to its end stop in order");
         test.expect(is(9, 4, 8, STICKY_HEAD) && is(9, 4, 9, CHASSIS) && is(10, 4, 9, CHASSIS)
             && is(9, 4, 10, STONE) && is(10, 4, 10, DIRT), "sticky ram moves the whole platform");
+        test.expect(is(8, 4, 10, STICKER) && drive(8, 4, 10).gripping() && is(7, 4, 10, STONE)
+            && is(7, 4, 7, BlockType.EMPTY_KEY), "a gripping pad carries loose cargo on its face for three steps");
+        put(8, 5, 10, SIGNAL, UP);
         test.expect(Blocks.state(world, x + 11, y + 4, z + 10).equals("On")
             && Blocks.state(world, x + 12, y + 4, z + 10).equals("Level15"), "a touching load lights the rear signal display");
         test.expect(is(10, 5, 10, CONTACT) && drive(10, 5, 10).reversed()
@@ -420,6 +426,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "the released load crosses an opposite-facing screw segment");
         test.expect(Blocks.state(world, x + 12, y + 4, z + 10).equals(Blocks.DEFAULT_STATE),
             "an inverted contact suppresses the occupied output");
+        test.expect(is(8, 4, 10, STICKER) && !drive(8, 4, 10).gripping(),
+            "a station signal releases the pad on the stopped platform");
         put(13, 4, 17, FIXED, UP);
         speed(2, 4, 5, -128);
         wrench(9, 4, 5, false);
@@ -449,6 +457,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(drive(9, 4, 5).length() == 0 && drive(9, 4, 5).reversed()
             && is(9, 4, 6, CHASSIS) && is(10, 4, 7, DIRT) && is(9, 4, 7, STONE),
             "wrench reversal pulls the chassis and both rows home");
+        test.expect(is(8, 4, 7, STICKER) && !drive(8, 4, 7).gripping()
+            && is(7, 4, 10, STONE) && is(7, 4, 7, BlockType.EMPTY_KEY),
+            "the released pad goes home without dragging or duplicating its parcel");
         test.expect(is(15, 4, 6, ADHESIVE) && is(15, 5, 6, STONE), "negative rotation pulls back the adhesive assembly");
         test.expect(parked(2, 4, 15) && parked(2, 3, 14) && is(2, 5, 16, STONE),
             "wrenching the middle screw returns both cars");

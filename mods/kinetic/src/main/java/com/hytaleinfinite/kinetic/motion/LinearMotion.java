@@ -74,6 +74,20 @@ public final class LinearMotion {
         SignalInputs.register(GANTRY);
         SignalInputs.register(STICKER, LinearMotion::pulse);
         SignalOutputs.register(CONTACT, LinearMotion::contact);
+        BlockMotion.registerFitting(STICKER, (world, from) -> {
+            LinearDrive pad = LinearDrive.at(world, from);
+            if (pad == null) return null;
+            boolean held = pad.held, powered = pad.powered;
+            return (where, pos) -> {
+                LinearDrive next = LinearDrive.at(where, pos);
+                if (next == null || !STICKER.equals(id(where, pos))) return false;
+                next.held = held;
+                next.powered = powered;
+                show(where, pos, held);
+                changed(where, pos);
+                return true;
+            };
+        });
         BlockMotion.registerFitting(CONTACT, (world, from) -> {
             LinearDrive drive = LinearDrive.at(world, from);
             if (drive == null) return null;
