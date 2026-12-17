@@ -140,6 +140,9 @@ public final class Belts {
                 continue;
             }
             BeltPath path = block.path(world, x, y, z);
+            if (path != null && path.carries() && !path.slopes() && Math.floorMod(turn, CHECK_EVERY) == 0) {
+                BeltFinish.tunnel(world, x, y, z);
+            }
             if (path == null || block.index() != 0 || !path.carries()) {
                 continue;
             }

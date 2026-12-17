@@ -2,6 +2,8 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -194,6 +196,47 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
                 "the original tread returns at " + i);
             test.expect(Belts.things(world, x, y, z + 4).equals(java.util.List.of(cargo))
                 && count(stock, "Infinite_Canister_Water") == 1, "washing leaves the water container and cargo in place");
+            var casing = new ItemStack("Kinetic_Steel_Casing", 4);
+            stock.setItemStackForSlot((short) 0, casing);
+            test.expect(BeltTools.decorate(world, player.ref(), here(8), casing), "fit a steel guard under the cargo");
+        });
+        test.later(80, () -> {
+            test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintCaseSteel") && count(stock, "Kinetic_Steel_Casing") == 4
+                && !Blocks.state(world, x, y, z + 7).contains("Case"), "the casing fits just one block and leaves the sample");
+            var wool = new ItemStack("Cloth_Block_Wool_Red");
+            stock.setItemStackForSlot((short) 0, wool);
+            test.expect(BeltTools.decorate(world, player.ref(), here(8), wool), "redye the cased section");
+        });
+        test.later(85, () -> {
+            test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintRedCaseSteel"), "colour and casing coexist on a loaded section");
+            player.stand(x + 3.5, y + 1, z + 8.5);
+            test.place(x, y + 1, z + 8, "Kinetic_Belt_Tunnel", Direction.UP);
+            test.place(x, y + 1, z + 6, "Kinetic_Sorting_Tunnel", Direction.UP);
+            test.place(x, y + 1, z + 5, "Kinetic_Belt_Tunnel", Direction.UP);
+        });
+        test.later(110, () -> {
+            test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintRedCaseSteel")
+                    && Blocks.state(world, x, y, z + 6).endsWith("TintRedAutoGilt")
+                    && Blocks.state(world, x, y, z + 5).endsWith("TintRedAutoRiveted"),
+                "tunnels cover bare treads in their own finish and respect a manual casing");
+            for (int i : new int[]{5, 6, 8}) test.place(x, y + 1, z + i, "air", Direction.UP);
+        });
+        var motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var old = motion.getMovementStates();
+        test.later(135, () -> {
+            test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintRedCaseSteel")
+                    && Blocks.state(world, x, y, z + 6).endsWith("TintRed")
+                    && Blocks.state(world, x, y, z + 5).endsWith("TintRed"),
+                "only the automatic covers go with their tunnels");
+            var states = new MovementStates();
+            states.crouching = true;
+            motion.setMovementStates(states);
+            click(player, 8, false);
+        });
+        test.later(140, () -> {
+            motion.setMovementStates(old);
+            test.expect(Blocks.state(world, x, y, z + 8).endsWith("TintRed") && part(8, Belt.Kind.MIDDLE, 4, 6)
+                    && Belts.things(world, x, y, z + 4).equals(java.util.List.of(cargo)), "crouch-wrench lifts a casing without splitting the belt");
             stock.clear();
             if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
             then.run();

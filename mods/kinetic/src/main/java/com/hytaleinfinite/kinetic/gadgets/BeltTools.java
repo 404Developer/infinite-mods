@@ -25,6 +25,7 @@ public final class BeltTools {
         if (hand == null || !(extend ? BeltBuilder.ITEM : WrenchInteraction.ID).equals(hand.tool().getItemId())
                 || Belts.at(world, target.x, target.y, target.z) == null || !GadgetHand.visible(world, hand.ref(), target)) return false;
         var at = new Vector3i(target);
+        if (!extend && hand.crouch() && BeltChange.cased(world, at)) return finish(hand, at, "Case");
         var plan = BeltChange.plan(world, at, extend);
         if (plan.refusal() != null) hand.tell(plan.refusal());
         else world.execute(() -> edit(hand, at, extend, plan));
@@ -34,6 +35,7 @@ public final class BeltTools {
     private static final String WOOL = "Cloth_Block_Wool_";
 
     static boolean swatch(ItemStack item) {
+        if (DriveFittings.casing(item.getItemId())) return true;
         if (item.getItemId().startsWith(WOOL) && PowerPaint.sample(item.getItemId())) return true;
         var measure = LiquidMeasure.drain(item);
         return measure != null && "Water".equals(measure.liquid());
@@ -46,14 +48,19 @@ public final class BeltTools {
         if (hand == null || !held.equals(hand.tool()) || hand.crouch() || !GadgetHand.visible(world, hand.ref(), target)) return false;
         var at = new Vector3i(target);
         String id = held.getItemId();
-        String colour = id.startsWith(WOOL) ? "Tint" + id.substring(WOOL.length()).replace("_", "") : "";
+        if (DriveFittings.casing(id)) return finish(hand, at, "Case" + id.substring("Kinetic_".length(), id.length() - "_Casing".length()));
+        return finish(hand, at, id.startsWith(WOOL) ? "Tint" + id.substring(WOOL.length()).replace("_", "") : "");
+    }
+
+    private static boolean finish(GadgetHand hand, Vector3i at, String colour) {
+        var world = hand.world();
         var plan = BeltChange.decorate(world, at, colour);
         if (plan.refusal() != null) hand.tell(plan.refusal());
         else world.execute(() -> {
             if (!hand.valid() || !plan.equals(BeltChange.decorate(world, at, colour))) return;
             for (var entry : plan.after().entrySet()) {
                 if (!permit(hand, entry.getKey(), entry.getValue())) {
-                    hand.tell("You need permission to colour the whole belt.");
+                    hand.tell("You need permission to change the belt finish.");
                     return;
                 }
             }

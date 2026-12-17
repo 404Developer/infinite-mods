@@ -146,16 +146,29 @@ public record BeltChange(Map<Long, Part> before, Map<Long, Part> after, int belt
             line(after, axles, slice(p, cut, n - cut));
         }
         if (!before.keySet().equals(after.keySet())) return refuse(INCOMPLETE);
-        String colour = before.get(p.block(i)).finish();
-        after.replaceAll((pos, part) -> part.path() == null ? part : part.with(colour));
+        String colour = BeltFinish.colour(before.get(p.block(i)).finish());
+        after.replaceAll((pos, part) -> part.path() == null ? part
+            : part.with(BeltFinish.combine(colour, BeltFinish.cover(before.get(pos).finish()))));
         return new BeltChange(Map.copyOf(before), Map.copyOf(after), count(after) - count(before), axles.size() - start, null);
+    }
+
+    public static boolean cased(World world, Vector3i at) {
+        return BeltFinish.cover(BeltFinish.read(world, at.x, at.y, at.z)).startsWith("Case");
     }
 
     public static BeltChange decorate(World world, Vector3i at, String colour) {
         var p = path(world, at, Belts.at(world, at.x, at.y, at.z));
         Map<Long, Part> before = new LinkedHashMap<>(), after = new LinkedHashMap<>();
         if (p == null || !collect(world, p, before, new HashSet<>())) return refuse(INCOMPLETE);
-        before.forEach((pos, part) -> after.put(pos, part.with(colour)));
+        if (colour.startsWith("Case")) {
+            if (p.slopes() || !p.carries()) return refuse("A casing fits a level, upright belt.");
+            long pos = BlockPos.pack(at.x, at.y, at.z);
+            var part = before.get(pos);
+            String cover = "Case".equals(colour) ? "" : colour;
+            var finish = BeltFinish.combine(BeltFinish.colour(part.finish()), cover);
+            return new BeltChange(Map.of(pos, part), Map.of(pos, part.with(finish)), 0, 0, null);
+        }
+        before.forEach((pos, part) -> after.put(pos, part.with(BeltFinish.combine(colour, BeltFinish.cover(part.finish())))));
         return new BeltChange(Map.copyOf(before), Map.copyOf(after), 0, 0, null);
     }
 

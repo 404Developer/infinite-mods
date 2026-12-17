@@ -10,6 +10,30 @@ final class BeltFinish {
 
     private BeltFinish() {}
 
+    static String colour(String finish) {
+        String tone = finish.substring(0, finish.length() - cover(finish).length());
+        return "Tint".equals(tone) ? "" : tone;
+    }
+
+    static String cover(String finish) {
+        int start = Math.max(finish.indexOf("Case"), finish.indexOf("Auto"));
+        return start < 0 ? "" : finish.substring(start);
+    }
+
+    static String combine(String colour, String cover) {
+        return colour.isEmpty() && !cover.isEmpty() ? "Tint" + cover : colour + cover;
+    }
+
+    static void tunnel(World world, int x, int y, int z) {
+        if (Blocks.sectionRef(world, x, y + 1, z) == null) return;
+        var gate = BeltGate.at(world, x, y + 1, z);
+        String old = read(world, x, y, z);
+        if (cover(old).startsWith("Case")) return;
+        String auto = gate == null || gate.funnel() ? ""
+            : gate.kind() == BeltGate.Kind.SORTER ? "AutoGilt" : "AutoRiveted";
+        if (!cover(old).equals(auto)) set(world, x, y, z, combine(colour(old), auto));
+    }
+
     static String read(World world, int x, int y, int z) {
         String state = Blocks.state(world, x, y, z);
         if (state.startsWith(REVERSE)) state = state.substring(REVERSE.length());
