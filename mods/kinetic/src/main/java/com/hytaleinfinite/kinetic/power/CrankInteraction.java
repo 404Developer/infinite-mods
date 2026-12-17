@@ -3,9 +3,12 @@ package com.hytaleinfinite.kinetic.power;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -39,6 +42,11 @@ public final class CrankInteraction extends BlockInteraction {
         if (entity != null) {
             MovementStatesComponent movement = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
             back = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
+            var player = commandBuffer.getComponent(entity, Player.getComponentType());
+            if (player != null && player.getGameMode() != GameMode.Creative) {
+                return HandCranks.turnByHand(world, block.x, block.y, block.z, back,
+                    commandBuffer.getComponent(entity, EntityStatMap.getComponentType()));
+            }
         }
         return HandCranks.turn(world, block.x, block.y, block.z, back);
     }

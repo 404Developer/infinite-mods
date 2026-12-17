@@ -160,6 +160,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("SourceCapacities", new MapCodec<>(Codec.DOUBLE, java.util.HashMap::new)),
             (s, v) -> s.capacities = v, s -> s.capacities)
         .documentation("Overrides for source capacity per RPM, keyed by base block id.").add()
+        .append(new KeyedCodec<>("CrankStaminaCost", Codec.DOUBLE),
+            (s, v) -> s.crankStaminaCost = Double.isFinite(v) ? Math.clamp(v, 0, 10) : .32, s -> s.crankStaminaCost)
+        .documentation("Stamina spent per successful hand crank input outside Creative. Set to zero for free use.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -217,6 +220,7 @@ public final class KineticSettings {
 
     private int interfaceIdleTicks = 60;
 
+    private double crankStaminaCost = .32;
     private int maxRotationSpeed = 256;
     private int moderateSpeed = 30;
     private int fastSpeed = 100;
@@ -265,6 +269,7 @@ public final class KineticSettings {
     public boolean movingToolContact() { return movingToolContact; }
     public int rollerDepth() { return rollerDepth; }
     public int interfaceIdleTicks() { return interfaceIdleTicks; }
+    public float crankStaminaCost() { return (float) crankStaminaCost; }
     public int maxRotationSpeed() { return maxRotationSpeed; }
     public int moderateSpeed() { return moderateSpeed; }
     public int fastSpeed() { return fastSpeed; }

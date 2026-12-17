@@ -13,12 +13,15 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.kinetic.power.HandCranks;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
@@ -155,11 +158,39 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y, z, "air", Direction.UP);
             test.place(x, y - 1, z, "air", Direction.UP);
             test.place(x - 1, y, z, "air", Direction.UP);
+            checkCrank(store.getComponent(ref, EntityStatMap.getComponentType()));
             equip(armor, original);
             head.setRotation(oldRotation);
             visitor.stand(oldPosition.x, oldPosition.y, oldPosition.z);
             then.run();
         });
+    }
+
+    private void checkCrank(EntityStatMap stats) {
+        int index = DefaultEntityStatTypes.getStamina();
+        var delay = stats.get("StaminaRegenDelay");
+        if (!test.expect(stats.get(index) != null && delay != null, "the visitor has a stamina meter and recovery delay")) return;
+        float saved = stats.get(index).get(), recovery = delay.get();
+        try {
+            stats.setStatValue(index, 2);
+            stats.setStatValue(delay.getIndex(), 0);
+            test.expect(!HandCranks.turnByHand(world, x, y, z, false, stats) && stats.get(index).get() == 2,
+                "a missing crank costs no effort");
+            test.place(x, y, z, "Kinetic_Hand_Crank", Direction.EAST);
+            test.expect(HandCranks.turnByHand(world, x, y, z, true, stats)
+                && Math.abs(stats.get(index).get() - 1.68f) < .0001 && delay.get() == -.5f
+                && KineticSource.get(world, x, y, z) == 32, "a reverse turn spends 0.32 stamina and pauses recovery");
+            stats.setStatValue(delay.getIndex(), -2);
+            test.expect(HandCranks.turnByHand(world, x, y, z, false, stats) && delay.get() == -2,
+                "cranking cannot shorten an existing recovery delay");
+            stats.setStatValue(index, .25f);
+            test.expect(!HandCranks.turnByHand(world, x, y, z, true, stats) && stats.get(index).get() == .25f
+                && KineticSource.get(world, x, y, z) == -32, "too little stamina cannot reverse a running crank");
+        } finally {
+            test.place(x, y, z, "air", Direction.UP);
+            stats.setStatValue(index, saved);
+            stats.setStatValue(delay.getIndex(), recovery);
+        }
     }
 
     private void tooltips() {

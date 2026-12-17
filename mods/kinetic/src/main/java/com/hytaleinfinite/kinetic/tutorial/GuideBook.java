@@ -127,7 +127,7 @@ public final class GuideBook {
             step("Speed_Gauge", "Speed gauge",
                 "Place a Speed Gauge on one end, pointing along the axle. Stand to its side so you can see the dial."),
             step("Hand_Crank", "Crank",
-                "Fit a Hand Crank to the other end. Hold F on the handle to turn the dial. Crouch while holding F to reverse.")),
+                "Fit a Hand Crank to the other end. Hold F to turn the dial. Crouch to reverse. Rest to regain stamina.")),
 
         lesson("ratio", "Changing speed", Section.POWER, Scene.GEARS,
             "gear ratio torque overload slow stress",

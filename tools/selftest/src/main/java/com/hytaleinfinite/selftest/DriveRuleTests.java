@@ -19,7 +19,7 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
     static DriveRules settings(SelfTest test) {
         var settings = KineticSettings.CODEC.decode(BsonDocument.parse("""
             {"MaxRotationSpeed": 40, "ModerateSpeed": 12, "FastSpeed": 30, "NetworkSizeLimit": 3,
-             "MinimumSails": 6, "SailsPerRpm": 2, "WindmillMaxRpm": 19, "MaxBeltLength": 32,
+             "MinimumSails": 6, "SailsPerRpm": 2, "CrankStaminaCost": 0.0, "WindmillMaxRpm": 19, "MaxBeltLength": 32,
              "StressImpacts": {"Kinetic_Shaft": 5.0, "Invalid": -2.0},
              "SourceCapacities": {"Kinetic_Creative_Motor": 3.0}}
             """), new ExtraInfo());
@@ -36,6 +36,7 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
             && rules.tier(11.99f) == DriveRules.Tier.SLOW && rules.tier(-12) == DriveRules.Tier.MODERATE
             && rules.tier(29.99f) == DriveRules.Tier.MODERATE && rules.tier(-30) == DriveRules.Tier.FAST,
             "configured speed tiers include their lower bounds in either direction");
+        test.expect(settings.crankStaminaCost() == 0, "servers can disable hand crank effort");
         return rules;
     }
 

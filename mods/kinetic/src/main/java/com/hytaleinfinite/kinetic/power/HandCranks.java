@@ -1,13 +1,17 @@
 package com.hytaleinfinite.kinetic.power;
 
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 /**
  * Hand cranks: each turn a player gives one (Use repeats while it's held) keeps it turning a
@@ -49,6 +53,20 @@ public final class HandCranks {
         crank.turnedAt = now;
         crank.turning = true;
         return KineticSource.set(world, x, y, z, back ? crank.speed() : -crank.speed());
+    }
+
+    /** Spend stamina only after the crank accepts this input. Preserve longer delays from sprinting or combat. */
+    public static boolean turnByHand(World world, int x, int y, int z, boolean back, @Nullable EntityStatMap stats) {
+        float cost = KineticSettings.current().crankStaminaCost();
+        if (cost <= 0) return turn(world, x, y, z, back);
+        if (stats == null) return false;
+        int index = DefaultEntityStatTypes.getStamina();
+        var stamina = stats.get(index);
+        if (stamina == null || stamina.get() < cost || !turn(world, x, y, z, back)) return false;
+        stats.subtractStatValue(index, cost);
+        var delay = stats.get("StaminaRegenDelay");
+        if (delay != null && delay.get() > -.5f) stats.setStatValue(delay.getIndex(), -.5f);
+        return true;
     }
 
     private static int maximum(World world) {
