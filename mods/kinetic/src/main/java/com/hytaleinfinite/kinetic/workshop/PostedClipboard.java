@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.workshop;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
@@ -41,12 +42,38 @@ public final class PostedClipboard implements Component<ChunkStore> {
     public static final BuilderCodec<PostedClipboard> CODEC = BuilderCodec
         .builder(PostedClipboard.class, PostedClipboard::new)
         .documentation("A shared work clipboard mounted to a block.")
+        .append(new KeyedCodec<>("DisplayPage", Codec.INTEGER), (p, v) -> p.page = Math.clamp(v, 0, ClipboardBook.PAGES - 1),
+            p -> p.page).documentation("Page of work notes to show on a linked board.").add()
         .append(new KeyedCodec<>("Clipboard", ItemStack.CODEC), (p, v) -> {
             if (valid(v)) p.board = v;
         }, p -> p.board).documentation("The original Work Clipboard, including its saved settings.").add()
         .build();
 
     private ItemStack board;
+    private int page;
+    private String display;
+
+    public int page() { return page; }
+
+    void showPage(World world, int x, int y, int z, int index) {
+        if (page == index || index < 0 || index >= ClipboardBook.PAGES || this != at(world, x, y, z)) return;
+        page = index;
+        display = null;
+        BlockEntities.markChanged(world, x, y, z);
+    }
+
+    public String display() {
+        if (display != null) return display;
+        var notes = ClipboardBook.lines(board, false);
+        var lines = new java.util.StringJoiner("|");
+        int first = page * ClipboardBook.ROWS;
+        for (int i = first; i < Math.min(first + ClipboardBook.ROWS, notes.size()); i++) {
+            var line = notes.get(i);
+            lines.add((line.done() ? "+ " : "") + line.text().replace('|', '/'));
+        }
+        display = lines.length() == 0 ? "EMPTY" : lines.toString();
+        return display;
+    }
 
     private static boolean valid(ItemStack item) {
         return !ItemStack.isEmpty(item) && item.getQuantity() == 1 && WorkshopKit.CLIPBOARD.equals(item.getItemId());
@@ -63,12 +90,15 @@ public final class PostedClipboard implements Component<ChunkStore> {
     @Nonnull @Override public PostedClipboard clone() {
         var copy = new PostedClipboard();
         copy.board = board;
+        copy.page = page;
         return copy;
     }
 
     boolean write(World world, int x, int y, int z, ItemStack before, ItemStack after) {
         if (board != before || !valid(after) || this != at(world, x, y, z)) return false;
         board = after;
+        display = null;
+        page = Math.min(page, Math.max(0, ClipboardBook.lines(board, false).size() - 1) / ClipboardBook.ROWS);
         BlockEntities.markChanged(world, x, y, z);
         return true;
     }

@@ -41,6 +41,8 @@ public final class ClipboardPage extends BlockScreen {
         super(reader, world, target, "Pages/Infinite/Kinetic_Work_Clipboard.ui");
         posted = board;
         current = board.item();
+        int size = ClipboardBook.lines(current, false).size();
+        select(board.page() * ROWS, size);
         hint = "Shared notes · Changes are visible to everyone";
     }
 
@@ -108,6 +110,9 @@ public final class ClipboardPage extends BlockScreen {
     private void select(int index, int size) {
         selected = Math.clamp(index, 0, Math.max(0, size - 1));
         page = selected / ROWS;
+        if (posted != null && !settings && !supplies && selected < size) {
+            posted.showPage(world, x, y, z, page);
+        }
     }
 
     private void commit(ItemStack updated, String message) {
@@ -146,6 +151,7 @@ public final class ClipboardPage extends BlockScreen {
             selected = page = 0;
             settings = button.equals("Settings");
             supplies = button.equals("Supplies");
+            if (posted != null && !settings && !supplies) posted.showPage(world, x, y, z, page);
             hint = settings ? "Crouch and right-click a matching machine to paste"
                 : supplies ? "A fresh printer snapshot replaces this list"
                 : "Select a line, then type its replacement";

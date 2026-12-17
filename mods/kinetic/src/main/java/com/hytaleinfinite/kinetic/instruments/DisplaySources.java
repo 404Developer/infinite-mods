@@ -17,6 +17,7 @@ import com.hytaleinfinite.kinetic.instruments.Instrument.Mode;
 import com.hytaleinfinite.kinetic.logistics.WorkshopContents;
 import com.hytaleinfinite.kinetic.rail.RailReports;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
+import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -91,6 +92,10 @@ final class DisplaySources {
                 String text = tube.text.isEmpty() ? (tube.reading.unit().equals("time") ? tube.reading.label()
                     : Long.toString(tube.value())) : tube.text;
                 yield new Reading(tube.value(), "tube", text);
+            }
+            case NOTES -> {
+                var book = PostedClipboard.at(world, x, y, z);
+                yield book == null || book.item() == null ? null : new Reading(book.page() + 1, "page", book.display());
             }
             case BOILER -> boiler(world, x, y, z);
             case GAUGE -> gauge(world, x, y, z);

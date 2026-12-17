@@ -21,6 +21,8 @@ import com.hytaleinfinite.kinetic.freight.AddressBook;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
@@ -86,6 +88,9 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
         var at = new Vector3i(x + 1, y, z);
         test.later(step, () -> {
             motion.setMovementStates(stance);
+            Blocks.place(world, at.x, at.y + 1, at.z, Instruments.LINK, Direction.UP);
+            test.expect(Instruments.configure(world, at.x, at.y + 1, at.z, 12, Instrument.Port.BELOW,
+                Instrument.Mode.NOTES, 0, "", ""), "a display link can read a posted page");
             Blocks.place(world, x, y, z + 1, "Kinetic_Depot", Direction.UP);
             var depot = ItemLookup.find(world, x, y, z + 1, Direction.UP);
             test.expect(depot != null && depot.insert(new ItemStack("Ingredient_Bar_Copper", 3), false) == 3
@@ -129,6 +134,10 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(step + 35, () -> {
             if (visitor.hasPage()) visitor.dismiss();
+            var display = Instrument.at(world, at.x, at.y + 1, at.z);
+            test.expect(display != null && display.value() == 1 && "#WORKSHOP WEST|PREPARE SPARE SHAFTS".equals(display.text()),
+                "a live link reads the edited notes page · " + (display == null ? "missing" : display.text()));
+            Blocks.place(world, at.x, at.y + 1, at.z, "air", Direction.UP);
             var post = PostedClipboard.at(world, at.x, at.y, at.z);
             if (post != null) {
                 var saved = PostedClipboard.CODEC.decode(PostedClipboard.CODEC.encode(post, new ExtraInfo()), new ExtraInfo());

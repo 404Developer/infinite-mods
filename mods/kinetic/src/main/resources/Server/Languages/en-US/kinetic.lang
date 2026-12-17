@@ -1165,6 +1165,7 @@ customUI.desk.mode28 = Passing
 customUI.desk.mode29 = Floor
 customUI.desk.mode30 = Seats
 customUI.desk.mode31 = Tubes
+customUI.desk.mode32 = Notes
 customUI.desk.channel = Channel
 customUI.desk.row = Rows >
 customUI.desk.all = All
