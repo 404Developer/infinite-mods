@@ -6,6 +6,7 @@ import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.ItemSoundEvent;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
@@ -38,6 +39,10 @@ public final class CrafterInteraction extends BlockInteraction {
         MechanicalCrafter face = MechanicalCrafter.at(world, block.x, block.y, block.z);
         if (entity == null || face == null) {
             return false;
+        }
+        var motion = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
+        if (motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching) {
+            return (ItemStack.isEmpty(held) || Hands.holding(context, held)) && MechanicalCrafters.select(world, block.x, block.y, block.z, held);
         }
         if (face.item() != null) {
             ItemStack taken = MechanicalCrafters.take(world, block.x, block.y, block.z);

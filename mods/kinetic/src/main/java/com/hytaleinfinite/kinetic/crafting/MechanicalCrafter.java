@@ -35,6 +35,8 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         .documentation("Keep this space blank, including during automatic feeding.").add()
         .append(new KeyedCodec<>("Arrow", Codec.INTEGER), (c, v) -> c.arrow = Arrow.ALL[Math.floorMod(v, 4)], c -> c.arrow.ordinal())
         .documentation("Direction of travel on the front.").add()
+        .append(new KeyedCodec<>("Product", Codec.STRING), (c, v) -> c.product = v, c -> c.product)
+        .documentation("Product sample used when this face is the outlet.").add()
         .append(new KeyedCodec<>("Order", Codec.LONG), (c, v) -> c.order = v, c -> c.order)
         .documentation("Layout in progress at the outlet, including any spaces skipped by a pulse.").add()
         .append(new KeyedCodec<>("Progress", Codec.DOUBLE), (c, v) -> c.progress = Math.max(0, v), c -> c.progress)
@@ -65,6 +67,8 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     private boolean finished;
     private boolean covered;
     private Arrow arrow = Arrow.DOWN;
+    String product = "";
+    @Nullable WallCrafts.Match match;
     // Only the outlet tracks the job. The other faces still own their individual ingredients.
     long order;
     double progress;
@@ -82,6 +86,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     public boolean finished() { return finished; }
     public boolean covered() { return covered; }
     public Arrow arrow() { return arrow; }
+    public String product() { return product; }
     public double progress() { return progress; }
     public String status() { return status; }
 
@@ -177,6 +182,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         copy.finished = finished;
         copy.covered = covered;
         copy.arrow = arrow;
+        copy.product = product;
         copy.order = order;
         copy.progress = progress;
         copy.pulse = pulse;

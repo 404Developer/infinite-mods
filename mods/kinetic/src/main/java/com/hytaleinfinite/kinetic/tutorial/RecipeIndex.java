@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
 import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
+import com.hytaleinfinite.kinetic.crafting.WallCrafts;
 import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.machine.SawCuts;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
@@ -82,6 +83,10 @@ public final class RecipeIndex {
             for (var recipe : air.recipes()) add(list, Group.valueOf(air.name()), recipe, hint);
         }
         for (var pattern : MechanicalRecipes.patterns()) addPattern(list, pattern);
+        for (var recipe : WallCrafts.recipes()) {
+            add(list, Group.WALL, recipe,
+                "Any order · one item per face. Crouch + F with a product on the last arrow to choose the result.");
+        }
         for (var pair : DepotTools.FINISHES.entrySet()) {
             list.add(BookRecipe.create(Group.POLISH, pair.getKey(), Group.POLISH.machine,
                 "Use a Polishing Cloth on a Depot or load it into a Deployer. Costs one use.",

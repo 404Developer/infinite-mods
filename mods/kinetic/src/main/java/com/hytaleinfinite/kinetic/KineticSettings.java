@@ -202,6 +202,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("TreeLimit", Codec.INTEGER),
             (s, v) -> s.treeLimit = Math.clamp(v, 1, 8192), s -> s.treeLimit)
         .documentation("Maximum combined wood and canopy blocks a saw can fell in one cut.").add()
+        .append(new KeyedCodec<>("AutomaticWallRecipes", Codec.BOOLEAN),
+            (s, v) -> s.automaticWallRecipes = v, s -> s.automaticWallRecipes)
+        .documentation("Allow eligible basic bench recipes with one output stack on mechanical crafting walls.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -299,6 +302,8 @@ public final class KineticSettings {
 
     private int treeLimit = 2048;
 
+    private boolean automaticWallRecipes = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -352,6 +357,7 @@ public final class KineticSettings {
     public boolean bulkCutting() { return bulkCutting; }
     public int crushingBonus() { return crushingBonus; }
     public int treeLimit() { return treeLimit; }
+    public boolean automaticWallRecipes() { return automaticWallRecipes; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

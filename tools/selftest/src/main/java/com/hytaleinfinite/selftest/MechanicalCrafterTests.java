@@ -20,6 +20,7 @@ import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter.Arrow;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
+import com.hytaleinfinite.kinetic.crafting.WallCrafts;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,7 +51,8 @@ final class MechanicalCrafterTests {
     private final Rig pumps = new Rig(2, 17, SOUTH, "pap");
     private final Rig interruption = new Rig(8, 17, SOUTH, "i", "p");
     private final Rig openings = new Rig(14, 17, SOUTH, "6I", "6C");
-    private final List<Rig> rigs = List.of(single, cog, row, sparse, flywheel, wheel, wide, sideways, pumps, interruption, openings);
+    private final Rig bench = new Rig(20, 17, SOUTH, "XXX", "XXX", "XXX");
+    private final List<Rig> rigs = List.of(single, cog, row, sparse, flywheel, wheel, wide, sideways, pumps, interruption, openings, bench);
     private double paused;
 
     MechanicalCrafterTests(SelfTest test, World world, int x, int y, int z) {
@@ -126,6 +128,19 @@ final class MechanicalCrafterTests {
     }
 
     private void supply() {
+        var supplies = new ArrayList<ItemStack>();
+        for (int j = 0; j < 9; j++) {
+            var unit = new ItemStack(j % 3 == 0 ? "Rock_Stone" : "Wood_Oak_Trunk");
+            supplies.add(unit);
+            test.expect(bench.port(j % 3, j / 3).insert(unit, false) == 1, "fill bench square " + j);
+        }
+        test.expect(one(WallCrafts.find(supplies, "Bench_Builders"), "Bench_Builders", 1)
+            && WallCrafts.find(supplies.subList(1, 9), "Bench_Builders") == null
+            && WallCrafts.find(supplies, STICK) == null,
+            "the wall needs all three stone and six logs · " + WallCrafts.recipes().size() + " basic recipes");
+        test.expect(!MechanicalCrafters.select(world, bench.bx(0), bench.by(0), bench.bz(0), new ItemStack(STICK))
+            && MechanicalCrafters.select(world, bench.bx(1), bench.by(2), bench.bz(1), new ItemStack(STICK)),
+            "only an outlet holds a product filter");
         ItemPort inlet = single.port(0, 0);
         ItemStack offer = new ItemStack(IRON, 8);
         test.expect(inlet.insert(offer, true) == 1 && single.root().item() == null
@@ -148,6 +163,12 @@ final class MechanicalCrafterTests {
         var gears = test.heardAt(cx, cy, cz, "SFX_Kinetic_Gears_4");
         test.expect(gears != null && gears.pos() == BlockPos.pack(cx, cy, cz) && gears.count() >= 25,
             "a five by five wall shares one turning sound at the nearest crafter");
+        var saved = MechanicalCrafter.CODEC.decode(MechanicalCrafter.CODEC.encode(bench.root(), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.product().equals(STICK) && bench.root().progress() == 0
+            && MechanicalCrafters.select(world, bench.bx(1), bench.by(2), bench.bz(1), null)
+            && bench.root().product().isEmpty()
+            && MechanicalCrafters.select(world, bench.bx(1), bench.by(2), bench.bz(1), new ItemStack("Bench_Builders")),
+            "a saved filter holds back a wall until cleared or replaced");
         sideways.speed(-32);
         test.expect(cog.root().progress() > 0 && MechanicalCrafters.shown(world, cog.bx(0), cog.by(0), cog.bz(0))
             .stream().anyMatch(i -> one(i, "Ingredient_Bar_Bronze", 1)), "moving ingredients remain visible on a powered wall");
@@ -169,6 +190,10 @@ final class MechanicalCrafterTests {
             "reversing a running crafter changes the gear sound with speed and preserves its arrow");
         sideways.speed(128);
         row.route();
+        var piston = List.of(new ItemStack(IRON), new ItemStack(IRON), new ItemStack("Ingredient_Bar_Copper"));
+        test.expect(WallCrafts.find(piston, "Circuitry_Piston") != null
+            && MechanicalCrafters.select(world, row.bx(1), row.by(0), row.bz(1), new ItemStack(DEPOT)),
+            "reserve a depot wall against an overlapping basic piston recipe");
         row.put(2, 0, 'C');
         MechanicalCrafter root = wheel.root();
         var encoded = MechanicalCrafter.CODEC.encode(root, new ExtraInfo());
@@ -209,7 +234,10 @@ final class MechanicalCrafterTests {
         sparse.collect("Kinetic_Basin", 1);
         sparse.fill(false);
         sparse.signal(15, 15);
+        bench.collect("Bench_Builders", 1);
         row.collect(DEPOT, 1);
+        test.expect(MechanicalCrafters.select(world, row.bx(1), row.by(0), row.bz(1), null),
+            "release the product filter before loading the next pattern");
         interruption.collect("Kinetic_Fluid_Valve", 1);
         row.put(0, 0, 'I');
         row.put(1, 0, 'Y');

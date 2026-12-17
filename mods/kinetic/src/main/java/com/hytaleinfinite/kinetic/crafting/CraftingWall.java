@@ -235,13 +235,24 @@ final class CraftingWall {
                 grid[(face.row - top) * (width + 1) + face.column - left] = token;
             }
             key = 31 * key + face.pos;
+            if (block.item() != null) key = 31 * key + block.item().hashCode();
             key = 31 * key + token * 8L + block.arrow().ordinal() + (block.covered() ? 4 : 0);
             speed = Math.min(speed, Math.abs(networks.speed(face.x(), face.y(), face.z())));
         }
+        var pattern = MechanicalRecipes.find(new String(grid));
+        String product = end.block.product;
+        ItemStack result;
+        if (pattern != null && (product.isEmpty() || product.equals(pattern.output()))) {
+            result = new ItemStack(pattern.output(), pattern.count());
+        } else {
+            var goods = new ArrayList<ItemStack>(filled);
+            for (Face face : group) if (face.block.item() != null) goods.add(face.block.item());
+            result = WallCrafts.resolve(end.block, goods);
+        }
+        if (result != null) key = 31 * key + result.hashCode();
         if (key == 0) {
             key = 1;
         }
-        MechanicalRecipes.Pattern result = MechanicalRecipes.find(new String(grid));
         if (result == null) {
             stop(group, "No matching recipe · check the layout and arrows");
             return;
@@ -272,13 +283,12 @@ final class CraftingWall {
         if (progress >= depth + FINISH) {
             // The entire pattern was rechecked on this tick. Publish the result only after the
             // ingredients are gone. No external ports are called during this exchange.
-            ItemStack made = new ItemStack(result.output(), result.count());
             for (Face face : group) {
                 face.block.take();
                 face.block.status = "Craft complete";
                 face.dirty = true;
             }
-            end.block.produce(made);
+            end.block.produce(result);
             return;
         }
         String status = speed == 0 ? "Waiting for rotation at the back"

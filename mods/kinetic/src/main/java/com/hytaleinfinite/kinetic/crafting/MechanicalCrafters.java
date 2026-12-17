@@ -67,6 +67,20 @@ public final class MechanicalCrafters {
         return front != null && front.dy == 0 ? front : Direction.SOUTH;
     }
 
+    public static boolean select(World world, int x, int y, int z, @Nullable ItemStack sample) {
+        MechanicalCrafter face = MechanicalCrafter.at(world, x, y, z);
+        if (face == null || face.finished() || !ItemStack.isEmpty(sample) && !sample.isValid()) return false;
+        Direction front = front(world, x, y, z);
+        Direction arrow = face.arrow().direction(front);
+        int nx = x + arrow.dx, ny = y + arrow.dy, nz = z + arrow.dz;
+        if (MechanicalCrafter.at(world, nx, ny, nz) != null && front(world, nx, ny, nz) == front) return false;
+        face.product = ItemStack.isEmpty(sample) ? "" : sample.getItemId();
+        face.cancel();
+        BlockEntities.markChanged(world, x, y, z);
+        sound(world, BlockPos.pack(x, y, z), "SFX_Kinetic_Shift");
+        return true;
+    }
+
     public static boolean turn(World world, int x, int y, int z) {
         MechanicalCrafter face = MechanicalCrafter.at(world, x, y, z);
         if (face == null) {
@@ -148,6 +162,7 @@ public final class MechanicalCrafters {
         }
         String held = face.item() != null ? Format.items(face.item()) : face.covered() ? "Covered" : "Empty";
         lines.add(held + " · arrow " + face.arrow().label);
+        if (!face.product.isBlank()) lines.add("Outlet filter · " + Format.items(new ItemStack(face.product)));
         if (!face.status().isBlank()) {
             lines.add(face.status());
         }
