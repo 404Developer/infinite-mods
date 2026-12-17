@@ -1,12 +1,21 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.Belt;
+import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import java.util.ArrayList;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -47,6 +56,117 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(30, () -> {
             test.expect(markers(player, CLEAR) == 0 && markers(player, STOP) == 0, "cancelling removes all the route markers");
+            changes(player, then);
+        });
+    }
+
+    private Vector3i here(int i) { return new Vector3i(x, y, z + i); }
+
+    private boolean part(int i, Belt.Kind kind, int index, int length) {
+        var b = Belts.at(world, x, y, z + i);
+        return b != null && b.index() == index && b.kind() == kind && b.length() == length;
+    }
+
+    private static int count(ItemContainer stock, String id) {
+        int result = 0;
+        for (short slot = 0; slot < stock.getCapacity(); slot++) {
+            var s = stock.getItemStack(slot);
+            if (!ItemStack.isEmpty(s) && id.equals(s.getItemId())) result += s.getQuantity();
+        }
+        return result;
+    }
+
+    private void click(PretendPlayer player, int i, boolean extend) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        bar.setActiveSlot((byte) (extend ? 0 : 1), ref, store);
+        player.stand(x + .5, y + 1, z + i + .5);
+        boolean ok = extend ? BeltBuilder.click(world, player.ref(), false, here(i), key -> {}) == BeltBuilder.Click.EDIT
+            : Gadgets.use(world, player.ref(), here(i), true);
+        test.expect(ok, (extend ? "belt" : "wrench") + " action at " + i);
+    }
+
+    private void changes(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var mode = store.getComponent(ref, Player.getComponentType()).getGameMode();
+        if (mode != GameMode.Adventure) Player.setGameMode(ref, GameMode.Adventure, store);
+        var stock = InventoryComponent.getCombined(store, ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+        stock.clear();
+        stock.setItemStackForSlot((short) 0, new ItemStack(BeltBuilder.ITEM, 3));
+        stock.setItemStackForSlot((short) 1, new ItemStack("Infinite_Wrench"));
+        var cargo = new ItemStack("Ingredient_Bar_Copper", 7);
+        for (int i = -2; i <= 10; i++) if (i != 0 && i != 5) test.place(x, y, z + i, i == 7 || i == 9 ? SHAFT : "air", Direction.EAST);
+        BeltBuilder.build(world, BeltBuilder.plan(world, here(0), here(5)));
+        BeltBuilder.build(world, BeltBuilder.plan(world, here(9), here(7)));
+        test.expect(Belts.use(world, x, y, z + 8, cargo, new ArrayList<>()) == 7, "load the backwards belt");
+        // Preserve the actual sub-block offset of a hand-fed stack when the run turns around.
+        double projected = 10 - Belts.places(world, x, y, z + 9).getFirst();
+        click(player, 5, true);
+        test.later(5, () -> {
+            test.expect(part(5, Belt.Kind.MIDDLE, 5, 7) && part(6, Belt.Kind.END, 6, 7)
+                && count(stock, BeltBuilder.ITEM) == 3, "slide the end into air without creating a shaft or spending a spare belt");
+            click(player, 6, true);
+        });
+        test.later(10, () -> {
+            test.expect(part(6, Belt.Kind.PULLEY, 6, 10) && part(7, Belt.Kind.PULLEY, 7, 10) && part(9, Belt.Kind.END, 9, 10)
+                && count(stock, BeltBuilder.ITEM) == 4, "join a backwards run, retaining both shafts and refunding one belt · " + count(stock, BeltBuilder.ITEM)
+                + " belts, length " + Belts.at(world, x, y, z).length());
+            test.expect(Belts.things(world, x, y, z).equals(java.util.List.of(cargo))
+                && Belts.places(world, x, y, z).equals(java.util.List.of(projected)), "the cargo stays on the same block after a reversal " + Belts.places(world, x, y, z));
+            click(player, 3, false);
+        });
+        test.later(15, () -> {
+            test.expect(part(3, Belt.Kind.MIDDLE, 3, 10) && count(stock, BeltBuilder.ITEM) == 4, "missing shafts refuse a split without charging");
+            stock.setItemStackForSlot((short) 2, new ItemStack(SHAFT, 2));
+            click(player, 3, false);
+        });
+        test.later(20, () -> {
+            test.expect(part(3, Belt.Kind.END, 3, 4) && part(4, Belt.Kind.START, 0, 6)
+                && count(stock, BeltBuilder.ITEM) == 3 && count(stock, SHAFT) == 0, "split into two runs using exactly a belt and two shafts");
+            test.expect(Belts.things(world, x, y, z).isEmpty() && Belts.things(world, x, y, z + 4).equals(java.util.List.of(cargo))
+                && Belts.places(world, x, y, z + 4).equals(java.util.List.of(projected - 4)), "only the second run owns the original stack");
+            click(player, 0, false);
+        });
+        test.later(25, () -> {
+            test.expect(part(1, Belt.Kind.START, 0, 3) && Blocks.type(world, x, y, z) == BlockType.EMPTY, "shorten the start by sliding the pulley in");
+            test.place(x, y, z, "Rock_Stone", Direction.UP);
+            click(player, 1, true);
+        });
+        test.later(30, () -> {
+            test.expect(part(1, Belt.Kind.START, 0, 3) && Blocks.type(world, x, y, z).getId().equals("Rock_Stone"), "the start cannot grow through a wall");
+            test.place(x, y, z, SHAFT, Direction.EAST);
+            click(player, 1, true);
+        });
+        test.later(35, () -> {
+            test.expect(part(0, Belt.Kind.START, 0, 4) && part(1, Belt.Kind.PULLEY, 1, 4), "extend onto a spare shaft at the start");
+            click(player, 0, false);
+        });
+        test.later(40, () -> {
+            test.expect(Blocks.withoutState(Blocks.type(world, x, y, z)).getId().equals(SHAFT)
+                && part(1, Belt.Kind.START, 0, 3), "shortening onto an existing pulley leaves the old shaft in place");
+            click(player, 3, false);
+        });
+        test.later(45, () -> {
+            test.expect(part(2, Belt.Kind.END, 1, 2), "a belt may be two blocks long");
+            click(player, 2, false);
+        });
+        test.later(50, () -> {
+            test.expect(Blocks.withoutState(Blocks.type(world, x, y, z + 1)).getId().equals(SHAFT)
+                    && Blocks.withoutState(Blocks.type(world, x, y, z + 2)).getId().equals(SHAFT)
+                    && count(stock, BeltBuilder.ITEM) == 4, "return the shortest belt and leave its two shafts");
+            click(player, 9, false);
+        });
+        test.later(55, () -> {
+            test.expect(part(8, Belt.Kind.END, 4, 5), "shorten an empty end up to the loaded block");
+            click(player, 8, false);
+        });
+        test.later(60, () -> {
+            test.expect(part(8, Belt.Kind.END, 4, 5) && Belts.things(world, x, y, z + 4).equals(java.util.List.of(cargo)),
+                "a loaded end cannot be removed from under a stack");
+            stock.clear();
+            if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
             then.run();
         });
     }

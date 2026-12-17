@@ -14,7 +14,6 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.entity.ItemUtils;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -31,6 +30,7 @@ import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.gadgets.BeltTools;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.Collections;
 import java.util.List;
@@ -188,7 +188,7 @@ public final class BeltBuilder {
     }
 
     /** Which block a part of a belt is. */
-    private static String id(BeltPath path, Belt.Kind kind) {
+    static String id(BeltPath path, Belt.Kind kind) {
         if (path.slopes()) {
             return "Kinetic_Belt_Slope_" + switch (kind) {
                 case START -> "Low";
@@ -207,7 +207,7 @@ public final class BeltBuilder {
 
     /** How a belt's blocks are placed: their model's X along its shafts, and its Z along the belt. */
     @Nullable
-    private static RotationTuple rotation(BeltPath path) {
+    static RotationTuple rotation(BeltPath path) {
         for (RotationTuple rotation : RotationTuple.VALUES) {
             Vector3i along = Blocks.rotate(rotation, 0, path.slopes() ? 1 : 0, 1);
             Vector3i up = Blocks.rotate(rotation, 0, 1, 0);
@@ -227,7 +227,7 @@ public final class BeltBuilder {
 
     /** Which way the shaft here lies; null if there isn't one. */
     @Nullable
-    private static Direction shaft(World world, Vector3i at) {
+    static Direction shaft(World world, Vector3i at) {
         BlockType type = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
         KineticBlock block = type == null || !type.getId().equals(Belts.SHAFT) ? null : KineticBlock.of(type);
         Direction front = block == null ? null : block.front(Blocks.rotation(world, at.x, at.y, at.z));
@@ -235,7 +235,7 @@ public final class BeltBuilder {
     }
 
     /** How fast the shaft here turns about the world's positive axis along its own. */
-    private static float turning(World world, KineticNetworks networks, Vector3i at) {
+    static float turning(World world, KineticNetworks networks, Vector3i at) {
         KineticBlock block = KineticBlock.of(Blocks.type(world, at.x, at.y, at.z));
         Direction front = block == null ? null : block.front(Blocks.rotation(world, at.x, at.y, at.z));
         return front == null ? 0 : networks.speed(at.x, at.y, at.z) * front.sign();
@@ -251,6 +251,8 @@ public final class BeltBuilder {
         FORGOTTEN,
         /** There's a belt. */
         BUILT,
+        /** An existing belt edit has its own material balance. */
+        EDIT,
         /** There isn't: they've been told why. */
         REFUSED
     }
@@ -272,6 +274,7 @@ public final class BeltBuilder {
             return Click.FORGOTTEN;
         }
         if (first == null) {
+            if (BeltTools.request(world, player, block, true)) return Click.EDIT;
             if (shaft(world, block) == null) {
                 told.accept(NO_SHAFT);
                 return Click.REFUSED;
@@ -399,16 +402,10 @@ public final class BeltBuilder {
         return true;
     }
 
-    /** A player uses a wrench on a belt: gives them the shaft that it runs round there, if it's one between its ends. */
+    /** A wrench adjusts the run or releases an intermediate shaft. */
     public static boolean wrench(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> commandBuffer, @Nonnull Ref<EntityStore> player, @Nonnull Vector3i block) {
-        if (!setShaft(world, block.x, block.y, block.z, false)) {
-            return false;
-        }
-        Player body = commandBuffer.getComponent(player, Player.getComponentType());
-        if (body == null || body.getGameMode() != GameMode.Creative) {
-            ItemUtils.interactivelyPickupItem(player, new ItemStack(Belts.SHAFT, 1), new Vector3d(block.x + 0.5, block.y + 1, block.z + 0.5), commandBuffer);
-        }
-        return true;
+        PlayerRef viewer = commandBuffer.getComponent(player, PlayerRef.getComponentType());
+        return viewer != null && BeltTools.request(world, viewer, block, false);
     }
 
     /** Puts a shaft that a player places on a belt in it, unless they crouch. */

@@ -592,6 +592,8 @@ final class BeltTests {
         test.later(12, () -> {
             test.expect(player.particlesLeft().stream().noneMatch(p -> p.startsWith(OUTLINE + " ")), "and the outline goes " + player.particlesLeft());
             hand.clear();
+            hand.setItemStackForSlot((short) 0, new ItemStack("Infinite_Wrench"));
+            player.stand(pulley + .5, y + 1, z0 + 2.5);
             boolean[] did = new boolean[1];
             store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
                 for (int i = 0; i < chunk.size(); i++) {
@@ -600,9 +602,10 @@ final class BeltTests {
                     }
                 }
             });
-            test.expect(did[0] && id(pulley, y, z0 + 2).equals("Kinetic_Belt_Middle"), "a wrench takes the shaft out of a belt");
+            test.expect(did[0], "a wrench can adjust a fitted belt");
         });
         test.later(15, () -> {
+            test.expect(id(pulley, y, z0 + 2).equals("Kinetic_Belt_Middle"), "a wrench takes the shaft out of a belt");
             int shafts = carried(hand, storage, SHAFT);
             test.expect(shafts == (creative ? 0 : 1), "and gives it to the player (" + shafts + (creative ? ", in Creative" : "") + ")");
             hand.clear();

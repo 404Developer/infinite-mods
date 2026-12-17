@@ -108,7 +108,7 @@ final class ToolEdits {
     }
 
     /** Only exact plain stacks can pay for a block. Never consume named or configured gear. */
-    private static int stock(ItemContainer bag, String id, int count, boolean take) {
+    static int stock(ItemContainer bag, String id, int count, boolean take) {
         int paid = 0;
         for (short slot = 0; slot < bag.getCapacity() && paid < count; slot++) {
             var stack = bag.getItemStack(slot);
@@ -175,7 +175,7 @@ final class ToolEdits {
         }
     }
 
-    private static void give(GadgetHand hand, ItemContainer bag, long pos, ItemStack stack) {
+    static void give(GadgetHand hand, ItemContainer bag, long pos, ItemStack stack) {
         if (ItemStack.isEmpty(stack)) return;
         int remainder = stack.getQuantity() - ContainerPort.of(bag).insert(stack, false);
         if (remainder > 0) DroppedItems.drop(hand.world(), BlockPos.x(pos) + .5, BlockPos.y(pos) + 1.1,

@@ -205,6 +205,7 @@ public final class Gadgets {
     static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary, @Nullable Direction chosen) {
         String id = hand.tool().getItemId();
         boolean wrench = WrenchInteraction.ID.equals(id);
+        if (wrench && primary && BeltTools.request(hand.world(), hand.player(), at, false)) return true;
         boolean decorate = !primary && PowerPaint.sample(id);
         if (!wrench && !decorate && !GadgetSettings.known(id) && (primary || !DriveFittings.fitting(id))) return false;
         World world = hand.world();

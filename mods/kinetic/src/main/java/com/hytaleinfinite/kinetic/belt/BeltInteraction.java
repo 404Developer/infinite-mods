@@ -72,6 +72,6 @@ public final class BeltInteraction extends BlockInteraction {
             }
             default -> {}
         }
-        return click == BeltBuilder.Click.BUILT || click == BeltBuilder.Click.CHOSEN;
+        return click == BeltBuilder.Click.EDIT || click == BeltBuilder.Click.BUILT || click == BeltBuilder.Click.CHOSEN;
     }
 }
