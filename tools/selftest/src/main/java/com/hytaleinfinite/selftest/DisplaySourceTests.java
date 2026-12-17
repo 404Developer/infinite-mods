@@ -43,12 +43,15 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
     }
     private void clear() {
         Blocks.place(world, x + 24, y - 1, z, "air", UP);
+        Blocks.place(world, x + 4, y, z - 2, "air", UP);
         for (int i = 0; i <= 24; i++) for (int j = -1; j < 4; j++) Blocks.place(world, x + i, y, z + j, "air", UP);
     }
     private void build() {
         test.place(x, y, z, "Kinetic_Basin", UP);
         test.place(x, y, z + 1, OBSERVER, UP);
-        test.place(x + 4, y, z + 1, "Kinetic_Depot", UP);
+        test.place(x + 4, y, z + 1, OBSERVER, UP);
+        test.place(x + 4, y, z - 1, "Kinetic_Depot", UP);
+        test.place(x + 4, y, z - 2, Handling.EJECTOR, UP);
         test.place(x + 4, y, z, "Kinetic_Depot", UP);
         test.place(x + 8, y, z + 1, CLOCK, UP);
         test.place(x + 12, y, z + 1, "Kinetic_Factory_Gauge", UP);
@@ -69,8 +72,12 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         var basin = Basins.at(world, x, y, z);
         basin.insert(new ItemStack(COPPER, 6), false);
         basin.insert(new ItemStack(STICK, 3), false);
-        Depots.at(world, x + 4, y, z + 1).port(UP).insert(Parcel.seal(List.of(new ItemStack(COPPER)), "North Yard"), false);
-        Depots.at(world, x + 4, y, z).port(UP).insert(new ItemStack(STICK), false);
+        Depots.at(world, x + 4, y, z).port(UP).insert(Parcel.seal(List.of(new ItemStack(COPPER)), "North Yard"), false);
+        Depots.at(world, x + 4, y, z - 1).port(UP).insert(new ItemStack(STICK), false);
+        var spring = ItemLookup.find(world, x + 4, y, z - 2, UP);
+        test.expect(spring != null && spring.insert(new ItemStack(COPPER), false) == 1
+            && ItemLookup.find(world, x + 4, y, z - 2, SOUTH) == null,
+            "load a spring with its closed launching face toward the display");
         KineticSource.set(world, x + 16, y, z + 1, 64);
         for (var port : FluidLookup.findAll(world, x + 20, y, z + 1, SOUTH)) {
             if (port.insert("Water", 500, false) != 0) break;
@@ -98,7 +105,7 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(inlet != null && inlet.insert(new ItemStack(COPPER, 6), true) == 6, "preview the funnel batch");
         test.expect(at(0).value() == 9 && at(0).text().startsWith("6 ") && at(0).text().contains("|3 "),
             "the stock list sees the basin behind the observer and sorts by count · " + at(0).text());
-        test.expect("NORTH YARD".equals(at(4).text()), "a depot reports the parcel address · " + at(4).text());
+        test.expect("NORTH YARD".equals(at(4).text()), "the observer relays the actual parcel address from the first depot · " + at(4).text());
         test.expect(at(12).text().startsWith("NO ITEM|0/"), "an unset factory gauge reports its target and status");
         test.expect(at(16).value() > 0, "read the creative motor's stress capacity");
         test.expect(at(20).value() == 750 && at(20).text().equals("500MB WATER|250MB LAVA"),
@@ -116,7 +123,8 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         mode(24, Mode.PER_MINUTE);
         test.expect(at(0).value() == 3 && at(0).text().startsWith("3 ") && !at(0).text().contains("|"),
             "a filter card restricts a stock list to the three sticks");
-        test.expect(at(4).text().contains("|") && at(4).value() == 2, "line mode sees both occupied depots");
+        test.expect(at(4).text().split("[|]").length == 3 && at(4).value() == 3,
+            "the same observer reads past two depots to the loaded spring · " + at(4).text());
         test.expect(at(16).text().contains("........") && at(16).value() == 0, "an idle stress bar has eight empty cells");
         mode(0, Mode.ITEMS);
         mode(16, Mode.FREE);

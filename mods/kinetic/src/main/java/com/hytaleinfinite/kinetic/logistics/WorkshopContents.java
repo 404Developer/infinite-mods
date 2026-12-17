@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import java.util.function.Consumer;
@@ -40,6 +41,7 @@ public final class WorkshopContents {
             box.contents().forEach(see);
             return true;
         }
+        if (Handling.visitPad(world, x, y, z, see)) return true;
         var open = ItemLookup.open(world, x, y, z);
         if (open != null) {
             for (var load : open.lying()) see.accept(load.stack());

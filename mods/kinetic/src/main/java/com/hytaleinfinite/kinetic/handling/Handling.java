@@ -187,6 +187,14 @@ public final class Handling extends BlockTracker {
         return new ItemDisplays.Shown(flight == null ? at.unit.cargo : flight.cargo, pos, angle, arm ? .48f : .8f);
     }
 
+    /** A spring's load is visible even on the closed launching face. Shots in mid-air have left the pad. */
+    public static boolean visitPad(World world, int x, int y, int z, java.util.function.Consumer<ItemStack> see) {
+        var at = station(world, x, y, z);
+        if (at == null || !EJECTOR.equals(at.id)) return false;
+        if (!ItemStack.isEmpty(at.unit.cargo)) see.accept(at.unit.cargo);
+        return true;
+    }
+
     public static List<ItemStack> shown(World world, int x, int y, int z) {
         // A display slot survives the item leaving it, ready for the next trip.
         return DISPLAYS.shown(world, x, y, z).stream().filter(s -> !ItemStack.isEmpty(s)).toList();
