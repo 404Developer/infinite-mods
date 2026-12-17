@@ -275,7 +275,11 @@ public final class Handling extends BlockTracker {
             return null;
         }
         if (kind == SignalReadings.Kind.ITEMS) {
+            var at = station(world, x, y, z);
             int limit = h.wholeStack() ? h.cargo == null ? 1 : h.cargo.getItem().getMaxStack() : h.batchSize();
+            if (at != null && EJECTOR.equals(at.id)) {
+                limit = h.cargo == null ? Math.max(1, h.launchSize()) : h.capacity(h.cargo);
+            }
             return new SignalReadings.Reading(kind, h.cargo == null ? 0 : h.cargo.getQuantity(), limit);
         }
         if (kind == SignalReadings.Kind.ACTIVITY) {
@@ -288,7 +292,7 @@ public final class Handling extends BlockTracker {
         var h = at.unit;
         return switch (at.id) {
             case ARM -> h.order.label + (h.wholeStack() ? " · Whole stack" : " · Up to " + h.batchSize() + " per trip");
-            case EJECTOR -> "Landing " + BlockPos.toString(Ejector.landing(at)) + " · Load " + h.batchSize();
+            case EJECTOR -> "Landing " + BlockPos.toString(Ejector.landing(at)) + " · Load " + h.loadLabel();
             case HATCH -> (h.single ? "One per slot" : "Whole stacks") + " · Into " + at.front.opposite();
             default -> "";
         };

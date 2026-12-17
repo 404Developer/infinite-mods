@@ -23,7 +23,7 @@ final class Ejector {
             return 0;
         }
         int held = h.cargo == null ? 0 : h.cargo.getQuantity();
-        int capacity = Math.min(stack.getItem().getMaxStack(), h.batchSize());
+        int capacity = h.capacity(stack);
         int accepted = Math.clamp(capacity - held, 0, stack.getQuantity());
         if (!simulate && accepted > 0) {
             h.cargo = stack.withQuantity(held + accepted);
@@ -104,7 +104,7 @@ final class Ejector {
                 fly(at);
             } else if (h.cargo == null) {
                 h.status = "Waiting for items";
-            } else if (h.cargo.getQuantity() < Math.min(h.batchSize(), h.cargo.getItem().getMaxStack())) {
+            } else if (h.launchSize() > 0 && h.cargo.getQuantity() < h.capacity(h.cargo)) {
                 h.status = "Waiting for a full load";
             } else if (at.rpm() == 0) {
                 h.status = "Needs a turning shaft";

@@ -228,7 +228,16 @@ final class SelfTest {
                 int last = new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule();
                 last = Math.max(last, new BeltArmTests(this, world, LAB + 2, 106, OZ + 2).schedule());
                 last = Math.max(last, new RoutingTests(this, world, screens, OX + 3, SY - 21, OZ + 5).schedule(118));
-                step(last + 5, this::finish);
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect an ejector builder")) {
+                            var rig = new EjectorTests(this, world, LAB + 4, 198, OZ + 4);
+                            later(12, () -> rig.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("remote".equals(System.getProperty("infinite.test"))) {
                 var instruments = new WorkshopInstrumentTests(this, world, RAIL_YARD + 2, 146, OZ + 2);
                 int last = Math.max(instruments.schedule(), new InstrumentTests(this, world, YARD + 2, 153, OZ + 3).schedule());

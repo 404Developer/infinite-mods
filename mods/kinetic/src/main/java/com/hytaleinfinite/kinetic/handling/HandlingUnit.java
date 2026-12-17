@@ -28,6 +28,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     static ComponentType<ChunkStore, HandlingUnit> type;
     static final int RANGE = 32;
     static final int RISE = 32;
+    static final int MAX_LOAD = 99;
     static final int[] BATCHES = {1, 4, 8, 16, 32, 64, Integer.MAX_VALUE};
 
     public static final BuilderCodec<HandlingUnit> CODEC = BuilderCodec.builder(HandlingUnit.class, HandlingUnit::new)
@@ -36,8 +37,15 @@ public final class HandlingUnit implements Component<ChunkStore> {
         .documentation("Actual items on the spring, in flight or in the claw.").add()
         .append(new KeyedCodec<>("Filter", HandlingFilter.CODEC), (h, v) -> h.filter = v, h -> h.filter)
         .documentation("A copy of the applied card.").add()
-        .append(new KeyedCodec<>("Batch", Codec.INTEGER), (h, v) -> h.batch = Math.clamp(v, 0, BATCHES.length - 1), h -> h.batch)
-        .documentation("Index of the load size.").add()
+        .append(new KeyedCodec<>("Batch", Codec.INTEGER), (h, v) -> {
+            h.batch = Math.clamp(v, 0, BATCHES.length - 1);
+            // Older ejectors shared the arm's presets. Keep an explicitly saved load.
+            if (h.launchSize < 0) h.launchSize = Math.min(MAX_LOAD, h.batchSize());
+        }, h -> h.batch)
+        .documentation("Index of the arm load size.").add()
+        .append(new KeyedCodec<>("LaunchSize", Codec.INTEGER),
+            (h, v) -> h.launchSize = Math.clamp(v, 0, MAX_LOAD), HandlingUnit::launchSize)
+        .documentation("Items to wait for on the spring. Zero throws any amount.").add()
         .append(new KeyedCodec<>("Single", Codec.BOOLEAN), (h, v) -> h.single = v, h -> h.single)
         .documentation("Deposit one item per slot instead of a stack.").add()
         .append(new KeyedCodec<>("Pickups", Codec.INTEGER), (h, v) -> mask(h.inputs, v), HandlingUnit::inputs)
@@ -97,6 +105,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     ItemStack cargo;
     HandlingFilter filter;
     int batch;
+    int launchSize = -1;
     boolean single;
     final BitSet inputs = BitSet.valueOf(new long[]{1});
     final BitSet outputs = BitSet.valueOf(new long[]{2});
@@ -122,6 +131,12 @@ public final class HandlingUnit implements Component<ChunkStore> {
     @Nullable public HandlingFilter filter() { return filter; }
     public Stage stage() { return stage; }
     public int batchSize() { return BATCHES[batch]; }
+    public int launchSize() { return Math.max(0, launchSize); }
+    String loadLabel() { return launchSize() == 0 ? "*" : Integer.toString(launchSize); }
+    int capacity(ItemStack stack) {
+        int max = stack.getItem().getMaxStack();
+        return launchSize() == 0 ? max : Math.min(max, launchSize);
+    }
     public double progress() { return progress; }
     public boolean wholeStack() { return batch == BATCHES.length - 1; }
     public int inputs() { return mask(inputs); }
@@ -161,6 +176,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
         copy.cargo = cargo;
         copy.filter = filter;
         copy.batch = batch;
+        copy.launchSize = launchSize;
         copy.single = single;
         copy.inputs.clear();
         copy.outputs.clear();

@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.item.ItemPort;
+import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.Hands;
 import java.util.ArrayList;
@@ -37,6 +38,7 @@ public final class HandlingUse extends BlockInteraction {
     static void register(JavaPlugin plugin) {
         plugin.getCodecRegistry(Interaction.CODEC).register(HandlingUnit.ID, HandlingUse.class, CODEC);
         RoutingTools.register(plugin);
+        BlockScreen.register(EJECTOR, EjectorPage::open);
     }
 
     static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i block) {
@@ -73,8 +75,18 @@ public final class HandlingUse extends BlockInteraction {
             } else if (h.cargo != null) {
                 return "Recover the load before changing batch size";
             } else {
-                int choices = HandlingUnit.BATCHES.length - (ARM.equals(at.id()) ? 0 : 1);
-                h.batch = (h.batch + 1) % choices;
+                if (EJECTOR.equals(at.id())) {
+                    int size = h.launchSize();
+                    h.launchSize = 0;
+                    for (int preset : HandlingUnit.BATCHES) {
+                        if (preset > size && preset <= HandlingUnit.MAX_LOAD) {
+                            h.launchSize = preset;
+                            break;
+                        }
+                    }
+                } else {
+                    h.batch = (h.batch + 1) % HandlingUnit.BATCHES.length;
+                }
             }
         } else if (!ItemStack.isEmpty(tool)) {
             if (RoutingTools.card(tool) || WAND.equals(tool.getItemId())) {
@@ -114,6 +126,9 @@ public final class HandlingUse extends BlockInteraction {
         if (empty && crouch && !HATCH.equals(at.id())) {
             var h = at.unit();
             List<ItemStack> take = h.contents();
+            if (EJECTOR.equals(at.id()) && take.isEmpty()) {
+                return BlockScreen.open(EJECTOR, entity, entities.getStore(), world, block);
+            }
             h.cargo = null;
             h.openTicks = 0;
             h.begin(IDLE);

@@ -1,0 +1,271 @@
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 552, Height: 404);
+    Group { Anchor: (Left: 0, Top: 0, Width: 552, Height: 404); Background: #0d1720; }
+    Group { Anchor: (Left: 4, Top: 4, Width: 544, Height: 396); Background: #ad7a3b; }
+    Group { Anchor: (Left: 8, Top: 8, Width: 536, Height: 388); Background: #253745; }
+    Group { Anchor: (Left: 14, Top: 14, Width: 524, Height: 78); Background: #172732; }
+    Label {
+      Anchor: (Left: 60, Top: 16, Width: 432, Height: 38);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.ejector.title;
+    }
+    Label {
+      Anchor: (Left: 110, Top: 51, Width: 108, Height: 30);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.ejector.landing;
+    }
+    Label #Landing {
+      Anchor: (Left: 218, Top: 51, Width: 224, Height: 30);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #d7e5ec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Close {
+      Anchor: (Left: 484, Top: 32, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+    Group { Anchor: (Left: 18, Top: 102, Width: 516, Height: 56); Background: #172732; }
+    Label {
+      Anchor: (Left: 22, Top: 102, Width: 106, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #d7e5ec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.ejector.load;
+    }
+    Label #Load {
+      Anchor: (Left: 275, Top: 102, Width: 102, Height: 56);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #LoadLessTen {
+      Anchor: (Left: 134, Top: 109, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "-10";
+      }
+    }
+    Button #LoadLess {
+      Anchor: (Left: 206, Top: 109, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "-1";
+      }
+    }
+    Button #LoadMore {
+      Anchor: (Left: 378, Top: 109, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "+1";
+      }
+    }
+    Button #LoadMoreTen {
+      Anchor: (Left: 450, Top: 109, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "+10";
+      }
+    }
+    Group { Anchor: (Left: 18, Top: 164, Width: 516, Height: 56); Background: #172732; }
+    Label {
+      Anchor: (Left: 22, Top: 164, Width: 106, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #d7e5ec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.ejector.reach;
+    }
+    Label #Reach {
+      Anchor: (Left: 275, Top: 164, Width: 102, Height: 56);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #ReachLessTen {
+      Anchor: (Left: 134, Top: 171, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "-10";
+      }
+    }
+    Button #ReachLess {
+      Anchor: (Left: 206, Top: 171, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "-1";
+      }
+    }
+    Button #ReachMore {
+      Anchor: (Left: 378, Top: 171, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "+1";
+      }
+    }
+    Button #ReachMoreTen {
+      Anchor: (Left: 450, Top: 171, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "+10";
+      }
+    }
+    Group { Anchor: (Left: 18, Top: 226, Width: 516, Height: 56); Background: #172732; }
+    Label {
+      Anchor: (Left: 22, Top: 226, Width: 106, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #d7e5ec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.ejector.rise;
+    }
+    Label #Rise {
+      Anchor: (Left: 275, Top: 226, Width: 102, Height: 56);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #RiseLessTen {
+      Anchor: (Left: 134, Top: 233, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "-10";
+      }
+    }
+    Button #RiseLess {
+      Anchor: (Left: 206, Top: 233, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "-1";
+      }
+    }
+    Button #RiseMore {
+      Anchor: (Left: 378, Top: 233, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "+1";
+      }
+    }
+    Button #RiseMoreTen {
+      Anchor: (Left: 450, Top: 233, Width: 66, Height: 42);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 66, Height: 42);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "+10";
+      }
+    }
+    Button #Any {
+      Anchor: (Left: 36, Top: 294, Width: 234, Height: 44);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 234, Height: 44);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.ejector.any;
+      }
+    }
+    Button #Level {
+      Anchor: (Left: 282, Top: 294, Width: 234, Height: 44);
+      Style: (
+        Default: (Background: #2b4352),
+        Hovered: (Background: #446476),
+        Pressed: (Background: #0d1720),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 234, Height: 44);
+        Style: (FontSize: 17, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.ejector.level;
+      }
+    }
+    Label {
+      Anchor: (Left: 15, Top: 344, Width: 522, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #d7e5ec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.ejector.hint;
+    }
+  }
+}
