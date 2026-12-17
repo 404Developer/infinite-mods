@@ -33,6 +33,8 @@ import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.ui.AttributePage;
 import com.hytaleinfinite.kinetic.ui.AddressPage;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -427,6 +429,10 @@ final class LogisticsCompletionTests {
                 "switching cards invalidates the editor and a late click cannot rewrite the slot");
             if (visitor.hasPage()) visitor.click(BlockScreen.CLOSE);
             bar.setItemStackForSlot((short) 0, new ItemStack(Parcel.TAG, 1));
+            bar.setItemStackForSlot((short) 1, ClipboardBook.write(new ItemStack(WorkshopKit.CLIPBOARD), false,
+                List.of(new ClipboardBook.Line("# Workshop 5", false), new ClipboardBook.Line("Dock 5", false),
+                    new ClipboardBook.Line("#workshop 5", true), new ClipboardBook.Line("#Bad/name", false))));
+            bar.setItemStackForSlot((short) 2, Parcel.tune(new ItemStack(Parcel.TAG), "Upper Yard"));
             test.expect(AddressPage.open(visitor.ref(), world, null), "open the address editor on a reusable tag");
         });
         test.later(24, () -> visitor.type("Entry", "   Foundry 2  "));
@@ -450,9 +456,30 @@ final class LogisticsCompletionTests {
             test.expect(Parcel.BLANK.equals(visitor.text("Current"))
                 && Parcel.BLANK.equals(Parcel.destination(bar.getItemStack((short) 0))),
                 "the Blank button gives the same tag an explicit unaddressed destination");
+            visitor.type("Entry", "");
+        });
+        test.later(48, () -> {
+            test.expect("Use Workshop 5  ·  1 / 2".equals(visitor.text("SuggestText")),
+                "only valid # lines and other tags appear once each in inventory order");
+            visitor.click("Back");
+        });
+        test.later(52, () -> {
+            test.expect("Use Upper Yard  ·  2 / 2".equals(visitor.text("SuggestText")),
+                "cycling suggestions wraps without overwriting the tag");
+            visitor.type("Entry", "SHOP");
+        });
+        test.later(56, () -> {
+            test.expect("Use Workshop 5  ·  1 / 1".equals(visitor.text("SuggestText"))
+                && Parcel.BLANK.equals(visitor.text("Current")), "typing narrows addresses and preserves the current tag");
+            visitor.click("Suggest");
+        });
+        test.later(60, () -> {
+            test.expect("Workshop 5".equals(Parcel.destination(bar.getItemStack((short) 0)))
+                && "Upper Yard".equals(Parcel.destination(bar.getItemStack((short) 2))),
+                "the chosen suggestion writes only the edited tag");
             visitor.dismiss();
         });
-        test.later(47, () -> {
+        test.later(63, () -> {
             bar.clear();
             Containers.copy(saved, bar);
             hotbar.setActiveSlot(active, ref, ref.getStore());

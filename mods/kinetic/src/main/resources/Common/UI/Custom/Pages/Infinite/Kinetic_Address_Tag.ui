@@ -5,7 +5,10 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 668, Height: 326);
+    Anchor: (Width: 668, Height: 382);
+    Group {
+      LayoutMode: Full;
+      Anchor: (Top: 0, Left: 0, Width: 668, Height: 326);
     Background: "Kinetic_Rail_Timetable/Sign.png";
 
     Group #Top1 {
@@ -175,6 +178,53 @@ $C.@PageOverlay {
       Anchor: (Left: 38, Top: 264, Width: 592, Height: 34);
       Style: (FontSize: 15, RenderBold: true, TextColor: #91f1ed, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
+    }
+    }
+    Group #Suggestions {
+      Visible: false;
+      LayoutMode: Full;
+      Button #Back {
+      Anchor: (Left: 78, Top: 332, Width: 44, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "‹";
+    }
+    }
+      Button #Suggest {
+      Anchor: (Left: 136, Top: 332, Width: 396, Height: 40);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #SuggestText {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Forward {
+      Anchor: (Left: 546, Top: 332, Width: 44, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "›";
+    }
+    }
     }
   }
 }

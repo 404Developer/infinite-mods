@@ -278,6 +278,16 @@ $C.@PageOverlay {{
                                  key("Blank", "Small", 261, 91, TEXT+"blank"))
             tag = tag.replace("kinetic.customUI.timetable.", "kinetic.customUI.address.")
             tag = tag.replace("MaxLength: 18;", "MaxLength: 25;")
+            choices = panel("Suggestions", [
+                key("Back", "Step", 39, 166, extra=label("‹", 0, 0, 22, 21, 22, WHITE)),
+                key("Suggest", "Call", 68, 166),
+                key("Forward", "Step", 273, 166, extra=label("›", 0, 0, 22, 21, 22, WHITE))
+            ])
+            tag = tag.replace("Anchor: (Width: 668, Height: 326);", """Anchor: (Width: 668, Height: 382);
+    Group {
+      LayoutMode: Full;
+      Anchor: (Top: 0, Left: 0, Width: 668, Height: 326);""")
+            tag = tag.removesuffix("  }\n}\n") + "    }\n    " + choices + "\n  }\n}\n"
             (ROOT / "Kinetic_Address_Tag.ui").write_text(tag, encoding="utf-8", newline="\n")
 
 
