@@ -66,7 +66,7 @@ record TakeupPath(Car anchor, Car mate, List<Car> arrived, Direction toward, int
             List.copyOf(arrived), toward, distance, vacated, swept);
     }
 
-    private static boolean held(World world, long pos, Rail rail) {
+    static boolean held(World world, long pos, Rail rail) {
         return switch (rail.kind()) {
             case Rail.POWERED -> !Railways.on(world, pos, rail);
             case Rail.SIGNAL -> Railways.on(world, pos, rail);

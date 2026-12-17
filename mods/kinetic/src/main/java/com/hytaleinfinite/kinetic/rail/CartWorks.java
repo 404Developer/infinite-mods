@@ -45,6 +45,14 @@ public final class CartWorks {
         };
     }
 
+    public static int cartCouplingRange() {
+        return com.hytaleinfinite.kinetic.KineticSettings.current().cartCouplingRange();
+    }
+
+    static boolean cart(Wagon wagon) {
+        return !wagon.spacer && CART.equals(wagon.frame.getItemId());
+    }
+
     public static String bogie(int gauge) {
         return bogie(gauge, false);
     }
@@ -240,7 +248,8 @@ public final class CartWorks {
         if (car == null) return;
         boolean end = car.index == 0 || car.index == car.length - 1;
         if (car.parked && end) {
-            lines.add("Couple up to 5 blocks away · Use a glued deck to keep a gap");
+            lines.add(cart(car) ? "Join Workshop Carts up to " + cartCouplingRange() + " blocks apart · crouch-wrench"
+                : "Couple up to 5 blocks away · Use a glued deck to keep a gap");
         }
         if (!rolling(car)) return;
         boolean bogie = isBogie(car.frame.getItemId());

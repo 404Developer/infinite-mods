@@ -93,7 +93,7 @@ public final class RailCouplers {
         Rail rail = Railways.at(world, pos);
         if (rail == null || rail.spacer() || !rail.coupled() || rail.index() + 1 >= rail.length()) return false;
         Wagon first = rail.car;
-        // Beyond three cells only a shared deck can bridge its pivots. Shorter pairs
+        // A long shared deck has no separate drawbar. Shorter pairs
         // remain addressable while an optional catch is being opened or closed.
         if (first.buddy > 3) return false;
         Car car = new Car(pos, rail, first);
@@ -103,8 +103,8 @@ public final class RailCouplers {
             if (car == null) return false;
             route.add(car);
             if (car.wagon().spacer) continue;
-            // Reservations under long frames are part of the joint. Only an old independent
-            // drawbar may span additional cells beyond the two facing buffers.
+            // Reservations under long frames are part of the joint. A cart drawbar may
+            // span additional cells beyond the two facing buffers.
             int spacing = CartWorks.pitch(first, car.wagon());
             int cells = route.size() - 1;
             if (cells > 1 && (first.buddy > 0 || car.wagon().buddy < 0)) {

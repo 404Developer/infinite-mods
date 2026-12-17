@@ -35,7 +35,12 @@ final class TrainFormation {
         return join(front, rear, apply, CartWorks.pitch(front.last().wagon(), rear.head().wagon()) - 1);
     }
 
-    /** Only the assembly exchange can reserve a longer span for a pair of shared pivots. */
+    /** Keep each intervening rail reserved until the long joint is cut. */
+    static boolean joinCarts(Train front, Train rear) {
+        return join(front, rear, true, CartWorks.cartCouplingRange() - 1);
+    }
+
+    /** A shared deck reserves the span between its pivots independently of any drawbar. */
     static boolean joinPivots(Train front, Train rear) {
         return join(front, rear, true, MAX_LENGTH - 2);
     }
@@ -63,6 +68,7 @@ final class TrainFormation {
             if (rail == null || rail.gauge() != front.gauge() || !RailGrade.joins(world, previous, back, pos)) return false;
             if (pos == b.pos()) break;
             if (remaining-- == 0 || rail.occupied() || !RollingCouplers.level(world, pos, rail)
+                || CartWorks.cart(a.wagon()) && CartWorks.cart(trail) && TakeupPath.held(world, pos, rail)
                 || TrackPath.at(world, pos).exit(rail, back, false) != forward
                 || TrackPath.reserved(world, pos, previous)) return false;
             Wagon gap = new Wagon();

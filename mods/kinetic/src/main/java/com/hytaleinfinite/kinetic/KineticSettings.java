@@ -220,6 +220,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("ElevatorRange", Codec.INTEGER),
             (s, v) -> s.elevatorRange = Math.clamp(v, 3, 384), s -> s.elevatorRange)
         .documentation("Maximum vertical distance from the pulley to a floor, subject to the world height and shaft clearance.").add()
+        .append(new KeyedCodec<>("CartCouplingRange", Codec.INTEGER),
+            (s, v) -> s.cartCouplingRange = Math.clamp(v, 1, 32), s -> s.cartCouplingRange)
+        .documentation("Maximum distance between two parked Workshop Carts on a level straight.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -328,6 +331,8 @@ public final class KineticSettings {
 
     private int elevatorRange = 384;
 
+    private int cartCouplingRange = 32;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -387,6 +392,7 @@ public final class KineticSettings {
     public int chainCapacity() { return chainCapacity; }
     public int gaugeRestockSeconds() { return gaugeRestockSeconds; }
     public int elevatorRange() { return elevatorRange; }
+    public int cartCouplingRange() { return cartCouplingRange; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

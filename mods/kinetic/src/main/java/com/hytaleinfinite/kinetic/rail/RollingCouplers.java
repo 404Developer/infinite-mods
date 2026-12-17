@@ -78,7 +78,9 @@ final class RollingCouplers {
     private static Neighbour seek(Train train, Car end, Direction direction) {
         var world = train.world();
         long previous = end.pos();
-        for (int d = 1; d <= couplingRange(train.gauge()); d++) {
+        int reach = couplingRange(train.gauge());
+        if (cart(end.wagon())) reach = Math.max(reach, cartCouplingRange());
+        for (int d = 1; d <= reach; d++) {
             long next = offset(previous, direction);
             Rail rail = at(world, next);
             if (rail == null) return Railways.endOfLine(world, next) ? null : new Neighbour(next, d, null);
@@ -86,7 +88,11 @@ final class RollingCouplers {
                     || !RailGrade.joins(world, previous, direction, next)
                     || TrackPath.at(world, next).exit(rail, direction.opposite(), false) != direction
                     || rail.spacer() || train.contains(next)) return null;
-            if (rail.occupied()) return new Neighbour(next, d, rail);
+            if (rail.occupied()) {
+                boolean carts = cart(end.wagon()) && cart(rail.car);
+                if (d > (carts ? cartCouplingRange() : couplingRange(train.gauge()))) return null;
+                return new Neighbour(next, d, rail);
+            }
             if (TrackPath.reserved(world, next, previous)) return new Neighbour(next, d, null);
             previous = next;
         }
@@ -123,10 +129,12 @@ final class RollingCouplers {
         if (!stopped(train) || !stopped(other) || occupied(train) || occupied(other)) return Result.BUSY;
         int n = spacing(anchor, mate);
         int distance = Math.abs(n);
-        if (!sharedDeck && distance > couplingRange(train.gauge())) return Result.NO_ROOM;
+        boolean drawbar = !sharedDeck && cart(anchor.wagon()) && cart(mate.wagon());
+        if (!sharedDeck && distance > (drawbar ? cartCouplingRange() : couplingRange(train.gauge()))) return Result.NO_ROOM;
         int centres = pitch(anchor.wagon(), mate.wagon());
         if (distance < centres) return Result.NO_ROOM;
-        int travel = sharedDeck ? 0 : distance - centres;
+        // Workshop carts keep their two actual centres. Only ordinary rolling stock reels in.
+        int travel = sharedDeck || drawbar ? 0 : distance - centres;
         if (n == 0 || !straight(train.world(), anchor) || !straight(train.world(), mate)
                 || anchor.rail().gauge() != mate.rail().gauge()
                 || anchor.wagon().out.axis() != mate.wagon().out.axis()
@@ -164,7 +172,8 @@ final class RollingCouplers {
             }
             Train front = n > 0 ? train : other;
             Train rear = n > 0 ? other : train;
-            joined = sharedDeck ? TrainFormation.joinPivots(front, rear) : Train.join(front, rear);
+            joined = sharedDeck ? TrainFormation.joinPivots(front, rear)
+                : drawbar ? TrainFormation.joinCarts(front, rear) : Train.join(front, rear);
             return joined ? Result.COUPLED : Result.BLOCKED_WORKS;
         } finally {
             if (!joined) {
