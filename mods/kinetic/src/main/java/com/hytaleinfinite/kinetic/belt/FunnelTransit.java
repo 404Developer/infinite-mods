@@ -81,8 +81,6 @@ public final class FunnelTransit {
         boolean feed = gate.flow() == BeltGate.Flow.FEED || gate.flow() == BeltGate.Flow.AUTO && socket == Direction.UP;
         gate.feeding = feed;
         gate.ready = world.getTick() + BeltRouting.ticks(world, 8);
-        var low = new Vector3d(x, y - .15, z);
-        var high = new Vector3d(x + 1, y + 1, z + 1);
         if (feed) {
             if (!storage.canExtract() || !Blocks.isClear(Blocks.type(world, x - socket.dx, y - socket.dy, z - socket.dz)))
                 return false;
@@ -92,6 +90,12 @@ public final class FunnelTransit {
             return BeltRouting.transfer(gate, storage, new Outlet(world, mouth), world, x, y, z);
         }
         if (!storage.canInsert()) return false;
+        return collect(world, gate, storage, x, y, z, socket);
+    }
+
+    static boolean collect(World world, BeltGate gate, ItemPort storage, int x, int y, int z, Direction socket) {
+        var low = new Vector3d(x, y - .15, z);
+        var high = new Vector3d(x + 1, y + 1, z + 1);
         low.add(Math.min(0, -.5 * socket.dx), Math.min(0, -.5 * socket.dy), Math.min(0, -.5 * socket.dz));
         high.add(Math.max(0, -.5 * socket.dx), Math.max(0, -.5 * socket.dy), Math.max(0, -.5 * socket.dz));
         var mouth = new Pickup(gate, storage, world);

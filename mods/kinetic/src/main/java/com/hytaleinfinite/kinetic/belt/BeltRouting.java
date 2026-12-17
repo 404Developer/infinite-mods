@@ -157,6 +157,8 @@ public final class BeltRouting {
             return inventory(world, x, y, z, target);
         }
 
+        @Override public int minimumInsert() { return gate.exact() ? gate.amount() : 1; }
+
         @Override public long storageBase(long adjacentBase) {
             long base = Blocks.base(world, x + target.dx, y + target.dy, z + target.dz);
             var receiver = backing();
@@ -223,8 +225,7 @@ public final class BeltRouting {
         } else if (surface != null && surface.canExtract()) {
             moved = transfer(gate, surface, backing, world, x, y, z);
         } else {
-            moved = DroppedItems.collect(world, new Vector3d(x, y - .05, z), new Vector3d(x + 1, y + 1, z + 1),
-                new Mouth(world, backing, gate)) > 0;
+            moved = FunnelTransit.collect(world, gate, backing, x, y, z, target);
         }
         if (moved) {
             pulse(world, x, y, z, gate);
@@ -258,16 +259,6 @@ public final class BeltRouting {
         }
         gate.passed(world, taken, destination == null ? taken.getQuantity() : sent);
         return sent > 0 || destination == null;
-    }
-
-    private record Mouth(World world, ItemPort backing, BeltGate gate) implements ItemPort {
-        @Override public int insert(@Nonnull ItemStack item, boolean simulate) {
-            int moved = gate.accepts(null, item) ? backing.insert(item, simulate) : 0;
-            if (!simulate) gate.passed(world, item, moved);
-            return moved;
-        }
-        @Override public ItemStack extract(int max, @Nonnull Predicate<ItemStack> allowed, boolean simulate) { return null; }
-        @Override public boolean canExtract() { return false; }
     }
 
     /** True holds the load at this centre. A miss at a side funnel simply travels onward. */

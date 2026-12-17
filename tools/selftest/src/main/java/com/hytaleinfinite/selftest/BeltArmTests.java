@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
@@ -31,7 +32,10 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
         test.step(8, this::build);
         test.step(15, this::tune);
         test.step(23, this::send);
+        test.step(53, this::openGates);
         test.step(82, this::checkGate);
+        test.step(106, this::partial);
+        test.step(154, this::done);
         test.step(162, this::arrivals);
         test.step(167, this::abandoned);
         test.step(228, this::released);
@@ -40,7 +44,7 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void clear() {
-        for (int i = 3; i <= 26; i++) for (int j = 3; j <= 13; j++) for (int h = 1; h >= -2; h--) {
+        for (int i = 3; i <= 26; i++) for (int j = 3; j <= 13; j++) for (int h = 2; h >= -2; h--) {
             Blocks.place(world, x + i, y + h, z + j, "air", UP);
         }
     }
@@ -74,6 +78,13 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
         }
         put(7, 0, 12, CHEST);
         inlet(15, 12);
+        inlet(18, 7);
+        inlet(25, 12);
+        inlet(25, 4);
+        put(25, 1, 12, "Kinetic_Chute");
+        put(25, 2, 12, "Kinetic_Item_Vault");
+        test.place(x + 17, y, z + 4, MOTOR, EAST);
+        put(18, 0, 4, Handling.EJECTOR);
         inlet(22, 5);
         inlet(22, 9);
         for (int i : new int[]{5, 9, 22}) {
@@ -92,6 +103,12 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void tune() {
+        KineticSource.set(world, x + 17, y, z + 4, 256);
+        for (var lip : java.util.List.of(gate(18, 7), gate(25, 12), gate(25, 4))) {
+            lip.sample(0, new ItemStack(STICK));
+            lip.amount(4);
+            if (!lip.exact()) lip.toggleExact();
+        }
         for (int i : new int[]{7, 15}) KineticSource.set(world, x + i - 1, y, z + 4, 128);
         for (int i : new int[]{5, 9, 22}) {
             KineticSource.set(world, x + i, y - 1, z + 7, 32);
@@ -111,6 +128,13 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void send() {
+        var supply = BlockMotion.storage(world, BlockPos.pack(x + 25, y + 2, z + 12));
+        if (test.expect(supply != null, "inventory above an exact funnel and chute")) {
+            supply.setItemStackForSlot((short) 0, sample(2));
+            supply.setItemStackForSlot((short) 1, sample(3));
+        }
+        test.expect(port(18, 0, 4).insert(sample(7), false) == 7, "load a spring aimed into a filtered funnel");
+        com.hytaleinfinite.api.item.DroppedItems.drop(world, x + 25.5, y + 1.2, z + 4.5, sample(7));
         var mouth = port(15, 0, 12);
         test.expect(mouth != null && mouth.insert(sample(3), true) == 0 && mouth.insert(sample(4), true) == 4
             && mouth.insert(new ItemStack(STICK, 8), false) == 0 && stock(15, -1, 12, 0)
@@ -129,6 +153,32 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
 
     private boolean reaching() {
         return arm(5).stage() == HandlingUnit.Stage.PICKUP || arm(9).stage() == HandlingUnit.Stage.PICKUP;
+    }
+
+    private void openGates() {
+        var supply = BlockMotion.storage(world, BlockPos.pack(x + 25, y + 2, z + 12));
+        var spring = HandlingUnit.at(world, x + 18, y, z + 4);
+        test.expect(stock(25, -1, 12, 0) && supply != null && sample(2).equals(supply.getItemStack((short) 0))
+            && sample(3).equals(supply.getItemStack((short) 1)), "the chute waits for a matching funnel before drawing any stock");
+        test.expect(stock(18, -1, 7, 0) && sample(7).equals(spring.cargo()) && stock(25, -1, 4, 0),
+            "the same filter blocks a spring and loose items");
+        for (var lip : java.util.List.of(gate(18, 7), gate(25, 12), gate(25, 4))) lip.sample(0, sample(1));
+    }
+
+    private void partial() {
+        var spring = HandlingUnit.at(world, x + 18, y, z + 4);
+        test.expect(stock(25, -1, 12, 4) && stock(25, 2, 12, 1),
+            "a chute gathers exactly four across two slots and leaves the short remainder in storage");
+        test.expect(stock(18, -1, 7, 4) && sample(3).equals(spring.cargo()),
+            "a spring inserts an exact batch and holds the unaccepted remainder");
+        test.expect(stock(25, -1, 4, 4), "loose cargo also respects the exact amount · "
+            + port(25, -1, 4).extract(64, s -> true, true));
+        for (var lip : java.util.List.of(gate(18, 7), gate(25, 12), gate(25, 4))) lip.toggleExact();
+    }
+
+    private void done() {
+        test.expect(stock(25, -1, 12, 5) && stock(25, 2, 12, 0) && stock(18, -1, 7, 7) && stock(25, -1, 4, 7),
+            "switching the funnels to up-to releases all three remainders exactly once");
     }
 
     private void checkGate() {

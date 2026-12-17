@@ -99,7 +99,7 @@ final class ChuteRun {
                 save();
             }
         } else if (terminal()) {
-            int sent = output(stack, false);
+            int sent = output(stack);
             if (sent > 0) {
                 chute.give(sent);
                 save();
@@ -141,11 +141,39 @@ final class ChuteRun {
                 minimumRoom = Math.max(minimumRoom, part.amount());
             }
             if (node.terminal()) {
-                return stack.getItem().getMaxStack() >= minimumRoom
-                    && node.output(stack.withQuantity(minimumRoom), true) >= minimumRoom ? required : -1;
+                return node.admit(stack, minimumRoom, required);
             }
         }
         return -1;
+    }
+
+    /** An exact funnel cannot accept a one-item probe. Ask before pulling anything out of the source. */
+    private int admit(ItemStack stack, int minimum, int required) {
+        if (chute.sideOutput) {
+            if (chute.sealed()) return -1;
+            for (var side : Direction.ALL) {
+                if (side.dy != 0) continue;
+                var receiver = port(side);
+                if (receiver == null) continue;
+                int need = admit(receiver, stack, minimum, required);
+                if (need >= 0) return need;
+            }
+            return -1;
+        }
+        var end = chute.rising() ? UP : DOWN;
+        var receiver = port(end);
+        if (receiver != null) return admit(receiver, stack, minimum, required);
+        return stack.getItem().getMaxStack() >= minimum && Blocks.isClear(Blocks.type(world, x, y + end.dy, z)) ? required : -1;
+    }
+
+    private int admit(ItemPort receiver, ItemStack stack, int minimum, int required) {
+        if (!receiver.canInsert()) return -1;
+        int batch = Math.max(1, receiver.minimumInsert());
+        if (batch > chute.amount() || batch > 1 && required != 0 && minimum % batch != 0) return -1;
+        int probe = batch > 1 ? batch : minimum;
+        if (stack.getItem().getMaxStack() < Math.max(probe, minimum)
+                || receiver.insert(stack.withQuantity(probe), true) < probe) return -1;
+        return required > 0 || batch == 1 ? required : batch;
     }
 
     private boolean fill() {
@@ -212,28 +240,25 @@ final class ChuteRun {
         return ItemLookup.find(world, nx, ny, nz, side.opposite());
     }
 
-    private int output(ItemStack stack, boolean simulate) {
+    private int output(ItemStack stack) {
         if (chute.sideOutput) {
             if (chute.sealed()) return 0;
             for (Direction side : Direction.ALL) {
                 if (side.dy != 0) continue;
                 ItemPort port = port(side);
                 if (port == null || !port.canInsert()) continue;
-                int taken = port.insert(stack, simulate);
-                if (taken == stack.getQuantity() || taken > 0 && !simulate) return taken;
+                int taken = port.insert(stack, false);
+                if (taken > 0) return taken;
             }
             return 0;
         }
         Direction end = chute.rising() ? UP : DOWN;
         ItemPort port = port(end);
-        if (port != null) return port.canInsert() ? port.insert(stack, simulate) : 0;
+        if (port != null) return port.canInsert() ? port.insert(stack, false) : 0;
         if (!Blocks.isClear(Blocks.type(world, x, y + end.dy, z))) return 0;
-        if (!simulate) {
-            var from = new Vector3d(x + .5, y + (chute.rising() ? 1.2 : -.4), z + .5);
-            var speed = new Vector3d(0, chute.rising() ? 3 + chute.air / 32 : 0, 0);
-            if (DroppedItems.spawn(world, from, speed, stack) == null) return 0;
-        }
-        return stack.getQuantity();
+        var from = new Vector3d(x + .5, y + (chute.rising() ? 1.2 : -.4), z + .5);
+        var speed = new Vector3d(0, chute.rising() ? 3 + chute.air / 32 : 0, 0);
+        return DroppedItems.spawn(world, from, speed, stack) == null ? 0 : stack.getQuantity();
     }
 
     private final class Mouth implements ItemPort {

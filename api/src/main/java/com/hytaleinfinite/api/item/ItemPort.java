@@ -33,6 +33,11 @@ public interface ItemPort {
             && insert(stacks.getFirst(), true) == stacks.getFirst().getQuantity();
     }
 
+    /** Smallest batch worth simulating. Callers must still test the actual stack, filter and free space. */
+    default int minimumInsert() {
+        return 1;
+    }
+
     /** Puts in as much of {@code stack} as fits, and returns how many of it went in. */
     int insert(@Nonnull ItemStack stack, boolean simulate);
 
