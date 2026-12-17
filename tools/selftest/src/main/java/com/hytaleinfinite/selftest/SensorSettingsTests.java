@@ -1,6 +1,8 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.energy.EnergyLookup;
@@ -141,6 +143,12 @@ record SensorSettingsTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     void use(ScreenTests screens, PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var store = ref.getStore();
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        byte active = bar.getActiveSlot();
+        short slot = active < 0 ? 0 : active;
+        var old = bar.getInventory().getItemStack(slot);
         ThresholdPage drawer = page(player);
         screens.checkFeed("a threshold switch", drawer, false);
         player.open(drawer);
@@ -163,8 +171,28 @@ record SensorSettingsTests(SelfTest test, World world, int x, int y, int z) {
         test.later(15, () -> {
             test.expect(sensor().kind() == Kind.AUTO && !sensor().inverted() && sensor().low() == 25
                 && sensor().high() == 75 && output(0) == 0, "reset restores both limits and the default signal");
+            if (active < 0) bar.setActiveSlot((byte) slot, ref, store);
+            bar.getInventory().setItemStackForSlot(slot, new ItemStack("Ingredient_Stick"), false);
+            player.click("Units");
+            player.click("Sample");
+            player.click("Step");
+            player.click("HighMore");
+        });
+        test.later(19, () -> {
+            test.expect(sensor().filtered() && sensor().unit() == ThresholdSwitch.Unit.ITEMS
+                && sensor().low() == 64 && sensor().high() == 228 && "228".equals(player.text("High"))
+                && bar.getInventory().getItemStack(slot).getQuantity() == 1,
+                "the threshold drawer copies the held sample, selects item units and applies a tenfold step");
+            player.click("Clear");
+            player.click("Reset");
+        });
+        test.later(23, () -> {
+            test.expect(!sensor().filtered() && sensor().unit() == ThresholdSwitch.Unit.PERCENT && sensor().low() == 25,
+                "clear and reset restore the percentage switch");
+            bar.getInventory().setItemStackForSlot(slot, old, false);
+            if (active < 0) bar.setActiveSlot(active, ref, store);
             player.click(BlockScreen.CLOSE);
         });
-        test.later(18, then);
+        test.later(26, then);
     }
 }

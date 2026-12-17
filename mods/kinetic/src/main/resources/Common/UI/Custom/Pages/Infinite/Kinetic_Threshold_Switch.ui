@@ -5,8 +5,15 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 604, Height: 498);
-    Background: "Kinetic_Threshold_Switch/Panel.png";
+    Anchor: (Width: 604, Height: 594);
+    Group {
+      Anchor: (Left: 34, Top: 474, Width: 536, Height: 112);
+      Background: #233143;
+    }
+    Group {
+      Anchor: (Left: 0, Top: 0, Width: 604, Height: 498);
+      Background: "Kinetic_Threshold_Switch/Panel.png";
+    }
 
     Group #TopIdle {
       Anchor: (Left: 46, Top: 0, Width: 512, Height: 48);
@@ -124,7 +131,7 @@ $C.@PageOverlay {
 
     Label #Percent {
       Anchor: (Left: 222, Top: 118, Width: 160, Height: 48);
-      Style: (FontSize: 30, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 23, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
 
@@ -328,7 +335,7 @@ $C.@PageOverlay {
 
     Label #High {
       Anchor: (Left: 328, Top: 244, Width: 98, Height: 40);
-      Style: (FontSize: 20, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
 
@@ -400,7 +407,7 @@ $C.@PageOverlay {
 
     Label #Low {
       Anchor: (Left: 328, Top: 300, Width: 98, Height: 40);
-      Style: (FontSize: 20, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #83f1dc, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
 
@@ -464,6 +471,72 @@ $C.@PageOverlay {
     Label #Status {
       Anchor: (Left: 60, Top: 420, Width: 484, Height: 36);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdf9e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Units {
+      Anchor: (Left: 64, Top: 502, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #UnitsText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Step {
+      Anchor: (Left: 188, Top: 504, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #StepText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Sample {
+      Anchor: (Left: 304, Top: 502, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.threshold.sample;
+    }
+    }
+
+    Button #Clear {
+      Anchor: (Left: 428, Top: 504, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.threshold.clear;
+    }
+    }
+
+    Label #SampleName {
+      Anchor: (Left: 52, Top: 546, Width: 500, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf9e, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
 

@@ -102,7 +102,7 @@ def controls():
         yield indicator(name, name, 23, 0, 256, 24)
     yield label(WORDS + "title", 73, 27, 156, 16, 17, "#3a2205")
     yield label("", 30, 59, 76, 24, 17, "#fff1d5", " #Reading")
-    yield label("", 111, 59, 80, 24, 30, "#83f1dc", " #Percent")
+    yield label("", 111, 59, 80, 24, 23, "#83f1dc", " #Percent")
     yield lamp("Lit", "Light", 200, 67, 9, 9)
     yield label("", 210, 59, 61, 24, 17, "#ffdf9e", " #Output")
     for i in range(20):
@@ -112,13 +112,19 @@ def controls():
         yield label("", 28, y, 81, 19, 16, "#fff1d5", f" #{row}Rule")
         for key, x, text in (("Less", 112, "-10"), ("Minus", 138, "-"), ("Plus", 218, "+"), ("More", 244, "+10")):
             yield button(row + key, "Small", text, x, y)
-        yield label("", 164, y - 1, 49, 20, 20, "#83f1dc", f" #{row}")
+        yield label("", 164, y - 1, 49, 20, 17, "#83f1dc", f" #{row}")
     yield label(WORDS + "measure", 27, 184, 44, 21)
     yield button("Kind", "Action", "", 73, 185, True)
     yield lamp("Reversed", "Light", 130, 190, 9, 9)
     yield button("Invert", "Swap", "", 143, 184, True)
     yield button("Reset", "Action", WORDS + "reset", 216, 185)
     yield label("", 30, 210, 242, 18, 14, "#ffdf9e", " #Status")
+
+    yield button("Units", "Swap", "", 32, 251, True)
+    yield button("Step", "Action", "", 94, 252, True)
+    yield button("Sample", "Go", WORDS + "sample", 152, 251)
+    yield button("Clear", "Action", WORDS + "clear", 214, 252)
+    yield label("", 26, 273, 250, 16, 15, "#ffdf9e", " #SampleName")
 
 
 def save_all(folder):
@@ -127,6 +133,10 @@ def save_all(folder):
     save(cell(True), parts / "Cell@2x.png")
     for i in range(17):
         save(header(i), parts / f"Top{i or 'Idle'}@2x.png")
+    write_layout(folder)
+
+
+def write_layout(folder):
     rows = "\n\n    ".join(controls())
     layout = f"""// tools/art/infinite_art/threshold_screen.py
 $C = "../../Common.ui";
@@ -135,8 +145,15 @@ $C.@PageOverlay {{
   LayoutMode: Middle;
   Group {{
     LayoutMode: Full;
-    Anchor: (Width: {W*2}, Height: {H*2});
-    Background: "{NAME}/Panel.png";
+    Anchor: (Width: {W*2}, Height: {(H+48)*2});
+    Group {{
+      {anchor(17, H-12, W-34, 56)}
+      Background: #233143;
+    }}
+    Group {{
+      {anchor(0, 0, W, H)}
+      Background: "{NAME}/Panel.png";
+    }}
 
     {rows}
 

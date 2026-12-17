@@ -77,7 +77,7 @@ public enum ControlNotes {
             }
             case THRESHOLD -> {
                 var sensor = ThresholdSwitch.at(world, x, y, z);
-                yield sensor == null ? null : new int[]{sensor.low(), sensor.high(), sensor.inverted() ? 1 : 0, sensor.kind().ordinal()};
+                yield sensor == null ? null : new int[]{sensor.low(), sensor.high(), sensor.inverted() ? 1 : 0, sensor.kind().ordinal(), sensor.unit().ordinal()};
             }
             case SEQUENCE -> {
                 var gear = Sequencer.get(world, x, y, z);
@@ -102,7 +102,9 @@ public enum ControlNotes {
         }
         if (this == PRINTER || this == MIRROR) return BlueprintStation.validSettings(this == MIRROR, settings);
         if (this == THRESHOLD) {
-            return settings.length == 4 && settings[0] >= 0 && settings[0] < settings[1] && settings[1] <= 100
+            int unit = settings.length == 5 ? settings[4] : 0;
+            return (settings.length == 4 || settings.length == 5) && unit >= 0 && unit < ThresholdSwitch.Unit.values().length
+                && settings[0] >= 0 && settings[0] < settings[1] && settings[1] <= ThresholdSwitch.Unit.values()[unit].limit()
                 && (settings[2] == 0 || settings[2] == 1) && settings[3] >= 0 && settings[3] < SignalReadings.Kind.values().length;
         }
         if (this == SEQUENCE) {
@@ -164,7 +166,8 @@ public enum ControlNotes {
                 if (sensor == null) {
                     return false;
                 }
-                sensor.configure(settings[0], settings[1], settings[2] == 1, SignalReadings.Kind.values()[settings[3]]);
+                sensor.configure(settings[0], settings[1], settings[2] == 1, SignalReadings.Kind.values()[settings[3]],
+                    settings.length == 4 ? ThresholdSwitch.Unit.PERCENT : ThresholdSwitch.Unit.values()[settings[4]]);
                 BlockEntities.markChanged(world, x, y, z);
             }
             case SEQUENCE -> {
@@ -225,7 +228,8 @@ public enum ControlNotes {
             case TIMER, REPEATER, EXTENDER -> Format.number(data[0] * 50L) + " ms";
             case MOTOR, CONTROLLER -> data[0] + " RPM";
             case HANDLE -> data[0] + "°";
-            case THRESHOLD -> data[0] + "–" + data[1] + "% · " + SignalReadings.Kind.values()[data[3]]
+            case THRESHOLD -> data[0] + "–" + data[1] + (data.length == 4 ? "%" : ThresholdSwitch.Unit.values()[data[4]].suffix)
+                + " · " + SignalReadings.Kind.values()[data[3]]
                 + (data[2] == 1 ? " · Inverted" : "");
             case SEQUENCE -> {
                 var labels = new StringJoiner(" → ");

@@ -1,6 +1,8 @@
 package com.hytaleinfinite.kinetic.ui;
 
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -10,6 +12,7 @@ import com.hytaleinfinite.api.signal.SignalReadings.Reading;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
+import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch.Unit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,7 +26,9 @@ import org.joml.Vector3i;
 public final class ThresholdPage extends BlockScreen {
     public static final String ID = "Kinetic_Threshold_Switch";
     private static final List<String> BUTTONS = List.of("HighLess", "HighMinus", "HighPlus", "HighMore",
-        "LowLess", "LowMinus", "LowPlus", "LowMore", "Kind", "Invert", "Reset");
+        "LowLess", "LowMinus", "LowPlus", "LowMore", "Kind", "Invert", "Reset", "Units", "Step", "Sample", "Clear");
+    private int step = 1;
+    private boolean rejected;
     private final ThresholdSwitch sensor;
     private final Map<String, String> labels = new HashMap<>();
 
@@ -52,21 +57,53 @@ public final class ThresholdPage extends BlockScreen {
         int low = sensor.low(), high = sensor.high();
         boolean inverted = sensor.inverted();
         Kind kind = sensor.kind();
+        Unit unit = sensor.unit();
+        rejected = false;
         switch (button) {
-            case "HighLess" -> high -= 10;
-            case "HighMinus" -> high--;
-            case "HighPlus" -> high++;
-            case "HighMore" -> high += 10;
-            case "LowLess" -> low -= 10;
-            case "LowMinus" -> low--;
-            case "LowPlus" -> low = Math.min(high - 1, low + 1);
-            case "LowMore" -> low = Math.min(high - 1, low + 10);
+            case "HighLess" -> high -= step * 10;
+            case "HighMinus" -> high -= step;
+            case "HighPlus" -> high += step;
+            case "HighMore" -> high += step * 10;
+            case "LowLess" -> low -= step * 10;
+            case "LowMinus" -> low -= step;
+            case "LowPlus" -> low = Math.min(high - 1, low + step);
+            case "LowMore" -> low = Math.min(high - 1, low + step * 10);
+            case "Units" -> {
+                Unit[] units = Unit.values();
+                unit = units[(unit.ordinal() + 1) % units.length];
+                kind = unit.kind;
+                low = unit.low;
+                high = unit.high;
+                step = 1;
+            }
+            case "Step" -> step = step >= (unit == Unit.PERCENT ? 10 : 1000) ? 1 : step * 10;
+            case "Sample" -> {
+                var ref = playerRef.getReference();
+                if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()) return;
+                var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+                if (bar == null) return;
+                short slot = bar.getActiveSlot();
+                if (slot < 0 || slot >= bar.getInventory().getCapacity()) return;
+                ItemStack sample = bar.getInventory().getItemStack(slot);
+                rejected = ItemStack.isEmpty(sample) || !sensor.filter(sample);
+                kind = sensor.kind();
+            }
+            case "Clear" -> sensor.filter(null);
             case "Kind" -> {
+                if (unit != Unit.PERCENT) {
+                    unit = Unit.PERCENT;
+                    low = unit.low;
+                    high = unit.high;
+                    step = 1;
+                }
                 Kind[] choices = Kind.values();
                 kind = choices[(kind.ordinal() + 1) % choices.length];
             }
             case "Invert" -> inverted = !inverted;
             case "Reset" -> {
+                unit = Unit.PERCENT;
+                step = 1;
+                sensor.filter(null);
                 low = ThresholdSwitch.DEFAULT_LOW;
                 high = ThresholdSwitch.DEFAULT_HIGH;
                 inverted = false;
@@ -74,7 +111,7 @@ public final class ThresholdPage extends BlockScreen {
             }
             default -> { return; }
         }
-        sensor.configure(low, high, inverted, kind);
+        sensor.configure(low, high, inverted, kind, unit);
         BlockEntities.markChanged(world, x, y, z);
     }
 
@@ -87,8 +124,14 @@ public final class ThresholdPage extends BlockScreen {
 
     @Override
     protected void show(@Nonnull View view) {
-        view.text("#High", sensor.high() + "%");
-        view.text("#Low", sensor.low() + "%");
+        String suffix = sensor.unit() == Unit.PERCENT ? "%" : "";
+        view.text("#High", sensor.high() + suffix);
+        view.text("#Low", sensor.low() + suffix);
+        view.text("#UnitsText", text(sensor.unit().name().toLowerCase(Locale.ROOT)));
+        view.text("#StepText", "×" + step);
+        String sample = rejected ? text("invalid") : sensor.description(playerRef.getLanguage());
+        if (sample.length() > 45) sample = sample.substring(0, 44) + "…";
+        view.text("#SampleName", text("filter") + " · " + sample);
         view.text("#HighRule", text(sensor.inverted() ? "highOff" : "highOn"));
         view.text("#LowRule", text(sensor.inverted() ? "lowOn" : "lowOff"));
         view.text("#KindText", name(sensor.kind()));
@@ -108,13 +151,13 @@ public final class ThresholdPage extends BlockScreen {
         view.visible("#Lit", powered);
         view.text("#Output", text(powered ? "on" : "off"));
         view.text("#Reading", reading == null ? text("missing") : name(reading.kind()));
-        view.text("#Percent", sensor.percentText());
+        view.text("#Percent", sensor.amountText());
         double fill = reading == null ? 0 : reading.fraction();
         int cells = fill <= 0 ? 0 : fill >= 1 ? 20 : Math.clamp((int) (fill * 20), 1, 19);
         for (int i = 1; i <= 20; i++) {
             view.visible("#Fill" + i, i <= cells);
         }
-        view.text("#Status", text(reading == null ? "attach" : fill >= sensor.high() / 100.0 ? "above"
-            : fill <= sensor.low() / 100.0 ? "below" : "holding"));
+        view.text("#Status", text(reading == null ? "attach" : sensor.above() ? "above"
+            : sensor.below() ? "below" : "holding"));
     }
 }

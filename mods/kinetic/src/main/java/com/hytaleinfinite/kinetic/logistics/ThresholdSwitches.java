@@ -52,7 +52,7 @@ public final class ThresholdSwitches {
             return SignalOutputs.Output.except(0, face);
         }
         int tx = x + face.dx, ty = y + face.dy, tz = z + face.dz;
-        Reading next = SignalReadings.read(world, tx, ty, tz, sensor.kind());
+        Reading next = sensor.measure(world, tx, ty, tz, face.opposite());
         boolean loaded = next != null || Blocks.sectionRef(world, tx, ty, tz) != null;
         if (sensor.update(next, loaded)) {
             BlockEntities.markChanged(world, x, y, z);
@@ -73,8 +73,9 @@ public final class ThresholdSwitches {
         Direction face = target(world, x, y, z);
         Reading reading = sensor.reading();
         lines.add("Reading " + face + " · " + (reading == null ? sensor.kind() + " unavailable"
-            : reading.kind() + " " + sensor.percentText() + (sensor.kind() == SignalReadings.Kind.AUTO ? " (auto)" : "")));
-        lines.add("Low " + sensor.low() + "% · High " + sensor.high() + "%" + (sensor.inverted() ? " · Inverted" : ""));
+            : reading.kind() + " " + sensor.amountText() + (sensor.unit() == ThresholdSwitch.Unit.PERCENT ? "" : sensor.unit().suffix) + (sensor.kind() == SignalReadings.Kind.AUTO ? " (auto)" : "")));
+        lines.add("Low " + sensor.low() + " · High " + sensor.high() + sensor.unit().suffix + (sensor.inverted() ? " · Inverted" : ""));
+        if (sensor.filtered()) lines.add("Filter · " + sensor.description("en-US"));
         lines.add("Other sides · " + (sensor.powered() ? 15 : 0) + " / 15");
     }
 }
