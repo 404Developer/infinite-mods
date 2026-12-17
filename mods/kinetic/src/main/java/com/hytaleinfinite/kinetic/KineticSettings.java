@@ -3,7 +3,10 @@ package com.hytaleinfinite.kinetic;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.map.MapCodec;
+import com.hytaleinfinite.api.kinetic.DriveRules;
 import com.hytaleinfinite.api.world.BlockMotion;
+import java.util.Map;
 
 /** Loaded once per server start. Reducing an assembly limit never invalidates an existing saved load. */
 public final class KineticSettings {
@@ -124,6 +127,39 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("InterfaceIdleTicks", Codec.INTEGER),
             (s, v) -> s.interfaceIdleTicks = Math.clamp(v, 1, 1200), s -> s.interfaceIdleTicks)
         .documentation("Ticks to hold a dock open after its last successful transfer.").add()
+        .append(new KeyedCodec<>("MaxRotationSpeed", Codec.INTEGER),
+            (s, v) -> s.maxRotationSpeed = Math.clamp(v, 1, 1024), s -> s.maxRotationSpeed)
+        .documentation("Maximum RPM for sources, controllers and driven parts.").add()
+        .append(new KeyedCodec<>("ModerateSpeed", Codec.INTEGER),
+            (s, v) -> s.moderateSpeed = Math.clamp(v, 1, 1024), s -> s.moderateSpeed)
+        .documentation("First RPM in the moderate speed tier.").add()
+        .append(new KeyedCodec<>("FastSpeed", Codec.INTEGER),
+            (s, v) -> s.fastSpeed = Math.clamp(v, 2, 1024), s -> s.fastSpeed)
+        .documentation("First RPM in the fast speed tier.").add()
+        .append(new KeyedCodec<>("StressEnabled", Codec.BOOLEAN),
+            (s, v) -> s.stressEnabled = v, s -> s.stressEnabled)
+        .documentation("Apply mechanical stress to driven parts.").add()
+        .append(new KeyedCodec<>("NetworkSizeLimit", Codec.INTEGER),
+            (s, v) -> s.networkSizeLimit = Math.clamp(v, 0, 1000000), s -> s.networkSizeLimit)
+        .documentation("Maximum connected parts. Zero removes the part count limit.").add()
+        .append(new KeyedCodec<>("MaxBeltLength", Codec.INTEGER),
+            (s, v) -> s.maxBeltLength = Math.clamp(v, 2, 256), s -> s.maxBeltLength)
+        .documentation("Maximum length of a new belt in blocks, measured between shaft centres and including the far end.").add()
+        .append(new KeyedCodec<>("MinimumSails", Codec.INTEGER),
+            (s, v) -> s.minimumSails = Math.clamp(v, 1, 2048), s -> s.minimumSails)
+        .documentation("Sails, frames or full wool blocks required to run a windmill.").add()
+        .append(new KeyedCodec<>("SailsPerRpm", Codec.INTEGER),
+            (s, v) -> s.sailsPerRpm = Math.clamp(v, 1, 2048), s -> s.sailsPerRpm)
+        .documentation("Sail area for each additional RPM.").add()
+        .append(new KeyedCodec<>("WindmillMaxRpm", Codec.INTEGER),
+            (s, v) -> s.windmillMaxRpm = Math.clamp(v, 1, 256), s -> s.windmillMaxRpm)
+        .documentation("Maximum windmill speed before the global rotation limit.").add()
+        .append(new KeyedCodec<>("StressImpacts", new MapCodec<>(Codec.DOUBLE, java.util.HashMap::new)),
+            (s, v) -> s.impacts = v, s -> s.impacts)
+        .documentation("Overrides for load per RPM, keyed by base block id.").add()
+        .append(new KeyedCodec<>("SourceCapacities", new MapCodec<>(Codec.DOUBLE, java.util.HashMap::new)),
+            (s, v) -> s.capacities = v, s -> s.capacities)
+        .documentation("Overrides for source capacity per RPM, keyed by base block id.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -181,7 +217,28 @@ public final class KineticSettings {
 
     private int interfaceIdleTicks = 60;
 
-    static void use(KineticSettings settings) { active = settings; }
+    private int maxRotationSpeed = 256;
+    private int moderateSpeed = 30;
+    private int fastSpeed = 100;
+    private boolean stressEnabled = true;
+    private int networkSizeLimit;
+    private int maxBeltLength = 20;
+    private int minimumSails = 8;
+    private int sailsPerRpm = 8;
+    private int windmillMaxRpm = 16;
+
+    private Map<String, Double> impacts = Map.of();
+    private Map<String, Double> capacities = Map.of();
+
+    public DriveRules driveRules() {
+        return new DriveRules(maxRotationSpeed, moderateSpeed, fastSpeed, stressEnabled, networkSizeLimit,
+            impacts, capacities);
+    }
+
+    static void use(KineticSettings settings) {
+        active = settings;
+        DriveRules.install(settings.driveRules());
+    }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
     public int tankCapacity() { return tankCapacity; }
@@ -208,6 +265,15 @@ public final class KineticSettings {
     public boolean movingToolContact() { return movingToolContact; }
     public int rollerDepth() { return rollerDepth; }
     public int interfaceIdleTicks() { return interfaceIdleTicks; }
+    public int maxRotationSpeed() { return maxRotationSpeed; }
+    public int moderateSpeed() { return moderateSpeed; }
+    public int fastSpeed() { return fastSpeed; }
+    public boolean stressEnabled() { return stressEnabled; }
+    public int networkSizeLimit() { return networkSizeLimit; }
+    public int maxBeltLength() { return maxBeltLength; }
+    public int minimumSails() { return minimumSails; }
+    public int sailsPerRpm() { return sailsPerRpm; }
+    public int windmillMaxRpm() { return windmillMaxRpm; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

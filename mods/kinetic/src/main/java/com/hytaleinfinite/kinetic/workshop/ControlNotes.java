@@ -130,7 +130,7 @@ public enum ControlNotes {
             case LEVER -> value >= 0 && value <= 15;
             case TIMER -> value >= 4 && value <= 1200;
             case REPEATER, EXTENDER -> value >= 2 && value <= 1200;
-            case MOTOR, CONTROLLER -> value >= -KineticSource.MAX_SPEED && value <= KineticSource.MAX_SPEED
+            case MOTOR, CONTROLLER -> value >= -KineticSource.maxSpeed() && value <= KineticSource.maxSpeed()
                 && (this == CONTROLLER || value != 0);
             case HANDLE -> value >= -180 && value <= 180 && value != 0;
             default -> false;

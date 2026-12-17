@@ -29,6 +29,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -58,6 +59,12 @@ public final class Windmills {
     public static final int SAILS_PER_RPM = 8;
     /** The fastest a windmill turns, however many sails it has. */
     public static final int MOST_RPM = 16;
+
+    static int least() { return KineticSettings.current().minimumSails(); }
+    private static int perRpm() { return KineticSettings.current().sailsPerRpm(); }
+    private static int maximum() {
+        return Math.min(KineticSource.maxSpeed(), KineticSettings.current().windmillMaxRpm());
+    }
     /** How often each windmill counts its sails, in ticks. Windmills take turns. */
     public static final int CHECK_EVERY = 20;
     /** How long the sail on the axis takes to run its axle out to the bearing, in seconds: as long as its Connect animation. */
@@ -137,7 +144,7 @@ public final class Windmills {
             int count = networks.carriedCount(x, y, z);
             KineticNetworks.Carry carry = networks.carrying(x, y, z);
             long[] blocked = carry == null || mill.through ? new long[0] : networks.inTheWay(carry.sweep());
-            if (count < LEAST_SAILS || blocked.length > 0) {
+            if (count < least() || blocked.length > 0) {
                 showInTheWay(world, blocked, null);
                 stop(world, x, y, z, mill);
             } else {
@@ -206,7 +213,7 @@ public final class Windmills {
         long[] carried = networks.carry(x, y, z, sails, !mill.clockwise, pickup);
         KineticNetworks.Carry carry = networks.carrying(x, y, z);
         long[] blocked = carry == null || mill.through ? new long[0] : networks.inTheWay(carry.sweep());
-        if (carried.length < LEAST_SAILS || blocked.length > 0) {
+        if (carried.length < least() || blocked.length > 0) {
             showInTheWay(world, blocked, null);
             stop(world, x, y, z, mill);
             return;
@@ -271,7 +278,7 @@ public final class Windmills {
 
     /** RPM a windmill with so many sails turns at, counterclockwise from its front unless {@code clockwise}. */
     public static float speed(int sails, boolean clockwise) {
-        int rpm = Math.max(1, Math.min(MOST_RPM, sails / SAILS_PER_RPM));
+        int rpm = Math.max(1, Math.min(maximum(), sails / perRpm()));
         return clockwise ? -rpm : rpm;
     }
 
@@ -297,8 +304,8 @@ public final class Windmills {
         if (found.sails().length == 0) {
             return Message.translation(MESSAGES + "noSails");
         }
-        if (found.sails().length < LEAST_SAILS) {
-            return Message.translation(MESSAGES + "fewSails").param("sails", found.sails().length).param("least", LEAST_SAILS);
+        if (found.sails().length < least()) {
+            return Message.translation(MESSAGES + "fewSails").param("sails", found.sails().length).param("least", least());
         }
         KineticNetworks networks = KineticNetworks.of(world);
         if (rotor == WindmillRotor.EMPTY) {
@@ -606,10 +613,10 @@ public final class Windmills {
                     : "Glued rotor · " + mill.rotorSize() + " blocks · F to put it down");
             }
             lines.add("Sails: " + sails + ", for " + Format.number(Math.abs(speed(sails, false))) + " RPM " + way
-                + " (1 RPM for every " + SAILS_PER_RPM + ", up to " + MOST_RPM + ")");
+                + " (1 RPM for every " + perRpm() + ", up to " + maximum() + ")");
         } else {
             lines.add("Stopped: use it to take up the sails in front of it and turn " + way
-                + " (it needs " + LEAST_SAILS + " at least)");
+                + " (it needs " + least() + " at least)");
             lines.add("Glue sails, wool and spokes to the block in front for a custom rotor");
         }
     }

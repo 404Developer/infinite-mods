@@ -172,7 +172,7 @@ final class WindmillRotor {
 
     /** Publish a complete frame only after rechecking the live group and all reserved space. */
     Status run(World world, long pivot, Direction front, Windmill mill) {
-        if (this == INVALID || size() < Windmills.LEAST_SAILS || mill.sailCount() < Windmills.LEAST_SAILS) {
+        if (this == INVALID || size() < Windmills.least() || mill.sailCount() < Windmills.least()) {
             return Status.CHANGED;
         }
         var rigs = FRAMES.computeIfAbsent(world, w -> new Long2ObjectOpenHashMap<>());

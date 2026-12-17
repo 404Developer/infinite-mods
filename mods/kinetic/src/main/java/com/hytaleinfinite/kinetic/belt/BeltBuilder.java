@@ -49,8 +49,10 @@ import org.joml.Vector3i;
 public final class BeltBuilder {
     /** The item that a belt's put up with. */
     public static final String ITEM = "Kinetic_Belt";
-    /** The most blocks a belt can have. */
+    /** Default maximum length. See {@link #longest()} for the current limit. */
     public static final int LONGEST = 20;
+
+    public static int longest() { return com.hytaleinfinite.kinetic.KineticSettings.current().maxBeltLength(); }
 
     /** What a player's told, in kinetic.lang. */
     static final String FIRST = "kinetic.belt.first";
@@ -126,7 +128,8 @@ public final class BeltBuilder {
         if (slanted && shaft == Direction.UP) {
             return Plan.refuse(UPRIGHT);
         }
-        if (most >= LONGEST || far.lengthSquared() >= (long) LONGEST * LONGEST) {
+        int limit = longest();
+        if (most >= limit || far.lengthSquared() >= (long) limit * limit) {
             return Plan.refuse(TOO_FAR);
         }
         KineticNetworks networks = KineticNetworks.of(world);

@@ -57,7 +57,8 @@ public final class BeltInteraction extends BlockInteraction {
         }
         MovementStatesComponent movement = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
         boolean crouching = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
-        BeltBuilder.Click click = BeltBuilder.click(world, player, crouching, block, key -> player.sendMessage(Message.translation(key)));
+        BeltBuilder.Click click = BeltBuilder.click(world, player, crouching, block, key -> player.sendMessage(
+            BeltBuilder.TOO_FAR.equals(key) ? Message.translation(key).param("limit", BeltBuilder.longest()) : Message.translation(key)));
         switch (click) {
             case REFUSED -> SoundUtil.playSoundEvent2dToPlayer(player, KineticPlacement.REFUSED_SOUND, SoundCategory.UI);
             case BUILT -> {

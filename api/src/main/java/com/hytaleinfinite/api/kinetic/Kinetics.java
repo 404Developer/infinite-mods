@@ -104,8 +104,8 @@ public final class Kinetics {
             case IDLE -> "idle: nothing drives it";
             case OVERSTRESSED -> "overstressed: its machines need more than its sources give";
             case JAMMED -> "jammed: its parts disagree on direction or speed";
-            case TOO_FAST -> "stopped: its gears would turn a block faster than " + Format.number(KineticSource.MAX_SPEED) + " RPM";
-            case TOO_LARGE -> "stopped: more than " + KineticNetworks.MAX_NETWORK_SIZE + " blocks";
+            case TOO_FAST -> "stopped: its gears would turn a block faster than " + Format.number(KineticSource.maxSpeed()) + " RPM";
+            case TOO_LARGE -> "stopped: more than " + DriveRules.current().networkLimit() + " blocks";
         };
         lines.add("Network: " + status + ", " + network.size() + (network.size() == 1 ? " block" : " blocks"));
         if (network.capacity() > 0 || network.stress() > 0) {

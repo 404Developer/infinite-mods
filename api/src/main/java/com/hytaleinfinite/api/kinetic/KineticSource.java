@@ -32,10 +32,12 @@ public final class KineticSource implements Component<ChunkStore> {
     /** The name blocks use for this component in their JSON. */
     public static final String ID = "InfiniteKineticSource";
     /**
-     * The fastest any block may turn, in RPM, either way. A source can't be set faster, and a
+     * Default RPM limit in either direction. See {@link #maxSpeed()} for the server limit. A
      * network whose gears would turn any block faster stops instead.
      */
     public static final float MAX_SPEED = 256;
+
+    public static int maxSpeed() { return DriveRules.current().maxRpm(); }
 
     public static final BuilderCodec<KineticSource> CODEC = BuilderCodec.builder(KineticSource.class, KineticSource::new)
         .documentation("Gives a source block a speed of its own, which code can change.")
@@ -98,7 +100,7 @@ public final class KineticSource implements Component<ChunkStore> {
     }
 
     /**
-     * Sets the block's own speed, kept to {@link #MAX_SPEED} either way; its network is solved again
+     * Sets the block's own speed, kept to {@link #maxSpeed()} either way; its network is solved again
      * next tick. Returns false if the block has no speed of its own. Call on the world's thread, from
      * a world tick, an interaction or {@code world.execute}: a block placed before its type had a
      * speed of its own is given the component here, which can't happen inside a block system.
@@ -155,7 +157,7 @@ public final class KineticSource implements Component<ChunkStore> {
         if (Float.isNaN(rpm)) {
             return 0;
         }
-        float speed = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, rpm));
+        float speed = Math.clamp(rpm, -maxSpeed(), maxSpeed());
         return speed == 0 ? 0 : speed; // no negative zero
     }
 

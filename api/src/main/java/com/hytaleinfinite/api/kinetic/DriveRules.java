@@ -1,0 +1,47 @@
+package com.hytaleinfinite.api.kinetic;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** One immutable set of server rules shared by source controls, network solving and instruments. */
+public record DriveRules(int maxRpm, int moderateRpm, int fastRpm, boolean stressEnabled, int networkLimit,
+                         Map<String, Double> impacts, Map<String, Double> capacities) {
+    private static volatile DriveRules active = new DriveRules(256, 30, 100, true, 0, Map.of(), Map.of());
+
+    public DriveRules {
+        maxRpm = Math.clamp(maxRpm, 1, 1024);
+        moderateRpm = Math.clamp(moderateRpm, 1, 1023);
+        fastRpm = Math.clamp(fastRpm, moderateRpm + 1, 1024);
+        networkLimit = Math.clamp(networkLimit, 0, 1_000_000);
+        impacts = sanitize(impacts);
+        capacities = sanitize(capacities);
+    }
+
+    private static Map<String, Double> sanitize(Map<String, Double> overrides) {
+        if (overrides == null || overrides.isEmpty()) return Map.of();
+        Map<String, Double> values = new HashMap<>();
+        overrides.forEach((key, value) -> {
+            if (key != null && !key.isBlank() && value != null && Double.isFinite(value)
+                    && value >= 0 && value <= 1_000_000) values.put(key, value);
+        });
+        return Map.copyOf(values);
+    }
+
+    public static DriveRules current() { return active; }
+
+    /** Set during server startup before the worlds and their sources are loaded. */
+    public static void install(DriveRules rules) { active = java.util.Objects.requireNonNull(rules); }
+
+    public boolean overLimit(int count) { return networkLimit > 0 && count > networkLimit; }
+
+    float impact(String id, float base) {
+        if (!stressEnabled) return 0;
+        var value = impacts.get(id);
+        return value == null ? base : value.floatValue();
+    }
+
+    float capacity(String id, float base) {
+        var value = capacities.get(id);
+        return value == null ? base : value.floatValue();
+    }
+}

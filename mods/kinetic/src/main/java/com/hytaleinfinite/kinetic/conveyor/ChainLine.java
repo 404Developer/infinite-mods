@@ -176,7 +176,7 @@ final class ChainLine {
                 }
             }
         }
-        if (group.size() > KineticNetworks.MAX_NETWORK_SIZE) fault = "Split this line into smaller runs";
+        if (com.hytaleinfinite.api.kinetic.DriveRules.current().overLimit(group.size())) fault = "Split this line into smaller runs";
         // Keep the connection through a jam or overload, so the next solve sees the same
         // conflicting sources and demand. Only a physical disconnect or pause opens the line.
         for (Wheel w : group) {

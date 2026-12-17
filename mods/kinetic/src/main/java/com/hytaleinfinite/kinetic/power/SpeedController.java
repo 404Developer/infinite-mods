@@ -42,7 +42,7 @@ public final class SpeedController implements Component<ChunkStore> {
     }
 
     private static int limit(int rpm) {
-        int max = (int) KineticSource.MAX_SPEED;
+        int max = KineticSource.maxSpeed();
         return Math.clamp(rpm, -max, max);
     }
 

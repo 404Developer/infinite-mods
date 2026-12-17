@@ -55,8 +55,9 @@ import org.joml.Vector3i;
  * </ul>
  */
 public final class KineticNetworks {
-    /** Networks bigger than this stop instead of being solved, to keep a tick cheap. */
-    public static final int MAX_NETWORK_SIZE = 4096;
+    /** @deprecated Check {@link DriveRules#overLimit} against the active server settings. */
+    @Deprecated
+    public static final int MAX_NETWORK_SIZE = Integer.MAX_VALUE;
 
     private static final float EPSILON = 1.0e-4f;
     /** The twelve blocks that share an edge with a block: one step along each of two axes. */
@@ -136,9 +137,9 @@ public final class KineticNetworks {
         OVERSTRESSED,
         /** Two sources or connections disagree about which way or how fast it turns. */
         JAMMED,
-        /** Its gears would turn some block faster than {@link KineticSource#MAX_SPEED} RPM. */
+        /** Its gears would turn some block faster than {@link KineticSource#maxSpeed()} RPM. */
         TOO_FAST,
-        /** It has more than {@link #MAX_NETWORK_SIZE} blocks. */
+        /** It exceeds the configured server limit. */
         TOO_LARGE
     }
 
@@ -1216,7 +1217,7 @@ public final class KineticNetworks {
      * @param axles which ends of a gear can transmit rotation along its axis
      * @param chain the axis and current ratio of the two side sprockets, or null for other blocks
      */
-    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, float capacity,
+    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, float capacity, float impact,
                         RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles, boolean fitted,
                         @Nullable KineticChain.Drive chain, KineticSpans.Links spans) {
         boolean open() {
@@ -1290,7 +1291,9 @@ public final class KineticNetworks {
             }
         }
         float speed = block.speed();
-        float capacity = block.capacity();
+        var rules = DriveRules.current();
+        String id = Blocks.withoutState(type).getId();
+        float capacity = rules.capacity(id, block.capacity());
         if (KineticSource.hasOwnSpeed(type)) {
             var source = KineticSource.read(world, x, y, z);
             speed = source == null ? 0 : source.speed();
@@ -1299,7 +1302,8 @@ public final class KineticNetworks {
         KineticControl control = KineticControl.read(block.shape(), world, x, y, z);
         GearAxles axles = block.shape().isGear() ? GearAxles.of(type) : GearAxles.FIXED;
         KineticChain.Drive chain = block.shape().isChain() ? KineticChain.read(world, x, y, z, block.shape(), rotation) : null;
-        return new Part(block, front, side, speed, capacity * Math.abs(speed), rotation, block.shape().switchable() && isShifted(type), control, axles,
+        return new Part(block, front, side, speed, capacity * Math.abs(speed), rules.impact(id, block.impact()),
+            rotation, block.shape().switchable() && isShifted(type), control, axles,
             GearAxles.fitted(type), chain, KineticSpans.read(type, world, x, y, z));
     }
 
@@ -1438,12 +1442,12 @@ public final class KineticNetworks {
                 long pos = order.getLong(i);
                 Part part = walk.parts.get(pos);
                 float rpm = Math.abs(rootSpeed * walk.ratios.get(pos));
-                if (rpm > KineticSource.MAX_SPEED * (1 + EPSILON)) {
+                if (rpm > KineticSource.maxSpeed() * (1 + EPSILON)) {
                     tooFast = true;
                 }
                 // A source carries stress for the speed it's set to, even if a faster one drives it.
                 capacity += part.capacity();
-                stress += part.block().impact() * rpm;
+                stress += part.impact() * rpm;
             }
         }
 
@@ -1499,7 +1503,7 @@ public final class KineticNetworks {
                 case STRESS -> stressReading;
             };
             Node node = new Node(speed, network, rest, ratio, reading,
-                part.block().impact() * Math.abs(rootSpeed * walk.ratios.get(pos)),
+                part.impact() * Math.abs(rootSpeed * walk.ratios.get(pos)),
                 anySource ? part.capacity() : 0);
             Node old = nodes.put(pos, node);
             if (node.isGauge() && !shown.containsKey(pos)) {
@@ -1852,7 +1856,7 @@ public final class KineticNetworks {
                 }
                 return;
             }
-            if (order.size() >= MAX_NETWORK_SIZE) {
+            if (DriveRules.current().overLimit(order.size() + 1)) {
                 tooLarge = true;
                 return;
             }

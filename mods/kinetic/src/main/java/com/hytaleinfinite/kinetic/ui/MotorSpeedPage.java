@@ -18,7 +18,7 @@ import org.joml.Vector3i;
 
 /**
  * "Kinetic_Motor_Speed": the screen a motor opens when used, for setting the speed it drives at,
- * up to {@link KineticSource#MAX_SPEED} RPM either way. It skips 0: a motor always turns.
+ * up to {@link KineticSource#maxSpeed()} RPM either way. It skips 0: a motor always turns.
  */
 public final class MotorSpeedPage extends BlockScreen {
     public static final String ID = "Kinetic_Motor_Speed";
@@ -79,7 +79,7 @@ public final class MotorSpeedPage extends BlockScreen {
 
     /** The next speed after a step: kept within the limit either way, and over 0 to the other side. */
     static float step(float speed, int delta) {
-        int max = (int) KineticSource.MAX_SPEED;
+        int max = KineticSource.maxSpeed();
         int next = Math.max(-max, Math.min(max, Math.round(speed) + delta));
         return next != 0 ? next : delta > 0 ? 1 : -1;
     }

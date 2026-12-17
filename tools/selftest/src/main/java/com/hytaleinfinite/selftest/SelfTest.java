@@ -381,6 +381,9 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("rules".equals(System.getProperty("infinite.test"))) {
+                int last = new DriveRuleTests(this, world, LAB + 2, 98, OZ + 2).schedule();
+                step(last + 5, this::finish);
             } else if ("motion".equals(System.getProperty("infinite.test"))) {
                 var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
                 int last = Math.max(motion.schedule(), crushers.schedule(38));
@@ -544,6 +547,7 @@ final class SelfTest {
         last = Math.max(last, new LargeBatteryTests(this, world, screens, OX + 5, NY + 18, OZ + 5).schedule());
         last = Math.max(last, new InputSensorTests(this, world, OX, NY, OZ).schedule());
         last = Math.max(last, new LargeWheelTests(this, world, OX, NY, OZ).schedule());
+        DriveRuleTests.settings(this);
         last = Math.max(last, new EnclosedTests(this, world, OX, NY, OZ).schedule());
         last = Math.max(last, new ValveTests(this, world, OX, NY, OZ).schedule());
         last = Math.max(last, new CompactGateTests(this, world, OX, NY + 10, OZ).schedule());

@@ -34,7 +34,7 @@ public record KineticControl(int setting, boolean frontInput) {
         if (control == null) {
             return OFF;
         }
-        int limit = shape == KineticShape.SEQUENCER ? 2 : (int) KineticSource.MAX_SPEED;
+        int limit = shape == KineticShape.SEQUENCER ? 2 : KineticSource.maxSpeed();
         return Math.abs((long) control.setting) <= limit ? control : OFF;
     }
 }
