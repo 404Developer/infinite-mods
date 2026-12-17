@@ -6,8 +6,10 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
+import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
 import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
 import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.machine.SawCuts;
@@ -85,14 +87,19 @@ public final class RecipeIndex {
                 "Use a Polishing Cloth on a Depot or load it into a Deployer. Costs one use.",
                 List.of(item(pair.getKey(), 1, 1)), List.of(item(pair.getValue(), 1, 1)), List.of()));
         }
-        var empty = item(FluidContainers.EMPTY, 1, 1);
+        for (var pour : SpoutRecipes.all()) {
+            add(list, Group.FILL, pour.recipe(), "Pour " + pour.label() + " onto the work on a Depot or Belt.", pour);
+        }
         for (var id : Item.getAssetMap().getAssetMap().keySet()) {
-            if (!id.startsWith(FluidContainers.EMPTY + "_")) continue;
-            var fluid = FluidContainers.fluid(new ItemStack(id));
-            if (fluid.isEmpty()) continue;
+            if (!id.startsWith(FluidContainers.EMPTY + "_") && !LiquidMeasure.potion(id)
+                    && !id.equals(LiquidMeasure.MUG) && !id.equals(LiquidMeasure.WATER)
+                    && !id.equals(LiquidMeasure.MILK) && !id.equals(LiquidMeasure.MOSSHORN)) continue;
+            var contents = LiquidMeasure.drain(new ItemStack(id));
+            if (contents == null) continue;
+            var empty = item(contents.result().getItemId(), 1, 1);
             var filled = item(id, 1, 1);
-            var measure = liquid(fluid, FluidContainers.VOLUME);
-            list.add(BookRecipe.create(Group.FILL, id, Group.FILL.machine, "Place a canister on a Depot or Belt under the Spout.",
+            var measure = liquid(contents.liquid(), contents.amount());
+            list.add(BookRecipe.create(Group.FILL, id, Group.FILL.machine, "Place the empty container on a Depot or Belt under the Spout.",
                 List.of(empty, measure), List.of(filled), List.of()));
             list.add(BookRecipe.create(Group.DRAIN, id, Group.DRAIN.machine, "Lead the liquid away through a pipe.",
                 List.of(filled), List.of(empty, measure), List.of()));
@@ -132,6 +139,10 @@ public final class RecipeIndex {
     }
 
     private void add(List<BookRecipe> list, Group group, CraftingRecipe recipe, String note) {
+        add(list, group, recipe, note, null);
+    }
+
+    private void add(List<BookRecipe> list, Group group, CraftingRecipe recipe, String note, SpoutRecipes.Pour pour) {
         String station = group.machine;
         String id = recipe.getId();
         if (id.equals(DriveAssembly.RETURN)) {
@@ -148,7 +159,12 @@ public final class RecipeIndex {
         if (inputs == null || inputs.length == 0) return;
         var in = new ArrayList<Part>();
         var out = new ArrayList<Part>();
-        for (var amount : inputs) in.add(part(amount, false));
+        if (pour != null) {
+            in.add(item(pour.work(), 1, 1));
+            in.add(liquid(pour.liquid(), pour.amount()));
+        } else {
+            for (var amount : inputs) in.add(part(amount, false));
+        }
         if (id.equals(DriveAssembly.GROUP + "_03")) {
             int count = DriveAssembly.passes();
             int percent = DriveAssembly.yieldPercent();
@@ -228,7 +244,8 @@ public final class RecipeIndex {
     }
 
     private Part liquid(String id, int amount) {
-        return new Part("~" + id, FluidContainers.EMPTY + "_" + id, FluidContainers.name(id), amount, 1, true, null);
+        String icon = FluidContainers.EMPTY + "_" + FluidContainers.skin(id);
+        return new Part("~" + id, icon, FluidContainers.name(id), amount, 1, true, null);
     }
 
     private Part item(String id, int count, float chance) {

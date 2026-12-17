@@ -20,6 +20,19 @@ def deploying(recipe):
     add("Rework_Precision_Drive", "Kinetic_Unfinished_Drive", "Kinetic_Cogwheel", "Kinetic_Toothed_Disc")
     line("Plate_Brass", ("Kinetic_Cogwheel", "Toothed_Disc"), ("Kinetic_Shaft", "Drive_Core"),
          (None, "Precision_Drive"))
+    def pour(name, work, liquid, mb, result):
+        job = recipe("Kinetic_Spout", work, 1, [(result, 1)], 1)
+        job["Input"].append({"ItemId": "Infinite_Canister_" + liquid, "Quantity": 1,
+                             "Metadata": {"Millibuckets": mb}})
+        jobs[f"Filling/Kinetic_{name}"] = job
+
+    pour("Assembly_Tempered_Sheet_01", "Rock_Magma_Cooled", "Lava", 500, "Kinetic_Molten_Blank")
+    add("Assembly_Tempered_Sheet_02", "Kinetic_Molten_Blank", None, "Kinetic_Folded_Blank")
+    add("Assembly_Tempered_Sheet_03", "Kinetic_Folded_Blank", None, "Kinetic_Tempered_Sheet")
+    add("Deploying_Heat_Shield", "Kinetic_Tempered_Sheet", "Kinetic_Plate_Iron", "Kinetic_Rugged_Frame")
+    pour("Filling_Mud", "Soil_Dirt", "Water", 250, "Soil_Mud")
+    pour("Filling_Dough", "Ingredient_Flour", "Water", 100, "Ingredient_Dough")
+    pour("Filling_Basalt", "Rock_Basalt_Cobble", "Lava", 250, "Rock_Basalt")
     line("Plate_Copper", ("Kinetic_Plate_Gold", "Traced_Plate"), ("Ingredient_Crystal_Cyan", "Crystal_Board"),
          (None, "Control_Circuit"))
     line("Plate_Iron", ("Ingredient_Bar_Iron", "Braced_Plate"), (None, "Half_Frame"),

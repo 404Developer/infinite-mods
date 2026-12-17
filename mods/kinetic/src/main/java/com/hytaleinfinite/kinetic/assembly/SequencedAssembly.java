@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
 import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
@@ -153,6 +154,9 @@ final class SequencedAssembly {
                 }
             }
         }
+        for (var pour : SpoutRecipes.all()) {
+            if (pour.recipe().getId().startsWith(SERIES)) all.add(pour.recipe());
+        }
         for (CraftingRecipe step : all) {
             var input = step.getInput();
             boolean restart = DriveAssembly.UNFINISHED.equals(work.getItemId())
@@ -166,7 +170,9 @@ final class SequencedAssembly {
             String goal = route.getLast().getOutputs()[0].getItemId();
             if (DriveAssembly.FINISHED.equals(goal)) lines.add(DriveAssembly.progress(work));
             lines.add(name(goal) + " · step " + (route.indexOf(step) + 1) + " of " + route.size());
-            lines.add(input.length == 1 ? "Next · use a Kinetic Press"
+            var pour = SpoutRecipes.all().stream().filter(job -> job.recipe() == step).findFirst().orElse(null);
+            lines.add(pour != null ? "Next · use a Spout with " + pour.label()
+                : input.length == 1 ? "Next · use a Kinetic Press"
                 : "Next · load " + Format.items(new ItemStack(input[1].getItemId(), Math.max(1, input[1].getQuantity())))
                 + " into a Deployer");
             return true;

@@ -22,6 +22,7 @@ import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.ItemDrain;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.Spout;
+import com.hytaleinfinite.kinetic.fluid.SpoutRecipes;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.mixing.Basins;
@@ -82,7 +83,70 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(746, this::pour);
         test.step(786, this::bottled);
         test.step(792, this::clear);
-        return 793;
+        test.step(798, this::sheetLine);
+        test.step(804, this::feedSheet);
+        test.step(846, this::measureSheet);
+        test.step(890, this::pressSheet);
+        test.step(953, this::foldSheet);
+        test.step(1016, () -> takeDepot(6, 3, "Kinetic_Tempered_Sheet"));
+        test.step(1022, this::clear);
+        return 1023;
+    }
+
+    private void sheetLine() {
+        test.expect(SpoutRecipes.all().size() >= 4
+            && SpoutRecipes.all().stream().allMatch(job -> job.amount() >= 1 && job.amount() <= 1_000),
+            "the Spout catalogue includes measured material jobs");
+        for (int i = 0; i <= 3; i++) {
+            test.place(x + i, y + 1, z, DEPOT, UP);
+            test.place(x + i, y + 2, z, SPOUT, UP);
+        }
+        for (int offset : List.of(0, 3)) {
+            test.place(x + 6, y + 1, z + offset, DEPOT, UP);
+            test.place(x + 6, y + 3, z + offset, "Kinetic_Press", UP);
+            test.place(x + 7, y + 3, z + offset, MOTOR, Direction.WEST);
+        }
+    }
+
+    private Spout nozzle(int dx) { return Spout.at(world, x + dx, y + 2, z); }
+
+    private void feedSheet() {
+        KineticSource.set(world, x + 7, y + 3, z, 256);
+        KineticSource.set(world, x + 7, y + 3, z + 3, 256);
+        put(0, 1, 0, "Rock_Magma_Cooled");
+        put(1, 1, 0, "Ingredient_Flour");
+        put(2, 1, 0, "Soil_Dirt");
+        put(3, 1, 0, "Rock_Basalt_Cobble");
+        test.expect(nozzle(0).accepts(new ItemStack("Rock_Magma_Cooled"))
+            && nozzle(0).insert("Lava", 499, false) == 499
+            && !nozzle(0).accepts(new ItemStack("Ingredient_Flour")),
+            "an empty spout holds a workpiece while a wrong liquid lets it pass");
+        for (int i = 1; i <= 3; i++) nozzle(i).insert(i == 3 ? "Lava" : "Water", 300, false);
+    }
+
+    private void measureSheet() {
+        takeDepot(1, 0, "Ingredient_Dough");
+        takeDepot(2, 0, "Soil_Mud");
+        takeDepot(3, 0, "Rock_Basalt");
+        test.expect(nozzle(1).amount() == 200 && nozzle(2).amount() == 50 && nozzle(3).amount() == 50,
+            "each Spout charges the exact recipe measure");
+        var work = ItemLookup.worktop(world, x, y + 1, z).held();
+        test.expect(one(work, "Rock_Magma_Cooled") && nozzle(0).amount() == 499 && nozzle(0).insert("Lava", 1, false) == 1,
+            "one mB short leaves the magma and liquid untouched");
+    }
+
+    private void foldSheet() {
+        var folded = ItemLookup.find(world, x + 6, y + 1, z, DOWN).extract(1, s -> true, false);
+        test.expect(one(folded, "Kinetic_Folded_Blank")
+            && ItemLookup.find(world, x + 6, y + 1, z + 3, UP).insert(folded, false) == 1,
+            "the first Press folds the blank for transfer to the second · " + folded);
+    }
+
+    private void pressSheet() {
+        var blank = ItemLookup.find(world, x, y + 1, z, DOWN).extract(1, s -> true, false);
+        test.expect(one(blank, "Kinetic_Molten_Blank") && nozzle(0).amount() == 0
+            && ItemLookup.find(world, x + 6, y + 1, z, UP).insert(blank, false) == 1,
+            "a full half bucket makes one molten blank for the two presses");
     }
 
     private record Measure(String empty, String filled, String id, int amount) {}

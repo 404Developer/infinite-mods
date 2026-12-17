@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Magma_Cooled",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Lava",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 500
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Molten_Blank",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Molten_Blank",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Spout"
+    }
+  ],
+  "TimeSeconds": 1
+}

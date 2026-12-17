@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Rock_Basalt_Cobble",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Infinite_Canister_Lava",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Rock_Basalt",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Rock_Basalt",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Spout"
+    }
+  ],
+  "TimeSeconds": 1
+}

@@ -21,7 +21,7 @@ import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
-/** A nozzle one block above a depot or a level belt. Only the bottom face is reserved. */
+/** A nozzle one or two blocks above a depot or a level belt. Only the bottom face is reserved. */
 public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort {
     static final String ID = "KineticSpout";
     static ComponentType<ChunkStore, Spout> type;
@@ -60,16 +60,26 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
     }
 
     public boolean accepts(@Nullable ItemStack item) {
-        return LiquidMeasure.empty(item) && (amount() == 0 || LiquidMeasure.fill(item, fluid()) != null);
+        return LiquidMeasure.empty(item) && amount() == 0 || transfer(item) != null;
+    }
+
+    @Nullable
+    LiquidMeasure transfer(@Nullable ItemStack work) {
+        var container = LiquidMeasure.fill(work, fluid());
+        if (container != null) return container;
+        var job = SpoutRecipes.match(work, fluid());
+        return job == null ? null : job.transfer();
     }
 
     void tick(@Nullable Worktop top, int tps) {
-        boolean waiting = top != null && accepts(top.held());
-        var transfer = waiting && !stroke.returning() ? LiquidMeasure.fill(top.held(), fluid()) : null;
-        ItemStack made = transfer != null && amount() >= transfer.amount() ? transfer.result() : null;
+        var work = top == null ? null : top.held();
+        var transfer = transfer(work);
+        boolean waiting = transfer != null || amount() == 0 && LiquidMeasure.empty(work);
+        ItemStack made = transfer != null && !stroke.returning() && amount() >= transfer.amount()
+            ? transfer.result() : null;
         boolean start = !stroke.active() && made != null && top.make(1, List.of(made), true);
         if (waiting) {
-            // A compatible container waits until there is enough for a complete measure.
+            // Hold compatible work until the complete measure and space for the result are available.
             top.claim(start);
         }
         boolean ready = made != null && (start || stroke.active());
@@ -77,7 +87,7 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
             return;
         }
         if (stroke.advance(tps)) {
-            // This block owns the full bucket until the worktop accepts the replacement.
+            // Commit the measured liquid only once the worktop accepts the replacement.
             if (made != null && top.make(1, List.of(made), false)) {
                 tank.extract(transfer.liquid(), transfer.amount(), false);
             } else {

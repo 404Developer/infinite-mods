@@ -297,10 +297,31 @@ def frame_part(stage):
     return Model(parts)
 
 
+def sheet_part(stage):
+    """A hot stone core is folded once, then sealed in a double rim."""
+    parts = [*case("Core", (18, 22, 24)[stage], 0, (7, 5, 3)[stage], GRAPHITE)]
+    if stage == 0:
+        parts += case("Seam", 16, 7, 8, RED)
+        parts += case("Glow", 10, 8, 9, COPPER)
+        for index, (sx, sz) in enumerate(CORNERS):
+            parts.append(Box(f"Scale{index}", (6 * sx, 8.5, 6 * sz), size=(3, 1, 3), paint=b.metal(GRAPHITE)))
+    elif stage == 1:
+        parts += case("Seam", 20, 5, 6, COPPER)
+        for index, sign in enumerate((-1, 1)):
+            parts.append(Box(f"Fold{index}", (6 * sign, 7, 0), size=(8, 2, 18), paint=b.metal(GRAPHITE)))
+    else:
+        parts += case("Rim", 22, 3, 4, STEEL, hole=18)
+        parts += case("Seal", 14, 3, 4, BRASS, hole=12)
+        for index, (sx, sz) in enumerate(CORNERS):
+            parts.append(Box(f"Rivet{index}", (9 * sx, 4.5, 9 * sz), size=(2, 1, 2), paint=b.metal(BRASS)))
+    return Model(parts)
+
+
 STAGES = (
     (drive_part, ("Toothed_Disc", "Drive_Core", "Precision_Drive", "Unfinished_Drive")),
     (circuit_part, ("Traced_Plate", "Crystal_Board", "Control_Circuit")),
     (frame_part, ("Braced_Plate", "Half_Frame", "Braced_Frame", "Rugged_Frame")),
+    (sheet_part, ("Molten_Blank", "Folded_Blank", "Tempered_Sheet")),
 )
 
 

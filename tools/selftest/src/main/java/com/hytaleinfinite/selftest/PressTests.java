@@ -1,5 +1,7 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
+
 import com.hypixel.hytale.builtin.crafting.CraftingPlugin;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
@@ -231,8 +233,8 @@ final class PressTests {
         }
         long plates = recipes.stream().filter(r -> r.getId().startsWith("Kinetic_Pressing_Plate_")).count();
         long assembly = recipes.stream().filter(r -> r.getId().startsWith("Kinetic_Assembly_")).count();
-        test.expect(plates == 4 && assembly == 4 && missing.isEmpty(),
-            "the four plate recipes and four assembly steps have all their items " + missing);
+        test.expect(plates == 4 && assembly == 6 && missing.isEmpty(),
+            "the four plate recipes and six assembly steps have all their items " + missing);
 
         List<CraftingRecipe> tinkering = CraftingPlugin.getBenchRecipes(BenchType.Crafting, "Workbench", "Workbench_Tinkering");
         for (String made : new String[] {"Chute", "Dynamo", "Large_Cogwheel"}) {
@@ -282,7 +284,7 @@ final class PressTests {
             "a depot holds a stack of one thing, and nothing besides");
         test.expect(depot.make(1, List.of(new ItemStack(IRON_PLATE, 1)), false) && depot.held() != null && depot.held().getQuantity() == 11,
             "what's made on it is kept apart from it");
-        Depot loaded = Depot.CODEC.decode(Depot.CODEC.encode(depot));
+        Depot loaded = Depot.CODEC.decode(Depot.CODEC.encode(depot, new ExtraInfo()), new ExtraInfo());
         test.expect(loaded != null && total(loaded.contents(), IRON) == 11 && total(loaded.contents(), IRON_PLATE) == 1, "a depot saved and loaded keeps all that's on it");
         test.expect(total(((Depot) depot.clone()).contents(), IRON) == 11, "and so does a copy of it");
         test.expect(!depot.make(12, List.of(new ItemStack(IRON_PLATE, 1)), false) && depot.held().getQuantity() == 11, "more than there is can't be pressed");

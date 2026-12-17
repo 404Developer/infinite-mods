@@ -1,0 +1,29 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Tempered_Sheet",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Rugged_Frame",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Rugged_Frame",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Deployer"
+    }
+  ],
+  "TimeSeconds": 2
+}

@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
@@ -62,16 +63,19 @@ public final class FillingStations {
         });
     }
 
+    private static Worktop below(World world, int x, int y, int z) {
+        var top = ItemLookup.worktop(world, x, y - 1, z);
+        return top == null && Blocks.isClear(Blocks.type(world, x, y - 1, z))
+            ? ItemLookup.worktop(world, x, y - 2, z) : top;
+    }
+
     private static void fill(World world, int x, int y, int z) {
         Spout spout = Spout.at(world, x, y, z);
         if (spout == null) {
             return;
         }
         boolean active = spout.stroke.active();
-        var top = ItemLookup.worktop(world, x, y - 1, z);
-        if (top == null && Blocks.isClear(Blocks.type(world, x, y - 1, z))) {
-            top = ItemLookup.worktop(world, x, y - 2, z);
-        }
+        var top = below(world, x, y, z);
         spout.tick(top, world.getTps());
         if (active || spout.stroke.active()) {
             BlockEntities.markChanged(world, x, y, z);
@@ -119,12 +123,16 @@ public final class FillingStations {
         Spout spout = Spout.at(world, x, y, z);
         if (spout != null) {
             lines.add("Spout · " + contents(spout.tank));
+            var top = below(world, x, y, z);
+            var transfer = top == null ? null : spout.transfer(top.held());
             if (spout.stroke.active()) {
-                lines.add("Filling container");
+                lines.add("Applying liquid");
+            } else if (transfer != null) {
+                lines.add("Needs " + transfer.amount() + " mB of " + FluidContainers.name(transfer.liquid()));
             } else if (spout.amount() < FluidContainers.VOLUME) {
                 lines.add("Needs " + (FluidContainers.VOLUME - spout.amount()) + " mB to fill a canister");
             } else {
-                lines.add("Set a compatible container on a depot or belt one or two blocks below");
+                lines.add("Set a compatible item on a depot or belt one or two blocks below");
             }
         }
         ItemDrain drain = ItemDrain.at(world, x, y, z);
