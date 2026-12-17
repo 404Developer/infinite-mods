@@ -1,0 +1,9 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Splash_Amber",
+      "FixedRotation": true
+    }
+  ],
+  "CullDistance": 36
+}

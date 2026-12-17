@@ -4,6 +4,7 @@ import com.hypixel.hytale.builtin.adventure.farming.states.TilledSoilBlock;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -11,6 +12,7 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -254,6 +256,11 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x, y + 1, z + 4, DRAIN, UP);
         test.place(x + 1, y + 1, z + 4, DEPOT, UP);
         test.place(x + 3, y + 1, z + 4, "Kinetic_Basin", UP);
+        for (int i = 5; i <= 6; i++) test.place(x + i, y + 1, z + 4, DRAIN, UP);
+        test.place(x + 7, y, z + 4, "Rock_Stone", UP);
+        for (int i = 1; i <= 2; i++) test.place(x + 8, y + i, z + 4, "Rock_Stone", UP);
+        test.place(x + 5, y + 1, z + 6, DRAIN, UP);
+        test.place(x + 6, y + 1, z + 6, "Rock_Stone", UP);
     }
 
     private void pour() {
@@ -274,6 +281,10 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(LiquidMeasure.fill(new ItemStack("Potion_Empty_Large"), "Potion_Health") == null
             && LiquidMeasure.fill(new ItemStack(LiquidMeasure.BUCKET), "Lava") == null,
             "wrong bottle sizes and unsupported bucket states never transform");
+        for (int j : new int[]{4, 6}) {
+            var entry = ItemLookup.find(world, x + 5, y + 1, z + j, Direction.WEST);
+            test.expect(entry.insert(new ItemStack("Ingredient_Stick"), false) == 1, "feed a row of drains");
+        }
         var side = ItemLookup.find(world, x, y + 1, z + 4, Direction.WEST);
         test.expect(side.insert(new ItemStack("Ingredient_Stick", 2), false) == 1, "an ordinary item enters the side of a grate");
     }
@@ -288,6 +299,16 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
                 && FluidLookup.find(world, x + i, y + 3, z, UP).amount() == (m.amount == 250 ? 250 : 0),
                 "the drain and spout agree on " + m.amount + " mB of " + m.id);
         }
+        var caught = new SimpleItemContainer((short) 1);
+        int dropped = DroppedItems.collect(world, new Vector3d(x + 6.9, y - 1, z + 3.9),
+            new Vector3d(x + 8.1, y + 3, z + 5.1), ContainerPort.of(caught));
+        test.expect(dropped == 1 && one(caught.getItemStack((short) 0), "Ingredient_Stick")
+            && ItemDrain.at(world, x + 5, y + 1, z + 4).item() == null
+            && ItemDrain.at(world, x + 6, y + 1, z + 4).item() == null,
+            "dry cargo crosses two drains and flies off the open end · " + dropped);
+        test.expect(one(ItemDrain.at(world, x + 5, y + 1, z + 6).item(), "Ingredient_Stick"),
+            "a wall holds cargo on the last drain");
+        ItemLookup.find(world, x + 5, y + 1, z + 6, DOWN).extract(1, item -> true, false);
         takeDepot(1, 4, "Ingredient_Stick");
         test.expect(FluidLookup.find(world, x, y + 1, z + 4, DOWN).amount() == 0, "dry cargo crosses without adding liquid");
     }

@@ -28,7 +28,7 @@ from infinite_art import anim, battery_screen, control_screen, filter_screen, gl
 from infinite_art import pixel as px  # noqa: E402
 from infinite_art import shapes as sh  # noqa: E402
 from infinite_art.model import SIDES, Box, Model, Node, hitbox_json, qmatrix, qmul, quat, save_png, write_json  # noqa: E402
-from infinite_art.particles import write_fan_particles  # noqa: E402
+from infinite_art.particles import write_fan_particles, write_liquid_splashes  # noqa: E402
 from infinite_art.pixel import AMBER, BRASS, COBALT, COPPER, DEEP_TEAL, EMERALD, FRAME, GRAPHITE, IVORY, PEARL, RED, STEEL, TEAL, VIOLET  # noqa: E402
 from infinite_art.render import render_icon  # noqa: E402
 
@@ -2662,6 +2662,7 @@ def build_fan() -> None:
     save_png(drops_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Drops.png")
     save_png(flame_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Flame.png")
     write_fan_particles(KINETIC)
+    write_liquid_splashes(KINETIC)
 
     def fan_item(b):
         b["ParticleColor"] = "#b21e1e"

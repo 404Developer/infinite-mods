@@ -12,11 +12,13 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import java.util.function.Predicate;
@@ -147,7 +149,7 @@ public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemP
             }
             return true;
         }
-        // Horizontal feeds pass through. Hold the output if its destination is full or missing.
+        // A side feed travels straight ahead. Only an open, loaded cell can receive a free drop.
         if (exit == null || transfer != null) {
             return false;
         }
@@ -156,11 +158,17 @@ public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemP
             return true;
         }
         ItemPort next = ItemLookup.find(world, x + exit.dx, y, z + exit.dz, exit.opposite());
-        if (next != null && next.canInsert() && next.insert(item, false) == 1) {
-            take();
-            return true;
+        if (next != null) {
+            if (!next.canInsert() || next.insert(item, false) != 1) return false;
+        } else {
+            int dx = exit.dx, dz = exit.dz;
+            if (!Blocks.isClear(Blocks.type(world, x + dx, y, z + dz))
+                    || !Blocks.isClear(Blocks.type(world, x + dx, y + 1, z + dz))) return false;
+            var from = new Vector3d(x + .5 + .72 * dx, y + TOP + .1, z + .5 + .72 * dz);
+            if (DroppedItems.spawn(world, from, new Vector3d(SPEED * dx, 1.8, SPEED * dz), item) == null) return false;
         }
-        return false;
+        take();
+        return true;
     }
 
     @Nullable

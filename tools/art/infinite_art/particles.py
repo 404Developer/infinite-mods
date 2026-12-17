@@ -173,6 +173,25 @@ PUFFS = {
 }
 
 
+def write_liquid_splashes(resources: Path) -> None:
+    """One short, gravity-driven burst per measured liquid exchange."""
+    folder = resources / FOLDER
+    for style, colour in (("Water", "#D3FFFF"), ("Cream", "#FFF9DB"), ("Amber", "#FFD673"), ("Ember", "#FFA43A")):
+        name = "Kinetic_Splash_" + style
+        fire = style == "Ember"
+        data = spawner(
+            "Kinetic_Sparks.png" if fire else "Kinetic_Drops.png", 0 if fire else 1,
+            (0.19, 0.38), (20, 20), (0, 3),
+            start={"Scale": {"X": span(0.09, 0.17)}, "Color": colour, "Opacity": 1},
+            animation={"0": {"Opacity": 1}, "62": {"Opacity": 1}, "100": {"Opacity": 0}},
+            attractor={"LinearAcceleration": {"X": 0, "Y": -10, "Z": 0}},
+            speed=(0.9, 2.1), pitch=(25, 80), spread=0.11)
+        data["SpawnRate"] = span(240, 240)
+        write_json(folder / "Spawners" / f"{name}.particlespawner", data)
+        write_json(folder / f"{name}.particlesystem",
+                   {"Spawners": [{"SpawnerId": name, "FixedRotation": True}], "CullDistance": 36})
+
+
 def write_fan_particles(resources: Path) -> list[str]:
     """Writes the fan's particles into a mod's resources, in place of all it had; returns the
     names of their systems."""

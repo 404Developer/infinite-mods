@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -85,7 +86,13 @@ public final class FillingStations {
         }
         boolean active = spout.stroke.active();
         var top = below(world, x, y, z);
+        int before = spout.amount();
+        String liquid = spout.fluid();
         spout.tick(world, x, y, z, top);
+        if (spout.amount() < before) {
+            double height = Blocks.isClear(Blocks.type(world, x, y - 1, z)) ? y - 1.18 : y - .18;
+            splash(world, x, height, z, liquid);
+        }
         if (active || spout.stroke.active()) {
             BlockEntities.markChanged(world, x, y, z);
         }
@@ -105,15 +112,28 @@ public final class FillingStations {
         boolean pickedUp = drain.item() == null
             && DroppedItems.collect(world, new Vector3d(x, y + .6, z),
                 new Vector3d(x + 1, y + 1.5, z + 1), drain.port(Direction.UP)) > 0;
+        int before = drain.tank.amount();
         boolean active = drain.stroke.active();
         if (drain.tick(world, x, y, z) || active || pickedUp) {
             BlockEntities.markChanged(world, x, y, z);
         }
+        if (drain.tank.amount() > before) splash(world, x, y + ItemDrain.TOP, z, drain.tank.fluid());
         Blocks.setState(world, x, y, z, drain.stroke.state(drain.tank));
         DISPLAYS.show(world, pos, drain.display(x, y, z));
         if (!active && drain.stroke.active()) {
             sound(world, x, y, z, "SFX_Kinetic_Item_Drain");
         }
+    }
+
+    static void splash(World world, int x, double height, int z, String id) {
+        String effect = switch (id) {
+            case "Lava" -> "Ember";
+            case "Honey", "Chocolate", "BuildersTea" -> "Amber";
+            case "Milk", "MosshornMilk" -> "Cream";
+            default -> "Water";
+        };
+        ParticleUtil.spawnParticleEffect("Kinetic_Splash_" + effect, new Vector3d(x + .5, height, z + .5),
+            world.getEntityStore().getStore());
     }
 
     private static void sound(World world, int x, int y, int z, String id) {

@@ -201,10 +201,11 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
             || pool != null && pool.supplies(world));
     }
 
-    private void splash() {
+    private void splash(String id) {
         if (world.getTick() >= soundAt) {
             soundAt = world.getTick() + Math.max(1, world.getTps() / 4);
             HosePulleys.splash(world, x, tip(), z);
+            FillingStations.splash(world, x, tip() + .78, z, id);
         }
     }
 
@@ -257,7 +258,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
         }
         var settings = KineticSettings.current();
         if (settings.hoseDisposal() && buffer.amount() == 0 && endless() && available(id)) {
-            if (!simulate) splash();
+            if (!simulate) splash(id);
             return Math.min(BUCKET, amount);
         }
         if (!settings.placeFluidSources()) return 0;
@@ -297,7 +298,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
             buffer.set("", 0);
             fill = null;
             pool = null;
-            splash();
+            splash(id);
         }
         return accepted;
     }
@@ -319,7 +320,7 @@ public final class HosePulley implements Component<ChunkStore>, FluidPorts, Flui
             buffer.set(id, held + BUCKET - drawn);
             front = null;
             fill = null;
-            splash();
+            splash(id);
         }
         return drawn;
     }

@@ -5,9 +5,12 @@ import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffec
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
@@ -53,11 +56,17 @@ record FluidSprayTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 5, y + 1, z, "Rock_Stone", UP);
         test.place(x + 4, y + 1, z + 1, "Rock_Stone", UP);
         test.place(x + 4, y + 1, z - 1, "Rock_Stone", UP);
+        test.place(x + 1, y + 1, z + 3, "Kinetic_Cauldron", UP);
+        test.place(x + 1, y + 2, z + 3, "Kinetic_Spout", UP);
+        test.place(x + 2, y + 1, z + 3, "Kinetic_Item_Drain", UP);
         visitor.stand(x + 4.5, y + 1, z + .5);
         test.later(7, () -> {
             KineticSource.set(world, x + 1, y + 1, z + 1, -256);
             MechanicalPumps.toggle(world, x + 3, y + 1, z, EAST);
             dose("Potion_Health", 249);
+            FluidLookup.find(world, x + 1, y + 2, z + 3, UP).insert("Honey", 250, false);
+            ItemLookup.find(world, x + 2, y + 1, z + 3, UP)
+                .insert(new ItemStack(LiquidMeasure.MILK), false);
         });
         test.later(20, () -> {
             test.expect(!has(effects, "Potion_Health_Regen") && FluidPipe.at(world, x + 3, y + 1, z).buffered() == 249,
@@ -95,7 +104,8 @@ record FluidSprayTests(SelfTest test, World world, int x, int y, int z) {
         test.later(85, () -> {
             test.expect(!has(effects, "Lava_Burn"), "water from the same pipe extinguishes the burn");
             var seen = visitor.particles();
-            for (String key : new String[]{"Water_Dripping", "Water_Splash_Soft", "Block_Land_Lava_Soft", "Kinetic_Fan_Wash"}) {
+            for (String key : new String[]{"Water_Dripping", "Water_Splash_Soft", "Block_Land_Lava_Soft", "Kinetic_Fan_Wash",
+                    "Kinetic_Splash_Amber", "Kinetic_Splash_Cream"}) {
                 test.expect(seen.stream().anyMatch(p -> p.startsWith(key + " ")), "receive pipe particle " + key);
             }
             clear();
@@ -110,6 +120,8 @@ record FluidSprayTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 1; i <= 5; i++) {
                 for (int j = -1; j <= 1; j++) Blocks.place(world, x + i, y + 1, z + j, "air", UP);
             }
+            ItemLookup.find(world, x + 2, y + 1, z + 3, EAST).extract(1, item -> true, false);
+            for (int i = 1; i <= 2; i++) for (int h = 1; h <= 2; h++) Blocks.place(world, x + i, y + h, z + 3, "air", UP);
             Blocks.place(world, x + 4, y, z, "air", UP);
             test.later(2, then);
         });
