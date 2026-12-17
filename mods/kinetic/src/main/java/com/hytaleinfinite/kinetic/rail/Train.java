@@ -117,7 +117,11 @@ record Train(World world, List<Car> cars) {
     void brake(boolean parked) {
         for (var car : cars) {
             car.wagon.parked = parked;
-            if (parked) car.wagon.drive.stop();
+            if (parked) {
+                car.wagon.drive.stop();
+                car.wagon.reservation = null;
+                car.wagon.pendingRoute = null;
+            }
             car.wagon.assembly = "";
             car.wagon.status = "";
         }
@@ -223,6 +227,10 @@ record Train(World world, List<Car> cars) {
             halt("Track gauge changes · Use matching rails");
             return null;
         }
+        if (next.oneWay() && TrackPath.at(world, target).front() != w.out) {
+            halt(RailSections.Aspect.WRONG_WAY.description);
+            return null;
+        }
         Direction from = w.out.opposite();
         Direction to = TrackPath.route(this, target, next, from);
         if (to == null) {
@@ -244,6 +252,7 @@ record Train(World world, List<Car> cars) {
         if (w.phase == 0 && !TrainWorkshop.ready(this, to)) return null;
         if (!clear(to)) return null;
         if (w.phase == 0) {
+            RailSections.commit(this);
             TrainWorkshop.depart(this);
             if (head.rail.kind() == POWERED) {
                 for (var car : cars) car.wagon.boost = BOOST;
@@ -263,6 +272,7 @@ record Train(World world, List<Car> cars) {
                 previous.rail.car = follower;
             }
             w.enter(from, to, grade);
+            w.arrive(target);
             next.car = w;
             changed(world, target, next);
             save();

@@ -18,7 +18,8 @@ public final class RailOrders {
     public enum Result {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, LINE, SWITCH_LINE,
         THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
-        HOLD, CLEAR, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
+        HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
+        CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
         NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
@@ -48,8 +49,19 @@ public final class RailOrders {
             if (wagon) return place(world, pos, rail, hand, slot, held, crouching);
             if (line > 0 && (rail.kind() == STOP || rail.kind() == SWITCH)) return setLine(world, pos, rail, line);
             if (!empty) return Result.NO_WAGON;
+            if (crouching && rail.kind() == SIGNAL) {
+                if (TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;
+                rail.signalMode = (rail.signalMode + 1) & 3;
+                changed(world, pos, rail);
+                return switch (rail.signalMode) {
+                    case 1 -> Result.CHAIN_POST;
+                    case 2 -> Result.ONE_WAY;
+                    case 3 -> Result.ONE_WAY_CHAIN;
+                    default -> Result.BLOCK_POST;
+                };
+            }
             if (crouching && rail.kind() == SWITCH) {
-                if (TrackPath.reserved(world, pos, pos)) return Result.BUSY;
+                if (TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;
                 if (!TrackBeds.canMirror(world, pos)) return Result.SWITCH_ROOM;
                 rail.left = !rail.left;
                 changed(world, pos, rail);
@@ -126,6 +138,11 @@ public final class RailOrders {
             train.reverse();
             return Result.REVERSED;
         }
+        if (rail.kind() == SIGNAL && crouching) {
+            rail.redOutput = !rail.redOutput;
+            changed(world, pos, rail);
+            return rail.redOutput ? Result.RED_OUTPUT : Result.RED_OFF;
+        }
         if (rail.kind() == STOP || rail.kind() == SWITCH) {
             int first = rail.kind() == STOP ? 1 : 0;
             int next = first + Math.floorMod(rail.line() - first + (crouching ? -1 : 1), LINES + 1 - first);
@@ -187,6 +204,7 @@ public final class RailOrders {
                     case STOPPED -> Result.SIGNAL_OCCUPIED;
                     case DISCONNECTED -> Result.SIGNAL_GAP;
                     case UNKNOWN -> Result.SIGNAL_RANGE;
+                    case EXIT_BLOCKED, WRONG_WAY -> Result.SIGNAL_EXIT;
                     case CLEAR, APPROACH -> Result.CLEAR;
                 };
             }

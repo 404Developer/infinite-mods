@@ -243,7 +243,11 @@ public final class RailDispatch {
         if (rail == null) return;
         if (rail.kind() == SIGNAL) {
             var aspect = RailSections.lamp(world, pos, rail);
-            lines.add(TrackPath.at(world, pos).front() + " · " + aspect.description);
+            var path = TrackPath.at(world, pos);
+            lines.add(path.front() + " · " + aspect.description);
+            lines.add((rail.oneWay() ? "One-way " : "Two-way ") + (rail.chain() ? "chain" : "block") + " signal"
+                + (rail.reportsRed() ? " · red output " + path.right() : ""));
+            if (!rail.occupied()) lines.add("Crouch-F cycles modes · Crouch-wrench toggles red output");
             if (rail.mode) {
                 lines.add(rail.occupied() ? "Exit the train, then wrench the signal to release the hold"
                     : "Empty hand · F on the signal to release the hold");

@@ -200,6 +200,7 @@ final class TrainFormation {
             wagon.phase = wagon.boost = wagon.retry = 0;
             wagon.drive.stop();
             wagon.nextExit = null;
+            wagon.reservation = wagon.pendingRoute = null;
             wagon.line = line;
             wagon.schedule = i == start ? schedule : null;
             wagon.dwell = Wagon.ARRIVING;
@@ -256,6 +257,8 @@ final class TrainFormation {
         wagon.boost = state.boost;
         wagon.fuel = state.fuel;
         wagon.nextExit = state.nextExit;
+        wagon.reservation = state.reservation;
+        wagon.pendingRoute = null;
         wagon.drive.stop();
         wagon.retry = state.retry;
         wagon.status = state.status;

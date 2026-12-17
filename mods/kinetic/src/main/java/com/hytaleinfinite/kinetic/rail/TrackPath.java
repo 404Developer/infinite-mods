@@ -39,6 +39,7 @@ record TrackPath(Direction front, Direction right) {
     @Nullable
     Direction exit(Rail rail, Direction from, boolean divert) {
         if (front == null || right == null || front.dy != 0 || right.dy != 0) return null;
+        if (rail.oneWay() && from != front.opposite()) return null;
         if (rail.kind() == CROSSING) return from.dy == 0 ? from.opposite() : null;
         if (rail.kind() == CURVE) return from == front ? right : from == right ? front : null;
         if (from == front || rail.kind() == SWITCH && from == branch(rail)) return front.opposite();

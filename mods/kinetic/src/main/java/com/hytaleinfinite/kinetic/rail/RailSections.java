@@ -4,6 +4,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.Long2IntLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -26,6 +28,7 @@ final class RailSections {
     private final Long2IntLinkedOpenHashMap signals = new Long2IntLinkedOpenHashMap();
     private final int[] signalCounts = new int[Railways.TRACKS.size()];
     private final LongSet stations = new LongOpenHashSet();
+    private final Long2ObjectOpenHashMap<Wagon> claims = new Long2ObjectOpenHashMap<>();
 
     private RailSections() {
         signals.defaultReturnValue(NO_SIGNAL);
@@ -42,6 +45,8 @@ final class RailSections {
         STOPPED(Blocks.DEFAULT_STATE, "Red · Wait for the train to clear"),
         HELD(Blocks.DEFAULT_STATE, "Red · Manual hold"),
         POWERED(Blocks.DEFAULT_STATE, "Red · Switch off power to release"),
+        WRONG_WAY(Blocks.DEFAULT_STATE, "Red · This is a one-way signal"),
+        EXIT_BLOCKED(Blocks.DEFAULT_STATE, "Red · Waiting for a clear junction exit"),
         DISCONNECTED(Blocks.DEFAULT_STATE, "Red · Connect track of the same gauge ahead of the arrow"),
         UNKNOWN(Blocks.DEFAULT_STATE, "Red · Load the route or add a signal within 128 rails"),
         APPROACH("Approach", "Amber · Proceed toward a stop, signal or track end"),
@@ -116,8 +121,41 @@ final class RailSections {
         return network != null && network.signalCounts[gauge] != 0;
     }
 
+    /** Rebuild from the live lead frames. An unloaded or removed train cannot leave a permanent lock. */
+    static void rebuild(World world, LongSet cars) {
+        var network = NETWORKS.get(world);
+        if (network == null) return;
+        network.claims.clear();
+        for (long pos : cars) {
+            var rail = Railways.at(world, pos);
+            if (rail == null || rail.index() != 0 || rail.parked()) continue;
+            var lead = rail.car;
+            if (lead.reservation != null) {
+                for (long p : lead.reservation) network.claims.putIfAbsent(p, lead);
+            }
+        }
+    }
+
+    static boolean claimed(World world, long pos, @Nullable Train own) {
+        var network = NETWORKS.get(world);
+        if (network == null) return false;
+        Wagon holder = network.claims.get(pos);
+        return holder != null && (own == null || !Train.same(own.head().wagon(), holder));
+    }
+
+    /** A successful departure, after tools and swept-space checks, owns the route until it clears. */
+    static void commit(Train train) {
+        Wagon head = train.head().wagon();
+        if (head.pendingRoute == null) return;
+        var network = NETWORKS.computeIfAbsent(train.world(), ignored -> new RailSections());
+        head.reservation = head.pendingRoute;
+        head.pendingRoute = null;
+        for (long p : head.reservation) network.claims.put(p, head);
+    }
+
     /** Do not let manual placement bypass a reservation. A waiting train may queue on the post. */
     static boolean reserved(World world, long pos, Rail rail, @Nullable Train train) {
+        if (claimed(world, pos, train)) return true;
         if (boundary(rail) || !anySignals(world, rail.gauge())) return false;
         Aspect aspect = scan(world, pos, train, false, pos);
         return aspect == Aspect.STOPPED || aspect == Aspect.UNKNOWN;
@@ -140,6 +178,7 @@ final class RailSections {
         Train own = rail.occupied() ? Train.find(world, pos, rail) : null;
         if (rail.occupied() && own == null) return Aspect.UNKNOWN;
         Aspect aspect = scan(world, first, own, true, pos);
+        if (rail.chain() && allows(aspect)) return chain(world, pos, front, own, false, aspect);
         if (own == null && aspect == Aspect.STOPPED && soleTrainOnLoop(world, pos, front)) return Aspect.CLEAR;
         return aspect;
     }
@@ -172,6 +211,8 @@ final class RailSections {
 
     static Aspect admit(Train train, long target) {
         Rail origin = train.head().rail();
+        train.head().wagon().pendingRoute = null;
+        if (claimed(train.world(), target, train)) return Aspect.STOPPED;
         if (!boundary(origin)) return Aspect.CLEAR;
         Direction front = train.head().wagon().out;
         if (!RailGrade.joins(train.world(), train.head().pos(), front, target)) {
@@ -179,11 +220,75 @@ final class RailSections {
         }
         boolean signal = origin.kind() == SIGNAL;
         if (!signal && !anySignals(train.world(), origin.gauge())) return Aspect.CLEAR;
-        if (signal && front == TrackPath.at(train.world(), train.head().pos()).front()) {
+        boolean facing = signal && front == TrackPath.at(train.world(), train.head().pos()).front();
+        if (origin.oneWay() && !facing) return Aspect.WRONG_WAY;
+        if (facing) {
             if (origin.mode) return Aspect.HELD;
             if (Railways.high(train.world(), train.head().pos())) return Aspect.POWERED;
         }
-        return scan(train.world(), target, train, signal, train.head().pos());
+        Aspect available = scan(train.world(), target, train, signal, train.head().pos());
+        if (facing && origin.chain() && allows(available)) {
+            return chain(train.world(), train.head().pos(), front, train, true, available);
+        }
+        return available;
+    }
+
+    private static boolean allows(Aspect aspect) {
+        return aspect == Aspect.APPROACH || aspect == Aspect.CLEAR;
+    }
+
+    /** Follow this train's route, including any successive chain posts, to an exit or platform. */
+    private static Aspect chain(World world, long origin, Direction direction, @Nullable Train own,
+                                boolean reserve, Aspect aspect) {
+        long pos = origin;
+        var seen = new LongOpenHashSet();
+        seen.add(pos);
+        var route = new LongArrayList();
+        var lead = own == null ? null : own.head().wagon();
+        var plan = lead == null || lead.schedule == null || RailRiders.driven(own) ? null : lead.schedule.plan;
+        int line = lead == null ? -1 : lead.line;
+        while (route.size() < LIMIT) {
+            long next = RailGrade.step(world, pos, direction);
+            Rail rail = Railways.at(world, next);
+            if (rail == null || !RailGrade.joins(world, pos, direction, next)) {
+                if (own != null && RailGrade.pending(world, pos, direction)) RailTickets.search(world, next);
+                return Aspect.EXIT_BLOCKED;
+            }
+            if (!seen.add(next) || rail.occupied() && other(own, next) || claimed(world, next, own)
+                || TrackPath.reserved(world, next, pos)) return Aspect.EXIT_BLOCKED;
+            route.add(next);
+            if (rail.kind() == STOP) {
+                if (reserve && lead != null) lead.pendingRoute = route.toLongArray();
+                return Aspect.APPROACH;
+            }
+            var path = TrackPath.at(world, next);
+            var from = direction.opposite();
+            var out = plan == null ? TrackPath.route(world, next, rail, from, line) : plan.exit(next, from);
+            if (out == null || out != path.exit(rail, from, false) && out != path.exit(rail, from, true)) {
+                return Aspect.EXIT_BLOCKED;
+            }
+            if (rail.kind() == SIGNAL) {
+                boolean facing = out == path.front();
+                if (facing && Railways.on(world, next, rail)) return Aspect.EXIT_BLOCKED;
+                long beyond = RailGrade.step(world, next, out);
+                if (!RailGrade.joins(world, next, out, beyond)) {
+                    if (own != null && RailGrade.pending(world, next, out)) RailTickets.search(world, beyond);
+                    return Aspect.EXIT_BLOCKED;
+                }
+                var exit = scan(world, beyond, own, true, next);
+                if (!allows(exit)) return Aspect.EXIT_BLOCKED;
+                if (exit == Aspect.APPROACH) aspect = exit;
+                if (!facing || !rail.chain()) {
+                    if (TrackPath.reserved(world, beyond, next) || claimed(world, beyond, own)) return Aspect.EXIT_BLOCKED;
+                    route.add(beyond);
+                    if (reserve && lead != null) lead.pendingRoute = route.toLongArray();
+                    return aspect;
+                }
+            }
+            pos = next;
+            direction = out;
+        }
+        return Aspect.UNKNOWN;
     }
 
     /**
@@ -201,7 +306,7 @@ final class RailSections {
             long pos = queue.dequeueLong();
             Rail rail = Railways.at(world, pos);
             if (rail == null) return Aspect.UNKNOWN;
-            if (rail.occupied() && other(own, pos)) occupied = true;
+            if (rail.occupied() && other(own, pos) || claimed(world, pos, own)) occupied = true;
             if (boundary(rail)) return occupied ? Aspect.STOPPED : Aspect.APPROACH;
             TrackPath path = TrackPath.at(world, pos);
             for (Direction side : Direction.ALL) {

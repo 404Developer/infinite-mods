@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
@@ -71,6 +72,13 @@ public final class Railways {
         for (var track : TRACKS) {
             for (String id : track) SignalReadings.register(id, Railways::read);
             for (int kind : new int[]{SWITCH, POWERED, STOP}) SignalInputs.register(track.get(kind), Railways::signal);
+            SignalOutputs.register(track.get(SIGNAL), (world, x, y, z) -> {
+                Rail post = Rail.at(world, x, y, z);
+                var side = TrackPath.at(world, pack(x, y, z)).right();
+                int level = post != null && post.reportsRed() && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
+                    ? SignalInputs.MAX : 0;
+                return new SignalOutputs.Output(level, side);
+            });
             SignalOutputs.register(track.get(DETECTOR), (world, x, y, z) -> {
                 Rail rail = Rail.at(world, x, y, z);
                 return new SignalOutputs.Output(rail != null && rail.detects() ? SignalInputs.MAX : 0, null);
@@ -124,7 +132,15 @@ public final class Railways {
     }
 
     static boolean high(World world, long pos) {
-        return SignalInputs.level(world, x(pos), y(pos), z(pos)) > 0;
+        if (SignalInputs.level(world, x(pos), y(pos), z(pos)) == 0) return false;
+        var post = at(world, pos);
+        if (post == null || !post.reportsRed()) return true;
+        // Exclude the output face so the first wire cannot latch its own signal red.
+        Direction output = TrackPath.at(world, pos).right();
+        for (Direction side : Direction.ALL) {
+            if (side != output && SignalInputs.level(world, x(pos), y(pos), z(pos), side) > 0) return true;
+        }
+        return false;
     }
 
     static boolean on(World world, long pos, Rail rail) {

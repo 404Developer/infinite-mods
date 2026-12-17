@@ -45,6 +45,10 @@ public final class Wagon {
         .append(new KeyedCodec<>("NextExit", Codec.INTEGER),
             (w, v) -> w.nextExit = face(v, null), w -> w.phase <= 0 || w.nextExit == null ? null : w.nextExit.ordinal())
         .documentation("Exit already selected on the next joint while approaching it.").add()
+        .append(new KeyedCodec<>("ReservedTrack", Codec.LONG_ARRAY),
+            (w, v) -> w.reservation = v.length > 0 && v.length <= 129 ? v : null,
+            w -> w.parked || w.manual || w.index != 0 ? null : w.reservation)
+        .documentation("Remaining path through a junction entered on a chain signal.").add()
         .append(new KeyedCodec<>("Grade", Codec.INTEGER), (w, v) -> w.grade = Integer.signum(v), w -> w.grade)
         .documentation("Vertical rise of the locked route in the direction of travel.").add()
         .append(new KeyedCodec<>("Reversed", Codec.BOOLEAN), (w, v) -> w.reversed = v, w -> w.reversed)
@@ -90,6 +94,8 @@ public final class Wagon {
     int line = 1;
     Direction in = Direction.SOUTH, out = Direction.NORTH;
     @Nullable Direction nextExit;
+    @Nullable long[] reservation;
+    @Nullable long[] pendingRoute;
     boolean reversed;
     double wheel;
     boolean extended;
@@ -174,6 +180,7 @@ public final class Wagon {
         copy.in = in;
         copy.out = out;
         copy.nextExit = nextExit;
+        copy.reservation = reservation == null ? null : reservation.clone();
         copy.reversed = reversed;
         copy.wheel = wheel;
         copy.extended = extended;
@@ -227,6 +234,12 @@ public final class Wagon {
         if (boost > 0) boost--;
     }
 
+    void arrive(long pos) {
+        if (reservation == null) return;
+        reservation = reservation[0] == pos && reservation.length > 1
+            ? java.util.Arrays.copyOfRange(reservation, 1, reservation.length) : null;
+    }
+
     void enter(Direction from, Direction to) {
         enter(from, to, 0);
     }
@@ -255,6 +268,7 @@ public final class Wagon {
         retry = boost = 0;
         drive.stop();
         nextExit = null;
+        reservation = pendingRoute = null;
         dwell = SERVED;
         status = "";
     }
