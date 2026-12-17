@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.mixing;
 
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -32,6 +33,12 @@ public final class Burners {
     @Nullable
     public static Burner at(@Nonnull World world, int x, int y, int z) {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    /** Match the installed burner definition, including custom fierce fuels. */
+    public static boolean fuel(ItemStack stack) {
+        var burner = Blocks.template(BlockType.getAssetMap().getAsset("Kinetic_Burner"), type);
+        return burner != null && burner.burns(stack);
     }
 
     /** How hot the block heats what's over it: as its burner burns, or not at all if it isn't one. */

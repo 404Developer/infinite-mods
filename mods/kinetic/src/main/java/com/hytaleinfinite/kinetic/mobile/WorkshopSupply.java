@@ -1,33 +1,31 @@
 package com.hytaleinfinite.kinetic.mobile;
 
 import com.hypixel.hytale.builtin.adventure.farming.states.TilledSoilBlock;
-import com.hypixel.hytale.builtin.randomtick.procedures.SpreadToProcedure;
-import com.hypixel.hytale.protocol.BlockMaterial;
-import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
-import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.farm.FarmSupplies;
+import com.hytaleinfinite.kinetic.farm.FieldMaterials;
 import com.hytaleinfinite.kinetic.mobile.ToolSettings.Mode;
 import com.hytaleinfinite.kinetic.mobile.WorkshopJobs.Stroke;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 
+import static com.hytaleinfinite.kinetic.farm.FieldMaterials.SAPLING;
+import static com.hytaleinfinite.kinetic.farm.FieldMaterials.SEEDS;
+import static com.hytaleinfinite.kinetic.farm.FieldMaterials.plant;
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** Only real, paid items leave a moving store. No synthetic player or general interaction dispatch. */
 final class WorkshopSupply {
-    private static final String SEEDS = "Plant_Seeds_";
-    private static final String SAPLING = "Plant_Sapling_";
     private static final int WATER = 250;
 
     private WorkshopSupply() {}
@@ -46,43 +44,12 @@ final class WorkshopSupply {
         return new ToolSettings(mode.name(), id, settings.extended());
     }
 
-    /** One plain cube per paid item. Reject metadata, active machines, falling blocks and oversized shapes. */
     static boolean paving(ItemStack stack) {
         String id = stack.getItemId();
-        if (!(id.startsWith("Rock_") || id.startsWith("Wood_") || id.startsWith("Glass_")
+        return (id.startsWith("Rock_") || id.startsWith("Wood_") || id.startsWith("Glass_")
             || id.startsWith("Cloth_Block_") || id.startsWith("Metal_") || id.startsWith("Kinetic_Riveted_")
-            || WorkshopJobs.STONE.contains(id)) || !id.equals(stack.getBlockKey())
-            || !stack.isStackableWith(new ItemStack(id, 1))) return false;
-        var block = BlockType.getAssetMap().getAsset(id);
-        return block != null && id.equals(block.getId()) && !block.isUnknown() && !block.isState()
-            && block.isCubeDrawType() && block.getMaterial() == BlockMaterial.Solid && block.getBlockEntity() == null
-            && block.getBench() == null && block.getFarming() == null && block.getFallingBlockSettings() == null
-            && block.getExplosionConfig() == null && block.getDamageToEntities() <= 0 && !block.isTrigger()
-            && block.getBeds() == null && block.getSeats() == null && block.getTickProcedure() == null
-            && (block.getInteractions() == null || block.getInteractions().isEmpty())
-            && (block.getRandomTickProcedure() == null || block.getRandomTickProcedure() instanceof SpreadToProcedure)
-            && (!block.hasSupport() || block.shouldIgnoreSupportWhenPlaced())
-            && BlockBreaking.hardness(block) >= 0 && single(block);
-    }
-
-    private static boolean single(BlockType block) {
-        var boxes = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
-        return boxes != null && !boxes.protrudesUnitBox();
-    }
-
-    @Nullable
-    private static String plant(String item) {
-        String id;
-        if (item.startsWith(SEEDS)) {
-            String crop = item.substring(SEEDS.length());
-            id = "Plant_Crop_" + (crop.endsWith("_Eternal")
-                ? crop.substring(0, crop.length() - "_Eternal".length()) + "_Block_Eternal" : crop + "_Block");
-        } else if (item.startsWith(SAPLING)) {
-            id = item;
-        } else return null;
-        var type = BlockType.getAssetMap().getAsset(id);
-        return type != null && !type.isUnknown() && !type.isState() && id.equals(type.getId())
-            && type.getFarming() != null && single(type) ? id : null;
+            || WorkshopJobs.STONE.contains(id)) && FieldMaterials.paving(stack)
+            && BlockType.getAssetMap().getAsset(id).getFallingBlockSettings() == null;
     }
 
     static boolean floor(WorkshopJobs jobs, long pos) {

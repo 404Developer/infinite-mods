@@ -28,6 +28,7 @@ import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.machine.Presses;
+import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import java.util.List;
 import org.joml.Vector3d;
 
@@ -132,7 +133,7 @@ public final class Deployers {
             return;
         }
         if (stroke >= 0 && arm.action == null) return;
-        var next = DeployerUse.plan(world, tx, ty, tz, arm.hand());
+        var next = DeployerUse.plan(world, tx, ty, tz, d, arm.hand());
         if (arm.action != null && !arm.action.equals(next)) arm.action = null;
         if (stroke < 0 && next != null && drive.strike(x, y, z)) arm.action = next;
     }
@@ -223,9 +224,11 @@ public final class Deployers {
 
         ItemStack hand = arm.hand();
         if (!arm.supply().isEmpty()) lines.add("Feed only · " + arm.supply().replace('_', ' ') + " · crouch + F empty to clear");
-        lines.add(hand == null ? "Empty hand · load an ingredient or a hatchet" : "Hand · " + Format.items(hand));
+        lines.add(hand == null ? "Empty hand · load a supply, tool or polishing cloth" : "Hand · " + Format.items(hand));
         if (arm.canExtract()) {
             lines.add("Broken hatchet · remove it with an empty hand");
+        } else if (DepotTools.remaining(hand) > 0) {
+            lines.add("Polishing uses · " + DepotTools.remaining(hand) + " / " + DepotTools.USES);
         } else if (hand != null && hand.getMaxDurability() > 0) {
             lines.add("Durability · " + (int) hand.getDurability() + " / " + (int) hand.getMaxDurability());
         }
@@ -243,7 +246,7 @@ public final class Deployers {
         int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
         Worktop top = ItemLookup.worktop(world, tx, ty, tz);
         if (top == null && DeployerUse.accepts(hand)) {
-            var action = DeployerUse.plan(world, tx, ty, tz, hand);
+            var action = DeployerUse.plan(world, tx, ty, tz, d, hand);
             lines.add(action == null ? "Check the support, bed, crop or burner two blocks ahead" : action.describe());
             return;
         }

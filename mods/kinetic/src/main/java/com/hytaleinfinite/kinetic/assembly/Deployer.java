@@ -13,6 +13,10 @@ import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
+import com.hytaleinfinite.kinetic.workshop.DepotTools;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -27,7 +31,9 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         .append(new KeyedCodec<>("Hand", ItemStack.CODEC), (d, s) -> d.hand = ItemStack.isEmpty(s) ? null : s, d -> d.hand)
         .documentation("The ingredients or tool held by the arm.").add()
         .append(new KeyedCodec<>("Supply", Codec.STRING), (d, v) -> d.supply = v, d -> d.supply)
-        .documentation("Restrict incoming supplies to a sample, without storing that sample as an item.").add().build();
+        .documentation("Restrict incoming supplies to a sample, without storing that sample as an item.").add()
+        .append(new KeyedCodec<>("SupplyRule", HandlingFilter.CODEC), (d, v) -> d.rule = v, d -> d.rule)
+        .documentation("Copied item list or attribute rule for the supply slot.").add().build();
 
     @Nullable private ItemStack hand;
     // Nothing has been taken until contact. An interrupted stroke can restart safely after a reload.
@@ -41,15 +47,23 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         aiming = null;
     }
     private String supply = "";
+    @Nullable private HandlingFilter rule;
 
     public String supply() {
         return supply;
     }
 
     boolean select(@Nullable ItemStack sample) {
-        if (!ItemStack.isEmpty(sample) && !SequencedAssembly.accepts(sample) && !DeployerUse.accepts(sample)) return false;
-        supply = ItemStack.isEmpty(sample) ? "" : sample.getItemId();
+        var card = RoutingTools.card(sample) ? HandlingFilter.read(sample) : null;
+        if (card != null ? !card.ready() : !ItemStack.isEmpty(sample)
+                && !SequencedAssembly.accepts(sample) && !DeployerUse.accepts(sample)) return false;
+        rule = card;
+        supply = card != null ? card.describe() : ItemStack.isEmpty(sample) ? "" : sample.getItemId();
         return true;
+    }
+
+    private boolean matches(ItemStack stack) {
+        return rule != null ? rule.accepts(stack) : supply.isEmpty() || supply.equals(stack.getItemId());
     }
 
     void consumeOne() {
@@ -93,13 +107,14 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     /** Top up from chutes and funnels without overwriting a different material or a worn tool. */
     @Override
     public int insert(@Nonnull ItemStack stack, boolean simulate) {
-        if (ItemStack.isEmpty(stack) || !supply.isEmpty() && !supply.equals(stack.getItemId())
+        if (ItemStack.isEmpty(stack) || !matches(stack)
                 || !SequencedAssembly.accepts(stack) && !DeployerUse.accepts(stack)
                 || hand != null && !hand.isStackableWith(stack)) {
             return 0;
         }
         int held = hand == null ? 0 : hand.getQuantity();
-        int capacity = SequencedAssembly.hatchet(stack.getItemId()) ? 1 : stack.getItem().getMaxStack();
+        int capacity = SequencedAssembly.hatchet(stack.getItemId()) || WorkshopKit.CLOTH.equals(stack.getItemId())
+            ? 1 : stack.getItem().getMaxStack();
         int add = Math.clamp(capacity - held, 0, stack.getQuantity());
         if (!simulate && add > 0) {
             hand = stack.withQuantity(held + add);
@@ -131,7 +146,10 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
             return false;
         }
         if (!simulate) {
-            if (expected.cost() == 0) {
+            if (expected.polishing()) {
+                var worn = DepotTools.worn(hand);
+                hand = ItemStack.isEmpty(worn) ? null : worn;
+            } else if (expected.cost() == 0) {
                 if (hand.getMaxDurability() > 0) {
                     hand = hand.withDurability(Math.max(0, hand.getDurability() - 1));
                 }
@@ -148,6 +166,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         Deployer copy = new Deployer();
         copy.hand = hand;
         copy.supply = supply;
+        copy.rule = rule;
         return copy;
     }
 }

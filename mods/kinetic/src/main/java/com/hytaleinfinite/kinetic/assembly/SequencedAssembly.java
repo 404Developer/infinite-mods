@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.workshop.DepotTools;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -25,10 +27,15 @@ final class SequencedAssembly {
     record Application(String work, String part, int cost, String result) {
         boolean ready(@Nullable ItemStack held) {
             return !ItemStack.isEmpty(held) && part.equals(held.getItemId())
-                && (cost == 0 ? !held.isBroken() : held.getQuantity() >= cost);
+                && (polishing() ? DepotTools.remaining(held) > 0 : cost == 0 ? !held.isBroken() : held.getQuantity() >= cost);
+        }
+
+        boolean polishing() {
+            return cost == 0 && WorkshopKit.CLOTH.equals(part);
         }
 
         String requirement() {
+            if (polishing()) return "a polishing cloth";
             return cost == 0 ? "a working hatchet" : Format.items(new ItemStack(part, cost));
         }
     }
@@ -66,6 +73,7 @@ final class SequencedAssembly {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) {
             return false;
         }
+        if (WorkshopKit.CLOTH.equals(stack.getItemId())) return DepotTools.remaining(stack) > 0;
         if (hatchet(stack.getItemId())) {
             return !stack.isBroken();
         }
@@ -90,6 +98,12 @@ final class SequencedAssembly {
                 return job;
             }
         }
+        if (part == null || WorkshopKit.CLOTH.equals(part)) {
+            String finish = DepotTools.FINISHES.get(id);
+            if (finish != null && work.isStackableWith(new ItemStack(id, 1))) {
+                return new Application(id, WorkshopKit.CLOTH, 0, finish);
+            }
+        }
         if (part == null || hatchet(part)) {
             CraftingRecipe recipe = MachineRecipes.find(SAW, work);
             if (recipe != null && recipe.getId().startsWith("Kinetic_Stripping_")) {
@@ -105,15 +119,19 @@ final class SequencedAssembly {
 
     /** Show alternatives when a workpiece has several uses, or the loaded part has no work yet. */
     static void suggest(@Nullable ItemStack work, @Nullable ItemStack part, List<String> lines) {
+        if (part != null && WorkshopKit.CLOTH.equals(part.getItemId())) {
+            lines.add("Set a cyan crystal or plain brick within reach");
+            return;
+        }
         if (part != null && hatchet(part.getItemId())) {
-            lines.add("Set a trunk below to strip its bark");
+            lines.add("Set a trunk within reach to strip its bark");
             return;
         }
         for (Application job : applications()) {
             if (work != null && work.getItemId().equals(job.work)) {
                 lines.add("Load " + job.requirement() + " for " + name(job.result));
             } else if (work == null && part != null && part.getItemId().equals(job.part)) {
-                lines.add("Set " + name(job.work) + " below for " + name(job.result));
+                lines.add("Set " + name(job.work) + " within reach for " + name(job.result));
             }
         }
     }

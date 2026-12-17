@@ -27,7 +27,13 @@ import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.Belts;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.workshop.DepotTools;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -59,6 +65,12 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         test.step(106, this::checkFaces);
         test.step(116, this::clear);
         test.step(123, this::sweep);
+        test.step(125, this::bench);
+        test.step(133, this::stockBench);
+        test.step(161, this::burning);
+        test.step(204, this::checkBench);
+        test.step(211, this::clear);
+        test.step(217, this::sweep);
         test.step(225, this::build);
         test.step(231, this::load);
         test.step(295, this::waiting);
@@ -149,6 +161,73 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
                     && products.equals(List.of(new ItemStack("Kinetic_Toothed_Disc", 1))),
                 "a powered hand works one item on a depot " + d + " with no extra charge");
         }
+    }
+
+    private void bench() {
+        for (int i : new int[] {4, 11, 18}) {
+            place(i, 3, 4, Deployer.BLOCK);
+            test.place(x + i, y + 4, z + 4, MOTOR, DOWN);
+        }
+        place(4, 1, 4, "Kinetic_Depot");
+        place(11, 0, 4, "Soil_Dirt");
+        place(18, 1, 4, "Kinetic_Burner");
+        // A horizontal stroke has no floor, just the backing wall at the far side of its target.
+        test.place(x + 3, y + 2, z + 11, Deployer.BLOCK, WEST);
+        test.place(x + 2, y + 2, z + 11, MOTOR, EAST);
+        place(6, 2, 11, STONE);
+        test.place(x + 11, y + 1, z + 11, Deployer.BLOCK, DOWN);
+        test.place(x + 11, y, z + 11, MOTOR, UP);
+        place(11, 4, 11, STONE);
+        place(18, 3, 11, Deployer.BLOCK);
+        test.place(x + 18, y + 4, z + 11, MOTOR, DOWN);
+        place(18, 1, 11, "Kinetic_Depot");
+    }
+
+    private void stockBench() {
+        var cloth = new ItemStack(WorkshopKit.CLOTH, 1);
+        var sample = new ItemStack(Handling.FILTER, 1);
+        var list = RoutingTools.write(sample, HandlingFilter.read(sample).sample(cloth).sample(new ItemStack(COG, 1)));
+        test.expect(Deployers.filter(world, x + 4, y + 3, z + 4, list), "copy the item list into the hand");
+        var saved = Deployer.CODEC.decode(Deployer.CODEC.encode(arm(4, 4), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.insert(new ItemStack(STICK, 1), true) == 0 && saved.insert(new ItemStack(COG, 1), true) == 1
+                && saved.insert(cloth, true) == 1 && saved.clone().insert(cloth, true) == 1,
+            "a saved deployer remembers both allowed items, including a cloth");
+        var attr = new ItemStack(Handling.ATTRIBUTE, 1);
+        test.expect(Deployers.filter(world, x + 18, y + 3, z + 4, attr)
+                && arm(18, 4).insert(cloth, true) == 0 && arm(18, 4).insert(new ItemStack(STICK, 1), true) == 1,
+            "the stackable attribute selects stick fuel and rejects a single-use slot");
+        for (int n = 0; n < DepotTools.USES - 2; n++) cloth = DepotTools.worn(cloth);
+        test.expect(arm(4, 4).insert(cloth, false) == 1, "load a partially worn cloth");
+        put(4, 1, 4, "Ingredient_Crystal_Cyan", 3);
+        put(11, 3, 4, "Plant_Sapling_Oak", 2);
+        put(18, 3, 4, STICK, 1);
+        put(3, 2, 11, "Wood_Oak_Trunk", 2);
+        test.expect(ItemLookup.find(world, x + 11, y + 1, z + 11, WEST).insert(new ItemStack(STONE, 2), false) == 2,
+            "feed a ceiling builder from the side");
+        put(18, 1, 11, "Rock_Stone_Brick", 2);
+        put(18, 3, 11, WorkshopKit.CLOTH, 1);
+        for (int i : new int[] {4, 11, 18}) KineticSource.set(world, x + i, y + 4, z + 4, 256);
+        KineticSource.set(world, x + 2, y + 2, z + 11, 256);
+        KineticSource.set(world, x + 11, y, z + 11, 256);
+        KineticSource.set(world, x + 18, y + 4, z + 11, 256);
+    }
+
+    private void burning() {
+        test.expect(arm(18, 4).hand() == null && Burners.at(world, x + 18, y + 1, z + 4).left() > 0,
+            "the burner accepts a stick delivered by a deployer");
+    }
+
+    private void checkBench() {
+        test.expect(arm(4, 4).hand() == null && count(4, 4, WorkshopKit.LENS) == 2
+                && count(4, 4, "Ingredient_Crystal_Cyan") == 1, "a cloth with two uses polishes two lenses and expires");
+        test.expect(count(18, 11, "Rock_Stone_Brick_Smooth") == 2 && DepotTools.remaining(arm(18, 11).hand()) == 6,
+            "two smooth bricks spend two of the same eight uses as hand polishing");
+        test.expect(Blocks.withoutState(Blocks.type(world, x + 11, y + 1, z + 4)).getId().equals("Plant_Sapling_Oak")
+                && arm(11, 4).hand().getQuantity() == 1, "plant one oak sapling in ordinary soil");
+        test.expect(Blocks.type(world, x + 5, y + 2, z + 11).getId().equals("Wood_Oak_Trunk")
+                && Deployer.at(world, x + 3, y + 2, z + 11).hand().getQuantity() == 1, "build a trunk against a wall");
+        test.expect(Blocks.type(world, x + 11, y + 3, z + 11).getId().equals(STONE)
+                && Deployer.at(world, x + 11, y + 1, z + 11).hand().getQuantity() == 1, "build under a ceiling");
     }
 
     private void station(int i, int j, String machine) {
@@ -262,7 +341,7 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         var second = ItemLookup.find(world, x + 17, y + 3, z + 2, WEST);
         var bronze = new ItemStack("Ingredient_Bar_Bronze", 3);
         test.expect(first.insert(bronze, true) == 3 && arm(17, 2).hand() == null
-            && second.insert(new ItemStack(STICK, 1), false) == 0
+            && second.insert(new ItemStack("Kinetic_Item_Filter", 1), false) == 0
             && ItemLookup.find(world, x + 17, y + 3, z + 2, DOWN) == null, "simulate loading and leave the working face free");
         test.expect(first.insert(bronze, false) == 3 && second.insert(new ItemStack(IRON, 1), false) == 0
             && second.extract(3, any -> true, false) == null, "another user cannot overwrite or drain a working hand");

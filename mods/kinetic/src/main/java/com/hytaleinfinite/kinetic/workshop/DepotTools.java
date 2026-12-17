@@ -47,6 +47,12 @@ public final class DepotTools {
         return left == null ? USES : Math.clamp(left, 0, USES);
     }
 
+    /** Use the same wear counter and tooltip in a player's hand and in a powered hand. */
+    public static ItemStack worn(ItemStack cloth) {
+        int left = remaining(cloth) - 1;
+        return left <= 0 ? ItemStack.EMPTY : Headgear.describe(cloth.withMetadata(WEAR, Codec.INTEGER, left), wear(left));
+    }
+
     private static Message wear(int left) {
         return Message.translation("kinetic.workshop.wear").param("count", left);
     }
@@ -76,7 +82,7 @@ public final class DepotTools {
                 return hand.fail("spent");
             }
             left--;
-            reserved = left == 0 ? ItemStack.EMPTY : Headgear.describe(hand.item().withMetadata(WEAR, Codec.INTEGER, left), wear(left));
+            reserved = worn(hand.item());
             if (!hand.replace(reserved)) {
                 return false;
             }
