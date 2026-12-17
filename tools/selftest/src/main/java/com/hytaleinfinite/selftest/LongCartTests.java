@@ -104,8 +104,81 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
             take(end - 32, 35);
             take(end - 64, 3);
         });
-        test.step(169, this::clear);
-        return 170;
+        service();
+        test.step(365, this::clear);
+        return 366;
+    }
+
+    private ItemStack use(int i, ItemStack held, boolean crouch, RailOrders.Result expected) {
+        var hand = new SimpleItemContainer((short) 1);
+        if (held != null) hand.setItemStackForSlot((short) 0, held);
+        var result = RailOrders.use(world, x + i, y, z, hand, (short) 0, crouch);
+        test.expect(result == expected, "service cart at " + i + " expected " + expected + ", got " + result);
+        return hand.getItemStack((short) 0);
+    }
+
+    private void service() {
+        var engine = new ItemStack(CartWorks.FURNACE);
+        var chest = new ItemStack(CartWorks.CHEST);
+        var copper = new ItemStack("Ingredient_Bar_Copper", 12).withMetadata("WorkshopLot", Codec.INTEGER, 83);
+        var charcoal = new ItemStack("Ingredient_Charcoal", 4);
+        var freight = new ItemStack("Ingredient_Stick", 10).withMetadata("WorkshopLot", Codec.INTEGER, 85);
+        test.step(159, () -> {
+            use(8, chest, true, PARKED);
+            use(10, engine, true, PARKED);
+            use(8, copper, false, LOADED);
+            use(8, charcoal, false, LOADED);
+            use(8, freight, true, LOADED);
+            var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(8), new ExtraInfo()), new ExtraInfo());
+            test.expect(freight.equals(saved.cargo()) && saved.cartSupplies().equals(java.util.List.of(copper, charcoal))
+                && saved.contents().size() == 4 && rail(8).clone().contents().equals(saved.contents()),
+                "service supplies and the dedicated freight slot save independently");
+            test.expect(RailOrders.wrench(world, x + 10, y, z, true) == COUPLED, "couple the two service carts");
+        });
+        test.step(177, () -> {
+            test.expect(rail(10).fuelDistance() == 0 && rail(8).cartSupplies().contains(charcoal),
+                "a stationary furnace leaves freight and fuel untouched");
+            use(10, null, false, RELEASED);
+        });
+        test.step(226, () -> {
+            int i = front();
+            if (!test.expect(i > 10 && rail(i).fuelDistance() > 475 && rail(i).fuelDistance() < 512,
+                "the furnace drew one charcoal from the other car at departure · front " + i
+                + " · range " + (i > 0 ? rail(i).fuelDistance() : 0) + " · " + (i > 2 ? rail(i - 2).cartSupplies() : ""))) return;
+            if (!rail(i).parked()) use(i, null, false, PARKED);
+        });
+        test.step(259, () -> {
+            int i = front(), back = i - 2;
+            if (!test.expect(i > 10 && rail(i).parked() && rail(back).cartSupplies().equals(java.util.List.of(copper, charcoal.withQuantity(3)))
+                    && freight.equals(rail(back).cargo()),
+                "only one item burned and the burnable station freight is intact")) return;
+            test.expect(RailOrders.wrench(world, x + i - 1, y, z, true) == UNLINKED, "split the powered pair");
+            test.expect(freight.equals(use(back, null, true, COLLECTED))
+                && copper.equals(use(back, null, true, COLLECTED))
+                && charcoal.withQuantity(3).equals(use(back, null, true, COLLECTED))
+                && chest.equals(use(back, null, true, RECOVERED)), "empty the cart in order and return its paid frame");
+            double range = rail(i).fuelDistance();
+            var paid = use(i, null, true, RECOVERED);
+            use(i, paid, true, PARKED);
+            test.expect(rail(i).fuelDistance() == range, "unspent fuel stays with the recovered furnace");
+            use(i, null, true, RECOVERED);
+            use(12, engine, true, PARKED);
+            use(12, freight, false, LOADED);
+            use(12, null, false, RELEASED);
+        });
+        test.step(312, () -> {
+            int i = front();
+            test.expect(i > 12 && freight.withQuantity(9).equals(rail(i).cargo()) && rail(i).fuelDistance() > 300
+                    && rail(i).fuelDistance() < 342, "a stick in the firebox gives its own fuel value and preserves marked leftovers · "
+                        + (i > 0 ? rail(i).fuelDistance() : 0));
+            if (i > 0 && !rail(i).parked()) use(i, null, false, PARKED);
+        });
+        test.step(350, () -> {
+            int i = front();
+            if (i < 0) return;
+            use(i, null, true, COLLECTED);
+            use(i, null, true, RECOVERED);
+        });
     }
 
     private int front() {

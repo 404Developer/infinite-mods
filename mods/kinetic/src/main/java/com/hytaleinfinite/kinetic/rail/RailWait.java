@@ -92,9 +92,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
                 if (w.spacer) continue;
                 if (!ItemStack.isEmpty(w.cargo)) stacks.add(w.cargo);
                 stacks.addAll(w.mail);
-                var body = RailWorkshopCargo.aboard(w);
-                if (body == null) continue;
-                for (var hold : body.holds()) {
+                for (var hold : w.holds()) {
                     if (hold.tank()) {
                         if (hold.amount() > 0) fluids.add(new Liquid(hold.fluid(), hold.amount()));
                     } else stacks.addAll(hold.contents());

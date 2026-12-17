@@ -293,7 +293,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
     }
 
     /** A thing's fuel quality, if it's fuel; 0 if it isn't. */
-    static double quality(@Nonnull ItemStack stack) {
+    public static double quality(@Nonnull ItemStack stack) {
         Item item = stack.getItem();
         ItemResourceType[] types = item == null ? null : item.getResourceTypes();
         if (types != null) {

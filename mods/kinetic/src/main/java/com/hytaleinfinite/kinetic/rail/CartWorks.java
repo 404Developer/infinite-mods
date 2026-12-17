@@ -22,6 +22,8 @@ public final class CartWorks {
     private static final String LONG_STANDARD = "Kinetic_Standard_Long_Bogie";
     private static final String LONG_WIDE = "Kinetic_Wide_Long_Bogie";
     public static final String CART = "Kinetic_Workshop_Cart";
+    public static final String CHEST = "Kinetic_Chest_Cart";
+    public static final String FURNACE = "Kinetic_Furnace_Cart";
     public static final String ASSEMBLY_TRACK = "Kinetic_Cart_Assembler";
 
     private CartWorks() {}
@@ -50,7 +52,11 @@ public final class CartWorks {
     }
 
     static boolean cart(Wagon wagon) {
-        return !wagon.spacer && CART.equals(wagon.frame.getItemId());
+        return !wagon.spacer && cart(wagon.frame.getItemId());
+    }
+
+    static boolean cart(String id) {
+        return CART.equals(id) || CHEST.equals(id) || FURNACE.equals(id);
     }
 
     public static String bogie(int gauge) {
@@ -84,13 +90,13 @@ public final class CartWorks {
     }
 
     static boolean frame(String id) {
-        return WAGON.equals(id) || isBogie(id) || CART.equals(id);
+        return WAGON.equals(id) || isBogie(id) || cart(id);
     }
 
     static boolean rolling(Wagon wagon) {
         if (wagon.spacer) return false;
         String id = wagon.frame.getItemId();
-        return isBogie(id) || CART.equals(id);
+        return isBogie(id) || cart(id);
     }
 
     static boolean occupied(Train train) {
@@ -255,8 +261,15 @@ public final class CartWorks {
         boolean bogie = isBogie(car.frame.getItemId());
         String size = rail.wide() ? "Wide" : rail.broad() ? "Standard" : "Compact";
         if (rail.broad()) size = (car.extended ? "Long " : "Short ") + size;
-        lines.add((bogie ? size + " Bogie" : "Workshop cart")
+        String kind = CHEST.equals(car.frame.getItemId()) ? "Chest Cart"
+            : FURNACE.equals(car.frame.getItemId()) ? "Furnace Cart" : "Workshop Cart";
+        lines.add((bogie ? size + " Bogie" : kind)
             + (fitted(car) || car.fitting != null ? "" : " · Up to " + WagonBody.LIMIT + " glued blocks"));
+        if (car.chest != null) {
+            lines.add("Supply chest · " + car.chest.contents().size() + " / 27 stacks · F to fill");
+            if (car.parked) lines.add("Crouch-F with freight for the station slot");
+        }
+        if (FURNACE.equals(car.frame.getItemId())) lines.add("Fuel · Own freight first, then onboard storage");
         if (cart(car)) {
             String turning = switch (car.turnMode) {
                 case Wagon.PAUSE -> "Pause tools on turns";

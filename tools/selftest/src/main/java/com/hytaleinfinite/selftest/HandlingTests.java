@@ -311,6 +311,9 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
             && at(11, 4).filter().accepts(stamped(1)), "changing the card to deny leaves both installed copies alone");
         var attr = new ItemStack(ATTRIBUTE, 1);
         var stackable = HandlingFilter.read(attr);
+        test.expect(stackable.test(HandlingFilter.Trait.FUEL, new ItemStack("Ingredient_Charcoal"))
+            && !stackable.test(HandlingFilter.Trait.FUEL, new ItemStack("Ingredient_Bar_Copper")),
+            "fuel requires both the native resource and a positive fuel quality");
         test.expect(stackable.accepts(stamped(1)) && !stackable.accepts(card)
             && stackable.change(true).accepts(card) && stackable.change(false).accepts(new ItemStack(DEPOT, 1)),
             "attribute filters distinguish stackable items, non-stackable cards and placeable blocks");

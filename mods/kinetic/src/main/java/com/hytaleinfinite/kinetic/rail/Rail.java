@@ -165,6 +165,10 @@ public final class Rail implements Component<ChunkStore> {
     @Nullable public Direction heading() { return car == null ? null : car.out; }
     public boolean reversed() { return car != null && car.reversed; }
     public List<ItemStack> mail() { return car == null || car.spacer ? List.of() : List.copyOf(car.mail); }
+    public List<ItemStack> cartSupplies() {
+        return car == null || car.chest == null ? List.of() : List.copyOf(car.chest.contents());
+    }
+
     @Nullable public ItemStack cargo() { return car == null || car.spacer ? null : car.cargo; }
     /** 0 follows the track, 1 pauses equipment on turns, 2 holds the direction at assembly. */
     public int cartRotation() { return car == null ? 0 : car.turnMode; }
@@ -192,6 +196,7 @@ public final class Rail implements Component<ChunkStore> {
         result.add(car.frameItem());
         if (car.fitting != null) result.add(car.fitting);
         if (car.cargo != null) result.add(car.cargo);
+        if (car.chest != null) result.addAll(car.chest.contents());
         result.addAll(car.mail);
         if (car.body != null) result.addAll(RailWorkshopCargo.drops(car));
         return List.copyOf(result);

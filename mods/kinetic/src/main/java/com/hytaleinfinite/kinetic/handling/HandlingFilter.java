@@ -248,7 +248,7 @@ public final class HandlingFilter {
             case DURABLE -> stack.getMaxDurability() > 0;
             case DAMAGED -> stack.getMaxDurability() > 0 && stack.getDurability() < stack.getMaxDurability();
             case CONSUMABLE -> stack.getItem().isConsumable();
-            case FUEL -> stack.getItem().getFuelQuality() > 0;
+            case FUEL -> com.hytaleinfinite.kinetic.mixing.Burner.quality(stack) > 0;
             case ARMOUR -> stack.getItem().getArmor() != null;
             case STORAGE -> Containers.holdsItems(stack);
             case LIGHT -> stack.getItem().getLight() != null;

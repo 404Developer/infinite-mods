@@ -124,6 +124,14 @@ public final class RailOrders {
             changed(world, pos, rail);
             return Result.FUELED;
         }
+        if (!crouching && rail.car.chest != null) {
+            if (!RailService.freight(held)) return Result.NO_HAND;
+            var supplies = rail.car.chest.port(null);
+            if (supplies == null || com.hytaleinfinite.api.item.Containers.move(hand, slot, supplies, Wagon.LIMIT) == 0)
+                return Result.FULL;
+            restart(train);
+            return Result.LOADED;
+        }
         if (rail.car.cargo != null) return Result.FULL;
         if (!RailService.freight(held)) return Result.NO_HAND;
         int count = Math.min(Wagon.LIMIT, held.getQuantity());
@@ -325,6 +333,17 @@ public final class RailOrders {
     }
 
     private static Result collect(Train train, long pos, Wagon car, ItemContainer hand, short slot) {
+        if (car.cargo == null && car.chest != null && car.chest.filled()) {
+            var boxes = com.hytaleinfinite.kinetic.mobile.TrainJobs.cargo(java.util.List.of(car.chest));
+            for (var box : boxes.outOf()) for (short s = 0; s < box.getCapacity(); s++) {
+                if (com.hytaleinfinite.api.item.Containers.move(box, s, hand, slot, Wagon.LIMIT) > 0) {
+                    train.brake(true);
+                    restart(train);
+                    return Result.COLLECTED;
+                }
+            }
+            return Result.NO_HAND;
+        }
         if (car.cargo == null && !car.mail.isEmpty()) {
             var paid = hand.addItemStackToSlot(slot, car.mail.getFirst(), true, true);
             if (!paid.succeeded() || !ItemStack.isEmpty(paid.getRemainder())) return Result.NO_HAND;

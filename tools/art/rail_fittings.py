@@ -24,6 +24,8 @@ RECIPES = {
     "Rail_Signal": (1, ("Kinetic_Rail", 1), ("Kinetic_Contact", 1), ("Ingredient_Crystal_Red", 1),
                     ("Kinetic_Plate_Bronze", 1)),
     "Workshop_Cart": (1, ("Kinetic_Shaft", 2), ("Kinetic_Plate_Iron", 2), ("Wood_Planks", 2)),
+    "Chest_Cart": (1, ("Kinetic_Workshop_Cart", 1), ("Kinetic_Mobile_Chest", 1)),
+    "Furnace_Cart": (1, ("Kinetic_Workshop_Cart", 1), ("Kinetic_Ember_Cage", 1)),
     "Train_Bogie": (1, ("Kinetic_Workshop_Cart", 1), ("Kinetic_Cogwheel", 2), ("Kinetic_Plate_Bronze", 2)),
     "Cart_Assembler": (1, ("Kinetic_Rail", 1), ("Kinetic_Cogwheel", 2), ("Kinetic_Plate_Iron", 2),
                        ("Kinetic_Contact", 1)),
@@ -717,10 +719,10 @@ def beam_face(face, w, h, seed, colour):
     return img
 
 
-def frame(bogie):
+def frame(bogie, paint=None):
     """Journal boxes hang from two transverse beams. Both car types accept the same top saddle."""
     b._made[0] = 93600 if bogie else 94000
-    enamel = COBALT if bogie else RED
+    enamel = paint or (COBALT if bogie else RED)
     pieces = [
         part("Keel", (0, 9, 0), (12, 4, 26), GRAPHITE),
         part("Carrier", (0, 11.5, 0), (70, 1, 26), STEEL),
@@ -793,8 +795,9 @@ def riser():
     return pieces
 
 
-def rolling_stock(bogie, mounted=False):
-    parts = frame(bogie)
+def rolling_stock(bogie, mounted=False, paint=None, kit=()):
+    parts = frame(bogie, paint)
+    parts.extend(kit)
     if mounted:
         parts.extend(riser())
     for name, z in (("Leading", -AXLE_SPACING), ("Trailing", AXLE_SPACING)):
@@ -813,6 +816,34 @@ def workshop_cart():
     write_json(item_file(name), item)
     import compact_rail
     display(name + "_Frame", compact_rail.frame(False), name)
+    service_carts()
+
+
+def service_carts():
+    """Low saloon fittings distinguish the two cart kits in hand. Keep the deck clear for glued loads."""
+    import compact_rail
+    trunk = [
+        part("Trunk", (0, 27, 0), (36, 14, 20), COPPER),
+        part("Lid", (0, 36, 0), (38, 4, 22), TEAL),
+        part("Catch", (0, 33, -11), (6, 8, 2), BRASS),
+        *[part("Binding", (13 * s, 29.5, 0), (3, 19, 24), STEEL) for s in SIGNS],
+    ]
+    stove = [
+        part("Firebox", (0, 29, 0), (26, 18, 20), GRAPHITE),
+        part("Mouth", (0, 28, -11), (20, 10, 2), RED),
+        part("Glow", (0, 26, -12.5), (18, 4, 1), BRASS),
+        *[part("Grate", (6 * s, 28, -13.5), (2, 12, 1), STEEL) for s in (-1, 0, 1)],
+        part("Crown", (0, 39, 0), (28, 2, 22), COPPER),
+        part("Flue", (-6, 44, 0), (8, 8, 8), GRAPHITE),
+        part("Lip", (-6, 49, 0), (10, 2, 10), BRASS),
+    ]
+    for name, paint, kit in (("Chest_Cart", TEAL, trunk), ("Furnace_Cart", GRAPHITE, stove)):
+        body = rolling_stock(False, paint=paint, kit=kit)
+        rail.check(name, body)
+        item = public_item(name, body, 24, -53)
+        item["MaxStack"] = 16
+        write_json(item_file(name), item)
+        display(name + "_Frame", compact_rail.frame(False, paint), name)
 
 
 def rail_contact():

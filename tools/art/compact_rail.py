@@ -527,10 +527,10 @@ def kingpin(face, w, h, seed):
     return img
 
 
-def frame(bogie):
+def frame(bogie, paint=None):
     """The top stays below the freight station lintel. Mounts add their own eight-unit bolster."""
     b._made[0] = 93600 if bogie else 94000
-    enamel = COBALT if bogie else RED
+    enamel = paint or (COBALT if bogie else RED)
     pieces = [
         part("Spine", (0, 3.5, 0), (5, 3, 20), GRAPHITE),
         *sh.slab("Pan", sh.rounded(16, 18, (2, 1)), 5, 7, b.metal(enamel)),

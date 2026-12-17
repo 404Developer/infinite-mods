@@ -1,0 +1,49 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Chest_Cart.name",
+    "Description": "kinetic.items.Kinetic_Chest_Cart.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Chest_Cart.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Chest_Cart_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Chest_Cart_Held.png",
+  "Scale": 0.444444,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Workshop_Cart",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Mobile_Chest",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "MaxStack": 16
+}

@@ -92,9 +92,9 @@ final class TrainWorkshop {
             for (var part : wagon.body.parts()) {
                 if (FunnelTransit.funnel(part.id())) {
                     var gate = cargo.funnel(part);
-                    if (gate == null || cargo.holds().isEmpty()) continue;
+                    if (gate == null || wagon.holds().isEmpty()) continue;
                     if (wagon.turnMode == Wagon.PAUSE && wagon.in != wagon.out.opposite()) continue;
-                    if (boxes == null) boxes = TrainJobs.cargo(cargo.holds());
+                    if (boxes == null) boxes = TrainJobs.cargo(wagon.holds());
                     if (pose == null) pose = WagonPose.body(train.world(), car.pos(), wagon);
                     var center = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
                     int turns = wagon.body.turns(heading(pose));
@@ -120,7 +120,7 @@ final class TrainWorkshop {
         if (car.wagon().turnMode == Wagon.PAUSE && turning(path)) return true;
         var way = heading(car.wagon().turnMode == Wagon.LOCK ? path.getFirst().chassis() : pose);
         int turns = body.turns(heading(pose));
-        var jobs = TrainJobs.begin(world, way, frame, claimed, cargo.holds(), speed);
+        var jobs = TrainJobs.begin(world, way, frame, claimed, car.wagon().holds(), speed);
         for (int i = 0; i < count; i++) {
             var part = body.parts().get(i);
             if (!MobileWorkshop.tool(part.id())) continue;
@@ -245,7 +245,7 @@ final class TrainWorkshop {
         for (var mount : mounts) {
             var head = mount.head;
             if (!MobileWorkshop.socket(head.name()) || head.tool().done()) continue;
-            var holds = mount.car.wagon().workshop.holds();
+            var holds = mount.car.wagon().holds();
             var car = mount.car;
             boolean waiting = TrainDock.pause(world, head, mount.way, frame, holds,
                 () -> Railways.at(world, car.pos()) == car.rail() && car.rail().car == car.wagon(),

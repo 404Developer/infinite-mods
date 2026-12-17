@@ -31,6 +31,8 @@ public final class WagonDisplays {
         static final Models WIDE = new Models("Kinetic_Wide_", 11, 8);
         static final ItemStack MOUNT = new ItemStack("Kinetic_Sliding_Piston_Head_Up", 1);
 
+        static final ItemStack CHEST = new ItemStack(CartWorks.CHEST + "_Frame", 1);
+        static final ItemStack FURNACE = new ItemStack(CartWorks.FURNACE + "_Frame", 1);
         final ItemStack empty, loaded, axle, bogie, cart, wheel, riser;
         final double axleY, spacing;
 
@@ -189,6 +191,8 @@ public final class WagonDisplays {
         ItemDisplays.Shown support = null;
         if (CartWorks.rolling(wagon)) {
             chassis = CartWorks.isBogie(wagon.frame.getItemId()) ? models.bogie : models.cart;
+            if (gauge == Rail.COMPACT && CartWorks.CHEST.equals(wagon.frame.getItemId())) chassis = Models.CHEST;
+            if (gauge == Rail.COMPACT && CartWorks.FURNACE.equals(wagon.frame.getItemId())) chassis = Models.FURNACE;
             wheel = models.wheel;
             if (mounted) support = new ItemDisplays.Shown(models.riser, center, yaw, pitch, 2f);
         } else {

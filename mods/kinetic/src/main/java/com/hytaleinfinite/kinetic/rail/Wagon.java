@@ -7,6 +7,7 @@ import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,8 @@ public final class Wagon {
         .documentation("One freight wagon in transit or at a stop.")
         .append(new KeyedCodec<>("Frame", ItemStack.CODEC), Wagon::installFrame, w -> w.spacer ? null : w.frameItem())
         .documentation("The original wagon item.").add()
+        .append(new KeyedCodec<>("CartChest", MobileHold.CODEC), (w, v) -> w.chest = v, w -> w.chest)
+        .documentation("Supplies in the integral chest, separate from platform freight.").add()
         .append(new KeyedCodec<>("Fitting", ItemStack.CODEC),
             (w, v) -> w.fitting = ItemStack.isEmpty(v) ? null : v, w -> w.fitting)
         .documentation("A paid passenger seat or driving stand on a bare chassis.").add()
@@ -105,6 +108,7 @@ public final class Wagon {
     final List<ItemStack> mail = new ArrayList<>();
     @Nullable ItemStack cargo;
     @Nullable ItemStack fitting;
+    @Nullable MobileHold chest;
     String trainName = "";
     @Nullable RailSchedule schedule;
     @Nullable WagonBody body;
@@ -139,6 +143,7 @@ public final class Wagon {
     /** Fuel belongs to the paid frame even when the train splits, reverses or is collected. */
     void installFrame(ItemStack item) {
         frame = item;
+        if (!ItemStack.isEmpty(item) && CartWorks.CHEST.equals(item.getItemId()) && chest == null) chest = new MobileHold();
         fuel = 0;
         frameCharged = false;
         turnMode = ROTATE;
@@ -160,6 +165,16 @@ public final class Wagon {
         } catch (RuntimeException malformed) {
             // A damaged optional fuel counter must never make the whole wagon unreadable.
         }
+    }
+
+    List<MobileHold> holds() {
+        var onboard = workshop == null ? List.<MobileHold>of() : workshop.holds();
+        if (chest == null) return onboard;
+        if (onboard.isEmpty()) return List.of(chest);
+        var all = new ArrayList<MobileHold>(onboard.size() + 1);
+        all.add(chest);
+        all.addAll(onboard);
+        return all;
     }
 
     void cycleTurnMode() {
@@ -214,6 +229,7 @@ public final class Wagon {
         copy.schedule = schedule == null ? null : schedule.copy();
         copy.mail.addAll(mail);
         copy.cargo = cargo;
+        copy.chest = chest == null ? null : chest.clone();
         copy.body = body;
         copy.workshop = workshop == null ? null : workshop.copy();
         copy.line = line;

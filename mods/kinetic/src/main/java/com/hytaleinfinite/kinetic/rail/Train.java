@@ -316,6 +316,7 @@ record Train(World world, List<Car> cars) {
     }
 
     private void roll(int amount) {
+        if (head().wagon.phase == 0 && fuel() == 0) FurnaceCart.stoke(this);
         head().wagon.drive.spend(amount);
         int cost = amount;
         for (var car : cars) {
