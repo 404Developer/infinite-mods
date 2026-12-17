@@ -25,7 +25,7 @@ public final class ChainDisplays {
     public static final String LARGE = "Kinetic_Conveyor_Large_Hook";
     public static final String LOAD = "Kinetic_Conveyor_Load_Hook";
     private static final ItemDisplays DISPLAYS = new ItemDisplays();
-    private static final double RADIUS = 10.0 / 32;
+    static final double RADIUS = 10.0 / 32;
     private static final double BEND = Math.PI * RADIUS;
 
     private int layout = -1;

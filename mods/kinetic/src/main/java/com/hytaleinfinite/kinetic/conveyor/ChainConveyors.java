@@ -50,6 +50,7 @@ public final class ChainConveyors extends BlockTracker {
                 return node == null ? LongList.of() : node.driveLinks;
             });
         }
+        ChainRiders.setup(plugin);
         ChainUse.register(plugin);
         WrenchInteraction.register(ChainUse::wrench);
         Inspector.register(ChainConveyors::inspect);
@@ -68,14 +69,18 @@ public final class ChainConveyors extends BlockTracker {
         WorldTicks.register(tracker::tick);
     }
 
+    static long[] positionsIn(World world) { return tracker.positions(world); }
+
     private void tick(World world) {
         long[] positions = positions(world);
         if (positions.length == 0) {
             ChainDisplays.keep(world, positions);
+            ChainRiders.tick(world);
             return;
         }
         Arrays.sort(positions);
         new ChainLine(world, positions).tick();
+        ChainRiders.tick(world);
     }
 
     record Site(World world, long pos, ChainNode node) {

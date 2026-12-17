@@ -191,7 +191,7 @@ final class RailWrenchTests {
         }
     }
 
-    private static final class Click {
+    static final class Click {
         final Ref<EntityStore> actor;
         final boolean deny;
         boolean dispatched, consumed, replayed, use;
@@ -202,6 +202,25 @@ final class RailWrenchTests {
             this.actor = actor;
             this.deny = deny;
         }
+    }
+
+    static Click wrench(World world, Ref<EntityStore> actor, boolean deny, boolean hit) {
+        var store = actor.getStore();
+        var click = new Click(actor, deny);
+        store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
+                Protection.ACTIVE.set(click);
+                try {
+                    click.dispatched = true;
+                    click.consumed = WrenchRay.hit(world, buffer, actor);
+                    // Duplicate delivery in the same tick must consume without repeating the order.
+                    if (hit) click.replayed = WrenchRay.hit(world, buffer, actor);
+                } finally {
+                    Protection.ACTIVE.remove();
+                }
+            }
+        });
+        return click;
     }
 
     private enum Action { MISS, DENIED, CROUCH, STANDING }
@@ -226,20 +245,7 @@ final class RailWrenchTests {
         visitor.stand(x(p) + .5 - 3 * dx, y + pin(p) - height, z(p) + (latch ? 1 : .5));
         store.getComponent(actor, HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(dx, 0, 0));
         boolean hit = action != Action.MISS;
-        var click = new Click(actor, action == Action.DENIED);
-        store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
-            for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
-                Protection.ACTIVE.set(click);
-                try {
-                    click.dispatched = true;
-                    click.consumed = WrenchRay.hit(world, buffer, actor);
-                    // Duplicate delivery in the same tick must consume without repeating the order.
-                    if (hit) click.replayed = WrenchRay.hit(world, buffer, actor);
-                } finally {
-                    Protection.ACTIVE.remove();
-                }
-            }
-        });
+        var click = wrench(world, actor, action == Action.DENIED, hit);
         test.expect(click.dispatched && click.consumed == hit && click.replayed == hit && click.checks == (hit ? 1 : 0)
                 && (!hit || click.use && new Vector3i(x(p), y, z(p)).equals(click.at)),
             label + " · consumed " + click.consumed + ", replay " + click.replayed

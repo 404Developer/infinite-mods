@@ -385,7 +385,7 @@ public final class GuideBook {
             step("Chain_Conveyor", "Wheels",
                 "Run up to four lines per wheel, 2.5 to 32 blocks each. Climb up to 45°. Shaft power travels both ways."),
             step("Chain_Spool", "Join",
-                "Right-click one wheel with a Chain Spool, then the other. Use both strands at once. Named stations take priority over a catch-all."),
+                "Right-click one wheel with a Chain Spool, then the other. Send both ways. Right-click a moving strand with a wrench to ride. Crouch to drop."),
             step("Chain_Station", "Stations",
                 "Mount under a wheel or use a spool on a wheel then a station within 5 of its line. Wrench for Send or Both.")),
 

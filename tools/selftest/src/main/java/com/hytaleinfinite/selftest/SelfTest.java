@@ -243,7 +243,16 @@ final class SelfTest {
                 });
             } else if ("chain".equals(System.getProperty("infinite.test"))) {
                 int last = new ChainConveyorTests(this, world, WORKS + 2, 18, OZ + 2).schedule();
-                step(last + 5, this::finish);
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect an overhead passenger")) {
+                            var ride = new ChainRideTests(this, world, WORKS + 2, 18, OZ + 2);
+                            later(15, () -> ride.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("guide".equals(System.getProperty("infinite.test"))) {
                 step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
                 var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);
@@ -580,6 +589,7 @@ final class SelfTest {
         last = Math.max(last, new CabinGlueTests(this, world, YARD + 12, 226, OZ + 12).schedule());
         last = Math.max(last, new TargetContactTests(this, world, YARD + 2, 242, OZ + 2).schedule());
         last = Math.max(last, new ChainConveyorTests(this, world, WORKS + 2, 18, OZ + 2).schedule());
+        screens.visit(new ChainRideTests(this, world, WORKS + 2, 18, OZ + 2)::use);
         last = Math.max(last, new AdvancedStockTests(this, world, WORKS + 2, 34, OZ + 2).schedule());
         var market = new StockMarketScreenTests(this, world, screens, WORKS + 2, 50, OZ + 2);
         last = Math.max(last, market.schedule());
