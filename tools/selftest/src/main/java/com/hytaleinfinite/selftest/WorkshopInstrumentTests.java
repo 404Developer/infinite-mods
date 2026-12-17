@@ -166,9 +166,15 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             && configure(world, x + 9, y, z + 3, 14, Port.LEFT, Mode.ITEMS, 2, "n=#", "")
             && configure(world, x + 12, y, z + 4, 12, Port.REAR, Mode.AUTO, 0, "", ""),
             "route a double-height message and point an independent counter at the chest on its left");
-        test.expect(!configure(world, x + 2, y, z + 3, 17, Port.FRONT, Mode.FLUID, 9, "", "")
+        test.expect(!configure(world, x + 2, y, z + 3, 17, Port.FRONT, Mode.FLUID, 65, "", "")
             && !configure(world, x + 12, y, z + 3, 1, Port.REAR, Mode.AUTO, 0, "", ""),
             "reject invalid channels and attempts to reprogramme a bell as a display link");
+        test.expect(!configure(world, x + 2, y, z + 3, 13, Port.FRONT, Mode.FLUID, 65, "", "")
+            && configure(world, x + 10, y, z + 7, 11, Port.FRONT, Mode.TUBES, 64, "", ""),
+            "reject a sixty-fifth line while accepting the last physical row");
+        Instrument edge = at(10, 0, 7);
+        test.expect(Instrument.CODEC.decode(Instrument.CODEC.encode(edge, new ExtraInfo()), new ExtraInfo()).line() == 64,
+            "the line selector survives a component round trip on the last page");
     }
 
     private void row(int dy, String text, String... states) {
@@ -395,7 +401,8 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             visitor.click("Modes");
             visitor.click("Mode10");
             visitor.click("Side4");
-            visitor.click("Line5");
+            for (int i = 1; i < 8; i++) visitor.click("Rows");
+            visitor.click("Line8");
             visitor.click("Ch14");
             type(visitor, "Edit", "hAll #|9!");
             visitor.click("Write");
@@ -403,16 +410,18 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         });
         test.later(14, () -> {
             Instrument s = at(19, 0, 21);
-            test.expect(s != null && s.port() == Port.RIGHT && s.mode() == Mode.TEXT && s.line() == 5
+            test.expect(s != null && s.port() == Port.RIGHT && s.mode() == Mode.TEXT && s.line() == 64 && "64".equals(visitor.text("LineText8"))
                     && s.channel() == 14 && s.caption().equals("HALL #|9!")
                     && "HALL #|9!".equals(visitor.text("Normal")) && "H".equals(visitor.text("Flap0")),
                 "the link accepts its own selectors and typed message, previews the first letter and rejects unknown keys");
+            visitor.click("Rows");
+            visitor.click("Line5");
             visitor.click("Side0");
             visitor.click("Mode9");
         });
         test.later(16, () -> {
             Instrument s = at(19, 0, 21);
-            test.expect(s.port() == Port.REAR && s.mode() == Mode.PULSES && s.count() == 0,
+            test.expect(s.port() == Port.REAR && s.mode() == Mode.PULSES && s.line() == 5 && s.count() == 0,
                 "the desk counter starts at zero and samples the receiver behind it");
             visitor.click("Close");
         });

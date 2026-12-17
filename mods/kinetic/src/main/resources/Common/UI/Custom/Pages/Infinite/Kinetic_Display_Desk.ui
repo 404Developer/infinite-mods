@@ -393,10 +393,19 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.desk.channel;
     }
 
-    Label {
-      Anchor: (Left: 38, Top: 300, Width: 102, Height: 34);
-      Style: (FontSize: 15, RenderBold: true, TextColor: #ffdf94, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.customUI.desk.row;
+    Button #Rows {
+      Anchor: (Left: 40, Top: 300, Width: 88, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Signal_Desk/All.png"),
+        Hovered: (Background: "Kinetic_Signal_Desk/AllHovered.png"),
+        Pressed: (Background: "Kinetic_Signal_Desk/AllPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 2, Top: 0, Width: 84, Height: 32);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: %kinetic.customUI.desk.row;
+      }
     }
 
     Button #Ch1 {
@@ -747,10 +756,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #LineText1 {
         Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
         Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "1";
+        Text: "";
       }
       Group #LineLit1 {
         Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
@@ -767,10 +776,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #LineText2 {
         Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
         Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "2";
+        Text: "";
       }
       Group #LineLit2 {
         Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
@@ -787,10 +796,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #LineText3 {
         Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
         Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "3";
+        Text: "";
       }
       Group #LineLit3 {
         Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
@@ -807,10 +816,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #LineText4 {
         Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
         Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "4";
+        Text: "";
       }
       Group #LineLit4 {
         Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
@@ -827,10 +836,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #LineText5 {
         Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
         Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "5";
+        Text: "";
       }
       Group #LineLit5 {
         Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
@@ -847,10 +856,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #LineText6 {
         Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
         Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "6";
+        Text: "";
       }
       Group #LineLit6 {
         Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
@@ -867,10 +876,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #LineText7 {
         Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
         Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "7";
+        Text: "";
       }
       Group #LineLit7 {
         Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);
@@ -887,10 +896,10 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Signal_Desk/RowPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #LineText8 {
         Anchor: (Left: 2, Top: -2, Width: 44, Height: 32);
         Style: (FontSize: 15, RenderBold: true, TextColor: #fff7dc, HorizontalAlignment: Center, VerticalAlignment: Center);
-        Text: "8";
+        Text: "";
       }
       Group #LineLit8 {
         Anchor: (Left: 6, Top: 26, Width: 36, Height: 4);

@@ -5,7 +5,7 @@ import com.hytaleinfinite.api.world.Blocks;
 /** The physical split flaps have one fixed alphabet. No player text is used as an asset path. */
 final class DisplayText {
     static final int LIMIT = 96;
-    static final int LINES = 8;
+    static final int LINES = 64;
 
     private DisplayText() {}
 

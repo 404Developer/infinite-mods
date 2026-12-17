@@ -128,6 +128,6 @@ public final class RailReports {
         }
         var rows = cache.rows.getOrDefault(pos, List.of()).stream().filter(a -> a.matches(filter, target)).toList();
         return new Board(rows.size(), rows.isEmpty() ? "NO ARRIVALS"
-            : rows.stream().limit(8).map(Arrival::line).collect(Collectors.joining("|")));
+            : rows.stream().limit(64).map(Arrival::line).collect(Collectors.joining("|")));
     }
 }

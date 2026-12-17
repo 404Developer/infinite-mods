@@ -19,6 +19,8 @@ import static com.hytaleinfinite.kinetic.instruments.Instruments.*;
 /** Draft text belongs to one viewer. Each button edits one property of the live link. */
 final class DisplayDesk extends BlockScreen {
     private static final int PAGE_SIZE = 11;
+    private static final int LINES_PER_PAGE = 8;
+    private int firstLine;
     private static final List<String> BUTTONS = keys();
     private int page;
     private final Instrument link;
@@ -28,6 +30,7 @@ final class DisplayDesk extends BlockScreen {
         super(player, world, pos, "Pages/Infinite/Kinetic_Display_Desk.ui");
         this.link = link;
         page = link.mode.ordinal() / PAGE_SIZE;
+        firstLine = Math.max(0, link.line - 1) / LINES_PER_PAGE * LINES_PER_PAGE;
     }
 
     private static List<String> keys() {
@@ -36,11 +39,12 @@ final class DisplayDesk extends BlockScreen {
             buttons.add("Side" + port.ordinal());
         }
         buttons.add("Modes");
+        buttons.add("Rows");
         for (int i = 0; i < PAGE_SIZE; i++) buttons.add("Mode" + i);
         for (int i = 1; i <= Instrument.CHANNELS; i++) {
             buttons.add("Ch" + i);
         }
-        for (int i = 0; i <= DisplayText.LINES; i++) {
+        for (int i = 0; i <= LINES_PER_PAGE; i++) {
             buttons.add("Line" + i);
         }
         return List.copyOf(buttons);
@@ -82,6 +86,10 @@ final class DisplayDesk extends BlockScreen {
         if (!BUTTONS.contains(button)) {
             return;
         }
+        if ("Rows".equals(button)) {
+            firstLine = (firstLine + LINES_PER_PAGE) % DisplayText.LINES;
+            return;
+        }
         if ("Modes".equals(button)) {
             page = (page + 1) % Math.ceilDiv(Instrument.Mode.values().length, PAGE_SIZE);
             return;
@@ -113,7 +121,7 @@ final class DisplayDesk extends BlockScreen {
                 } else {
                     int index = Integer.parseInt(button.substring(4));
                     switch (button.substring(0, 4)) {
-                        case "Line" -> line = index;
+                        case "Line" -> line = index == 0 ? 0 : firstLine + index;
                         case "Mode" -> {
                             int choice = page * PAGE_SIZE + index;
                             if (choice >= Instrument.Mode.values().length) return;
@@ -146,8 +154,10 @@ final class DisplayDesk extends BlockScreen {
         for (int i = 1; i <= Instrument.CHANNELS; i++) {
             view.visible("#Tuned" + i, i == link.channel);
         }
-        for (int i = 0; i <= DisplayText.LINES; i++) {
-            view.visible("#LineLit" + i, i == link.line);
+        view.visible("#LineLit0", link.line == 0);
+        for (int i = 1; i <= LINES_PER_PAGE; i++) {
+            view.text("#LineText" + i, Integer.toString(firstLine + i));
+            view.visible("#LineLit" + i, firstLine + i == link.line);
         }
         String normal = link.mode == Instrument.Mode.TEXT ? "Blank" : "Digits";
         boolean arrivals = link.mode == Instrument.Mode.ARRIVALS;

@@ -197,12 +197,12 @@ def display():
         yield button(f"Mode{i}", "Measure", "", 20+52*(i % 6), 91+19*(i//6), f"ModeLit{i}", f"ModeText{i}", 14)
     yield button("Modes", "Face", "", 280, 110, dynamic="ModePage", size=14)
     yield label(WORDS+"channel", 19, 131, 51, 17, 15, GOLD)
-    yield label(WORDS+"row", 19, 150, 51, 17, 15, GOLD)
+    yield button("Rows", "All", WORDS+"row", 20, 150, size=14)
     for i in range(1, 17):
         yield button(f"Ch{i}", "Channel", str(i), 73+16*(i-1), 131, f"Tuned{i}", size=14)
     yield button("Line0", "All", WORDS+"all", 73, 150, "LineLit0")
     for i in range(1, 9):
-        yield button(f"Line{i}", "Row", str(i), 122+26*(i-1), 150, f"LineLit{i}")
+        yield button(f"Line{i}", "Row", "", 122+26*(i-1), 150, f"LineLit{i}", f"LineText{i}")
     yield label(WORDS+"legend", 20, 171, 310, 15, 16, GOLD)
     yield field("Edit", "message", 22, 191, 257, 96)
     yield label("", 286, 190, 43, 17, 14, AQUA, " #Count")
