@@ -42,8 +42,19 @@ record ClockTests(SelfTest test, World world, int x, int y, int z) {
             test.expect("Hour6".equals(Blocks.state(world, x, y, z)) && Instrument.at(world, x, y, z).value() == -1,
                 "unplugging retracts the owl and keeps the last hand");
             test.place(x, y, z, "air", UP);
+            test.place(x, y, z, "Kinetic_Surprise_Clock", UP);
+            time.setGameTime0(midnight.plusSeconds(12 * 3600));
+        });
+        test.step(settle + 19, () -> {
+            test.expect(Instrument.at(world, x, y, z) != null, "an unwound surprise clock stays intact at noon");
+            test.place(x, y, z - 1, "Kinetic_Creative_Motor", SOUTH);
+        });
+        test.step(settle + 28, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, x, y, z))
+                && !Blocks.isClear(Blocks.type(world, x, y, z - 1)), "a powered surprise consumes itself but spares the drive by default");
+            test.place(x, y, z - 1, "air", UP);
             time.setGameTime0(original);
         });
-        return settle + 15;
+        return settle + 29;
     }
 }

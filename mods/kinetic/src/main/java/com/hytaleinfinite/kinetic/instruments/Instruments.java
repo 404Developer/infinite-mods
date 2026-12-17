@@ -41,6 +41,9 @@ public final class Instruments {
     public static final String TUBE = "Kinetic_Number_Tube";
     public static final String LAMP = "Kinetic_Indicator_Lamp";
     public static final String CLOCK = "Kinetic_Clock";
+    public static final String SURPRISE = "Kinetic_Surprise_Clock";
+
+    public static boolean isClock(String id) { return CLOCK.equals(id) || SURPRISE.equals(id); }
     public static final String STAND = "Kinetic_Control_Stand";
     public static final String PLACARD = "Kinetic_Item_Placard";
     public static final String SIGN = "Kinetic_Workshop_Sign";
@@ -66,7 +69,7 @@ public final class Instruments {
         for (String id : List.of(OBSERVER, LAMP, BELL)) {
             SignalInputs.registerDirectional(id, false);
         }
-        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, BELL, PLACARD, STAND)) {
+        for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, SURPRISE, BELL, PLACARD, STAND)) {
             SignalOutputs.register(id, (world, x, y, z) -> {
                 Instrument s = Instrument.at(world, x, y, z);
                 if (s != null && WIRELESS.equals(id)) {
@@ -82,7 +85,7 @@ public final class Instruments {
                     case PLACARD -> new SignalOutputs.Output(level, null, 0, front(world, x, y, z).opposite());
                     case BELL -> new SignalOutputs.Output(level, null, 0,
                         Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0)));
-                    case CLOCK -> new SignalOutputs.Output(level, Direction.DOWN);
+                    case CLOCK, SURPRISE -> new SignalOutputs.Output(level, Direction.DOWN);
                     case LAMP -> new SignalOutputs.Output(level, null, s == null ? 0 : s.lampMask, null, s == null ? 0 : s.lampLevel);
                     default -> throw new IllegalStateException("Unknown instrument " + id);
                 };
@@ -148,7 +151,7 @@ public final class Instruments {
     record Station(long pos, String id, Direction front, Instrument device) {
         void show(World world, String state) {
             int x = x(pos), y = y(pos), z = z(pos);
-            if (!BOARD.equals(id) && !CLOCK.equals(id)) {
+            if (!BOARD.equals(id) && !isClock(id)) {
                 Blocks.setState(world, x, y, z, state);
                 return;
             }
@@ -249,7 +252,7 @@ public final class Instruments {
                     at.show(world, s.output > 0 ? "On" : Blocks.DEFAULT_STATE);
                 }
                 case SIGN -> Radio.spectrum(world).signs.show(world, pos, s.sign);
-                case CLOCK -> clock(world, at);
+                case CLOCK, SURPRISE -> clock(world, at);
                 case OBSERVER -> observe(world, at);
                 case BELL -> bell(world, at);
             }
@@ -307,6 +310,11 @@ public final class Instruments {
             for (int singer = 1; singer <= 2; singer++) {
                 long age = minute - (singer == 1 ? 720 : 1111);
                 if (age == 0 || age > 0 && age < skipped) {
+                    if (SURPRISE.equals(at.id)) {
+                        s.clockMinute = stamp;
+                        world.execute(() -> SurpriseClock.burst(world, at));
+                        return;
+                    }
                     s.song = singer;
                     s.holdUntil = now + 2L * rate;
                     InstrumentUse.sound(world, x(at.pos), y(at.pos), z(at.pos),
@@ -448,7 +456,7 @@ public final class Instruments {
             case BOARD -> s.twoLines ? channel + " · " + s.digits + " columns · Lines " + s.row + "–" + (s.row + 1)
                 : channel + " · " + (s.digits / 2) + " × " + s.height + " · Row " + s.row + " · F to tune sign";
             case LAMP -> channel + " · " + s.colour + " · Lights at " + Format.number(Instrument.LIMITS[s.limit]);
-            case CLOCK -> "Alarm " + Reading.two(s.alarm) + ":00 · Output below";
+            case CLOCK, SURPRISE -> "Alarm " + Reading.two(s.alarm) + ":00 · Output below";
             default -> channel + " · F to tune row";
         };
     }
@@ -480,7 +488,7 @@ public final class Instruments {
             }
             case BELL -> lines.add("Trigger " + front.opposite() + " · One-second output " + s.output + " / 15");
             case LAMP -> lines.add("Output " + s.output + " · Comparator " + s.lampLevel + " · Wrench toggles · Crouch + wrench for colour");
-            case CLOCK -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
+            case CLOCK, SURPRISE -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
             case BOARD, TUBE -> {
                 if (!s.ink.isEmpty()) lines.add("Colour · " + s.ink.replace('_', ' '));
                 if (s.glowing) lines.add("Glowing letters");

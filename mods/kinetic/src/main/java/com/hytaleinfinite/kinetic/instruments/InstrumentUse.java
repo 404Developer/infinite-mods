@@ -262,7 +262,7 @@ public final class InstrumentUse extends BlockInteraction {
                 s.latched = false;
                 s.selectLamp = false;
             }
-            case CLOCK -> s.alarm = Math.floorMod(s.alarm + (crouch || wrench ? -1 : 1), 24);
+            case CLOCK, SURPRISE -> s.alarm = Math.floorMod(s.alarm + (crouch || wrench ? -1 : 1), 24);
             default -> { return null; }
         }
         BlockEntities.markChanged(world, x, y, z);

@@ -964,6 +964,15 @@ def build_block(name):
         bounds = [*bounds, ((-3, 0, -16), (3, 2, -12))]
     write_json(SERVER / f"Block/Hitboxes/Infinite/{key}.json", hitbox_json(bounds))
     write_json(SERVER / f"Items/Infinite/{key}.json", data)
+    if name == CLOCK:
+        # On the bench a different view of the same mechanism distinguishes the one-shot version.
+        key = "Kinetic_Surprise_Clock"
+        data["TranslationProperties"] = {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")}
+        data["Recipe"]["Input"] = [{"ItemId": "Kinetic_Clock", "Quantity": 1},
+                                   {"ItemId": "Ingredient_Fire_Essence", "Quantity": 1}]
+        data["Icon"] = f"Icons/ItemsGenerated/{key}.png"
+        save_png(b.render_icon(carried, yaw=28, pitch=19, margin=.05), COMMON / data["Icon"])
+        write_json(SERVER / f"Items/Infinite/{key}.json", data)
 
 
 def build_remote_control():

@@ -106,7 +106,7 @@ final class DisplaySources {
             case BOILER -> boiler(world, x, y, z);
             case GAUGE -> gauge(world, x, y, z);
             case STOPWATCH -> {
-                if (!Instruments.CLOCK.equals(Instruments.block(world, x, y, z))) yield null;
+                if (!Instruments.isClock(Instruments.block(world, x, y, z))) yield null;
                 long seconds = link.elapsed / Math.max(1, world.getTps());
                 yield new Reading(seconds, "seconds", Reading.two(seconds / 3600) + ":" +
                     Reading.two((seconds / 60) % 60) + ":" + Reading.two(seconds % 60));

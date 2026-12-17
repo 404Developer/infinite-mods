@@ -65,7 +65,7 @@ final class WrenchParts {
         "Stock_Link", "Stock_Requester", "Factory_Gauge", "Parcel_Filter", "Sale_Table", "Creative_Supply_Crate",
         "Steam_Engine", "Steam_Whistle", "Whistle_Extension", "Boiler_Gauge", "Analog_Lever", "Powered_Latch", "Pulse_Extender",
         "Pulse_Repeater", "Timer", "Toggle_Latch", "Display_Link", "Indicator_Lamp", "Number_Tube", "Smart_Observer",
-        "Wireless_Link", "Workshop_Bell", "Clock", "Display_Board", "Threshold_Switch",
+        "Wireless_Link", "Workshop_Bell", "Clock", "Surprise_Clock", "Display_Board", "Threshold_Switch",
         "Toolbox_Blue", "Toolbox_Brass", "Toolbox_Green", "Toolbox_Red", "Mobile_Chest", "Mobile_Tank",
         "Mobile_Deployer", "Mobile_Drill", "Mobile_Harvester", "Mobile_Plough", "Mobile_Roller", "Mobile_Saw",
         "Portable_Fluid_Interface", "Portable_Item_Interface", "Linear_Chassis", "Radial_Chassis", "Adhesive_Block",

@@ -208,6 +208,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("WirelessRange", Codec.INTEGER),
             (s, v) -> s.wirelessRange = Math.clamp(v, 1, 4096), s -> s.wirelessRange)
         .documentation("Wireless Link and Remote Control range in blocks. Endpoints must be strictly inside this distance.").add()
+        .append(new KeyedCodec<>("ClockBlockDamage", Codec.BOOLEAN),
+            (s, v) -> s.clockBlockDamage = v, s -> s.clockBlockDamage)
+        .documentation("Allow Surprise Clocks to damage neighbouring blocks when they go off.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -309,6 +312,8 @@ public final class KineticSettings {
 
     private int wirelessRange = 256;
 
+    private boolean clockBlockDamage;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -364,6 +369,7 @@ public final class KineticSettings {
     public int treeLimit() { return treeLimit; }
     public boolean automaticWallRecipes() { return automaticWallRecipes; }
     public int wirelessRange() { return wirelessRange; }
+    public boolean clockBlockDamage() { return clockBlockDamage; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
