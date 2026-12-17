@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.handling;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -59,10 +60,16 @@ final class MechanicalArm {
     private static ItemPort port(Station at, int index) {
         long p = ArmReach.position(at, index);
         int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
-        var belt = Belts.grasp(at.world(), x, y, z, at.pos());
+        return target(at.world(), x, y, z, at.pos(), at.vertical() < 0);
+    }
+
+    @Nullable
+    static ItemPort target(World world, int x, int y, int z, long owner, boolean hanging) {
+        if (Blocks.sectionRef(world, x, y, z) == null) return null;
+        var belt = Belts.grasp(world, x, y, z, owner);
         if (belt != null) return belt;
-        var selected = Handling.target(at.world(), x, y, z, at.vertical() < 0 ? DOWN : UP);
-        if (selected == null && at.vertical() < 0) selected = Handling.target(at.world(), x, y, z, UP);
+        var selected = Handling.target(world, x, y, z, hanging ? DOWN : UP);
+        if (selected == null && hanging) selected = Handling.target(world, x, y, z, UP);
         return selected;
     }
 

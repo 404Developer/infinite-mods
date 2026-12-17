@@ -67,7 +67,11 @@ public final class Handling extends BlockTracker {
     public static void start(JavaPlugin plugin) {
         Handling handling = new Handling();
         var registry = plugin.getChunkStoreRegistry();
-        plugin.getEntityStoreRegistry().registerSystem(new ArmPlacement());
+        var routes = new ArmRoutes();
+        plugin.getEntityStoreRegistry().registerSystem(new ArmPlacement(routes));
+        plugin.getEntityStoreRegistry().registerSystem(routes.new Damage());
+        plugin.getEntityStoreRegistry().registerSystem(routes.new Break());
+        WorldTicks.register(routes::tick);
         var placement = new EjectorPlacement();
         plugin.getEntityStoreRegistry().registerSystem(placement);
         WorldTicks.register(placement::tick);

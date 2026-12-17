@@ -20,7 +20,12 @@ import javax.annotation.Nonnull;
 
 /** The base shaft faces the mounting surface. The front of the arm faces the builder. */
 public final class ArmPlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
-    ArmPlacement() { super(PlaceBlockEvent.class); }
+    private final ArmRoutes routes;
+
+    ArmPlacement(ArmRoutes routes) {
+        super(PlaceBlockEvent.class);
+        this.routes = routes;
+    }
 
     @Override
     public Set<Dependency<EntityStore>> getDependencies() {
@@ -46,6 +51,8 @@ public final class ArmPlacement extends EntityEventSystem<EntityStore, PlaceBloc
         var target = event.getTargetBlock();
         var anchor = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), target);
         event.setRotation(facing(look.x(), look.z(), anchor != null && anchor.y == target.y + 1));
+        var player = chunk.getComponent(index, PlayerRef.getComponentType());
+        if (player != null) routes.place(world, player, buffer, chunk.getReferenceTo(index), event, anchor);
     }
 
     /** Face the player so pickup starts at their left, even with a shaft beside the base. */

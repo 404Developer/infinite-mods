@@ -234,7 +234,9 @@ final class SelfTest {
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect an ejector builder")) {
                             var rig = new EjectorTests(this, world, LAB + 4, 198, OZ + 4);
-                            later(12, () -> rig.use(visitor, () -> new ListFilterTests(this, world).use(visitor, this::finish)));
+                            var arm = new ArmRouteTests(this, world, LAB + 14, 198, OZ + 26);
+                            later(12, () -> rig.use(visitor, () -> arm.use(visitor,
+                                () -> new ListFilterTests(this, world).use(visitor, this::finish))));
                         } else finish();
                     });
                 });
