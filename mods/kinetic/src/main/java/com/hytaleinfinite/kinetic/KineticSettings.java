@@ -115,6 +115,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("HarvestWildPlants", Codec.BOOLEAN),
             (s, v) -> s.harvestWildPlants = v, s -> s.harvestWildPlants)
         .documentation("Allow travelling harvesters to trim wild flowers, bushes, reeds, leaves and vines in addition to ripe crops.").add()
+        .append(new KeyedCodec<>("MovingToolContact", Codec.BOOLEAN),
+            (s, v) -> s.movingToolContact = v, s -> s.movingToolContact)
+        .documentation("Moving cutters hurt creatures and players and ploughs toss them clear. Mounted riders and creative players are exempt.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -166,6 +169,8 @@ public final class KineticSettings {
 
     private boolean harvestWildPlants = true;
 
+    private boolean movingToolContact = true;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -190,6 +195,7 @@ public final class KineticSettings {
     public boolean pulleyPickup() { return pulleyPickup; }
     public boolean naturalDrillingOnly() { return naturalDrillingOnly; }
     public boolean harvestWildPlants() { return harvestWildPlants; }
+    public boolean movingToolContact() { return movingToolContact; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

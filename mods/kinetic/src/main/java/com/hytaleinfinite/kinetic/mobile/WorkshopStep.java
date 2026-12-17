@@ -147,6 +147,14 @@ public final class WorkshopStep {
         }
         var freight = new ContainerPort(boxes, boxes);
         var jobs = new WorkshopJobs(world, way, frame, claimed, freight, tanks, waitForSpace, blocksPerSecond);
+        for (long pos : heads) {
+            var tool = MobileTool.at(world, pos);
+            Direction face = face(world, pos);
+            if (tool == null || tool.done || end && face.axis() == way.axis()
+                || claimed.contains(BlockPos.offset(pos, face))) continue;
+            var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks, waitForSpace, blocksPerSecond);
+            ToolContact.apply(local, pos, MountedMachines.operation(id(world, pos)), face);
+        }
         if (spin == null && !end) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);

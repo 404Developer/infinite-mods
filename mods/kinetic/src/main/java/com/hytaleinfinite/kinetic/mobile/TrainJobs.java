@@ -53,6 +53,14 @@ public final class TrainJobs {
         return jobs.canClear(head.name, head.face, head.tool, next);
     }
 
+    /** A leading blade may touch a living obstruction even where there is no block to cut. */
+    public void contact(Head head) {
+        if (!active(head)) return;
+        // Swept air is reserved against construction by the work planner.
+        // Another train or a passenger still has the normal frame and mount protection.
+        ToolContact.apply(jobs, head.pos, head.name, head.face);
+    }
+
     /** True while winding up. The carrier saves completed work and resets it only on departure. */
     public boolean waiting(Head head) {
         if (!active(head)) return false;

@@ -183,6 +183,7 @@ final class TrainWorkshop {
         for (var mount : mounts) {
             var head = mount.head;
             if (MobileWorkshop.socket(head.name()) || head.tool().done()) continue;
+            mount.jobs.contact(head);
             boolean clearing = pending.contains(mount.next());
             if (head.face() == mount.way && !clearing) {
                 // A travelling plough can till underneath its blade with a clear lane ahead.
