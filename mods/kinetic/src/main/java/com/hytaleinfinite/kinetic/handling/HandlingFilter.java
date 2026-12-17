@@ -9,7 +9,11 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.machine.Crushers;
+import com.hytaleinfinite.kinetic.machine.SawCuts;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -22,15 +26,21 @@ public final class HandlingFilter {
         ITEMS("Items"), STACKABLE("Stackable"), PLACEABLE("Placeable blocks"), TOOL("Tools"),
         DURABLE("Has durability"), CATEGORY("Same category"), QUALITY("Same quality"),
         DAMAGED("Worn down"), CONSUMABLE("Consumable"), FUEL("Fuel"), ARMOUR("Armour"),
-        STORAGE("Holds items"), LIGHT("Gives light");
+        STORAGE("Holds items"), LIGHT("Gives light"),
+        WASHABLE("Washable"), CRUSHABLE("Crushable"), SMELTABLE("Smeltable"), MILLABLE("Millable"),
+        PRESSABLE("Pressable"), SMOKABLE("Smokable"), HAUNTABLE("Hauntable"), SAWABLE("Cuttable on saw"),
+        TAG("Shared tag"), PACK("Same asset pack"), NAME("Same name"), COLOR("Same color"),
+        FLUID("Same liquid"), RESOURCE("Shared resource"), BOOK("Same book type"), EFFECT("Shared effect");
 
         private final String label;
         Trait(String label) { this.label = label; }
         public String label() { return label; }
+        private boolean sampled() { return this == CATEGORY || this == QUALITY || ordinal() >= TAG.ordinal(); }
         private int bit() { return this == ITEMS ? 0 : 1 << (ordinal() - 1); }
     }
 
     public static final List<Trait> PROPERTIES = Arrays.stream(Trait.values()).skip(1).toList();
+    private static final int SAMPLED = PROPERTIES.stream().filter(Trait::sampled).mapToInt(Trait::bit).sum();
     private static final int MASK = (1 << PROPERTIES.size()) - 1;
     static final String KEY = "HandlingFilter";
     public static final int LIMIT = 18;
@@ -47,7 +57,7 @@ public final class HandlingFilter {
         .append(new KeyedCodec<>("Examples", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new)),
             (f, v) -> f.examples = Arrays.stream(v).filter(e -> !ItemStack.isEmpty(e)).limit(LIMIT)
                 .map(e -> e.withQuantity(1)).toList(),
-            f -> f.attribute() || f.examples.isEmpty() ? null : f.examples.toArray(ItemStack[]::new))
+            f -> f.examples.isEmpty() ? null : f.examples.toArray(ItemStack[]::new))
         .documentation("Unit samples, including individual properties and nested rules.").add()
         .append(new KeyedCodec<>("MatchData", Codec.BOOLEAN), (f, v) -> f.exact = v, f -> f.exact)
         .documentation("Also compare the item's data and condition.").add()
@@ -118,7 +128,7 @@ public final class HandlingFilter {
     public List<String> samples() { return examples.stream().map(ItemStack::getItemId).toList(); }
     public List<ItemStack> examples() { return examples; }
     public boolean matchData() { return exact; }
-    public boolean needsSample() { return !attribute() || selected(Trait.CATEGORY) || selected(Trait.QUALITY); }
+    public boolean needsSample() { return !attribute() || (bits() & SAMPLED) != 0; }
 
     public boolean ready() {
         if (!mailName.isEmpty()) return true;
@@ -129,9 +139,13 @@ public final class HandlingFilter {
             if (compiled == null && !compile(LEVELS, new int[]{MAX_ENTRIES})) compiled = List.of();
             return !compiled.isEmpty();
         }
-        Item sample = examples.getFirst().getItem();
-        return sample != null && (!selected(Trait.CATEGORY)
-            || sample.getCategories() != null && sample.getCategories().length > 0);
+        var sample = examples.getFirst();
+        if (sample.getItem() == null) return false;
+        for (var trait : PROPERTIES) {
+            if (!trait.sampled() || !selected(trait) || trait == Trait.QUALITY) continue;
+            if (!test(trait, sample)) return false;
+        }
+        return true;
     }
 
     /** Bound the work of a card before a belt or an arm begins using it every tick. */
@@ -237,6 +251,17 @@ public final class HandlingFilter {
             case ARMOUR -> stack.getItem().getArmor() != null;
             case STORAGE -> stack.getItem().getItemStackContainerConfig() != null;
             case LIGHT -> stack.getItem().getLight() != null;
+            case WASHABLE -> Airing.WASHING.treats(stack);
+            case CRUSHABLE -> MachineRecipes.find(Crushers.CRUSHING, stack) != null
+                || MachineRecipes.find("Kinetic_Millstone", stack) != null;
+            case SMELTABLE -> MachineRecipes.find("Furnace", stack) != null;
+            case MILLABLE -> MachineRecipes.find("Kinetic_Millstone", stack) != null;
+            case PRESSABLE -> MachineRecipes.find("Kinetic_Press", stack) != null;
+            case SMOKABLE -> Airing.SMOKING.treats(stack);
+            case HAUNTABLE -> Airing.HAUNTING.treats(stack);
+            case SAWABLE -> !SawCuts.matching(stack, "").isEmpty();
+            case TAG, PACK, NAME, COLOR, FLUID, RESOURCE, BOOK, EFFECT ->
+                !examples.isEmpty() && ItemTraits.matches(property, examples.getFirst(), stack);
             case CATEGORY, QUALITY -> {
                 Item example = examples.isEmpty() ? null : examples.getFirst().getItem();
                 if (example == null) yield false;

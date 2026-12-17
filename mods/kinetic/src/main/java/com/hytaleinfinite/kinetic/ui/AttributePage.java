@@ -21,6 +21,8 @@ public final class AttributePage extends HeldItemPage {
     private static final List<String> BUTTONS = List.of("Rule0", "Rule1", "Rule2", "Rule3", "Rule4", "Rule5",
         "Earlier", "Later", "Sample", "Reset", "Policy", "Logic", "Previous", "Next");
 
+    private static final int PAGES = (HandlingFilter.PROPERTIES.size() + ROWS.size() - 1) / ROWS.size();
+
     private HandlingFilter filter;
     private short preview;
     private int page;
@@ -61,15 +63,19 @@ public final class AttributePage extends HeldItemPage {
         HandlingFilter next;
         switch (button) {
             case "Earlier", "Later" -> { select("Earlier".equals(button) ? -1 : 1); return; }
-            case "Previous", "Next" -> { page = 1 - page; return; }
+            case "Previous", "Next" -> {
+                page = Math.floorMod(page + ("Next".equals(button) ? 1 : -1), PAGES);
+                return;
+            }
             case "Sample" -> next = preview == slot ? filter.clear() : filter.sample(bar.getItemStack(preview));
             case "Reset" -> next = filter.resetProperties();
             case "Policy" -> next = filter.change(true);
             case "Logic" -> next = filter.toggleAll();
             default -> {
                 int row = ROWS.indexOf(button);
-                if (row < 0) return;
-                next = filter.cycle(HandlingFilter.PROPERTIES.get(page * ROWS.size() + row));
+                int index = page * ROWS.size() + row;
+                if (row < 0 || index >= HandlingFilter.PROPERTIES.size()) return;
+                next = filter.cycle(HandlingFilter.PROPERTIES.get(index));
             }
         }
         save(next);
@@ -153,15 +159,24 @@ public final class AttributePage extends HeldItemPage {
             return;
         }
         view.text("#LogicText", filter.all() ? "Match all" : "Match any");
-        view.text("#Page", (page + 1) + " / 2");
+        view.text("#Page", (page + 1) + " / " + PAGES);
         for (int row = 0; row < ROWS.size(); row++) {
-            var property = HandlingFilter.PROPERTIES.get(page * ROWS.size() + row);
+            int index = page * ROWS.size() + row;
+            boolean present = index < HandlingFilter.PROPERTIES.size();
+            view.visible("#Property" + row, present);
+            view.visible("#Rule" + row, present);
+            view.visible("#Test" + row, present);
+            if (!present) {
+                view.visible("#Active" + row, false);
+                continue;
+            }
+            var property = HandlingFilter.PROPERTIES.get(index);
             view.text("#Property" + row, property.label());
             view.text("#Test" + row, empty ? "–" : filter.test(property, example) ? "Yes" : "No");
             view.text("#State" + row, !filter.selected(property) ? "Ignore" : filter.inverted(property) ? "Exclude" : "Require");
             view.visible("#Active" + row, filter.selected(property));
         }
-        var sample = filter.samples().isEmpty() ? null : new ItemStack(filter.samples().getFirst(), 1);
+        var sample = filter.examples().isEmpty() ? null : filter.examples().getFirst();
         String saved = ItemStack.isEmpty(sample) || sample.getItem() == null ? "none"
             : shortName(Format.name(sample.getItem(), playerRef.getLanguage()));
         String result = !filter.ready() ? filter.count() == 0 ? "Choose properties" : "Pick a valid sample"

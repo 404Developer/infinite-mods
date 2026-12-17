@@ -304,6 +304,7 @@ final class LogisticsCompletionTests {
     }
 
     private void loadChutes() {
+        new AttributeTests(test).check();
         var card = new ItemStack(Handling.ATTRIBUTE, 1);
         var rule = HandlingFilter.read(card).toggleAll().cycle(PLACEABLE).cycle(PLACEABLE);
         var written = reload(RoutingTools.write(card, rule));
@@ -400,7 +401,7 @@ final class LogisticsCompletionTests {
         bar.setItemStackForSlot((short) 2, new ItemStack(ROCK, 4));
         test.expect(AttributePage.open(visitor.ref(), world, null), "open the card editor in the active hand");
         test.later(4, () -> {
-            test.expect("Require".equals(visitor.text("State0")) && "1 / 2".equals(visitor.text("Page")),
+            test.expect("Require".equals(visitor.text("State0")) && "1 / 5".equals(visitor.text("Page")),
                 "the editor opens on the stackable rule and a real sample");
             visitor.click("Sample");
             visitor.click("Logic");
@@ -416,7 +417,7 @@ final class LogisticsCompletionTests {
             visitor.click("Next");
         });
         test.later(15, () -> {
-            test.expect(visitor.text("Status").contains("Blocked") && "2 / 2".equals(visitor.text("Page"))
+            test.expect(visitor.text("Status").contains("Blocked") && "2 / 5".equals(visitor.text("Page"))
                 && copper(7).equals(bar.getItemStack((short) 1)), "changing the preview never transfers the sample");
             bar.setItemStackForSlot((short) 0, iron(3));
             visitor.click("Policy");
