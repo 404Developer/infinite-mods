@@ -1067,6 +1067,15 @@ def factory_sounds() -> None:
         return once(.68, [(0, thud(rng, 106), .83), (.03, steam(rng, .42), .4),
                           (.22, thud(rng, 168), .39), (.26, steam(rng, .25), .15)])
 
+    make_round("Steam_Turbine", turbine, -2, seed=201)
+    for tool, machine in enumerate(("Block_Breaker", "Block_Placer", "Tree_Cutter", "Fertilizer")):
+        make_round(machine, lambda rng: field(rng, tool), -3, seed=202 + tool)
+    make("Steam", exhaust, 3, "SFX_Attn_Quiet", -3, seed=207, pitch=.15, max_instance=4)
+    whistle_sounds()
+
+
+def whistle_sounds(only_new=False) -> None:
+    """Three registers with a shared C between adjacent octaves."""
     def whistle(rng, note):
         t = seconds(int(.52 * RATE))
         f = 261.625565 * 2 ** (note / 12)
@@ -1075,13 +1084,12 @@ def factory_sounds() -> None:
         breath = at_rms(band(rng.standard_normal(len(t)), 500, 4800), -19)
         return peak(faded(pipe + breath * (1 + 3 * np.exp(-t * 22)), .042, .11), -10 - note * .32)
 
-    make_round("Steam_Turbine", turbine, -2, seed=201)
-    for tool, machine in enumerate(("Block_Breaker", "Block_Placer", "Tree_Cutter", "Fertilizer")):
-        make_round(machine, lambda rng: field(rng, tool), -3, seed=202 + tool)
-    make("Steam", exhaust, 3, "SFX_Attn_Quiet", -3, seed=207, pitch=.15, max_instance=4)
-    for i in range(12):
-        make(f"Whistle_{i + 1}", lambda rng: whistle(rng, i), 1, "SFX_Attn_Quiet", -4, seed=210 + i,
-             pitch=0, wobble_db=0, max_instance=4)
+    for register, semitones in (("Low_", -12), ("", 0), ("High_", 12)):
+        for i in range(13):
+            if only_new and not register and i < 12:
+                continue
+            make(f"Whistle_{register}{i + 1}", lambda rng: whistle(rng, i + semitones), 1,
+                 "SFX_Attn_Quiet", -4, seed=210 + i + semitones, pitch=0, wobble_db=0, max_instance=4)
 
 
 def fixture_sounds() -> None:

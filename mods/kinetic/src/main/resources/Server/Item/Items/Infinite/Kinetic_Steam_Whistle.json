@@ -422,7 +422,48 @@
               "Scale": 1
             }
           ]
+        },
+        "Note13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note13.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note13",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Blowing13": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Note13.blockymodel",
+          "HitboxType": "Kinetic_Steam_Whistle_Note13",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blowing.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle_Blow.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": true,
+          "Particles": [
+            {
+              "SystemId": "Kinetic_Whistle_Steam",
+              "TargetNodeName": "Jet",
+              "Scale": 1
+            }
+          ]
         }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.whistle",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticWhistleUse"
+          }
+        ]
       }
     }
   }

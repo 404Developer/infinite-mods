@@ -146,7 +146,7 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
                 if (!blowing) {
                     whistle.soundDelay = 0;
                 } else if (whistle.soundDelay == 0) {
-                    play(world, x, y, z, "SFX_Kinetic_Whistle_" + whistle.note);
+                    play(world, x, y, z, whistle.tone());
                     whistle.soundDelay = 7;
                 } else {
                     whistle.soundDelay--;

@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.steam;
 
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
@@ -22,7 +23,7 @@ import com.hytaleinfinite.kinetic.steam.SteamPart.Whistle;
 import java.util.List;
 import javax.annotation.Nullable;
 
-/** Controls and instrumentation for fittings mounted on the sides of a fluid tank. */
+/** Controls and instrumentation for fittings mounted on a fluid tank. */
 public final class SteamPower {
     public static final String ENGINE = "Kinetic_Steam_Engine";
     public static final String WHISTLE = "Kinetic_Steam_Whistle";
@@ -31,6 +32,7 @@ public final class SteamPower {
     private SteamPower() {}
 
     public static void setup(KineticPlugin plugin) {
+        plugin.getCodecRegistry(Interaction.CODEC).register("KineticWhistleUse", WhistleUse.class, WhistleUse.CODEC);
         var chunks = plugin.getChunkStoreRegistry();
         Engine.type = chunks.registerComponent(Engine.class, "KineticSteamEngine", Engine.CODEC);
         Whistle.type = chunks.registerComponent(Whistle.class, "KineticSteamWhistle", Whistle.CODEC);
@@ -107,6 +109,14 @@ public final class SteamPower {
         return change;
     }
 
+    @Nullable
+    public static String changeRegister(World world, int x, int y, int z, boolean backwards) {
+        if (!(at(world, x, y, z) instanceof Whistle whistle)) return null;
+        String change = whistle.changeRegister(backwards);
+        BlockEntities.markChanged(world, x, y, z);
+        return change;
+    }
+
     private static SignalOutputs.Output output(World world, int x, int y, int z) {
         Direction face = front(world, x, y, z);
         Gauge gauge = BlockEntities.get(Gauge.type, world, x, y, z);
@@ -143,7 +153,7 @@ public final class SteamPower {
             String state = whistle.blowing ? "Sounding"
                 : SignalInputs.level(world, x, y, z) == 0 ? "Waiting for a signal" : "Waiting for heat";
             lines.add(whistle.pitch() + " · " + state);
-            lines.add("Wrench to raise the pitch. Crouch to lower it.");
+            lines.add("Use to change register. Wrench to tune. Crouch to reverse either control.");
         } else if (part instanceof Gauge gauge) {
             var reading = boiler.reading(gauge.mode);
             lines.add(gauge.label() + " " + reading.percent() + "% · Front signal " + reading.level() + " / 15");

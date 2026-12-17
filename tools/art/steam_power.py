@@ -248,13 +248,13 @@ def gauge(level=0, mode="Level"):
 @b.painter
 def tuning_marks(face, w, h, seed):
     img = px.fill(w, h, GRAPHITE, 1)
-    for k in range(12):
+    for k in range(13):
         px.rect(img, IVORY if k % 3 == 0 else STEEL, 2, 0, k + 1, 2 if k % 3 == 0 else 0, k + 1)
     return img
 
 
 def whistle(note=1, blowing=False):
-    """The mouth and pointer slide a texel per semitone up the fixed twelve-mark scale."""
+    """The mouth and pointer slide a texel per semitone up the fixed thirteen-mark scale."""
     b._made[0] = 48300
     h = 28 - note
     stem = sh.disc(8)
@@ -274,8 +274,8 @@ def whistle(note=1, blowing=False):
         Box("SteamIn", (0, 11, -8), size=(5, 6, 5), paint=striped(COPPER)),
         *casting("Sump", sh.disc(10), 1, 3, COBALT),
         *casting("Union", sh.disc(14), 3, 5, BRASS),
-        *casting("Barrel", seat, 5, 14, COBALT),
-        *casting("Seat", lip, 14, 16, BRASS),
+        *casting("Barrel", seat, 5, 13, COBALT),
+        *casting("Seat", lip, 13, 15, BRASS),
         Box("ValveBracket", (-7, 9.5, .25), size=(4, 5, 6), paint=b.plate(BRASS)),
         Box("RackBracket", (7, 9.5, .25), size=(4, 5, 6), paint=b.plate(BRASS)),
         Box("Tag", (0, 9.5, 6.5), size=(8, 5, 1), paint=b.plate(COPPER)),
@@ -407,6 +407,10 @@ def item(name, mesh, inputs, look, states, yaw, pitch, drive=None):
             "State": {"Definitions": states},
         },
     }
+    if name == "Steam_Whistle":
+        data["BlockType"].update(InteractionHint="kinetic.interactionHints.whistle", Interactions={
+            "Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWhistleUse"}]},
+        })
     write_json(ITEMS / "Items/Infinite" / (key + ".json"), data)
 
 
@@ -442,7 +446,7 @@ def build_whistle():
     b.write_report(name + "_Blowing", ringing, px.KINETIC, [{"Valve": (0, -1.4, 0)}])
     bright = skin(name + "_Blowing", ringing)
     states = {}
-    for note in range(1, 13):
+    for note in range(1, 14):
         suffix = "" if note == 1 else "_Note" + str(note)
         mesh = whistle(note)
         model = geometry(name + suffix, mesh)
@@ -455,10 +459,10 @@ def build_whistle():
         h = 28 - note
         hit = bounds(name + suffix, [
             ((-8, 5, -16), (8, 27, -13)), ((-5, 6, -13), (5, 16, -5)),
-            ((-7, 1, -7), (7, 16, 7)), ((-13, 6.5, -3.5), (13, 13.5, 4.5)),
+            ((-7, 1, -7), (7, 15, 7)), ((-13, 6.5, -3.5), (13, 13.5, 4.5)),
             ((-12.5, 13.5, -2.5), (-7.5, 20, 2.5)), ((8, 13.5, -1.5), (12, 31, 3)),
             ((-7, h, -7), (7, h + 5, 7)), ((-4, 7, 7), (4, 12, 8)),
-        ] + ([((-4, 16, -4), (4, h, 4))] if h > 16 else []))
+        ] + ([((-4, 15, -4), (4, h, 4))] if h > 15 else []))
         look = {"CustomModel": model, "HitboxType": hit}
         if note == 1:
             default = dict(look, CustomModelTexture=skin(name, idle))

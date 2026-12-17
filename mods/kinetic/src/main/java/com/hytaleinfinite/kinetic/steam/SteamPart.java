@@ -54,23 +54,38 @@ public abstract class SteamPart implements Component<ChunkStore> {
     }
 
     public static final class Whistle extends SteamPart {
-        private static final String[] NOTES = {"C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4"};
+        private static final String[] NOTES = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C"};
         static ComponentType<ChunkStore, Whistle> type;
         public static final BuilderCodec<Whistle> CODEC = BuilderCodec.builder(Whistle.class, Whistle::new)
             .documentation("Opens a tuned steam whistle while powered by a signal.")
             .append(STEAM, (w, v) -> w.share = Math.clamp(v, 0, Boiler.MAX_STEAM), w -> w.share)
             .documentation(SHARE).add()
-            .append(new KeyedCodec<>("Note", Codec.INTEGER), (w, v) -> w.note = Math.clamp(v, 1, 12), w -> w.note)
-            .documentation("Semitone from 1 through 12, lowest first.").add()
+            .append(new KeyedCodec<>("Note", Codec.INTEGER), (w, v) -> w.note = Math.clamp(v, 1, NOTES.length), w -> w.note)
+            .documentation("Semitone from 1 through 13, lowest first.").add()
+            .append(new KeyedCodec<>("Register", Codec.INTEGER), (w, v) -> w.band = Math.clamp(v, -1, 1), w -> w.band)
+            .documentation("Low, middle or high register relative to middle C.").add()
             .build();
 
         int note = 1;
+        int band;
         boolean triggered;
         boolean blowing;
         int soundDelay;
 
         String pitch() {
-            return NOTES[note - 1] + " · Note " + note + " / 12";
+            String register = band < 0 ? "Low" : band > 0 ? "High" : "Middle";
+            return NOTES[note - 1] + (4 + band + (note == NOTES.length ? 1 : 0))
+                + " · " + register + " · Note " + note + " / " + NOTES.length;
+        }
+
+        String tone() {
+            return "SFX_Kinetic_Whistle_" + (band < 0 ? "Low_" : band > 0 ? "High_" : "") + note;
+        }
+
+        String changeRegister(boolean backwards) {
+            band = Math.floorMod(band + 1 + (backwards ? -1 : 1), 3) - 1;
+            soundDelay = 0;
+            return "Steam Whistle · " + pitch();
         }
 
         String state() {
@@ -79,7 +94,7 @@ public abstract class SteamPart implements Component<ChunkStore> {
 
         @Override
         String adjust(boolean backwards) {
-            note = 1 + Math.floorMod(note - 1 + (backwards ? -1 : 1), 12);
+            note = 1 + Math.floorMod(note - 1 + (backwards ? -1 : 1), NOTES.length);
             soundDelay = 0;
             return "Steam Whistle · " + pitch();
         }
@@ -89,6 +104,7 @@ public abstract class SteamPart implements Component<ChunkStore> {
             Whistle copy = new Whistle();
             copy.share = share;
             copy.note = note;
+            copy.band = band;
             return copy;
         }
     }

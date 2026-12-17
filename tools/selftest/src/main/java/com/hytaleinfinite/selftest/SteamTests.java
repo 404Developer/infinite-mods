@@ -23,6 +23,7 @@ import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.steam.SteamPart;
 import com.hytaleinfinite.kinetic.steam.SteamPlacement;
 import com.hytaleinfinite.kinetic.steam.SteamPower;
+import java.util.List;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.SOUTH;
@@ -175,9 +176,11 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         }
         fuel(8, 2, false);
         test.expect(SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Steam", -1) >= 0, "steam exhaust sound");
-        for (int note = 1; note <= 12; note++) {
-            test.expect(SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Whistle_" + note, -1) >= 0,
-                "whistle sound for note " + note);
+        for (var prefix : List.of("Low_", "", "High_")) {
+            for (int note = 1; note <= 13; note++) {
+                test.expect(SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Whistle_" + prefix + note, -1) >= 0,
+                    "whistle sound for note " + prefix + note);
+            }
         }
     }
 
@@ -275,12 +278,19 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         speed(8, 4, 0, "a full signal shuts one engine");
         speed(9, 4, 64, "its share is now available to its neighbour");
         state(2, "Reverse");
-        state(4, "Note12");
+        state(4, "Note13");
         double water = port(2, 3).amount() / 32_000.0;
         gauge(1 + (int) (water * 14), "Water" + (1 + (int) (water * 15)));
         save(2, SteamPart.Engine.CODEC, "Reversed");
         save(3, SteamPart.Gauge.CODEC, "Mode");
         save(4, SteamPart.Whistle.CODEC, "Note");
+        register(false, "C6 · High");
+        save(4, SteamPart.Whistle.CODEC, "Register");
+        register(false, "C4 · Low");
+        save(4, SteamPart.Whistle.CODEC, "Register");
+        register(true, "C6 · High");
+        test.expect(SteamPower.changeRegister(world, x + 2, y + 2, z + 4, false) == null,
+            "cannot change a register on an engine");
         adjust(3, false);
         Controls.configure(world, x + 3, y + 2, z + 4, 15);
         put(7, 2, 4, "air");
@@ -295,6 +305,11 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             && data.equals(codec.encode(copy, new ExtraInfo())), "save and reload steam with " + setting);
     }
 
+    private void register(boolean backwards, String pitch) {
+        var change = SteamPower.changeRegister(world, x + 2, y + 4, z + 4, backwards);
+        test.expect(change != null && change.contains(pitch), "whistle selects " + pitch);
+    }
+
     private void closed() {
         speed(2, 5, 0, "the closed throttle stops the shaft");
         gauge(15, "Heat16");
@@ -306,7 +321,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void blowing() {
-        state(4, "Blowing12");
+        state(4, "Blowing13");
         int before = port(2, 3).amount();
         adjust(4, false);
         test.later(12, () -> test.expect(before == port(2, 3).amount(), "a sounding whistle costs no water"));
@@ -314,6 +329,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
 
     private void retuned() {
         state(4, "Blowing1");
+        register(true, "C4 · Middle");
+        register(true, "C3 · Low");
         put(3, 4, 4, "air");
         adjust(3, false);
         Controls.configure(world, x + 3, y + 2, z + 4, 0);
