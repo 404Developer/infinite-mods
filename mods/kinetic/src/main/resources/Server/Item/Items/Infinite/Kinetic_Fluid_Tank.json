@@ -78,7 +78,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava1.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#421"
+          }
         },
         "CrudeOil1": {
           "CustomModelTexture": [
@@ -142,7 +145,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava2.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#521"
+          }
         },
         "CrudeOil2": {
           "CustomModelTexture": [
@@ -206,7 +212,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava3.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#632"
+          }
         },
         "CrudeOil3": {
           "CustomModelTexture": [
@@ -270,7 +279,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava4.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#742"
+          }
         },
         "CrudeOil4": {
           "CustomModelTexture": [
@@ -334,7 +346,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava5.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#852"
+          }
         },
         "CrudeOil5": {
           "CustomModelTexture": [
@@ -398,7 +413,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava6.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#a52"
+          }
         },
         "CrudeOil6": {
           "CustomModelTexture": [
@@ -462,7 +480,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava7.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#c62"
+          }
         },
         "CrudeOil7": {
           "CustomModelTexture": [
@@ -526,7 +547,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Lava8.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#f82"
+          }
         },
         "CrudeOil8": {
           "CustomModelTexture": [

@@ -44,7 +44,7 @@ public final class FluidLookup {
 
     /** Moves only what both ports agree to, with no intermediate buffer. */
     public static int move(@Nonnull FluidPort from, @Nonnull FluidPort to, int max) {
-        if (max <= 0 || !from.canExtract() || !to.canInsert() || from.amount() <= 0 || storage(from) == storage(to)) {
+        if (max <= 0 || !from.canExtract() || !to.canInsert() || from.amount() <= 0 || identity(from) == identity(to)) {
             return 0;
         }
         String id = from.fluid();
@@ -57,8 +57,9 @@ public final class FluidLookup {
         return taken > 0 ? to.insert(id, taken, false) : 0;
     }
 
-    // A loop can reach the same tank via two different faces.
-    private static FluidPort storage(FluidPort port) {
+    /** Opaque identity shared by wrappers and faces of a single reservoir. Use the original port for I/O. */
+    @Nonnull
+    public static Object identity(@Nonnull FluidPort port) {
         return FluidStore.storage(port instanceof Saved saved ? saved.port() : port);
     }
 

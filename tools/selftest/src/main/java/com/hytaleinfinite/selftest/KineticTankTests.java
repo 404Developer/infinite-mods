@@ -1,14 +1,22 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.KineticTanks;
+import org.bson.BsonDocument;
+import org.bson.BsonInt32;
+import org.bson.BsonString;
 
 import static com.hytaleinfinite.api.world.Direction.UP;
 
@@ -55,9 +63,36 @@ record KineticTankTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 4, y, z, "Kinetic_Creative_Fluid_Tank", UP);
         test.place(x + 4, y, z + 4, TANK, UP);
         test.place(x + 4, y + 2, z + 4, TANK, UP);
+        test.place(x + 4, y, z + 2, TANK, UP);
+        restoreLargeSection(ChunkStore.REGISTRY.getData().getComponentType("KineticTank"));
+    }
+
+    private <T extends Component<ChunkStore>> void restoreLargeSection(ComponentType<ChunkStore, T> type) {
+        var settings = KineticSettings.CODEC.decode(new BsonDocument("TankCapacity", new BsonInt32(1_000_000))
+            .append("TankHeight", new BsonInt32(0)), new ExtraInfo());
+        test.expect(settings.tankCapacity() == 64_000 && settings.tankHeight() == 1,
+            "server bounds tank size to safe values");
+        var entity = BlockModule.getBlockEntity(world, x + 4, y, z + 2);
+        var codec = ChunkStore.REGISTRY.getData().getComponentCodec(type);
+        var contents = new BsonDocument("Capacity", new BsonInt32(32_000))
+            .append("Fluid", new BsonString("Water")).append("Amount", new BsonInt32(22_000));
+        var section = codec.decode(new BsonDocument("Contents", contents), new ExtraInfo());
+        entity.getStore().removeComponent(entity, type);
+        entity.getStore().addComponent(entity, type, section);
     }
 
     private void fill() {
+        var legacy = at(4, 0, 2);
+        test.expect(legacy != null && legacy.amount() == 22_000 && legacy.capacity() == 22_000
+            && legacy.insert("Water", 1, false) == 0 && KineticTank.sections(legacy) == 1,
+            "a saved tank that was larger keeps its water and counts as one section");
+        if (legacy != null) {
+            test.expect(legacy.extract("Water", 12_000, false) == 12_000 && legacy.capacity() == 10_000
+                && KineticTank.at(world, x + 4, y, z + 2).clone().storedAmount() == 10_000
+                && legacy.extract("Water", 3_000, false) == 3_000 && legacy.capacity() == 8_000
+                && legacy.insert("Water", 5_000, false) == 1_000,
+                "withdrawing old excess restores the configured capacity without losing a drop");
+        }
         FluidPort top = at(0, 1, 0);
         test.expect(top != null && top.capacity() == 16_000 && top.amount() == 0, "two tank sections hold 16 buckets");
         test.expect(top.insert("Water", 20_000, true) == 16_000 && top.amount() == 0,
@@ -78,6 +113,7 @@ record KineticTankTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void inspect() {
+        test.expect(Blocks.type(world, x, y, z).getLight() == null, "water emits no light");
         test.expect("Fill8".equals(Blocks.state(world, x, y, z)) && "Fill4".equals(Blocks.state(world, x, y + 1, z)),
             "water reaches the second window after filling the first");
         KineticTank top = KineticTank.at(world, x, y + 1, z);
@@ -161,7 +197,8 @@ record KineticTankTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void finalLevel() {
-        test.expect("Lava8".equals(Blocks.state(world, x + 1, y + 1, z + 1)) && at(0, 0, 0).amount() == 144_000,
+        test.expect("Lava8".equals(Blocks.state(world, x + 1, y + 1, z + 1)) && at(0, 0, 0).amount() == 144_000
+            && Blocks.type(world, x + 1, y + 1, z + 1).getLight() != null,
             "full lava lights the top window");
     }
 }

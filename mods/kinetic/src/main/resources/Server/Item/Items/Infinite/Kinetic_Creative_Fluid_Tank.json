@@ -62,7 +62,10 @@
               "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Lava.png",
               "Weight": 1
             }
-          ]
+          ],
+          "Light": {
+            "Color": "#f82"
+          }
         },
         "Drain": {
           "CustomModelTexture": [

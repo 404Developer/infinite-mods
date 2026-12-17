@@ -8,12 +8,14 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -21,7 +23,18 @@ import javax.annotation.Nullable;
 public final class KineticTank implements Component<ChunkStore>, FluidPorts {
     static final String ID = "KineticTank";
     static ComponentType<ChunkStore, KineticTank> type;
+    /** Default volume for callers compiled against earlier builds. */
     public static final int CAPACITY = 8_000;
+
+    public static int capacityPerSection() {
+        return KineticSettings.current().tankCapacity();
+    }
+
+    public static int sections(FluidPort port) {
+        return FluidLookup.identity(port) instanceof TankVolume tank ? tank.width * tank.width * tank.height()
+            : port.capacity() / capacityPerSection();
+    }
+
     // Keep the first three saved positions and the original wrench sequence.
     private static final List<String> MODES = List.of("Water", "Lava", "Drain",
         "CrudeOil", "HeavyOil", "Naphtha", "Diesel", "Biofuel", "Steam");
@@ -41,7 +54,8 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
     boolean creative;
     boolean covered;
     int selection;
-    final FluidStore share = new FluidStore(CAPACITY);
+    // Old saves can hold more than the current setting. The volume enforces the live limit.
+    final FluidStore share = new FluidStore(KineticSettings.MAX_TANK_CAPACITY);
 
     // Only valid while loaded. A save or a clone must never copy a link to a live tank.
     long position;

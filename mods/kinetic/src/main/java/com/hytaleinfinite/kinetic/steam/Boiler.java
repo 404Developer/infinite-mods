@@ -37,7 +37,7 @@ record Boiler(int sections, int water, boolean wrongFluid, int heat, boolean pas
     }
 
     static Boiler charge(FluidPort tank, Vessel.Heat fire, int saved, boolean active) {
-        int sections = tank.capacity() / KineticTank.CAPACITY;
+        int sections = KineticTank.sections(tank);
         int heat = fire.levels();
         int levels = Math.min(fire.passive() ? 1 : heat, sizeLimit(sections));
         boolean wrong = tank.amount() > 0 && !"Water".equals(tank.fluid());
@@ -80,7 +80,7 @@ record Boiler(int sections, int water, boolean wrongFluid, int heat, boolean pas
 
     Reading reading(int mode) {
         return switch (mode) {
-            case SteamPart.Gauge.WATER -> new Reading(Kind.FLUID, water, sections * KineticTank.CAPACITY);
+            case SteamPart.Gauge.WATER -> new Reading(Kind.FLUID, water, Math.max(water, sections * KineticTank.capacityPerSection()));
             case SteamPart.Gauge.HEAT -> new Reading(Kind.ACTIVITY, passive ? 1 : 8 * heat,
                 8 * Math.max(1, sizeLimit(sections)));
             default -> new Reading(Kind.ACTIVITY, pressure, level() * RESERVE);

@@ -77,7 +77,8 @@ final class TankVolume implements FluidPort {
         if (broken && removed.share.amount() > 0) {
             for (KineticTank cell : cells) {
                 String id = removed.share.fluid();
-                int moved = cell.share.insert(id, removed.share.amount(), false);
+                int space = KineticTank.capacityPerSection() - cell.share.amount();
+                int moved = cell.share.insert(id, Math.min(space, removed.share.amount()), false);
                 if (moved > 0) {
                     removed.share.extract(id, moved, false);
                     cell.info.markNeedsSaving(buffer);
@@ -93,9 +94,11 @@ final class TankVolume implements FluidPort {
     // Cells are ordered by height. Only the layers touched by the transfer need saving.
     private void balance(int first, int end) {
         int area = width * width;
-        int capacity = area * KineticTank.CAPACITY;
+        // Distribute any excess left by a settings change without truncating the last layers.
+        int perCell = Math.max(KineticTank.capacityPerSection(), Math.ceilDiv(total, cells.size()));
+        int capacity = area * perCell;
         for (int i = first; i < end; i += area) {
-            int layer = Math.clamp(total - i * KineticTank.CAPACITY, 0, capacity);
+            int layer = Math.clamp(total - i * perCell, 0, capacity);
             // A single drop reaches every window. Only an entirely full layer shows eight marks.
             int level = layer == capacity ? 8 : Math.min(7, Math.ceilDiv(layer * 8, capacity));
             for (int j = 0; j < area; j++) {
@@ -115,11 +118,15 @@ final class TankVolume implements FluidPort {
 
     private void adjust(String id, int delta) {
         int area = width * width;
-        int layer = area * KineticTank.CAPACITY;
+        int layer = area * KineticTank.capacityPerSection();
         int before = total;
         total += delta;
         fluid = total == 0 ? "" : id;
-        balance(Math.min(before, total) / layer * area, Math.ceilDiv(Math.max(before, total), layer) * area);
+        if (before > cells.size() * KineticTank.capacityPerSection()) {
+            balance(0, cells.size());
+        } else {
+            balance(Math.min(before, total) / layer * area, Math.ceilDiv(Math.max(before, total), layer) * area);
+        }
         if (total == 0 && changes.incompatible) {
             // Emptying one of two incompatible tanks may allow them to join.
             changes.rebuild = true;
@@ -153,7 +160,7 @@ final class TankVolume implements FluidPort {
 
     @Override
     public int capacity() {
-        return active ? cells.size() * KineticTank.CAPACITY : 0;
+        return active ? Math.max(total, cells.size() * KineticTank.capacityPerSection()) : 0;
     }
 
     @Override

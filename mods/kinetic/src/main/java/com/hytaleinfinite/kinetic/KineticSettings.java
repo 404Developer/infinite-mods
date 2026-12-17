@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 
 /** Loaded once per server start. Reducing an assembly limit never invalidates an existing saved load. */
 public final class KineticSettings {
+    public static final int MAX_TANK_CAPACITY = 64_000;
     public static final BuilderCodec<KineticSettings> CODEC = BuilderCodec.builder(KineticSettings.class, KineticSettings::new)
         .documentation("Server settings for Kinetic.")
         .append(new KeyedCodec<>("GogglesRange", Codec.INTEGER),
@@ -51,6 +52,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("PumpFollowsRotation", Codec.BOOLEAN),
             (s, v) -> s.pumpFollowsRotation = v, s -> s.pumpFollowsRotation)
         .documentation("Also reverse the flow when the drive reverses, as in older machines.").add()
+        .append(new KeyedCodec<>("TankCapacity", Codec.INTEGER),
+            (s, v) -> s.tankCapacity = Math.clamp(v, 1000, MAX_TANK_CAPACITY), s -> s.tankCapacity)
+        .documentation("Storage in mB for one tank section. Existing excess can be withdrawn after reducing capacity.").add()
+        .append(new KeyedCodec<>("TankHeight", Codec.INTEGER),
+            (s, v) -> s.tankHeight = Math.clamp(v, 1, 128), s -> s.tankHeight)
+        .documentation("Maximum number of joined tank layers.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -71,9 +78,14 @@ public final class KineticSettings {
     private int pumpRange = 16;
     private boolean pumpFollowsRotation;
 
+    private int tankCapacity = 8000;
+    private int tankHeight = 32;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
+    public int tankCapacity() { return tankCapacity; }
+    public int tankHeight() { return tankHeight; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

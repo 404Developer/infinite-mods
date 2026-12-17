@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -39,7 +40,6 @@ import static com.hytaleinfinite.api.world.BlockPos.z;
 /** Rebuild square tanks after edits or chunk changes. Leave idle tanks alone. */
 public final class KineticTanks extends BlockTracker {
     private static final int WIDTH = 3;
-    private static final int HEIGHT = 32;
 
     static final class Changes {
         final LongOpenHashSet draw = new LongOpenHashSet();
@@ -107,6 +107,8 @@ public final class KineticTanks extends BlockTracker {
         } else {
             String id = volume.amount() == 0 ? "Empty" : FluidContainers.name(volume.fluid());
             lines.add(id + " · " + Format.number(volume.amount()) + " / " + Format.number(volume.capacity()) + " mB");
+            int target = KineticTank.sections(volume) * KineticTank.capacityPerSection();
+            if (volume.amount() > target) lines.add("Drain below " + Format.number(target) + " mB before refilling.");
             lines.add(volume.width + " × " + volume.width + " · " + volume.height() + " high");
             lines.add("Use the Infinite Wrench to " + (tank.covered ? "reveal" : "cover") + " the windows.");
         }
@@ -176,9 +178,16 @@ public final class KineticTanks extends BlockTracker {
         var free = new Long2ObjectOpenHashMap<KineticTank>();
         for (long pos : positions) {
             KineticTank tank = KineticTank.at(world, x(pos), y(pos), z(pos));
-            if (tank != null) {
-                free.put(pos, tank);
+            if (tank == null) continue;
+            // Restoring a component in place keeps the block entity and skips onEntityAdded.
+            if (tank.info == null) {
+                var ref = BlockModule.getBlockEntity(world, x(pos), y(pos), z(pos));
+                if (ref == null || !ref.isValid()) continue;
+                tank.info = ref.getStore().getComponent(ref, BlockModule.BlockStateInfo.getComponentType());
+                if (tank.info == null) continue;
+                tank.position = pos;
             }
+            free.put(pos, tank);
         }
         for (long pos : positions) {
             KineticTank bottom = free.get(pos);
@@ -207,7 +216,8 @@ public final class KineticTanks extends BlockTracker {
 
     private static int height(Long2ObjectOpenHashMap<KineticTank> free, KineticTank bottom, int width, Changes edits) {
         String id = "";
-        for (int h = 0; h < HEIGHT; h++) {
+        int limit = KineticSettings.current().tankHeight();
+        for (int h = 0; h < limit; h++) {
             for (int dx = 0; dx < width; dx++) {
                 for (int dz = 0; dz < width; dz++) {
                     KineticTank tank = free.get(BlockPos.offset(bottom.position, dx, h, dz));
@@ -224,6 +234,6 @@ public final class KineticTanks extends BlockTracker {
                 }
             }
         }
-        return HEIGHT;
+        return limit;
     }
 }

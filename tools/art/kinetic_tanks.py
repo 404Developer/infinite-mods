@@ -114,6 +114,8 @@ def tank(creative=False):
         tex = texture(state)
         save_png(changed.texture, COMMON / tex[0]["Texture"])
         states[state] = {"CustomModelTexture": tex}
+        if look.get("lava"):
+            states[state]["Light"] = {"Color": ("#421", "#521", "#632", "#742", "#852", "#a52", "#c62", "#f82")[look["level"] - 1]}
 
     if creative:
         variant("Lava", level=8, lava=True)
