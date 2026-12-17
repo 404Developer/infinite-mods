@@ -168,7 +168,7 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
             return false;
         }
         String root = Blocks.withoutState(expected).getId();
-        String seed = crop && root.endsWith("_Block")
+        String seed = crop && root.startsWith("Plant_Crop_") && root.endsWith("_Block")
             ? "Plant_Seeds_" + root.substring("Plant_Crop_".length(), root.length() - "_Block".length()) : "";
         boolean planting = !seed.isEmpty() && world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
             && BlockMotion.clear(world, pos) && Blocks.type(world, x, y - 1, z) != BlockType.EMPTY;

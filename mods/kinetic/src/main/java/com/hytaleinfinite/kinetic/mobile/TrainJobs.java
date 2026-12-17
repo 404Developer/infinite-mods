@@ -50,9 +50,6 @@ public final class TrainJobs {
     /** Only admit a preflight obstruction in the leading cell. Final clearance is still mandatory. */
     public boolean canClear(Head head, long next) {
         if (next != BlockPos.offset(head.pos, jobs.way()) || !active(head)) return false;
-        if (HARVESTER.equals(head.name)) {
-            return head.face == jobs.way() && jobs.available(next) && jobs.ripe(next, jobs.block(next));
-        }
         return jobs.canClear(head.name, head.face, head.tool, next);
     }
 

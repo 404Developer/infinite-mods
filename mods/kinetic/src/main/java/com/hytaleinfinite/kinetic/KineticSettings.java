@@ -112,6 +112,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("NaturalDrillingOnly", Codec.BOOLEAN),
             (s, v) -> s.naturalDrillingOnly = v, s -> s.naturalDrillingOnly)
         .documentation("Limit moving drill heads to natural rock, ore, cobble and soil instead of ordinary breakable building materials.").add()
+        .append(new KeyedCodec<>("HarvestWildPlants", Codec.BOOLEAN),
+            (s, v) -> s.harvestWildPlants = v, s -> s.harvestWildPlants)
+        .documentation("Allow travelling harvesters to trim wild flowers, bushes, reeds, leaves and vines in addition to ripe crops.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -161,6 +164,8 @@ public final class KineticSettings {
 
     private boolean naturalDrillingOnly;
 
+    private boolean harvestWildPlants = true;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -184,6 +189,7 @@ public final class KineticSettings {
     public int pistonPoles() { return pistonPoles; }
     public boolean pulleyPickup() { return pulleyPickup; }
     public boolean naturalDrillingOnly() { return naturalDrillingOnly; }
+    public boolean harvestWildPlants() { return harvestWildPlants; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

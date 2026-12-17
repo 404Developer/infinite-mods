@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -12,6 +13,7 @@ import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.machine.Saws;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionControl;
@@ -30,12 +32,13 @@ record MountedMachineTests(SelfTest test, World world, int x, int y, int z) {
         test.step(14, this::build);
         test.step(22, this::transfer);
         test.step(25, this::drills);
+        test.step(86, this::plants);
         test.step(172, this::clear);
     }
 
     private void clear() {
-        for (int i = 0; i < 7; i++) for (int j = 0; j <= 4; j++) for (int k = 4; k >= -1; k--) {
-            if (!Blocks.isClear(Blocks.type(world, x + i, y + k, z + j)))
+        for (int i = 0; i < 7; i++) for (int j = 0; j <= 5; j++) for (int k = 4; k >= -1; k--) {
+            if (Blocks.type(world, x + i, y + k, z + j) != BlockType.EMPTY)
                 Blocks.place(world, x + i, y + k, z + j, "air", UP);
         }
     }
@@ -79,6 +82,41 @@ record MountedMachineTests(SelfTest test, World world, int x, int y, int z) {
                 "faster moving drills cut ordinary hardwood planks sooner · " + finished[0] + " / " + finished[1]);
             DroppedItems.collect(world, new Vector3d(x + 4, 0, z),
                 new Vector3d(x + 7, y + 5, z + 5), ContainerPort.of(new SimpleItemContainer((short) 8)));
+        });
+    }
+
+    private void plants() {
+        String[] species = {"Plant_Flower_Bushy_Red", "Plant_Bush", "Plant_Reeds_Marsh",
+            "Plant_Leaves_Oak", "Plant_Crop_Berry_Block", "Plant_Crop_Wheat_Block"};
+        long[] frame = new long[species.length + 1];
+        for (int i = 0; i < species.length; i++) {
+            test.place(x + i, y, z + 4, MobileWorkshop.HARVESTER, SOUTH);
+            test.place(x + i, y - 1, z + 5, "Soil_Dirt", UP);
+            test.place(x + i, y, z + 5, species[i], UP);
+            frame[i] = at(i, 4);
+        }
+        test.place(x + 6, y, z + 4, MobileWorkshop.CHEST, UP);
+        frame[6] = at(6, 4);
+        test.later(5, () -> {
+            test.expect(Blocks.setState(world, x + 4, y, z + 5, "StageFinal"), "ripen wild berries before the pass");
+            for (int i = 0; i < species.length; i++) {
+                var planted = Blocks.withoutState(Blocks.type(world, x + i, y, z + 5));
+                test.expect(planted != null && species[i].equals(planted.getId()), "plant a mixed row · " + species[i]);
+            }
+            test.when(() -> WorkshopStep.prepare(world, frame, EAST, new LongOpenHashSet(), true, true, frame[0]).finished(),
+                65, () -> {
+                    for (int i = 0; i < 4; i++) {
+                        var plant = Blocks.type(world, x + i, y, z + 5);
+                        test.expect(plant == BlockType.EMPTY, "trim a wild plant · " + species[i] + " · " + plant.getId()
+                            + " · " + MobileTool.at(world, frame[i]).status());
+                    }
+                    // A harvested bush changes back to its growing state on a subsequent farming tick.
+                    test.later(8, () -> test.expect(!"StageFinal".equals(Blocks.state(world, x + 4, y, z + 5))
+                        && MobileHold.at(world, x + 6, y, z + 4).contents().stream()
+                            .anyMatch(s -> s.getItemId().contains("Berries")), "pick ripe berries into the shared chest and leave the bush regrowing"));
+                    test.expect(species[5].equals(Blocks.withoutState(Blocks.type(world, x + 5, y, z + 5)).getId()),
+                        "leave young wheat growing beside the wild plants");
+                });
         });
     }
 

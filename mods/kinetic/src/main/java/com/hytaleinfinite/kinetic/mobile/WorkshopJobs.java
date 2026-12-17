@@ -103,6 +103,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         return forward == way && switch (name) {
             case DRILL -> drillable(next);
+            case HARVESTER -> ripe(next, block(next)) || wild(next);
             case SAW -> tool.settings.mode(name) == ToolSettings.Mode.PRUNE
                 ? leaves(next) : TreeFelling.trunk(block(next));
             default -> false;
@@ -143,15 +144,34 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         return id(world, pos).startsWith("Plant_Leaves_") && safeCut(pos, null, true);
     }
 
-    boolean ripe(long pos, BlockType crop) {
+    private boolean wild(long pos) {
+        if (!KineticSettings.current().harvestWildPlants()) return false;
+        String name = id(world, pos);
+        if (!(name.startsWith("Plant_Flower_") || name.startsWith("Plant_Leaves_") || name.startsWith("Plant_Reeds_")
+                || name.equals("Plant_Bush") || name.startsWith("Plant_Bush_")
+                || name.equals("Plant_Vine") || name.startsWith("Plant_Vine_"))) return false;
+        var target = block(pos);
+        // Any plant with a growth cycle is left to the ripe crop path.
+        return target != null && Blocks.withoutState(target).getFarming() == null
+            && target.getGathering() != null && target.getGathering().isSoft()
+            // Natural foliage checks for nearby branches in every direction.
+            // Soft undergrowth cannot support a branch. Keep all other attachment checks.
+            && roomForPlant(pos) && safeCut(pos, LongSet.of(pos), true);
+    }
+
+    private boolean ripe(long pos, BlockType crop) {
         var base = Blocks.withoutState(crop);
-        if (!crop.isState() || !base.getId().startsWith("Plant_Crop_") || base.getFarming() == null
+        if (base == null || !crop.isState() || !base.getId().startsWith("Plant_") || base.getFarming() == null
             || crop.getGathering() == null || !crop.getGathering().isHarvestable()
             || !world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()
             || !world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed(crop)
             || BlockEntities.get(ItemContainerBlock.getComponentType(), world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) != null) {
             return false;
         }
+        return roomForPlant(pos);
+    }
+
+    private boolean roomForPlant(long pos) {
         for (long cell : Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))) {
             if (cell != pos && (cell != BlockPos.offset(pos, Direction.UP) || frame.contains(cell) || claimed.contains(cell)
                 || BlockMotion.occupied(world, cell) || Fluids.fluid(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)) != null
@@ -226,7 +246,8 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         return switch (name) {
             case DRILL -> drillable(pos) && MountedMachines.accepts(world, head, pos) ? drill(pos, tool) : null;
             case SAW -> saw(pos, tool);
-            case HARVESTER -> ripe(pos, block(pos)) ? gather(pos, tool, true) : null;
+            case HARVESTER -> ripe(pos, block(pos)) ? gather(pos, tool, true)
+                : wild(pos) ? gather(pos, tool, false) : null;
             default -> null;
         };
     }
