@@ -75,7 +75,7 @@ final class CraftingWall {
         }
 
         void idle(String reason) {
-            dirty |= block.order != 0 || block.progress != 0;
+            dirty |= block.order != 0 || block.progress != 0 || !block.shipment.isEmpty();
             block.cancel();
             block.status = reason;
         }
@@ -240,7 +240,7 @@ final class CraftingWall {
             speed = Math.min(speed, Math.abs(networks.speed(face.x(), face.y(), face.z())));
         }
         var pattern = MechanicalRecipes.find(new String(grid));
-        String product = end.block.product;
+        String product = end.block.product.isEmpty() ? end.block.shipment : end.block.product;
         ItemStack result;
         if (pattern != null && (product.isEmpty() || product.equals(pattern.output()))) {
             result = new ItemStack(pattern.output(), pattern.count());
@@ -250,7 +250,7 @@ final class CraftingWall {
             for (Face face : group) {
                 if (face.block.item() != null) cells[(face.row - top) * width + face.column - left] = face.block.item();
             }
-            result = WallCrafts.resolve(end.block, Arrays.asList(cells), width);
+            result = WallCrafts.resolve(end.block, Arrays.asList(cells), width, product);
         }
         if (result != null) key = 31 * key + result.hashCode();
         if (key == 0) {

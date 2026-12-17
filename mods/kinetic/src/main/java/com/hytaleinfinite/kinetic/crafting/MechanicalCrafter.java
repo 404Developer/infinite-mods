@@ -39,11 +39,16 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         .documentation("Shared input edges on this face. Each neighbour must agree.").add()
         .append(new KeyedCodec<>("Product", Codec.STRING), (c, v) -> c.product = v, c -> c.product)
         .documentation("Product sample used when this face is the outlet.").add()
+        .append(new KeyedCodec<>("Shipment", Codec.STRING), (c, v) -> c.shipment = v, c -> c.shipment)
+        .documentation("Product requested for this delivery only. Empty for a manually loaded wall.").add()
         .append(new KeyedCodec<>("Order", Codec.LONG), (c, v) -> c.order = v, c -> c.order)
         .documentation("Layout in progress at the outlet, including any spaces skipped by a pulse.").add()
         .append(new KeyedCodec<>("Progress", Codec.DOUBLE), (c, v) -> c.progress = Math.max(0, v), c -> c.progress)
         .documentation("How far the ingredients have travelled.").add()
-        .afterDecode(c -> c.finished &= c.item != null)
+        .afterDecode(c -> {
+            c.finished &= c.item != null;
+            c.pulse = !c.shipment.isEmpty();
+        })
         .build();
 
     public enum Arrow {
@@ -71,6 +76,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     private Arrow arrow = Arrow.DOWN;
     int joins;
     String product = "";
+    String shipment = "";
     @Nullable WallCrafts.Match match;
     // Only the outlet tracks the job. The other faces still own their individual ingredients.
     long order;
@@ -116,6 +122,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
     }
 
     void cancel() {
+        shipment = "";
         order = 0;
         progress = 0;
         busy = false;
@@ -192,6 +199,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         copy.covered = covered;
         copy.arrow = arrow;
         copy.product = product;
+        copy.shipment = shipment;
         copy.joins = joins;
         copy.order = order;
         copy.progress = progress;

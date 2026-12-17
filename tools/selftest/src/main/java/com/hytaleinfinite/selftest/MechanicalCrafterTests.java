@@ -266,6 +266,22 @@ final class MechanicalCrafterTests {
         sparse.signal(15, 15);
         bench.collect("Bench_Builders", 1);
         bracket.collect("Kinetic_Wooden_Bracket", 2);
+        long at = BlockPos.pack(bracket.bx(1), bracket.by(1), bracket.bz(1));
+        var supply = List.of(new ItemStack(STICK, 2), new ItemStack("Wood_Tropicalwood_Planks"));
+        String product = "Kinetic_Wooden_Bracket";
+        test.expect(MechanicalCrafters.select(world, bracket.bx(1), bracket.by(1), bracket.bz(1), new ItemStack(STICK))
+            && !CraftingParcels.load(world, at, supply, product, false)
+            && MechanicalCrafters.select(world, bracket.bx(1), bracket.by(1), bracket.bz(1), null)
+            && CraftingParcels.load(world, at, supply, product, true) && bracket.face(0, 0).item() == null
+            && CraftingParcels.load(world, at, supply, product, false)
+            && one(bracket.face(0, 0).item(), "Wood_Tropicalwood_Planks", 1) && bracket.root().item() == null,
+            "a pack design refuses a conflicting filter, then unpacks reversed stacks onto the correct faces");
+        var parts = List.of(new ItemStack("Wood_Oak_Trunk", 6), new ItemStack("Rock_Stone", 3));
+        long first = BlockPos.pack(bench.bx(0), bench.by(0), bench.bz(0));
+        test.expect(!CraftingParcels.load(world, first, parts.subList(0, 1), "Bench_Builders", false)
+            && CraftingParcels.load(world, first, parts, "Bench_Builders", false)
+            && !CraftingParcels.load(world, first, parts, "Bench_Builders", true),
+            "an unordered bench delivery waits for all nine supplies and refuses a duplicate shipment");
         row.collect(DEPOT, 1);
         test.expect(MechanicalCrafters.select(world, row.bx(1), row.by(0), row.bz(1), null),
             "release the product filter before loading the next pattern");
@@ -295,6 +311,11 @@ final class MechanicalCrafterTests {
         wheel.collect("Kinetic_Crushing_Wheel", 2);
         test.expect(sparse.root().progress() > 0, "persistent covers let a sparse wall run without another pulse");
         row.collect("Kinetic_Porcelain_Casing", 8);
+        var order = CraftingParcels.recipe("Circuitry_Piston");
+        test.expect(order != null && order.count() == 1 && order.ingredients().size() == 2
+            && CraftingParcels.load(world, BlockPos.pack(row.bx(0), row.by(0), row.bz(0)),
+                order.ingredients().reversed(), "Circuitry_Piston", false),
+            "a gauge can look up the exact bill for a basic bench output");
         single.put(0, 0, '6');
         sideways.put(0, 0, '6');
         sideways.put(1, 0, 'Y');
@@ -323,6 +344,9 @@ final class MechanicalCrafterTests {
     }
 
     private void last() {
+        bench.collect("Bench_Builders", 1);
+        bracket.collect("Kinetic_Wooden_Bracket", 2);
+        row.collect("Circuitry_Piston", 1);
         sparse.collect("Kinetic_Basin", 1);
         single.collect("Kinetic_Porcelain_Slab", 2);
         sideways.collect("Kinetic_Porcelain_Window", 4);

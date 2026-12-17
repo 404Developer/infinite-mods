@@ -3,11 +3,13 @@ package com.hytaleinfinite.kinetic.crafting;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,6 +41,21 @@ public final class CraftingParcels {
                 return new Recipe(ingredients, pattern.count());
             }
         }
+        recipes: for (var job : WallCrafts.recipes()) {
+            var output = job.getOutputs()[0];
+            if (!product.equals(output.getItemId())) continue;
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            for (var cost : MachineRecipes.ingredients(job)) {
+                String id = cost.getItemId();
+                if (id == null || Item.getAssetMap().getAsset(id) == null) continue recipes;
+                counts.merge(id, cost.getQuantity(), Integer::sum);
+            }
+            if (counts.size() > 9) continue;
+            var lines = counts.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
+            if (lines.stream().allMatch(s -> s.getQuantity() <= s.getItem().getMaxStack())) {
+                return new Recipe(lines, output.getQuantity());
+            }
+        }
         return null;
     }
 
@@ -56,6 +73,7 @@ public final class CraftingParcels {
         queue.add(origin);
         wall.put(origin, originBlock);
         int left = 0, top = 0, edge = 0, bottom = 0, outlets = 0;
+        long outlet = origin;
         while (!queue.isEmpty()) {
             long pos = queue.remove();
             var face = wall.get(pos);
@@ -76,7 +94,10 @@ public final class CraftingParcels {
                 var neighbor = MechanicalCrafter.at(world, nx, ny, nz);
                 boolean points = face.arrow().direction(front) == side;
                 if (neighbor == null || MechanicalCrafters.front(world, nx, ny, nz) != front) {
-                    if (points) outlets++;
+                    if (points) {
+                        outlet = pos;
+                        outlets++;
+                    }
                 } else if (points || neighbor.arrow().direction(front) == side.opposite()) {
                     wall.put(next, neighbor);
                     queue.add(next);
@@ -84,6 +105,11 @@ public final class CraftingParcels {
             }
         }
         if (outlets != 1) return false;
+        var end = wall.get(outlet);
+        if (!end.product.isEmpty()) {
+            if (!product.isEmpty() && !end.product.equals(product)) return false;
+            product = end.product;
+        }
         Map<Character, ArrayDeque<ItemStack>> stock = new HashMap<>();
         int total = 0;
         for (ItemStack item : goods) {
@@ -123,9 +149,37 @@ public final class CraftingParcels {
                     face.pulse = true;
                     BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
                 }
+                request(world, outlet, end, product);
                 return true;
             }
         }
-        return false;
+        int width = edge - left + 1;
+        var positions = new long[width * (bottom - top + 1)];
+        var open = new boolean[positions.length];
+        for (int i = 0; i < positions.length; i++) {
+            int column = left + i % width;
+            positions[i] = offset(origin, right.dx * column, -top - i / width, right.dz * column);
+            var face = wall.get(positions[i]);
+            open[i] = face != null && !face.covered();
+        }
+        var units = new ArrayList<ItemStack>(total);
+        for (var item : goods) for (int i = 0; i < item.getQuantity(); i++) units.add(item.withQuantity(1));
+        var delivery = WallCrafts.arrange(units, product, width, open);
+        if (delivery == null) return false;
+        if (simulate) return true;
+        for (int i = 0; i < delivery.length; i++) {
+            if (delivery[i] == null) continue;
+            long p = positions[i];
+            wall.get(p).insert(delivery[i], false);
+            BlockEntities.markChanged(world, x(p), y(p), z(p));
+        }
+        request(world, outlet, end, product);
+        return true;
+    }
+
+    private static void request(World world, long outlet, MechanicalCrafter end, String product) {
+        end.shipment = product;
+        end.pulse = true;
+        BlockEntities.markChanged(world, x(outlet), y(outlet), z(outlet));
     }
 }

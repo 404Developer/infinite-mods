@@ -118,15 +118,68 @@ public final class WallCrafts {
         return null;
     }
 
+    /** Plan every occupied cell of a parcel before touching the real wall. Preserve the supplied stacks. */
+    @Nullable
+    static ItemStack[] arrange(List<ItemStack> goods, String product, int width, boolean[] open) {
+        int height = open.length / width;
+        int free = 0;
+        for (boolean space : open) if (space) free++;
+        if (free < goods.size()) return null;
+        for (var job : index().bySize.getOrDefault(goods.size(), List.of())) {
+            if (!product.isEmpty() && !job.made().getItemId().equals(product)) continue;
+            var rows = job.rows();
+            if (rows.isEmpty() ? product.isEmpty() && free != goods.size()
+                    : rows.size() != height || rows.getFirst().length() != width) continue;
+            int[] slots = new int[goods.size()], seen = new int[goods.size()];
+            Arrays.fill(slots, -1);
+            boolean fits = true;
+            for (int i = 0; i < goods.size(); i++) {
+                if (!assign(job.costs(), i, goods, slots, seen, 1 + i)) {
+                    fits = false;
+                    break;
+                }
+            }
+            if (!fits) continue;
+            if (rows.isEmpty()) {
+                var cells = new ItemStack[open.length];
+                for (int i = 0, g = 0; i < open.length && g < goods.size(); i++) {
+                    if (open[i]) cells[i] = goods.get(g++);
+                }
+                return cells;
+            }
+            orientations: for (boolean mirror : new boolean[]{false, true}) {
+                var cells = new ItemStack[open.length];
+                boolean[] used = new boolean[goods.size()];
+                for (int i = 0; i < cells.length; i++) {
+                    int x = i % width;
+                    char symbol = rows.get(i / width).charAt(mirror ? width - 1 - x : x);
+                    if (symbol == '0') continue;
+                    if (!open[i]) continue orientations;
+                    var unit = job.units().get(symbol - 'A');
+                    for (int g = 0; g < goods.size(); g++) {
+                        if (!used[g] && job.costs().get(slots[g]) == unit) {
+                            cells[i] = goods.get(g);
+                            used[g] = true;
+                            break;
+                        }
+                    }
+                    if (cells[i] == null) continue orientations;
+                }
+                return cells;
+            }
+        }
+        return null;
+    }
+
     /** A busy or unmatched wall can see the same complete set of slots for many world ticks. */
     record Match(long revision, String product, int width, List<ItemStack> cells, @Nullable ItemStack made) {}
 
     @Nullable
-    static ItemStack resolve(MechanicalCrafter outlet, List<ItemStack> cells, int width) {
+    static ItemStack resolve(MechanicalCrafter outlet, List<ItemStack> cells, int width, String product) {
         var old = outlet.match;
         long revision = MachineRecipes.revision();
-        if (old == null || old.revision != revision || !outlet.product.equals(old.product) || old.width != width || !old.cells.equals(cells)) {
-            outlet.match = new Match(revision, outlet.product, width, List.copyOf(cells), layout(cells, width, outlet.product));
+        if (old == null || old.revision != revision || !product.equals(old.product) || old.width != width || !old.cells.equals(cells)) {
+            outlet.match = new Match(revision, product, width, List.copyOf(cells), layout(cells, width, product));
         }
         return outlet.match.made;
     }
