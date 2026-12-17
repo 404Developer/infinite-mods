@@ -110,6 +110,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
 
     // Cosmetic delays and live diagnostics never decide when a stack changes hands.
     int openTicks;
+    boolean watchingBelt;
     String status = "Idle";
 
     @Nullable

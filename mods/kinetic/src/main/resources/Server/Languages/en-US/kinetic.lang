@@ -260,9 +260,9 @@ customUI.motorSpeed.clockwise = Clockwise, looking at its shaft
 customUI.motorSpeed.reverse = Reverse
 
 items.Kinetic_Funnel.name = Funnel
-items.Kinetic_Funnel.description = Attach to a container over a level belt or depot. Feeds one item at a time or collects passing loads. Press F to reverse. A signal pauses it.
+items.Kinetic_Funnel.description = Attach to a container over a level belt or depot. Feeds one item at a time or collects passing loads. Can also catch a handoff from an arm or belt end. Press F to reverse. A signal pauses it.
 items.Kinetic_Filtered_Funnel.name = Filtered Funnel
-items.Kinetic_Filtered_Funnel.description = Attach to a container over a belt or depot. Press F to choose an item or filter card, batch size and direction. A signal pauses it.
+items.Kinetic_Filtered_Funnel.description = Attach to a container over a belt or depot. Collects from arms and belt ends too. Press F to choose an item or filter card, batch size and direction. A signal pauses it.
 items.Kinetic_Belt_Tunnel.name = Belt Tunnel
 items.Kinetic_Belt_Tunnel.description = Place above a level belt. Sends one item to each side branch at belt height, keeping at least one moving forward.
 items.Kinetic_Sorting_Tunnel.name = Sorting Tunnel

@@ -38,6 +38,7 @@ public final class BeltRouting {
         WrenchInteraction.register(GateInteraction::reverse);
         SignalInputs.register("Kinetic_Funnel");
         SignalInputs.register("Kinetic_Filtered_Funnel");
+        ItemLookup.registerProvider(BeltRouting::inlet);
         Inspector.register(BeltRouting::inspect);
     }
 
@@ -110,10 +111,70 @@ public final class BeltRouting {
 
     private static ItemPort inventory(World world, int x, int y, int z, Direction target) {
         int bx = x + target.dx, by = y + target.dy, bz = z + target.dz;
-        if (Belts.at(world, bx, by, bz) != null) {
+        if (Belts.at(world, bx, by, bz) != null || BeltGate.at(world, bx, by, bz) != null) {
             return null;
         }
         return ItemLookup.find(world, bx, by, bz, target.opposite());
+    }
+
+    /** The same collecting lip can be fed by a belt end, an arm or another item outlet. */
+    private static ItemPort inlet(World world, int x, int y, int z, Direction side) {
+        var gate = BeltGate.at(world, x, y, z);
+        if (gate == null || !gate.funnel()) return null;
+        var target = socket(world, x, y, z);
+        if (side == target || target == null) return null;
+        return new Inlet(world, x, y, z, gate, target);
+    }
+
+    private record Inlet(World world, int x, int y, int z, BeltGate gate, Direction target) implements ItemPort {
+        private ItemPort backing() {
+            if (!world.isInThread() || gate.transferring || BeltGate.at(world, x, y, z) != gate || socket(world, x, y, z) != target
+                    || gate.flow() == BeltGate.Flow.FEED || gate.flow() == BeltGate.Flow.AUTO
+                        && (target == Direction.UP || travel(Belts.ride(world, x, y - 1, z)) == target.opposite())
+                    || world.getTick() < gate.ready || SignalInputs.level(world, x, y, z) > 0) return null;
+            return inventory(world, x, y, z, target);
+        }
+
+        @Override public long storageBase(long adjacentBase) {
+            long base = Blocks.base(world, x + target.dx, y + target.dy, z + target.dz);
+            var receiver = backing();
+            return receiver == null ? base : receiver.storageBase(base);
+        }
+
+        @Override public boolean canInsert() {
+            var receiver = backing();
+            return receiver != null && receiver.canInsert();
+        }
+
+        @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            if (ItemStack.isEmpty(stack) || !gate.accepts(null, stack)) return 0;
+            var receiver = backing();
+            if (receiver == null || !receiver.canInsert()) return 0;
+            gate.transferring = true;
+            try {
+                return insert(receiver, stack, simulate);
+            } finally {
+                gate.transferring = false;
+            }
+        }
+
+        private int insert(ItemPort receiver, ItemStack stack, boolean simulate) {
+            int size = Math.min(gate.amount(), stack.getQuantity());
+            if (gate.exact() && size < gate.amount()) return 0;
+            var offer = stack.withQuantity(size);
+            int space = receiver.insert(offer, true);
+            if (space <= 0 || gate.exact() && space < size) return 0;
+            if (simulate) return Math.min(size, space);
+            int moved = receiver.insert(stack.withQuantity(Math.min(space, size)), false);
+            if (moved > 0) {
+                pulse(world, x, y, z, gate);
+                gate.ready = world.getTick() + ticks(world, 8);
+            }
+            return moved;
+        }
+
+        @Override public ItemStack extract(int max, @Nonnull Predicate<ItemStack> allowed, boolean simulate) { return null; }
+        @Override public boolean canExtract() { return false; }
     }
 
     private static void funnel(World world, int x, int y, int z, BeltGate gate, Direction target, Belts.Ride ride) {

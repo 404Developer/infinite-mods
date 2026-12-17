@@ -36,6 +36,9 @@ final class BeltThing {
 
     /** For how many more ticks it waits where it is, for the machine over it to say it has something to do with it. */
     int waits;
+    // An approaching mechanical arm owns a short, renewable hold. Neither ownership nor time survives unload.
+    long gripper;
+    long grippedUntil;
     /** Which block it was put on at, and through which side of that; null once nobody remembers. */
     int cameAt;
     @Nullable

@@ -5,6 +5,7 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockFrames;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.handling.Handling.Station;
 import java.util.BitSet;
 import java.util.HashMap;
@@ -44,8 +45,8 @@ final class MechanicalArm {
         if (adding) {
             ItemPort selected = port(at, index);
             if (selected == null) return "That block has no reachable item port";
+            if (!delivery && selected instanceof Belts.Grasp) h.watchingBelt = true;
             if (!delivery && !selected.canExtract()) return "That port cannot supply items · Crouch + F for delivery";
-            if (delivery && !selected.canInsert()) return "That port cannot receive items · F for pickup";
         }
         (delivery ? h.inputs : h.outputs).clear(index);
         ports.set(index, adding);
@@ -58,6 +59,8 @@ final class MechanicalArm {
     private static ItemPort port(Station at, int index) {
         long p = ArmReach.position(at, index);
         int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
+        var belt = Belts.grasp(at.world(), x, y, z, at.pos());
+        if (belt != null) return belt;
         var selected = Handling.target(at.world(), x, y, z, at.vertical() < 0 ? DOWN : UP);
         if (selected == null && at.vertical() < 0) selected = Handling.target(at.world(), x, y, z, UP);
         return selected;
@@ -81,12 +84,17 @@ final class MechanicalArm {
         var h = at.unit();
         long from = source == -1 ? at.pos() : ArmReach.position(at, source);
         long origin = Blocks.base(at.world(), BlockPos.x(from), BlockPos.y(from), BlockPos.z(from));
+        if (source >= 0) {
+            var input = port(at, source);
+            if (input != null) origin = input.storageBase(origin);
+        }
         int i = next(h.outputs, h.order == HandlingUnit.Order.PRIORITY ? -1 : h.lastOutput);
         for (int left = h.outputs.cardinality(); left > 0; left--, i = next(h.outputs, i)) {
             long to = ArmReach.position(at, i);
             if (origin != Blocks.base(at.world(), BlockPos.x(to), BlockPos.y(to), BlockPos.z(to)) && loaded(at, i)) {
                 var output = port(at, i);
-                int space = output == null || !output.canInsert() ? 0 : output.insert(load, true);
+                int space = output == null || output.storageBase(to) == origin || !output.canInsert()
+                    ? 0 : output.insert(load, true);
                 if (space > 0) {
                     return new Destination(i, space);
                 }
@@ -108,6 +116,7 @@ final class MechanicalArm {
         var h = at.unit();
         // A blocked first slot must not hide a later stack that can actually be delivered.
         // Large vaults can hold many identical stacks. Probe each distinct offer at most once.
+        if (source instanceof Belts.Grasp) h.watchingBelt = true;
         var checked = new HashMap<ItemStack, Boolean>();
         ItemStack sample = source.extract(h.batchSize(), stack -> {
             if (!h.accepts(stack)) {
@@ -116,9 +125,9 @@ final class MechanicalArm {
             var offer = stack.withQuantity(Math.min(h.batchSize(), stack.getQuantity()));
             return checked.computeIfAbsent(offer, candidate -> receiver(at, candidate, index) != null);
         }, true);
-        if (simulate || ItemStack.isEmpty(sample)) {
-            return sample;
-        }
+        if (ItemStack.isEmpty(sample)) return null;
+        if (source instanceof Belts.Grasp belt && !belt.hold(sample)) return null;
+        if (simulate) return sample;
         Destination to = receiver(at, sample, index);
         if (to == null) {
             return null;
@@ -144,6 +153,7 @@ final class MechanicalArm {
             h.begin(DELIVERY);
             return true;
         }
+        h.watchingBelt = false;
         int i = next(h.inputs, h.order == HandlingUnit.Order.PRIORITY ? -1 : h.lastInput);
         for (int left = h.inputs.cardinality(); left > 0; left--, i = next(h.inputs, i)) {
             if (loaded(at, i) && !ItemStack.isEmpty(take(at, i, true))) {
@@ -186,9 +196,11 @@ final class MechanicalArm {
             double rate = Math.min(256, at.rpm()) * 20.0 / 1024;
             if (rate == 0) {
                 h.status = "Drive the base shaft or mesh a cog beside it";
-            } else if (h.stage != IDLE || at.due() && choose(at)) {
+            } else if (h.stage != IDLE || (h.watchingBelt || at.due()) && choose(at)) {
                 if (loaded(at, h.port)) {
                     h.status = h.stage == PICKUP ? "Picking up" : "Delivering";
+                    if (h.stage == PICKUP && h.progress < .5 && h.watchingBelt
+                            && port(at, h.port) instanceof Belts.Grasp belt) belt.renew();
                     double before = h.progress;
                     h.progress += rate / at.world().getTps();
                     if (before < .5 && h.progress >= .5) {

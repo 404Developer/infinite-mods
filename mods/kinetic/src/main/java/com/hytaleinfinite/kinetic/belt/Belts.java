@@ -184,6 +184,10 @@ public final class Belts {
         Ending ending = null;
         BeltThing ahead = null;
         for (BeltThing thing : order) {
+            if (world.getTick() < thing.grippedUntil) {
+                ahead = thing;
+                continue;
+            }
             if (thing.waits > 0) {
                 wait(thing);
                 ahead = thing;
@@ -485,6 +489,83 @@ public final class Belts {
         @Override
         public boolean canExtract() {
             return false;
+        }
+    }
+
+    /** Arms may stop one stack in reach without turning all belts into extractable inventories. */
+    @Nullable
+    public static Grasp grasp(World world, int x, int y, int z, long arm) {
+        var ride = ride(world, x, y, z);
+        return ride == null ? null : new Grasp(ride, arm);
+    }
+
+    public static final class Grasp implements ItemPort {
+        private final Ride ride;
+        private final long arm;
+
+        private Grasp(Ride ride, long arm) {
+            this.ride = ride;
+            this.arm = arm;
+        }
+
+        @Override public long storageBase(long adjacentBase) {
+            return BlockPos.pack(ride.path.x(), ride.path.y(), ride.path.z());
+        }
+
+        @Override public int insert(@Nonnull ItemStack items, boolean simulate) {
+            return new Port(ride, Direction.UP).insert(items, simulate);
+        }
+
+        @Override public boolean canInsert() { return ride.way() != 0; }
+        @Override public boolean canExtract() { return true; }
+
+        private boolean here(BeltThing thing) {
+            return thing.waits == 0 && thing.block() == ride.index && !ItemStack.isEmpty(thing.items)
+                && (thing.grippedUntil <= ride.world.getTick() || thing.gripper == arm);
+        }
+
+        /** A claim lasts through the next belt step. Broken, unloaded and unpowered arms release automatically. */
+        public boolean hold(ItemStack sample) {
+            long now = ride.world.getTick();
+            for (var thing : ride.belt.things) {
+                if (!here(thing) || !thing.items.isStackableWith(sample)) continue;
+                thing.gripper = arm;
+                thing.grippedUntil = now + 2;
+                return true;
+            }
+            return false;
+        }
+
+        public void renew() {
+            long now = ride.world.getTick();
+            for (var thing : ride.belt.things) {
+                if (thing.gripper == arm && now < thing.grippedUntil && here(thing)) {
+                    thing.grippedUntil = now + 2;
+                    break;
+                }
+            }
+        }
+
+        @Override
+        @Nullable
+        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+            if (max <= 0) return null;
+            long now = ride.world.getTick();
+            for (var it = ride.belt.things.iterator(); it.hasNext();) {
+                var thing = it.next();
+                if (!here(thing) || !filter.test(thing.items)) continue;
+                if (!simulate && (thing.gripper != arm || thing.grippedUntil <= now)) continue;
+                int n = Math.min(max, thing.items.getQuantity());
+                var taken = thing.items.withQuantity(n);
+                if (!simulate) {
+                    thing.grippedUntil = 0;
+                    if (n == thing.items.getQuantity()) it.remove();
+                    else thing.items = thing.items.withQuantity(thing.items.getQuantity() - n);
+                    ride.changed();
+                }
+                return taken;
+            }
+            return null;
         }
     }
 

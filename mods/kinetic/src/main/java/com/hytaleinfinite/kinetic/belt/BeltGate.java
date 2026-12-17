@@ -57,6 +57,7 @@ public final class BeltGate implements Component<ChunkStore> {
     /** A release belongs to the actual waiting load, even if a player takes it before the next tick. */
     @Nullable BeltThing released;
     boolean feeding;
+    boolean transferring; // A returning path through another inlet cannot feed this gate recursively.
     boolean powered;
     Direction travel;
 
