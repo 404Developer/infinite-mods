@@ -241,9 +241,10 @@ final class StockTuningTests {
                 test.later(39, () -> {
                     sent();
                     clear();
-                    test.later(5, () -> new PostedClipboardTests(test, world, x, y, z).use(visitor,
+                    test.later(5, () -> new StockKeeperTests(test, world, x, y, z).use(visitor,
+                        () -> new PostedClipboardTests(test, world, x, y, z).use(visitor,
                         () -> new SignTests(test, world, x, y, z).use(visitor,
-                            () -> new PlacedParcelTests(test, world, x, y, z).use(visitor, then))));
+                            () -> new PlacedParcelTests(test, world, x, y, z).use(visitor, then)))));
                 });
             });
         });

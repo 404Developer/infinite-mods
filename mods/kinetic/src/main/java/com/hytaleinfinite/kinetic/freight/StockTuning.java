@@ -58,6 +58,7 @@ public final class StockTuning implements Resource<EntityStore> {
     }
 
     static void start(JavaPlugin plugin) {
+        StockKeeper.start(plugin);
         plugin.getEntityStoreRegistry().registerSystem(new Copy());
         plugin.getEntityStoreRegistry().registerSystem(new Mount());
     }
