@@ -28,6 +28,7 @@ record BeltArmTests(SelfTest test, World world, int x, int y, int z) {
     private static final String FUNNEL = "Kinetic_Filtered_Funnel", CHEST = "Furniture_Crude_Chest_Small";
 
     int schedule() {
+        new CoveredArmTests(test, world, x, y, z + 22).schedule();
         test.step(2, this::clear);
         test.step(8, this::build);
         test.step(15, this::tune);
