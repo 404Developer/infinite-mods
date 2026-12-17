@@ -205,6 +205,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("AutomaticWallRecipes", Codec.BOOLEAN),
             (s, v) -> s.automaticWallRecipes = v, s -> s.automaticWallRecipes)
         .documentation("Allow eligible basic bench recipes with one output stack on mechanical crafting walls.").add()
+        .append(new KeyedCodec<>("WirelessRange", Codec.INTEGER),
+            (s, v) -> s.wirelessRange = Math.clamp(v, 1, 4096), s -> s.wirelessRange)
+        .documentation("Wireless Link and Remote Control range in blocks. Endpoints must be strictly inside this distance.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -304,6 +307,8 @@ public final class KineticSettings {
 
     private boolean automaticWallRecipes = true;
 
+    private int wirelessRange = 256;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -358,6 +363,7 @@ public final class KineticSettings {
     public int crushingBonus() { return crushingBonus; }
     public int treeLimit() { return treeLimit; }
     public boolean automaticWallRecipes() { return automaticWallRecipes; }
+    public int wirelessRange() { return wirelessRange; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

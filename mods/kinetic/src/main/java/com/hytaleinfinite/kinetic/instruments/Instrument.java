@@ -78,6 +78,9 @@ public final class Instrument implements Component<ChunkStore> {
 
     public static final BuilderCodec<Instrument> CODEC = BuilderCodec.builder(Instrument.class, Instrument::new)
         .documentation("Settings of one wireless control, sensor, display, lamp, clock or bell.")
+        .append(new KeyedCodec<>("Frequency", Codec.STRING),
+            (s, v) -> s.pair = Frequency.read(v), s -> s.pair == null ? null : s.pair.code())
+        .documentation("An ordered pair of item identifiers on a wireless link.").add()
         .append(new KeyedCodec<>("Channel", Codec.INTEGER), (s, v) -> s.channel = Math.clamp(v, 1, CHANNELS), s -> s.channel)
         .documentation("Wireless or display channel. The two networks are separate.").add()
         .append(new KeyedCodec<>("Receiving", Codec.BOOLEAN), (s, v) -> s.receiving = v, s -> s.receiving)
@@ -124,6 +127,7 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("Pitch of a workshop bell.").add()
         .build();
 
+    @Nullable Frequency pair;
     int channel = 1;
     boolean receiving;
     Mode mode = Mode.AUTO;
@@ -174,6 +178,8 @@ public final class Instrument implements Component<ChunkStore> {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
     }
 
+    public Frequency frequency() { return pair == null ? Frequency.numbered(channel) : pair; }
+    public boolean receiving() { return receiving; }
     public int channel() { return channel; }
     public int output() { return output; }
     public long value() { return reading == null ? -1 : reading.value(); }
@@ -201,6 +207,7 @@ public final class Instrument implements Component<ChunkStore> {
     public Instrument clone() {
         Instrument copy = new Instrument();
         copy.channel = channel;
+        copy.pair = pair;
         copy.receiving = receiving;
         copy.mode = mode;
         copy.filter = filter;

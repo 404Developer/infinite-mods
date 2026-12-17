@@ -83,7 +83,7 @@ public final class InstrumentUse extends BlockInteraction {
         }
         if (!ItemStack.isEmpty(held) && RemoteControl.ITEM.equals(held.getItemId()) && WIRELESS.equals(id)) {
             var link = Instrument.at(world, at.x, at.y, at.z);
-            if (link == null || !RemoteControl.tune(context, player, link.channel)) {
+            if (link == null || !RemoteControl.tune(context, player, link.frequency())) {
                 return false;
             }
         } else {
@@ -129,8 +129,13 @@ public final class InstrumentUse extends BlockInteraction {
                 s.sign = stamp;
             }
             case WIRELESS -> {
-                if (crouch || wrench) {
-                    s.channel = Instrument.tune(s.channel, wrench);
+                if (!wrench && !ItemStack.isEmpty(held)) {
+                    var frequency = s.frequency().sample(held.getItemId(), crouch);
+                    if (!Instruments.tune(world, x, y, z, frequency)) return null;
+                    return setting(id, s);
+                } else if (crouch || wrench) {
+                    if (s.pair == null) s.channel = Instrument.tune(s.channel, wrench);
+                    s.pair = null;
                 } else {
                     s.receiving = !s.receiving;
                 }

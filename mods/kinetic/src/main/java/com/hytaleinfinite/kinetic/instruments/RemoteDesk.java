@@ -132,7 +132,7 @@ final class RemoteDesk extends BlockScreen {
             litUntil[key] = now + Math.max(1, world.getTps() / 5);
             sends = key == lastKey && now < noticeUntil ? sends + 1 : 1;
             lastKey = key;
-            notice = "Sent " + keyName(key) + " ×" + sends + "   /   Channel " + channel(expected, key);
+            notice = "Sent " + keyName(key) + " ×" + sends + "   /   " + frequency(expected, key).label();
         } else {
             notice = "Key " + keyName(key) + " busy · Tap slower";
         }
@@ -145,18 +145,18 @@ final class RemoteDesk extends BlockScreen {
         for (int i = 0; i < KEYS; i++) {
             String name = label(expected, i);
             view.text("#KeyText" + i, keyName(i) + (name.isEmpty() ? "" : "   " + name));
-            view.text("#Frequency" + i, Reading.two(channel(expected, i)));
+            view.text("#Frequency" + i, frequency(expected, i).paired() ? "••" : Reading.two(channel(expected, i)));
             view.visible("#Chosen" + i, i == selected);
         }
         for (int i = 1; i <= Instrument.CHANNELS; i++) {
-            view.visible("#Tuned" + i, channel(expected) == i);
+            view.visible("#Tuned" + i, frequency(expected, selected).number() == i);
         }
     }
 
     @Override
     protected void showLive(@Nonnull View view) {
         view.text("#Active", world.getTick() < noticeUntil ? notice
-            : "Key " + keyName(active(expected)) + "   /   Channel " + channel(expected));
+            : "Key " + keyName(active(expected)) + "   /   " + frequency(expected, active(expected)).label());
         for (int i = 0; i < KEYS; i++) {
             view.visible("#Sending" + i, world.getTick() < litUntil[i]);
         }

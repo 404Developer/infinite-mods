@@ -1,7 +1,16 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.instruments.Frequency;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.RemoteControl;
+import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import java.util.UUID;
+import org.joml.Vector3i;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -61,6 +70,56 @@ record DirectSignalTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(36, () -> {
             test.expect(input(0, 4) == 0, "next pulse resets the latch");
+            wireless(then);
+        });
+    }
+
+    private void wireless(Runnable then) {
+        var first = new ItemStack("Ingredient_Stick", 5);
+        var second = new ItemStack("Ingredient_Bar_Iron", 2);
+        var send = new Vector3i(x + 8, y, z + 2);
+        var receive = new Vector3i(x + 10, y, z + 2);
+        var source = Instrument.at(world, send.x, send.y, send.z);
+        var target = Instrument.at(world, receive.x, receive.y, receive.z);
+        var clipboard = ControlNotes.copy(world, receive, new ItemStack(WorkshopKit.CLIPBOARD));
+        InstrumentUse.adjust(world, send.x, send.y, send.z, false, first, false);
+        InstrumentUse.adjust(world, send.x, send.y, send.z, true, second, false);
+        InstrumentUse.adjust(world, receive.x, receive.y, receive.z, false, second, false);
+        InstrumentUse.adjust(world, receive.x, receive.y, receive.z, true, first, false);
+        Controls.configure(world, x + 7, y, z + 2, 11);
+        test.later(7, () -> {
+            test.expect(input(11, 2) == 0 && !source.frequency().equals(target.frequency()),
+                "a reversed pair cannot hear the sender");
+            var note = ControlNotes.copy(world, send, new ItemStack(WorkshopKit.CLIPBOARD));
+            var saved = Instrument.CODEC.decode(Instrument.CODEC.encode(source));
+            test.expect(saved.frequency().equals(source.frequency()) && source.frequency().paired()
+                && source.frequency().first().equals(first.getItemId()) && source.frequency().second().equals(second.getItemId()),
+                "a saved transmitter retains both item slots");
+            test.expect(note != null && ControlNotes.paste(world, receive, note)
+                && target.receiving() && target.frequency().equals(source.frequency()),
+                "a Work Clipboard copies a pair without changing receiver mode");
+            var drawing = ControlNotes.drawing(world, receive);
+            test.expect(ControlNotes.accepts(Instruments.WIRELESS, drawing)
+                && !ControlNotes.accepts(Instruments.WIRELESS, "Missing_Frequency_Test|")
+                && !ControlNotes.accepts(Instruments.WIRELESS, "#17"), "drawing rejects unknown items and invalid numbers");
+        });
+        test.later(16, () -> {
+            test.expect(input(11, 2) == 11, "matching item pair transmits an analog value");
+            Controls.configure(world, x + 7, y, z + 2, 0);
+            var handset = RemoteControl.tuned(RemoteControl.select(new ItemStack(RemoteControl.ITEM), 4), source.frequency());
+            test.expect(RemoteControl.frequency(handset, 4).equals(source.frequency())
+                && RemoteControl.frequency(handset, 0).equals(Frequency.numbered(1))
+                && !RemoteControl.frequency(RemoteControl.tuned(handset, 3), 4).paired(),
+                "a handset stores each pair independently and can switch back to a number");
+            RemoteControl.press(world, BlockPos.pack(x, y, z), new UUID(29, 572), handset);
+        });
+        test.later(25, () -> {
+            test.expect(input(11, 2) == 15, "the paired handset drives the wireless receiver at full strength");
+            test.expect(clipboard != null && ControlNotes.paste(world, receive, clipboard) && !target.frequency().paired(),
+                "restore a numbered channel from the original note");
+        });
+        test.later(34, () -> {
+            test.expect(input(11, 2) == 0, "a numbered channel ignores a paired handset");
             then.run();
         });
     }

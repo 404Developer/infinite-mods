@@ -113,7 +113,7 @@ final class RemoteKeys {
             long origin = BlockPos.pack((int) Math.floor(p.x()), (int) Math.floor(p.y()), (int) Math.floor(p.z()));
             int mask = press.down | press.edge;
             for (int key = 0; key < RemoteControl.KEYS; ++key) {
-                if ((mask & 1 << key) != 0) frame.send(origin, RemoteControl.channel(press.grip.handset(), key), 15);
+                if ((mask & 1 << key) != 0) frame.send(origin, RemoteControl.frequency(press.grip.handset(), key), 15);
             }
             press.edge = 0;
             if (press.down == 0) iterator.remove();

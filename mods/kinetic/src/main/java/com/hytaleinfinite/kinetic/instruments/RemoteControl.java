@@ -58,6 +58,12 @@ public class RemoteControl extends SimpleInstantInteraction {
         return value == null ? key + 1 : Math.clamp(value, 1, Instrument.CHANNELS);
     }
 
+    public static Frequency frequency(ItemStack stack, int key) {
+        java.util.Objects.checkIndex(key, KEYS);
+        var pair = Frequency.read(stack.getFromMetadataOrNull(field(key) + "Pair", Codec.STRING));
+        return pair == null ? Frequency.numbered(channel(stack, key)) : pair;
+    }
+
     static String keyName(int key) {
         return Character.toString('A' + key);
     }
@@ -83,20 +89,26 @@ public class RemoteControl extends SimpleInstantInteraction {
     }
 
     public static ItemStack tuned(ItemStack stack, int channel) {
-        int selected = Math.clamp(channel, 1, Instrument.CHANNELS);
-        return describe(stack.withMetadata(field(active(stack)), Codec.INTEGER, selected));
+        return tuned(stack, Frequency.numbered(channel));
+    }
+
+    public static ItemStack tuned(ItemStack stack, Frequency frequency) {
+        String field = field(active(stack));
+        var next = stack.withMetadata(field + "Pair", Codec.STRING, frequency.paired() ? frequency.code() : "");
+        if (!frequency.paired()) next = next.withMetadata(field, Codec.INTEGER, frequency.number());
+        return describe(next);
     }
 
     private static ItemStack describe(ItemStack stack) {
         int key = active(stack);
         String name = label(stack, key);
-        String suffix = keyName(key) + (name.isEmpty() ? "" : " " + name) + " · Channel " + channel(stack);
+        String suffix = keyName(key) + (name.isEmpty() ? "" : " " + name) + " · " + frequency(stack, key).label();
         var title = Message.join(stack.getItem().getTranslationMessage(), Message.raw(" · " + suffix));
         var display = new ItemDisplayMetadata(title, stack.getItem().getDescriptionTranslationMessage());
         return stack.withMetadata(ItemDisplayMetadata.KEYED_CODEC, display);
     }
 
-    static boolean tune(InteractionContext context, PlayerRef player, int channel) {
+    static boolean tune(InteractionContext context, PlayerRef player, Frequency frequency) {
         var hand = context.getHeldItemContainer();
         var held = context.getHeldItem();
         short slot = context.getHeldItemSlot();
@@ -104,14 +116,14 @@ public class RemoteControl extends SimpleInstantInteraction {
             || !held.equals(hand.getItemStack(slot))) {
             return false;
         }
-        if (channel(held) != channel) {
-            ItemStack next = tuned(held, channel);
+        if (!frequency(held, active(held)).equals(frequency)) {
+            ItemStack next = tuned(held, frequency);
             if (!hand.replaceItemStackInSlot(slot, held, next).succeeded()) {
                 return false;
             }
             context.setHeldItem(next);
         }
-        player.sendMessage(Message.raw("Key " + keyName(active(held)) + " · Channel " + channel + " · Left click to send"));
+        player.sendMessage(Message.raw("Key " + keyName(active(held)) + " · " + frequency.label() + " · Left click to send"));
         return true;
     }
 
@@ -123,7 +135,7 @@ public class RemoteControl extends SimpleInstantInteraction {
 
     static boolean send(World world, long position, UUID player, ItemStack held, int key) {
         return isHandset(held) && key >= 0 && key < KEYS
-            && Radio.press(world, position, player, channel(held, key));
+            && Radio.press(world, position, player, frequency(held, key));
     }
 
     static boolean isHandset(ItemStack stack) {

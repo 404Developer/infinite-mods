@@ -11,6 +11,9 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.control.Controls;
+import com.hytaleinfinite.kinetic.instruments.Frequency;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.freight.AddressBook;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.power.Sequencer;
@@ -32,7 +35,8 @@ public enum ControlNotes {
     SEQUENCE("Sequenced_Gearshift"),
     MOTOR("Creative_Motor"),
     PRINTER("Blueprint_Printer"),
-    MIRROR("Symmetry_Mirror");
+    MIRROR("Symmetry_Mirror"),
+    WIRELESS("Wireless_Link");
 
     private final String block;
     private final String key;
@@ -62,6 +66,10 @@ public enum ControlNotes {
             case PRINTER, MIRROR -> {
                 var station = BlueprintStation.at(world, x, y, z);
                 yield station == null ? null : station.settings();
+            }
+            case WIRELESS -> {
+                var link = Instrument.at(world, x, y, z);
+                yield link == null ? null : link.frequency().code().chars().toArray();
             }
             case LEVER -> new int[]{Controls.setting(world, x, y, z)};
             case TIMER, REPEATER, EXTENDER -> new int[]{Controls.setting(world, x, y, z),
@@ -104,6 +112,10 @@ public enum ControlNotes {
             return false;
         }
         if (this == PRINTER || this == MIRROR) return BlueprintStation.validSettings(this == MIRROR, settings);
+        if (this == WIRELESS) {
+            var channel = Frequency.note(settings);
+            return channel != null && channel.available();
+        }
         if (this == THRESHOLD) {
             int unit = settings.length == 5 ? settings[4] : 0;
             return (settings.length == 4 || settings.length == 5) && unit >= 0 && unit < ThresholdSwitch.Unit.values().length
@@ -154,6 +166,9 @@ public enum ControlNotes {
                 var station = BlueprintStation.at(world, x, y, z);
                 return station != null && station.configure(world, pos, settings);
             }
+            case WIRELESS -> {
+                return Instruments.tune(world, x, y, z, Frequency.note(settings));
+            }
             case LEVER, TIMER, REPEATER, EXTENDER -> {
                 Controls.configure(world, x, y, z, settings[0]);
                 if (settings.length == 3) Controls.mode(world, x, y, z, settings[1] == 1, settings[2] == 1);
@@ -197,11 +212,13 @@ public enum ControlNotes {
         if (type == null) return "";
         int[] settings = type.capture(world, pos);
         if (!type.valid(settings)) return "";
+        if (type == WIRELESS) return new String(settings, 0, settings.length);
         return java.util.Arrays.stream(settings).mapToObj(Integer::toString).collect(java.util.stream.Collectors.joining(","));
     }
 
-    private static int[] parse(String data) {
+    private int[] parse(String data) {
         if (data.isEmpty() || data.length() > 256) return null;
+        if (this == WIRELESS) return data.chars().toArray();
         try {
             return java.util.Arrays.stream(data.split(",", -1)).mapToInt(Integer::parseInt).toArray();
         } catch (NumberFormatException invalid) {
@@ -210,7 +227,7 @@ public enum ControlNotes {
     }
 
     public static boolean accepts(String id, String data) {
-        for (var kind : values()) if (kind.block.equals(id)) return kind.valid(parse(data));
+        for (var kind : values()) if (kind.block.equals(id)) return kind.valid(kind.parse(data));
         return false;
     }
 
@@ -218,7 +235,7 @@ public enum ControlNotes {
     public static boolean restore(World world, Vector3i pos, String id, String data) {
         var kind = at(world, pos);
         if (kind == null || !kind.block.equals(id)) return false;
-        var values = parse(data);
+        var values = kind.parse(data);
         return kind.valid(values) && (java.util.Arrays.equals(kind.capture(world, pos), values) || kind.apply(world, pos, values));
     }
 
@@ -231,6 +248,7 @@ public enum ControlNotes {
                 case 4 -> "Spin";
                 default -> "Original";
             } + " · " + data[2] + ", " + data[3] + ", " + data[4];
+            case WIRELESS -> Frequency.note(data).label();
             case LEVER -> data[0] + " / 15";
             case TIMER, REPEATER, EXTENDER -> Format.number(data[0] * 50L) + " ms";
             case MOTOR, CONTROLLER -> data[0] + " RPM";

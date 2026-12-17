@@ -181,6 +181,17 @@ public final class Instruments {
         }
     }
 
+    public static boolean tune(World world, int x, int y, int z, Frequency frequency) {
+        var link = Instrument.at(world, x, y, z);
+        if (link == null || !WIRELESS.equals(block(world, x, y, z)) || frequency == null || !frequency.available()) return false;
+        link.pair = frequency.paired() ? frequency : null;
+        if (!frequency.paired()) link.channel = frequency.number();
+        link.pendingTaps = link.output = 0;
+        link.sampleBy = 0;
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
     public static int wireless(World world, long pos, int channel) {
         return world.isInThread() && channel >= 1 && channel <= Instrument.CHANNELS ? Radio.level(world, pos, channel) : 0;
     }
@@ -210,7 +221,7 @@ public final class Instruments {
                 case WIRELESS -> {
                     if (!s.receiving) {
                         int level = SignalInputs.level(world, x, y, z);
-                        frame.send(pos, s.channel, level);
+                        frame.send(pos, s.frequency(), level);
                         s.output = 0;
                         s.reading = Reading.signal(level);
                         at.show(world, level > 0 ? "On" : Blocks.DEFAULT_STATE);
@@ -377,7 +388,7 @@ public final class Instruments {
             case PLACARD -> s.displayItem == null ? "Item Placard · F to mount one sample"
                 : "Display · " + s.displayItem.getItemId() + " · Crouch + F empty-handed to take";
             case SIGN -> s.sign.address().isEmpty() ? "Workshop Sign" : "Address · " + s.sign.address();
-            case WIRELESS -> (s.receiving ? "Receive" : "Send") + " · " + channel + " · Crouch + F to tune";
+            case WIRELESS -> (s.receiving ? "Receive" : "Send") + " · " + s.frequency().label();
             case OBSERVER -> {
                 var item = s.filter.isEmpty() ? null : Item.getAssetMap().getAsset(s.filter);
                 String name = s.rule != null ? s.rule.describe() : item == null ? "Any" : Format.name(item, I18nModule.DEFAULT_LANGUAGE);
@@ -411,7 +422,7 @@ public final class Instruments {
             lines.add(s.text.length() > 64 ? s.text.substring(0, 63) + "…" : s.text);
         }
         switch (id) {
-            case WIRELESS -> lines.add((s.receiving ? "Output" : "Input") + " on all sides · Range 256");
+            case WIRELESS -> lines.add((s.receiving ? "Output" : "Input") + " on all sides · Range " + com.hytaleinfinite.kinetic.KineticSettings.current().wirelessRange());
             case OBSERVER -> lines.add("Watching " + front.opposite() + " · Other sides " + s.output + " / 15");
             case LINK -> {
                 lines.add("Source " + s.port.side(front) + (s.reading == null ? " unavailable" : " · Range 64"));
