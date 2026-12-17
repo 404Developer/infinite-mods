@@ -123,12 +123,12 @@ public final class DepotTools {
             if (port == null) {
                 return false;
             }
-            short slot = (short) ((hand.slot() + 1) % hand.bar().getCapacity());
-            sample = hand.bar().getItemStack(slot);
-            if (slot == hand.slot() || ItemStack.isEmpty(sample)) {
+            var source = ExtensionGrip.material(hand);
+            sample = source == null ? null : source.get();
+            if (ItemStack.isEmpty(sample)) {
                 return hand.fail("next");
             }
-            count = send(world, at, hand.bar(), slot, port, hand.creative());
+            count = send(world, at, source.items(), source.slot(), port, hand.creative());
         } else {
             var inventory = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
             sample = collect(world, at, inventory);

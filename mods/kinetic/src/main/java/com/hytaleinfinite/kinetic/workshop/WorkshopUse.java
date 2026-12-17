@@ -39,8 +39,11 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         boolean holding() {
             var ref = WorkshopKit.live(world, player);
             var hotbar = ref == null ? null : ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
-            return hotbar != null && hotbar.getInventory() == bar && hotbar.getActiveSlot() == slot
-                && item.equals(bar.getItemStack(slot));
+            if (hotbar == null) return false;
+            if (hotbar.getInventory() == bar) return hotbar.getActiveSlot() == slot && item.equals(bar.getItemStack(slot));
+            var utility = ref.getStore().getComponent(ref, InventoryComponent.Utility.getComponentType());
+            return WorkshopKit.GRIP.equals(item.getItemId()) && utility != null && utility.getInventory() == bar
+                && utility.getActiveSlot() == slot && item.equals(bar.getItemStack(slot));
         }
 
         boolean fail(String key) {
@@ -95,7 +98,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             }
             var player = entities.getComponent(ref, PlayerRef.getComponentType());
             var world = entities.getExternalData().getWorld();
-            if (player != null && ref.equals(WorkshopKit.live(world, player)) && activate(world, player, context, freehand)) {
+            if (player != null && ref.equals(WorkshopKit.live(world, player)) && activate(world, player, context, freehand, false)) {
                 context.getState().state = InteractionState.Finished;
             }
         } catch (RuntimeException | LinkageError error) {
@@ -108,15 +111,20 @@ public final class WorkshopUse extends SimpleInstantInteraction {
     }
 
     public static boolean activate(World world, PlayerRef player) {
-        return activate(world, player, null, false);
+        return activate(world, player, null, false, false);
     }
 
     /** Primary tool actions target a workpiece or creature along the player's sight line. */
     public static boolean primary(World world, PlayerRef player) {
-        return activate(world, player, null, true);
+        return activate(world, player, null, true, false);
     }
 
-    private static boolean activate(World world, PlayerRef player, @Nullable InteractionContext context, boolean freehand) {
+    public static boolean utility(World world, PlayerRef player) {
+        return activate(world, player, null, false, true);
+    }
+
+    private static boolean activate(World world, PlayerRef player, @Nullable InteractionContext context,
+                                    boolean freehand, boolean offhand) {
         var ref = world.isInThread() ? WorkshopKit.live(world, player) : null;
         if (ref == null) {
             return false;
@@ -128,6 +136,13 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         }
         short slot = hotbar.getActiveSlot();
         var bar = hotbar.getInventory();
+        if (offhand || context != null && context.getHeldItemContainer() != bar) {
+            var utility = store.getComponent(ref, InventoryComponent.Utility.getComponentType());
+            if (utility == null) return false;
+            bar = utility.getInventory();
+            slot = utility.getActiveSlot();
+            if (slot < 0 || slot >= bar.getCapacity() || !ExtensionGrip.grip(bar.getItemStack(slot))) return false;
+        }
         var held = bar.getItemStack(slot);
         if (ItemStack.isEmpty(held) || held.getQuantity() != 1 && !CasingWork.FINISHES.containsKey(held.getItemId()) && !CopperWork.WAX.equals(held.getItemId())
                 || context != null && (context.getHeldItemSlot() != slot
@@ -156,7 +171,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             world.execute(() -> primary(detached));
             return true;
         }
-        var target = WorkshopAim.find(world, ref, id.equals(WorkshopKit.GRIP) ? WorkshopAim.REACH : 6);
+        var target = WorkshopAim.find(world, ref, id.equals(WorkshopKit.GRIP) ? ExtensionGrip.reach(ref) : 6);
         if (target == null) {
             if (id.equals(WorkshopKit.CLIPBOARD)) return ClipboardPage.open(hand);
             return hand.fail(switch (id) {

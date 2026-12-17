@@ -21,6 +21,7 @@ import org.joml.Vector3i;
 /** All tool targets come from the server player's eye. An unloaded cell stops the ray. */
 public final class WorkshopAim {
     public static final int REACH = 10;
+    static final int PAIRED_REACH = 12;
 
     private WorkshopAim() {}
 
@@ -108,7 +109,7 @@ public final class WorkshopAim {
     @Nullable
     static Vector3i trace(Vector3d eye, Vector3d look, int limit, Grid grid) {
         double len = look.lengthSquared();
-        if (!eye.isFinite() || !Double.isFinite(len) || len < 1e-8 || limit < 1 || limit > REACH) {
+        if (!eye.isFinite() || !Double.isFinite(len) || len < 1e-8 || limit < 1 || limit > PAIRED_REACH) {
             return null;
         }
         var dir = new Vector3d(look).normalize();

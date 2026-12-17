@@ -41,6 +41,13 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
         var main = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
         var bar = main.getInventory();
         var armor = store.getComponent(ref, InventoryComponent.Armor.getComponentType()).getInventory();
+        var off = store.getComponent(ref, InventoryComponent.Utility.getComponentType());
+        var utility = off.getInventory();
+        byte chosen = off.getActiveSlot();
+        if (chosen < 0) off.setActiveSlot((byte) 0, ref, store);
+        short other = off.getActiveSlot();
+        var shield = utility.getItemStack(other);
+        utility.removeItemStackFromSlot(other, false);
         byte active = main.getActiveSlot();
         short slot = (short) Math.max(0, active);
         short next = (short) ((slot + 1) % bar.getCapacity());
@@ -49,6 +56,8 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
         var following = bar.getItemStack(next);
         var chest = armor.getItemStack(Backtank.CHEST);
         var grip = new ItemStack(WorkshopKit.GRIP);
+        test.expect(grip.getItem().getUtility().isUsable() && grip.getItem().getUtility().isCompatible(),
+            "the selected utility slot can trigger a grip");
         var full = Headgear.charged(new ItemStack(Backtank.COPPER), 900);
         var spent = full;
         for (int i = 0; i < 1000; i++) spent = Backtank.spend(spent, 9);
@@ -88,8 +97,30 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
         test.later(delay * 4, () -> {
             test.expect(!WorkshopUse.activate(world, visitor.ref()) && bar.getItemStack(next).getQuantity() == 1,
                 "a broken grip cannot place a block");
+            utility.setItemStackForSlot(other, grip, false);
+            bar.setItemStackForSlot(slot, new ItemStack(OAK, 3), false);
+        });
+        test.later(delay * 5, () -> {
+            test.expect(WorkshopUse.utility(world, visitor.ref()) && bar.getItemStack(slot).getQuantity() == 2
+                && utility.getItemStack(other).getDurability() == 199 && OAK.equals(Blocks.type(world, x, y, z + 1).getId()),
+                "a utility grip places the selected main-hand block at distance");
+            put(1, "air");
+            for (int i = 9; i <= 12; i++) put(i, "air");
+            visitor.stand(x + .5, y + .5 - height, z + 11.5);
+        });
+        test.later(delay * 6, () -> {
+            test.expect(!WorkshopUse.utility(world, visitor.ref()) && bar.getItemStack(slot).getQuantity() == 2,
+                "a single grip cannot reach an eleven-block target");
+            bar.setItemStackForSlot(slot, grip, false);
+        });
+        test.later(delay * 7, () -> {
+            test.expect(WorkshopUse.activate(world, visitor.ref()) && ItemStack.isEmpty(bar.getItemStack(next))
+                && OAK.equals(Blocks.type(world, x, y, z + 1).getId()) && bar.getItemStack(slot).getDurability() == 199,
+                "two equipped grips extend the same visible lane to twelve blocks");
             put(0, "air");
             put(1, "air");
+            restore(utility, other, shield);
+            if (chosen < 0) off.setActiveSlot(chosen, ref, store);
             restore(bar, slot, original);
             restore(bar, next, following);
             restore(armor, Backtank.CHEST, chest);

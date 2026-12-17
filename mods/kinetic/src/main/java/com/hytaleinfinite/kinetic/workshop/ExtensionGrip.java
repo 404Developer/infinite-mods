@@ -9,10 +9,13 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -28,9 +31,40 @@ import com.hytaleinfinite.kinetic.ui.ThresholdPage;
 import java.util.Objects;
 import org.joml.Vector3i;
 
-/** Use the first visible workstation or build against a solid face, up to ten blocks away. */
+/** A grip in either hand can work on the first visible station or build against a solid face. */
 final class ExtensionGrip {
     private ExtensionGrip() {}
+
+    static boolean grip(ItemStack item) {
+        return !ItemStack.isEmpty(item) && WorkshopKit.GRIP.equals(item.getItemId())
+            && (item.getMaxDurability() <= 0 || !item.isBroken());
+    }
+
+    static int reach(Ref<EntityStore> ref) {
+        var store = ref.getStore();
+        var main = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var off = store.getComponent(ref, InventoryComponent.Utility.getComponentType());
+        return main != null && off != null && main.getActiveSlot() >= 0 && off.getActiveSlot() >= 0
+            && main.getActiveSlot() < main.getInventory().getCapacity() && off.getActiveSlot() < off.getInventory().getCapacity()
+            && grip(main.getInventory().getItemStack(main.getActiveSlot()))
+            && grip(off.getInventory().getItemStack(off.getActiveSlot())) ? WorkshopAim.PAIRED_REACH : WorkshopAim.REACH;
+    }
+
+    record Material(ItemContainer items, short slot) {
+        ItemStack get() { return items.getItemStack(slot); }
+    }
+
+    /** An offhand grip works with the active hotbar slot. Paired grips leave the following slot free. */
+    static Material material(WorkshopUse.Hand hand) {
+        var ref = WorkshopKit.live(hand.world(), hand.player());
+        var main = ref == null ? null : ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        if (main == null) return null;
+        var items = main.getInventory();
+        short slot = main.getActiveSlot();
+        if (slot < 0 || slot >= items.getCapacity()) return null;
+        if (items == hand.bar() || grip(items.getItemStack(slot))) slot = (short) ((slot + 1) % items.getCapacity());
+        return items == hand.bar() && slot == hand.slot() ? null : new Material(items, slot);
+    }
 
     /** A control opened at a distance stays open only while this hand can still reach it. */
     record Open(WorkshopUse.Hand hand, Vector3i at, Ref<ChunkStore> machine, BlockScreen page) {
@@ -59,10 +93,11 @@ final class ExtensionGrip {
             if (event.isCancelled() || !at.equals(event.getTargetBlock())) return hand.fail("blocked");
             // Opening a page or raising a placement event must happen outside the interaction's entity iteration.
             var request = hand.detached();
-            short slot = (short) ((hand.slot() + 1) % hand.bar().getCapacity());
-            var chosen = hand.bar().getItemStack(slot);
+            var source = material(hand);
+            if (source == null) return false;
+            var chosen = source.get();
             world.execute(() -> {
-                if (request.holding() && Objects.equals(chosen, request.bar().getItemStack(slot))
+                if (request.holding() && source.equals(material(request)) && Objects.equals(chosen, source.get())
                         && block == Blocks.type(world, at.x, at.y, at.z)) apply(request, at);
             });
             return true;
@@ -72,7 +107,7 @@ final class ExtensionGrip {
 
     private static boolean aimed(WorkshopUse.Hand hand, Vector3i at) {
         var ref = WorkshopKit.live(hand.world(), hand.player());
-        return ref != null && hand.holding() && at.equals(WorkshopAim.find(hand.world(), ref, WorkshopAim.REACH));
+        return ref != null && hand.holding() && at.equals(WorkshopAim.find(hand.world(), ref, reach(ref)));
     }
 
     private static boolean apply(WorkshopUse.Hand hand, Vector3i at) {
@@ -109,8 +144,9 @@ final class ExtensionGrip {
         var hit = BlockHit.of(world, ref.getStore(), ref, at);
         if (block.getMaterial() != BlockMaterial.Solid || hit == null
                 || hit.x() == 0 && hit.y() == 0 && hit.z() == 0) return hand.fail("reach");
-        short slot = (short) ((hand.slot() + 1) % hand.bar().getCapacity());
-        var sample = hand.bar().getItemStack(slot);
+        var source = material(hand);
+        if (source == null) return false;
+        var sample = source.get();
         if (ItemStack.isEmpty(sample) || !sample.getItem().hasBlockType()) return hand.fail("building");
         var face = hit.face();
         var dest = new Vector3i(at).add(face.dx, face.dy, face.dz);
@@ -122,8 +158,8 @@ final class ExtensionGrip {
         if (hand.crouch()) angle = (angle + 180) % 360;
         var rotation = type.getVariantRotation() == VariantRotation.None ? RotationTuple.NONE
             : RotationTuple.of(Rotation.ofDegrees(angle), Rotation.None, Rotation.None);
-        if (!BuilderEdits.place(world, hand.player(), dest, rotation, hand.bar(), slot, true, () -> {
-            if (!aimed(hand, at) || block != Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z))) return false;
+        if (!BuilderEdits.place(world, hand.player(), dest, rotation, source.items(), source.slot(), true, () -> {
+            if (!aimed(hand, at) || !source.equals(material(hand)) || block != Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z))) return false;
             var again = BlockHit.of(world, ref.getStore(), ref, at);
             return again != null && again.face() == face;
         })) return hand.fail("blocked");

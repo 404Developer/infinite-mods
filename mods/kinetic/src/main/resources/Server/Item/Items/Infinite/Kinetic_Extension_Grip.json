@@ -54,6 +54,16 @@
     ]
   },
   "MaxDurability": 200,
+  "Utility": {
+    "Compatible": true,
+    "Usable": true
+  },
+  "InteractionConfig": {
+    "UseDistance": {
+      "Adventure": 12,
+      "Creative": 12
+    }
+  },
   "Interactions": {
     "Secondary": {
       "RequireNewClick": true,
