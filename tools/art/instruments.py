@@ -562,7 +562,7 @@ def board(state):
 
 
 @b.painter
-def filament(face, w, h, seed, glyph):
+def filament(face, w, h, seed, glyph, ink=None):
     """Two independent letters fit behind the copper pins of one tube."""
     panel = px.fill(w, h, GRAPHITE, 0)
     x, y = px.grid(w, h)
@@ -572,8 +572,40 @@ def filament(face, w, h, seed, glyph):
             dx, dy = bx - ax, by - ay
             t = np.clip(((x - ax) * dx + (y - ay) * dy) / max(1, dx * dx + dy * dy), 0, 1)
             distance = (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2
-            panel[distance < .75, :3] = AMBER(AMBER.top)
+            panel[distance < .75, :3] = AMBER(AMBER.top) if ink is None else ink(3)
     return panel
+
+
+def display_inks(name, looks):
+    """Pack 20 wool inks into each character sheet. Select the colour with one shared UV layout per ink."""
+    from power_colours import WOOL, material
+    seed = b._made[0]
+    glowing = name == TUBE
+    for glyph in GLYPHS:
+        sheet = []
+        for i, (wool, code) in enumerate(WOOL.items()):
+            ink = material(wool, code)
+            model = Model([Box("Letter", (0, 16, 0), size=(8, 16, 1), shading="fullbright" if glowing else "standard",
+                               paint={"front": filament(glyph, ink), "*": b.plain(GRAPHITE)})])
+            model.pack()
+            h, w, _ = model.texture.shape
+            assert (w, h) == (32, 16)
+            sheet.append(model.texture)
+            colour = wool.replace("_", "")
+            mesh_id = f"{BASE}/{'Lit' if glowing else 'Matte'}_{colour}.blockymodel"
+            if glyph == "A":
+                mesh = model.to_json()
+                for layout in mesh["nodes"][0]["shape"]["textureLayout"].values():
+                    layout["offset"]["x"] += (i % 4) * w
+                    layout["offset"]["y"] += (i // 4) * h
+                b.write_small_json(COMMON / mesh_id, mesh)
+            texture = f"{BASE}/Ink_{glyph}.png"
+            looks[f"Ink{colour}Glyph{glyph}"] = {"CustomModel": mesh_id,
+                "CustomModelTexture": [{"Texture": texture, "Weight": 1}]}
+        if glowing:
+            assert len(sheet) == 20
+            save_png(np.vstack([np.hstack(sheet[i:i+4]) for i in range(0, 20, 4)]), COMMON / texture)
+    b._made[0] = seed
 
 
 def tube(state):
@@ -881,6 +913,8 @@ def build_block(name):
         "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},
         "InteractionHint": "kinetic.interactionHints.instrument", "Interactions": {"Use": interaction("KineticInstrument")},
     }
+    if name == TUBE:
+        display_inks(name, looks)
     if name == STAND:
         data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.stand"
     if name == PLACARD:

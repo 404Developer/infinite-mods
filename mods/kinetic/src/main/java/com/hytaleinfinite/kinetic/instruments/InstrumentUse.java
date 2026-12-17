@@ -183,6 +183,16 @@ public final class InstrumentUse extends BlockInteraction {
                 }
             }
             case BOARD, TUBE -> {
+                var ink = DisplayInk.swatch(held);
+                if (TUBE.equals(id) && !wrench && ink != null) {
+                    var cells = collect(world, x, y, z, id, s.channel, false);
+                    if (cells == null || cells.isEmpty()) return "Row too wide to colour";
+                    for (Station at : cells) {
+                        at.device().ink = ink;
+                        at.save(world);
+                    }
+                    return ink.isEmpty() ? "Restored the original colour" : "Row colour · " + ink.replace('_', ' ');
+                }
                 if (!wrench && !crouch) {
                     if (!ItemStack.isEmpty(held) && WorkshopKit.CLIPBOARD.equals(held.getItemId())) {
                         var notes = ClipboardBook.lines(held, false).stream().filter(note -> !note.done())

@@ -78,6 +78,23 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
                 "clearing just the lower caption restores its channel without disturbing the top");
             test.expect("Value15".equals(state(14, 0, 7)), "a cleared tube goes back to local signal strength");
         });
+        test.step(burst + 21, this::colourTube);
+        test.step(burst + 25, () -> {
+            var tube = at(14, 0, 7);
+            test.expect("Blue_Light".equals(tube.ink()) && tube.value() == 15 && tubeLetters(world, x + 14, y, z + 7) == 2,
+                "two coloured filaments retain the full direct reading");
+            InstrumentUse.adjust(world, x + 14, y, z + 7, false, Parcel.tune(new ItemStack(Parcel.TAG), "WX"), false);
+        });
+        test.step(burst + 29, () -> {
+            var tube = at(14, 0, 7);
+            test.expect("WX".equals(tube.text()) && tubeLetters(world, x + 14, y, z + 7) == 2
+                && "Blue_Light".equals(Instrument.CODEC.decode(Instrument.CODEC.encode(tube)).ink()),
+                "both hand-written letters survive the colour change and the ink saves");
+            InstrumentUse.adjust(world, x + 14, y, z + 7, false, new ItemStack("Infinite_Canister_Water"), false);
+            use(14, 0, 7, false, false);
+        });
+        test.step(burst + 32, () -> test.expect("Value15".equals(state(14, 0, 7)) && tubeLetters(world, x + 14, y, z + 7) == 0,
+            "washing the row restores the ordinary amber display without extra props"));
         test.step(burst + 2, () -> tap(PARTNER, 15, 1));
         test.step(burst + 4, () -> tap(OPERATOR, 15, 1));
         test.step(burst + 6, () -> tap(PARTNER, 15, 2));
@@ -351,6 +368,19 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
     private static void type(PretendPlayer visitor, String field, String value) {
         var edit = new BsonDocument("Button", new BsonString(field)).append("@Value", new BsonString(value));
         visitor.ref().getPacketHandler().handle(new CustomPageEvent(CustomPageEventType.Data, edit.toJson()));
+    }
+
+    private void colourTube() {
+        var type = com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.getAssetMap().getAsset(TUBE);
+        for (String wool : List.of("Black", "Blue", "Blue_Light", "Cyan", "Cyan_Light", "Gray", "Gray_Light", "Green",
+                "Green_Light", "Orange", "Orange_Light", "Pink", "Pink_Light", "Purple", "Purple_Light",
+                "Red", "Red_Light", "White", "Yellow", "Yellow_Light")) {
+            var colour = new ItemStack("Cloth_Block_Wool_" + wool, 2);
+            var glyph = type.getBlockForState("Ink" + wool.replace("_", "") + "GlyphQuestion");
+            test.expect(glyph != null && !glyph.isUnknown() && InstrumentUse.adjust(world, x + 14, y, z + 7, false, colour, false) != null
+                && wool.equals(at(14, 0, 7).ink()) && colour.getQuantity() == 2, "set tube wool ink " + wool);
+        }
+        InstrumentUse.adjust(world, x + 14, y, z + 7, false, new ItemStack("Cloth_Block_Wool_Blue_Light"), false);
     }
 
     private void clearDesk() {

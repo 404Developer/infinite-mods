@@ -200,6 +200,10 @@ final class Displays {
                 state = Blocks.DEFAULT_STATE;
             } else if (letters) state = DisplayText.cell(text, --column, row.size(), step);
             else state = remaining > 0 ? digits(number, width == 2) : Blocks.DEFAULT_STATE;
+            if (!board && !s.ink.isEmpty() && !letters && aspect == null && remaining > 0) {
+                Radio.spectrum(world).letters.show(world, at, state.substring(5), 0, width, 0);
+                state = Blocks.DEFAULT_STATE;
+            }
             at.show(world, board ? flap(world, anchor, s, state, rpm) : state);
             remaining -= width;
             number /= width == 2 ? 100 : 10;

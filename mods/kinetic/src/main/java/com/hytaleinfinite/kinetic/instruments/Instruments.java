@@ -443,6 +443,7 @@ public final class Instruments {
             case LAMP -> lines.add("Output " + s.output + " · Comparator " + s.lampLevel + " · Wrench toggles · Crouch + wrench for colour");
             case CLOCK -> lines.add(s.reading == null ? "Stopped · Drive the rear shaft" : "Alarm output " + s.output + " / 15");
             case BOARD, TUBE -> {
+                if (!s.ink.isEmpty()) lines.add("Colour · " + s.ink.replace('_', ' '));
                 if (!s.caption.isEmpty()) lines.add("Written here · F with an empty hand clears this row");
                 else lines.add("F with a clipboard or address tag to write directly");
                 if (BOARD.equals(id) && Math.abs(KineticNetworks.of(world).speed(x, y, z)) < 30) {
