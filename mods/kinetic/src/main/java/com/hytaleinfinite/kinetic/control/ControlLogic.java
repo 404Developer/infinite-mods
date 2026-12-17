@@ -40,6 +40,8 @@ final class ControlLogic {
     boolean inverted;
     boolean queue = true;
     private boolean resumeHigh;
+    boolean resetHigh;
+    private boolean resumeReset;
     private final BitSet pending = new BitSet(0);
 
     int setting(Kind kind) {
@@ -66,13 +68,17 @@ final class ControlLogic {
     /** Returns whether saved state changed. Active includes the step being emitted. */
     boolean step(Kind kind, boolean rear, boolean reset) {
         int oldPhase = phase, oldActive = active;
-        boolean oldRear = rearHigh;
+        boolean oldRear = rearHigh, oldReset = resetHigh;
         boolean fired = false;
         // At load the driver has yet to publish its first inputs. A held signal must not
         // look like a release and another press just because the chunk was reloaded.
         if (resumeHigh) {
             rear = true;
             resumeHigh = false;
+        }
+        if (resumeReset) {
+            reset = true;
+            resumeReset = false;
         }
         switch (kind) {
             case LEVER -> { return false; }
@@ -93,9 +99,12 @@ final class ControlLogic {
                 }
             }
             case POWERED_LATCH -> {
-                if (rear || reset) {
-                    active = reset ? 0 : 1;
-                }
+                // A single asserted input determines the state. With both asserted, keep
+                // the last change, giving reset priority only for simultaneous rises.
+                if (rear != reset) active = rear ? 1 : 0;
+                else if (rear && (!rearHigh || !resetHigh)) active = resetHigh ? 1 : 0;
+                rearHigh = rear;
+                resetHigh = reset;
             }
             case TOGGLE_LATCH -> {
                 if (rear && !rearHigh) {
@@ -104,7 +113,7 @@ final class ControlLogic {
                 rearHigh = rear;
             }
         }
-        return fired || oldPhase != phase || oldActive != active || oldRear != rearHigh;
+        return fired || oldPhase != phase || oldActive != active || oldRear != rearHigh || oldReset != resetHigh;
     }
 
     /** A bounded ring keeps separate rising edges in flight, even at the longest delay. */
@@ -130,6 +139,20 @@ final class ControlLogic {
 
     int[] pending() {
         return pending.stream().toArray();
+    }
+
+    boolean flip(Kind kind, boolean rear, boolean reset) {
+        if (kind != Kind.TOGGLE_LATCH && (kind != Kind.POWERED_LATCH || rear != reset)) return false;
+        active = active == 0 ? 1 : 0;
+        rearHigh = rear;
+        resetHigh = reset;
+        resumeHigh = resumeReset = false;
+        return true;
+    }
+
+    void restoreReset(boolean high) {
+        resetHigh = high;
+        resumeReset = high;
     }
 
     void restoreRear(boolean high) {
@@ -165,6 +188,8 @@ final class ControlLogic {
         copy.inverted = inverted;
         copy.queue = queue;
         copy.resumeHigh = resumeHigh;
+        copy.resetHigh = resetHigh;
+        copy.resumeReset = resumeReset;
         copy.pending.or(pending);
         return copy;
     }

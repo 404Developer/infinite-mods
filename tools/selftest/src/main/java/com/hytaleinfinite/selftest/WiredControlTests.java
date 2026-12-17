@@ -44,6 +44,16 @@ final class WiredControlTests {
                 "wired controls advance at 20 steps per second (" + elapsed + " steps in " + ticks + " ticks)");
         });
         test.step(351, this::checkTraces);
+        test.step(352, () -> {
+            for (Line line : List.of(latch, toggle)) {
+                test.expect(Controls.flip(world, x + line.i, y + 1, z + line.j), "hand flip " + line.id);
+            }
+        });
+        test.step(357, () -> {
+            for (Line line : List.of(latch, toggle)) {
+                test.expect(line.wire(1, 0) == (line.high ? 0 : 15), "manual state persists on the wire " + line.id);
+            }
+        });
         test.step(359, () -> clearControls(false));
         test.step(365, () -> clearControls(true));
     }
@@ -217,13 +227,18 @@ final class WiredControlTests {
                 for (Line line : lines) if (line != latch) line.flip(-1);
             }
             case 37, 48 -> timer.flip(0);
+            case 39, 49 -> latch.flip(1);
+            case 42 -> test.expect(!Controls.flip(world, x + latch.i, y + 1, z + latch.j), "a side alone holds reset");
+            case 43, 51 -> latch.flip(0);
+            case 46 -> test.expect(Controls.flip(world, x + latch.i, y + 1, z + latch.j), "both inputs allow a hand flip");
+            case 55, 57 -> latch.flip(-1);
         }
     }
 
     private void checkTraces() {
         test.expect(checked == 70, "observed 70 signal steps with wired controls");
-        test.expect(latch.edges.equals(List.of(2, 8, 12, 16)),
-            "powered latch holds, resets from either side and gives reset priority " + latch.edges);
+        test.expect(latch.edges.equals(List.of(2, 8, 12, 16, 45, 47, 51, 57)),
+            "powered latch accepts the latest rise, simultaneous reset and a manual flip " + latch.edges);
         test.expect(toggle.edges.equals(List.of(2, 14, 26)),
             "toggle latch changes only on rising rear edges " + toggle.edges);
         // The rising edge is settled one step after the external change. Delays run from that edge.

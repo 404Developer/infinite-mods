@@ -26,6 +26,8 @@ public final class Control implements Component<ChunkStore> {
         .documentation("High steps including the present one, or one for a set latch.").add()
         .append(new KeyedCodec<>("RearHigh", Codec.BOOLEAN), (c, v) -> c.logic.restoreRear(v), c -> c.logic.rearHigh)
         .documentation("Last rear level for controls triggered by a rising edge.").add()
+        .append(new KeyedCodec<>("ResetHigh", Codec.BOOLEAN), (c, v) -> c.logic.restoreReset(v), c -> c.logic.resetHigh)
+        .documentation("Last side input of a powered latch.").add()
         .append(new KeyedCodec<>("Inverted", Codec.BOOLEAN), (c, v) -> c.logic.inverted = v, c -> c.logic.inverted)
         .documentation("Reverse the output of a timed control.").add()
         .append(new KeyedCodec<>("Queue", Codec.BOOLEAN), (c, v) -> c.logic.queue = v, c -> c.logic.queue)

@@ -34,6 +34,7 @@ public final class ControlLogicChecks {
         trace(Kind.TIMER, 4, "0000000000", "0001100110");
         trace(Kind.TIMER, 4, "000011000000", "000100000110");
         trace(Kind.POWERED_LATCH, 0, "0100s01b10", "0111001011");
+        trace(Kind.POWERED_LATCH, 0, "ssbbb0s1bb", "0011110100");
         trace(Kind.TOGGLE_LATCH, 0, "0111011010", "0111100011");
 
         for (Kind kind : new Kind[]{Kind.TIMER, Kind.EXTENDER, Kind.REPEATER}) {

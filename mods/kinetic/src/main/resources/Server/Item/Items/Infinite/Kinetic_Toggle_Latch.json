@@ -92,6 +92,17 @@
           "Looping": false
         }
       }
+    },
+    "InteractionHint": "kinetic.interactionHints.latch",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticLatch"
+          }
+        ]
+      }
     }
   },
   "Model": "Items/Infinite/Kinetic/Toggle_Latch_Held.blockymodel",

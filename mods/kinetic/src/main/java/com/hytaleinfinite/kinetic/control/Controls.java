@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.control;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -28,6 +29,7 @@ public final class Controls {
     private Controls() {}
 
     public static void setup(KineticPlugin plugin) {
+        plugin.getCodecRegistry(Interaction.CODEC).register("KineticLatch", LatchUse.class, LatchUse.CODEC);
         Control.type = plugin.getChunkStoreRegistry().registerComponent(Control.class, Control.ID, Control.CODEC);
         for (Kind kind : Kind.values()) {
             KINDS.put(kind.block, kind);
@@ -128,6 +130,19 @@ public final class Controls {
         Control control = Control.at(world, x, y, z);
         Kind kind = kind(Blocks.type(world, x, y, z));
         return control == null || kind == null ? 0 : control.logic.output(kind);
+    }
+
+    public static boolean flip(World world, int x, int y, int z) {
+        Kind kind = kind(Blocks.type(world, x, y, z));
+        if (kind != Kind.POWERED_LATCH && kind != Kind.TOGGLE_LATCH) return false;
+        Control control = Control.at(world, x, y, z);
+        Direction front = front(Blocks.rotation(world, x, y, z));
+        boolean rear = SignalInputs.level(world, x, y, z, front.opposite()) > 0;
+        boolean reset = kind == Kind.POWERED_LATCH && resetLevel(world, x, y, z, front) > 0;
+        if (control == null || !control.logic.flip(kind, rear, reset)) return false;
+        BlockEntities.markChanged(world, x, y, z);
+        show(world, x, y, z, kind, control.logic.output(kind));
+        return true;
     }
 
     private static int resetLevel(World world, int x, int y, int z, Direction front) {

@@ -308,7 +308,10 @@ def build_signal_controls():
                      BlockEntity={"Components": {"KineticControl": {}}}, State={"Definitions": states})
         if name in ("Pulse_Repeater", "Pulse_Extender"):
             block["BlockEntity"]["Components"]["KineticControl"] = {"Setting": 2, "Queue": False}
-        if not name.endswith("_Latch"):
+        if name.endswith("_Latch"):
+            block.update(InteractionHint="kinetic.interactionHints.latch",
+                         Interactions={"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticLatch"}]}})
+        else:
             block.update(InteractionHint="kinetic.interactionHints.control",
                          Interactions={"Use": {"RequireNewClick": True,
                                                "Interactions": [{"Type": "OpenCustomUI",
