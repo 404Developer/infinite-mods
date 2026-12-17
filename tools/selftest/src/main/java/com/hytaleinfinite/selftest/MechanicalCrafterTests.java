@@ -109,6 +109,14 @@ final class MechanicalCrafterTests {
             }
         }
         test.expect(wrong.isEmpty() && MechanicalRecipes.patterns().size() >= 65, "all crafting wall recipes use loaded items " + wrong);
+        var cage = MechanicalRecipes.find("IKI/K.K/IKI");
+        var burner = MechanicalRecipes.find("ZX");
+        test.expect(cage != null && "Kinetic_Ember_Cage".equals(cage.output()) && cage.count() == 1
+            && burner != null && "Kinetic_Burner".equals(burner.output()) && burner.count() == 1
+            && burner == MechanicalRecipes.find("XZ") && cage.output().equals(MechanicalRecipes.ingredient('Z'))
+            && "Ingredient_Fire_Essence".equals(MechanicalRecipes.ingredient('X'))
+            && MechanicalRecipes.patterns().stream().noneMatch(p -> p != burner && p.output().equals(burner.output())),
+            "a shaped wall makes an empty cage first and needs fire essence to finish the Burner");
         test.expect(MechanicalRecipes.find("sRb") != null && MechanicalRecipes.find("sRR") == null,
             "mirrored layouts work and a different ingredient cannot substitute");
         for (Rig rig : rigs) {
