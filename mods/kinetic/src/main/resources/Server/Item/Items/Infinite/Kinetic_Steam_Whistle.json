@@ -49,7 +49,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "VariantRotation": "NESW",
+    "VariantRotation": "Pipe",
     "CustomModel": "Blocks/Infinite/Kinetic/Steam/Steam_Whistle.blockymodel",
     "HitboxType": "Kinetic_Steam_Whistle",
     "CustomModelTexture": [

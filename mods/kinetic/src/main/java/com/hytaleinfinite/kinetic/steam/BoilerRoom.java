@@ -50,7 +50,9 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
             if (part == null) {
                 continue;
             }
-            part.vessel = Vessel.behind(world, x, y, z, SteamPower.front(world, x, y, z), part.vessel);
+            var front = SteamPower.front(world, x, y, z);
+            boolean fits = front.dy == 0 || part instanceof Engine || part instanceof Whistle && front.dy > 0;
+            part.vessel = fits ? Vessel.behind(world, x, y, z, front, part.vessel) : null;
             int signal = part instanceof Gauge ? 0 : SignalInputs.level(world, x, y, z);
             if (part instanceof Whistle whistle && whistle.triggered) {
                 signal = Math.max(1, signal);
@@ -129,7 +131,9 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
                     if (engine.exhaust <= 0) {
                         play(world, x, y, z, "SFX_Kinetic_Steam");
                         var front = SteamPower.front(world, x, y, z);
-                        var jet = new Vector3d(x + .5 + .24 * front.dx, y + .9, z + .5 + .24 * front.dz);
+                        var top = Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0);
+                        var jet = new Vector3d(x + .5 + .24 * front.dx + .4 * top.x,
+                            y + .5 + .24 * front.dy + .4 * top.y, z + .5 + .24 * front.dz + .4 * top.z);
                         ParticleUtil.spawnParticleEffect("Kinetic_Whistle_Steam", jet, world.getEntityStore().getStore());
                         engine.exhaust += 60 * Boiler.STEPS;
                     }

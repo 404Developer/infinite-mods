@@ -19,10 +19,8 @@ record Vessel(FluidPort port, int x, int y, int z, int width) {
 
     @Nullable
     static Vessel behind(World world, int x, int y, int z, Direction front, @Nullable Vessel previous) {
-        if (front.dy != 0) {
-            return null;
-        }
         x -= front.dx;
+        y -= front.dy;
         z -= front.dz;
         FluidPort port = port(world, x, y, z);
         // A creative source or drain is one-way. A retired volume has neither capability.

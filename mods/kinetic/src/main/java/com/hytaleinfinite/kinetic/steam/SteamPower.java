@@ -150,7 +150,7 @@ public final class SteamPower {
             lines.add("Wrench to read pressure, water or heat.");
         }
         if (boiler == Boiler.DETACHED) {
-            lines.add("Mount the back against the side of a regular Fluid Tank.");
+            lines.add("Fit the back against a regular Fluid Tank.");
             return;
         }
         int size = Boiler.sizeLimit(boiler.sections());

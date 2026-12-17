@@ -249,9 +249,28 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         adjust(4, true);
         Controls.configure(world, x + 3, y + 2, z + 4, 8);
         put(7, 2, 4, CONSTANT);
+        vertical(8, 5, 17, ENGINE, Direction.UP);
+        vertical(14, 0, 16, ENGINE, Direction.DOWN);
+        vertical(20, 2, 17, WHISTLE, Direction.UP);
+        put(20, 2, 16, CONSTANT);
+        test.expect(SteamPlacement.align(world, new Vector3i(x + 15, y, z + 16), WHISTLE) == null,
+            "a whistle cannot be fitted to the underside of a tank");
+    }
+
+    private void vertical(int i, int h, int j, String id, Direction face) {
+        var at = new Vector3i(x + i, y + h, z + j);
+        var rotation = SteamPlacement.align(world, at, id);
+        test.expect(rotation != null && Direction.of(Blocks.rotate(rotation, 0, 0, 1)) == face
+            && Blocks.place(world, at.x, at.y, at.z, id, rotation), "fit " + id + " facing " + face);
     }
 
     private void throttled() {
+        test.expect(Math.abs(output(8, 5, 17) - 4096) < .05 && Math.abs(output(14, 0, 16) - 8192) < .05,
+            "top and bottom engines share the hot tank's power including a torque-only update");
+        test.expect(Math.abs(output(8, 2, 18) - 4096) < .05 && Math.abs(output(14, 2, 18) - 8192) < .05,
+            "adding a fourth engine changes the rating of every existing shaft");
+        test.expect("Blowing1".equals(Blocks.state(world, x + 20, y + 2, z + 17)),
+            "a top whistle also reacts to a signal over its unfilled tank");
         speed(2, 5, -30, "signal eight partly closes the reversed engine");
         speed(8, 4, 0, "a full signal shuts one engine");
         speed(9, 4, 64, "its share is now available to its neighbour");

@@ -23,7 +23,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** A single tank wall takes precedence over an adjacent drive. Crouching keeps manual facing. */
+/** A clicked tank takes precedence over an adjacent drive. Crouching keeps manual facing. */
 public final class SteamPlacement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
     SteamPlacement() {
         super(PlaceBlockEvent.class);
@@ -55,7 +55,11 @@ public final class SteamPlacement extends EntityEventSystem<EntityStore, PlaceBl
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         var states = movement == null ? null : movement.getMovementStates();
         if (states == null || !states.crouching) {
-            RotationTuple face = align(store.getExternalData().getWorld(), at);
+            var world = store.getExternalData().getWorld();
+            var hit = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), at);
+            Direction outward = hit == null ? null : Direction.of(at.x - hit.x, at.y - hit.y, at.z - hit.z);
+            RotationTuple face = outward == null || !allowed(key, outward)
+                || KineticTank.at(world, hit.x, hit.y, hit.z) == null ? align(world, at, key) : turn(outward);
             if (face != null) {
                 event.setRotation(face);
             }
@@ -64,19 +68,32 @@ public final class SteamPlacement extends EntityEventSystem<EntityStore, PlaceBl
 
     @Nullable
     public static RotationTuple align(World world, Vector3i at) {
-        RotationTuple chosen = null;
-        for (RotationTuple turn : RotationTuple.VALUES) {
-            if (turn.pitch() != RotationTuple.NONE.pitch() || turn.roll() != RotationTuple.NONE.roll()) {
-                continue;
-            }
-            Direction face = Direction.of(Blocks.rotate(turn, 0, 0, 1));
-            if (KineticTank.at(world, at.x - face.dx, at.y, at.z - face.dz) != null) {
-                if (chosen != null) {
-                    return null;
-                }
-                chosen = turn;
-            }
+        return align(world, at, SteamPower.ENGINE);
+    }
+
+    static boolean allowed(String key, Direction direction) {
+        return direction.dy == 0 || SteamPower.ENGINE.equals(key)
+            || SteamPower.WHISTLE.equals(key) && direction == Direction.UP;
+    }
+
+    @Nullable
+    public static RotationTuple align(World world, Vector3i at, String key) {
+        Direction chosen = null;
+        for (Direction face : Direction.ALL) {
+            if (!allowed(key, face) || KineticTank.at(world, at.x - face.dx, at.y - face.dy, at.z - face.dz) == null) continue;
+            if (chosen != null) return null;
+            chosen = face;
         }
-        return chosen;
+        return chosen == null ? null : turn(chosen);
+    }
+
+    @Nullable
+    private static RotationTuple turn(Direction face) {
+        for (RotationTuple turn : RotationTuple.VALUES) {
+            if (Direction.of(Blocks.rotate(turn, 0, 0, 1)) != face) continue;
+            // Keep side-mounted mechanisms upright and use one consistent roll for both vertical ports.
+            if (face.dy == 0 ? Blocks.rotate(turn, 0, 1, 0).y == 1 : Blocks.rotate(turn, 1, 0, 0).x == 1) return turn;
+        }
+        return null;
     }
 }

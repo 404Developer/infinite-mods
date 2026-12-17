@@ -398,7 +398,8 @@ def item(name, mesh, inputs, look, states, yaw, pitch, drive=None):
             "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
         },
         "BlockType": {
-            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "NESW",
+            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent",
+            "VariantRotation": "Pipe" if name in ("Steam_Engine", "Steam_Whistle") else "NESW",
             **look,
             "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#C08922",
             "Gathering": {"Breaking": {"GatherType": "Benches"}},
