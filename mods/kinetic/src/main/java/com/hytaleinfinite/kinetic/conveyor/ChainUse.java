@@ -178,7 +178,9 @@ public final class ChainUse extends BlockInteraction {
             var hand = context.getHeldItemContainer();
             short slot = context.getHeldItemSlot();
             if (hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) return false;
-            if (SPOOL.equals(held.getItemId())) {
+            if (c.station() && decorate(world, at.pos(), held)) {
+                result = c.goggles() ? "Goggles fitted" : "Goggles removed";
+            } else if (SPOOL.equals(held.getItemId())) {
                 result = spool(at, player.getUuid(), crouch, hand, slot);
             } else if (Parcel.TAG.equals(held.getItemId())) {
                 result = tune(world, at.pos(), held);

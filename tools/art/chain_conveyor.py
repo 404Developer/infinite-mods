@@ -189,7 +189,7 @@ def consignment(state):
     return Node("Parcel", children=parcel)
 
 
-def station(state, incoming):
+def station(state, incoming, goggles=False):
     """A roller elevator with an open throat, a narrow brass lift and sprung clamps."""
     parts = [
         *freight.shelf("Skid", 30, 30, 0, 2, STEEL, steps=(4, 2, 1)),
@@ -228,6 +228,13 @@ def station(state, incoming):
         ]))
         parts.append(part(f"Hatch{i}", (sign * 14, 6, 0), (2, 7, 16), STEEL,
                           **{("right" if i else "left"): fluted(COBALT)}))
+        if goggles:
+            parts.append(Node(f"Spectacles{i}", rot=quat("y", i * 180), children=[
+                part("Bridge", (0, 10.5, 14.5), (14, 1, 1), STEEL),
+                *[part("Rim", (s * 9.5, 7.5, 13.75), (6, 6, 1), BRASS) for s in (-1, 1)],
+                *[part("Lens", (s * 9.5, 7.5, 14.5), (4, 4, 1), TEAL) for s in (-1, 1)],
+                *[part("Glass", (s * 9.5 - 1, 8.5, 15.5), (1, 1, 1), IVORY) for s in (-1, 1)],
+            ]))
     tray = [
         part("Lifter", (0, 7, 0), (8, 10, 8), STEEL),
         part("Blade", (0, 12, 0), (16, 2, 15), BRASS, top=freight.lid(BRASS)),
@@ -445,6 +452,10 @@ def variants(name):
             yield state, state, None
         yield "ReadySend", "Sending", None
         yield "ReadyReceive", "Receiving", None
+        yield "Approach", "Receiving", None
+        for mode in ("Sending", "Receiving", "Full", "Paused", "ReadySend", "ReadyReceive", "Approach"):
+            yield "Goggles" + mode, {"ReadySend": "Sending", "ReadyReceive": "Receiving",
+                                     "Approach": "Receiving"}.get(mode, mode), None
         return
     for state in ("Running", "RunningBack", "Jammed", "Paused"):
         yield state, state, None
@@ -464,7 +475,10 @@ def save_block(kind, name):
     seed = b._made[0]
     for state, mode, pin in variants(name):
         b._made[0] = seed
-        model = chainwheel(name == JUNCTION, mode, pin) if wheel else station(mode, state == "Receiving")
+        pose = state.removeprefix("Goggles")
+        model = chainwheel(name == JUNCTION, mode, pin) if wheel else station(mode, pose == "Receiving", state != pose)
+        if pose == "Approach":
+            model.find("Tray").pos = (0, 4, 0)
         variant = name if state == "Idle" else name + "_" + state
         package(variant, model, b.spin_poses({"Rotor": ("y", 1)}) if wheel and state == "Running" else ())
         mesh = model.to_json()
@@ -484,7 +498,9 @@ def save_block(kind, name):
             base = look
             item = carried(name, model)
             continue
-        if pin is not None and mode != "Idle":
+        if state != pose and pose in ("Sending", "Receiving"):
+            look = {**definitions[pose], **look}
+        elif pin is not None and mode != "Idle":
             look = {**definitions[mode], **look}
         elif state in ("Running", "RunningBack", "Sending", "Receiving"):
             clip = anim.spin(reverse=state == "RunningBack") if wheel else lift(state)

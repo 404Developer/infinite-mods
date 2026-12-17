@@ -78,6 +78,8 @@ public final class ChainNode implements Component<ChunkStore> {
             return new ChainHook[size];
         })), (c, v) -> c.hooks.addAll(List.of(v)), c -> c.hooks.toArray(ChainHook[]::new))
         .documentation("Independent hook positions in dispatch order.").add()
+        .append(new KeyedCodec<>("Goggles", Codec.BOOLEAN), (c, v) -> c.goggles = v, c -> c.goggles)
+        .documentation("Decorative station lenses.").add()
         .append(new KeyedCodec<>("SendingStroke", Codec.INTEGER),
             (c, v) -> c.sendStroke = Math.clamp(v, 0, ChainLine.STROKE), c -> c.sendStroke)
         .documentation("Ticks left before sending again.").add()
@@ -94,6 +96,8 @@ public final class ChainNode implements Component<ChunkStore> {
     int branch = -1;
     Long mount;
     long mountToken;
+    boolean goggles;
+    boolean preparing;
     boolean sending;
     boolean both;
     final ArrayList<ItemStack> inbox = new ArrayList<>();
@@ -120,6 +124,8 @@ public final class ChainNode implements Component<ChunkStore> {
     }
 
     public boolean station() { return kind == STATION; }
+    public boolean goggles() { return station() && goggles; }
+    public boolean preparing() { return preparing; }
     public boolean anchored() { return mount != null; }
     public boolean onSpan() { return mount != null && mountToken != 0; }
     public boolean sending() { return sending || both; }
@@ -310,6 +316,7 @@ public final class ChainNode implements Component<ChunkStore> {
         copy.both = both;
         copy.inbox.addAll(inbox);
         copy.outbox.addAll(outbox);
+        copy.goggles = goggles;
         copy.sendStroke = sendStroke;
         copy.loose = loose;
         copy.address = address;

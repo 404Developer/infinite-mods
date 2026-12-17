@@ -45,6 +45,7 @@ final class ChainConveyorTests {
     private final int x, y, z;
     private SimpleItemContainer spools;
     private double heldAt;
+    private boolean prepared;
     private ItemStack mail;
 
     ChainConveyorTests(SelfTest test, World world, int x, int y, int z) {
@@ -66,6 +67,10 @@ final class ChainConveyorTests {
         test.step(373, this::recoverQueue);
         test.step(135, this::enable);
         test.step(144, this::betweenWheels);
+        for (int i = 145; i < 196; i++) test.step(i, () -> {
+            if (tray(18, 3).preparing() && tray(18, 3).received().isEmpty()
+                    && Blocks.state(world, x + 18, y + 2, z + 3).equals("GogglesApproach")) prepared = true;
+        });
         test.step(196, this::collectMidway);
         test.step(260, this::releaseStop);
         test.step(273, this::disconnectedStop);
@@ -316,6 +321,9 @@ final class ChainConveyorTests {
             wrench(p[0], 2, p[1], false);
             ChainUse.tune(world, pos(p[0], 2, p[1]), Parcel.tune(new ItemStack(Parcel.TAG), p[0] == 6 ? "West" : "East"));
         }
+        var goggles = new ItemStack("Kinetic_Engineer_Goggles");
+        test.expect(decorate(world, pos(18, 2, 3), goggles) && saved(tray(18, 3)).goggles()
+            && !decorate(world, left, goggles), "fit a pair of lenses to a station only and retain the finish");
         test.expect(trayPort(6, 2).insert(addressed("East"), false) == 1
                 && trayPort(18, 3).insert(addressed("West"), false) == 1, "two stations feed opposite strands midway");
     }
@@ -333,6 +341,9 @@ final class ChainConveyorTests {
     }
 
     private void collectMidway() {
+        test.expect(prepared, "the catch tray rises before its routed hook arrives and before any cargo transfer");
+        test.expect(decorate(world, pos(18, 2, 3), new ItemStack("Kinetic_Engineer_Goggles")) && !tray(18, 3).goggles(),
+            "remove the decorative goggles without disturbing delivery");
         test.expect(addressed("East").equals(trayPort(18, 3).extract(1, Parcel::box, false))
             && addressed("West").equals(trayPort(6, 2).extract(1, Parcel::box, false))
             && wheel(3, 1).loadCount() == 0 && wheel(23, 1).loadCount() == 0,

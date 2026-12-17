@@ -78,6 +78,7 @@ final class ChainLine {
                 if (stop.side() >= 0) stop.home().peers[stop.side()].stops.add(stop);
             }
             var t = tray.node();
+            t.preparing = false;
             if (t.anchored()) t.visuals.station(tray, stop);
             if (!tray.paused()) {
                 if (t.stroke > 0 || t.sendStroke > 0) {
@@ -114,8 +115,9 @@ final class ChainLine {
         for (Site tray : trays) {
             var t = tray.node();
             if (tray.paused()) t.status = "Paused by signal";
-            tray.state(tray.paused() ? "Paused" : t.sendStroke > 0 ? "Sending" : t.stroke > 0 ? "Receiving"
-                : t.loadCount() > 0 ? "Full" : t.sending ? "ReadySend" : "ReadyReceive");
+            String pose = tray.paused() ? "Paused" : t.sendStroke > 0 ? "Sending" : t.stroke > 0 ? "Receiving"
+                : t.preparing && t.room() ? "Approach" : t.loadCount() > 0 ? "Full" : t.sending ? "ReadySend" : "ReadyReceive";
+            tray.state(t.goggles() ? "Goggles" + pose : pose);
         }
     }
 
@@ -259,7 +261,11 @@ final class ChainLine {
                 } else if (end == length && !next.node.room()) {
                     w.waitFor("Next wheel full");
                 }
-                if (intercept(w, hook, before)) {
+                if (hook.distance < length && hook.distance + 8 * step >= length && !next.stops.isEmpty()) {
+                    var path = routes.to(next, hook.destination, !Parcel.box(hook.cargo));
+                    if (path != null && path.exit() < 0) path.stop().tray().node().preparing = true;
+                }
+                if (intercept(w, hook, before, 8 * step)) {
                     changed = true;
                     continue;
                 }
@@ -311,14 +317,18 @@ final class ChainLine {
         return null;
     }
 
-    private boolean intercept(Wheel w, ChainHook hook, double before) {
+    private boolean intercept(Wheel w, ChainHook hook, double before, double lookAhead) {
         if (w.stops.isEmpty()) return false;
         for (var stop : w.stops) {
             if (stop.sideAt(w) != hook.exit) continue;
             double at = stop.distanceAt(w);
-            if (at < before || at > hook.distance) continue;
+            if (at < before || at > hook.distance + lookAhead) continue;
             var path = routes.to(w, hook.destination, !Parcel.box(hook.cargo));
             if (path == null || path.stop() != stop) continue;
+            if (at > hook.distance) {
+                stop.tray().node().preparing = true;
+                continue;
+            }
             w.node.hooks.remove(hook);
             stop.tray().node().inbox.add(hook.cargo);
             w.node.transfers++;

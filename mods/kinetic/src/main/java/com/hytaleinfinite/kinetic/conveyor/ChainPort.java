@@ -71,6 +71,13 @@ record ChainPort(Site tray) implements ItemPort {
         return ItemLookup.find(world, x, y, z, Direction.UP);
     }
 
+    static boolean blocked(@Nullable Site tray) {
+        if (tray == null || tray.paused() || !tray.node().readyToExtract()) return false;
+        var port = below(tray);
+        if (port == null) return false;
+        return !port.canInsert() || tray.node().inbox.stream().noneMatch(item -> port.insert(item, true) > 0);
+    }
+
     static void push(Site tray) {
         var c = tray.node();
         if (c.inbox.isEmpty() || !c.readyToExtract() || tray.paused()) return;

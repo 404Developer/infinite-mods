@@ -116,6 +116,17 @@ public final class ChainConveyors extends BlockTracker {
     }
 
     /** The wheel may own several spans. Attach to the closest point, keeping the original token. */
+    public static boolean decorate(World world, long pos, ItemStack held) {
+        if (!world.isInThread() || ItemStack.isEmpty(held)
+                || !com.hytaleinfinite.kinetic.workshop.WorkshopKit.GOGGLES.equals(held.getItemId())) return false;
+        var tray = site(world, pos);
+        if (tray == null || !tray.node().station()) return false;
+        tray.node().goggles = !tray.node().goggles;
+        tray.save();
+        tray.sound();
+        return true;
+    }
+
     public static String anchor(World world, long wheel, long station) {
         Site source = site(world, wheel), tray = site(world, station);
         if (source == null || tray == null) return "Select a loaded wheel and station";
@@ -194,6 +205,10 @@ public final class ChainConveyors extends BlockTracker {
         lines.add(c.status);
         if (!c.station()) lines.add("Hooks · " + c.loadCount() + " / " + c.capacity());
         if (c.station()) {
+            if (c.preparing()) lines.add("Incoming · Catch tray raised");
+            if (!c.inbox.isEmpty() && ChainPort.blocked(site(world, BlockPos.pack(x, y, z)))) {
+                lines.add("Storage below is full or filtered");
+            }
             if (c.anchored()) lines.add((c.onSpan() ? "Span from " : "Wheel at ")
                 + BlockPos.x(c.mount) + ", " + BlockPos.y(c.mount) + ", " + BlockPos.z(c.mount));
             if (!c.loose) lines.add("Mail · " + c.loadCount() + " / " + c.capacity() + " · " + c.inbox.size()

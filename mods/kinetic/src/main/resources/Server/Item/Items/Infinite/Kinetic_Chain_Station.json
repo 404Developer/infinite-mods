@@ -147,6 +147,84 @@
               "Weight": 1
             }
           ]
+        },
+        "Approach": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Approach.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Approach.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GogglesSending": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesSending.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesSending.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Sending.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "GogglesReceiving": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesReceiving.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesReceiving.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_Receiving.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "GogglesFull": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesFull.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesFull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GogglesPaused": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesSending.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesPaused.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GogglesReadySend": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesSending.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesReadySend.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GogglesReadyReceive": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesSending.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesReadyReceive.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GogglesApproach": {
+          "CustomModel": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesApproach.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/ChainConveyor/Chain_Station_GogglesApproach.png",
+              "Weight": 1
+            }
+          ]
         }
       }
     },
