@@ -93,7 +93,7 @@
             {
               "SystemId": "Fire_Furnace_On",
               "TargetNodeName": "Fire",
-              "Scale": 0.3
+              "Scale": 0.24
             }
           ]
         },
@@ -112,7 +112,7 @@
             {
               "SystemId": "Fire_Furnace_On",
               "TargetNodeName": "Fire",
-              "Scale": 0.55
+              "Scale": 0.39
             }
           ]
         },
@@ -131,7 +131,139 @@
             {
               "SystemId": "Fire_Blue",
               "TargetNodeName": "Fire",
-              "Scale": 0.55
+              "Scale": 0.39
+            }
+          ]
+        },
+        "Goggles": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_Goggles.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_Goggles.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GogglesFading": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_GogglesFading.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_GogglesFading.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#742"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Furnace_On",
+              "TargetNodeName": "Fire",
+              "Scale": 0.24
+            }
+          ]
+        },
+        "GogglesLit": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_GogglesLit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_GogglesLit.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#b72"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Furnace_On",
+              "TargetNodeName": "Fire",
+              "Scale": 0.39
+            }
+          ]
+        },
+        "GogglesHot": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_GogglesHot.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_GogglesHot.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#59c"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Blue",
+              "TargetNodeName": "Fire",
+              "Scale": 0.39
+            }
+          ]
+        },
+        "Cap": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_Cap.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_Cap.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "CapFading": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_CapFading.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_CapFading.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#742"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Furnace_On",
+              "TargetNodeName": "Fire",
+              "Scale": 0.24
+            }
+          ]
+        },
+        "CapLit": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_CapLit.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_CapLit.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#b72"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Furnace_On",
+              "TargetNodeName": "Fire",
+              "Scale": 0.39
+            }
+          ]
+        },
+        "CapHot": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Burner_CapHot.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Burner_CapHot.png",
+              "Weight": 1
+            }
+          ],
+          "Light": {
+            "Color": "#59c"
+          },
+          "Particles": [
+            {
+              "SystemId": "Fire_Blue",
+              "TargetNodeName": "Fire",
+              "Scale": 0.39
             }
           ]
         }

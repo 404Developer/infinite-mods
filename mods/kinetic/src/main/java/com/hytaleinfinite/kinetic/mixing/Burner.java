@@ -91,6 +91,9 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
         .append(new KeyedCodec<>("CreativeHeat", Codec.STRING), (b, v) -> b.fixed = fixedHeat(v),
             b -> b.fixed == null ? "AUTO" : b.fixed.name())
         .documentation("Heat held in Creative mode, or AUTO to burn the remaining fuel.").add()
+        .append(new KeyedCodec<>("Headwear", Codec.STRING), (b, v) -> b.headwear =
+            "Goggles".equals(v) || "Cap".equals(v) ? v : "", b -> b.headwear)
+        .documentation("Decoration worn by the ember finch.").add()
         .build();
 
     private float secondsPerQuality = 10;
@@ -104,6 +107,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
     private float left;
     private int intake;
     @Nullable private Heat fixed;
+    private String headwear = "";
 
     public Burner() {}
 
@@ -113,6 +117,7 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
         left = other.left;
         intake = other.intake;
         fixed = other.fixed;
+        headwear = other.headwear;
     }
 
     @Override
@@ -143,6 +148,14 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
             case "COLD" -> Heat.COLD;
             default -> null;
         };
+    }
+
+    public String headwear() {
+        return headwear;
+    }
+
+    void setHeadwear(String name) {
+        headwear = name;
     }
 
     public boolean fixed() {

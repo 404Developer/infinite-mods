@@ -47,6 +47,7 @@ public final class BurnerInteraction extends BlockInteraction {
         short slot = context.getHeldItemSlot();
         if (ItemStack.isEmpty(held) || hand == null || slot < 0 || slot >= hand.getCapacity()
                 || !held.equals(hand.getItemStack(slot))) return false;
+        if (Burners.decorate(world, block.x, block.y, block.z, held)) return true;
         if (Burners.creativeHeat(world, block.x, block.y, block.z,
             commandBuffer.getComponent(entity, Player.getComponentType()), held)) return true;
         int put = Burners.use(world, block.x, block.y, block.z, held);

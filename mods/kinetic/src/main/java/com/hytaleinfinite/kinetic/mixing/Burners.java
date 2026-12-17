@@ -2,18 +2,24 @@ package com.hytaleinfinite.kinetic.mixing;
 
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
+import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
+import org.joml.Vector3d;
 
 /** Burners, each tick: each burns down what's in it, and shows how hot it burns. */
 public final class Burners {
@@ -68,11 +74,68 @@ public final class Burners {
                 burner.burn(seconds);
                 BlockEntities.markChanged(world, x, y, z);
             }
-            Blocks.setState(world, x, y, z, state(burner.heat()));
+            Blocks.setState(world, x, y, z, state(burner.heat(), burner.headwear()));
+            if (Math.floorMod(world.getTick() + Long.hashCode(pos), Math.max(1, world.getTps() / 4)) == 0) {
+                faceVisitor(world, x, y, z);
+            }
         }
     }
 
-    private static String state(Burner.Heat heat) {
+    /** The cage is rotationally symmetric. Only its occupant appears to turn. */
+    public static void faceVisitor(World world, int x, int y, int z) {
+        if (!world.isInThread() || at(world, x, y, z) == null) return;
+        double best = 64;
+        Vector3d toward = null;
+        for (var player : world.getPlayerRefs()) {
+            var ref = player.getReference();
+            if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()) continue;
+            var eye = BlockHit.eye(ref.getStore(), ref);
+            if (eye == null) continue;
+            var delta = new Vector3d(x + .5, y + .5, z + .5).sub(eye);
+            var distance = delta.lengthSquared();
+            if (distance > best || delta.x * delta.x + delta.z * delta.z < .25) continue;
+            var seen = WorkshopAim.trace(world, eye, delta, 8);
+            if (seen == null || !seen.equals(x, y, z)) continue;
+            best = distance;
+            toward = delta.negate();
+        }
+        if (toward == null) return;
+        var current = Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 0, 1);
+        // A small dead band prevents a player on a diagonal from making the burner flicker.
+        if (toward.x * current.x + toward.z * current.z + .2 >= Math.max(Math.abs(toward.x), Math.abs(toward.z))) return;
+        int dx = Math.abs(toward.x) > Math.abs(toward.z) ? (int) Math.signum(toward.x) : 0;
+        int dz = dx == 0 ? (int) Math.signum(toward.z) : 0;
+        for (var rotation : RotationTuple.VALUES) {
+            if (Blocks.rotate(rotation, 0, 1, 0).equals(0, 1, 0) && Blocks.rotate(rotation, 0, 0, 1).equals(dx, 0, dz)) {
+                Blocks.reorient(world, x, y, z, rotation);
+                return;
+            }
+        }
+    }
+
+    public static boolean decorate(World world, int x, int y, int z, ItemStack held) {
+        if (!world.isInThread() || ItemStack.isEmpty(held)) return false;
+        String name = switch (held.getItemId()) {
+            case WorkshopKit.GOGGLES -> "Goggles";
+            case RailDispatch.TIMETABLE -> "Cap";
+            default -> null;
+        };
+        var burner = name == null ? null : at(world, x, y, z);
+        if (burner == null) return false;
+        String next = name.equals(burner.headwear()) ? "" : name;
+        if (!Blocks.setState(world, x, y, z, state(burner.heat(), next))) return false;
+        burner.setHeadwear(next);
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
+    private static String state(Burner.Heat heat, String hat) {
+        if (!hat.isEmpty()) return switch (heat) {
+            case COLD -> hat;
+            case FADING -> hat.equals("Cap") ? "CapFading" : "GogglesFading";
+            case LIT -> hat.equals("Cap") ? "CapLit" : "GogglesLit";
+            case HOT -> hat.equals("Cap") ? "CapHot" : "GogglesHot";
+        };
         return switch (heat) {
             case COLD -> Blocks.DEFAULT_STATE;
             case FADING -> FADING;
@@ -91,7 +154,7 @@ public final class Burners {
             return 0;
         }
         BlockEntities.markChanged(world, x, y, z);
-        Blocks.setState(world, x, y, z, state(burner.heat()));
+        Blocks.setState(world, x, y, z, state(burner.heat(), burner.headwear()));
         return 1;
     }
 
@@ -103,7 +166,7 @@ public final class Burners {
         if (burner == null) return false;
         burner.cycleHeat();
         BlockEntities.markChanged(world, x, y, z);
-        Blocks.setState(world, x, y, z, state(burner.heat()));
+        Blocks.setState(world, x, y, z, state(burner.heat(), burner.headwear()));
         return true;
     }
 

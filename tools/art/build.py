@@ -2916,7 +2916,40 @@ def coals_top(face, w, h, where, seed, outline, glow):
     return img
 
 
-def burner_model(glow: str | None = None) -> Model:
+def ember_finch(glow, hat):
+    """A little bird with a coal crest, a brass beak and wings the colour of the fire."""
+    body = TEAL if glow == "Hot" else COPPER
+    plumage = COBALT if glow == "Hot" else RED
+    tuft = PEARL if glow == "Hot" else AMBER
+    bird = Node("Finch", pos=(0, 15, 0))
+    bird.add(
+        Box("Breast", pos=(0, -3, .5), size=(10, 6, 7), paint=plain(body, 2)),
+        Box("Bib", pos=(0, -3, 4.5), size=(6, 4, 1), paint=plain(tuft, 3), shading="fullbright"),
+        Box("Face", pos=(0, 2, 1), size=(12, 6, 10), paint=plain(body, 3)),
+        Box("Bill", pos=(0, .5, 7.5), size=(2, 2, 3), paint=plain(BRASS, 3)),
+        Box("Tail", pos=(0, -2, -6), size=(6, 2, 6), rot=quat("x", 28), paint=plain(plumage, 2)),
+    )
+    for sign, side in ((1, "R"), (-1, "L")):
+        bird.add(Box("Wing" + side, pos=(sign * 6.5, -3, -.5), size=(3, 5, 8), rot=quat("z", sign * 13),
+                     paint=plain(plumage, 3)))
+        if hat == "Goggles":
+            bird.add(Box("Rim" + side, pos=(sign * 3, 2.5, 6.5), size=(5, 5, 1), paint=plain(BRASS, 2)),
+                     Box("Lens" + side, pos=(sign * 3, 2.5, 7.5), size=(3, 3, 1), paint=plain(TEAL, 2)))
+        else:
+            bird.add(Box("Eye" + side, pos=(sign * 3, 2.5, 6.5), size=(3, 3, 1), paint=plain(GRAPHITE, 0)))
+        bird.add(Box("Spark" + side, pos=(sign * 3 - .5, 3, 8.5 if hat == "Goggles" else 7.5), size=(1, 1, 1),
+                     paint=plain(PEARL, 3), shading="fullbright"))
+    if hat == "Cap":
+        bird.add(Box("Cap", pos=(0, 7, .5), size=(14, 4, 11), paint=plain(COBALT, 2)),
+                 Box("Peak", pos=(0, 5.5, 7.5), size=(12, 1, 3), paint=plain(GRAPHITE, 1)),
+                 Box("Badge", pos=(0, 7.5, 6.5), size=(3, 2, 1), paint=plain(BRASS, 3)))
+    else:
+        bird.add(Box("Crest", pos=(0, 7, -1), size=(3, 5, 5), rot=quat("x", -19),
+                     paint=plain(tuft, 3), shading="fullbright"))
+    return bird
+
+
+def burner_model(glow: str | None = None, hat: str | None = None) -> Model:
     """The burner: a cage of steel bars between brass bands, on a steel foot, round a bed of coals,
     which glow as it burns. Its top band is the seat a basin stands on. Its node Fire is where its
     flames burn."""
@@ -2933,6 +2966,7 @@ def burner_model(glow: str | None = None) -> Model:
             *sh.slab("Coals", bed, 2, 6, {"top": coals_top(Outline(bed), glow), "*": graphite_wall(MODEL, 2, 6)}, bottom=False),
             *bars,
             *sh.slab("Seat", seat, 26, 30, {"top": brass_face(Outline(seat, hole=hole_of(30, sh.disc(22))), lit=True), "bottom": UNDERSIDE, "*": brass_wall(MODEL, 26, 30, tone=2)}),
+            *([] if hat is None else [ember_finch(glow, hat)]),
             Node("Fire", pos=(0, 6, 0)),
         ]
     )
@@ -2957,6 +2991,40 @@ def mix_bits_picture() -> np.ndarray:
                 if mark in shade:
                     img[8 * (k // 2) + 2 + j, 8 * (k % 2) + 2 + i] = (shade[mark],) * 3 + (1.0,)
     return particle_frames(img)
+
+
+def build_burners():
+    made = _made[0]
+    ramps = px.KINETIC + (TEAL, AMBER, PEARL, COBALT, RED, COPPER)
+    fires = {
+        "Fading": ("#742", "Fire_Furnace_On", .24),
+        "Lit": ("#b72", "Fire_Furnace_On", .39),
+        "Hot": ("#59c", "Fire_Blue", .39),
+    }
+    states = {}
+    for hat in ("", "Goggles", "Cap"):
+        for glow in ("", *fires):
+            _made[0] = MIXER_SEEDS + 120
+            state = hat + glow
+            name = "Burner" + ("_" + state if state else "")
+            block(KINETIC, "Kinetic", name, None if state else "Kinetic_Burner", burner_model(glow or None, hat),
+                  None if state else [((-15, 0, -15), (15, 30, 15))], ramps,
+                  icon_rotation=tilt("y", 45) @ tilt("x", -14))
+            if not state:
+                continue
+            path = f"Blocks/Infinite/Kinetic/{name}"
+            view = {"CustomModel": path + ".blockymodel", "CustomModelTexture": [{"Texture": path + ".png", "Weight": 1}]}
+            if glow:
+                light, fire, scale = fires[glow]
+                view.update(Light={"Color": light}, Particles=[{"SystemId": fire, "TargetNodeName": "Fire", "Scale": scale}])
+            states[state] = view
+
+    def burner_item(b):
+        b["ParticleColor"] = "#3a3d42"
+        b["State"] = {"Definitions": states}
+
+    edit_item(KINETIC, "Kinetic_Burner", burner_item)
+    _made[0] = made
 
 
 def build_ember_cage():
@@ -3011,30 +3079,7 @@ def build_mixer() -> None:
 
     edit_item(KINETIC, "Kinetic_Basin", basin_item)
 
-    burning = {
-        # The game's own fire, and its light: as a furnace burns, low, and fiercely, in blue.
-        "Fading": ("#742", "Fire_Furnace_On", 0.3),
-        "Lit": ("#b72", "Fire_Furnace_On", 0.55),
-        "Hot": ("#59c", "Fire_Blue", 0.55),
-    }
-    _made[0] = MIXER_SEEDS + 120
-    block(KINETIC, "Kinetic", "Burner", "Kinetic_Burner", burner_model(), [((-15, 0, -15), (15, 30, 15))], ramps + (TEAL, AMBER, PEARL))
-    states = {}
-    for state, (light, fire, scale) in burning.items():
-        _made[0] = MIXER_SEEDS + 120
-        block(KINETIC, "Kinetic", f"Burner_{state}", None, burner_model(state), None, ramps + (TEAL, AMBER, PEARL))
-        states[state] = {
-            "CustomModel": f"Blocks/Infinite/Kinetic/Burner_{state}.blockymodel",
-            "CustomModelTexture": [{"Texture": f"Blocks/Infinite/Kinetic/Burner_{state}.png", "Weight": 1}],
-            "Light": {"Color": light},
-            "Particles": [{"SystemId": fire, "TargetNodeName": "Fire", "Scale": scale}],
-        }
-
-    def burner_item(b):
-        b["ParticleColor"] = "#3a3d42"
-        b["State"] = {"Definitions": states}
-
-    edit_item(KINETIC, "Kinetic_Burner", burner_item)
+    build_burners()
     build_ember_cage()
     save_png(mix_bits_picture(), KINETIC / "Common/Particles/Textures/Infinite/Kinetic_Mixing.png")
     _made[0] = made
