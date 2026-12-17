@@ -323,6 +323,7 @@ public final class Handling extends BlockTracker {
         lines.add(h.status + (h.stage() == IDLE ? "" : " · " + Math.round(h.progress() * 100) + "%"));
         lines.add(settings(at));
         if (ARM.equals(at.id)) {
+            if (h.goggles) lines.add("Fitted goggles");
             lines.add("Pickup · " + MechanicalArm.ports(at, h.inputs));
             lines.add("Delivery · " + MechanicalArm.ports(at, h.outputs));
         }

@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.Hands;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -94,6 +95,11 @@ public final class HandlingUse extends BlockInteraction {
             }
             if (!ARM.equals(at.id())) {
                 return null;
+            }
+            if (crouch && WorkshopKit.GOGGLES.equals(tool.getItemId())) {
+                h.goggles = !h.goggles;
+                at.save();
+                return h.goggles ? "Fitted goggles to the arm" : "Removed arm goggles";
             }
             h.filter = new HandlingFilter().sample(tool);
             at.save();

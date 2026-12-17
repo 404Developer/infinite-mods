@@ -175,7 +175,20 @@ def arm_pose(frame, direction, distance, height=0):
     }
 
 
-def arm(lit=False):
+def spectacles():
+    """Folded copper arms and twin glass lenses follow the gripper through every pose."""
+    parts = [Box("Bridge", (0, .5, 5.75), size=(4, 1, 1), paint=b.metal(COPPER))]
+    for side, s in (("Left", -1), ("Right", 1)):
+        parts.extend([
+            Box(side + "Temple", (s * 8.5, .5, 1), size=(1, 2, 9), paint=b.metal(COPPER)),
+            Box(side + "Rim", (s * 4.5, .5, 5), size=(7, 7, 2), paint=b.metal(BRASS)),
+            Box(side + "Glass", (s * 4.5, .5, 6.5), size=(5, 5, 1), paint=b.metal(TEAL), shading="fullbright"),
+            Box(side + "Glint", (s * 4.5 - 1, 1.5, 7.25), size=(2, 1, 1), paint=b.metal(IVORY), shading="fullbright"),
+        ])
+    return parts
+
+
+def arm(lit=False, goggles=False):
     elbow, palm, lower, upper, _ = linkage(0, 1)
     # The 8-tooth pinions sit half a pitch apart on the exposed front of the saddle.
     parts = [
@@ -195,7 +208,7 @@ def arm(lit=False):
             knuckle("Shoulder"),
             cylinder("Lower", COBALT, lower),
             Node("Elbow", elbow, children=[knuckle("Joint"), cylinder("Upper", RED, upper)]),
-            Node("Palm", palm, children=gripper(lit)),
+            Node("Palm", palm, children=gripper(lit) + (spectacles() if goggles else [])),
         ]),
     ]
     return Model(parts)
@@ -675,6 +688,26 @@ def working(name, seed, mesh):
             look.update(CustomModelAnimation=animation, Looping=name == ARM,
                         CustomModelAnimationSpeed=0 if name == ARM else 1)
         states[state] = look
+    if name == ARM:
+        fitted = name + "_Goggles"
+        path = f"{BASE}/{fitted}.blockymodel"
+        for lit in (False, True):
+            b._made[0] = seed
+            model = arm(lit, goggles=True)
+            model.pack()
+            b.write_report(fitted, model, px.KINETIC, trial_poses(ARM))
+            mesh = model.to_json()
+            if lit:
+                assert mesh == base
+            else:
+                base = mesh
+                b.write_small_json(COMMON / path, base)
+            save_png(model.texture, COMMON / f"{BASE}/{fitted}{'_Lit' if lit else ''}.png")
+        # Keep the same frame offsets when putting on or removing goggles mid-trip.
+        copies = {"Goggles" + state: {**props, "CustomModel": path, "CustomModelTexture": texture(fitted + "_Lit")}
+                  for state, props in states.items()}
+        states.update(copies)
+        states["Goggles"] = {"CustomModel": path, "CustomModelTexture": texture(fitted)}
     return states
 
 

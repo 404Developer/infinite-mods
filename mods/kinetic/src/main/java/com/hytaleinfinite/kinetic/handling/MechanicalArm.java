@@ -226,9 +226,9 @@ final class MechanicalArm {
         var frames = BlockFrames.of(at.world());
         if (h.stage == IDLE) {
             frames.letGo(at.x(), at.y(), at.z());
-            at.state(Blocks.DEFAULT_STATE);
+            at.state(h.goggles ? "Goggles" : Blocks.DEFAULT_STATE);
         } else {
-            String state = ArmReach.state(h.port);
+            String state = (h.goggles ? "Goggles" : "") + ArmReach.state(h.port);
             boolean changed = !state.equals(Blocks.state(at.world(), at.x(), at.y(), at.z()));
             at.state(state);
             float frame = ArmReach.frame(h.port, h.progress);

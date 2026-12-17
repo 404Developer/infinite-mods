@@ -44,6 +44,8 @@ public final class HandlingUnit implements Component<ChunkStore> {
         .documentation("Launched loads in order, oldest first.").add()
         .append(new KeyedCodec<>("Filter", HandlingFilter.CODEC), (h, v) -> h.filter = v, h -> h.filter)
         .documentation("A copy of the applied card.").add()
+        .append(new KeyedCodec<>("Goggles", Codec.BOOLEAN), (h, v) -> h.goggles = v, h -> h.goggles)
+        .documentation("Decorative spectacles fitted to the arm.").add()
         .append(new KeyedCodec<>("Batch", Codec.INTEGER), (h, v) -> {
             h.batch = Math.clamp(v, 0, BATCHES.length - 1);
             // Older ejectors shared the arm's presets. Keep an explicitly saved load.
@@ -134,6 +136,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     // Cosmetic delays and live diagnostics never decide when a stack changes hands.
     int openTicks;
     EjectorRiders riders;
+    boolean goggles;
     boolean watchingBelt;
     String status = "Idle";
 
@@ -160,6 +163,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public int outputs() { return mask(outputs); }
     public int pickupCount() { return inputs.cardinality(); }
     public int deliveryCount() { return outputs.cardinality(); }
+    public boolean goggles() { return goggles; }
     public Order order() { return order; }
     public int distance() { return distance; }
     public int rise() { return rise; }
@@ -199,6 +203,7 @@ public final class HandlingUnit implements Component<ChunkStore> {
         copy.cargo = cargo;
         for (var flight : flights) copy.flights.add(flight.copy());
         copy.filter = filter;
+        copy.goggles = goggles;
         copy.batch = batch;
         copy.launchSize = launchSize;
         copy.single = single;

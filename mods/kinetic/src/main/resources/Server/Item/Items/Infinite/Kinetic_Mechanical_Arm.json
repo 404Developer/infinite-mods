@@ -505,6 +505,471 @@
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach29.blockyanim",
           "Looping": true,
           "CustomModelAnimationSpeed": 0
+        },
+        "GogglesWest": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_West.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesWest2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_West2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesEast": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_East.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesEast2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_East2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesNorth": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_North.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesNorth2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_North2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesSouth": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_South.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesSouth2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_South2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach0.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach1.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach2.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach3.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach4.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach5.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach6.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach7.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach8.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach9": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach9.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach10": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach10.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach11": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach11.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach12": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach12.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach13": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach13.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach14": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach14.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach15": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach15.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach16": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach16.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach17": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach17.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach18": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach18.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach19": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach19.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach20": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach20.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach21": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach21.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach22": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach22.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach23": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach23.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach24": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach24.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach25": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach25.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach26": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach26.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach27": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach27.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach28": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach28.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "GogglesReach29": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles_Lit.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Reach29.blockyanim",
+          "Looping": true,
+          "CustomModelAnimationSpeed": 0,
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel"
+        },
+        "Goggles": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Handling/Mechanical_Arm_Goggles.png",
+              "Weight": 1
+            }
+          ]
         }
       }
     },
