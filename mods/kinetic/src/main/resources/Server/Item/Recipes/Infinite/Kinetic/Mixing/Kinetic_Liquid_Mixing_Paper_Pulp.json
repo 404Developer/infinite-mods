@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Ingredient_Fibre",
+      "Quantity": 4
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Paper_Pulp",
+    "Quantity": 4
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Paper_Pulp",
+      "Quantity": 4
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing"
+    }
+  ],
+  "TimeSeconds": 5
+}

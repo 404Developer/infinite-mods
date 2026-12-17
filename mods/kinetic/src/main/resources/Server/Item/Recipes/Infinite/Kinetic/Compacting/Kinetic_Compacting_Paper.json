@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Paper_Pulp",
+      "Quantity": 2
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Paper",
+    "Quantity": 2
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Paper",
+      "Quantity": 2
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

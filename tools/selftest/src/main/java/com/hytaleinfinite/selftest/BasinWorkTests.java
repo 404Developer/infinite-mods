@@ -152,6 +152,19 @@ final class BasinWorkTests {
             && Mixes.make(bars, sweets, bars.heat()) && Mixes.make(melt, sweets, melt.heat())
             && sweets.fluidPort(WEST).amount() == 0 && sweets.fluidPort(EAST).amount() == 250
             && "Chocolate".equals(sweets.fluidPort(EAST).fluid()), "press and melt a chocolate bar with no loss");
+        var honey = compact.stream().filter(m -> m.recipe().getId().endsWith("_Honey_Block")).findFirst().orElseThrow();
+        var recover = liquid.stream().filter(m -> m.recipe().getId().endsWith("_Melt_Honey")).findFirst().orElseThrow();
+        var hive = new Basin();
+        test.expect(hive.fluidPort(WEST).insert("Honey", 1_000, false) == 1_000
+            && Mixes.make(honey, hive, honey.heat()) && Mixes.make(recover, hive, recover.heat())
+            && hive.fluidPort(EAST).amount() == 1_000 && "Honey".equals(hive.fluidPort(EAST).fluid()),
+            "one pressed Honey Block melts back into one full bucket");
+        var pulp = liquid.stream().filter(m -> m.recipe().getId().endsWith("_Paper_Pulp")).findFirst().orElseThrow();
+        var paper = compact.stream().filter(m -> m.recipe().getId().endsWith("_Paper")).findFirst().orElseThrow();
+        var vat = new Basin();
+        test.expect(vat.fluidPort(NORTH).insert(WATER, 1_000, false) == 1_000 && vat.insert(new ItemStack("Ingredient_Fibre", 4), false) == 4
+            && Mixes.make(pulp, vat, pulp.heat()) && Mixes.make(paper, vat, paper.heat()) && Mixes.make(paper, vat, paper.heat())
+            && vat.fluidPort(EAST).amount() == 500, "press four sheets of paper and recover half the water");
         fullItemOutput(compact);
         var quench = liquid.stream().filter(m -> m.recipe().getId().endsWith("_Quench")).findFirst().orElseThrow();
         var funnel = compact.stream().filter(m -> m.recipe().getId().equals("Kinetic_Compacting_Funnel")).findFirst().orElseThrow();
@@ -314,6 +327,23 @@ final class BasinWorkTests {
         taken.clear();
         test.expect(Basins.use(world, x + HAND, y, z, empty, taken) == 1 && west.amount() + north.amount() == 0
             && "Lava".equals(FluidContainers.fluid(taken.getFirst())), "a canister recovers a split measure");
+        taken.clear();
+        var sponge = new ItemStack("Kinetic_Basin_Sponge", 2);
+        var hand = Basins.at(world, x + HAND, y, z);
+        test.expect(Basins.use(world, x + HAND, y, z, sponge, taken) == 0 && taken.isEmpty(), "a dry basin keeps its sponge dry");
+        west.insert(WATER, 500, false);
+        north.insert("Lava", 500, false);
+        var quench = Mixes.of(new Mixer()).stream().filter(m -> m.recipe().getId().endsWith("_Quench")).findFirst().orElseThrow();
+        test.expect(Mixes.make(quench, hand, quench.heat()), "pour a product before wiping the basin");
+        west.insert("Honey", 123, false);
+        north.insert("Chocolate", 47, false);
+        test.expect(Basins.use(world, x + HAND, y, z, sponge, taken) == 1 && taken.size() == 1
+            && "Kinetic_Soaked_Sponge".equals(taken.getFirst().getItemId())
+            && hand.fluidPorts(null).stream().allMatch(p -> p.amount() == 0), "one sponge clears feeds and finished liquids");
+        taken.clear();
+        Basins.use(world, x + HAND, y, z, null, taken);
+        test.expect(taken.stream().anyMatch(i -> "Rock_Magma_Cooled".equals(i.getItemId())),
+            "a sponge leaves the finished solid for collection");
     }
 
     private void load() {

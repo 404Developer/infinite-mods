@@ -1,0 +1,28 @@
+{
+  "Input": [
+    {
+      "ItemId": "Infinite_Canister_Honey",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Honey_Block",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Honey_Block",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Compacting"
+    }
+  ],
+  "TimeSeconds": 2
+}

@@ -111,11 +111,54 @@ def vessel(apiary):
     write_json(ITEMS / f"Items/Infinite/{key}.json", item)
 
 
+@b.painter
+def amber(face, w, h, seed):
+    x, y = px.grid(w, h)
+    m = (x + (y // 6 % 2) * 4) % 8
+    n = y % 6
+    edge = (x < 2) | (y < 2) | (x >= w - 2) | (y >= h - 2)
+    seam = (m == 0) | ((n == 0) & (m > 1) & (m < 7)) | ((n == 1) & ((m == 1) | (m == 7)))
+    light = ((x + y) % 19 < 3) & ~edge
+    img = px.image(BRASS, 2 + px.tiles(x, y, seed, 3, 2, .7) + light - seam)
+    img[edge, :3] = COPPER(2)
+    img[(y == 0) | (x == 0), :3] = BRASS(4)
+    img[(y == h - 1) | (x == w - 1), :3] = COPPER(1)
+    img[px.hash2(x, y, seed + 17) > .88, :3] = BRASS(3)
+    return img
+
+
+def honey_block():
+    b._made[0] = 159000
+    key = "Kinetic_Honey_Block"
+    path = FOLDER + "/Honey_Block"
+    model = Model([Box("Comb", (0, 16, 0), size=(32, 32, 32), paint=amber())])
+    model.pack()
+    b.write_report(key, model, px.KINETIC)
+    b.write_small_json(COMMON / (path + ".blockymodel"), model.to_json())
+    save_png(model.texture, COMMON / (path + ".png"))
+    icon = "Icons/ItemsGenerated/" + key + ".png"
+    save_png(b.render_icon(model, yaw=-36, pitch=29), COMMON / icon)
+    write_json(ITEMS / f"Block/Hitboxes/Infinite/{key}.json", hitbox_json([((-16, 0, -16), (16, 32, 16))]))
+    write_json(ITEMS / f"Items/Infinite/{key}.json", {
+        "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
+        "Categories": ["Infinite.Materials"], "Icon": icon,
+        "IconProperties": {"Scale": .6, "Rotation": [22.5, 45, 22.5], "Translation": [0, -12]},
+        "PlayerAnimationsId": "Block", **b.held_item(b.KINETIC, key, model, miniature=True),
+        "BlockType": {
+            "Material": "Solid", "DrawType": "Model", "Opacity": "Solid",
+            "CustomModel": path + ".blockymodel", "CustomModelTexture": [{"Texture": path + ".png", "Weight": 1}],
+            "HitboxType": key, "BlockSoundSetId": "Wood", "BlockParticleSetId": "Wood", "ParticleColor": "#D4AF37",
+            "Gathering": {"Breaking": {"GatherType": "SoftBlocks"}},
+        },
+    })
+
+
 def build_garden_vessels():
     seed = b._made[0]
     try:
         vessel(True)
         vessel(False)
+        honey_block()
     finally:
         b._made[0] = seed
 

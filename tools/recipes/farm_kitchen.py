@@ -80,6 +80,10 @@ def farm_kitchen() -> dict[str, dict]:
     # One recipe owned by the pantry. An installed electric mill can use the same fruit and yield.
     recipes["Provisions/Kinetic_Provisions_Spiral_Nibs"]["BenchRequirement"].append(
         {"Id": "Circuitry_Pulverizer", "Type": "Processing"})
+    bench("Basin_Sponge", [("Kinetic_Paper_Pulp", 2), ("Ingredient_Fabric_Scrap_Cotton", 1)], "Kinetic_Basin_Sponge")
+    add("Dry_Sponge", "Kinetic_Smoking", [("Kinetic_Soaked_Sponge", 1)], "Kinetic_Basin_Sponge", seconds=5)
+    bench("Paper_Tags", [("Kinetic_Paper", 1), ("Ingredient_Bar_Copper", 1)], "Kinetic_Address_Tag")
+    bench("Paper_Blueprint", [("Kinetic_Paper", 2), ("Ingredient_Stick", 2), ("Kinetic_Plate_Copper", 1)], "Kinetic_Blueprint")
     add("Mill_Hay", "Kinetic_Millstone", [("Ingredient_Hay", 1)], meal, 4, seconds=4)
     compost = [(meal, 1), ("Soil_Dirt", 1), ("Ingredient_Fibre", 1)]
     add("Feed", "Farmingbench", compost, dressing, 2, category="Farming")

@@ -377,6 +377,30 @@ def ember(hot):
     return pieces
 
 
+def pulp():
+    pieces = sh.slab("Pulp", sh.rounded(17, 13, (2, 1)), 0, 4, crumb(IVORY, 1, GREEN))
+    pieces += sh.slab("Foam", sh.rounded(13, 10, (2, 1)), 4, 7, crumb(IVORY, 2, COPPER))
+    for i, (x, z) in enumerate(((-4, 1), (0, -2), (3, 2))):
+        pieces.append(Box("Fibre", (x, 7.5, z), quat("y", i * 47), size=(5, 1, 1), paint=weave(COPPER)))
+    return pieces
+
+
+def sponge(wet):
+    shore = TEAL if wet else BRASS
+    parts = sh.slab("Pad", sh.rounded(18, 13, (2, 1)), 0, 4, crumb(shore, 2, IVORY))
+    parts += sh.slab("Scrub", sh.rounded(18, 13, (2, 1)), 4, 6, weave(GREEN))
+    parts += sh.slab("Suds", sh.rounded(18, 13, (2, 1)), 6, 8, crumb(shore, 3, GREEN))
+    if wet:
+        parts += [Box("Drop", (x, 8.5, z), size=(3, 1, 2), paint=b.metal(TEAL, 3))
+                  for x, z in ((-5, -3), (4, 3), (1, -1))]
+    return parts
+
+
+def paper():
+    return [Box("Page", (0, i + .5, 0), quat("y", 6 * i - 8), size=(18, 1, 14),
+                paint=weave(IVORY)) for i in range(4)]
+
+
 def nibs():
     return [Box("Nib", (x, y, z), quat("y", 13 + 29 * i), size=(6, 4, 5),
                 paint=crumb(COPPER, i % 2 - 1, GRAPHITE))
@@ -495,6 +519,10 @@ def build_farm_provisions():
             ("Honey_Bottle", lambda: bottle(BRASS, IVORY), -23, 20),
             ("Hot_Chocolate", lambda: bottle(COPPER, TEAL), -23, 20),
             ("Builders_Tea", lambda: bottle(GREEN, IVORY), -23, 20),
+            ("Paper_Pulp", pulp, -27, 34),
+            ("Basin_Sponge", lambda: sponge(False), -32, 34),
+            ("Soaked_Sponge", lambda: sponge(True), -32, 34),
+            ("Paper", paper, -26, 42),
         )):
             b._made[0] = 151400 + index * 250
             save(name, factory(), yaw, pitch)

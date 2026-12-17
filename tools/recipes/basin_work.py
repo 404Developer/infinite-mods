@@ -61,6 +61,10 @@ def basin_work() -> dict[str, dict]:
     press("Chocolate_Bar", [], [("Kinetic_Chocolate_Bar", 1)], take=[("Chocolate", 250)])
     mix("Melt_Chocolate", [("Kinetic_Chocolate_Bar", 1)], [], give=[("Chocolate", 250)], heat=hot)
     press("Ember_Base", [("Kinetic_Grain_Mix", 1), ("Ingredient_Charcoal", 2)], [("Kinetic_Ember_Base", 1)])
+    press("Honey_Block", [], [("Kinetic_Honey_Block", 1)], take=[("Honey", 1000)])
+    mix("Melt_Honey", [("Kinetic_Honey_Block", 1)], [], give=[("Honey", 1000)], heat=hot)
+    mix("Paper_Pulp", [("Ingredient_Fibre", 4)], [("Kinetic_Paper_Pulp", 4)], take=water)
+    press("Paper", [("Kinetic_Paper_Pulp", 2)], [("Kinetic_Paper", 2)], give=[("Water", 250)])
     press("Wild_Honey", [("Deco_Hive", 1)], [], give=[("Honey", 1000)])
 
     # A bucket of dye bath treats a batch of eight. White wool can be recovered by washing.

@@ -1,0 +1,35 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Paper_Pulp.name",
+    "Description": "kinetic.items.Kinetic_Paper_Pulp.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Paper_Pulp.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Paper_Pulp.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Paper_Pulp.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 25,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  }
+}

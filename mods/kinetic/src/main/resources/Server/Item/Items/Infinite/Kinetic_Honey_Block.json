@@ -1,0 +1,47 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Honey_Block.name",
+    "Description": "kinetic.items.Kinetic_Honey_Block.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Honey_Block.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Honey_Block_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Honey_Block_Held.png",
+  "Scale": 1.0,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Solid",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Honey_Block.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fluids/Honey_Block.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Honey_Block",
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#D4AF37",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "SoftBlocks"
+      }
+    }
+  }
+}

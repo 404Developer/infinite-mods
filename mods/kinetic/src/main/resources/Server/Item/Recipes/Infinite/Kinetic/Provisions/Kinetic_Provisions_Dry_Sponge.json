@@ -1,0 +1,25 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Soaked_Sponge",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Basin_Sponge",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Basin_Sponge",
+      "Quantity": 1
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Smoking",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 5
+}

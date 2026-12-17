@@ -1,0 +1,34 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Honey_Block",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Infinite_Canister_Honey",
+    "Quantity": 1,
+    "Metadata": {
+      "Millibuckets": 1000
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Infinite_Canister_Honey",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 1000
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing",
+      "Categories": [
+        "Heated"
+      ]
+    }
+  ],
+  "TimeSeconds": 5
+}

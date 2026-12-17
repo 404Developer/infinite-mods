@@ -95,6 +95,13 @@ final class BasinFluids {
         return west.amount() + north.amount() + east.amount() + south.amount();
     }
 
+    boolean wipe() {
+        if (!hasFeed()) return false;
+        for (var tank : feeds) tank.set("", 0);
+        for (var tank : products) tank.set("", 0);
+        return true;
+    }
+
     /** The largest share gives the surface its colour. */
     @Nullable
     FluidStore surface() {

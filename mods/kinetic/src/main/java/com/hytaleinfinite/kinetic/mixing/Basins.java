@@ -171,6 +171,11 @@ public final class Basins {
         int put = 0;
         if (ItemStack.isEmpty(held)) {
             taken.addAll(basin.takeAll());
+        } else if ("Kinetic_Basin_Sponge".equals(held.getItemId())) {
+            if (basin.fluids.wipe()) {
+                taken.add(new ItemStack("Kinetic_Soaked_Sponge"));
+                put = 1;
+            }
         } else if (LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null) {
             ItemStack result = basin.fluids.exchange(held);
             if (result != null) {
