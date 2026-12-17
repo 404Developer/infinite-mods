@@ -43,6 +43,7 @@ import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WrenchPage;
+import com.hytaleinfinite.kinetic.power.ValveHandle;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.power.EnclosedDrives;
 import com.hytaleinfinite.signals.LeverInteraction;
@@ -641,7 +642,53 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 "a fitted line returns exactly one ordinary pipe");
             stance(motion, false);
             for (int i : new int[]{-1, 1}) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
-            wrenchParts(visitor, at, motion, head, click, restore);
+            colours(visitor, bar, hand, at, motion, click, () -> wrenchParts(visitor, at, motion, head, click, restore));
+        });
+    }
+
+    private void colours(PretendPlayer visitor, ItemContainer bar, short slot, Vector3i at, MovementStatesComponent motion,
+                         int delay, Runnable then) {
+        var blue = new ItemStack("Cloth_Block_Wool_Blue", 2);
+        var red = new ItemStack("Cloth_Block_Wool_Red_Light");
+        for (int i = -1; i <= 1; i++) test.place(at.x + i, at.y, at.z, "Kinetic_Sail", Direction.SOUTH);
+        slot(bar, slot, blue);
+        test.later(delay, () -> click(visitor, at, false, "copy the blue wool onto the stopped sail sheet"));
+        test.later(2 * delay, () -> {
+            test.expect(blue.equals(bar.getItemStack(slot)), "wool is a reusable colour sample");
+            for (int i = -1; i <= 1; i++) test.expect("TintBlue".equals(Blocks.state(world, at.x + i, at.y, at.z)),
+                "the three connected panels turn blue · " + i + " · " + Blocks.state(world, at.x + i, at.y, at.z));
+            slot(bar, slot, red);
+            stance(motion, true);
+            click(visitor, at, false, "colour one panel while crouching");
+        });
+        test.later(3 * delay, () -> {
+            test.expect("TintRedLight".equals(Blocks.state(world, at.x, at.y, at.z))
+                && "TintBlue".equals(Blocks.state(world, at.x + 1, at.y, at.z)), "only the middle panel changes");
+            slot(bar, slot, new ItemStack("Tool_Shears_Basic"));
+            stance(motion, false);
+            click(visitor, at, false, "remove canvas from an idle sail");
+        });
+        test.later(4 * delay, () -> {
+            test.expect("Kinetic_Sail_Frame".equals(Blocks.type(world, at.x, at.y, at.z).getId())
+                && Direction.of(Blocks.rotate(Blocks.rotation(world, at.x, at.y, at.z), 0, 1, 0)) == Direction.SOUTH,
+                "shearing leaves the bare frame in its original plane");
+            for (int i = -1; i <= 1; i++) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
+            test.place(at.x, at.y, at.z, "Kinetic_Valve_Handle", Direction.SOUTH);
+            slot(bar, slot, blue);
+        });
+        test.later(5 * delay, () -> {
+            test.expect(ValveHandle.configure(world, at.x, at.y, at.z, 180), "set the handle to a half turn");
+            click(visitor, at, false, "colour the enamel on the handle");
+        });
+        test.later(6 * delay, () -> test.expect("TintBlue".equals(Blocks.state(world, at.x, at.y, at.z))
+            && ValveHandle.at(world, at.x, at.y, at.z).angle() == 180 && ValveHandle.turn(world, at.x, at.y, at.z, true),
+            "colour leaves the angle intact and the handle usable"));
+        test.later(7 * delay, () -> {
+            test.expect("ReverseTintBlue".equals(Blocks.state(world, at.x, at.y, at.z)),
+                "the reverse animation preserves the colour · " + Blocks.state(world, at.x, at.y, at.z));
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+            slot(bar, slot, new ItemStack(WrenchInteraction.ID));
+            then.run();
         });
     }
 

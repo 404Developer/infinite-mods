@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -29,6 +30,8 @@ public final class ValveInteraction extends BlockInteraction {
         @Nullable ItemStack held,
         @Nonnull Vector3i block
     ) {
+        if (!ItemStack.isEmpty(held) && held.getItemId().startsWith("Cloth_Block_Wool_"))
+            return Gadgets.decorate(world, commandBuffer, context, held, block);
         var player = context.getEntity();
         var motion = player == null ? null : commandBuffer.getComponent(player, MovementStatesComponent.getComponentType());
         boolean reverse = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;

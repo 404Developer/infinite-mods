@@ -147,6 +147,11 @@ public final class KineticAnimation {
             reversed = isReversed(Blocks.state(world, x, y, z));
         }
         if (reversible && (speed != 0 || !variant.isEmpty() || resetWhenIdle)) {
+            if (variant.isEmpty() && type.isState()) {
+                String current = Blocks.state(world, x, y, z);
+                String tint = current.startsWith(REVERSE_STATE) ? current.substring(REVERSE_STATE.length()) : current;
+                if (tint.startsWith("Tint") && type.getBlockForState(REVERSE_STATE + tint) != null) variant = tint;
+            }
             String state = reversed ? REVERSE_STATE + variant : variant;
             Blocks.setState(world, x, y, z, state.isEmpty() ? Blocks.DEFAULT_STATE : state);
         }

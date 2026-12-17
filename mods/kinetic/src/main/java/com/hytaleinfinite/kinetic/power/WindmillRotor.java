@@ -114,7 +114,7 @@ final class WindmillRotor {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             var type = Blocks.type(world, x, y, z);
             var rotation = Blocks.rotation(world, x, y, z);
-            if (type == null || rotation == null || type.isState() || !Bonds.selectable(world, pos)
+            if (type == null || rotation == null || !Bonds.selectable(world, pos)
                 || !eligible(world, pos, front)) return null;
             var part = new Part(x - BlockPos.x(pivot), y - BlockPos.y(pivot), z - BlockPos.z(pivot),
                 rotation.index(), type.getId());
@@ -129,8 +129,9 @@ final class WindmillRotor {
         if (Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
             || GantryDisplays.sceneryMoving(world, pos) || KineticNetworks.of(world).isCarried(x, y, z)) return false;
         var type = Blocks.type(world, x, y, z);
-        if (type == null || type.isState()) return false;
-        var block = KineticBlock.of(type);
+        if (type == null || type.isState() && (!Windmills.shaded(world, pos)
+                || !"Kinetic_Sail".equals(Blocks.withoutState(type).getId()))) return false;
+        var block = KineticBlock.of(Blocks.withoutState(type));
         if (block != null) {
             return block.carried() && block.front(Blocks.rotation(world, x, y, z)).axis() == front.axis();
         }
@@ -148,7 +149,7 @@ final class WindmillRotor {
         for (var part : parts) {
             long pos = part.at(pivot);
             var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-            var block = KineticBlock.of(type);
+            var block = KineticBlock.of(Blocks.withoutState(type));
             if (block != null && block.carried() || Windmills.wool(world, pos)) sails.add(pos);
         }
         return sails.toLongArray();

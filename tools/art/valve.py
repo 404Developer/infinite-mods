@@ -16,18 +16,18 @@ COMMON = b.KINETIC / "Common"
 
 
 @b.spatial
-def rim(face, w, h, where, seed):
+def rim(face, w, h, where, seed, enamel=RED):
     """Paint the same lip and the index mark across all the steps of the wheel."""
     x, y, z = b.ROTOR.local(where)
     radius = np.hypot(x, z)
     level = 2 + px.tiles(x, z, seed, tw=4, th=3)
     if face == "top":
         level = np.where(radius > 14.1, 4, np.where(radius < 11.1, 1, level))
-        level = np.where((x - z < -11) & (radius > 13), RED.top, level)
+        level = np.where((x - z < -11) & (radius > 13), enamel.top, level)
     else:
         level = np.where(y > -4, 3, np.where(y < -6, 0, level))
         level = np.where(radius < 12, np.minimum(level, 1), level)
-    img = px.image(RED, level.clip(0, RED.top))
+    img = px.image(enamel, level.clip(0, enamel.top))
     # A single brass strap with an ivory inlay shows even a short turn.
     mark = (np.abs(x) < 2) & (z < -9)
     img[mark] = px.image(BRASS, np.maximum(1, level).clip(0, BRASS.top))[mark]
@@ -36,7 +36,7 @@ def rim(face, w, h, where, seed):
     return img
 
 
-def wheel():
+def wheel(enamel=RED):
     foot = sh.rounded(16, 16)
     inset_foot = sh.rounded(14, 14)
     ring = sh.ring(30, 20)
@@ -52,7 +52,7 @@ def wheel():
         b.rotor(
             *b.shaft_parts(-11, -7),
             *sh.slab("Bush", b.around(12, b.SHAFT), -11, -9, b.metal(BRASS, 2)),
-            *sh.slab("Wheel", ring, -8, -3, {"*": rim()}),
+            *sh.slab("Wheel", ring, -8, -3, {"*": rim(enamel)}),
             *sh.slab("Spokes", cross, -7, -4, b.metal(COPPER, 2)),
             *sh.slab("Hub", sh.disc(10), -4, -2, b.metal(BRASS, 2)),
             *sh.slab("Nut", sh.rounded(6, 6, (1,)), -2, 0, b.metal(STEEL, 1)),
@@ -178,6 +178,8 @@ def build_valve():
     try:
         b._made[0] = 14
         item()
+        from power_colours import handles
+        handles(wheel)
         screen()
     finally:
         b._made[0] = seed

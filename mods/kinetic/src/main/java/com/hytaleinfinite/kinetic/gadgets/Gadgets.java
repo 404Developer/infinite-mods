@@ -49,6 +49,7 @@ public final class Gadgets {
         var registry = plugin.getCodecRegistry(Interaction.CODEC);
         registry.register("KineticGadgetAdjust", Adjust.class, Adjust.CODEC);
         registry.register("KineticGadgetUse", Use.class, Use.CODEC);
+        registry.register("KineticCanvas", Canvas.class, Canvas.CODEC);
         registry.register("KineticWorkshopDoorUse", DoorUse.class, DoorUse.CODEC);
         BlockScreen.register(WrenchPage.ID, WrenchPage::open);
         WrenchInteraction.registerMenu((world, buffer, actor, at) ->
@@ -105,6 +106,26 @@ public final class Gadgets {
                 @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
             return input(world, entities, context, block, false);
         }
+    }
+
+    public static final class Canvas extends BlockInteraction {
+        public static final BuilderCodec<Canvas> CODEC = BuilderCodec.builder(Canvas.class, Canvas::new, SimpleBlockInteraction.CODEC)
+            .documentation("Match the held wool or shear a stopped sail.").build();
+
+        @Override
+        protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,
+                @Nonnull InteractionContext context, @Nullable ItemStack held, @Nonnull Vector3i block) {
+            return decorate(world, entities, context, held, block);
+        }
+    }
+
+    public static boolean decorate(World world, CommandBuffer<EntityStore> entities, InteractionContext context,
+                                   @Nullable ItemStack held, Vector3i block) {
+        if (ItemStack.isEmpty(held) || !PowerPaint.sample(held.getItemId())) return false;
+        var ref = context.getEntity();
+        var player = ref == null ? null : entities.getComponent(ref, PlayerRef.getComponentType());
+        var hand = player == null ? null : GadgetHand.read(world, player);
+        return hand != null && hand.ref().equals(ref) && hand.tool().equals(held) && enqueue(hand, block, false);
     }
 
     public static final class Adjust extends BlockInteraction {
@@ -184,7 +205,8 @@ public final class Gadgets {
     static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary, @Nullable Direction chosen) {
         String id = hand.tool().getItemId();
         boolean wrench = WrenchInteraction.ID.equals(id);
-        if (!wrench && !GadgetSettings.known(id) && (primary || !DriveFittings.fitting(id))) return false;
+        boolean decorate = !primary && PowerPaint.sample(id);
+        if (!wrench && !decorate && !GadgetSettings.known(id) && (primary || !DriveFittings.fitting(id))) return false;
         World world = hand.world();
         var session = hand.ref().getStore().getResource(sessions).players.computeIfAbsent(hand.ref(), key -> new Session());
         if (session.pending != null || world.getTick() < session.next) return false;
@@ -205,6 +227,7 @@ public final class Gadgets {
         }
         var anchor = ToolPlan.block(world, aim.pos());
         if (anchor == null || anchor.empty() || wrench && !ToolPlan.wrenchable(anchor.id())) return false;
+        if (decorate && !PowerPaint.accepts(anchor.id(), id)) return false;
         session.pending = new Request(hand, aim, primary, anchor);
         session.next = world.getTick() + Math.max(1, world.getTps() / 4);
         return true;
@@ -261,6 +284,10 @@ public final class Gadgets {
             // base and facing, then build and authorize the edit from the new state and stores.
             if (!WrenchInteraction.ID.equals(hand.tool().getItemId()) || WrenchParts.secondary(current.id())
                     || !request.anchor.id().equals(current.id()) || !request.anchor.rotation().equals(current.rotation())) return;
+        }
+        if (PowerPaint.sample(hand.tool().getItemId())) {
+            PowerPaint.apply(hand, aim.pos(), current);
+            return;
         }
         if (aim.chosen() == null && DriveFittings.handle(hand, aim, current, request.primary)) return;
         var settings = GadgetSettings.read(hand.tool());

@@ -306,7 +306,7 @@ public final class Windmills {
             boolean cloth = false;
             for (long sail : found.sails()) {
                 if (Bonds.group(world, sail).length != 1) return Message.translation(MESSAGES + "glueHub");
-                cloth |= wool(world, sail);
+                cloth |= wool(world, sail) || shaded(world, sail);
             }
             // Full wool has no built-in orbit states. Render the whole sheet in one
             // frame so it cannot slip out of phase with its neighbouring sails.
@@ -458,6 +458,10 @@ public final class Windmills {
      */
     private record Found(long[] sails, boolean tooFar) {}
 
+    static boolean shaded(World world, long pos) {
+        return Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).startsWith("Tint");
+    }
+
     static boolean wool(World world, long pos) {
         var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return type != null && type.getId().startsWith("Cloth_Block_Wool_") && type.isCubeDrawType();
@@ -510,7 +514,7 @@ public final class Windmills {
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
         if (wool(world, pos)) return !KineticNetworks.of(world).isCarried(x, y, z);
-        KineticBlock block = KineticBlock.of(Blocks.type(world, x, y, z));
+        KineticBlock block = KineticBlock.of(Blocks.withoutState(Blocks.type(world, x, y, z)));
         if (block == null || !block.carried()) return false;
         Direction front = block.front(Blocks.rotation(world, x, y, z));
         return front != null && front.axis() == axis && !KineticNetworks.of(world).isCarried(x, y, z);

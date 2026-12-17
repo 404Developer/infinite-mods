@@ -3125,7 +3125,7 @@ def sail_bar(face, w, h, seed):
 
 
 @spatial
-def canvas_paint(face, w, h, where, seed):
+def canvas_paint(face, w, h, where, seed, fabric=IVORY):
     """Sail canvas, ivory, the same on both sides: three cloths sewn side by side along X, a dark
     seam stitched between each two, each billowing lighter down its middle; two rows of reef ties
     across; shadowed next to the frame round it and the batten across its middle."""
@@ -3144,10 +3144,10 @@ def canvas_paint(face, w, h, where, seed):
     t = np.where(seam, 0, t)
     stitch = np.isin(fa, (-4, 5)) & (fb % 2 == 0)
     t = np.where(stitch, 1, t)
-    return px.image(IVORY, t)
+    return px.image(fabric, t)
 
 
-def sail_model(cloth: bool, hub: bool = False, marks: bool = False) -> Model:
+def sail_model(cloth: bool, hub: bool = False, marks: bool = False, fabric=IVORY) -> Model:
     """A sail, flat across its model's Y, which faces along a windmill's axis; the same from both
     sides. A red enamel frame of four bars meets in a steel clamp at each corner. A sail spans it
     with ivory canvas, a brass batten across its middle; a bare frame has a red enamel cross
@@ -3170,7 +3170,7 @@ def sail_model(cloth: bool, hub: bool = False, marks: bool = False) -> Model:
     if cloth:
         span = 2 * inner + 1  # into the bars, so its edges never show
         parts += [
-            Box("Canvas", pos=(0, 0, 0), size=(span, 1, span), paint=canvas_paint(), faces=("top", "bottom")),
+            Box("Canvas", pos=(0, 0, 0), size=(span, 1, span), paint=canvas_paint(fabric), faces=("top", "bottom")),
             Box("Batten", pos=(0, 0, 0), size=(span, 2, 2), paint=plain(BRASS, tone=3), faces=("front", "back", "top", "bottom")),
         ]
     else:
@@ -3276,6 +3276,8 @@ def build_windmill() -> None:
             b["State"] = {"Definitions": states}
 
         edit_item_of_many_states(KINETIC, item_id, sail_item)
+    from power_colours import sails
+    sails()
     _made[0] = made
 
 

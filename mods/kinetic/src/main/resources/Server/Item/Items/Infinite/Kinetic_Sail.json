@@ -517,7 +517,38 @@
         "Orbit_10_9": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sail/Orbit_10_9.blockyanim", "CustomModel": "Blocks/Infinite/Kinetic/Sail_Orbit.blockymodel"},
         "Orbit_10_10": {"CustomModelAnimation": "Blocks/Infinite/Kinetic/Sail/Orbit_10_10.blockyanim", "CustomModel": "Blocks/Infinite/Kinetic/Sail_Orbit.blockymodel"},
         "Orbit_0_0": {"CustomModel": "Blocks/Infinite/Kinetic/Sail_Hub.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin.blockyanim"},
-        "Connect": {"CustomModel": "Blocks/Infinite/Kinetic/Sail_Hub.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Kinetic/Sail/Connect.blockyanim", "CustomModelAnimationSpeed": 1, "Looping": false}
+        "Connect": {"CustomModel": "Blocks/Infinite/Kinetic/Sail_Hub.blockymodel", "CustomModelAnimation": "Blocks/Infinite/Kinetic/Sail/Connect.blockyanim", "CustomModelAnimationSpeed": 1, "Looping": false},
+        "TintBlack": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Black.png", "Weight": 1}], "ParticleColor": "#34343e"},
+        "TintBlue": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Blue.png", "Weight": 1}], "ParticleColor": "#335aab"},
+        "TintBlueLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Blue_Light.png", "Weight": 1}], "ParticleColor": "#76b6ed"},
+        "TintCyan": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Cyan.png", "Weight": 1}], "ParticleColor": "#169995"},
+        "TintCyanLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Cyan_Light.png", "Weight": 1}], "ParticleColor": "#7adfdf"},
+        "TintGray": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Gray.png", "Weight": 1}], "ParticleColor": "#777783"},
+        "TintGrayLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Gray_Light.png", "Weight": 1}], "ParticleColor": "#b8bbc3"},
+        "TintGreen": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Green.png", "Weight": 1}], "ParticleColor": "#438044"},
+        "TintGreenLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Green_Light.png", "Weight": 1}], "ParticleColor": "#9cd957"},
+        "TintOrange": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Orange.png", "Weight": 1}], "ParticleColor": "#ed7926"},
+        "TintOrangeLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Orange_Light.png", "Weight": 1}], "ParticleColor": "#ffb369"},
+        "TintPink": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Pink.png", "Weight": 1}], "ParticleColor": "#df4e93"},
+        "TintPinkLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Pink_Light.png", "Weight": 1}], "ParticleColor": "#ff9dc9"},
+        "TintPurple": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Purple.png", "Weight": 1}], "ParticleColor": "#753fa2"},
+        "TintPurpleLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Purple_Light.png", "Weight": 1}], "ParticleColor": "#be8aef"},
+        "TintRed": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Red.png", "Weight": 1}], "ParticleColor": "#ba2d35"},
+        "TintRedLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Red_Light.png", "Weight": 1}], "ParticleColor": "#fa766f"},
+        "TintWhite": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_White.png", "Weight": 1}], "ParticleColor": "#eeeee2"},
+        "TintYellow": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Yellow.png", "Weight": 1}], "ParticleColor": "#edbb2d"},
+        "TintYellowLight": {"CustomModelTexture": [{"Texture": "Blocks/Infinite/Kinetic/Colours/Sail_Yellow_Light.png", "Weight": 1}], "ParticleColor": "#ffe697"}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.canvas",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticCanvas"
+          }
+        ]
       }
     }
   }

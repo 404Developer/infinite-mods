@@ -155,6 +155,7 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void prepare() {
+        test.expect(Blocks.setState(world, x + 5, y + 7, z + 4, "TintPurpleLight"), "dye a panel on the timber rotor");
         test.expect(Bonds.join(world, pos(3, 3, 4), pos(7, 7, 4)) > 0
             && Bonds.group(world, pos(5, 5, 4)).length == 21, "rotor joins all sixteen cloth and frame tiles across five timber spokes");
         test.expect(Bonds.join(world, pos(ARM, 3, 5), pos(ARM, 3, 7)) == 2, "rotor index arm glued");
@@ -293,6 +294,8 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void finish() {
+        test.expect(Blocks.state(world, x + 5, y + 7, z + 4).equals("TintPurpleLight"),
+            "a rotor retains its dyed panel across reversal, a stop and disassembly");
         test.expect(blades() == 0 && !reserved() && Bonds.group(world, pos(5, 5, 4)).length == 21
             && Bonds.release(world, pos(5, 5, 4)) > 0, "rotor break retires displays and reservations, leaving the real build editable");
         test.expect(Bearings.toggle(world, x + ARM, y + 2, z + 5), "rotary program releases at home");
