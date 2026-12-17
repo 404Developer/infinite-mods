@@ -82,6 +82,7 @@ final class SelfTest {
     private static final int ROUTE_TESTS = OX + 640;
     private static final int ROLLING_STOCK = OX + 704;
     private static final int MAIN_LINE = OX + 768;
+    private static final int TOWER = OX + 832;
 
     private record Yard(int x, int[] heights) {}
 
@@ -95,7 +96,7 @@ final class SelfTest {
         new Yard(MAIN_LINE, new int[]{264}), new Yard(MAIN_LINE + 32, new int[]{264}),
         new Yard(MAIN_LINE + 64, new int[]{264}), new Yard(MAIN_LINE + 96, new int[]{264}),
         new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
-        new Yard(MAIN_LINE + 192, new int[]{264}));
+        new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -381,6 +382,7 @@ final class SelfTest {
                     });
                 });
             } else if ("lift".equals(System.getProperty("infinite.test"))) {
+                new ExpressLiftTests(this, world, TOWER + 8, OZ + 8).schedule();
                 var lift = new ElevatorTests(this, world, WORKS + 2, 2, OZ + 2);
                 step(lift.schedule() + 5, () -> {
                     var visitor = new PretendPlayer();
@@ -770,6 +772,7 @@ final class SelfTest {
         int last = 0;
         var elevator = new ElevatorTests(this, world, WORKS + 2, 2, OZ + 2);
         last = Math.max(last, elevator.schedule());
+        new ExpressLiftTests(this, world, TOWER + 8, OZ + 8).schedule();
         screens.visit(elevator::use);
         last = Math.max(last, new CabinGlueTests(this, world, YARD + 12, 226, OZ + 12).schedule());
         last = Math.max(last, new TargetContactTests(this, world, YARD + 2, 242, OZ + 2).schedule());

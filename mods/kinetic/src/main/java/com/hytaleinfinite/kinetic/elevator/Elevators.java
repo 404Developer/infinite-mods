@@ -113,7 +113,7 @@ public final class Elevators {
                     if (depth < 0) {
                         continue;
                     }
-                    if (depth >= 3 && depth <= Elevator.RANGE) {
+                    if (depth >= 3 && depth <= com.hytaleinfinite.kinetic.KineticSettings.current().elevatorRange()) {
                         if (nearest != null) {
                             return null;
                         }
@@ -310,7 +310,7 @@ public final class Elevators {
             dirty(world, base);
             return Message.translation(MESSAGES + "reset");
         }
-        lift.setting = (lift.setting + 1) % 3;
+        lift.setting = (lift.setting + 1) % Elevator.LIMITS.length;
         dirty(world, base);
         return Message.translation(MESSAGES + "speed").param("speed", Double.toString(lift.speedLimit()));
     }

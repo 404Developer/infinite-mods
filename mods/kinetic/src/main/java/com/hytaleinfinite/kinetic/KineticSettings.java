@@ -217,6 +217,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("GaugeRestockSeconds", Codec.INTEGER),
             (s, v) -> s.gaugeRestockSeconds = Math.clamp(v, 1, 300), s -> s.gaugeRestockSeconds)
         .documentation("Interval in active seconds between automatic rear-store orders.").add()
+        .append(new KeyedCodec<>("ElevatorRange", Codec.INTEGER),
+            (s, v) -> s.elevatorRange = Math.clamp(v, 3, 384), s -> s.elevatorRange)
+        .documentation("Maximum vertical distance from the pulley to a floor, subject to the world height and shaft clearance.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -323,6 +326,8 @@ public final class KineticSettings {
     private int chainCapacity = 20;
     private int gaugeRestockSeconds = 5;
 
+    private int elevatorRange = 384;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -381,6 +386,7 @@ public final class KineticSettings {
     public boolean clockBlockDamage() { return clockBlockDamage; }
     public int chainCapacity() { return chainCapacity; }
     public int gaugeRestockSeconds() { return gaugeRestockSeconds; }
+    public int elevatorRange() { return elevatorRange; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

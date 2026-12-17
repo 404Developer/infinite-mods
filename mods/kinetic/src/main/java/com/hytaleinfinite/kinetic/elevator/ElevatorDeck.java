@@ -114,7 +114,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
 
     /** Check the swept floor, two blocks for passengers and every wall and roof cell before writing. */
     @Nullable
-    String advance(int step, int next, boolean commit) {
+    String advance(int step, int next, double feet, boolean commit) {
         if (!world.isInThread()) {
             return "Waiting for the elevator shaft to load";
         }
@@ -123,7 +123,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
         Elevator lift = at(world, pulley);
         ElevatorStop controls = ElevatorStop.at(world, center);
         if (lift == null || controls == null || step <= 0 || next <= 0 || cell(step) != y
-            || Math.abs(next - step) > STEPS || Math.abs(dy) > 1) {
+            || Math.abs(next - step) > STEPS * Elevator.MAX_STEP || Math.abs(dy) > Elevator.MAX_STEP) {
             return "Check the elevator controls and pulley";
         }
         int load = ElevatorCabin.scan(this, controls.glue);
@@ -141,7 +141,9 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
         }
 
         int low = Math.min(step, next) / STEPS - 1 - y;
-        int high = Math.ceilDiv(Math.max(step, next), STEPS) + 1 - y;
+        // At high speed a move can land just past an integer height but still use the
+        // previous support shape. Reserve headroom for the actual stance as well.
+        int high = Math.max((int) Math.ceil(feet), Math.ceilDiv(Math.max(step, next), STEPS)) + 1 - y;
         long custom = 0;
         for (int bit = 0; bit < 9; bit++) {
             if ((mask & 1 << bit) == 0) {
@@ -201,15 +203,21 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                 if (dy == 0) {
                     continue;
                 }
-                long to = BlockPos.offset(from, 0, dy, 0);
-                if (h + dy != 0 && !carries(load, bit, h + dy) && !usable(to, true)) {
-                    return "Clear the shaft above the cabin roof";
+                // Validate the whole sweep before committing either end. Keep the occupied
+                // space below a descending roof available for the passengers moving with it.
+                if (h > 1 && BlockMotion.occupied(world, from)) return "Clear the cabin walls and roof";
+                for (int n = 1; n <= Math.abs(dy); n++) {
+                    int offset = n * Integer.signum(dy);
+                    long to = BlockPos.offset(from, 0, offset, 0);
+                    if (h + offset != 0 && !carries(load, bit, h + offset) && !usable(to, true)) {
+                        return "Clear the shaft above the cabin roof";
+                    }
+                    if (dy > 0 && !carries(load, bit, h + n) && BlockMotion.occupied(world, to)
+                        || dy < 0 && h == 1 && BlockMotion.occupied(world, to)) {
+                        return "Clear the cabin walls and roof";
+                    }
                 }
-                // Passenger preflight owns the space under a descending roof. It may still
-                // contain the rider's head until the rider moves with the floor this tick.
-                if (h > 1 && BlockMotion.occupied(world, from)
-                    || !carries(load, bit, h + 1) && BlockMotion.occupied(world, BlockPos.offset(from, 0, 1, 0))
-                    || dy < 0 && h == 1 && BlockMotion.occupied(world, to)) {
+                if (dy < 0 && !carries(load, bit, h + 1) && BlockMotion.occupied(world, BlockPos.offset(from, 0, 1, 0))) {
                     return "Clear the cabin walls and roof";
                 }
             }
@@ -273,8 +281,8 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                     return true;
                 }
                 // Don't arrive alongside a loose panel and accidentally annex it to the deck.
-                if (floorShift != 0) {
-                    BlockType beside = Blocks.type(world, bx, by + floorShift, bz);
+                for (int n = 1; n <= Math.abs(floorShift); n++) {
+                    BlockType beside = Blocks.type(world, bx, by + n * Integer.signum(floorShift), bz);
                     if (beside == null || beside.isUnknown() || isPanel(beside)) {
                         return true;
                     }

@@ -17,7 +17,9 @@ public final class Elevator implements Component<ChunkStore> {
     static final String ID = "KineticElevator";
     /** The visible floor and passengers move continuously over this supporting surface. */
     public static final int STEPS = 32;
-    static final int RANGE = 64;
+    static final int RANGE = 384;
+    static final int MAX_STEP = 4;
+    static final double[] LIMITS = {1.25, 2.5, 5, 10, 20, 39.8};
     static final double DOOR_TIME = .25;
     static final double DWELL = 1.5;
     static ComponentType<ChunkStore, Elevator> type;
@@ -30,7 +32,7 @@ public final class Elevator implements Component<ChunkStore> {
         .documentation("Continue down the floor list until the lowest landing.").add()
         .append(new KeyedCodec<>("Brake", Codec.BOOLEAN), (e, v) -> e.brake = v, e -> e.brake)
         .documentation("Manual emergency brake.").add()
-        .append(new KeyedCodec<>("Speed", Codec.INTEGER), (e, v) -> e.setting = Math.clamp(v, 0, 2), e -> e.setting)
+        .append(new KeyedCodec<>("Speed", Codec.INTEGER), (e, v) -> e.setting = Math.clamp(v, 0, LIMITS.length - 1), e -> e.setting)
         .documentation("Maximum speed setting.").add()
         .append(new KeyedCodec<>("Deck", Codec.INTEGER), (e, v) -> e.locked = v & 511, e -> e.locked)
         .documentation("Floor panels fitted when departing, with the cabin panel at bit four.").add()
@@ -52,7 +54,7 @@ public final class Elevator implements Component<ChunkStore> {
     int selected = -1;
     boolean descending;
     boolean brake;
-    int setting = 2;
+    int setting = LIMITS.length - 1;
     int locked;
     int bonded = -1;
     int step = -1;
@@ -95,7 +97,7 @@ public final class Elevator implements Component<ChunkStore> {
     public boolean braked() { return brake; }
     public int step() { return step; }
     public double height() { return step / (double) STEPS + phase; }
-    public double speedLimit() { return 1.25 * (1 << setting); }
+    public double speedLimit() { return LIMITS[setting]; }
     public String status() { return status; }
     public int floor() { return connected && locked == 0 && step % STEPS == 0 && phase == 0 ? number(step / STEPS) : 0; }
     public String floorName(int number) {
@@ -169,7 +171,7 @@ public final class Elevator implements Component<ChunkStore> {
                         double ramp, double duration) {
         static Trip from(double start, int target, double cap, double initial) {
             double distance = Math.abs(target - start);
-            double ramp = Math.max(.25, Math.min(cap / 5, Math.sqrt(distance / 5)));
+            double ramp = Math.clamp(Math.min(cap / 5, Math.sqrt(distance / 5)), .25, 3);
             // Each ramp has the mean of its two end speeds. A short run has no cruise.
             initial = Math.min(initial, Math.min(cap, distance / (1.5 * ramp)));
             double peak = Math.min(cap, distance / ramp - initial * .5);
@@ -201,7 +203,7 @@ public final class Elevator implements Component<ChunkStore> {
     Move plan(int target, double rpm, double dt) {
         double from = height();
         if (from == target) return new Move(target * STEPS, 0, 0, 0);
-        double cap = Math.min(.25 / dt, Math.min(speedLimit(), Math.abs(rpm) / 12.8));
+        double cap = Math.min(MAX_STEP / dt, Math.min(speedLimit(), Math.abs(rpm) / 12.8));
         if (trip == null || velocity == 0 || trip.target != target || trip.cap != cap) {
             trip = Trip.from(from, target, cap, descending == (target < from) ? velocity : 0);
             elapsed = 0;

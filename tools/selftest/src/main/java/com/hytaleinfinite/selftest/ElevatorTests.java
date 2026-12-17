@@ -324,7 +324,8 @@ final class ElevatorTests {
         queue.press(2, MID, false);
         test.expect(Arrays.equals(queue.lift().calls(), new int[]{y + HIGH, y + MID}),
             "cabin selector skips to floor three and repeated calls coalesce in order");
-        for (double cap : new double[]{1.25, 2.5, 5}) {
+        test.expect(queue.lift().speedLimit() == 39.8, "new pulleys use the full shaft speed");
+        for (double cap : new double[]{1.25, 2.5, 5, 10, 20, 39.8, 1.25, 2.5, 5}) {
             test.expect(adjust(world, queue.cx, y + DRUM, queue.cz, false) != null && queue.lift().speedLimit() == cap,
                 "wrench selects speed limit " + cap);
         }

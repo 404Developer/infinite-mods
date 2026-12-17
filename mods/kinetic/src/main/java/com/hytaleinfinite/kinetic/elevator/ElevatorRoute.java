@@ -185,7 +185,7 @@ final class ElevatorRoute {
         float rpm = KineticNetworks.of(world).speed(x, y, z);
         while (!lift.requests.isEmpty() && lift.destination() == 0) {
             int floor = lift.requests.getFirst();
-            if (floor <= y - 3 && floor >= y - Elevator.RANGE && !loaded(floor)) {
+            if (floor <= y - 3 && floor >= y - com.hytaleinfinite.kinetic.KineticSettings.current().elevatorRange() && !loaded(floor)) {
                 stop("Waiting for the landing to load");
                 return;
             }
@@ -225,7 +225,7 @@ final class ElevatorRoute {
             // support changes, check the next boundary before the first visible motion.
             int preview = move.step() != lift.step || lift.step == target * Elevator.STEPS
                 ? move.step() : lift.step + direction;
-            String jam = deck.advance(lift.step, preview, false);
+            String jam = deck.advance(lift.step, preview, move.feet(), false);
             if (jam == null && departing) {
                 jam = passengers.prepare(deck, lift.height(), move.feet(), false);
             }
@@ -250,7 +250,7 @@ final class ElevatorRoute {
         if (moving) {
             String jam = passengers.prepare(deck, lift.height(), move.feet(), true);
             if (jam == null && (move.step() != lift.step || lift.bonded < 0)) {
-                jam = deck.advance(lift.step, move.step(), true);
+                jam = deck.advance(lift.step, move.step(), move.feet(), true);
             }
             if (jam != null) {
                 stop(jam);

@@ -344,6 +344,12 @@ tasks.register("selfTest") {
         """.trimIndent())
         val mods = work.resolve("mods")
         mods.mkdirs()
+        if (suite == "lift") {
+            // Exercise the upper speed band in isolation. The full suite keeps the normal 256 RPM limit.
+            val kinetic = mods.resolve("Infinite_Kinetic/Kinetic.json")
+            kinetic.parentFile.mkdirs()
+            kinetic.writeText("""{"MaxRotationSpeed":512}""")
+        }
         if (suite == "tuning") {
             val kinetic = mods.resolve("Infinite_Kinetic/Kinetic.json")
             kinetic.parentFile.mkdirs()
