@@ -12,7 +12,7 @@ import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.freight.Parcel;
-import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -27,6 +27,8 @@ public final class Saw implements Component<ChunkStore> {
         .documentation("The incoming item, or the products travelling off the table.").add()
         .append(new KeyedCodec<>("Cut", Codec.BOOLEAN), (s, v) -> s.cut = v, s -> s.cut)
         .documentation("Whether the blade has already processed the item.").add()
+        .append(new KeyedCodec<>("KeepSealed", Codec.BOOLEAN), (s, v) -> s.keepSealed = v, s -> s.keepSealed)
+        .documentation("The package did not match the address at intake.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, v) -> s.remaining = v, s -> s.remaining)
         .documentation("Steps to the blade or the discharge edge.").add()
         .append(new KeyedCodec<>("FeedRemainder", Codec.DOUBLE), (s, v) ->
@@ -58,6 +60,7 @@ public final class Saw implements Component<ChunkStore> {
     private int jobs = 1;
     private int duration;
     boolean cut;
+    boolean keepSealed;
     int remaining;
     private double remainder;
 
@@ -75,6 +78,7 @@ public final class Saw implements Component<ChunkStore> {
         copy.duration = duration;
         copy.jobs = jobs;
         copy.cut = cut;
+        copy.keepSealed = keepSealed;
         copy.remaining = remaining;
         copy.remainder = remainder;
         return copy;
@@ -106,16 +110,19 @@ public final class Saw implements Component<ChunkStore> {
 
     @Nullable public HandlingFilter rule() { return rule; }
 
+    boolean mailFilter() { return Parcel.TAG.equals(filter()); }
+
     List<CraftingRecipe> choices(@Nullable ItemStack stock) {
+        if (mailFilter()) return List.of();
         return rule == null ? SawCuts.matching(stock, filter()) : SawCuts.matching(stock, "", rule);
     }
 
     boolean setFilter(@Nullable ItemStack held) {
         String next = ItemStack.isEmpty(held) ? "" : held.getItemId();
         HandlingFilter card = null;
-        if (Handling.FILTER.equals(next) || Handling.ATTRIBUTE.equals(next)) {
+        if (RoutingTools.card(held)) {
             card = HandlingFilter.read(held);
-            if (!card.ready() || SawCuts.matching(null, "", card).isEmpty()) return false;
+            if (!card.ready() || !Parcel.TAG.equals(next) && SawCuts.matching(null, "", card).isEmpty()) return false;
         } else if (!next.isEmpty() && SawCuts.making(next).isEmpty()) {
             return false;
         }
@@ -152,6 +159,7 @@ public final class Saw implements Component<ChunkStore> {
         if (batches < 1) return 0;
         int count = cost * batches;
         if (!simulate) {
+            keepSealed = Parcel.box(stack) && mailFilter() && (rule == null || !rule.accepts(stack));
             if (recipe != null) selection = next;
             jobs = batches;
             load.setItemStackForSlot((short) 0, stack.withQuantity(count), false);
@@ -168,7 +176,7 @@ public final class Saw implements Component<ChunkStore> {
         load.clear();
         job = null;
         jobs = 1;
-        cut = false;
+        cut = keepSealed = false;
         duration = remaining = 0;
         remainder = 0;
     }
@@ -197,7 +205,7 @@ public final class Saw implements Component<ChunkStore> {
         }
         CraftingRecipe recipe = SawCuts.resume(first(), job, jobs);
         boolean processed = false;
-        if (Parcel.box(first())) {
+        if (Parcel.box(first()) && !keepSealed) {
             // Each validated manifest line already fits one slot. Preserve order and metadata.
             var shipment = Parcel.contents(first());
             if (!shipment.isEmpty()) {

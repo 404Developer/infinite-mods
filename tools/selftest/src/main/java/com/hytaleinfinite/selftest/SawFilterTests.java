@@ -74,8 +74,25 @@ record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.step(594, () -> test.expect(new ItemStack("Rock_Stone_Brick_Beam", 2).equals(take(1, 4)),
             "the masonry blade uses the bench's exact output quantity"));
-        test.step(600, this::clear);
-        return 601;
+        var tag = Parcel.tune(new ItemStack(Parcel.TAG), "Yard [1-3]");
+        var elsewhere = Parcel.seal(List.of(markedBoard()), "Yard 4");
+        test.step(600, () -> {
+            test.expect(Saws.filter(world, at(1, 3), tag) && port(1, 3).insert(elsewhere, false) == 1
+                && Inspector.inspect(world, x + 1, y, z + 3).stream().anyMatch(s -> s.contains("Other address")),
+                "an address stencil lets the wrong package ride past the blade sealed");
+            test.expect(Saws.filter(world, at(1, 3), null), "clear the stencil in mid-trip");
+        });
+        test.step(626, () -> {
+            test.expect(elsewhere.equals(take(1, 4)), "the intake decision survives a mid-trip edit");
+            test.expect(Saws.filter(world, at(1, 3), tag)
+                && port(1, 3).insert(Parcel.seal(List.of(markedBoard()), "Yard 2"), false) == 1,
+                "send matching mail down the same saw");
+            var saved = Saw.CODEC.decode(Saw.CODEC.encode(saw(1), new ExtraInfo()), new ExtraInfo());
+            test.expect(saved.rule() != null && !saved.rule().accepts(elsewhere), "retain the mail stencil in a saved blade");
+        });
+        test.step(652, () -> test.expect(markedBoard().equals(take(1, 4)), "open only the shipment in the requested range"));
+        test.step(660, this::clear);
+        return 661;
     }
 
     private void clear() {

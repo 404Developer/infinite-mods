@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.handling.ArmPlacement;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
 import com.hytaleinfinite.kinetic.handling.HandlingUse;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
@@ -290,6 +291,19 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(loaded.accepts(new ItemStack(IRON, 1)) && !loaded.accepts(new ItemStack(STICK, 1))
             && tagged(read(3, 4), 7) && HandlingFilter.read(card).samples().isEmpty(),
             "a saved card recognises the sample type without taking the sample or changing other cards");
+        var tag = Parcel.tune(new ItemStack(Parcel.TAG), "{Mill,Farm} ?");
+        use(4, 4, tag, false);
+        use(11, 4, tag, false);
+        var mail = Parcel.seal(List.of(stamped(1)), "Farm 4");
+        var depot = Parcel.seal(List.of(stamped(1)), "Farm 40");
+        for (int i : new int[]{4, 11}) {
+            var installed = at(i, 4).filter();
+            test.expect(installed != null && installed.accepts(mail) && !installed.accepts(depot) && !installed.accepts(stamped(1)),
+                "install a reusable address pattern on an arm or hatch at " + i);
+        }
+        var deny = HandlingFilter.read(card).sample(tag).change(true);
+        test.expect(deny.accepts(depot) && !deny.accepts(mail) && deny.accepts(stamped(1)),
+            "a tag nested inside a deny card rejects only matching packages");
         use(4, 4, saved, false);
         use(11, 4, saved, false);
         var denied = loaded.change(false);

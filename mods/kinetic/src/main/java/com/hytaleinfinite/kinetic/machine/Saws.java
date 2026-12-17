@@ -260,7 +260,9 @@ public final class Saws {
             }).filter(Objects::nonNull).distinct().limit(3).collect(Collectors.joining(" or "));
             String filter = saw.rule() == null ? name(saw.filter()) : saw.rule().describe();
             lines.add("Filter set to " + filter + " · Crouch + F empty-handed to clear");
-            if (recipes.isEmpty()) {
+            if (saw.mailFilter()) {
+                lines.add("Only matching packages open. Other loads pass through unchanged.");
+            } else if (recipes.isEmpty()) {
                 lines.add("Recipe unavailable. Items pass through unchanged.");
             } else if (!stock.isEmpty()) {
                 lines.add("Feed " + stock);
@@ -276,7 +278,8 @@ public final class Saws {
             lines.add((saw.remaining == 0 ? "Waiting at exit · " : "Leaving · ") + Format.items(load));
         } else if (Parcel.box(load)) {
             var shipment = Parcel.contents(load);
-            lines.add(shipment.isEmpty() ? "Unreadable package · Passing through sealed"
+            lines.add(saw.keepSealed ? "Other address · Passing through sealed"
+                : shipment.isEmpty() ? "Unreadable package · Passing through sealed"
                 : "Opening package · " + shipment.size() + " of " + Parcel.SLOTS + " slots filled");
         } else {
             ItemStack planned = saw.planned();

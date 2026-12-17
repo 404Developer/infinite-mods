@@ -135,10 +135,13 @@ record DisplaySourceTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(at(16).text().contains("........") && at(16).value() == 0, "an idle stress bar has eight empty cells");
         test.expect(at(12).value() == 0 && at(12).text().startsWith("0 LOW ") && at(12).text().contains("COPPER")
             && !at(12).text().contains("|"), "compact gauge reports fit one row · " + at(12).text());
+        InstrumentUse.adjust(world, x + 4, y, z + 1, false, Parcel.tune(new ItemStack(Parcel.TAG), "N* Yard"), false);
         mode(0, Mode.ITEMS);
         mode(16, Mode.FREE);
     }
     private void pause() {
+        test.expect(at(4).value() == 1 && !at(4).text().contains("|"),
+            "the address filter on an observer counts only the matching parcel along the entire row");
         test.expect(at(24).value() > 0, "a nonzero average is reported per minute");
         mode(24, Mode.PER_HOUR);
         test.later(7, () -> {
