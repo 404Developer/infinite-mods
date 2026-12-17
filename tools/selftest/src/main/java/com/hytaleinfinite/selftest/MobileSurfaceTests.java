@@ -49,6 +49,7 @@ final class MobileSurfaceTests {
 
     int schedule() {
         test.step(0, this::clear);
+        new RollerBedTests(test, world, x + 19, y + 13, z + 14).schedule();
         test.step(10, this::build);
         test.step(18, this::stock);
         test.step(25, this::start);

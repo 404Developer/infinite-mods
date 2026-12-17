@@ -46,9 +46,7 @@ final class WorkshopSupply {
 
     static boolean paving(ItemStack stack) {
         String id = stack.getItemId();
-        return (id.startsWith("Rock_") || id.startsWith("Wood_") || id.startsWith("Glass_")
-            || id.startsWith("Cloth_Block_") || id.startsWith("Metal_") || id.startsWith("Kinetic_Riveted_")
-            || WorkshopJobs.STONE.contains(id)) && FieldMaterials.paving(stack)
+        return FieldMaterials.paving(stack)
             && BlockType.getAssetMap().getAsset(id).getFallingBlockSettings() == null;
     }
 

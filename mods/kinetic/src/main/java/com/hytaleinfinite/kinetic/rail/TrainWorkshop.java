@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.RollerBed;
 import com.hytaleinfinite.kinetic.mobile.TrainDock;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs.Head;
@@ -237,7 +238,7 @@ final class TrainWorkshop {
                 reach.add(pos);
             }
             if (MobileWorkshop.ROLLER.equals(head.name()) && head.face() == Direction.DOWN) {
-                for (int below = 1; below <= 4; below++) reach.add(offset(head.pos(), 0, -below, 0));
+                RollerBed.reach(reach, head.pos(), mount.way, head.tool());
             } else if (MobileWorkshop.PLOUGH.equals(head.name())) {
                 reach.add(offset(head.pos(), Direction.DOWN));
             }

@@ -118,6 +118,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("MovingToolContact", Codec.BOOLEAN),
             (s, v) -> s.movingToolContact = v, s -> s.movingToolContact)
         .documentation("Moving cutters hurt creatures and players and ploughs toss them clear. Mounted riders and creative players are exempt.").add()
+        .append(new KeyedCodec<>("RollerDepth", Codec.INTEGER),
+            (s, v) -> s.rollerDepth = Math.clamp(v, 1, 32), s -> s.rollerDepth)
+        .documentation("Maximum dry gap a roller can fill above a solid foundation, in blocks.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -171,6 +174,8 @@ public final class KineticSettings {
 
     private boolean movingToolContact = true;
 
+    private int rollerDepth = 12;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -196,6 +201,7 @@ public final class KineticSettings {
     public boolean naturalDrillingOnly() { return naturalDrillingOnly; }
     public boolean harvestWildPlants() { return harvestWildPlants; }
     public boolean movingToolContact() { return movingToolContact; }
+    public int rollerDepth() { return rollerDepth; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
