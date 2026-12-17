@@ -385,6 +385,7 @@ final class SelfTest {
                 var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
                 int last = Math.max(motion.schedule(), crushers.schedule(38));
                 last = Math.max(last, windmills.schedule(112));
+                last = Math.max(last, new LargeWheelTests(this, world, OX, NY, OZ).schedule());
                 last = Math.max(last, new LinearMotionTests(this, world, LAB + 2, 66, OZ + 2).schedule());
                 last = Math.max(last, new RotationTests(this, world, RAIL_YARD + 2, 290, OZ + 2).schedule());
                 last = Math.max(last, new TubeTests(this, world, YARD + 2, 164, OZ + 2).schedule());

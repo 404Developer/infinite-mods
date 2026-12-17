@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.power;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.tick.BlockTracker;
@@ -15,9 +16,8 @@ import javax.annotation.Nonnull;
 import org.joml.Vector3i;
 
 /**
- * Water wheels: each looks at the water along its rim now and then, and turns
- * the way that water pushes its paddles, at its own speed however much water there is. Still water
- * doesn't turn it, and water pushing both ways at once holds it still.
+ * A water wheel samples the streams at its paddles. Each liquid contributes in the
+ * direction of its flow. Opposing streams cancel and standing sources contribute no torque.
  */
 public final class WaterWheels {
     /** How often each wheel looks at its water, in ticks. Wheels take turns. */
@@ -75,7 +75,7 @@ public final class WaterWheels {
                 int nx = x + radius * side.dx + offset * tx;
                 int ny = y + radius * side.dy + offset * ty;
                 int nz = z + radius * side.dz + offset * tz;
-                if (!Fluids.isWater(Fluids.fluid(world, nx, ny, nz))) {
+                if (WorldLiquids.liquid(Fluids.fluid(world, nx, ny, nz)).isEmpty()) {
                     continue;
                 }
                 Vector3i flow = Fluids.flow(world, nx, ny, nz);

@@ -72,6 +72,27 @@ final class LargeWheelTests {
         sample(1, 0, 1, -1, 0);
         sample(2, 0, 1, 0, 0);
 
+        for (String liquid : new String[]{"Lava", "Tar", "Tar_Void", "Poison", "Slime", "Slime_Red"}) {
+            water(x, 1, 2, liquid + "_Source");
+            water(x, 0, 2, liquid);
+            test.expect(WaterWheels.speed(world, x, y, z, 4) == 4, liquid + " falls over the large wheel");
+            water(x, 0, 2, null);
+            water(x, 1, 2, null);
+        }
+        water(x, 1, 2, "Slime_Red_Source");
+        water(x, 0, 2, "Slime");
+        test.expect(Fluids.flow(world, x, y, z + 2).y == 0, "red slime does not create a falling column of green slime");
+        water(x, 0, 2, null);
+        water(x, 1, 2, null);
+        test.place(x + 4, y, z, SMALL, Direction.EAST);
+        water(x + 4, 1, 1, "Lava_Source");
+        water(x + 4, 0, 1, "Lava");
+        test.expect(WaterWheels.speed(world, x + 4, y, z, 8) == 8, "the small wheel also accepts flowing lava");
+        water(x + 4, 0, 1, "Lava_Source");
+        test.expect(WaterWheels.speed(world, x + 4, y, z, 8) == 0, "standing lava is still");
+        water(x + 4, 0, 1, null);
+        water(x + 4, 1, 1, null);
+        test.place(x + 4, y, z, "air", Direction.UP);
         test.place(x + 4, y, z, LARGE, Direction.UP);
         water(x + 6, 0, 1, "Water_Source");
         water(x + 6, 0, 0, "Water");

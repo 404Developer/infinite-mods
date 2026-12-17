@@ -1,6 +1,7 @@
 package com.hytaleinfinite.api.world;
 
 import com.hypixel.hytale.component.Ref;
+import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
@@ -54,7 +55,7 @@ public final class Fluids {
 
     /** Whether the fluid is a source, which stays where it is and never flows. */
     public static boolean isSource(@Nullable Fluid fluid) {
-        return com.hytaleinfinite.api.fluid.WorldLiquids.source(fluid);
+        return WorldLiquids.source(fluid);
     }
 
     /**
@@ -128,9 +129,8 @@ public final class Fluids {
 
     /** The fluid's name without its kind: "Water" for Water, Water_Source and Water_Finite. */
     private static String base(Fluid fluid) {
-        String id = fluid.getId();
-        int cut = id.indexOf('_');
-        return cut < 0 ? id : id.substring(0, cut);
+        String kind = WorldLiquids.liquid(fluid);
+        return kind.isEmpty() ? fluid.getId() : kind;
     }
 
     private static boolean isSolid(@Nonnull World world, int x, int y, int z) {
