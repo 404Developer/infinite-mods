@@ -39,9 +39,12 @@ public final class RailWorkshopCargo {
                 if (m.hold != null) throw new IllegalArgumentException("Wagon entry has two inventories");
                 m.hold = MobileHold.carriedBox(v);
             }, m -> m.hold == null ? null : m.hold.boxSnapshot())
-            .documentation("A closed ordinary storage block with its original slots.").add()
+            .documentation("A closed storage block with its original slots.").add()
+            .append(new KeyedCodec<>("StorageSetting", Codec.INTEGER), (m, v) -> m.setting = v, m -> m.setting)
+            .documentation("The local configuration of a carried inventory, including a vault section's axis.").add()
             .build();
 
+        private int setting;
         private long offset;
         private String id = "";
         @Nullable private MobileTool tool;
@@ -68,7 +71,9 @@ public final class RailWorkshopCargo {
         }
 
         Mount copy() {
-            return new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
+            var copy = new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
+            copy.setting = setting;
+            return copy;
         }
     }
 
@@ -192,6 +197,7 @@ public final class RailWorkshopCargo {
                 if (slots == null) return false;
                 if (pending.containsKey(key)) return slots.isEmpty();
                 var mount = new Mount(key, id, null, MobileHold.carriedBox(slots));
+                mount.setting = BlockMotion.storageSetting(world, pos);
                 if (!mount.valid()) return false;
                 pending.put(key, mount);
                 slots.clear();
@@ -232,6 +238,7 @@ public final class RailWorkshopCargo {
             if (entry.hold != null && entry.hold.ordinary()) {
                 var slots = BlockMotion.storage(world, pos);
                 if (slots == null || !slots.isEmpty() || slots.getCapacity() != entry.hold.slots()) return false;
+                if (!BlockMotion.restoreStorageSetting(world, pos, entry.setting)) return false;
                 Containers.copy(entry.hold.boxSnapshot(), slots);
                 BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             } else if (entry.hold != null) {

@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -20,6 +21,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -55,6 +57,26 @@ public final class ItemVaults extends BlockTracker {
     public static void setup(JavaPlugin plugin) {
         ItemVault.type = plugin.getChunkStoreRegistry().registerComponent(ItemVault.class, "KineticItemVault", ItemVault.CODEC);
         ItemLookup.registerComponent(ItemVault.type);
+        BlockMotion.registerStorage(ItemVault.BLOCK, ItemVault.SLOTS, new BlockMotion.StorageAccess() {
+            @Override
+            public ItemContainer slots(World world, int x, int y, int z) {
+                var section = ItemVault.at(world, x, y, z);
+                return section == null ? null : section.localSlots();
+            }
+
+            @Override
+            public int setting(World world, int x, int y, int z) {
+                var section = ItemVault.at(world, x, y, z);
+                return section != null && section.across ? 1 : 0;
+            }
+
+            @Override
+            public boolean restore(World world, int x, int y, int z, int setting) {
+                var section = ItemVault.at(world, x, y, z);
+                return section != null && !section.removed && (setting == 0 || setting == 1)
+                    && (section.across == (setting == 1) || turn(world, x, y, z));
+            }
+        });
         Inspector.register(ItemVaults::inspect);
         SignalReadings.register(ItemVault.BLOCK, (world, x, y, z, kind) -> {
             ItemVault section = ItemVault.at(world, x, y, z);

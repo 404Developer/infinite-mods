@@ -22,6 +22,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.vault.ItemVault;
+import com.hytaleinfinite.kinetic.vault.ItemVaults;
 import com.hytaleinfinite.kinetic.instruments.RemoteControl;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -162,6 +164,7 @@ final class TrainDockTests {
         }
 
         private short lastSlot;
+        private final ItemStack metal = new ItemStack("Ingredient_Bar_Iron", 9).withMetadata("Bin", Codec.INTEGER, 45);
         private final ItemStack finished = new ItemStack("Ingredient_Stick", 5).withMetadata("Batch", Codec.INTEGER, 36);
 
         private static MobileHold carried(RailWorkshopCargo cargo, int slots) {
@@ -198,16 +201,25 @@ final class TrainDockTests {
             if (!test.expect(top != null && top.getCapacity() == 5 && Bonds.join(world, chest, depot) == 1,
                     "glue a five-slot depot to the chest wagon")) return;
             top.setItemStackForSlot((short) 4, finished);
+            long vault = offset(chest, SOUTH);
+            put(vault, ItemVault.BLOCK, UP);
+            var section = BlockMotion.storage(world, vault);
+            if (!test.expect(section != null && section.getCapacity() == 20 && ItemVaults.turn(world, x(vault), y(vault), z(vault))
+                && Bonds.join(world, chest, vault) == 1, "glue a turned vault section to the wagon")) return;
+            section.setItemStackForSlot((short) 19, metal);
             int n = WagonBody.attach(world, home, false);
-            test.expect(n == 3 && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
+            test.expect(n == 4 && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
             reload(home, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
             var cargo = RailWorkshopCargo.aboard(at(home));
             var box = carried(cargo, lastSlot + 1);
             var rack = carried(cargo, 5);
-            test.expect(cargo != null && cargo.holds().size() == 2 && box != null && box.ordinary()
+            test.expect(cargo != null && cargo.holds().size() == 3 && box != null && box.ordinary()
                 && box.contents().equals(List.of(parcel)), "wagon reload keeps the original inventory and metadata");
             test.expect(rack != null && rack.ordinary() && finished.equals(rack.boxSnapshot().getItemStack((short) 4)),
                 "wagon reload preserves all depot positions including the last output");
+            var bin = carried(cargo, 20);
+            test.expect(bin != null && metal.equals(bin.boxSnapshot().getItemStack((short) 19)),
+                "wagon reload preserves the marked vault load");
         }
 
         private void unpackChest() {
@@ -226,7 +238,7 @@ final class TrainDockTests {
             put(chest, "air", UP);
             int n = WagonBody.attach(world, end, true);
             var slots = BlockMotion.storage(world, chest);
-            if (!test.expect(n == 3 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
+            if (!test.expect(n == 4 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
             test.expect(parcel.equals(slots.getItemStack(lastSlot)), "a marked stack returns to its last slot · " + slots.getItemStack(lastSlot));
             test.expect(Containers.stacks(slots).equals(List.of(parcel)), "the set-down chest holds only the original parcel");
             test.expect(!handle.canExtract(), "a set-down wagon retires the former cargo port");
@@ -235,7 +247,12 @@ final class TrainDockTests {
             test.expect(top != null && finished.equals(top.getItemStack((short) 4)) && Containers.stacks(top).equals(List.of(finished)),
                 "the travelling depot returns the original marked result exactly once");
             if (top != null) top.clear();
-            test.expect(Bonds.release(world, floor) == 2, "ordinary storage and depot stay attached to the wagon floor");
+            long vault = offset(chest, SOUTH);
+            var section = BlockMotion.storage(world, vault);
+            test.expect(section != null && metal.equals(section.getItemStack((short) 19)) && BlockMotion.storageSetting(world, vault) == 1
+                && Containers.stacks(section).equals(List.of(metal)), "the wagon preserves a vault's local slots and wrench orientation");
+            if (section != null) section.clear();
+            test.expect(Bonds.release(world, floor) == 3, "storage, depot and vault stay attached to the wagon floor");
             test.expect(frame.equals(use(end, null, true, RECOVERED)), "recover the empty chest wagon once");
         }
 

@@ -105,6 +105,10 @@ public final class BlockMotion {
     @FunctionalInterface
     public interface StorageAccess {
         @Nullable ItemContainer slots(World world, int x, int y, int z);
+
+        /** Local configuration that must travel with the slots, independent of the block rotation. */
+        default int setting(World world, int x, int y, int z) { return 0; }
+        default boolean restore(World world, int x, int y, int z, int setting) { return setting == 0; }
     }
 
     record MobileStorage(int capacity, StorageAccess access) {}
@@ -121,6 +125,18 @@ public final class BlockMotion {
     static MobileStorage registeredStorage(@Nullable BlockType type) {
         var base = Blocks.withoutState(type);
         return base == null || STORAGES.isEmpty() ? null : STORAGES.get(base.getId());
+    }
+
+    public static int storageSetting(World world, long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var special = registeredStorage(Blocks.type(world, x, y, z));
+        return special == null ? 0 : special.access.setting(world, x, y, z);
+    }
+
+    public static boolean restoreStorageSetting(World world, long pos, int setting) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var special = registeredStorage(Blocks.type(world, x, y, z));
+        return special == null ? setting == 0 : special.access.restore(world, x, y, z, setting);
     }
 
     public static int storageCapacity(@Nullable BlockType type) {

@@ -19,13 +19,15 @@ final class StorageTransfer {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private final long from;
     private final long to;
+    private final int setting;
     private final ItemContainer source;
     private final ItemContainer contents;
     private ItemContainer destination;
     private boolean lifted;
     private boolean installed;
 
-    private StorageTransfer(long from, long to, ItemContainer source) {
+    private StorageTransfer(long from, long to, ItemContainer source, int setting) {
+        this.setting = setting;
         this.from = from;
         this.to = to;
         this.source = source;
@@ -58,7 +60,7 @@ final class StorageTransfer {
     @Nullable
     static StorageTransfer plan(World world, long from, long to) {
         var source = storage(world, from);
-        return source == null ? null : new StorageTransfer(from, to, source);
+        return source == null ? null : new StorageTransfer(from, to, source, BlockMotion.storageSetting(world, from));
     }
 
     private boolean matches(ItemContainer inventory) {
@@ -71,7 +73,7 @@ final class StorageTransfer {
 
     /** Empty every old inventory before any block changes, including overlapping destinations. */
     boolean lift(World world) {
-        if (storage(world, from) != source || !matches(source)) return false;
+        if (storage(world, from) != source || !matches(source) || BlockMotion.storageSetting(world, from) != setting) return false;
         lifted = true;
         source.clear();
         return source.isEmpty();
@@ -83,7 +85,8 @@ final class StorageTransfer {
     }
 
     boolean install(World world) {
-        if (storage(world, to) != destination || !destination.isEmpty()) return false;
+        if (storage(world, to) != destination || !destination.isEmpty()
+                || !BlockMotion.restoreStorageSetting(world, to, setting)) return false;
         installed = true;
         Containers.copy(contents, destination);
         BlockEntities.markChanged(world, BlockPos.x(to), BlockPos.y(to), BlockPos.z(to));
@@ -98,6 +101,9 @@ final class StorageTransfer {
         if (!lifted) return;
         var original = storage(world, from);
         if (original != null && original.getCapacity() == contents.getCapacity() && (original == source || original.isEmpty())) {
+            if (!BlockMotion.restoreStorageSetting(world, from, setting)) {
+                LOGGER.atWarning().log("Could not restore inventory settings at %s in %s", BlockPos.toString(from), world.getName());
+            }
             original.clear();
             Containers.copy(contents, original);
             BlockEntities.markChanged(world, BlockPos.x(from), BlockPos.y(from), BlockPos.z(from));

@@ -38,6 +38,16 @@ public final class ItemVault implements Component<ChunkStore>, ItemPorts, ItemPo
         .build();
 
     private final SimpleItemContainer items = new SimpleItemContainer(SLOTS);
+
+    public ItemVault() {
+        // A moving workshop can write directly into a section without going through the group port.
+        items.registerChangeEvent(event -> changed());
+    }
+
+    @Nullable SimpleItemContainer localSlots() {
+        return removed ? null : items;
+    }
+
     private final ContainerPort local = ContainerPort.of(items);
     boolean across;
 
@@ -133,11 +143,7 @@ public final class ItemVault implements Component<ChunkStore>, ItemPorts, ItemPo
     }
 
     private int put(ItemStack stack, boolean simulate) {
-        int accepted = local.insert(stack, simulate);
-        if (!simulate && accepted > 0) {
-            changed();
-        }
-        return accepted;
+        return local.insert(stack, simulate);
     }
 
     @Override
@@ -160,11 +166,7 @@ public final class ItemVault implements Component<ChunkStore>, ItemPorts, ItemPo
 
     @Nullable
     private ItemStack pull(int max, Predicate<ItemStack> filter, boolean simulate) {
-        ItemStack taken = local.extract(max, filter, simulate);
-        if (taken != null && !simulate) {
-            changed();
-        }
-        return taken;
+        return local.extract(max, filter, simulate);
     }
 
     @Override
