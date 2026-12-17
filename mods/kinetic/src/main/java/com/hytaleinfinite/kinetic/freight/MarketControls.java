@@ -33,7 +33,7 @@ final class MarketControls {
         }
         if (!m.editable(player)) return "Owner controls only";
         if (m.kind() == TABLE && "Collect".equals(action)) {
-            return TradeCounter.collect(world, pos, m, hand, slot);
+            return TradeCounter.collect(world, pos, m.cargo, hand, slot);
         }
         if (m.kind() == GAUGE && ("Order".equals(action) || "Request".equals(action))) {
             if (m.owner == null) return "Set up the gauge first";

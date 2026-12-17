@@ -5,7 +5,9 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.StockCategory;
 import com.hytaleinfinite.kinetic.handling.Handling;
@@ -75,9 +77,24 @@ record StockCategoryTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(50, () -> {
             test.expect(link.categories().isEmpty(), "remove the copied category without changing the order");
+            test.expect(link.locked() && !link.outlet() && !link.toggleOutlet(guest)
+                && visitor.text("Register").equals("0 / 27"), "the private payment outlet starts shut");
+            visitor.click("Outlet");
+        });
+        test.later(55, () -> {
+            var port = ItemLookup.find(world, x, y, z, Direction.UP);
+            test.expect(link.clone().outlet() && port != null && port.canExtract() && !port.canInsert()
+                && ItemLookup.find(world, x, y, z, Direction.WEST) == null, "only the outside of the register can pay out");
+            visitor.click("Outlet");
+        });
+        test.later(60, () -> {
+            test.expect(!link.outlet() && "Shut".equals(visitor.text("OutletText")), "close the outlet again");
+            visitor.click("Take");
+        });
+        test.later(65, () -> {
             visitor.click(BlockScreen.CLOSE);
         });
-        test.later(56, () -> {
+        test.later(71, () -> {
             if (ItemStack.isEmpty(saved)) bar.getInventory().removeItemStackFromSlot(slot, false);
             else bar.getInventory().setItemStackForSlot(slot, saved, false);
             if (active < 0) bar.setActiveSlot(active, actor, store);

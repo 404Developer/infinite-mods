@@ -989,6 +989,9 @@ def ledger_controls():
       {" ".join(groups)}
     }}"""
     yield button("NewGroup", "Action", key+"newGroup", 26, 288, hidden=True)
+    yield button("Take", "Action", key+"take", 79, 288, hidden=True)
+    yield label("", 129, 288, 54, 20, 15, "#eecb6a", " #Register")
+    yield button("Outlet", "Action", "", 184, 288, hidden=True, dynamic=True)
     yield button("ShowAll", "Action", key+"restore", 237, 288, hidden=True)
 
 

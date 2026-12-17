@@ -71,7 +71,7 @@ public final class FreightScreen extends BlockScreen {
 
     private static List<String> buttonsForRows() {
         var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
-            "Access", "Catalogue", "Categories", "NewGroup", "ShowAll", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send"));
+            "Access", "Catalogue", "Categories", "Take", "Outlet", "NewGroup", "ShowAll", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send"));
         for (int i = 0; i < ROWS; i++) {
             keys.add("Fold" + i);
             keys.add("Hide" + i);
@@ -135,7 +135,7 @@ public final class FreightScreen extends BlockScreen {
     @Override @Nonnull protected List<String> textFields() { return List.of("Search", "Destination"); }
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
         return switch (button) {
-            case "Send", "Write", "Load", "Access" -> true;
+            case "Send", "Write", "Load", "Access", "Take", "Outlet" -> true;
             default -> button.startsWith("Pick") || button.startsWith("Fold") || button.startsWith("Hide") || button.startsWith("DropGroup");
         };
     }
@@ -164,13 +164,30 @@ public final class FreightScreen extends BlockScreen {
                     return;
                 }
                 if ("Access".equals(button)) {
-                    if (!link.togglePrivate(playerRef.getUuid())) return;
+                    if (!link.togglePrivate(playerRef.getUuid())) {
+                        notice = "Collect the payments first";
+                        return;
+                    }
                 } else link.cycleNetwork(button.equals("Plus") ? 1 : -1);
                 BlockEntities.markChanged(world, x, y, z);
             }
             case "Categories" -> {
                 grouping = !grouping;
                 page = 0;
+            }
+            case "Take", "Outlet" -> {
+                if (!grouping || !locked || !link.configurable(playerRef.getUuid())) return;
+                if (button.equals("Outlet")) {
+                    if (!link.toggleOutlet(playerRef.getUuid())) return;
+                    BlockEntities.markChanged(world, x, y, z);
+                    notice = link.outlet() ? "Payment outlet open on the outer face" : "Payment outlet closed";
+                    return;
+                }
+                var bar = hotbar();
+                var ref = playerRef.getReference();
+                if (ref == null || bar == null) return;
+                var inventory = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+                notice = link.collect(world, x, y, z, playerRef.getUuid(), inventory, bar.getActiveSlot());
             }
             case "NewGroup" -> {
                 var bar = hotbar();
@@ -381,6 +398,13 @@ public final class FreightScreen extends BlockScreen {
         view.visible("#StockPager", !grouping);
         view.visible("#ShowAll", grouping);
         boolean edit = link.configurable(player);
+        view.visible("#Take", grouping && edit && locked);
+        view.visible("#Outlet", grouping && edit && locked);
+        view.visible("#Register", grouping && edit && locked);
+        if (grouping && edit && locked) {
+            view.text("#OutletText", link.outlet() ? "Auto" : "Shut");
+            view.text("#Register", link.contents().size() + " / 27");
+        }
         view.visible("#NewGroup", grouping && edit && groups.size() < StockCategory.LIMIT);
         if (!grouping) return;
         view.visible("#GroupHelp", groups.isEmpty());

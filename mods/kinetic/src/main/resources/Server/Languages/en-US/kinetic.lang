@@ -606,6 +606,7 @@ customUI.ledger.categoryHelp = Hold a filter and choose Add
 customUI.ledger.hide = Hide
 customUI.ledger.newGroup = Add
 customUI.ledger.restore = Reset
+customUI.ledger.take = Take
 customUI.ledger.items = Select an item to add
 customUI.ledger.gridHint = Click for the step · Right-click for a stack
 customUI.ledger.search = Search name, ID, @pack or #tag

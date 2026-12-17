@@ -224,6 +224,7 @@ public final class FreightSystem {
     }
 
     private static void work(World world, long pos, Freight station) {
+        if (station.kind() == LINK) return; // A register never pushes sales into adjacent storage.
         if (station.kind() == PACKAGER && (station.powered || station.queued) && station.cargo.isEmpty()) {
             if (linked(world, pos)) {
                 if (station.queued) {
@@ -521,6 +522,8 @@ public final class FreightSystem {
             for (ItemStack line : order) lines.add("Order " + Format.items(line));
         }
         if (f.kind() == LINK || f.kind() == REQUESTER) {
+            if (f.kind() == LINK && !f.cargo.isEmpty()) lines.add("Payments · " + f.cargo.size() + " / "
+                + StockMarket.DRAWER + (f.outlet() ? " · Outlet open" : ""));
             List<Stock> stock = f.ledger(world, x, y, z);
             if (stock.isEmpty()) lines.add("No stock · Mount a link on a supplied Packager");
             for (Stock row : stock.subList(0, Math.min(4, stock.size()))) {

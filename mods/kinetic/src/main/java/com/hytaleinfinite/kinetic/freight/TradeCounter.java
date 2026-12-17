@@ -161,12 +161,12 @@ final class TradeCounter {
         }
     }
 
-    static String collect(World world, long pos, StockMarket shop, ItemContainer hand, short slot) {
-        if (shop.cargo.isEmpty()) return "Drawer empty";
+    static String collect(World world, long pos, List<ItemStack> drawer, ItemContainer hand, short slot) {
+        if (drawer.isEmpty()) return "Drawer empty";
         var inventory = ContainerPort.of(hand);
         int total = 0;
-        for (int i = 0; i < shop.cargo.size();) {
-            var stack = shop.cargo.get(i);
+        for (int i = 0; i < drawer.size();) {
+            var stack = drawer.get(i);
             int moved = 0;
             if (ItemStack.isEmpty(hand.getItemStack(slot))) {
                 var result = hand.addItemStackToSlot(slot, stack, true, true);
@@ -175,15 +175,15 @@ final class TradeCounter {
             }
             if (moved == 0) moved = inventory.insert(stack, false);
             total += moved;
-            if (moved == stack.getQuantity()) shop.cargo.remove(i);
+            if (moved == stack.getQuantity()) drawer.remove(i);
             else {
-                if (moved > 0) shop.cargo.set(i, stack.withQuantity(stack.getQuantity() - moved));
+                if (moved > 0) drawer.set(i, stack.withQuantity(stack.getQuantity() - moved));
                 i++;
             }
         }
         if (total == 0) return "No room";
         FreightSystem.changed(world, pos);
         FreightSystem.sound(world, pos, "Shift");
-        return "Collected " + total + " · " + shop.cargo.size() + " stacks left";
+        return "Collected " + total + " · " + drawer.size() + " stacks left";
     }
 }

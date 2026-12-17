@@ -7,6 +7,7 @@ import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -59,6 +60,8 @@ public final class Freight implements Component<ChunkStore> {
         .documentation("Optional pairing shared by stations copied from the same link.").add()
         .append(new KeyedCodec<>("Network", Codec.INTEGER), (f, v) -> f.network = Math.clamp(v, 1, Parcel.ADDRESSES), f -> f.network)
         .documentation("Stock network, independent of mailing addresses.").add()
+        .append(new KeyedCodec<>("PaymentOutlet", Codec.BOOLEAN), (f, v) -> f.outlet = v, f -> f.outlet)
+        .documentation("Expose shop payments on the outward face of a private register.").add()
         .append(new KeyedCodec<>("Categories", StockCategory.ARRAY), (f, v) -> {
             for (var category : v) if (category != null && category.valid()) f.categories.add(category);
         }, f -> f.categories.isEmpty() ? null : f.categories.toArray(StockCategory[]::new))
@@ -115,6 +118,7 @@ public final class Freight implements Component<ChunkStore> {
     @Nullable private UUID builder;
     @Nullable UUID group;
     int priority;
+    private boolean outlet;
     private boolean addressed;
     private boolean relay;
     @Nullable private ItemStack sample;
@@ -189,6 +193,25 @@ public final class Freight implements Component<ChunkStore> {
         blocked = "";
         return true;
     }
+    public boolean outlet() { return kind == LINK && locked() && outlet; }
+
+    public boolean toggleOutlet(UUID player) {
+        if (kind != LINK || !locked() || !configurable(player) || reserving) return false;
+        outlet = !outlet;
+        return true;
+    }
+
+    public String collect(World world, int x, int y, int z, UUID player, ItemContainer inventory, short slot) {
+        if (kind != LINK || !locked() || !configurable(player) || at(world, x, y, z) != this
+                || reserving || slot < 0 || slot >= inventory.getCapacity()) return "Register unavailable";
+        reserving = true;
+        try {
+            return TradeCounter.collect(world, BlockPos.pack(x, y, z), cargo, inventory, slot);
+        } finally {
+            reserving = false;
+        }
+    }
+
     public int priority() { return priority; }
     @Nullable UUID owner() { return owner; }
     public boolean locked() { return owner != null; }
@@ -209,6 +232,8 @@ public final class Freight implements Component<ChunkStore> {
     public boolean togglePrivate(UUID player) {
         if (!configurable(player) || kind != LINK && kind != REQUESTER && kind != PACKAGER || queued || reserving) return false;
         if (builder == null) builder = player;
+        if (kind == LINK && owner != null && !cargo.isEmpty()) return false;
+        outlet = false;
         owner = owner == null ? player : null;
         blocked = "";
         return true;
@@ -427,6 +452,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.builder = builder;
         for (var category : categories) copy.categories.add(category.copy());
         copy.priority = priority;
+        copy.outlet = outlet;
         copy.addressed = addressed;
         copy.sample = sample;
         copy.partial = partial;
