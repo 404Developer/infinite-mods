@@ -16,11 +16,14 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.belt.GatePlacement;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import com.hytaleinfinite.kinetic.vault.ItemVaults;
@@ -164,6 +167,7 @@ final class TrainDockTests {
         }
 
         private short lastSlot;
+        private final ItemStack grain = new ItemStack("Plant_Crop_Wheat_Item", 3).withMetadata("Mill", Codec.INTEGER, 37);
         private final ItemStack metal = new ItemStack("Ingredient_Bar_Iron", 9).withMetadata("Bin", Codec.INTEGER, 45);
         private final ItemStack finished = new ItemStack("Ingredient_Stick", 5).withMetadata("Batch", Codec.INTEGER, 36);
 
@@ -207,8 +211,19 @@ final class TrainDockTests {
             if (!test.expect(section != null && section.getCapacity() == 20 && ItemVaults.turn(world, x(vault), y(vault), z(vault))
                 && Bonds.join(world, chest, vault) == 1, "glue a turned vault section to the wagon")) return;
             section.setItemStackForSlot((short) 19, metal);
+            long funnel = offset(floor, NORTH);
+            test.expect(Blocks.place(world, x(funnel), y(funnel), z(funnel), "Kinetic_Filtered_Funnel", GatePlacement.towards(SOUTH))
+                && Bonds.join(world, floor, funnel) == 1, "fit a side pickup funnel to the wagon floor");
+            var gate = BeltGate.at(world, x(funnel), y(funnel), z(funnel));
+            if (gate == null) return;
+            gate.sample(0, grain);
+            gate.amount(3);
+            if (!gate.exact()) gate.toggleExact();
+            long bed = offset(rail(DOCK), NORTH);
+            put(bed, "Rock_Stone", UP);
+            DroppedItems.drop(world, x(bed) + .5, y(bed) + 1.2, z(bed) + .5, grain);
             int n = WagonBody.attach(world, home, false);
-            test.expect(n == 4 && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
+            test.expect(n == 5 && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
             reload(home, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
             var cargo = RailWorkshopCargo.aboard(at(home));
             var box = carried(cargo, lastSlot + 1);
@@ -232,13 +247,19 @@ final class TrainDockTests {
             var rack = carried(cargo, 5);
             if (!test.expect(box != null && rack != null, "the travelling chest and depot remain aboard")) return;
             var handle = box.port(null);
+            int wheat = 0;
+            for (var bin : cargo.holds()) {
+                var picked = bin.port(null).extract(64, grain::isStackableWith, false);
+                if (!ItemStack.isEmpty(picked)) wheat += picked.getQuantity();
+            }
+            test.expect(wheat == grain.getQuantity(), "a passing wagon collects the marked trackside wheat once · " + wheat);
             put(chest, "Rock_Stone", UP);
             test.expect(WagonBody.attach(world, end, true) < 0 && box.contents().equals(List.of(parcel)) && rack.contents().equals(List.of(finished)),
                 "a blocked set-down keeps the original parcel aboard");
             put(chest, "air", UP);
             int n = WagonBody.attach(world, end, true);
             var slots = BlockMotion.storage(world, chest);
-            if (!test.expect(n == 4 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
+            if (!test.expect(n == 5 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
             test.expect(parcel.equals(slots.getItemStack(lastSlot)), "a marked stack returns to its last slot · " + slots.getItemStack(lastSlot));
             test.expect(Containers.stacks(slots).equals(List.of(parcel)), "the set-down chest holds only the original parcel");
             test.expect(!handle.canExtract(), "a set-down wagon retires the former cargo port");
@@ -252,7 +273,12 @@ final class TrainDockTests {
             test.expect(section != null && metal.equals(section.getItemStack((short) 19)) && BlockMotion.storageSetting(world, vault) == 1
                 && Containers.stacks(section).equals(List.of(metal)), "the wagon preserves a vault's local slots and wrench orientation");
             if (section != null) section.clear();
-            test.expect(Bonds.release(world, floor) == 3, "storage, depot and vault stay attached to the wagon floor");
+            long funnel = offset(floor, NORTH);
+            var gate = BeltGate.at(world, x(funnel), y(funnel), z(funnel));
+            test.expect(gate != null && gate.exact() && gate.amount() == 3 && gate.flow() == BeltGate.Flow.AUTO
+                && grain.withQuantity(1).equals(gate.samples().getItemStack((short) 0)),
+                "a wagon restores the exact funnel settings and marked sample after reload");
+            test.expect(Bonds.release(world, floor) == 4, "all fittings stay attached to the wagon floor");
             test.expect(frame.equals(use(end, null, true, RECOVERED)), "recover the empty chest wagon once");
         }
 

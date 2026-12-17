@@ -23,21 +23,24 @@ public final class TrainJobs {
         this.jobs = jobs;
     }
 
+    /** The wagon's item holds in assembly order. Never access a detached hold during a swap. */
+    public static ContainerPort cargo(List<MobileHold> holds) {
+        List<ItemContainer> boxes = new ArrayList<>();
+        for (var hold : holds) if (!hold.retired && !hold.inTransit && !hold.tank) boxes.add(hold.items);
+        return new ContainerPort(boxes, boxes);
+    }
+
     /** Use the live holds. A stroke replans its exact target and supply on every visit, including impact. */
     public static TrainJobs begin(World world, Direction way, LongSet frame, LongSet claimed, List<MobileHold> holds,
                                   double blocksPerSecond) {
-        List<ItemContainer> boxes = new ArrayList<>();
         boolean waitForSpace = false;
         List<MobileHold> tanks = new ArrayList<>();
         for (var hold : holds) {
             if (hold.retired || hold.inTransit) continue;
             if (hold.tank) tanks.add(hold);
-            else {
-                boxes.add(hold.items);
-                waitForSpace |= hold.waitForSpace();
-            }
+            else waitForSpace |= hold.waitForSpace();
         }
-        return new TrainJobs(new WorkshopJobs(world, way, frame, claimed, new ContainerPort(boxes, boxes), tanks, waitForSpace, blocksPerSecond));
+        return new TrainJobs(new WorkshopJobs(world, way, frame, claimed, cargo(holds), tanks, waitForSpace, blocksPerSecond));
     }
 
     private boolean active(Head head) {

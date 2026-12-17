@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -196,6 +197,9 @@ final class WagonAssembly {
     /** Check closed storage, work heads and ordinary blocks against their own movement rules. */
     @Nullable
     private static String movementIssue(World world, long pos, String id) {
+        if (FunnelTransit.funnel(id))
+            return BlockMotion.carryable(world, pos) && FunnelTransit.matches(id, FunnelTransit.at(world, pos))
+                ? null : "Check the funnel and its mounting";
         if (RailWorkshopCargo.ordinary(id))
             return BlockMotion.storage(world, pos) != null ? null : "Kinetic_Depot".equals(id)
                 ? "Wait for the machine to finish using the depot" : "Close the chest and collect any pending loot";

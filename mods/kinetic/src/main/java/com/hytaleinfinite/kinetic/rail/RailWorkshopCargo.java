@@ -12,6 +12,8 @@ import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -32,6 +34,8 @@ public final class RailWorkshopCargo {
             .documentation("Stationary block belonging to this attachment.").add()
             .append(new KeyedCodec<>("Tool", MobileTool.CODEC), (m, v) -> m.tool = v, m -> m.tool)
             .documentation("Work head settings and completed visit.").add()
+            .append(new KeyedCodec<>("Funnel", BeltGate.CODEC), (m, v) -> m.funnel = v, m -> m.funnel)
+            .documentation("A carried funnel's direction, filter and batch settings.").add()
             .append(new KeyedCodec<>("Hold", MobileHold.CODEC), (m, v) -> m.hold = v,
                 m -> m.hold != null && m.hold.ordinary() ? null : m.hold)
             .documentation("Chest or tank with its transfer direction and contents.").add()
@@ -47,6 +51,7 @@ public final class RailWorkshopCargo {
         private int setting;
         private long offset;
         private String id = "";
+        @Nullable private BeltGate funnel;
         @Nullable private MobileTool tool;
         @Nullable private MobileHold hold;
 
@@ -61,6 +66,7 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (funnel != null) return tool == null && hold == null && FunnelTransit.matches(id, funnel);
             if (tool != null) return hold == null && MobileWorkshop.tool(id);
             if (hold != null && hold.ordinary()) {
                 int capacity = BlockMotion.storageCapacity(BlockType.getAssetMap().getAsset(id));
@@ -73,6 +79,7 @@ public final class RailWorkshopCargo {
         Mount copy() {
             var copy = new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
             copy.setting = setting;
+            copy.funnel = funnel == null ? null : funnel.clone();
             return copy;
         }
     }
@@ -124,6 +131,11 @@ public final class RailWorkshopCargo {
         return m != null && m.id.equals(part.id()) ? m.hold : null;
     }
 
+    @Nullable BeltGate funnel(Part part) {
+        var m = mounts.get(part.local());
+        return m != null && m.id.equals(part.id()) ? m.funnel : null;
+    }
+
     @Nullable public MobileTool tool(Part part) {
         var m = mounts.get(part.local());
         return m != null && m.id.equals(part.id()) ? m.tool : null;
@@ -162,7 +174,7 @@ public final class RailWorkshopCargo {
     }
 
     static boolean attachment(String id) {
-        return MobileWorkshop.attachment(id) || ordinary(id);
+        return MobileWorkshop.attachment(id) || FunnelTransit.funnel(id) || ordinary(id);
     }
 
     /** Refuse a mismatched manifest before changing a single cell. */
@@ -202,6 +214,15 @@ public final class RailWorkshopCargo {
                 pending.put(key, mount);
                 slots.clear();
                 BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                return true;
+            }
+            if (FunnelTransit.funnel(id)) {
+                if (pending.containsKey(key)) return true;
+                var gate = FunnelTransit.at(world, pos);
+                if (!FunnelTransit.matches(id, gate)) return false;
+                var mount = new Mount(key, id, null, null);
+                mount.funnel = gate.clone();
+                pending.put(key, mount);
                 return true;
             }
             if (MobileWorkshop.tool(id)) {
@@ -252,6 +273,8 @@ public final class RailWorkshopCargo {
                 if ((!kept || !lease.loaded) && !TrainJobs.restoreHold(world, pos, entry.hold)) {
                     return false;
                 }
+            } else if (entry.funnel != null) {
+                if (!FunnelTransit.restore(world, pos, entry.funnel)) return false;
             } else if (!TrainJobs.restoreTool(world, pos, entry.tool)) {
                 return false;
             }

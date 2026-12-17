@@ -3,8 +3,10 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.RollerBed;
 import com.hytaleinfinite.kinetic.mobile.TrainDock;
@@ -85,7 +87,21 @@ final class TrainWorkshop {
             var wagon = car.wagon();
             var cargo = RailWorkshopCargo.aboard(wagon);
             if (cargo == null) continue;
+            ContainerPort boxes = null;
+            WagonPose pose = null;
             for (var part : wagon.body.parts()) {
+                if (FunnelTransit.funnel(part.id())) {
+                    var gate = cargo.funnel(part);
+                    if (gate == null || cargo.holds().isEmpty()) continue;
+                    if (boxes == null) boxes = TrainJobs.cargo(cargo.holds());
+                    if (pose == null) pose = WagonPose.body(train.world(), car.pos(), wagon);
+                    var center = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
+                    int turns = wagon.body.turns(heading(pose));
+                    var socket = Direction.of(Blocks.rotate(RotationTuple.get(part.turned(turns)), 0, 0, 1));
+                    long cell = pack((int) Math.floor(center.x), (int) Math.floor(center.y), (int) Math.floor(center.z));
+                    FunnelTransit.visit(train.world(), cell, gate, socket, boxes);
+                    continue;
+                }
                 if (!MobileWorkshop.tool(part.id())) continue;
                 var tool = cargo.tool(part);
                 if (tool != null) tool.reset();
