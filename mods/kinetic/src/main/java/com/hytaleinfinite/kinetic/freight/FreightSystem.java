@@ -246,15 +246,7 @@ public final class FreightSystem {
                 if (source == null || !source.canExtract()) {
                     station.blocked = "Check rear supply";
                 } else {
-                    collect(world, pos, station, source, Parcel::packable, Parcel.SLOTS * Parcel.LIMIT);
-                    if (!station.cargo.isEmpty()) {
-                        ItemStack box = Parcel.seal(station.cargo, station.destination());
-                        if (box == null) {
-                            station.blocked = "Cannot seal";
-                        } else {
-                            dispatch(world, pos, station, box);
-                        }
-                    }
+                    pack(world, pos, station, source);
                 }
             }
             if (station.kind() == PACKAGER && station.cargo.isEmpty()) station.retry = RETRY;
@@ -280,6 +272,23 @@ public final class FreightSystem {
         } else if (station.kind() != PORT) {
             push(world, pos, station);
         }
+    }
+
+    /** Send one intact shipment before packing loose goods. Keep its receipts and any external marks. */
+    private static void pack(World world, long pos, Freight station, ItemPort source) {
+        ItemStack sealed = source.extract(1, item -> Parcel.box(item) && !Parcel.contents(item).isEmpty(), false);
+        ItemStack box;
+        if (!ItemStack.isEmpty(sealed)) {
+            station.cargo.add(sealed);
+            changed(world, pos);
+            box = Parcel.seal(Parcel.contents(sealed), station.destination(), sealed);
+        } else {
+            collect(world, pos, station, source, Parcel::packable, Parcel.SLOTS * Parcel.LIMIT);
+            if (station.cargo.isEmpty()) return;
+            box = Parcel.seal(station.cargo, station.destination());
+        }
+        if (box == null) station.blocked = "Cannot seal";
+        else dispatch(world, pos, station, box);
     }
 
     /** Take into saved cargo first. Never create a package from the simulation or from an order sample. */

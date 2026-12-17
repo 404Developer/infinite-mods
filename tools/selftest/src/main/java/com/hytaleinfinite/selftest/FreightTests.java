@@ -412,6 +412,13 @@ final class FreightTests {
     }
 
     private void stop() {
+        // Keep a loose stack and a damaged wrapper ahead of a marked parcel in the same store.
+        var reused = Parcel.seal(List.of(batch(3), new ItemStack(IRON, 4)), "Old depot");
+        at(8, 5).address("North dock");
+        supply(8, 6, batch(2));
+        supply(8, 6, new ItemStack(Parcel.SMALL));
+        supply(8, 6, reused.withMetadata("TransitStamp", Codec.INTEGER, 511));
+        test.expect(press(8, 5), "a packager takes a sealed shipment for forwarding");
         var port = at(2, 11);
         test.expect(port.flight() > 0 && port.elapsed() > 0 && port.contents().size() == 1
             && at(3, 11).contents().isEmpty(), "the dispatch skips a nearer postbox with the wrong address");
@@ -443,6 +450,13 @@ final class FreightTests {
     }
 
     private void replace() {
+        var sent = take(8, 5);
+        test.expect(Parcel.contents(sent).equals(List.of(batch(3), new ItemStack(IRON, 4)))
+            && Parcel.destination(sent).equals("North dock")
+            && Integer.valueOf(511).equals(sent.getFromMetadataOrNull("TransitStamp", Codec.INTEGER))
+            && take(8, 5) == null, "forward one parcel with a fresh address, original contents and third-party stamp");
+        test.expect(batch(2).equals(take(8, 6)) && new ItemStack(Parcel.SMALL).equals(take(8, 6)) && take(8, 6) == null,
+            "forwarding leaves loose stock and damaged wrappers in storage");
         test.expect(at(2, 11).contents().size() == 1 && at(2, 11).flight() == 0 && !cached.canInsert(),
             "removing a destination returns ownership to the waiting port");
         station(12, 11, POSTBOX);
