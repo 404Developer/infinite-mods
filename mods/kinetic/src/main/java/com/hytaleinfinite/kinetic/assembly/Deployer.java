@@ -39,7 +39,9 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         .append(new KeyedCodec<>("SupplyRule", HandlingFilter.CODEC), (d, v) -> d.rule = v, d -> d.rule)
         .documentation("Copied item list or attribute rule for the supply slot.").add()
         .append(new KeyedCodec<>("Returns", SimpleItemContainer.CODEC), (d, v) -> Containers.copy(v, d.returns), d -> d.returns)
-        .documentation("Products collected by this hand, separate from its feed slot.").add().build();
+        .documentation("Products collected by this hand, separate from its feed slot.").add()
+        .append(new KeyedCodec<>("Punch", Codec.BOOLEAN), (d, v) -> d.punch = v, d -> d.punch)
+        .documentation("Strike with a tool or weapon instead of applying items.").add().build();
 
     private final SimpleItemContainer returns = new SimpleItemContainer((short) 10);
     final ContainerPort output = ContainerPort.of(returns);
@@ -50,10 +52,30 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Nullable SequencedAssembly.Application pending;
     @Nullable DeployerUse action;
     @Nullable Direction aiming;
+    @Nullable DeployerStrike blow;
+    private boolean punch;
+
+    public boolean punching() { return punch; }
+
+    void switchMode() {
+        cancel();
+        punch = !punch;
+    }
+
+    void wear() {
+        if (hand != null && hand.getMaxDurability() > 0) {
+            hand = hand.withDurability(Math.max(0, hand.getDurability() - 1));
+        }
+    }
+
+    boolean usable(ItemStack stack) {
+        return punch ? DeployerStrike.tool(stack) : SequencedAssembly.accepts(stack) || DeployerUse.accepts(stack);
+    }
 
     void cancel() {
         action = null;
         pending = null;
+        blow = null;
         aiming = null;
     }
 
@@ -64,7 +86,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     boolean select(@Nullable ItemStack sample) {
         var card = RoutingTools.card(sample) ? HandlingFilter.read(sample) : null;
         if (card != null ? !card.ready() : !ItemStack.isEmpty(sample)
-                && !SequencedAssembly.accepts(sample) && !DeployerUse.accepts(sample)) return false;
+                && !usable(sample)) return false;
         rule = card;
         supply = card != null ? card.describe() : ItemStack.isEmpty(sample) ? "" : sample.getItemId();
         return true;
@@ -128,12 +150,12 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Override
     public int insert(@Nonnull ItemStack stack, boolean simulate) {
         if (ItemStack.isEmpty(stack) || !matches(stack)
-                || !SequencedAssembly.accepts(stack) && !DeployerUse.accepts(stack)
+                || !usable(stack)
                 || hand != null && !hand.isStackableWith(stack)) {
             return 0;
         }
         int held = hand == null ? 0 : hand.getQuantity();
-        int capacity = SequencedAssembly.hatchet(stack.getItemId()) || WorkshopKit.CLOTH.equals(stack.getItemId())
+        int capacity = punch || SequencedAssembly.hatchet(stack.getItemId()) || WorkshopKit.CLOTH.equals(stack.getItemId())
             ? 1 : stack.getItem().getMaxStack();
         int add = Math.clamp(capacity - held, 0, stack.getQuantity());
         if (!simulate && add > 0) {
@@ -143,13 +165,13 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     }
 
     boolean spent() {
-        return hand != null && SequencedAssembly.hatchet(hand.getItemId()) && hand.isBroken();
+        return hand != null && hand.getMaxDurability() > 0 && hand.isBroken();
     }
 
     /** Return containers, drops, spent tools and supplies excluded by a changed filter. */
     @Override
     public boolean canExtract() {
-        return !returns.isEmpty() || spent() || hand != null && !matches(hand);
+        return !returns.isEmpty() || hand != null && (!matches(hand) || !usable(hand));
     }
 
     @Override
@@ -158,7 +180,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         if (max < 1) return null;
         ItemStack product = output.extract(max, filter, simulate);
         if (product != null) return product;
-        if (hand == null || !spent() && matches(hand) || !filter.test(hand)) return null;
+        if (hand == null || usable(hand) && matches(hand) || !filter.test(hand)) return null;
         if (max >= hand.getQuantity()) return simulate ? hand : unload();
         var taken = hand.withQuantity(max);
         if (!simulate) {
@@ -181,9 +203,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
                 var worn = DepotTools.worn(hand);
                 hand = ItemStack.isEmpty(worn) ? null : worn;
             } else if (expected.cost() == 0) {
-                if (hand.getMaxDurability() > 0) {
-                    hand = hand.withDurability(Math.max(0, hand.getDurability() - 1));
-                }
+                wear();
             } else {
                 int left = hand.getQuantity() - expected.cost();
                 hand = left == 0 ? null : hand.withQuantity(left);
@@ -199,6 +219,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         copy.hand = hand;
         copy.supply = supply;
         copy.rule = rule;
+        copy.punch = punch;
         return copy;
     }
 }

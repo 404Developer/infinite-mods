@@ -58,7 +58,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     }
 
     /** A blade cannot take an attached support out from under another build or player. */
-    boolean safeCut(long pos, @Nullable LongSet tree, boolean vegetation) {
+    boolean safeCut(long pos, @Nullable LongSet tree, boolean shapeChecked) {
         if (!available(pos)) return false;
         var material = block(pos);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
@@ -66,7 +66,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         if (!rules.isBlockGatheringAllowed() || !rules.isBlockBreakingAllowed(material)
             || material == BlockType.EMPTY || material.getBlockEntity() != null || material.getBench() != null
             || BlockModule.getBlockEntity(world, x, y, z) != null || BlockBreaking.hardness(material) < 0
-            || !vegetation && !BlockMotion.movable(world, pos)
+            || !shapeChecked && !BlockMotion.movable(world, pos)
             || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return false;
         for (BlockFace side : BlockFace.VALUES) {
             var d = side.getDirection();

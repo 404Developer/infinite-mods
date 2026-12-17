@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.item.config.ItemTool;
 import com.hypixel.hytale.server.core.asset.type.item.config.ItemToolSpec;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection;
 import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
@@ -140,6 +141,36 @@ public final class BlockBreaking {
         }
         Store<ChunkStore> store = world.getChunkStore().getStore();
         return store.getComponent(section, BlockHealthModule.get().getBlockHealthSectionComponentType());
+    }
+
+    /** Accept only a tool with a real, correct gathering spec of sufficient quality. */
+    public static boolean effective(@Nullable BlockType material, @Nullable ItemStack held) {
+        if (hardness(material) < 0 || ItemStack.isEmpty(held) || held.isBroken() || held.getItem() == null) return false;
+        var breaking = material.getGathering().getBreaking();
+        var tool = held.getItem().getTool();
+        if (breaking == null || breaking.getGatherType() == null || tool == null || tool.getSpecs() == null) return false;
+        for (var spec : tool.getSpecs()) {
+            if (!spec.isIncorrect() && spec.getPower() > 0 && spec.getQuality() >= breaking.getQuality()
+                    && breaking.getGatherType().equals(spec.getGatherType())) return true;
+        }
+        return false;
+    }
+
+    /** A single hit with the supplied tool. Only charge wear if the block changed or lost health. */
+    public static boolean strike(World world, int x, int y, int z, ItemStack held) {
+        if (!world.isInThread()) return false;
+        var before = Blocks.type(world, x, y, z);
+        if (!effective(before, held)) return false;
+        var section = Blocks.sectionRef(world, x, y, z);
+        if (section == null) return false;
+        var health = health(world, x, y, z);
+        int lx = x & ChunkUtil.SIZE_MASK, ly = y & ChunkUtil.SIZE_MASK, lz = z & ChunkUtil.SIZE_MASK;
+        float start = health == null ? 1 : health.getHealth(lx, ly, lz);
+        BlockHarvestUtils.performBlockDamage(new Vector3i(x, y, z), held, held.getItem().getTool(), 1f, 0, false, section,
+            world.getEntityStore().getStore(), world.getChunkStore().getStore());
+        if (Blocks.type(world, x, y, z) != before) return true;
+        var after = health(world, x, y, z);
+        return after != null && after.getHealth(lx, ly, lz) < start;
     }
 
     private static synchronized Map<String, Float> strengths() {

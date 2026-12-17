@@ -264,13 +264,13 @@ public final class BlockMotion {
 
     @Nullable
     private static Cell read(World world, long pos, boolean cargo) {
-        return read(world, pos, cargo, false);
+        return read(world, pos, cargo, Purpose.MOVE);
     }
 
     /** Survey only. A dry, undamaged origin with no assembly parts can still have live components.
      * This does not authorize moving the block, removing it or copying any of its contents. */
     public static boolean intact(World world, long pos) {
-        Cell cell = read(world, pos, false, true);
+        Cell cell = read(world, pos, false, Purpose.SURVEY);
         return cell != null && !cell.block().empty();
     }
 
@@ -286,8 +286,16 @@ public final class BlockMotion {
         return faces != null && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.UP, faces);
     }
 
+    /** A tool may continue breaking a cracked block. Moving it would lose its health state. */
+    public static boolean cuttable(World world, long pos) {
+        Cell cell = read(world, pos, false, Purpose.CUT);
+        return cell != null && cell.block().movable();
+    }
+
+    private enum Purpose { MOVE, SURVEY, CUT }
+
     @Nullable
-    private static Cell read(World world, long pos, boolean cargo, boolean survey) {
+    private static Cell read(World world, long pos, boolean cargo, Purpose purpose) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         if (!world.isInThread() || !inBounds(world, x, y, z)) {
             return null;
@@ -309,7 +317,7 @@ public final class BlockMotion {
             level = fluids.getFluidLevel(index);
         }
         if (section == null || section.getFiller(index) != FillerBlockUtil.NO_FILLER
-                || (health != null && (health.isDamaged(index) || health.isFragile(index)))
+                || (health != null && (health.isFragile(index) || purpose != Purpose.CUT && health.isDamaged(index)))
                 || Assemblies.base(world, pos) != pos || Assemblies.parts(world, pos).length != 0) {
             return null;
         }
@@ -320,7 +328,7 @@ public final class BlockMotion {
         }
         Block block = new Block(id, type, section.getRotation(index));
         boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable();
-        if (!survey && container && (!cargo || !block.fullFloor() || StorageTransfer.storage(world, pos) == null)) return null;
+        if (purpose != Purpose.SURVEY && container && (!cargo || !block.fullFloor() || StorageTransfer.storage(world, pos) == null)) return null;
         return new Cell(pos, ref, section, block, container, water, level);
     }
 

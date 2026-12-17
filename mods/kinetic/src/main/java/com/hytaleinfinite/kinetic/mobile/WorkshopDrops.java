@@ -17,20 +17,25 @@ import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Only collect entities spawned by this exact tool stroke. Nearby drops belong to their owners. */
-final class WorkshopDrops extends RefSystem<EntityStore> {
+public final class WorkshopDrops extends RefSystem<EntityStore> {
     private static final ScopedValue<List<Ref<EntityStore>>> SPAWNED = ScopedValue.newInstance();
 
     @Override public Query<EntityStore> getQuery() { return ItemComponent.getComponentType(); }
@@ -118,7 +123,32 @@ final class WorkshopDrops extends RefSystem<EntityStore> {
         return true;
     }
 
+    /** Capture only drops spawned by this specific damage event. Leave unrelated items alone. */
+    public static boolean attack(World world, Ref<EntityStore> target, ItemPort freight, float amount) {
+        List<Ref<EntityStore>> drops = new ArrayList<>();
+        boolean hit = ScopedValue.where(SPAWNED, drops).call(() -> Creatures.hurt(world, target, "Physical", amount));
+        for (var ref : drops) DroppedItems.collect(world, ref, freight);
+        return hit;
+    }
+
+    /** A fixed hand uses the same support, inventory and occupancy rules as a travelling cutter.
+     * A partial blow uses the real tool's power and records its progress on the target block. */
+    public static boolean strike(World world, long pos, Direction direction, ItemStack held,
+                                 ContainerPort freight, boolean simulate) {
+        var block = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        if (!BlockBreaking.effective(block, held)) return false;
+        var job = new WorkshopJobs(world, direction, LongSets.EMPTY_SET, LongSets.EMPTY_SET, freight, List.of());
+        if (!BlockMotion.cuttable(world, pos) || !job.safeCut(pos, null, true)
+                || !fits(freight, block, false, 1)) return false;
+        return simulate || gather(world, pos, block, freight, false, held);
+    }
+
     static boolean gather(World world, long pos, BlockType expected, ItemPort freight, boolean crop) {
+        return gather(world, pos, expected, freight, crop, null);
+    }
+
+    private static boolean gather(World world, long pos, BlockType expected, ItemPort freight, boolean crop,
+                                  @Nullable ItemStack held) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         if (Blocks.type(world, x, y, z) != expected) {
             return false;
@@ -130,6 +160,7 @@ final class WorkshopDrops extends RefSystem<EntityStore> {
             if (crop) {
                 return FarmingUtil.harvest(world.getChunkStore().getStore(), store, null, new Vector3i(x, y, z));
             }
+            if (held != null) return BlockBreaking.strike(world, x, y, z, held);
             BlockBreaking.shatter(world, x, y, z);
             return Blocks.type(world, x, y, z) != expected;
         });

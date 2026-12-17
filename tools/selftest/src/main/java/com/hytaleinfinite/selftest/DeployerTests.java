@@ -94,7 +94,10 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         test.step(775, this::worldCheck);
         test.step(781, this::clear);
         test.step(788, this::sweep);
-        return 790;
+        int end = new DeployerStrikeTests(test, world, x, y, z).schedule(796);
+        test.step(end + 5, this::clear);
+        test.step(end + 12, this::sweep);
+        return end + 15;
     }
 
     private void clear() {

@@ -3,8 +3,11 @@ package com.hytaleinfinite.kinetic.assembly;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -44,7 +47,18 @@ public final class Deployers {
         plugin.getCodecRegistry(Interaction.CODEC)
             .register(DeployerInteraction.ID, DeployerInteraction.class, DeployerInteraction.CODEC);
         Inspector.register(Deployers::inspect);
-        WrenchInteraction.register((world, buffer, player, pos) -> turn(world, pos.x, pos.y, pos.z));
+        WrenchInteraction.register((world, buffer, player, pos) -> {
+            if (Deployer.at(world, pos.x, pos.y, pos.z) == null) return false;
+            var state = buffer.getComponent(player, MovementStatesComponent.getComponentType());
+            if (state == null || state.getMovementStates() == null || !state.getMovementStates().crouching) {
+                return turn(world, pos.x, pos.y, pos.z);
+            }
+            if (!toggleMode(world, pos.x, pos.y, pos.z)) return false;
+            var actor = buffer.getComponent(player, PlayerRef.getComponentType());
+            if (actor != null) actor.sendMessage(Message.raw(Deployer.at(world, pos.x, pos.y, pos.z).punching()
+                ? "Deployer · Strike with a tool or melee weapon" : "Deployer · Use items or operate a control"));
+            return true;
+        });
         SignalInputs.register(Deployer.BLOCK);
         SignalReadings.register(Deployer.BLOCK, (world, x, y, z, kind) -> {
             Deployer arm = Deployer.at(world, x, y, z);
@@ -55,7 +69,7 @@ public final class Deployers {
             return switch (kind) {
                 case ITEMS -> held == null || held.getItem() == null ? new SignalReadings.Reading(kind, 0, 1)
                     : new SignalReadings.Reading(kind, held.getQuantity(), held.getItem().getMaxStack());
-                case ACTIVITY -> new SignalReadings.Reading(kind, arm.pending == null && arm.action == null ? 0 : 1, 1);
+                case ACTIVITY -> new SignalReadings.Reading(kind, arm.pending == null && arm.action == null && arm.blow == null ? 0 : 1, 1);
                 default -> null;
             };
         });
@@ -77,6 +91,15 @@ public final class Deployers {
     /** The hand points away from the drive shaft in the local model. */
     public static Direction facing(World world, int x, int y, int z) {
         return Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, -1, 0));
+    }
+
+    public static boolean toggleMode(World world, int x, int y, int z) {
+        if (!world.isInThread()) return false;
+        var arm = Deployer.at(world, x, y, z);
+        if (arm == null) return false;
+        arm.switchMode();
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
     }
 
     public static boolean turn(World world, int x, int y, int z) {
@@ -105,6 +128,9 @@ public final class Deployers {
             && Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz));
         if (!ready) {
             arm.cancel();
+        } else if (arm.punching()) {
+            arm.aiming = d;
+            strike(world, x, y, z, arm, drive, stroke);
         } else {
             arm.aiming = d;
             Worktop top = ItemLookup.worktop(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz);
@@ -117,6 +143,21 @@ public final class Deployers {
             }
         }
         show(world, pos, x, y, z, arm, d, stroke);
+    }
+
+    private static void strike(World world, int x, int y, int z, Deployer arm, KineticNetworks drive, float stroke) {
+        Direction d = arm.aiming;
+        if (arm.blow != null && (stroke < 0 || stroke >= .5f)) {
+            var hit = arm.blow;
+            arm.blow = null;
+            if (hit.apply(world, arm)) {
+                BlockEntities.markChanged(world, x, y, z);
+                contact(world, x, y, z, d, false);
+            }
+        } else if (stroke < 0) {
+            var hit = DeployerStrike.plan(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz, d, arm);
+            if (hit != null && drive.strike(x, y, z)) arm.blow = hit;
+        }
     }
 
     private static void useWorld(World world, int x, int y, int z, Deployer arm, KineticNetworks drive, float stroke) {
@@ -230,7 +271,7 @@ public final class Deployers {
             lines.add("Output · " + products.size() + " / 10 stacks · empty-hand F to take " + Format.items(products.getFirst()));
         }
         if (arm.spent()) {
-            lines.add("Broken hatchet · remove it with an empty hand");
+            lines.add("Broken tool · remove it with an empty hand");
         } else if (DepotTools.remaining(hand) > 0) {
             lines.add("Polishing uses · " + DepotTools.remaining(hand) + " / " + DepotTools.USES);
         } else if (hand != null && hand.getMaxDurability() > 0) {
@@ -243,11 +284,19 @@ public final class Deployers {
         }
         Direction d = facing(world, x, y, z);
         lines.add("Facing " + d.name().toLowerCase(java.util.Locale.ROOT) + " · wrench to turn");
+        lines.add((arm.punching() ? "Strike" : "Use") + " · crouch and wrench to switch");
         if (!Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz))) {
             lines.add("Clear the space directly in front of the hand");
             return;
         }
         int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
+        if (arm.punching()) {
+            if (!DeployerStrike.tool(hand)) lines.add("Load a working tool or melee weapon");
+            else if (arm.blow != null) lines.add("Striking");
+            else if (products.size() >= 10) lines.add("Make room for drops");
+            else lines.add("Aim at a suitable block or creature two blocks ahead");
+            return;
+        }
         Worktop top = ItemLookup.worktop(world, tx, ty, tz);
         if (top == null && (ItemStack.isEmpty(hand) || DeployerUse.accepts(hand))) {
             var action = DeployerUse.plan(world, tx, ty, tz, d, hand);
