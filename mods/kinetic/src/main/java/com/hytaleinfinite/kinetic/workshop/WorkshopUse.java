@@ -11,13 +11,14 @@ import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hytaleinfinite.kinetic.mixing.EmberCage;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkGrid;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.mixing.EmberCage;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -128,7 +129,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         short slot = hotbar.getActiveSlot();
         var bar = hotbar.getInventory();
         var held = bar.getItemStack(slot);
-        if (ItemStack.isEmpty(held) || held.getQuantity() != 1 && !CasingWork.FINISHES.containsKey(held.getItemId())
+        if (ItemStack.isEmpty(held) || held.getQuantity() != 1 && !CasingWork.FINISHES.containsKey(held.getItemId()) && !CopperWork.WAX.equals(held.getItemId())
                 || context != null && (context.getHeldItemSlot() != slot
             || context.getHeldItemContainer() != bar || !held.equals(context.getHeldItem()))) {
             return false;
@@ -138,7 +139,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         if (cage && !freehand || freehand && !cage && !WorkshopKit.CLOTH.equals(id)) return false;
         int span = switch (id) {
             case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD, EmberCage.ID -> world.getTps() / 2;
-            case WorkshopKit.CLOTH, WorkshopKit.HELMET -> world.getTps();
+            case CopperWork.WAX, WorkshopKit.CLOTH, WorkshopKit.HELMET -> world.getTps();
             default -> CasingWork.FINISHES.containsKey(id) ? world.getTps() / 4 : -1;
         };
         var session = WorkshopKit.session(store, ref);
@@ -161,13 +162,16 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             return hand.fail(switch (id) {
                 case WorkshopKit.GRIP -> "reach";
                 case WorkshopKit.HELMET -> "turn";
+                case CopperWork.WAX -> "finish";
                 default -> CasingWork.FINISHES.containsKey(id) ? "strip" : "polish";
             });
         }
         return switch (id) {
             case WorkshopKit.HELMET -> Headgear.fill(hand, target);
             case WorkshopKit.GRIP -> ExtensionGrip.use(hand, target);
-            case WorkshopKit.CLOTH -> DepotTools.polish(hand, target);
+            case CopperWork.WAX -> CopperWork.use(hand, target);
+            case WorkshopKit.CLOTH -> CopperWork.casing(Blocks.type(world, target.x, target.y, target.z))
+                ? CopperWork.use(hand, target) : DepotTools.polish(hand, target);
             case WorkshopKit.CLIPBOARD -> ControlNotes.use(hand, target);
             default -> CasingWork.use(hand, target);
         };

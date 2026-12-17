@@ -15,11 +15,12 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.workshop.CopperWork;
 import javax.annotation.Nullable;
 
 /** A clear drop of at most two blocks. A growing crop can stand between the nozzle and its bed. */
 record SpoutTarget(int y, BlockType type, Kind kind, int amount) {
-    enum Kind { WATER, MUD, BASIN, POT }
+    enum Kind { WATER, MUD, BASIN, POT, COPPER }
 
     @Nullable
     static SpoutTarget find(World world, int x, int head, int z, Spout source) {
@@ -42,6 +43,9 @@ record SpoutTarget(int y, BlockType type, Kind kind, int amount) {
         }
         var rules = world.getGameplayConfig().getWorldConfig();
         if (!"Water".equals(source.fluid()) || !rules.isBlockPlacementAllowed()) return null;
+        if (!crop && source.amount() >= 250 && CopperWork.next(world, x, y, z, source.fluid()) != null) {
+            return new SpoutTarget(y, type, Kind.COPPER, 250);
+        }
         var soil = BlockEntities.get(TilledSoilBlock.getComponentType(), world, x, y, z);
         var pos = BlockPos.pack(x, y, z);
         if (soil == null && (crop || source.amount() < 250 || !"Soil_Dirt".equals(type.getId())
@@ -80,6 +84,9 @@ record SpoutTarget(int y, BlockType type, Kind kind, int amount) {
             var port = kind == Kind.POT ? pot(world, x, y, z, source.fluid()) : basin(world, x, y, z, source.fluid());
             if (port == null || port.insert(source.fluid(), amount, false) != amount) return false;
             BlockEntities.markChanged(world, x, y, z);
+        } else if (kind == Kind.COPPER) {
+            String next = CopperWork.next(world, x, y, z, source.fluid());
+            if (!CopperWork.apply(world, x, y, z, source.fluid(), next)) return false;
         } else if (kind == Kind.MUD) {
             if (!Blocks.place(world, x, y, z, "Soil_Mud", Direction.UP)) return false;
         } else {

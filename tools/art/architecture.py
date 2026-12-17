@@ -394,8 +394,35 @@ def build_set(mod, families):
         b._made[0] = saved
 
 
+def copper_faces():
+    """Additional copper finishes use the same casing mould, including the texture layout."""
+    saved = b._made[0]
+    try:
+        directory = "Blocks/Infinite/Kinetic/Fittings/"
+        states = {}
+        for stage, body, band in (("Bright", COPPER, BRASS), ("Dull", COPPER, TEAL),
+                                   ("Flecked", DEEP_TEAL, COPPER), ("Green", TEAL, COPPER)):
+            for wax in (False, True):
+                if not wax and stage == "Green":
+                    continue
+                b._made[0] = 31400
+                state = ("Waxed" if wax else "") + stage
+                name = "Verdigris_Casing_" + state
+                _, parts, _, _ = next(profiles("Verdigris", body, BRASS if wax else GRAPHITE, band))
+                model = Model(parts)
+                model.pack()
+                b.write_report(name, model, px.KINETIC + (TEAL, DEEP_TEAL, BRASS, COPPER))
+                texture = directory + name + ".png"
+                save_png(model.texture, b.KINETIC / "Common" / texture)
+                states[state] = {"CustomModelTexture": [{"Texture": texture, "Weight": 1}]}
+        b.edit_item(b.KINETIC, "Kinetic_Verdigris_Casing", lambda block: block.update(State={"Definitions": states}))
+    finally:
+        b._made[0] = saved
+
+
 def build_workshop():
     build_set("Kinetic", WORKSHOP)
+    copper_faces()
 
 
 def build_factory():

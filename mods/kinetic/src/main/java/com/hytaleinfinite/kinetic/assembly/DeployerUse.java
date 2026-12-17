@@ -20,20 +20,22 @@ import com.hytaleinfinite.kinetic.farm.FieldMaterials;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.workshop.CasingWork;
+import com.hytaleinfinite.kinetic.workshop.CopperWork;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
 /** One stroke into the world. A change of tool, support or target cancels the stroke. */
 record DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face) {
-    enum Action { CASE, BUILD, SOW, PLANT, GROW, FEED, PRESS, FILL, DRAIN, SCOOP, POUR }
+    enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, PRESS, FILL, DRAIN, SCOOP, POUR }
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
         String id = stack.getItemId();
         return FluidContainers.empty(stack) || !FluidContainers.fluid(stack).isEmpty()
             || FarmSupplies.DRESSING.equals(id) || FieldMaterials.plant(id) != null
-            || Burners.fuel(stack) || FieldMaterials.paving(stack) || CasingWork.FINISHES.containsKey(id);
+            || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack) || CasingWork.FINISHES.containsKey(id);
     }
 
     @Nullable
@@ -50,6 +52,10 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
                 || BlockMotion.occupied(world, pos) || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
         if (empty) return new DeployerUse(Action.PRESS, "", "", type, floor, face);
         String id = hand.getItemId();
+        if (CopperWork.tool(hand)) {
+            var surface = CopperWork.next(world, x, y, z, id);
+            return surface == null ? null : new DeployerUse(Action.FINISH, id, surface, type, floor, face);
+        }
         var liquid = Fluids.fluid(world, x, y, z);
         String carried = FluidContainers.fluid(hand);
         boolean filling = FluidContainers.empty(hand);
@@ -151,12 +157,14 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case SCOOP -> Fluids.set(world, x, y, z, null, 0);
             case POUR -> Fluids.set(world, x, y, z, product + "_Source", 1);
             case GROW -> FarmSupplies.fertilize(world, x, y, z);
+            case FINISH -> CopperWork.apply(world, x, y, z, supply, product);
             case CASE -> CasingWork.apply(world, x, y, z, product);
             case FEED -> Burners.use(world, x, y, z, hand) == 1;
             case SOW, PLANT, BUILD -> Blocks.place(world, x, y, z, product, Direction.UP);
         };
         if (applied && action != Action.PRESS) {
-            arm.consumeOne();
+            if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
+            else arm.consumeOne();
             if (result != null) arm.output.insert(result, false);
         }
         return applied;
@@ -169,6 +177,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case DRAIN, POUR -> "Empty a canister of " + FluidContainers.name(product);
             case GROW -> "Advance the crop one stage";
             case FEED -> "Refill the burner";
+            case FINISH -> CopperWork.WAX.equals(supply) ? "Seal the copper" : "Polish the copper";
             case CASE -> "Wrap the stripped log in a casing";
             case SOW -> "Sow the tilled bed";
             case PLANT -> "Plant a sapling on soil";

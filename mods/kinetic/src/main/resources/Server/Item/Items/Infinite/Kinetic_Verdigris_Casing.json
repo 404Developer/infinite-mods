@@ -28,6 +28,66 @@
       "Breaking": {
         "GatherType": "Benches"
       }
+    },
+    "State": {
+      "Definitions": {
+        "Bright": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Verdigris_Casing_Bright.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WaxedBright": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Verdigris_Casing_WaxedBright.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Dull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Verdigris_Casing_Dull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WaxedDull": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Verdigris_Casing_WaxedDull.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Flecked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Verdigris_Casing_Flecked.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WaxedFlecked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Verdigris_Casing_WaxedFlecked.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "WaxedGreen": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Verdigris_Casing_WaxedGreen.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
     }
   },
   "IconProperties": {

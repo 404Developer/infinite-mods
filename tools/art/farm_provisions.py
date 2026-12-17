@@ -396,6 +396,14 @@ def sponge(wet):
     return parts
 
 
+def sealing_wax():
+    cake = sh.slab("Wax", sh.disc(16), 0, 5, crumb(BRASS, 2, IVORY))
+    cake += sh.slab("Seal", sh.disc(13), 5, 6, b.plain(BRASS, 3))
+    cake += [Box("Stamp", (x, 6.5, z), size=(3, 1, 3), paint=b.plain(COPPER, 3))
+             for x, z in ((-2, 1), (2, 1), (0, -3))]
+    return cake
+
+
 def paper():
     return [Box("Page", (0, i + .5, 0), quat("y", 6 * i - 8), size=(18, 1, 14),
                 paint=weave(IVORY)) for i in range(4)]
@@ -485,8 +493,14 @@ def save(name, pieces, yaw, pitch):
         edible(data, *MEALS[name])
     else:
         data["Tags"] = {"Type": ["Ingredient"]}
-    if name == "Plate_Brass":
+    if name in ("Plate_Brass", "Sealing_Wax"):
         data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWorkshopUse"}]}}
+    if name == "Sealing_Wax":
+        data["Recipe"] = {
+            "Input": [{"ItemId": "Kinetic_Honey_Block", "Quantity": 1}, {"ItemId": "Ingredient_Fibre", "Quantity": 1}],
+            "OutputQuantity": 4,
+            "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
+        }
     if metal:
         data["ItemSoundSetId"] = "ISS_Items_Ingots"
     write_json(ROOT / "Server/Item/Items/Infinite/Provisions" / (key + ".json"), data)
@@ -525,6 +539,7 @@ def build_farm_provisions():
             ("Basin_Sponge", lambda: sponge(False), -32, 34),
             ("Soaked_Sponge", lambda: sponge(True), -32, 34),
             ("Paper", paper, -26, 42),
+            ("Sealing_Wax", sealing_wax, -25, 39),
         )):
             b._made[0] = 151400 + index * 250
             save(name, factory(), yaw, pitch)

@@ -108,7 +108,8 @@ record PolishingTests(SelfTest test, World world, int x, int y, int z) {
         test.later(wait * 5, () -> spirits.aim("Chicken", false));
         test.later(wait * 6, () -> spirits.aim("Spirit_Ember", true));
         test.later(wait * 7, () -> spirits.aim("Spirit_Ember", false));
-        test.later(wait * 7 + 8, () -> {
+        test.later(wait * 8, () -> new CopperTests(test, world, x, y, z).hand(visitor, wait));
+        test.later(wait * 10 + 8, () -> {
             restore(off.getInventory(), other, old);
             if (original < 0) off.setActiveSlot(original, ref, store);
             for (short i = 0; i < saved.length; i++) restore(bar, i, saved[i]);

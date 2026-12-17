@@ -107,7 +107,7 @@ public final class CasingWork {
             && apply(world, target.x, target.y, target.z, FINISHES.get(hand.item().getItemId())));
     }
 
-    private static boolean exchange(WorkshopUse.Hand hand, Vector3i target, BooleanSupplier wrap) {
+    static boolean exchange(WorkshopUse.Hand hand, Vector3i target, BooleanSupplier wrap) {
         var world = hand.world();
         int n = hand.item().getQuantity();
         if (!hand.creative() && !hand.replace(n == 1 ? ItemStack.EMPTY : hand.item().withQuantity(n - 1))) return false;

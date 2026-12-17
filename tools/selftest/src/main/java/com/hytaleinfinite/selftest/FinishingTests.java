@@ -40,7 +40,12 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(143, this::feed);
         test.step(273, this::cases);
         test.step(280, this::clear);
-        return 285;
+        var copper = new CopperTests(test, world, x, y, z);
+        test.step(285, copper::build);
+        test.step(290, copper::start);
+        test.step(439, copper::check);
+        test.step(444, this::clear);
+        return 449;
     }
 
     private void clear() {

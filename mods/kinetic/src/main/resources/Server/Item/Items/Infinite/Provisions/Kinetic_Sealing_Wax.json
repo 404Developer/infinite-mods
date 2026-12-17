@@ -1,0 +1,67 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Sealing_Wax.name",
+    "Description": "kinetic.items.Kinetic_Sealing_Wax.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Sealing_Wax.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Sealing_Wax.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Sealing_Wax.png",
+  "PlayerAnimationsId": "Item",
+  "MaxStack": 25,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse"
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Honey_Block",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Fibre",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

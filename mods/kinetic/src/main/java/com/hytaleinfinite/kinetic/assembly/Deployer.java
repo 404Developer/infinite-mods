@@ -105,6 +105,11 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         return rule != null ? rule.accepts(stack) : supply.isEmpty() || supply.equals(stack.getItemId());
     }
 
+    void wearCloth() {
+        var worn = DepotTools.worn(hand);
+        hand = ItemStack.isEmpty(worn) ? null : worn;
+    }
+
     void consumeOne() {
         hand = hand.getQuantity() == 1 ? null : hand.withQuantity(hand.getQuantity() - 1);
     }
@@ -209,8 +214,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         }
         if (!simulate) {
             if (expected.polishing()) {
-                var worn = DepotTools.worn(hand);
-                hand = ItemStack.isEmpty(worn) ? null : worn;
+                wearCloth();
             } else if (expected.cost() == 0) {
                 wear();
             } else {
