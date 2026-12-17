@@ -210,7 +210,7 @@ final class WrenchParts {
             }
             case "Kinetic_Chain_Station", "Kinetic_Chain_Conveyor", "Kinetic_Chain_Junction" -> {
                 var wheel = ChainNode.at(world, x, y, z);
-                yield wheel != null && wheel.connections() == 0 && wheel.cargo() == null;
+                yield wheel != null && !wheel.anchored() && wheel.connections() == 0 && wheel.cargo() == null;
             }
             case "Kinetic_Delivery_Port", "Kinetic_Packager", "Kinetic_Postbox", "Kinetic_Repackager",
                  "Kinetic_Stock_Link", "Kinetic_Stock_Requester" -> {

@@ -110,6 +110,13 @@ public final class ChainConveyors extends BlockTracker {
         return node == null ? null : new Site(world, pos, node);
     }
 
+    /** The wheel may own several spans. Attach to the closest point, keeping the original token. */
+    public static String anchor(World world, long wheel, long station) {
+        Site source = site(world, wheel), tray = site(world, station);
+        if (source == null || tray == null) return "Select a loaded wheel and station";
+        return ChainStop.bind(source, tray);
+    }
+
     /** Validate both sockets, slope, length and the entire payment before changing either end. */
     public static String link(World world, long from, long to, ItemContainer hand, short slot) {
         Site a = site(world, from), b = site(world, to);
@@ -182,6 +189,8 @@ public final class ChainConveyors extends BlockTracker {
         lines.add(c.status);
         if (!c.station()) lines.add("Hooks · " + c.loadCount() + " / " + ChainNode.CAPACITY);
         if (c.station()) {
+            if (c.anchored()) lines.add((c.onSpan() ? "Span from " : "Wheel at ")
+                + BlockPos.x(c.mount) + ", " + BlockPos.y(c.mount) + ", " + BlockPos.z(c.mount));
             if (!c.loose) lines.add("Mail · " + c.loadCount() + " / " + c.capacity() + " · " + c.inbox.size()
                 + " received · " + c.outbox.size() + " to send");
             lines.add("Wrench to change mode · Crouch + wrench for cargo type");

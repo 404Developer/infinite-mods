@@ -143,6 +143,26 @@ public final class ChainDisplays {
         rotate(at, state);
     }
 
+    /** A brass clamp marks the actual pickup point. The moving clip is cosmetic, never cargo. */
+    void station(Site tray, @Nullable ChainStop stop) {
+        if (stop == null) {
+            DISPLAYS.show(tray.world(), tray.pos());
+            return;
+        }
+        if (marker == null) marker = new ItemStack(LINK, 1);
+        var top = stop.point();
+        var deck = new Vector3d(tray.x() + .5, tray.y() + .65, tray.z() + .5);
+        float angle = (float) Math.atan2(top.x - deck.x, top.z - deck.z);
+        var clamp = new Shown(marker, top, angle, 2.4f);
+        int phase = Math.max(tray.node().stroke, tray.node().sendStroke);
+        if (phase == 0) {
+            DISPLAYS.show(tray.world(), tray.pos(), clamp);
+            return;
+        }
+        double u = Math.sin(phase * Math.PI / ChainLine.STROKE);
+        DISPLAYS.show(tray.world(), tray.pos(), clamp, new Shown(marker, deck.lerp(top, u * u), angle, 2f));
+    }
+
     private void rotate(Site at, String state) {
         World world = at.world();
         int x = at.x(), y = at.y(), z = at.z();

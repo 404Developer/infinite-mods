@@ -387,7 +387,7 @@ public final class GuideBook {
             step("Chain_Spool", "Join",
                 "Right-click one wheel with a Chain Spool, then the other. Use both strands at once. Named stations take priority over a catch-all."),
             step("Chain_Station", "Stations",
-                "Mount a station under a wheel. Wrench for Receive, Send or Both. Crouch and wrench for single stacks.")),
+                "Mount under a wheel or use a spool on a wheel then a station within 5 of its line. Wrench for Send or Both.")),
 
         lesson("gantry", "Build a moving workshop", Section.MOTION, Scene.TRAVEL,
             "travel gantry shaft mobile carriage glue",

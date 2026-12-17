@@ -63,6 +63,10 @@ final class ChainConveyorTests {
         test.step(365, this::breakQueue);
         test.step(373, this::recoverQueue);
         test.step(135, this::enable);
+        test.step(144, this::betweenWheels);
+        test.step(196, this::collectMidway);
+        test.step(260, this::releaseStop);
+        test.step(273, this::disconnectedStop);
         test.step(146, this::climb);
         test.step(207, this::hilltop);
         test.step(218, this::exchange);
@@ -87,7 +91,7 @@ final class ChainConveyorTests {
     }
 
     private void clear() {
-        for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {18, 27, 3, 12}, {4, 20, 22, 22}, {18, 25, 15, 17}, {7, 15, 14, 20}, {2, 27, 25, 27}}) {
+        for (int[] r : new int[][]{{4, 16, 8, 8}, {10, 10, 3, 14}, {7, 7, 5, 11}, {18, 27, 3, 12}, {2, 26, 1, 7}, {4, 20, 22, 22}, {18, 25, 15, 17}, {7, 15, 14, 20}, {2, 27, 25, 27}}) {
             for (int i = r[0]; i <= r[1]; i++) {
                 for (int j = r[2]; j <= r[3]; j++) {
                     for (int h = 0; h <= 10; h++) Blocks.place(world, x + i, y + h, z + j, "air", UP);
@@ -134,6 +138,13 @@ final class ChainConveyorTests {
             put(p[0], 2, p[1], STATION);
             put(p[0], 3, p[1], WHEEL);
         }
+        put(3, 3, 1, WHEEL);
+        put(3, 4, 1, MOTOR);
+        put(23, 3, 1, WHEEL);
+        put(6, 2, 2, STATION);
+        put(18, 2, 3, STATION);
+        put(16, 3, 6, STATION);
+        put(12, 3, 7, STATION);
         put(10, 3, 8, JUNCTION);
         put(10, 2, 8, "Kinetic_Shaft");
         for (int[] p : new int[][]{{11, 17}, {7, 17}, {15, 17}, {11, 14}, {11, 20}}) put(p[0], 3, p[1], WHEEL);
@@ -204,6 +215,7 @@ final class ChainConveyorTests {
         spools = holding(new ItemStack(SPOOL, 10));
         join(2, 26, 26, 26);
         hill();
+        midway();
         speed(2, 26, 128);
         spools = holding(new ItemStack(SPOOL, 8));
         join(7, 17, 11, 17);
@@ -283,6 +295,62 @@ final class ChainConveyorTests {
                 && port.extract(1, Parcel::box, false) == null && tray(11, 17).pending().size() == 17
                 && SignalReadings.read(world, x + 11, y + 2, z + 17, SignalReadings.Kind.ITEMS).level() == 14,
             "only received parcels are available, and the shared item reading falls when one leaves");
+    }
+
+    private void midway() {
+        spools = holding(new ItemStack(SPOOL, 8));
+        join(3, 1, 23, 1);
+        speed(3, 1, 128);
+        long left = pos(3, 3, 1), right = pos(23, 3, 1);
+        anchor(world, left, pos(6, 2, 2));
+        anchor(world, right, pos(18, 2, 3));
+        anchor(world, right, pos(16, 3, 6));
+        anchor(world, left, pos(12, 3, 7));
+        test.expect(saved(tray(6, 2)).onSpan() && saved(tray(18, 3)).onSpan()
+                && saved(wheel(16, 6)).onSpan() && !wheel(12, 7).anchored(),
+            "either endpoint can attach a station up to five blocks from a chain, never six");
+        for (int[] p : new int[][]{{6, 2}, {18, 3}}) {
+            wrench(p[0], 2, p[1], false);
+            wrench(p[0], 2, p[1], false);
+            ChainUse.tune(world, pos(p[0], 2, p[1]), Parcel.tune(new ItemStack(Parcel.TAG), p[0] == 6 ? "West" : "East"));
+        }
+        test.expect(trayPort(6, 2).insert(addressed("East"), false) == 1
+                && trayPort(18, 3).insert(addressed("West"), false) == 1, "two stations feed opposite strands midway");
+    }
+
+    private void betweenWheels() {
+        var a = wheel(3, 1);
+        var b = wheel(23, 1);
+        test.expect(addressed("East").equals(a.cargo()) && addressed("West").equals(b.cargo())
+                && a.exit() == EAST && b.exit() == WEST && a.distance() > 3 && b.distance() > 5
+                && Math.abs(a.distance() - b.distance() + 2) < .001,
+            "mid-run dispatch starts at the station's projection, including from the negative socket");
+        test.expect(!ChainDisplays.shown(world, x + 6, y + 2, z + 2).isEmpty()
+                && ChainDisplays.shown(world, x + 16, y + 3, z + 6).size() == 1,
+            "a marker at the drop point distinguishes a remote station even at rest");
+    }
+
+    private void collectMidway() {
+        test.expect(addressed("East").equals(trayPort(18, 3).extract(1, Parcel::box, false))
+            && addressed("West").equals(trayPort(6, 2).extract(1, Parcel::box, false))
+            && wheel(3, 1).loadCount() == 0 && wheel(23, 1).loadCount() == 0,
+            "mid-span hooks reach their addressed stations in both directions before reaching the far wheel");
+        ChainUse.load(world, pos(3, 3, 1), holding(parcel(6)), SLOT);
+    }
+
+    private void releaseStop() {
+        test.expect(parcel(6).equals(port(16, 3, 6, EAST).extract(1, Parcel::box, false)),
+            "a five-block reach also catches parcels loaded on the end wheel");
+        unlink(world, pos(3, 3, 1), EAST);
+        spools = holding(new ItemStack(SPOOL, 8));
+        join(3, 1, 23, 1);
+    }
+
+    private void disconnectedStop() {
+        test.expect(wheel(16, 6).status().contains("selected chain")
+                && ChainDisplays.shown(world, x + 16, y + 3, z + 6).isEmpty()
+                && wheel(3, 1).connections() == 1,
+            "a new span at the same coordinates never steals a detached station's address");
     }
 
     private void hill() {

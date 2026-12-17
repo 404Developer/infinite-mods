@@ -126,15 +126,21 @@ public final class ChainUse extends BlockInteraction {
         long now = world.getTick();
         marks.values().removeIf(s -> s.until < now || s.wheel.get() == null);
         var mark = marks.remove(player);
+        if (cancel && at.node().station() && at.node().anchored()) {
+            at.node().mount = null;
+            at.node().mountToken = 0;
+            at.save();
+            return "Station reset to the wheel above";
+        }
         if (cancel || mark != null && mark.pos == at.pos()) return "Chain selection cleared";
-        if (at.node().station()) return "Select the wheel above the station";
+        if (at.node().station() && mark == null) return "Select a wheel first, then the station";
         if (mark == null) {
-            if (at.node().full()) return "All four sockets are in use";
             marks.put(player, new Selection(at.pos(), new WeakReference<>(at.node()), now + 60L * world.getTps()));
-            return "First wheel marked · Pick another, 2.5 to " + RANGE + " blocks away";
+            return "Wheel selected · Choose another wheel or a station within 5 blocks of the line";
         }
         var first = site(world, mark.pos);
         if (first == null || first.node() != mark.wheel.get()) return "Starting wheel changed · Select again";
+        if (at.node().station()) return anchor(world, mark.pos, at.pos());
         return link(world, mark.pos, at.pos(), hand, slot);
     }
 

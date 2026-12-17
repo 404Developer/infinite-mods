@@ -47,6 +47,10 @@ public final class ChainNode implements Component<ChunkStore> {
         .documentation("Signed span identity for the west socket.").add()
         .append(new KeyedCodec<>("Branch", Codec.INTEGER), (c, v) -> c.branch = Math.clamp(v, -1, 3), c -> c.branch)
         .documentation("Chosen exit from a junction, or -1 for automatic routing.").add()
+        .append(new KeyedCodec<>("Anchor", Codec.LONG), (c, v) -> c.mount = v, c -> c.mount)
+        .documentation("An explicitly chosen wheel. Absent means the wheel directly above.").add()
+        .append(new KeyedCodec<>("AnchorLink", Codec.LONG), (c, v) -> c.mountToken = v, c -> c.mountToken)
+        .documentation("Paired token when the station connects along a run.").add()
         .append(new KeyedCodec<>("Sending", Codec.BOOLEAN), (c, v) -> c.sending = v, c -> c.sending)
         .documentation("Whether the tray loads hooks.").add()
         .append(new KeyedCodec<>("Both", Codec.BOOLEAN), (c, v) -> c.both = v, c -> c.both)
@@ -88,6 +92,8 @@ public final class ChainNode implements Component<ChunkStore> {
     final long[] links = new long[4];
     final ChainSpan[] spans = new ChainSpan[4];
     int branch = -1;
+    Long mount;
+    long mountToken;
     boolean sending;
     boolean both;
     final ArrayList<ItemStack> inbox = new ArrayList<>();
@@ -114,6 +120,8 @@ public final class ChainNode implements Component<ChunkStore> {
     }
 
     public boolean station() { return kind == STATION; }
+    public boolean anchored() { return mount != null; }
+    public boolean onSpan() { return mount != null && mountToken != 0; }
     public boolean sending() { return sending || both; }
     public boolean receiving() { return !sending; }
     public List<ItemStack> received() { return List.copyOf(inbox); }
@@ -296,6 +304,8 @@ public final class ChainNode implements Component<ChunkStore> {
         System.arraycopy(links, 0, copy.links, 0, links.length);
         System.arraycopy(spans, 0, copy.spans, 0, spans.length);
         copy.branch = branch;
+        copy.mount = mount;
+        copy.mountToken = mountToken;
         copy.sending = sending;
         copy.both = both;
         copy.inbox.addAll(inbox);
