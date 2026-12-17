@@ -53,7 +53,7 @@ public final class DepotTools {
         return left <= 0 ? ItemStack.EMPTY : Headgear.describe(cloth.withMetadata(WEAR, Codec.INTEGER, left), wear(left));
     }
 
-    private static Message wear(int left) {
+    static Message wear(int left) {
         return Message.translation("kinetic.workshop.wear").param("count", left);
     }
 
@@ -100,7 +100,7 @@ public final class DepotTools {
         return true;
     }
 
-    private static void refund(WorkshopUse.Hand hand, ItemStack reserved, Vector3i target) {
+    static void refund(WorkshopUse.Hand hand, ItemStack reserved, Vector3i target) {
         if (!ItemStack.isEmpty(reserved)) {
             // Only repair the same cloth. A callback may have moved or replaced it.
             WorkshopKit.replace(hand.bar(), hand.slot(), reserved, hand.item());

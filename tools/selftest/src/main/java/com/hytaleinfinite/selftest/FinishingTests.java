@@ -165,7 +165,7 @@ record FinishingTests(SelfTest test, World world, int x, int y, int z) {
                     if (mode != GameMode.Adventure) Player.setGameMode(ref, mode, store);
                     visitor.stand(before.x, before.y, before.z);
                     head.setRotation(rotation);
-                    then.run();
+                    new PolishingTests(test, world, x, y, z).use(visitor, then);
                 });
             });
         });

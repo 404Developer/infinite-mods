@@ -46,6 +46,29 @@
     ]
   },
   "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Interactions": [
+        {
+          "Type": "Charging",
+          "DisplayProgress": true,
+          "AllowIndefiniteHold": false,
+          "CancelOnOtherClick": true,
+          "FailOnDamage": true,
+          "OnItemChangeBehavior": "Cancel",
+          "Effects": {
+            "ItemAnimationId": "Polish",
+            "ClearAnimationOnFinish": true
+          },
+          "Next": {
+            "1.6": {
+              "Type": "KineticWorkshopUse"
+            }
+          }
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "ClickQueuingTimeout": 0,

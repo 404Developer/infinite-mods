@@ -107,7 +107,7 @@ public final class RecipeIndex {
         }
         for (var pair : DepotTools.FINISHES.entrySet()) {
             list.add(BookRecipe.create(Group.POLISH, pair.getKey(), Group.POLISH.machine,
-                "Use a Polishing Cloth on a Depot or load it into a Deployer. Costs one use.",
+                "Hold left-click for 1.6 s with a cloth. Use the utility slot or a dropped item. Crouch for the next hotbar slot. Also works on a Depot or in a Deployer.",
                 List.of(item(pair.getKey(), 1, 1)), List.of(item(pair.getValue(), 1, 1)), List.of()));
         }
         for (var pour : SpoutRecipes.all()) {

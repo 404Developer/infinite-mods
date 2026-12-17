@@ -82,7 +82,8 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         context.getState().state = InteractionState.Failed;
         var entities = context.getCommandBuffer();
         var ref = context.getEntity();
-        if (entities == null || ref == null || !ref.isValid() || type != InteractionType.Secondary) {
+        boolean freehand = type == InteractionType.Primary;
+        if (entities == null || ref == null || !ref.isValid() || !freehand && type != InteractionType.Secondary) {
             return;
         }
         try {
@@ -92,7 +93,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             }
             var player = entities.getComponent(ref, PlayerRef.getComponentType());
             var world = entities.getExternalData().getWorld();
-            if (player != null && ref.equals(WorkshopKit.live(world, player)) && activate(world, player, context)) {
+            if (player != null && ref.equals(WorkshopKit.live(world, player)) && activate(world, player, context, freehand)) {
                 context.getState().state = InteractionState.Finished;
             }
         } catch (RuntimeException | LinkageError error) {
@@ -101,10 +102,15 @@ public final class WorkshopUse extends SimpleInstantInteraction {
     }
 
     public static boolean activate(World world, PlayerRef player) {
-        return activate(world, player, null);
+        return activate(world, player, null, false);
     }
 
-    private static boolean activate(World world, PlayerRef player, @Nullable InteractionContext context) {
+    /** The charge interaction calls this path only when a full polishing stroke has completed. */
+    public static boolean polish(World world, PlayerRef player) {
+        return activate(world, player, null, true);
+    }
+
+    private static boolean activate(World world, PlayerRef player, @Nullable InteractionContext context, boolean freehand) {
         var ref = world.isInThread() ? WorkshopKit.live(world, player) : null;
         if (ref == null) {
             return false;
@@ -123,6 +129,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             return false;
         }
         String id = held.getItemId();
+        if (freehand && !WorkshopKit.CLOTH.equals(id)) return false;
         int span = switch (id) {
             case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD -> world.getTps() / 2;
             case WorkshopKit.CLOTH, WorkshopKit.HELMET -> world.getTps();
@@ -135,6 +142,13 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         session.nextUse = world.getTick() + Math.max(1, span);
         boolean creative = store.getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative;
         var hand = new Hand(world, player, bar, slot, held, creative, WorkshopKit.crouching(store, ref), context);
+        if (freehand) {
+            if (context == null) return HandPolish.polish(hand);
+            // Collecting a loose stack may remove its entity. Recheck the active cloth outside the entity iteration.
+            var detached = hand.detached();
+            world.execute(() -> HandPolish.polish(detached));
+            return true;
+        }
         var target = WorkshopAim.find(world, ref, id.equals(WorkshopKit.GRIP) ? WorkshopAim.REACH : 6);
         if (target == null) {
             if (id.equals(WorkshopKit.CLIPBOARD)) return ClipboardPage.open(hand);

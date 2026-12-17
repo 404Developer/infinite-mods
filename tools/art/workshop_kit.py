@@ -639,6 +639,13 @@ def write_action(data, name, model):
     data["PlayerAnimationsId"] = table
     seconds = frames / 60
     effect = {"ItemAnimationId": action, "ClearAnimationOnFinish": True}
+    if name == CLOTH:
+        data.setdefault("Interactions", {})["Primary"] = {
+            "RequireNewClick": True, "ClickQueuingTimeout": 0,
+            "Interactions": [{"Type": "Charging", "DisplayProgress": True, "AllowIndefiniteHold": False,
+                              "CancelOnOtherClick": True, "FailOnDamage": True, "OnItemChangeBehavior": "Cancel",
+                              "Effects": effect, "Next": {"1.6": {"Type": "KineticWorkshopUse"}}}],
+        }
     data.setdefault("Interactions", {})["Secondary"] = {
         "RequireNewClick": True, "ClickQueuingTimeout": 0, "Cooldown": {"Cooldown": seconds},
         "Interactions": [{"Type": "KineticWorkshopUse",
