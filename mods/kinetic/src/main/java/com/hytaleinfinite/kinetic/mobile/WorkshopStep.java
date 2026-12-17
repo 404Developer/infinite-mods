@@ -52,17 +52,23 @@ public final class WorkshopStep {
     /**
      * A piston or pulley must retain ownership of its head until the whole load is ready.
      * Jobs may finish here but only the carrier can commit its blocks and release the next stop.
-     * The retreating tip is the sole occupied cell that can be vacated during that commit.
+     * Only retreating tips can vacate occupied cells during that commit.
      */
     public static Result prepare(World world, long[] payload, Direction way, LongSet claimed, boolean end,
                                  boolean step, long tip) {
-        return visit(world, payload, way, claimed, end, step, tip, null);
+        return prepare(world, payload, way, claimed, end, step, tip, LongSet.of());
+    }
+
+    /** A hoist with several drums vacates every attached hook in the same step. */
+    public static Result prepare(World world, long[] payload, Direction way, LongSet claimed, boolean end,
+                                 boolean step, long tip, LongSet retreating) {
+        return visit(world, payload, way, claimed, end, step, tip, null, retreating);
     }
 
     /** Service the real positions of a mechanical bearing before each powered quarter turn. */
     public static Result rotary(World world, long[] payload, LongSet claimed, long pivot, Direction axis, int sign) {
         var spin = new Spin(pivot, AxialRotation.about(axis), sign);
-        return visit(world, payload, spin.motion(payload[0]), claimed, false, true, pivot, spin);
+        return visit(world, payload, spin.motion(payload[0]), claimed, false, true, pivot, spin, LongSet.of());
     }
 
     private record Spin(long pivot, AxialRotation frame, int sign) {
@@ -77,7 +83,7 @@ public final class WorkshopStep {
     }
 
     private static Result visit(World world, long[] payload, Direction way, LongSet claimed, boolean end,
-                                boolean step, long tip, Spin spin) {
+                                boolean step, long tip, Spin spin, LongSet retreating) {
         var frame = new LongOpenHashSet(payload);
         if (frame.isEmpty() || frame.size() != payload.length || frame.size() > BlockMotion.MAX_BLOCKS) return BLOCKED;
         var disabled = new HashSet<String>();
@@ -134,7 +140,7 @@ public final class WorkshopStep {
                     || KineticNetworks.of(world).isSwept(BlockPos.x(next), BlockPos.y(next), BlockPos.z(next))) {
                     return BLOCKED;
                 }
-                if (next != tip && !frame.contains(next) && !BlockMotion.landing(world, pos, next)
+                if (next != tip && !retreating.contains(next) && !frame.contains(next) && !BlockMotion.landing(world, pos, next)
                     && (disabled.contains(id(world, pos)) || !jobs.canClear(pos, next))) {
                     return BLOCKED;
                 }

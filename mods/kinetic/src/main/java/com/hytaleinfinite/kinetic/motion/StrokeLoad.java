@@ -63,12 +63,12 @@ final class StrokeLoad {
     }
 
     /** A player may have broken a wing or filled the trailing edge since the previous frame. */
-    boolean intact(World world, Direction face, long tip, LongSet claimed) {
+    boolean intact(World world, Direction face, long tip, LongSet claimed, LongSet tips) {
         for (int i = 0; i < cells.length; i++) {
             long cell = cells[i];
             if (claimed.contains(cell) || !names[i].equals(id(world, cell))) return false;
             long back = BlockPos.offset(cell, face.opposite());
-            if (back != tip && !members.contains(back)
+            if (back != tip && !tips.contains(back) && !members.contains(back)
                     && (claimed.contains(back) || !BlockMotion.clear(world, back) || MotionGroup.swept(world, back))) return false;
         }
         return true;

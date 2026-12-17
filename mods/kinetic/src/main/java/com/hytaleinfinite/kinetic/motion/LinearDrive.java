@@ -68,6 +68,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     // Recomputed observations, never a saved decision to move.
     String status = "Stopped";
     @Nullable AssemblyIssue issue;
+    int drums = 1;
     int servicing;
     // Only the first section of a lead screw owns the last committed passage. On load the
     // placed blocks are already authoritative, so neither save nor clone the moving picture.
@@ -102,6 +103,7 @@ public final class LinearDrive implements Component<ChunkStore> {
     public int stock() { return Math.max(0, stock); }
     public int limit() { return limit; }
     public boolean caught() { return caught; }
+    public int drums() { return drums; }
 
     static int maximum(String name) {
         var settings = KineticSettings.current();

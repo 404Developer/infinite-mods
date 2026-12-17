@@ -28,6 +28,7 @@ public final class MotionGroup {
     private final World world;
     private final long[] excluded;
     private boolean workshop;
+    private boolean hoist;
     private boolean carriesHolds;
     private boolean hasTool;
     private LongSet previous;
@@ -58,6 +59,10 @@ public final class MotionGroup {
     static long[] stroke(World world, long root, Direction direction, boolean pushing, @Nullable StrokeLoad previous) {
         MotionGroup group = new MotionGroup(world, BlockPos.offset(root, direction.opposite()));
         group.carriesHolds = true;
+        group.hoist = !pushing && direction == Direction.DOWN && switch (id(world, group.excluded[0])) {
+            case PULLEY, HOOK -> true;
+            default -> false;
+        };
         if (previous != null) {
             group.previous = previous.members();
         } else {
@@ -183,6 +188,7 @@ public final class MotionGroup {
                 if (BlockType.EMPTY_KEY.equals(neighbour)) {
                     continue;
                 }
+                if (hoist && side == Direction.UP && (HOOK.equals(neighbour) || PULLEY.equals(neighbour))) continue;
                 if (CONTACT.equals(neighbour)) {
                     // Only its backing can carry it. Never pick up a facing partner at a stop.
                     if (carriesHolds && facing(world, near) == side && !add(near)) return NONE;
@@ -272,12 +278,16 @@ public final class MotionGroup {
 
     /** Reject competing carriers before any timed action, pickup or inventory transfer. */
     static boolean singleCarrier(World world, long[] load, long mount) {
+        return singleCarrier(world, load, mount, LongSet.of());
+    }
+
+    static boolean singleCarrier(World world, long[] load, long mount, LongSet tips) {
         for (long pos : load) {
             String name = id(world, pos);
             if ((CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && pos != mount) return false;
             for (Direction side : Direction.ALL) {
                 long near = BlockPos.offset(pos, side);
-                if (near == mount) continue;
+                if (near == mount || tips.contains(near)) continue;
                 String other = id(world, near);
                 if (other.isEmpty()) return false;
                 if (isActuator(other) && travel(world, near, other) == side.opposite()) return false;
@@ -289,14 +299,18 @@ public final class MotionGroup {
         return true;
     }
 
-    /** Check the wings before moving the rack. Only the retreating head can vacate an occupied destination. */
+    /** Check the wings before moving the rack or retreating the supporting hooks. */
     static boolean canMove(World world, long[] payload, Direction way, long tip, LongSet claimed) {
+        return canMove(world, payload, way, tip, claimed, LongSet.of());
+    }
+
+    static boolean canMove(World world, long[] payload, Direction way, long tip, LongSet claimed, LongSet retreating) {
         LongOpenHashSet sources = new LongOpenHashSet(payload);
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
             if (claimed.contains(pos)) return AssemblyIssue.fail(world, pos, "Already moving");
             if (claimed.contains(next) || swept(world, next)) return AssemblyIssue.fail(world, next, "Another moving load");
-            if (next == tip || sources.contains(next) ? BlockMotion.occupied(world, next) : !BlockMotion.landing(world, pos, next)) {
+            if (next == tip || retreating.contains(next) || sources.contains(next) ? BlockMotion.occupied(world, next) : !BlockMotion.landing(world, pos, next)) {
                 return AssemblyIssue.fail(world, next, BlockMotion.occupied(world, next) ? "Someone in the way" : "Path blocked");
             }
         }

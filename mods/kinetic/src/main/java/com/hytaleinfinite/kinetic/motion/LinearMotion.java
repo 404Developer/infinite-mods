@@ -119,6 +119,7 @@ public final class LinearMotion {
         GantryDisplays carriages = GantryDisplays.of(world);
         carriages.begin();
         LongOpenHashSet claimed = new LongOpenHashSet();
+        LongOpenHashSet drums = new LongOpenHashSet();
         try {
             for (long pos : drives) {
                 LinearDrive drive = LinearDrive.at(world, pos);
@@ -127,7 +128,8 @@ public final class LinearMotion {
                 }
                 String name = id(world, pos);
                 if (isActuator(name)) {
-                    Stroke.tick(world, pos, name, drive, claimed);
+                    if (PULLEY.equals(name) && !drums.add(pos)) continue;
+                    Stroke.tick(world, pos, name, drive, claimed, drums);
                 } else if (GANTRY.equals(name)) {
                     Gantry.tick(world, pos, drive, claimed);
                 } else if (STICKER.equals(name)) {
@@ -405,6 +407,7 @@ public final class LinearMotion {
         if (isActuator(name)) {
             lines.add("Travel " + drive.length + " / " + Stroke.range(world, pos, name, drive) + " · " + travel(world, pos, name));
             if (PULLEY.equals(name)) {
+                if (drive.drums > 1) lines.add("Shared load · " + drive.drums + " pulleys");
                 lines.add(drive.loaded ? "Hook carrying load" : drive.caught ? "Landed · reverse to lift"
                     : KineticSettings.current().pulleyPickup()
                         ? "Free hook · lands on movable blocks" : "Free hook · catches marked loads");

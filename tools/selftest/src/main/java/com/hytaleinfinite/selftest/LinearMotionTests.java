@@ -3,9 +3,11 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -16,6 +18,9 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
@@ -203,6 +208,12 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         put(19, 3, 16, CHASSIS, SOUTH);
         put(19, 3, 17, STONE, UP);
         put(24, 3, 16, STONE, UP);
+        for (int i : new int[]{3, 7}) {
+            put(i - 1, 8, 19, MOTOR, EAST);
+            speed(i - 1, 8, 19, 0);
+            test.expect(Blocks.place(world, x + i, y + 8, z + 19, PULLEY, RotationTuple.NONE), "shared hoist pulley");
+        }
+        for (int i = 3; i <= 7; i++) put(i, 7, 19, i == 4 ? MobileWorkshop.CHEST : i == 5 ? DIRT : STONE, UP);
         put(18, 8, 20, MOTOR, EAST);
         test.expect(Blocks.place(world, x + 19, y + 8, z + 20, PULLEY, RotationTuple.NONE), "pulley above a removable block");
         put(19, 3, 20, STONE, UP);
@@ -238,6 +249,14 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             speed(i, 8, 16, 128);
         }
         speed(1, 3, 15, 128);
+        var box = ItemLookup.find(world, x + 4, y + 7, z + 19, UP);
+        test.expect(box != null && box.insert(new ItemStack("Ingredient_Bar_Iron", 7), false) == 7,
+            "stock a mobile chest between drums");
+        int joined = Bonds.join(world, pos(3, 7, 19), pos(7, 7, 19));
+        test.expect(joined == 4, "one glued beam under two hooks · " + joined + " faces");
+        for (int i = 0; i < 3; i++) wrench(7, 8, 19, true);
+        speed(2, 8, 19, 128);
+        speed(6, 8, 19, 128);
         speed(18, 8, 20, 128);
         speed(27, 2, 28, 256);
         test.expect(drive(28, 2, 28).limit() == 384 && drive(3, 4, 5).limit() == 64,
@@ -257,7 +276,22 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             && issue.reason().contains("sticker"), "a locked gantry identifies the actual pad · " + issue);
     }
 
+    private void shared(int length, String label) {
+        var a = drive(3, 8, 19);
+        var b = drive(7, 8, 19);
+        var chest = MobileHold.at(world, x + 4, y + 7 - length, z + 19);
+        test.expect(chest != null && chest.contents().size() == 1 && chest.contents().getFirst().getQuantity() == 7,
+            "one intact shared chest · " + label);
+        test.expect(a.drums() == 2 && b.drums() == 2 && a.position() == length && b.position() == length
+            && (length == 0 || is(3, 8 - length, 19, HOOK) && is(7, 8 - length, 19, HOOK))
+            && is(3, 7 - length, 19, STONE) && is(5, 7 - length, 19, DIRT) && is(7, 7 - length, 19, STONE)
+            && Bonds.group(world, pos(3, 7 - length, 19)).length == 5,
+            label + " · " + a.position() + " " + a.status() + " / " + b.position() + " " + b.status());
+    }
+
     private void out() {
+        shared(4, "two drums lower a bonded load once and respect the shorter travel limit");
+        put(7, 8, 20, SIGNAL, UP);
         test.expect(drive(19, 4, 11).length() == 0 && drive(19, 4, 11).status().equals("Home"),
             "opposite motor at its starting speed holds the piston home · " + drive(19, 4, 11).status());
         wrench(19, 4, 11, false);
@@ -317,6 +351,8 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void obstructed() {
+        speed(2, 8, 19, -128);
+        speed(6, 8, 19, -128);
         test.expect(drive(15, 4, 5).length() == 0 && is(15, 4, 6, ADHESIVE) && is(15, 5, 6, STONE)
             && is(15, 5, 7, FIXED), "a blocked wing jams before any part moves");
         var issue = drive(15, 4, 5).issue();
@@ -338,6 +374,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void released() {
+        shared(4, "a signal on one pulley holds the entire returning load");
+        put(5, 4, 19, FIXED, UP);
+        air(7, 8, 20);
         test.expect(drive(19, 4, 5).length() == 2 && is(19, 4, 8, GRASS),
             "two rear poles push a grass block intact · " + drive(19, 4, 5).status());
         test.expect(is(15, 4, 9, ADHESIVE) && is(15, 5, 9, STONE) && is(22, 4, 6, HEAD),
@@ -361,6 +400,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void home() {
+        shared(4, "an obstructed beam leaves both hooks and all bonds at the stop");
+        air(5, 4, 19);
+        speed(6, 8, 19, 128);
         test.expect(drive(19, 4, 11).length() == 2 && is(19, 4, 14, STONE),
             "one wrench reversal pushes stone two spaces · " + drive(19, 4, 11).status());
         test.expect(drive(3, 4, 5).length() == 0 && is(3, 4, 9, STONE) && is(3, 4, 10, DIRT),
@@ -405,6 +447,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void rescued() {
+        shared(4, "opposing drums do not tear a load apart");
+        test.expect(drive(3, 8, 19).status().contains("Match pulley"), "report conflicting pulley directions");
+        speed(6, 8, 19, 0);
         test.expect(is(13, 7, 16, CHASSIS) && is(13, 7, 17, STONE) && is(13, 7, 18, DIRT),
             "the hoist completes the same pickup after the obstruction is removed");
         test.expect(is(9, 4, 7, STICKY_HEAD) && is(10, 4, 9, DIRT), "a new stroke uses the two-cell stop");
@@ -425,6 +470,9 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void tripped() {
+        shared(0, "the shared lift retracts through both former hook positions");
+        test.expect(is(3, 3, 19, BlockType.EMPTY_KEY) && is(7, 3, 19, BlockType.EMPTY_KEY),
+            "lifting a shared beam leaves no duplicate stones");
         var drum = drive(13, 8, 16);
         test.expect(drum.tripped() && drum.length() == 0 && is(13, 6, 16, STONE) && is(13, 4, 16, BlockType.EMPTY_KEY)
             && is(13, 3, 16, CHASSIS), "breaking a rope trips its motor and preserves the replacement and cargo");
