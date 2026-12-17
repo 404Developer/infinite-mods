@@ -263,6 +263,7 @@ public final class Crushers {
             if (wheel == null) {
                 continue;
             }
+            carry(world, x, y, z, networks.speed(x, y, z));
             boolean changed = false;
             for (int side = 0; side < SIDES.length; side++) {
                 Pair pair = pair(world, networks, x, y, z, side);
@@ -288,6 +289,26 @@ public final class Crushers {
             if (changed) {
                 BlockEntities.markChanged(world, x, y, z);
             }
+        }
+    }
+
+    /** Horizontal wheels carry riders along the upper rim, even without a matching wheel. */
+    private static void carry(World world, int x, int y, int z, float rpm) {
+        if (rpm == 0 || SignalInputs.level(world, x, y, z) > 0) return;
+        Direction axis = axle(world, x, y, z);
+        if (axis == null || axis.dy != 0) return;
+        Direction ahead = rim(axis, Direction.UP, rpm);
+        double speed = Math.abs(rpm) / 20.0;
+        var store = world.getEntityStore().getStore();
+        for (var rider : Creatures.touching(world, new Vector3d(x, y + .9, z), new Vector3d(x + 1, y + 1.1, z + 1))) {
+            var transform = store.getComponent(rider, TransformComponent.getComponentType());
+            if (transform == null || Creatures.isCreative(store, rider)) continue;
+            var feet = transform.getPosition();
+            // One supporting block per rider. A neighbouring gap takes over when they step off the rim.
+            if (feet.x < x || feet.x >= x + 1 || feet.z < z || feet.z >= z + 1 || Math.abs(feet.y - y - 1) > .1) continue;
+            var states = Pushing.states(store, rider);
+            if (states != null && (states.crouching || states.flying || states.passenger || states.jumping || states.mounting)) continue;
+            Pushing.push(world, rider, new Vector3d(ahead.dx * speed, 0, ahead.dz * speed), !Pushing.isMoving(store, rider));
         }
     }
 

@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.entity.Pushing;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -160,6 +161,25 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
         test.later(24, () -> {
             test.expect(stats.get(health).get() == 100 && player.moves().stream().anyMatch(move -> move.y < -.1),
                 "zero damage leaves an Adventure player intact while the wheels still pull");
+            player.stand(x + 4.5, y + 1, z + .5);
+            player.forgetPushes();
+        });
+        test.later(33, () -> {
+            var pushes = player.pushes();
+            double pace = 64.0 / 20 * Pushing.share(entity);
+            test.expect(!pushes.isEmpty() && Math.abs(pushes.getLast().x - pace) < .01 && Math.abs(pushes.getLast().z) < .01,
+                "standing on a turning wheel carries the player towards the gap at RPM / 20 · " + pushes);
+            KineticSource.set(world, x + 4, y, z - 1, 64);
+        });
+        test.later(40, player::forgetPushes);
+        test.later(48, () -> {
+            test.expect(!player.pushes().isEmpty() && player.pushes().getLast().x < 0,
+                "a single reversed wheel carries in the opposite direction");
+            KineticSource.set(world, x + 4, y, z - 1, 0);
+        });
+        test.later(55, player::forgetPushes);
+        test.later(62, () -> {
+            test.expect(player.pushes().isEmpty(), "a stationary wheel imparts no horizontal push");
             then.run();
         });
     }
