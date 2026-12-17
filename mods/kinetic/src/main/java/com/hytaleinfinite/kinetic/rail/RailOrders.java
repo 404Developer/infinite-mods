@@ -16,7 +16,7 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 /** The same slot transactions are used for player actions and factory checks. */
 public final class RailOrders {
     public enum Result {
-        PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, LINE, SWITCH_LINE,
+        PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, CONTROLLER_FLIPPED, LINE, SWITCH_LINE,
         THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
@@ -137,6 +137,11 @@ public final class RailOrders {
         Rail rail = at(world, pos);
         if (rail == null) return Result.NO_RAIL;
         if (joint && !rail.occupied()) return Result.NO_WAGON;
+        if (!joint && rail.kind() == CONTROLLER && !crouching) {
+            rail.mode = !rail.mode;
+            changed(world, pos, rail);
+            return Result.CONTROLLER_FLIPPED;
+        }
         if (rail.kind() == ASSEMBLER && rail.car == null) return CartWorks.operate(world, pos, rail);
         if (rail.car != null) {
             if (rail.car.spacer && !crouching && !joint) return Result.NO_WAGON;

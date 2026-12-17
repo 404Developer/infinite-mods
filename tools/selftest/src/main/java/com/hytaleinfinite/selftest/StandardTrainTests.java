@@ -140,10 +140,10 @@ final class StandardTrainTests {
         sweep();
         var ids = Railways.STANDARD_TRACK;
         var names = List.of("Rail", "Curved_Rail", "Switch_Rail", "Powered_Rail", "Detector_Rail",
-            "Rail_Stop", "Rail_Signal", "Cart_Assembler", "Ramp_Rail", "Crossing_Rail");
+            "Rail_Stop", "Rail_Signal", "Cart_Assembler", "Ramp_Rail", "Crossing_Rail", "Controller_Rail");
         test.expect(ids.equals(names.stream().map(n -> PREFIX + n).toList())
-            && Railways.track(STANDARD).equals(ids), "all ten Standard tracks registered in rail kind order");
-        for (int kind : new int[]{SWITCH, POWERED, STOP, SIGNAL, ASSEMBLER}) {
+            && Railways.track(STANDARD).equals(ids), "all eleven Standard tracks registered in rail kind order");
+        for (int kind : new int[]{SWITCH, POWERED, STOP, SIGNAL, ASSEMBLER, CONTROLLER}) {
             var type = BlockType.getAssetMap().getAsset(ids.get(kind));
             test.expect(type != null && SignalInputs.receiver(type) != null, "control input on " + ids.get(kind));
         }

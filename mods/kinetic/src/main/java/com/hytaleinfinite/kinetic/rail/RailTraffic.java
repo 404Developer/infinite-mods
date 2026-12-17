@@ -31,6 +31,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         // Gaps are real reservations and participate in broken-link recovery, but have no display.
         final LongOpenHashSet cars = new LongOpenHashSet();
         final Long2IntOpenHashMap frames = new Long2IntOpenHashMap();
+        final LongOpenHashSet controllers = new LongOpenHashSet();
         final LongOpenHashSet dirty = new LongOpenHashSet();
         final Map<WagonBody, Integer> reach = new WeakHashMap<>();
         boolean showing;
@@ -95,13 +96,15 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             Yard yard = yards.get(world);
             if (yard == null) return;
             RailSections.remove(world, key);
+            var removed = buffer.getComponent(ref, Rail.type);
+            if (removed != null && removed.kind() == Rail.CONTROLLER) yard.controllers.add(key);
             yard.detach(key);
             yard.dirty.remove(key);
         }
     }
 
     private static boolean hasState(Rail rail) {
-        return rail.kind() >= Rail.SWITCH && rail.kind() <= Rail.ASSEMBLER;
+        return rail.kind() == Rail.CONTROLLER || rail.kind() >= Rail.SWITCH && rail.kind() <= Rail.ASSEMBLER;
     }
 
     void changed(World world, long pos, Rail rail) {
@@ -109,6 +112,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         RailSections.index(world, pos, rail);
         yard.update(pos, rail);
         if (hasState(rail)) yard.dirty.add(pos);
+        if (rail.kind() == Rail.CONTROLLER) yard.controllers.add(pos);
     }
 
     /** The sum of the offsets bounds the distance along any axis after turning or pitching. */
@@ -173,6 +177,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         }
         RailTickets.tick(world, yard.cars);
         RailSections.refresh(world, yard.dirty);
+        ControllerRail.refresh(world, yard.controllers, yard.dirty);
         if (!yard.dirty.isEmpty()) {
             long[] refresh = yard.dirty.toLongArray();
             yard.dirty.clear();

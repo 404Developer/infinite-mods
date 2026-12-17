@@ -34,13 +34,14 @@ public final class Rail implements Component<ChunkStore> {
     /** The block is at the low end. The local north joint is one block higher. */
     public static final int RAMP = 8;
     public static final int CROSSING = 9;
+    public static final int CONTROLLER = 10;
     public static final int LINES = 16;
     static final int[] DELAYS = {15, 60, 150};
     static ComponentType<ChunkStore, Rail> type;
 
     public static final BuilderCodec<Rail> CODEC = BuilderCodec.builder(Rail.class, Rail::new)
         .documentation("A piece of freight track and its resident wagon.")
-        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, CROSSING), r -> r.kind)
+        .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, CONTROLLER), r -> r.kind)
         .documentation("Straight, bend, switch, powered, detector, stop, signal, cart assembler, ramp or crossing.").add()
         .append(new KeyedCodec<>("Left", Codec.BOOLEAN), (r, v) -> r.left = v, r -> r.left() ? Boolean.TRUE : null)
         .documentation("The turnout branches left when viewed from the approach.").add()

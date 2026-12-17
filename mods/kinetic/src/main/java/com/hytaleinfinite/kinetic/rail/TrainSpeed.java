@@ -40,6 +40,11 @@ final class TrainSpeed {
             velocity = 0;
         }
         double target = Math.min(top, Math.max(yard, velocity + ACCELERATION / rate));
+        if (head.rail().kind() == CONTROLLER) {
+            var level = ControllerRail.level(train.world(), head.pos());
+            // Always finish the approach to the centre. Only a centred train can reverse safely.
+            target = level == 0 && wagon.phase != 0 ? yard : top * level / 15.0;
+        }
         if (target > yard) {
             double braking = (target * target - yard * yard) / (2 * DECELERATION);
             int check = APPROACH + (int) Math.ceil(braking + target / rate);
@@ -71,7 +76,7 @@ final class TrainSpeed {
             pos = BlockPos.offset(pos, forward);
             Rail next = at(world, pos);
             if (next == null || next.occupied() || next.gauge() != train.gauge() || next.flex() != null
-                    || next.kind() != STRAIGHT && (next.kind() != POWERED || !on(world, pos, next))
+                    || next.kind() != STRAIGHT && next.kind() != CONTROLLER && (next.kind() != POWERED || !on(world, pos, next))
                     || TrackPath.at(world, pos).exit(next, forward.opposite(), false) != forward) return i;
         }
         return limit;

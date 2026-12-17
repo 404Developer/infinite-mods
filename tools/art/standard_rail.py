@@ -133,6 +133,7 @@ def build_standard_rail():
             rail.save_track(kind, name, states, standard=True)
         rail.save_track(6, "Rail_Signal", ("Approach", "Clear"), standard=True)
         rail.save_track(9, "Crossing_Rail", (), standard=True)
+        rail.save_track(10, "Controller_Rail", ("Active", "Reverse", "ReverseActive"), standard=True)
     finally:
         b._made[0] = seed
 

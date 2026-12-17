@@ -90,6 +90,7 @@ final class TrainDockTests {
             test.step(finish + 6, trip::recover);
             test.step(finish + 10, trip::clear);
         }
+        new ControllerRailTests(test, world, ox + 2, oy + 14, oz + 5).schedule();
         var ordinary = new Trip(14, NORTH, false);
         test.step(0, ordinary::clearChest);
         test.step(4, ordinary::chestTrack);

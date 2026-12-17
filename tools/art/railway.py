@@ -38,6 +38,7 @@ RECIPES = {
     "Crossing_Rail": (1, ("Kinetic_Rail", 2), ("Kinetic_Plate_Iron", 1)),
     "Switch_Rail": (1, ("Kinetic_Rail", 2), ("Kinetic_Cogwheel", 1), ("Kinetic_Contact", 1)),
     "Powered_Rail": (2, ("Kinetic_Rail", 2), ("Kinetic_Plate_Copper", 1), ("Ingredient_Crystal_Red", 1)),
+    "Controller_Rail": (2, ("Kinetic_Rail", 2), ("Kinetic_Analog_Lever", 1), ("Kinetic_Plate_Copper", 1)),
     "Detector_Rail": (1, ("Kinetic_Rail", 1), ("Kinetic_Contact", 1)),
     "Rail_Stop": (1, ("Kinetic_Rail", 1), ("Kinetic_Funnel", 1), ("Kinetic_Cogwheel", 1), ("Kinetic_Plate_Bronze", 1)),
     "Cargo_Wagon": (1, ("Kinetic_Shaft", 2), ("Kinetic_Plate_Iron", 2), ("Wood_Planks", 2), ("Kinetic_Cogwheel", 1)),
@@ -369,6 +370,32 @@ def boost(face, w, h, seed, active):
     return img
 
 
+def controller(state, x, width):
+    active = state.endswith("Active")
+    reverse = 1 if state.startswith("Reverse") else -1
+    ramp = TEAL if active else RED
+    if x == 12:
+        import compact_rail
+        out = compact_rail.lantern(x, ramp, COBALT)
+    else:
+        out = lantern(x, ramp, COBALT)
+    out.append(part("Brake", (0, 2.5, 0), (width, 1, 28), COBALT))
+    # Three raised arrows, with their tips pointing toward the selected exit.
+    step = width // 3
+    for z in (-9, 0, 9):
+        out.append(part("Plate", (0, 3.5, z - reverse * 2), (step, 1, 3), BRASS))
+        for i in range(3):
+            out.append(part("Indicator", (0, 3.5, z + reverse * i), (width - step * i, 1, 1),
+                            ramp, tone=4 if active else 2, lit=active))
+    for sign in SIGNS:
+        if x == 12:
+            for z in (-8, 0, 8):
+                out.append(part("Armature", (sign * 8, 2.5, z), (2, 1, 6), COPPER, top=windings()))
+        else:
+            out.append(part("Armature", (sign * (width / 2 + 2), 2.5, 0), (4, 1, 26), COPPER, top=windings()))
+    return out
+
+
 def accelerator(active, x=42, winding_width=8):
     out = lantern(x, TEAL if active else RED, RED)
     out.append(part("Brake", (0, 2.5, 0), (16, 1, 28), RED))
@@ -528,6 +555,8 @@ def track(kind, state="", *, standard=False):
     elif kind == 5:
         arch, motion = stop(state or "Load", 36 if standard else 44)
         out.extend(arch)
+    elif kind == 10:
+        out.extend(controller(state, 35 if standard else 42, 12 if standard else 18))
     elif kind == 6 and standard:
         motion = standard_rail.signal(out, state)
     return model(out), motion
@@ -887,6 +916,7 @@ def build_railway():
             save_track(kind, name, states, wide=True)
         for wide in (False, True):
             save_track(9, "Crossing_Rail", (), wide=wide)
+            save_track(10, "Controller_Rail", ("Active", "Reverse", "ReverseActive"), wide=wide)
         save_wagon()
     finally:
         b._made[0] = seed

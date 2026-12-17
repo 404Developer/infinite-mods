@@ -247,6 +247,8 @@ def track(kind, state=""):
         out.extend(accelerator(state == "Active"))
         if state:
             motion = anim.sliding({name: (-8, 8) for name in ("North", "South")}, {}, frames=12)
+    elif kind == 10:
+        out.extend(rail.controller(state, 12, 6))
     elif kind == 4:
         out.extend(detector(state == "Active"))
         if state:
@@ -336,8 +338,8 @@ def surfaces(kind, body):
             ((-14, 2, -6), (-10, 5, 6)), ((-13, 5, -4), (-11, 10, 4)),
             ((-14, 10, -4.5), (-10, 13, 4.5)),
         ])
-    if kind in (3, 4):
-        depth = 14 if kind == 3 else 8
+    if kind in (3, 4, 10):
+        depth = 8 if kind == 4 else 14
         boxes.extend([
             ((-3, 2, -depth), (3, 4, depth)), ((10, 0, -2), (14, 2, 2)),
             ((10, 2, -3), (14, 3, 3)), ((11, 3, -1), (13, 7, 1)),

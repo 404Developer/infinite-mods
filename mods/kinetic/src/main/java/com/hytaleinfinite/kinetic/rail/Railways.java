@@ -32,14 +32,14 @@ public final class Railways {
     public static final String WAGON = "Kinetic_Cargo_Wagon";
     public static final List<String> TRACK = List.of("Kinetic_Rail", "Kinetic_Curved_Rail", "Kinetic_Switch_Rail",
         "Kinetic_Powered_Rail", "Kinetic_Detector_Rail", "Kinetic_Rail_Stop", "Kinetic_Rail_Signal",
-        "Kinetic_Cart_Assembler", "Kinetic_Ramp_Rail", "Kinetic_Crossing_Rail");
+        "Kinetic_Cart_Assembler", "Kinetic_Ramp_Rail", "Kinetic_Crossing_Rail", "Kinetic_Controller_Rail");
     public static final List<String> STANDARD_TRACK = List.of("Kinetic_Standard_Rail", "Kinetic_Standard_Curved_Rail",
         "Kinetic_Standard_Switch_Rail", "Kinetic_Standard_Powered_Rail", "Kinetic_Standard_Detector_Rail",
         "Kinetic_Standard_Rail_Stop", "Kinetic_Standard_Rail_Signal", "Kinetic_Standard_Cart_Assembler",
-        "Kinetic_Standard_Ramp_Rail", "Kinetic_Standard_Crossing_Rail");
+        "Kinetic_Standard_Ramp_Rail", "Kinetic_Standard_Crossing_Rail", "Kinetic_Standard_Controller_Rail");
     public static final List<String> WIDE_TRACK = List.of("Kinetic_Wide_Rail", "Kinetic_Wide_Curved_Rail",
         "Kinetic_Wide_Switch_Rail", "Kinetic_Wide_Powered_Rail", "Kinetic_Wide_Detector_Rail",
-        "Kinetic_Wide_Rail_Stop", "Kinetic_Wide_Rail_Signal", "Kinetic_Wide_Cart_Assembler", "Kinetic_Wide_Ramp_Rail", "Kinetic_Wide_Crossing_Rail");
+        "Kinetic_Wide_Rail_Stop", "Kinetic_Wide_Rail_Signal", "Kinetic_Wide_Cart_Assembler", "Kinetic_Wide_Ramp_Rail", "Kinetic_Wide_Crossing_Rail", "Kinetic_Wide_Controller_Rail");
     static final List<List<String>> TRACKS = List.of(TRACK, STANDARD_TRACK, WIDE_TRACK);
     private static RailTraffic traffic;
 
@@ -71,10 +71,10 @@ public final class Railways {
     static void registerTrackSignals() {
         for (var track : TRACKS) {
             for (int i = 0; i < track.size(); i++) {
-                var preferred = i == STOP || i == SIGNAL ? SignalReadings.Kind.ACTIVITY : SignalReadings.Kind.AUTO;
+                var preferred = i == STOP || i == SIGNAL || i == CONTROLLER ? SignalReadings.Kind.ACTIVITY : SignalReadings.Kind.AUTO;
                 SignalReadings.register(track.get(i), Railways::read, preferred);
             }
-            for (int kind : new int[]{SWITCH, POWERED, STOP}) SignalInputs.register(track.get(kind), Railways::signal);
+            for (int kind : new int[]{SWITCH, POWERED, STOP, CONTROLLER}) SignalInputs.register(track.get(kind), Railways::signal);
             SignalOutputs.register(track.get(SIGNAL), (world, x, y, z) -> {
                 Rail post = Rail.at(world, x, y, z);
                 var side = TrackPath.at(world, pack(x, y, z)).right();
@@ -161,6 +161,8 @@ public final class Railways {
         if (rail == null) return null;
         return switch (kind) {
             case ACTIVITY -> {
+                if (rail.kind() == CONTROLLER)
+                    yield new SignalReadings.Reading(kind, ControllerRail.level(world, pack(x, y, z)), 15);
                 boolean active = rail.kind() == SIGNAL ? Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
                     : rail.occupied();
                 yield new SignalReadings.Reading(kind, active ? 1 : 0, 1);
@@ -193,6 +195,7 @@ public final class Railways {
             case SWITCH -> rail.left() ? (diverted(world, pos, rail) ? "LeftTurn" : "Left")
                 : (diverted(world, pos, rail) ? "Turn" : Blocks.DEFAULT_STATE);
             case DETECTOR -> rail.detects(world, pos) ? "Active" : Blocks.DEFAULT_STATE;
+            case CONTROLLER -> ControllerRail.state(world, pos, rail);
             case POWERED -> on(world, pos, rail) ? "Active" : Blocks.DEFAULT_STATE;
             case STOP -> station(world, pos, rail);
             case SIGNAL -> RailDispatch.aspect(world, pos, rail);
@@ -256,6 +259,8 @@ public final class Railways {
             case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.branch(rail) : path.front())
                 + (rail.line() == 0 ? " · Manual or signal" : " · Divert line " + rail.line());
             case DETECTOR -> rail.detectorSetting() + " · Output " + (rail.detects(world, pos) ? 15 : 0);
+            case CONTROLLER -> "Controller · " + ControllerRail.level(world, pos) + "/15 · "
+                + ControllerRail.arrow(world, pos, rail) + " · Wrench to flip";
             case POWERED -> on(world, pos, rail) ? "Boost · up to " + com.hytaleinfinite.kinetic.KineticSettings.current().boostedRailSpeed() + " blocks/s" : "Brake · Apply signal or use F";
             case CROSSING -> "Level crossing · trains continue straight · one train at a time";
             case CURVE -> path.front() + " to " + path.right();
