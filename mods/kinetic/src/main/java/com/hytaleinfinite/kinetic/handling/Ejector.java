@@ -51,7 +51,7 @@ final class Ejector {
         int rise = BlockPos.y(target) - at.y();
         if (distance < 1 || distance > HandlingUnit.RANGE || Math.abs(rise) > HandlingUnit.RISE
             || dx != distance * at.front().dx || dz != distance * at.front().dz) {
-            return "Mark a port 1–16 blocks straight ahead, up or down at most 4";
+            return "Mark a landing 1–32 blocks straight ahead, up or down at most 32";
         }
         h.distance = distance;
         h.rise = rise;

@@ -193,26 +193,44 @@ public final class Handling extends BlockTracker {
             return null;
         }
         boolean accepts = switch (at.id) {
-            case EJECTOR -> side == null || side == UP || side == at.front.opposite();
+            case EJECTOR -> side != at.front;
             case HATCH -> side == null || side == at.front;
             default -> false;
         };
-        return accepts ? new Inlet(at) : null;
+        return accepts ? new Inlet(at, side) : null;
     }
 
     /** Inlets bind to the loaded station so a stale port cannot write to a replacement block. */
-    record Inlet(Station at) implements ItemPort {
+    record Inlet(Station at, @Nullable Direction side) implements ItemPort {
+        Inlet(Station at) { this(at, null); }
+
+        private boolean live() {
+            return at.world.isInThread() && Blocks.sectionRef(at.world, at.x, at.y, at.z) != null
+                && HandlingUnit.at(at.world, at.x, at.y, at.z) == at.unit && !at.locked();
+        }
         @Override
         public boolean canInsert() {
-            return Blocks.sectionRef(at.world, at.x, at.y, at.z) != null
-                && HandlingUnit.at(at.world, at.x, at.y, at.z) == at.unit && !at.locked()
-                && (HATCH.equals(at.id) || at.unit.stage == IDLE);
+            return live() && (HATCH.equals(at.id) || at.unit.stage == IDLE
+                && (side == null || side == UP || side == at.front.opposite()));
         }
 
-        @Override public boolean canExtract() { return false; }
+        @Override public boolean canExtract() {
+            return EJECTOR.equals(at.id) && side != at.front && live() && at.unit.stage != FLIGHT;
+        }
 
         @Override
-        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) { return null; }
+        public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
+            var h = at.unit;
+            if (max <= 0 || !canExtract() || ItemStack.isEmpty(h.cargo) || !filter.test(h.cargo)) return null;
+            int count = Math.min(max, h.cargo.getQuantity());
+            var result = h.cargo.withQuantity(count);
+            if (!simulate) {
+                h.give(count);
+                h.begin(IDLE);
+                at.save();
+            }
+            return result;
+        }
 
         @Override
         public int insert(@Nonnull ItemStack stack, boolean simulate) {

@@ -26,8 +26,8 @@ public final class HandlingUnit implements Component<ChunkStore> {
 
     static final String ID = "KineticHandling";
     static ComponentType<ChunkStore, HandlingUnit> type;
-    static final int RANGE = 16;
-    static final int RISE = 4;
+    static final int RANGE = 32;
+    static final int RISE = 32;
     static final int[] BATCHES = {1, 4, 8, 16, 32, 64, Integer.MAX_VALUE};
 
     public static final BuilderCodec<HandlingUnit> CODEC = BuilderCodec.builder(HandlingUnit.class, HandlingUnit::new)

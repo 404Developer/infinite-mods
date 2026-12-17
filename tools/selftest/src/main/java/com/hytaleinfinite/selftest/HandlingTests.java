@@ -236,6 +236,14 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(at(4, 15).order() == HandlingUnit.Order.ROUND_ROBIN, "the arm can return to taking turns");
         port(4, 13, UP).insert(new ItemStack(STICK, 4), false);
 
+        for (int rise : new int[]{-32, 32}) {
+            use(17, 4, mark(17, rise, 36), false);
+            var pad = saved(at(17, 4));
+            test.expect(pad.distance() == 32 && pad.rise() == rise, "the full landing range saves at height " + rise);
+        }
+        use(17, 4, mark(17, 0, 37), false);
+        use(17, 4, mark(17, -33, 9), false);
+        test.expect(at(17, 4).distance() == 32 && at(17, 4).rise() == 32, "out-of-range marks leave the last landing intact");
         use(17, 4, mark(17, 1, 9), false);
         use(17, 4, null, false);
         test.expect(at(17, 4).distance() == 6 && at(17, 4).rise() == 1, "adjusting range retains the marked landing height");
@@ -243,12 +251,12 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         use(17, 4, mark(4, 0, 13), false);
         wrench(17, 4, false);
         test.expect(at(17, 4).distance() == 5 && at(17, 4).rise() == 1, "a sideways mark leaves the raised landing intact");
-        test.expect(port(17, 4, SOUTH) == null && port(17, 4, EAST) == null && port(17, 4, DOWN) == null
+        test.expect(port(17, 4, SOUTH) == null && !port(17, 4, EAST).canInsert() && !port(17, 4, DOWN).canInsert()
             && port(4, 4, UP) == null, "the throwing face, axles, underside and claw are closed to insertion");
         var rear = port(17, 4, NORTH);
         test.expect(rear.insert(stamped(5), true) == 4 && at(17, 4).cargo() == null
             && rear.insert(stamped(2), false) == 2 && port(17, 4, UP).insert(stamped(3), false) == 2
-            && rear.extract(1, a -> true, false) == null, "rear and top fill one measured batch without exposing a second copy");
+            && tagged(rear.extract(1, a -> true, true), 1) && rear.extract(1, a -> false, false) == null, "rear and top fill one measured batch, previews leave it untouched");
     }
 
     private boolean bound(String id, InteractionType button, Class<?> action) {
@@ -290,6 +298,10 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         var pad = port(23, 16, UP);
         test.expect(pad.insert(card, false) == 0 && pad.insert(stamped(1), false) == 1,
             "a reusable attribute card restricts a second pad");
+        var tap = port(23, 16, EAST);
+        test.expect(tap != null && tap.canExtract() && tagged(tap.extract(1, s -> true, false), 1)
+                && pad.extract(1, s -> true, false) == null && pad.insert(stamped(1), false) == 1, "tap a pad from the axle side exactly once");
+        test.expect(port(23, 16, DOWN).canExtract(), "a port underneath can draw from a pad too");
     }
 
     private void hatch() {
@@ -369,6 +381,7 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         test.expect("Launch".equals(Blocks.state(world, x + 17, y, z + 4))
             && SignalReadings.read(world, x + 17, y, z + 4, SignalReadings.Kind.ITEMS).amount() == 4,
             "the pad fires and its item meter counts the flying batch exactly once");
+        test.expect(port(17, 4, UP).extract(1, s -> true, false) == null, "ports cannot recover cargo already in flight");
         landing().insert(new ItemStack(STICK, 1), false);
         put(17, 3, POWER);
         test.later(5, () -> {
