@@ -65,6 +65,7 @@ public final class MechanicalPumps {
     private final LongOpenHashSet edits = new LongOpenHashSet();
     private long[] order = new long[0];
     private boolean reorder;
+    private final Cooling.Contacts contacts = new Cooling.Contacts();
     private int fraction;
     private int recheck;
     private int priority;
@@ -433,7 +434,11 @@ public final class MechanicalPumps {
                 for (long pos : order) prepare(world, pos, pressure);
                 int first = Math.floorMod(priority++, order.length);
                 for (int i = 0; i < order.length; i++) pressure.run(order[(i + first) % order.length]);
+                if (order.length > 1 && KineticSettings.current().pipeReactions()) {
+                    for (long pos : order) pressure.meet(world, contacts, pos);
+                }
             }
+            contacts.finishStep();
             var updates = activeWindows.iterator();
             while (updates.hasNext()) {
                 long at = updates.nextLong();

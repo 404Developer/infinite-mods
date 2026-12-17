@@ -28,6 +28,12 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, FluidSet bypas
     private record Step(long pos, Step parent, int distance, FluidSet allowed, Direction fromPump) {}
 
     record Tap(long pos, Direction face, Step line) {
+        long midpoint() {
+            Step step = line;
+            for (int back = (line.distance - 1) / 2; back > 0; back--) step = step.parent;
+            return step.pos;
+        }
+
         FluidSet allowed() {
             return line == null ? FluidSet.ALL : line.allowed;
         }

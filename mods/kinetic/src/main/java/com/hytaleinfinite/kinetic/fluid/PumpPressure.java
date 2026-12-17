@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.fluid;
 
+import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.world.Direction;
@@ -158,6 +159,50 @@ final class PumpPressure implements PumpPath.Flow {
             if (deliver(in, out, fluid)) return;
         }
         if (pump.moved == 0) pump.status = "No compatible outlet with space";
+    }
+
+    /** Give ordinary transfers priority. A stalled, head-on pair can press liquids into a shared run. */
+    void meet(World world, Cooling.Contacts contacts, long pos) {
+        Drive a = drives.get(pos);
+        if (a == null || a.pump.moved != 0) return;
+        for (Tap line : a.discharge) {
+            if (line.pos() <= pos || line.line() == null) continue;
+            Drive b = drives.get(line.pos());
+            if (b == null || b.outlet != line.face() || b.pump.moved != 0) continue;
+            FluidPort left = reservoir(a, line);
+            if (left == null) continue;
+            FluidPort right = reservoir(b, line);
+            if (right == null || !line.clear(this, left.fluid(), false) || !line.clear(this, right.fluid(), true)) continue;
+            String product = Cooling.product(left.fluid(), right.fluid(), false);
+            if (product == null) continue;
+            int rate = Math.min(a.rate, b.rate);
+            long where = line.midpoint();
+            String first = left.fluid(), second = right.fluid();
+            if (contacts.press(where, pos, line.pos(), first, second, rate)
+                    && Cooling.inside(world, where, product, left, right, first, second)) {
+                a.pump.fluid = first;
+                b.pump.fluid = second;
+                a.pump.moved = b.pump.moved = rate;
+                a.pump.status = b.pump.status = "Liquids hardened in the pipe";
+            } else {
+                a.pump.status = b.pump.status = "Opposing liquids";
+            }
+            return;
+        }
+    }
+
+    // Only shared tank ports guarantee that both withdrawals can commit together on the world thread.
+    private FluidPort reservoir(Drive drive, Tap line) {
+        for (Tap tap : drive.intake) {
+            if (drives.containsKey(tap.pos())) continue;
+            for (var source : ports.find(tap.pos(), tap.face())) {
+                var port = source.port();
+                if (source.identity() instanceof TankVolume && tap.supplies(port, drive.bypass)
+                        && line.accepts(port.fluid()) && tap.clear(this, port.fluid(), true)
+                        && port.extract(port.fluid(), Cooling.MEASURE, true) == Cooling.MEASURE) return port;
+            }
+        }
+        return null;
     }
 
     /** Follow only aligned, powered inlets. A cycle or a second route never creates another budget. */

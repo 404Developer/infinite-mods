@@ -3,17 +3,65 @@ package com.hytaleinfinite.kinetic.fluid;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.WorldLiquids;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.assembly.MachineOwners;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import javax.annotation.Nullable;
 
 /** Resolve the stone formed at a meeting of two liquids. Only a stationary lava source yields cooled magma. */
 final class Cooling {
     private Cooling() {}
+
+    static final int MEASURE = 250;
+
+    /** Build up pressure without reserving any liquid. Both supplies must remain present. */
+    static final class Contacts {
+        private record Contact(long a, long b, String first, String second, int amount, int step) {}
+        private final Long2ObjectOpenHashMap<Contact> active = new Long2ObjectOpenHashMap<>();
+        private int step;
+
+        boolean press(long pos, long a, long b, String first, String second, int rate) {
+            Contact old = active.get(pos);
+            if (old != null && old.step == step) return false;
+            boolean continued = old != null && old.a == a && old.b == b
+                && first.equals(old.first) && second.equals(old.second);
+            int next = rate + (continued ? old.amount : 0);
+            active.put(pos, new Contact(a, b, first, second, next >= MEASURE ? 0 : next, step));
+            return next >= MEASURE;
+        }
+
+        void finishStep() {
+            if (!active.isEmpty()) active.values().removeIf(c -> c.step != step);
+            step++;
+        }
+    }
+
+    static boolean inside(World world, long at, String product, FluidPort left, FluidPort right,
+                          String first, String second) {
+        int x = BlockPos.x(at), y = BlockPos.y(at), z = BlockPos.z(at);
+        var rules = world.getGameplayConfig().getWorldConfig();
+        var block = Blocks.type(world, x, y, z);
+        var base = Blocks.withoutState(block);
+        if (base == null || !FluidPipe.BLOCK.equals(base.getId()) || !rules.isBlockGatheringAllowed()
+                || !rules.isBlockPlacementAllowed() || !rules.isBlockBreakingAllowed(block)) return false;
+        FluidPipe pipe = FluidPipe.at(world, x, y, z);
+        if (pipe == null || !MachineOwners.permitUse(world, pipe.owner(), x, y, z, block)
+                || block != Blocks.type(world, x, y, z) || pipe != FluidPipe.at(world, x, y, z)
+                || pipe.cover() != FluidPipe.Cover.NONE || pipe.buffered() != 0
+                || BlockMotion.occupied(world, at) || Bonds.group(world, at).length > 1
+                || left.extract(first, MEASURE, true) != MEASURE || right.extract(second, MEASURE, true) != MEASURE
+                || !Blocks.place(world, x, y, z, product, Direction.UP)) return false;
+        left.extract(first, MEASURE, false);
+        right.extract(second, MEASURE, false);
+        return true;
+    }
 
     @Nullable
     static String product(String poured, String other, boolean source) {

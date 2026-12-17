@@ -88,7 +88,35 @@ final class MechanicalPumpTests {
             when += 62;
         }
         test.step(when, this::restorePit);
-        return when + 1;
+        test.step(when + 1, this::opposed);
+        test.step(when + 7, () -> {
+            var settings = KineticSettings.CODEC.decode(new BsonDocument("PipeReactions", BsonBoolean.FALSE), new ExtraInfo());
+            test.expect(!settings.pipeReactions() && KineticSettings.current().pipeReactions(), "servers can disable stone inside pipes");
+            test.expect(source().insert("Water", 500, false) == 500 && straight().insert("Lava", 249, false) == 249,
+                "prime two pumps one drop short");
+        });
+        test.step(when + 20, () -> {
+            test.expect(mouth() != null && straight().amount() == 249 && source().amount() == 500,
+                "both tanks hold their liquid below the reaction threshold");
+            straight().insert("Lava", 1, false);
+        });
+        test.step(when + 34, () -> {
+            test.expect(mouth() == null && "Rock_Stone_Cobble".equals(Blocks.type(world, x + 5, y + 1, z + 2).getId())
+                && source().amount() == 250 && straight().amount() == 0, "opposed pumps pay 250 mB per tank to harden one ordinary pipe");
+            clear();
+        });
+        return when + 35;
+    }
+
+    private void opposed() {
+        drive(4, 2, -1);
+        drive(6, 2, 1);
+        test.place(x + 1, y + 1, z + 2, TANK, UP);
+        test.place(x + 7, y + 1, z + 2, TANK, UP);
+        for (int i : new int[] {2, 3, 5}) pipe(i, 2);
+        motor(-256);
+        test.expect(KineticSource.set(world, x + 5, y + 1, z + 3, -256)
+            && MechanicalPumps.reverse(world, x + 6, y + 1, z + 2), "point two pumps into one pipe");
     }
 
     private void contact(String liquid, String target) {
