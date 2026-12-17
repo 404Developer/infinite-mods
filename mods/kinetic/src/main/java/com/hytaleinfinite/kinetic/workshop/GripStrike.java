@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hytaleinfinite.api.entity.Creatures;
@@ -18,6 +19,13 @@ import org.joml.Vector3d;
 /** Only a visible, unobstructed target takes a stroke. A nearer creature always shields a block. */
 final class GripStrike {
     private GripStrike() {}
+
+    static boolean swing(WorkshopUse.Hand hand) {
+        var ref = WorkshopKit.live(hand.world(), hand.player());
+        if (ref == null || !hand.holding()) return false;
+        var target = WorkshopAim.living(hand.world(), ref, 4);
+        return target != null && attack(hand, ref, target, null, 4, true);
+    }
 
     static boolean use(WorkshopUse.Hand hand) {
         var world = hand.world();
@@ -30,7 +38,7 @@ final class GripStrike {
         var target = WorkshopAim.living(world, ref, reach);
         if (target != null) {
             boolean weapon = melee(tool);
-            boolean hit = AirTools.run(hand, AirTools.GRIP, paid -> attack(paid, ref, target, weapon ? tool : null));
+            boolean hit = AirTools.run(hand, AirTools.GRIP, paid -> attack(paid, ref, target, weapon ? tool : null, reach, false));
             if (hit && weapon) wear(hand, material, tool);
             return hit;
         }
@@ -57,16 +65,33 @@ final class GripStrike {
         }
     }
 
-    private static boolean attack(WorkshopUse.Hand hand, Ref<EntityStore> ref, Ref<EntityStore> target, ItemStack weapon) {
+    private static boolean attack(WorkshopUse.Hand hand, Ref<EntityStore> ref, Ref<EntityStore> target,
+                                  ItemStack weapon, int reach, boolean cardboard) {
         var world = hand.world();
         var store = ref.getStore();
-        if (!target.isValid() || !target.equals(WorkshopAim.living(world, ref, ExtensionGrip.reach(ref)))
+        if (!target.isValid() || !target.equals(WorkshopAim.living(world, ref, reach))
             || store.getComponent(target, DeathComponent.getComponentType()) != null) return false;
         if (store.getComponent(target, Player.getComponentType()) != null) {
             if (!world.getWorldConfig().isPvpEnabled() || Creatures.isCreative(store, target)) return false;
         } else {
             var npc = store.getComponent(target, NPCComponent.getComponentType());
             if (npc == null || npc.isReserved() || npc.isDespawning()) return false;
+        }
+        if (cardboard) {
+            var from = store.getComponent(ref, TransformComponent.getComponentType());
+            var to = store.getComponent(target, TransformComponent.getComponentType());
+            var velocity = store.getComponent(target, Velocity.getComponentType());
+            if (from == null || to == null || velocity == null) return false;
+            var push = new Vector3d(to.getPosition()).sub(from.getPosition());
+            push.y = 0;
+            if (push.lengthSquared() < .001) return false;
+            push.normalize(2);
+            push.y = .5;
+            if (store.getComponent(target, Player.getComponentType()) == null) velocity.addVelocity(push);
+            else Pushing.push(world, target, push, false);
+            var p = to.getPosition();
+            WorkshopKit.sound(world, "Grip", p.x, p.y + .5, p.z);
+            return true;
         }
         var cause = DamageCause.getAssetMap().getAsset("Physical");
         if (cause == null) return false;

@@ -36,6 +36,7 @@ public final class WorkshopKit {
     public static final String HELMET = "Kinetic_Diving_Helmet";
     public static final String CLIPBOARD = "Kinetic_Work_Clipboard";
     public static final String CLOTH = "Kinetic_Polishing_Cloth";
+    public static final String CARDBOARD_SWORD = "Kinetic_Cardboard_Sword";
     public static final String GRIP = "Kinetic_Extension_Grip";
     public static final String LENS = "Kinetic_Polished_Lens";
 

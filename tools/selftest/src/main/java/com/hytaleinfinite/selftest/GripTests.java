@@ -18,6 +18,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.interaction.BlockHit;
@@ -188,7 +189,30 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
                 });
             });
         }
-        test.later(delay * 10 + 4, () -> {
+        test.later(delay * 11, () -> {
+            var card = new ItemStack(WorkshopKit.CARDBOARD_SWORD);
+            bar.setItemStackForSlot(slot, card, false);
+            visitor.stand(x + .5, y + .5 - height, z + 3.5);
+            var result = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + .01, z + .5), new Rotation3f());
+            if (!test.expect(result != null && result.first().isValid(), "spawn a sparring target")) return;
+            var npc = result.first();
+            test.later(3, () -> {
+                var position = store.getComponent(npc, TransformComponent.getComponentType()).getPosition();
+                var bounds = store.getComponent(npc, BoundingBox.getComponentType()).getBoundingBox();
+                head.setRotation(Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(bounds.min).add(bounds.max).mul(.5).add(position)));
+                var velocity = store.getComponent(npc, Velocity.getComponentType());
+                var initial = new Vector3d(velocity.getVelocity());
+                var hp = store.getComponent(npc, EntityStatMap.getComponentType()).get(DefaultEntityStatTypes.getHealth());
+                float health = hp.get();
+                boolean swung = WorkshopUse.primary(world, visitor.ref());
+                var delta = new Vector3d(velocity.getVelocity()).sub(initial);
+                test.expect(swung && hp.get() == health && Math.abs(Math.hypot(delta.x, delta.z) - 2) < .01
+                    && card.getMaxDurability() == 0 && card.equals(bar.getItemStack(slot)),
+                    "the Cardboard Sword delivers a harmless shove and takes no wear · " + delta);
+                store.removeEntity(npc, RemoveReason.REMOVE);
+            });
+        });
+        test.later(delay * 11 + 6, () -> {
             Blocks.place(world, x, y - 1, z, "air", Direction.UP);
             restore(utility, other, shield);
             if (chosen < 0) off.setActiveSlot(chosen, ref, store);

@@ -797,6 +797,8 @@ def build():
         diving.build()
         import produce_cannon
         produce_cannon.build()
+        import cardboard
+        cardboard.build()
         build_screen()
     finally:
         b._made[0] = seed
