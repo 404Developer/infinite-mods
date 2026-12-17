@@ -141,7 +141,7 @@ public final class SteamPower {
             lines.add("Wrench to reverse the crank.");
         } else if (part instanceof Whistle whistle) {
             String state = whistle.blowing ? "Sounding"
-                : SignalInputs.level(world, x, y, z) == 0 ? "Waiting for a signal" : "Waiting for steam";
+                : SignalInputs.level(world, x, y, z) == 0 ? "Waiting for a signal" : "Waiting for heat";
             lines.add(whistle.pitch() + " · " + state);
             lines.add("Wrench to raise the pitch. Crouch to lower it.");
         } else if (part instanceof Gauge gauge) {
@@ -156,24 +156,29 @@ public final class SteamPower {
         int size = Boiler.sizeLimit(boiler.sections());
         lines.add("Pressure " + boiler.reading(Gauge.PRESSURE).percent() + "% · Boiler level " + boiler.level()
             + " · " + boiler.sections() + " tank sections");
-        lines.add("Water " + Format.number(boiler.water()) + " mB · Heat " + boiler.heat()
-            + (size > 0 ? " / " + size : ""));
+        lines.add("Water " + Format.number(boiler.water()) + " mB · " + (boiler.passive()
+            ? "Passive heat · 2,048 SU maximum" : "Heat " + boiler.heat() + (size > 0 ? " / " + size : "")));
+        if (part instanceof Whistle) {
+            lines.add("Heat the tank and supply a signal. A whistle needs no water.");
+            return;
+        }
         if (size == 0) {
             lines.add("Join at least four tank sections to make a boiler.");
         } else if (boiler.wrongFluid()) {
             lines.add("Drain this tank and fill it with water.");
         } else if (part.load == null) {
-            lines.add("Attach an engine or whistle to raise steam.");
+            lines.add("Attach an engine to raise steam.");
         } else if (boiler.water() == 0) {
             lines.add("Supply water to keep the boiler running.");
-        } else if (boiler.heat() == 0) {
-            lines.add("Fuel a Burner directly under the bottom of the tank.");
+        } else if (!boiler.heated()) {
+            lines.add("Put a Burner or another heat source under the tank.");
         } else if (boiler.speed() == 0) {
-            lines.add("Engines and whistles start at 25% pressure.");
+            lines.add("Engines start at 25% pressure.");
         } else {
             var load = part.load;
             lines.add(load.engines() + (load.engines() == 1 ? " engine" : " engines") + " · " + load.rpm()
                 + " RPM total · " + Format.number(load.waterPerSecond()) + " mB/s steam use");
+            if (boiler.passive()) lines.add("Fuel a Burner for full output.");
             if (load.engines() > boiler.level() && boiler.level() < Boiler.MAX_LEVEL) {
                 lines.add(size <= boiler.heat() ? "Allow four tank sections per engine for full speed."
                     : "Add heat below the tank for full speed.");

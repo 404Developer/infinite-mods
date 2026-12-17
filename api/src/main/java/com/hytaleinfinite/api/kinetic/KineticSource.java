@@ -42,16 +42,20 @@ public final class KineticSource implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Speed", Codec.FLOAT), (s, v) -> s.speed = clamp(v), s -> s.speed)
         .documentation("RPM it drives its network at, counterclockwise looking at its front; negative turns it the other way.")
         .add()
+        .append(new KeyedCodec<>("CapacityFactor", Codec.FLOAT), (s, v) -> s.factor = factor(v), s -> s.factor)
+        .documentation("Fraction or multiple of the rated torque. Old sources keep their full rating.").add()
         .build();
 
     private static ComponentType<ChunkStore, KineticSource> type;
 
     private float speed;
+    private float factor = 1;
 
     public KineticSource() {}
 
     private KineticSource(KineticSource other) {
         speed = other.speed;
+        factor = other.factor;
     }
 
     public static ComponentType<ChunkStore, KineticSource> getComponentType() {
@@ -74,11 +78,23 @@ public final class KineticSource implements Component<ChunkStore> {
      */
     @Nullable
     public static Float get(@Nonnull World world, int x, int y, int z) {
+        var source = read(world, x, y, z);
+        return source == null ? null : source.speed;
+    }
+
+    @Nullable
+    static KineticSource read(World world, int x, int y, int z) {
         KineticSource source = BlockEntities.get(type, world, x, y, z);
         if (source == null) {
             source = Blocks.template(Blocks.type(world, x, y, z), type);
         }
-        return source == null ? null : source.speed;
+        return source;
+    }
+
+    float factor() { return factor; }
+
+    private static float factor(float value) {
+        return Float.isFinite(value) ? Math.clamp(value, 0f, 2f) : 0;
     }
 
     /**
@@ -88,6 +104,11 @@ public final class KineticSource implements Component<ChunkStore> {
      * speed of its own is given the component here, which can't happen inside a block system.
      */
     public static boolean set(@Nonnull World world, int x, int y, int z, float rpm) {
+        return set(world, x, y, z, rpm, 1);
+    }
+
+    /** Change speed and torque together, for sources that share a fixed power budget. */
+    public static boolean set(@Nonnull World world, int x, int y, int z, float rpm, float capacityFactor) {
         KineticSource source = BlockEntities.get(type, world, x, y, z);
         if (source == null) {
             source = add(world, x, y, z);
@@ -96,8 +117,10 @@ public final class KineticSource implements Component<ChunkStore> {
             }
         }
         float speed = clamp(rpm);
-        if (source.speed != speed) {
+        float factor = speed == 0 ? 1 : factor(capacityFactor);
+        if (source.speed != speed || source.factor != factor) {
             source.speed = speed;
+            source.factor = factor;
             BlockEntities.markChanged(world, x, y, z);
             KineticNetworks.of(world).markDirty(x, y, z);
         }

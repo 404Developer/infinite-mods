@@ -1216,7 +1216,7 @@ public final class KineticNetworks {
      * @param axles which ends of a gear can transmit rotation along its axis
      * @param chain the axis and current ratio of the two side sprockets, or null for other blocks
      */
-    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed,
+    private record Part(KineticBlock block, Direction front, @Nullable Direction side, float speed, float capacity,
                         RotationTuple rotation, boolean shifted, KineticControl control, GearAxles axles, boolean fitted,
                         @Nullable KineticChain.Drive chain, LongList spans) {
         boolean open() {
@@ -1286,14 +1286,16 @@ public final class KineticNetworks {
             }
         }
         float speed = block.speed();
+        float capacity = block.capacity();
         if (KineticSource.hasOwnSpeed(type)) {
-            Float own = KineticSource.get(world, x, y, z);
-            speed = own == null ? 0 : own;
+            var source = KineticSource.read(world, x, y, z);
+            speed = source == null ? 0 : source.speed();
+            if (source != null) capacity *= source.factor();
         }
         KineticControl control = KineticControl.read(block.shape(), world, x, y, z);
         GearAxles axles = block.shape().isGear() ? GearAxles.of(type) : GearAxles.FIXED;
         KineticChain.Drive chain = block.shape().isChain() ? KineticChain.read(world, x, y, z, block.shape(), rotation) : null;
-        return new Part(block, front, side, speed, rotation, block.shape().switchable() && isShifted(type), control, axles,
+        return new Part(block, front, side, speed, capacity * Math.abs(speed), rotation, block.shape().switchable() && isShifted(type), control, axles,
             GearAxles.fitted(type), chain, KineticSpans.read(type, world, x, y, z));
     }
 
@@ -1436,7 +1438,7 @@ public final class KineticNetworks {
                     tooFast = true;
                 }
                 // A source carries stress for the speed it's set to, even if a faster one drives it.
-                capacity += part.block().capacity() * Math.abs(part.speed());
+                capacity += part.capacity();
                 stress += part.block().impact() * rpm;
             }
         }
@@ -1494,7 +1496,7 @@ public final class KineticNetworks {
             };
             Node node = new Node(speed, network, rest, ratio, reading,
                 part.block().impact() * Math.abs(rootSpeed * walk.ratios.get(pos)),
-                anySource ? part.block().capacity() * Math.abs(part.speed()) : 0);
+                anySource ? part.capacity() : 0);
             Node old = nodes.put(pos, node);
             if (node.isGauge() && !shown.containsKey(pos)) {
                 shown.put(pos, 0); // A new gauge's needle rises from the bottom of its scale.

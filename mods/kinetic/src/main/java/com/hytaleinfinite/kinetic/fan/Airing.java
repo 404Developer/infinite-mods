@@ -93,7 +93,7 @@ public enum Airing implements Treatment {
      * put down there, or a lit campfire or a burning brazier. Null for nothing.
      */
     @Nullable
-    static Airing at(@Nonnull World world, int x, int y, int z) {
+    public static Airing at(@Nonnull World world, int x, int y, int z) {
         Fluid fluid = Fluids.fluid(world, x, y, z);
         String id = fluid == null ? null : fluid.getId();
         if (id != null) {

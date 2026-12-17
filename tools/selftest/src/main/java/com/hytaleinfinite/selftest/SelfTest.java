@@ -270,6 +270,9 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("steam".equals(System.getProperty("infinite.test"))) {
+                int last = new SteamTests(this, world, YARD + 2, 98, OZ + 2).schedule();
+                step(last + 5, this::finish);
             } else if ("fan".equals(System.getProperty("infinite.test"))) {
                 step(fans.schedule(32) + 5, () -> {
                     var visitor = new PretendPlayer();

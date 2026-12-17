@@ -2,7 +2,9 @@ package com.hytaleinfinite.kinetic.steam;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import javax.annotation.Nullable;
@@ -46,19 +48,32 @@ record Vessel(FluidPort port, int x, int y, int z, int width) {
         return new Vessel(port, x, y, z, width);
     }
 
-    int heat(World world) {
+    record Heat(int levels, boolean passive) {}
+
+    Heat heat(World world) {
         int heat = 0;
+        boolean warm = false;
         if (y > 0) {
             for (int dx = 0; dx < width; dx++) {
                 for (int dz = 0; dz < width; dz++) {
-                    heat += switch (Burners.heat(world, x + dx, y - 1, z + dz)) {
-                        case FADING, LIT -> 1;
-                        case HOT -> 2;
-                        case COLD -> 0;
-                    };
+                    int bx = x + dx, bz = z + dz;
+                    var burner = Burners.at(world, bx, y - 1, bz);
+                    if (burner != null) {
+                        switch (burner.heat()) {
+                            case FADING, LIT -> heat++;
+                            case HOT -> heat += 2;
+                            case COLD -> warm = true;
+                        }
+                    } else if (!warm && heat == 0) {
+                        var source = Airing.at(world, bx, y - 1, bz);
+                        var block = Blocks.withoutState(Blocks.type(world, bx, y - 1, bz));
+                        warm = source == Airing.SMOKING || source == Airing.BLASTING
+                            || block != null && block.getId().contains("Magma") && !block.getId().contains("Cooled");
+                    }
                 }
             }
         }
-        return heat;
+        // Passive sources cannot be stacked or added to fuelled heat.
+        return new Heat(heat, warm && heat == 0);
     }
 }

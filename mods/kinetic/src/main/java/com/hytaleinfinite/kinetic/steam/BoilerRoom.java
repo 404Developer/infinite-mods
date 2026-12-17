@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.steam;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -22,6 +23,7 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import org.joml.Vector3d;
 
 /** All work for one boiler settles together on the owning world's thread. */
 record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gauges) {
@@ -58,7 +60,7 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
             Fitting fitting = new Fitting(pos, part, signal);
             if (part.vessel == null) {
                 part.load = null;
-                fitting.apply(world, Boiler.DETACHED, 0, 0, false);
+                fitting.apply(world, Boiler.DETACHED, 0, 0, 1, false);
             } else {
                 groups.computeIfAbsent(part.vessel.port(), ignored -> new ArrayList<>()).add(fitting);
             }
@@ -69,37 +71,40 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
         // Stable rounding prevents the last fraction of a drop bouncing between chunks.
         group.sort(Comparator.comparingLong(Fitting::pos));
         Vessel vessel = group.getFirst().part.vessel;
-        int saved = 0, signals = 0, engines = 0;
-        boolean active = false;
+        int saved = 0, engines = 0;
         for (Fitting fitting : group) {
             saved += fitting.part.share;
-            if (fitting.part instanceof Engine) {
-                engines++;
-            }
-            if (fitting.part instanceof Whistle && fitting.signal > 0) {
-                signals++;
-            }
-            active |= !(fitting.part instanceof Gauge);
+            if (fitting.part instanceof Engine) engines++;
         }
-        Boiler boiler = Boiler.charge(vessel.port(), vessel.heat(world), saved, active);
-        int blowing = boiler.whistles(signals);
-        int requested = 0;
+        Boiler boiler = Boiler.charge(vessel.port(), vessel.heat(world), saved, engines > 0);
+        int requested = 0, open = 0;
+        boolean throttled = false;
         for (Fitting fitting : group) {
-            requested += fitting.request(boiler);
+            int request = fitting.request(boiler);
+            requested += request;
+            if (request > 0) {
+                open++;
+                throttled |= request < boiler.speed();
+            }
         }
-        int allocated = Math.min(requested, boiler.budget(blowing));
-        Boiler.Load load = active ? new Boiler.Load(engines, allocated, blowing) : null;
-        int remaining = load == null ? boiler.pressure() : boiler.remaining(load);
+        int allocated = Math.min(requested, boiler.budget());
         float ratio = requested == 0 ? 0 : (float) allocated / requested;
+        float factor = boiler.passive() ? .5f : 1;
+        // Over-subscribed, wide-open engines share a common speed in 16 RPM steps.
+        // Adjust their torque to preserve the same total power and water use at every ratio.
+        if (requested > allocated && !throttled && boiler.speed() >= 16) {
+            int step = Math.max(1, Math.round(allocated / (16f * open))) * 16;
+            ratio = (float) step / boiler.speed();
+            factor *= (float) allocated / (step * open);
+        }
+        Boiler.Load load = engines == 0 ? null : new Boiler.Load(engines, Math.round(requested * ratio), boiler.units(allocated));
+        int remaining = load == null ? boiler.pressure() : boiler.remaining(load);
         for (int i = 0; i < group.size(); i++) {
             Fitting fitting = group.get(i);
             fitting.part.load = load;
             int share = remaining / group.size() + (i < remaining % group.size() ? 1 : 0);
-            boolean sounds = fitting.part instanceof Whistle && fitting.signal > 0 && blowing > 0;
-            if (sounds) {
-                blowing--;
-            }
-            fitting.apply(world, boiler, share, fitting.request(boiler) * ratio, sounds);
+            boolean sounds = fitting.part instanceof Whistle && fitting.signal > 0 && boiler.heated();
+            fitting.apply(world, boiler, share, fitting.request(boiler) * ratio, factor, sounds);
         }
     }
 
@@ -108,7 +113,7 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
             return part instanceof Engine ? Math.min(boiler.speed(), Boiler.throttle(signal)) : 0;
         }
 
-        void apply(World world, Boiler boiler, int share, float rpm, boolean blowing) {
+        void apply(World world, Boiler boiler, int share, float rpm, float factor, boolean blowing) {
             int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
             part.boiler = boiler;
             if (part.share != share) {
@@ -116,13 +121,16 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
                 BlockEntities.markChanged(world, x, y, z);
             }
             if (part instanceof Engine engine) {
-                KineticSource.set(world, x, y, z, engine.reversed ? -rpm : rpm);
+                KineticSource.set(world, x, y, z, engine.reversed ? -rpm : rpm, factor);
                 float speed = Math.abs(KineticNetworks.of(world).speed(x, y, z));
                 if (rpm > 0 && speed > 0) {
                     // Keep the exhaust beat in step with the crank through pressure and throttle changes.
                     engine.exhaust -= speed;
                     if (engine.exhaust <= 0) {
                         play(world, x, y, z, "SFX_Kinetic_Steam");
+                        var front = SteamPower.front(world, x, y, z);
+                        var jet = new Vector3d(x + .5 + .24 * front.dx, y + .9, z + .5 + .24 * front.dz);
+                        ParticleUtil.spawnParticleEffect("Kinetic_Whistle_Steam", jet, world.getEntityStore().getStore());
                         engine.exhaust += 60 * Boiler.STEPS;
                     }
                 } else {

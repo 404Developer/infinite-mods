@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
@@ -54,7 +55,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
     private void clear() {
         clearRow(21, 1, 6);
         clearRow(21, 9, 12);
-        clearRow(4, 16, 21);
+        clearRow(21, 15, 21);
     }
 
     private void clearRow(int lastX, int firstZ, int lastZ) {
@@ -62,6 +63,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             for (int j = firstZ; j <= lastZ; j++) {
                 for (int h = 0; h <= 5; h++) {
                     Blocks.place(world, x + i, y + h, z + j, "air", UP);
+                    if (Fluids.fluid(world, x + i, y + h, z + j) != null)
+                        Fluids.set(world, x + i, y + h, z + j, null, 0);
                 }
             }
         }
@@ -115,6 +118,23 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         put(3, 2, 18, FluidPipe.BLOCK);
         put(3, 1, 20, TANK);
         put(3, 2, 20, TANK);
+
+        column(8, 17, 4, TANK);
+        put(8, 1, 18, ENGINE);
+        put(8, 3, 18, ENGINE);
+        for (int i = 14; i <= 15; i++) {
+            for (int j = 16; j <= 17; j++) {
+                put(i, 1, j, TANK);
+                put(i, 2, j, TANK);
+            }
+            put(i, 0, 17, BURNER);
+            put(i, 2, 18, ENGINE);
+        }
+        put(14, 1, 18, ENGINE);
+        put(20, 0, 17, BURNER);
+        put(20, 1, 17, TANK);
+        put(20, 1, 18, WHISTLE);
+        put(20, 1, 19, CONSTANT);
     }
 
     private FluidPort port(int i, int j) {
@@ -145,6 +165,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         fill(2, 17, "Water", 300);
         fill(3, 20, "Water", 8_000);
         fuel(2, 17, false);
+        for (int i : new int[]{8, 14}) fill(i, 17, "Water", 16_000);
+        for (int i : new int[]{8, 14, 15}) fuel(i, 17, false);
         for (int i : new int[]{2, 14, 20}) {
             fuel(i, 3, false);
         }
@@ -180,6 +202,11 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             && SignalInputs.level(world, x + 2, y + 3, z + 5) == signal, "front display receives gauge level " + signal);
     }
 
+    private float output(int i, int h, int j) {
+        var node = KineticNetworks.of(world).node(x + i, y + h, z + j);
+        return node == null ? 0 : node.capacity();
+    }
+
     private void running() {
         speed(2, 4, 64, "the integrated crank turns");
         speed(2, 5, 64, "a shaft on the exposed face carries steam power");
@@ -195,7 +222,17 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         speed(9, 4, 32, "the far engine gets an equal share");
         speed(14, 4, 0, "lava cannot boil");
         speed(20, 4, 0, "three sections are too small");
-        speed(2, 11, 0, "an unlit burner supplies no heat");
+        speed(2, 11, 16, "an unlit burner supplies passive heat");
+        test.expect(output(2, 2, 11) == 2_048 && Inspector.inspect(world, x + 2, y + 2, z + 11)
+            .stream().anyMatch(s -> s.contains("Passive heat")), "a passive boiler delivers exactly 2,048 SU");
+        speed(8, 18, 16, "three engines on one level use the low gear");
+        speed(14, 18, 48, "three engines on two levels share the next lower gear");
+        test.expect(Math.abs(output(8, 1, 18) + output(8, 2, 18) + output(8, 3, 18) - 16_384) < .05
+            && Math.abs(output(14, 1, 18) + output(14, 2, 18) + output(15, 2, 18) - 32_768) < .05
+            && port(8, 17).amount() == port(2, 3).amount(),
+            "speed steps preserve total power and water use across three independently driven shafts");
+        test.expect("Blowing1".equals(Blocks.state(world, x + 20, y + 1, z + 18)) && port(20, 17).amount() == 0,
+            "an empty, passively heated tank sounds the whistle on signal");
         speed(8, 11, 0, "creative tanks supply no free power");
         speed(14, 11, 0, "the last paid steam runs out");
         speed(3, 19, -64, "the boiler drives its own feed pump");
@@ -203,7 +240,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             && 8_300 - port(2, 17).amount() - port(3, 20).amount() == 16_000 - port(2, 3).amount(),
             "the pump replenishes the boiler and the water bill matches the isolated engine");
         test.expect(port(14, 3).amount() == 4_000 && port(20, 3).amount() == 16_000
-            && port(2, 10).amount() == 4_000 && port(14, 10).amount() == 0, "only operating boilers draw water");
+            && 4_000 - port(2, 10).amount() == 16_000 - port(2, 3).amount() && port(14, 10).amount() == 0,
+            "only operating boilers draw water, including a full passive level");
         test.expect(Inspector.inspect(world, x + 14, y + 2, z + 4).stream().anyMatch(s -> s.contains("Drain this tank")),
             "the Probe explains an incompatible fill");
         adjust(2, false);
@@ -252,7 +290,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         state(4, "Blowing12");
         int before = port(2, 3).amount();
         adjust(4, false);
-        test.later(12, () -> test.expect(before > port(2, 3).amount(), "a sounding whistle alone costs steam"));
+        test.later(12, () -> test.expect(before == port(2, 3).amount(), "a sounding whistle costs no water"));
     }
 
     private void retuned() {
@@ -272,6 +310,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         put(20, 4, 10, "air");
         put(8, 0, 2, "air");
         put(9, 0, 3, "air");
+        put(2, 0, 10, "air");
+        test.expect(Fluids.set(world, x + 2, y, z + 10, "Lava_Source", 1), "heat the passive vessel from a lava cell");
     }
 
     private void cut() {
@@ -291,6 +331,8 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         speed(8, 4, 64, "one fierce Burner replaces two ordinary fires");
         speed(9, 4, 64, "both engines recover after a cold start");
         speed(20, 11, 64, "a repaired boiler raises fresh steam");
+        speed(2, 11, 16, "a lava cell heats a starter boiler");
+        test.expect(output(2, 2, 11) == 2_048, "the lava source gives the passive rating");
         // Remove the live pressure sender before the idle-network checks in the other yard.
         clear();
     }
