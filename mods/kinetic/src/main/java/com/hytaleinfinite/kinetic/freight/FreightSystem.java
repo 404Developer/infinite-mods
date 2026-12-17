@@ -49,6 +49,7 @@ public final class FreightSystem {
     private FreightSystem() {}
 
     public static void setup(JavaPlugin plugin) {
+        StockTuning.setup(plugin);
         Freight.type = plugin.getChunkStoreRegistry().registerComponent(Freight.class, Freight.ID, Freight.CODEC);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
         interactions.register("KineticFreightUse", FreightUse.class, FreightUse.CODEC);
@@ -63,11 +64,13 @@ public final class FreightSystem {
     }
 
     public static void start(JavaPlugin plugin) {
+        StockTuning.start(plugin);
         tracker = new BlockTracker(Freight.type) {};
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Freight.type, Freight::contents) {});
         Deliveries routes = new Deliveries();
         WorldTicks.register(world -> {
+            StockTuning.bind(world);
             long[] positions = tracker.positions(world);
             Arrays.sort(positions);
             for (long pos : positions) {
@@ -439,7 +442,7 @@ public final class FreightSystem {
         }
         if (f.kind() == LINK || f.kind() == REQUESTER) {
             List<Stock> stock = f.ledger(world, x, y, z);
-            if (stock.isEmpty()) lines.add("No stock · Put a link above a supplied Packager");
+            if (stock.isEmpty()) lines.add("No stock · Mount a link on a supplied Packager");
             for (Stock row : stock.subList(0, Math.min(4, stock.size()))) {
                 lines.add(Format.items(new ItemStack(row.item(), row.count())));
             }

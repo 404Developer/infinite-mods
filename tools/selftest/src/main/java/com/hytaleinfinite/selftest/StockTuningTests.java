@@ -1,0 +1,179 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.StockMarket;
+import com.hytaleinfinite.kinetic.freight.StockTuning;
+import com.hytaleinfinite.kinetic.vault.ItemVault;
+import java.util.List;
+import java.util.UUID;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.Direction.*;
+
+final class StockTuningTests {
+    private static final String LINK = "Kinetic_Stock_Link";
+    private static final String REQUESTER = "Kinetic_Stock_Requester";
+    private static final String GAUGE = "Kinetic_Factory_Gauge";
+    private static final List<Direction> FACES = List.of(UP, DOWN, EAST, WEST, NORTH, SOUTH);
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private Ref<EntityStore> actor;
+    private InventoryComponent.Hotbar bar;
+    private short slot;
+
+    StockTuningTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x + 5;
+        this.y = y + 6;
+        this.z = z + 5;
+    }
+
+    private Vector3i machine(int i) { return new Vector3i(x + i % 3 * 6, y, z + i / 3 * 6); }
+    private Vector3i mount(int i) {
+        var d = FACES.get(i);
+        return machine(i).add(d.dx, d.dy, d.dz);
+    }
+
+    private void clear() {
+        for (int i = -4; i <= 16; i++) for (int j = -4; j <= 10; j++) for (int h = -5; h <= 5; h++)
+            Blocks.place(world, x + i, y + h, z + j, "air", UP);
+    }
+
+    private void build() {
+        for (int i = 0; i < FACES.size(); i++) {
+            var at = machine(i);
+            var rear = FACES.get(i).dz == 0 ? SOUTH : EAST;
+            for (var r : RotationTuple.VALUES) {
+                if (Blocks.rotate(r, 0, 1, 0).y == 1 && Blocks.rotate(r, 0, 0, 1).equals(rear.dx, 0, rear.dz)) {
+                    Blocks.place(world, at.x, y, at.z, "Kinetic_Packager", r);
+                    break;
+                }
+            }
+            Blocks.place(world, at.x + rear.dx, y, at.z + rear.dz, ItemVault.BLOCK, UP);
+        }
+        Blocks.place(world, x, y, z + 10, LINK, UP);
+        Freight.at(world, x, y, z + 10).cycleNetwork(6);
+    }
+
+    private ItemStack mark(PretendPlayer visitor, String id, int expected) {
+        var at = new Vector3i(x, y, z + 10);
+        visitor.stand(x + .5, y, z + 8.5);
+        bar.getInventory().setItemStackForSlot(slot, new ItemStack(id, 3), false);
+        actor.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
+                var manager = buffer.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
+                var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, buffer);
+                var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context,
+                    new Vector3i(at), Blocks.type(world, at.x, y, at.z));
+                buffer.invoke(actor, event);
+                test.expect(event.isCancelled(), "the held control copies the channel instead of opening the ledger");
+            }
+        });
+        var tuned = bar.getInventory().getItemStack(slot);
+        test.expect(tuned.getQuantity() == 3 && StockTuning.channel(tuned) == expected,
+            "copy channel " + expected + " onto the stack of " + id);
+        return tuned;
+    }
+
+    private void place(ItemStack held, Vector3i at, Direction d, boolean cancel) {
+        var event = new PlaceBlockEvent(world.getChunkStore(), held, new Vector3i(at), RotationTuple.NONE);
+        actor.getStore().invoke(actor, event);
+        if (cancel) event.setCancelled(true);
+        var facing = Direction.of(Blocks.rotate(event.getRotation(), 0, 1, 0));
+        boolean placed = Blocks.place(world, at.x, at.y, at.z, held.getItemId(), event.getRotation());
+        test.expect((d == null || facing == d) && cancel == event.isCancelled() && placed,
+            "mount " + held.getItemId() + " · expected " + d + ", got " + facing);
+    }
+
+    private void install(PretendPlayer visitor) {
+        var held = mark(visitor, LINK, 7);
+        var store = actor.getStore();
+        for (int i = 0; i < FACES.size(); i++) {
+            var at = machine(i);
+            var d = FACES.get(i);
+            var rear = d.dz == 0 ? SOUTH : EAST;
+            var vault = ItemVault.at(world, at.x + rear.dx, y, at.z + rear.dz);
+            test.expect(vault != null && vault.insert(new ItemStack("Ingredient_Bar_Iron", i + 1), false) == i + 1,
+                "give each supplier a distinct amount · " + d);
+            double height = BlockHit.eye(store, actor).y - store.getComponent(actor, TransformComponent.getComponentType()).getPosition().y;
+            visitor.stand(at.x + .5 + d.dx * 3, at.y + .5 + d.dy * 3 - height, at.z + .5 + d.dz * 3);
+            store.getComponent(actor, HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(-d.dx + .001, -d.dy, -d.dz));
+            var hit = com.hytaleinfinite.api.kinetic.KineticPlacement.clicked(world, store, actor, mount(i));
+            test.expect(at.equals(hit), "sight the supply press on " + d + " · " + hit);
+            place(held, mount(i), d, false);
+        }
+        place(held, new Vector3i(x + 3, y, z + 10), null, true);
+    }
+
+    private void check(PretendPlayer visitor) {
+        UUID owner = visitor.ref().getUuid(), other = new UUID(2391, 144);
+        var reader = Freight.at(world, x, y, z + 10);
+        test.expect(reader.ledger(world, x, y, z + 10).equals(List.of(new Freight.Stock("Ingredient_Bar_Iron", 21))),
+            "all six mounting faces supply the same stock ledger");
+        for (int i = 0; i < FACES.size(); i++) {
+            var p = mount(i);
+            var link = Freight.at(world, p.x, p.y, p.z);
+            test.expect(link != null && link.network() == 7 && link.configurable(owner) && link.accessible(other)
+                && !link.configurable(other) && !link.togglePrivate(other) && !link.clone().configurable(other),
+                "only the builder can lock or retune the public link · " + FACES.get(i));
+        }
+        var cancelled = Freight.at(world, x + 3, y, z + 10);
+        test.expect(cancelled.network() == 1 && cancelled.configurable(other), "a cancelled placement cannot claim a later block");
+        test.expect(reader.togglePrivate(owner), "tune the reader to a private network");
+        place(mark(visitor, REQUESTER, -7), new Vector3i(x + 5, y, z + 10), null, false);
+        place(mark(visitor, GAUGE, -7), new Vector3i(x + 7, y, z + 10), null, false);
+    }
+
+    void use(PretendPlayer visitor, Runnable then) {
+        actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var head = store.getComponent(actor, HeadRotation.getComponentType());
+        bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var home = new Vector3d(store.getComponent(actor, TransformComponent.getComponentType()).getPosition());
+        var look = new Rotation3f(head.getRotation());
+        byte active = bar.getActiveSlot();
+        slot = (short) Math.max(0, active);
+        var before = bar.getInventory().getItemStack(slot);
+        if (active < 0) bar.setActiveSlot((byte) slot, actor, store);
+        clear();
+        test.later(5, this::build);
+        test.later(11, () -> install(visitor));
+        test.later(19, () -> check(visitor));
+        test.later(24, () -> {
+            UUID owner = visitor.ref().getUuid(), other = new UUID(14, 26);
+            var gauge = StockMarket.at(world, x + 7, y, z + 10);
+            var requester = Freight.at(world, x + 5, y, z + 10);
+            test.expect(gauge != null && requester != null && gauge.locked() && gauge.network() == 7 && gauge.editable(owner) && !gauge.editable(other)
+                && requester.locked() && requester.network() == 7 && requester.accessible(owner) && !requester.accessible(other),
+                "private placements pair with the builder's own channel and deny other users");
+            if (ItemStack.isEmpty(before)) bar.getInventory().removeItemStackFromSlot(slot, false);
+            else bar.getInventory().setItemStackForSlot(slot, before, false);
+            if (active < 0) bar.setActiveSlot(active, actor, store);
+            head.setRotation(look);
+            visitor.stand(home.x, home.y, home.z);
+            clear();
+            test.later(5, then);
+        });
+    }
+}

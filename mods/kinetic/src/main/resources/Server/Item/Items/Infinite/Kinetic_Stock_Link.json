@@ -48,7 +48,7 @@
     "Material": "Solid",
     "DrawType": "Model",
     "Opacity": "Transparent",
-    "VariantRotation": "NESW",
+    "VariantRotation": "Pipe",
     "CustomModel": "Blocks/Infinite/Kinetic/Freight/Stock_Link.blockymodel",
     "CustomModelTexture": [
       {

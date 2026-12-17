@@ -51,7 +51,10 @@ final class StockNetwork {
             if (link == null || link.paused() || link.network() != network || !Objects.equals(link.owner(), owner)) {
                 continue;
             }
-            long machine = BlockPos.offset(pos, Direction.DOWN);
+            var rotation = Blocks.rotation(world, x(pos), y(pos), z(pos));
+            Direction support = Direction.of(Blocks.rotate(rotation, 0, -1, 0));
+            if (support == null) continue;
+            long machine = BlockPos.offset(pos, support);
             Freight packager = FreightSystem.at(world, machine);
             if (packager == null || packager.kind() != PACKAGER || ordering && !packager.ready()) {
                 continue;

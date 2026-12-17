@@ -120,6 +120,10 @@ public final class FreightScreen extends BlockScreen {
         notice = "";
         switch (button) {
             case "Minus", "Plus", "Access" -> {
+                if (!link.configurable(playerRef.getUuid())) {
+                    notice = "Only the builder can change network settings";
+                    return;
+                }
                 if ("Access".equals(button)) {
                     if (!link.togglePrivate(playerRef.getUuid())) return;
                 } else link.cycleNetwork(button.equals("Plus") ? 1 : -1);

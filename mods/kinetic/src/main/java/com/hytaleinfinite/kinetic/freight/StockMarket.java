@@ -43,6 +43,9 @@ public final class StockMarket implements Component<ChunkStore> {
             (m, v) -> m.owner = v.isEmpty() ? null : UUID.fromString(v),
             m -> m.owner == null ? "" : m.owner.toString())
         .documentation("The player who first configured the station.").add()
+        .append(new KeyedCodec<>("Builder", Codec.STRING),
+            (m, v) -> m.builder = v.isEmpty() ? null : UUID.fromString(v), m -> m.builder == null ? "" : m.builder.toString())
+        .documentation("Placer of a gauge on a shared stock network.").add()
         .append(new KeyedCodec<>("Network", Codec.INTEGER), (m, v) -> m.network = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.network)
         .documentation("Source stock network.").add()
         .append(new KeyedCodec<>("Address", Codec.INTEGER), (m, v) -> m.address = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.address)
@@ -106,6 +109,7 @@ public final class StockMarket implements Component<ChunkStore> {
 
     private int kind;
     @Nullable UUID owner;
+    @Nullable UUID builder;
     int network = 1;
     int address = 1;
     String mailName = "";
@@ -199,7 +203,7 @@ public final class StockMarket implements Component<ChunkStore> {
         return owner == null && !locked && pending == 0 && waiting == 0 && cargo.isEmpty();
     }
 
-    public boolean editable(UUID player) { return player != null && (owner == null || owner.equals(player)); }
+    public boolean editable(UUID player) { return player != null && (owner == null || owner.equals(player)) && (builder == null || builder.equals(player)); }
     @Nullable public ItemStack sample() { return sample; }
     @Nullable public ItemStack price() { return price; }
     public String receipt() { return receipt; }
@@ -272,6 +276,7 @@ public final class StockMarket implements Component<ChunkStore> {
         var m = new StockMarket();
         m.kind = kind;
         m.owner = owner;
+        m.builder = builder;
         m.network = network;
         m.address = address;
         m.mailName = mailName;

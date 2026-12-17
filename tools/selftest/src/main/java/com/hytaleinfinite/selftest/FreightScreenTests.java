@@ -137,6 +137,7 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
                 then.run();
                 return;
             }
+            player.keepUp(true);
             player.open(page);
             exercise(player, () -> {
                 player.stand(origin.x, origin.y, origin.z);
@@ -185,13 +186,19 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
             test.expect("1".equals(player.text("Network")) && reader != null && reader.network() == 1
                 && player.seen().contains("#ByName") && "51".equals(player.text("Total")),
                 "the plus key restores the link and the full ledger");
+            player.keepUp(false);
             player.type("Search", "@kinetic SHAFT");
         });
         test.later(46, () -> {
             test.expect(player.slots("Icon0").equals(List.of("1 Kinetic_Shaft")) && "3".equals(player.text("Total"))
                 && !player.seen().contains("#Row1"), "ledger search combines the pack and a case-insensitive item name");
+            player.click("Pick0"); // The changed view has not been acknowledged yet.
             player.type("Search", "ingredient_stick");
             player.type("Destination", "Test yard");
+        });
+        test.later(49, () -> {
+            test.expect("0 / 9".equals(player.text("LineTotal")), "a stale row cannot add the wrong variant to the order");
+            player.keepUp(true);
         });
         test.later(50, () -> player.click("Pick0"));
         test.later(54, () -> {

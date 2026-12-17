@@ -48,7 +48,7 @@ public final class FreightUse extends BlockInteraction {
         if (player == null) {
             return false;
         }
-        if (!station.accessible(player.getUuid())) {
+        if (!station.configurable(player.getUuid())) {
             player.sendMessage(text("private"));
             return true;
         }
@@ -92,6 +92,11 @@ public final class FreightUse extends BlockInteraction {
             return false;
         }
         if (!station.accessible(player.getUuid())) {
+            player.sendMessage(text("private"));
+            return true;
+        }
+        if (station.kind() == REQUESTER && !station.configurable(player.getUuid())
+                && (!ItemStack.isEmpty(held) || crouching(entities, entity))) {
             player.sendMessage(text("private"));
             return true;
         }

@@ -241,6 +241,23 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("stock".equals(System.getProperty("infinite.test"))) {
+                int last = new FreightTests(this, world, LAB + 2, 114, OZ + 2).schedule();
+                var ledger = new FreightScreenTests(this, world, screens, LAB + 2, 114, OZ + 2);
+                last = Math.max(last, ledger.schedule());
+                last = Math.max(last, new AdvancedStockTests(this, world, WORKS + 2, 34, OZ + 2).schedule());
+                var market = new StockMarketScreenTests(this, world, screens, WORKS + 2, 50, OZ + 2);
+                last = Math.max(last, market.schedule());
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a stock operator")) {
+                            var tuning = new StockTuningTests(this, world, WORKS + 2, 18, OZ + 2);
+                            later(15, () -> tuning.use(visitor, () -> ledger.use(visitor, () -> market.use(visitor, this::finish))));
+                        } else finish();
+                    });
+                });
             } else if ("chain".equals(System.getProperty("infinite.test"))) {
                 int last = new ChainConveyorTests(this, world, WORKS + 2, 18, OZ + 2).schedule();
                 step(last + 5, () -> {
@@ -590,6 +607,7 @@ final class SelfTest {
         last = Math.max(last, new TargetContactTests(this, world, YARD + 2, 242, OZ + 2).schedule());
         last = Math.max(last, new ChainConveyorTests(this, world, WORKS + 2, 18, OZ + 2).schedule());
         screens.visit(new ChainRideTests(this, world, WORKS + 2, 18, OZ + 2)::use);
+        screens.visit(new StockTuningTests(this, world, WORKS + 2, 18, OZ + 2)::use);
         last = Math.max(last, new AdvancedStockTests(this, world, WORKS + 2, 34, OZ + 2).schedule());
         var market = new StockMarketScreenTests(this, world, screens, WORKS + 2, 50, OZ + 2);
         last = Math.max(last, market.schedule());

@@ -42,6 +42,9 @@ public final class Freight implements Component<ChunkStore> {
         .documentation("Mailing address or destination.").add()
         .append(new KeyedCodec<>("MailName", Codec.STRING), (f, value) -> f.mailName = Parcel.clean(value), f -> f.mailName)
         .documentation("Optional text address. Empty preserves the numbered route.").add()
+        .append(new KeyedCodec<>("Builder", Codec.STRING),
+            (f, v) -> f.builder = v.isEmpty() ? null : UUID.fromString(v), f -> f.builder == null ? "" : f.builder.toString())
+        .documentation("Placer allowed to configure this stock station.").add()
         .append(new KeyedCodec<>("Network", Codec.INTEGER), (f, v) -> f.network = Math.clamp(v, 1, Parcel.ADDRESSES), f -> f.network)
         .documentation("Stock network, independent of mailing addresses.").add()
         .append(new KeyedCodec<>("PrivateNetwork", Codec.STRING),
@@ -87,6 +90,7 @@ public final class Freight implements Component<ChunkStore> {
     private String mailName = "";
     private int network = 1;
     @Nullable private UUID owner;
+    @Nullable private UUID builder;
     int priority;
     private boolean addressed;
     @Nullable private ItemStack sample;
@@ -128,8 +132,20 @@ public final class Freight implements Component<ChunkStore> {
     public boolean locked() { return owner != null; }
     public boolean accessible(UUID player) { return owner == null || owner.equals(player); }
 
+    public boolean configurable(UUID player) {
+        return player != null && accessible(player) && (builder == null || builder.equals(player));
+    }
+
+    boolean install(UUID placedBy, int channel) {
+        if (builder != null || owner != null || kind != LINK && kind != REQUESTER) return false;
+        builder = placedBy;
+        if (channel != 0) network = Math.abs(channel);
+        if (channel < 0) owner = placedBy;
+        return true;
+    }
+
     public boolean togglePrivate(UUID player) {
-        if (player == null || !accessible(player) || kind != LINK && kind != REQUESTER || queued) return false;
+        if (!configurable(player) || kind != LINK && kind != REQUESTER || queued) return false;
         owner = owner == null ? player : null;
         blocked = "";
         return true;
@@ -292,6 +308,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.mailName = mailName;
         copy.network = network;
         copy.owner = owner;
+        copy.builder = builder;
         copy.priority = priority;
         copy.addressed = addressed;
         copy.sample = sample;

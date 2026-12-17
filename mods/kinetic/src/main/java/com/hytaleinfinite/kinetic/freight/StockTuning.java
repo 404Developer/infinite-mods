@@ -1,0 +1,165 @@
+package com.hytaleinfinite.kinetic.freight;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.component.ArchetypeChunk;
+import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Resource;
+import com.hypixel.hytale.component.ResourceType;
+import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.dependency.Dependency;
+import com.hypixel.hytale.component.dependency.Order;
+import com.hypixel.hytale.component.dependency.SystemDependency;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nonnull;
+import org.joml.Vector3i;
+
+/** A tuned stack remembers the channel and privacy setting. The placer supplies the identity. */
+public final class StockTuning implements Resource<EntityStore> {
+    private static final String KEY = "KineticStockChannel";
+    private static final String LINK = "Kinetic_Stock_Link";
+    private static final String REQUESTER = "Kinetic_Stock_Requester";
+    private static final String GAUGE = "Kinetic_Factory_Gauge";
+    private static final Set<String> ITEMS = Set.of(LINK, REQUESTER, GAUGE);
+    private static ResourceType<EntityStore, StockTuning> type;
+
+    private record Build(UUID builder, PlaceBlockEvent event, Vector3i target, String id, int channel) {}
+    private final List<Build> pending = new ArrayList<>();
+
+    @Override public StockTuning clone() { return new StockTuning(); }
+
+    static void setup(JavaPlugin plugin) {
+        var registry = plugin.getEntityStoreRegistry();
+        type = registry.registerResource(StockTuning.class, StockTuning::new);
+    }
+
+    static void start(JavaPlugin plugin) {
+        plugin.getEntityStoreRegistry().registerSystem(new Copy());
+        plugin.getEntityStoreRegistry().registerSystem(new Mount());
+    }
+
+    /** A negative number selects the placer's own network. Zero means no preset. */
+    public static int channel(ItemStack item) {
+        if (ItemStack.isEmpty(item) || !ITEMS.contains(item.getItemId())) return 0;
+        try {
+            Integer n = item.getFromMetadataOrNull(KEY, Codec.INTEGER);
+            return n != null && n >= -Parcel.ADDRESSES && n <= Parcel.ADDRESSES ? n : 0;
+        } catch (RuntimeException damaged) {
+            return 0;
+        }
+    }
+
+    static void bind(World world) {
+        var list = world.getEntityStore().getStore().getResource(type).pending;
+        if (list.isEmpty()) return;
+        for (var build : list) {
+            var at = build.target;
+            if (build.event.isCancelled() || !at.equals(build.event.getTargetBlock())) continue;
+            var block = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
+            if (block == null || !build.id.equals(block.getId())) continue;
+            if (GAUGE.equals(build.id)) {
+                var m = StockMarket.at(world, at.x, at.y, at.z);
+                if (m == null || m.owner != null || m.kind() != StockMarket.GAUGE) continue;
+                m.builder = build.builder;
+                if (build.channel != 0) {
+                    m.network = Math.abs(build.channel);
+                    if (build.channel < 0) {
+                        m.locked = true;
+                        m.owner = build.builder;
+                    }
+                }
+            } else {
+                var f = Freight.at(world, at.x, at.y, at.z);
+                if (f == null || !f.install(build.builder, build.channel)) continue;
+            }
+            BlockEntities.markChanged(world, at.x, at.y, at.z);
+        }
+        list.clear();
+    }
+
+    private static final class Copy extends EntityEventSystem<EntityStore, UseBlockEvent.Pre> {
+        Copy() { super(UseBlockEvent.Pre.class); }
+
+        @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
+
+        @Override
+        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull UseBlockEvent.Pre event) {
+            var at = event.getTargetBlock();
+            if (event.isCancelled() || at == null || !event.getChunkGrid().isMainChunkGrid()
+                    || event.getInteractionType() != InteractionType.Use) return;
+            var ref = chunk.getReferenceTo(index);
+            var bar = buffer.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+            short slot = bar == null ? -1 : bar.getActiveSlot();
+            if (slot < 0 || slot >= bar.getInventory().getCapacity()) return;
+            var held = bar.getInventory().getItemStack(slot);
+            if (ItemStack.isEmpty(held) || !ITEMS.contains(held.getItemId())) return;
+            var player = FreightUse.nearby(buffer, ref, at);
+            if (player == null || !ref.equals(player.getReference()) || !ref.equals(event.getContext().getEntity())) return;
+            var world = store.getExternalData().getWorld();
+            var source = Freight.at(world, at.x, at.y, at.z);
+            int number;
+            if (source != null && (source.kind() == Freight.LINK || source.kind() == Freight.REQUESTER)) {
+                if (!source.accessible(player.getUuid())) return;
+                number = source.locked() ? -source.network() : source.network();
+            } else {
+                var gauge = StockMarket.at(world, at.x, at.y, at.z);
+                if (gauge == null || gauge.kind() != StockMarket.GAUGE || gauge.locked && !gauge.editable(player.getUuid())) return;
+                number = gauge.locked ? -gauge.network : gauge.network;
+            }
+            event.setCancelled(true);
+            var tuned = held.withMetadata(KEY, Codec.INTEGER, number);
+            if (channel(tuned) == number && (held.equals(tuned)
+                    || bar.getInventory().replaceItemStackInSlot(slot, held, tuned).succeeded())) {
+                player.sendMessage(com.hypixel.hytale.server.core.Message.raw(
+                    (number < 0 ? "Your private network " : "Public network ") + Math.abs(number) + " · Place to connect"));
+            }
+        }
+    }
+
+    private static final class Mount extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
+        Mount() { super(PlaceBlockEvent.class); }
+
+        @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
+        @Override public Set<Dependency<EntityStore>> getDependencies() {
+            return Set.of(new SystemDependency<>(Order.AFTER, KineticPlacement.class));
+        }
+
+        @Override
+        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
+            var held = event.getItemInHand();
+            var at = event.getTargetBlock();
+            if (event.isCancelled() || at == null || !event.getChunkGrid().isMainChunkGrid()
+                    || ItemStack.isEmpty(held) || !ITEMS.contains(held.getItemId())) return;
+            var world = store.getExternalData().getWorld();
+            if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) return;
+            if (LINK.equals(held.getItemId()) && !KineticPlacement.planned(event)) {
+                var support = KineticPlacement.clicked(world, buffer, chunk.getReferenceTo(index), at);
+                Direction outward = support == null ? null : Direction.of(at.x - support.x, at.y - support.y, at.z - support.z);
+                if (outward != null) event.setRotation(RotationTuple.get(Blocks.rotationFacing(outward)));
+            }
+            var player = chunk.getComponent(index, PlayerRef.getComponentType());
+            if (player != null) store.getResource(type).pending.add(new Build(player.getUuid(), event,
+                new Vector3i(at), held.getItemId(), channel(held)));
+        }
+    }
+}

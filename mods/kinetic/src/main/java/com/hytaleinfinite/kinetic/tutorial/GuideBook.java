@@ -363,7 +363,7 @@ public final class GuideBook {
             "stock sales shopping list packages",
             "Set a delivery address with a tag before ordering.",
             step("Stock_Link", "Stock",
-                "Put a Stock Link on top of a stocked Packager. Press F to read the ledger and set its network."),
+                "Mount a Stock Link on any Packager face. F opens the ledger. Hold a Link, Requester or Gauge and press F to copy its network."),
             step("Shopping_List", "List",
                 "At a Factory Gauge or Sale Table add up to nine lines and choose Copy. Right-click the list to check the quantities."),
             step("Stock_Requester", "Request",
