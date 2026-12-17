@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -9,7 +10,9 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
@@ -348,6 +351,15 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         put(3, 4, 4, "air");
         adjust(3, false);
         Controls.configure(world, x + 3, y + 2, z + 4, 0);
+        var shaft = BlockType.getAssetMap().getAsset("Kinetic_Shaft");
+        var at = new Vector3i(x + 8, y + 2, z + 5);
+        var auto = KineticPlacement.decide(world, shaft, at, null, null, null, false);
+        var axial = KineticPlacement.decide(world, shaft, at, null, null, null, true);
+        test.expect(auto.rotation() != null && KineticBlock.of(shaft).front(auto.rotation()) == Direction.EAST
+            && axial.rotation() == null, "the crank suggests a shared shaft and crouching keeps manual placement");
+        test.place(x + 8, y + 2, z + 5, "Kinetic_Shaft", Direction.EAST);
+        test.place(x + 9, y + 2, z + 5, "Kinetic_Encased_Shaft", Direction.EAST);
+        test.place(x + 10, y + 2, z + 5, "Kinetic_Shaft", Direction.EAST);
     }
 
     private void expanded() {
@@ -355,6 +367,10 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         speed(2, 5, -64, "removing the signal reopens the reversed engine");
         speed(8, 4, 64, "two fires support two full engines");
         speed(9, 4, 64, "the second engine also receives full pressure");
+        speed(10, 5, 64, "two steam cranks turn the same shaft parallel to the tank");
+        var line = KineticNetworks.of(world).node(x + 10, y + 2, z + 5);
+        test.expect(line != null && line.network().capacity() == 32_768 && line.network().size() == 5,
+            "an encased transverse shaft and a plain one add both engines exactly once");
         gauge(15, "Level16");
         put(2, 0, 3, "air");
         put(20, 4, 10, "air");
@@ -367,6 +383,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
     private void cut() {
         speed(2, 5, 0, "removing the fire stops the shaft");
         gauge(0, Blocks.DEFAULT_STATE);
+        speed(10, 5, 0, "the common shaft also stops when the fires go out");
         speed(20, 11, 0, "shrinking below four sections invalidates pressure");
         test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 14, y + 3, z + 11)),
             "residual pressure vents from the dry boiler");

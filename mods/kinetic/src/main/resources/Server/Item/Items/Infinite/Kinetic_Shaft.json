@@ -65,7 +65,8 @@
     "BlockEntity": {
       "Components": {
         "InfiniteKinetic": {
-          "Shape": "Shaft"
+          "Shape": "Shaft",
+          "Crankshaft": true
         }
       }
     },

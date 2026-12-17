@@ -1223,6 +1223,10 @@ public final class KineticNetworks {
             return shifted && shape() == KineticShape.CLUTCH || shape() == KineticShape.SEQUENCER && control.setting() == 0;
         }
 
+        boolean drivesCrank(Direction face, Part shaft) {
+            return block.crank() && front == face && shaft.block.crankshaft() && shaft.axis() != axis();
+        }
+
         boolean output(Direction face) {
             return shape() == KineticShape.SEQUENCER && (face == front) != control.frontInput();
         }
@@ -1743,6 +1747,9 @@ public final class KineticNetworks {
                             outlet(pos, next, 0, link);
                             continue;
                         }
+                    } else if (part.drivesCrank(face, other) || other.drivesCrank(face.opposite(), part)) {
+                        // One crank revolution per shaft revolution, independent of the traversal direction.
+                        link = 1;
                     } else if (part.chain() != null && other.chain() != null && part.axis() == other.axis()
                         && face.axis() != part.axis() && part.chain().axis() == face.axis() && other.chain().axis() == face.axis()) {
                         // The same moving chain passes both sprockets. Through shafts remain 1:1.

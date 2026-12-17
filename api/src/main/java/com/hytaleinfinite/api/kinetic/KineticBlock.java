@@ -47,6 +47,10 @@ public final class KineticBlock implements Component<ChunkStore> {
         .add()
         .append(new KeyedCodec<>("AlignToShaft", Codec.BOOLEAN), (b, v) -> b.alignToShaft = v, b -> b.alignToShaft)
         .documentation("Orient a bearing by its back axle instead of fixing it upright.").add()
+        .append(new KeyedCodec<>("Crank", Codec.BOOLEAN), (b, v) -> b.crank = v, b -> b.crank)
+        .documentation("The front face also drives a transverse crankshaft.").add()
+        .append(new KeyedCodec<>("Crankshaft", Codec.BOOLEAN), (b, v) -> b.crankshaft = v, b -> b.crankshaft)
+        .documentation("This plain shaft can take a crank on its side.").add()
         .append(new KeyedCodec<>("UprightShaft", Codec.BOOLEAN), (b, v) -> b.uprightShaft = v, b -> b.uprightShaft)
         .documentation("When facing up, use a through shaft along the model's X axis instead of the usual input.")
         .add()
@@ -146,6 +150,8 @@ public final class KineticBlock implements Component<ChunkStore> {
     private KineticShape shape = KineticShape.SHAFT;
     private Direction axis = Direction.UP;
     private boolean alignToShaft;
+    private boolean crank;
+    private boolean crankshaft;
     private boolean uprightShaft;
     private List<Vector3i> links = List.of();
     private float stroke;
@@ -173,6 +179,8 @@ public final class KineticBlock implements Component<ChunkStore> {
         shape = other.shape;
         axis = other.axis;
         alignToShaft = other.alignToShaft;
+        crank = other.crank;
+        crankshaft = other.crankshaft;
         uprightShaft = other.uprightShaft;
         links = other.links;
         stroke = other.stroke;
@@ -214,6 +222,10 @@ public final class KineticBlock implements Component<ChunkStore> {
     }
 
     boolean alignToShaft() { return alignToShaft; }
+
+    boolean crank() { return crank; }
+
+    boolean crankshaft() { return crankshaft; }
 
     boolean uprightShaft() {
         return uprightShaft;

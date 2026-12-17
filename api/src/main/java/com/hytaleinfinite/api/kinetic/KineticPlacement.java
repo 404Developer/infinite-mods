@@ -220,6 +220,9 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
         } else if (block != null && !block.directionalWork()) {
             Direction front = null;
             switch (block.shape()) {
+                case SHAFT -> {
+                    if (!crouching && block.crankshaft() && (rotation == null || look != null)) front = crankAxis(world, at, look);
+                }
                 case FACE, BACK -> front = facing(world, block.shape(), target, look, crouching);
                 case BACK_COG -> {
                     if (block.alignToShaft()) front = facing(world, KineticShape.BACK, target, look, crouching);
@@ -305,6 +308,26 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
     private static Direction beside(World world, Vector3i at, int dy, KineticShape shape) {
         KineticBlock block = KineticBlock.of(Blocks.type(world, at.x, at.y + dy, at.z));
         return block == null || block.shape() != shape ? null : frontOf(world, block, at.x, at.y + dy, at.z);
+    }
+
+    /** Prefer a neighbouring shaft along the wall. Crouching bypasses the suggestion for an axial drive. */
+    @Nullable
+    private static Direction crankAxis(World world, Vector3i at, @Nullable Vector3d look) {
+        Direction normal = null;
+        for (Direction d : Direction.ALL) {
+            int x = at.x + d.dx, y = at.y + d.dy, z = at.z + d.dz;
+            KineticBlock other = KineticBlock.of(Blocks.type(world, x, y, z));
+            if (other != null && other.crank() && frontOf(world, other, x, y, z) == d.opposite()) {
+                normal = d;
+                break;
+            }
+        }
+        if (normal == null) return null;
+        for (Direction d : Direction.ALL) {
+            if (d.axis() != normal.axis() && connectsFrom(world, at, d)) return positive(d.axis());
+        }
+        if (normal.dy != 0) return look != null && Math.abs(look.z) > Math.abs(look.x) ? Direction.SOUTH : Direction.EAST;
+        return normal.dx == 0 ? Direction.EAST : Direction.SOUTH;
     }
 
     /** Follow an attached shaft first. Placing beside a chain drive copies its shaft axis. */
