@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
+import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -197,6 +198,9 @@ final class WagonAssembly {
     /** Check closed storage, work heads and ordinary blocks against their own movement rules. */
     @Nullable
     private static String movementIssue(World world, long pos, String id) {
+        if (MountedControl.handles(id))
+            return BlockMotion.carryable(world, pos) && MountedControl.capture(world, pos) != null
+                ? null : "Check the control and its mounting";
         if (FunnelTransit.funnel(id))
             return BlockMotion.carryable(world, pos) && FunnelTransit.matches(id, FunnelTransit.at(world, pos))
                 ? null : "Check the funnel and its mounting";
@@ -269,7 +273,7 @@ final class WagonAssembly {
                                     BitSet before, boolean release) {
         int[] edges = body.bonds();
         var touched = new BitSet(cells.length);
-        var cargo = new RailWorkshopCargo.Transfer(car.workshop);
+        var cargo = new RailWorkshopCargo.Transfer(car.workshop, body, positions);
         try {
             // Remove exactly this graph while all its vertices can still be identified.
             if (!release && Bonds.release(world, positions, edges) < 0) return false;

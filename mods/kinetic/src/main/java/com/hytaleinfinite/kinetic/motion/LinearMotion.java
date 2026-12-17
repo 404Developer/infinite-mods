@@ -88,19 +88,7 @@ public final class LinearMotion {
                 return true;
             };
         });
-        BlockMotion.registerFitting(CONTACT, (world, from) -> {
-            LinearDrive drive = LinearDrive.at(world, from);
-            if (drive == null) return null;
-            boolean inverse = drive.reverse, solid = drive.solidContact;
-            return (where, pos) -> {
-                LinearDrive other = LinearDrive.at(where, pos);
-                if (other == null || !CONTACT.equals(id(where, pos))) return false;
-                other.reverse = inverse;
-                other.solidContact = solid;
-                changed(where, pos);
-                return true;
-            };
-        });
+        MountedControl.register(CONTACT, MountedControl.Kind.CONTACT);
         Inspector.register(LinearMotion::inspect);
         WrenchInteraction.register((world, buffer, player, block) -> {
             var movement = buffer.getComponent(player, MovementStatesComponent.getComponentType());

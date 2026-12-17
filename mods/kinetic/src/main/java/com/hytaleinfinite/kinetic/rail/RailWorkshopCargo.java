@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
+import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -34,6 +35,8 @@ public final class RailWorkshopCargo {
             .documentation("Stationary block belonging to this attachment.").add()
             .append(new KeyedCodec<>("Tool", MobileTool.CODEC), (m, v) -> m.tool = v, m -> m.tool)
             .documentation("Work head settings and completed visit.").add()
+            .append(new KeyedCodec<>("Control", MountedControl.CODEC), (m, v) -> m.control = v, m -> m.control)
+            .documentation("Detached controls and instrument settings for the duration of a trip.").add()
             .append(new KeyedCodec<>("Funnel", BeltGate.CODEC), (m, v) -> m.funnel = v, m -> m.funnel)
             .documentation("A carried funnel's direction, filter and batch settings.").add()
             .append(new KeyedCodec<>("Hold", MobileHold.CODEC), (m, v) -> m.hold = v,
@@ -51,6 +54,7 @@ public final class RailWorkshopCargo {
         private int setting;
         private long offset;
         private String id = "";
+        @Nullable private MountedControl control;
         @Nullable private BeltGate funnel;
         @Nullable private MobileTool tool;
         @Nullable private MobileHold hold;
@@ -66,6 +70,7 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (control != null) return tool == null && hold == null && funnel == null && control.matches(id);
             if (funnel != null) return tool == null && hold == null && FunnelTransit.matches(id, funnel);
             if (tool != null) return hold == null && MobileWorkshop.tool(id);
             if (hold != null && hold.ordinary()) {
@@ -79,6 +84,7 @@ public final class RailWorkshopCargo {
         Mount copy() {
             var copy = new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
             copy.setting = setting;
+            copy.control = control == null ? null : control.copy();
             copy.funnel = funnel == null ? null : funnel.clone();
             return copy;
         }
@@ -131,6 +137,11 @@ public final class RailWorkshopCargo {
         return m != null && m.id.equals(part.id()) ? m.hold : null;
     }
 
+    @Nullable MountedControl control(Part part) {
+        var m = mounts.get(part.local());
+        return m != null && m.id.equals(part.id()) ? m.control : null;
+    }
+
     @Nullable BeltGate funnel(Part part) {
         var m = mounts.get(part.local());
         return m != null && m.id.equals(part.id()) ? m.funnel : null;
@@ -174,7 +185,7 @@ public final class RailWorkshopCargo {
     }
 
     static boolean attachment(String id) {
-        return MobileWorkshop.attachment(id) || FunnelTransit.funnel(id) || ordinary(id);
+        return MobileWorkshop.attachment(id) || MountedControl.handles(id) || FunnelTransit.funnel(id) || ordinary(id);
     }
 
     /** Refuse a mismatched manifest before changing a single cell. */
@@ -195,8 +206,15 @@ public final class RailWorkshopCargo {
         private final Long2ObjectLinkedOpenHashMap<Mount> pending = new Long2ObjectLinkedOpenHashMap<>();
         private final Long2ObjectLinkedOpenHashMap<Locked> locked = new Long2ObjectLinkedOpenHashMap<>();
 
-        Transfer(@Nullable RailWorkshopCargo cargo) {
-            if (cargo != null) pending.putAll(cargo.mounts);
+        private final java.util.Map<Long, Long> destinations = new java.util.HashMap<>();
+
+        Transfer(@Nullable RailWorkshopCargo cargo, WagonBody body, long[] positions) {
+            if (cargo == null) return;
+            pending.putAll(cargo.mounts);
+            for (int i = 0; i < body.layout.size(); i++) {
+                var mounted = cargo.control(body.layout.get(i));
+                if (mounted != null) destinations.put(mounted.origin(), positions[i]);
+            }
         }
 
         /** Reserve before removing the real block, including when undoing a failed set-down. */
@@ -214,6 +232,15 @@ public final class RailWorkshopCargo {
                 pending.put(key, mount);
                 slots.clear();
                 BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                return true;
+            }
+            if (MountedControl.handles(id)) {
+                if (pending.containsKey(key)) return true;
+                var control = MountedControl.capture(world, pos);
+                if (control == null || !control.matches(id)) return false;
+                var mount = new Mount(key, id, null, null);
+                mount.control = control;
+                pending.put(key, mount);
                 return true;
             }
             if (FunnelTransit.funnel(id)) {
@@ -273,6 +300,8 @@ public final class RailWorkshopCargo {
                 if ((!kept || !lease.loaded) && !TrainJobs.restoreHold(world, pos, entry.hold)) {
                     return false;
                 }
+            } else if (entry.control != null) {
+                if (!entry.control.restoreMoved(world, pos, destinations)) return false;
             } else if (entry.funnel != null) {
                 if (!FunnelTransit.restore(world, pos, entry.funnel)) return false;
             } else if (!TrainJobs.restoreTool(world, pos, entry.tool)) {

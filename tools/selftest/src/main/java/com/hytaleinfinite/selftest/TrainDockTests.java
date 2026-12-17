@@ -28,6 +28,12 @@ import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import com.hytaleinfinite.kinetic.vault.ItemVaults;
 import com.hytaleinfinite.kinetic.instruments.RemoteControl;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
+import com.hytaleinfinite.kinetic.control.Controls;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
@@ -219,11 +225,23 @@ final class TrainDockTests {
             gate.sample(0, grain);
             gate.amount(3);
             if (!gate.exact()) gate.toggleExact();
+            long control = offset(depot, UP), link = offset(vault, UP), bell = offset(chest, UP), contact = offset(floor, SOUTH);
+            put(control, "Kinetic_Pulse_Repeater", UP);
+            put(link, Instruments.LINK, UP);
+            put(bell, Instruments.BELL, UP);
+            put(contact, LinearMotion.CONTACT, SOUTH);
+            Controls.configure(world, x(control), y(control), z(control), 7123);
+            Controls.mode(world, x(control), y(control), z(control), true, true);
+            InstrumentUse.adjust(world, x(bell), y(bell), z(bell), false, null, true);
+            LinearMotion.adjust(world, x(contact), y(contact), z(contact), false);
+            test.expect(Instruments.configure(world, x(link), y(link), z(link), 9, Instrument.Port.RIGHT, Instrument.Mode.TEXT, 3, "FREIGHT", "")
+                && Bonds.join(world, depot, control) == 1 && Bonds.join(world, chest, bell) == 1
+                && Bonds.join(world, vault, link) == 1 && Bonds.join(world, floor, contact) == 1, "attach controls to an ordinary wagon");
             long bed = offset(rail(DOCK), NORTH);
             put(bed, "Rock_Stone", UP);
             DroppedItems.drop(world, x(bed) + .5, y(bed) + 1.2, z(bed) + .5, grain);
             int n = WagonBody.attach(world, home, false);
-            test.expect(n == 5 && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
+            test.expect(n == 9 && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
             reload(home, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
             var cargo = RailWorkshopCargo.aboard(at(home));
             var box = carried(cargo, lastSlot + 1);
@@ -259,7 +277,7 @@ final class TrainDockTests {
             put(chest, "air", UP);
             int n = WagonBody.attach(world, end, true);
             var slots = BlockMotion.storage(world, chest);
-            if (!test.expect(n == 5 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
+            if (!test.expect(n == 9 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
             test.expect(parcel.equals(slots.getItemStack(lastSlot)), "a marked stack returns to its last slot · " + slots.getItemStack(lastSlot));
             test.expect(Containers.stacks(slots).equals(List.of(parcel)), "the set-down chest holds only the original parcel");
             test.expect(!handle.canExtract(), "a set-down wagon retires the former cargo port");
@@ -278,7 +296,17 @@ final class TrainDockTests {
             test.expect(gate != null && gate.exact() && gate.amount() == 3 && gate.flow() == BeltGate.Flow.AUTO
                 && grain.withQuantity(1).equals(gate.samples().getItemStack((short) 0)),
                 "a wagon restores the exact funnel settings and marked sample after reload");
-            test.expect(Bonds.release(world, floor) == 4, "all fittings stay attached to the wagon floor");
+            long control = offset(offset(chest, NORTH), UP), link = offset(vault, UP), bell = offset(chest, UP), contact = offset(floor, SOUTH);
+            test.expect(Controls.setting(world, x(control), y(control), z(control)) == 7123
+                && Controls.queue(world, x(control), y(control), z(control)) && Controls.inverted(world, x(control), y(control), z(control)),
+                "a wagon retains a long inverted queued pulse after reload and a failed set-down");
+            var display = Instrument.at(world, x(link), y(link), z(link));
+            var sound = Instrument.at(world, x(bell), y(bell), z(bell));
+            test.expect(display != null && display.channel() == 9 && display.line() == 3 && "FREIGHT".equals(display.caption())
+                && display.port() == Instrument.Port.RIGHT && sound != null && sound.tone() != Instrument.Tone.MIDDLE
+                && LinearDrive.at(world, x(contact), y(contact), z(contact)).reversed(),
+                "display programme, tuned bell and contact polarity reach the end of the track");
+            test.expect(Bonds.release(world, floor) == 8, "all fittings stay attached to the wagon floor");
             test.expect(frame.equals(use(end, null, true, RECOVERED)), "recover the empty chest wagon once");
         }
 
