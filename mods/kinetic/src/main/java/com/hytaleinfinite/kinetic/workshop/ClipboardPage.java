@@ -157,8 +157,8 @@ public final class ClipboardPage extends BlockScreen {
                 return;
             }
             if (button.equals("Add")) {
-                if (size >= ClipboardBook.LIMIT) {
-                    hint = "All sixteen lines are in use";
+                if (size >= ClipboardBook.limit(supplies)) {
+                    hint = "All " + ClipboardBook.limit(supplies) + " lines are in use";
                     return;
                 }
                 lines.add(new ClipboardBook.Line(draft, false));

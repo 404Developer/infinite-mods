@@ -355,12 +355,12 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         var notes = List.of(new ClipboardBook.Line("Count drawers", true), new ClipboardBook.Line("Rebuild lift", false));
         var written = saved(ClipboardBook.write(board, false, notes));
         var full = new ArrayList<ClipboardBook.Line>();
-        for (int i = 0; i < ClipboardBook.LIMIT; i++) full.add(new ClipboardBook.Line("x".repeat(ClipboardBook.LENGTH), i % 2 == 0));
+        for (int i = 0; i < ClipboardBook.limit(true); i++) full.add(new ClipboardBook.Line("x".repeat(ClipboardBook.LENGTH), i % 2 == 0));
         var packed = saved(ClipboardBook.write(written, true, full));
         test.expect(ClipboardBook.lines(packed, true).equals(full) && ClipboardBook.lines(packed, false).equals(notes),
-            "two clipboard lists remain independent with all sixteen supply rows filled");
+            "two clipboard lists remain independent with all 64 supply rows filled");
         full.add(notes.getFirst());
-        test.expect(ClipboardBook.write(packed, true, full).equals(packed), "a seventeenth row never truncates a saved page");
+        test.expect(ClipboardBook.write(packed, true, full).equals(packed), "an extra row never truncates a full supply page");
         var other = ClipboardBook.share(written, new ItemStack(WorkshopKit.CLIPBOARD));
         test.expect(other != null && ClipboardBook.lines(saved(other), false).equals(notes)
                 && ClipboardBook.profiles(other).size() == CONTROLS.length && ControlNotes.paste(world, control(1, true), other)

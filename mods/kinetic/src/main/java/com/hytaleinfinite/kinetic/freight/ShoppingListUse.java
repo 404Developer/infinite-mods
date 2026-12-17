@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHa
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -52,7 +53,20 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
         return true;
     }
 
-    static boolean partial(@Nullable ItemStack sheet) {
+    static boolean validShipment(List<ItemStack> lines) {
+        if (validOrder(lines)) return true;
+        if (lines.size() > BlueprintStation.MATERIALS) return false;
+        int remaining = BlueprintStation.MAX_LAYOUT;
+        var ids = new HashSet<String>();
+        for (var line : lines) {
+            if (ItemStack.isEmpty(line) || line.getQuantity() < 1 || line.getQuantity() > remaining
+                    || !ids.add(line.getItemId()) || !BlueprintStation.supply(line.withQuantity(1))) return false;
+            remaining -= line.getQuantity();
+        }
+        return true;
+    }
+
+    public static boolean partial(@Nullable ItemStack sheet) {
         if (!paper(sheet)) return false;
         try {
             return Boolean.TRUE.equals(sheet.getFromMetadataOrNull(PARTIAL, Codec.BOOLEAN));

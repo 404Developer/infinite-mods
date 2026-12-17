@@ -12,12 +12,16 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.ui.FreightScreen;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
+import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.List;
 import org.joml.Vector3i;
 
@@ -172,6 +176,47 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         test.later(82, () -> {
             test.expect(signal() == 0 && !reload(requester()).lastSuccess() && supplier().contents().isEmpty(),
                 "a failed retry clears the held result and produces no extra packages");
+            Blocks.place(world, x - 4, y - 1, z, "air", RotationTuple.NONE);
+            test.expect(Blocks.place(world, x - 4, y - 1, z, "Rock_Stone", RotationTuple.NONE)
+                && Blocks.place(world, x - 4, y, z, "Kinetic_Blueprint_Printer", RotationTuple.NONE),
+                "build the printer on its stone foundation");
+        });
+        test.later(87, () -> {
+            var printer = BlueprintStation.at(world, x - 4, y, z);
+            var cell = new Vector3i(x - 4, y - 1, z);
+            if (Fluids.fluid(world, cell.x, cell.y, cell.z) != null) Fluids.set(world, cell.x, cell.y, cell.z, null, 0);
+            var drawing = BlueprintStation.survey(world, cell, cell);
+            if (!test.expect(printer != null && drawing != null, "prepare a printer with a missing material · station "
+                + (printer != null) + ", stone " + Blocks.type(world, cell.x, cell.y, cell.z).getId() + ", fluid " + Fluids.fluid(world, cell.x, cell.y, cell.z) + ", drawing " + (drawing != null))) return;
+            printer.inventory().setItemStackForSlot((short) 0, drawing);
+            var checklist = ControlNotes.copy(world, new Vector3i(x - 4, y, z), new ItemStack(WorkshopKit.CLIPBOARD));
+            bar.getInventory().setItemStackForSlot(slot, checklist);
+            printer.inventory().removeItemStackFromSlot((short) 0, false);
+            supply(new ItemStack("Rock_Stone", 3));
+            player.open(FreightScreen.open(player.ref(), BlockModule.getBlockEntity(world, x - 3, y, z)));
+        });
+        test.later(92, () -> player.click("Load"));
+        test.later(97, () -> {
+            test.expect("1 / 64".equals(player.text("LineTotal")) && "1".equals(player.text("Amount0"))
+                && player.slots("Product0").equals(List.of("1 Rock_Stone")) && "All".equals(player.text("PartialText")),
+                "a real printer shortage becomes an editable full order in the ledger");
+            player.type("Destination", "Print room");
+        });
+        test.later(102, () -> player.click("Send"));
+        test.later(107, () -> {
+            test.expect("0 / 9".equals(player.text("LineTotal"))
+                && vault().contents().equals(List.of(new ItemStack("Rock_Stone", 2))),
+                "a reviewed checklist order uses only the missing stone");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(132, () -> {
+            var port = ItemLookup.find(world, x, y, z, null);
+            var parcel = port.extract(1, Parcel::box, false);
+            test.expect("Print room".equals(Parcel.destination(parcel))
+                && Parcel.contents(parcel).equals(List.of(new ItemStack("Rock_Stone"))),
+                "the printer shipment carries the exact material and address");
+            Blocks.place(world, x - 4, y, z, "air", RotationTuple.NONE);
+            Blocks.place(world, x - 4, y - 1, z, "air", RotationTuple.NONE);
             if (ItemStack.isEmpty(held)) bar.getInventory().removeItemStackFromSlot(slot, false);
             else bar.getInventory().setItemStackForSlot(slot, held, false);
             if (active < 0) bar.setActiveSlot(active, actor, store);

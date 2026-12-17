@@ -39,6 +39,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     static ComponentType<ChunkStore, BlueprintStation> type;
     static final int REACH = 16;
     public static final int OFFSET = 256;
+    public static final int MATERIALS = BlueprintPlan.MATERIALS;
+    public static final int MAX_LAYOUT = 4 * BlueprintPlan.MAX_BLOCKS; // A cross mirror uses four copies.
     private static final int INTERVAL = 15;
     public enum Mode { STRICT, FILL, REPLACE }
 
@@ -157,7 +159,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
         return slot > 0 && slot < items.getCapacity() && supply(stack);
     }
 
-    static boolean supply(@Nullable ItemStack stack) {
+    public static boolean supply(@Nullable ItemStack stack) {
         return !ItemStack.isEmpty(stack) && stack.isValid() && BlueprintPlan.printable(stack.getItemId())
             && stack.getQuantity() <= stack.getItem().getMaxStack()
             && stack.equals(new ItemStack(stack.getItemId(), stack.getQuantity()));

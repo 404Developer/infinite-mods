@@ -178,8 +178,9 @@ final class StockNetwork {
             var ids = new UUID[count];
             for (int i = 0; i < count; i++) ids[i] = i == 0 && ticket != null ? ticket.id() : UUID.randomUUID();
             for (var batch : batches.values()) {
-                int previous = -1;
+                int previous = -1, packages = 0;
                 for (var pick : batch.picks) {
+                    if (previous != pick.group && ++packages > 100) return new Dispatch("Use smaller quantities");
                     if (previous != pick.group && ++suppliers[pick.group] > OrderLabel.CAPACITY)
                         return new Dispatch("Use fewer suppliers");
                     previous = pick.group;
@@ -273,7 +274,7 @@ final class StockNetwork {
 
     static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
                          @Nullable StockTicket ticket, String product, boolean partial) {
-        if (lines.isEmpty() || !ShoppingListUse.validOrder(lines)) return new Dispatch("Check the list");
+        if (lines.isEmpty() || !ShoppingListUse.validShipment(lines)) return new Dispatch("Check the list");
         var sources = stores(world, pos, network, true);
         var plan = new Plan();
         int total = 0;

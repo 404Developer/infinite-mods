@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.workshop;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.Format;
@@ -17,6 +18,14 @@ public final class ClipboardBook {
     public static final int LENGTH = 40;
     private static final String NOTES = "KineticChecklist";
     private static final String BILL = "KineticRequirements";
+
+    private static final String PARTS = "KineticSupplyItems";
+    private static final ArrayCodec<ItemStack> MATERIALS = new ArrayCodec<>(ItemStack.CODEC, n -> {
+        if (n > BlueprintStation.MATERIALS) throw new IllegalArgumentException("Too many building materials");
+        return new ItemStack[n];
+    });
+
+    public static int limit(boolean bill) { return bill ? BlueprintStation.MATERIALS : LIMIT; }
 
     public record Line(String text, boolean done) {}
 
@@ -35,17 +44,17 @@ public final class ClipboardBook {
     public static List<Line> lines(ItemStack item, boolean bill) {
         if (!board(item)) return List.of();
         try {
-            return parse(item.getFromMetadataOrNull(bill ? BILL : NOTES, Codec.STRING));
+            return parse(item.getFromMetadataOrNull(bill ? BILL : NOTES, Codec.STRING), limit(bill));
         } catch (RuntimeException invalid) {
             return List.of();
         }
     }
 
-    static List<Line> parse(@Nullable String raw) {
-        if (raw == null || raw.isEmpty() || raw.length() > (LENGTH + 2) * LIMIT) return List.of();
+    private static List<Line> parse(@Nullable String raw, int limit) {
+        if (raw == null || raw.isEmpty() || raw.length() > (LENGTH + 2) * limit) return List.of();
         var result = new ArrayList<Line>();
         for (String line : raw.split("\n", -1)) {
-            if (result.size() >= LIMIT || line.length() < 2 || (line.charAt(0) != '0' && line.charAt(0) != '1')
+            if (result.size() >= limit || line.length() < 2 || (line.charAt(0) != '0' && line.charAt(0) != '1')
                     || !valid(line.substring(1))) return List.of();
             result.add(new Line(line.substring(1), line.charAt(0) == '1'));
         }
@@ -59,25 +68,69 @@ public final class ClipboardBook {
 
     /** Replace just one page. A rejected edit preserves the original, including any unrelated metadata. */
     public static ItemStack write(ItemStack item, boolean bill, List<Line> entries) {
-        if (!board(item) || entries.size() > LIMIT) return item;
+        if (!board(item) || entries.size() > limit(bill)) return item;
         var result = new StringJoiner("\n");
         for (Line entry : entries) {
             if (!valid(entry.text)) return item;
             result.add((entry.done ? "1" : "0") + entry.text.strip());
         }
-        return describe(item.withMetadata(bill ? BILL : NOTES, Codec.STRING, result.toString()));
+        var updated = item.withMetadata(bill ? BILL : NOTES, Codec.STRING, result.toString());
+        return describe(bill ? retain(updated, materials(item, true)) : updated);
+    }
+
+    private static String label(ItemStack stack) {
+        String text = Format.items(stack);
+        return text.length() > LENGTH ? text.substring(0, LENGTH - 1) + "…" : text;
+    }
+
+    /** Only typed printer data can become an order. Never interpret arbitrary notes as item ids. */
+    public static List<ItemStack> materials(@Nullable ItemStack item) {
+        return materials(item, false);
+    }
+
+    private static List<ItemStack> materials(@Nullable ItemStack item, boolean includeDone) {
+        if (!board(item)) return List.of();
+        try {
+            var parts = item.getFromMetadataOrNull(PARTS, MATERIALS);
+            if (parts == null) return List.of();
+            int total = 0;
+            var rows = lines(item, true);
+            var result = new ArrayList<ItemStack>();
+            var seen = new java.util.HashSet<String>();
+            for (var part : parts) {
+                if (ItemStack.isEmpty(part) || !BlueprintStation.supply(part.withQuantity(1))
+                    || part.getQuantity() < 1 || part.getQuantity() > BlueprintStation.MAX_LAYOUT - total
+                    || !seen.add(part.getItemId())) return List.of();
+                total += part.getQuantity();
+                String text = label(part);
+                if (rows.stream().anyMatch(line -> (includeDone || !line.done) && line.text.equals(text))) result.add(part);
+            }
+            return List.copyOf(result);
+        } catch (RuntimeException damaged) {
+            return List.of();
+        }
+    }
+
+    private static ItemStack retain(ItemStack board, List<ItemStack> parts) {
+        var rows = lines(board, true);
+        var keep = parts.stream().filter(part -> rows.stream().anyMatch(row -> row.text.equals(label(part))));
+        return board.withMetadata(PARTS, MATERIALS, keep.toArray(ItemStack[]::new));
     }
 
     static ItemStack requirements(ItemStack item, BlueprintStation station) {
         var rows = new ArrayList<Line>();
+        var parts = new ArrayList<ItemStack>();
         for (var material : station.materials()) {
             int need = material.needed() - material.available();
             if (need <= 0) continue;
-            var label = Format.items(new ItemStack(material.item(), need));
-            if (label.length() > LENGTH) label = label.substring(0, LENGTH - 1) + "…";
-            if (valid(label)) rows.add(new Line(label, false));
+            var part = new ItemStack(material.item(), need);
+            var text = label(part);
+            if (valid(text)) {
+                rows.add(new Line(text, false));
+                parts.add(part);
+            }
         }
-        return write(item, true, rows);
+        return retain(write(item, true, rows), parts);
     }
 
     /** Give the recipient only the board's public data. Never clone an item or copy its unrelated tags. */
@@ -90,6 +143,7 @@ public final class ClipboardBook {
         var settings = profiles(source);
         if (notes.isEmpty() && bill.isEmpty() && settings.isEmpty()) return null;
         var copy = write(write(recipient, false, notes), true, bill);
+        copy = retain(copy, materials(source, true));
         for (var type : settings) copy = type.transfer(source, copy);
         return describe(copy);
     }

@@ -16,6 +16,7 @@ import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.freight.StockTuning;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -49,6 +50,7 @@ public final class FreightScreen extends BlockScreen {
     private int pages = 1;
     private int network;
     private boolean locked;
+    private boolean materials;
     private boolean partial;
     private boolean byCount;
     private boolean empty;
@@ -57,7 +59,7 @@ public final class FreightScreen extends BlockScreen {
 
     private static List<String> buttonsForRows() {
         var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
-            "Access", "CartPrev", "CartNext", "Step", "Partial", "Write", "Clear", "Send"));
+            "Access", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send"));
         for (int i = 0; i < ROWS; i++) {
             keys.add("Pick" + i);
             keys.add("Add" + i);
@@ -101,7 +103,10 @@ public final class FreightScreen extends BlockScreen {
     @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
     @Override @Nonnull protected List<String> textFields() { return List.of("Search", "Destination"); }
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
-        return "Send".equals(button) || "Write".equals(button) || "Access".equals(button) || button.startsWith("Pick");
+        return switch (button) {
+            case "Send", "Write", "Load", "Access" -> true;
+            default -> button.startsWith("Pick");
+        };
     }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
@@ -140,7 +145,8 @@ public final class FreightScreen extends BlockScreen {
             case "Next" -> page = (page + 1) % pages;
             case "CartPrev", "CartNext" -> cartPage = Math.floorMod(cartPage + (button.equals("CartPrev") ? -1 : 1),
                 Math.max(1, Math.ceilDiv(cart.size(), ROWS)));
-            case "Clear" -> cart.clear();
+            case "Clear" -> resetCart();
+            case "Load" -> load();
             case "Step" -> step = (step + 1) % STEPS.length;
             case "Partial" -> {
                 partial = !partial;
@@ -172,7 +178,11 @@ public final class FreightScreen extends BlockScreen {
                 return;
             }
         }
-        if (cart.size() == Parcel.SLOTS) {
+        if (materials) {
+            notice = "Clear the materials to add other items";
+            return;
+        }
+        if (cart.size() >= Parcel.SLOTS) {
             notice = "Nine products per order";
             return;
         }
@@ -182,10 +192,46 @@ public final class FreightScreen extends BlockScreen {
 
     private void adjust(int index, int amount) {
         ItemStack line = cart.get(index);
-        int count = Math.min(ShoppingListUse.ORDER_LIMIT, line.getQuantity() + amount);
+        int limit = materials ? Math.max(ShoppingListUse.ORDER_LIMIT, line.getQuantity()) : ShoppingListUse.ORDER_LIMIT;
+        int count = Math.min(limit, line.getQuantity() + amount);
         if (count < 1) cart.remove(index);
         else cart.set(index, line.withQuantity(count));
         cartPage = index / ROWS;
+    }
+
+    private void resetCart() {
+        cart.clear();
+        cartPage = 0;
+        materials = false;
+    }
+
+    @Nullable private InventoryComponent.Hotbar hotbar() {
+        var ref = playerRef.getReference();
+        if (ref == null || !ref.isValid()) return null;
+        var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        return bar != null && bar.getActiveSlot() >= 0 && bar.getActiveSlot() < bar.getInventory().getCapacity() ? bar : null;
+    }
+
+    private void load() {
+        if (!cart.isEmpty()) {
+            notice = "Clear the current order first";
+            return;
+        }
+        var bar = hotbar();
+        if (bar == null) return;
+        var held = bar.getInventory().getItemStack(bar.getActiveSlot());
+        var lines = ShoppingListUse.read(held);
+        materials = lines == null;
+        if (materials) lines = ClipboardBook.materials(held);
+        if (lines.isEmpty()) {
+            materials = false;
+            notice = "Use a written list or printer checklist";
+            return;
+        }
+        partial = ShoppingListUse.partial(held);
+        cart.addAll(lines);
+        cartPage = 0;
+        notice = materials ? "Loaded unchecked printer supplies" : "Loaded your shopping list";
     }
 
     private void write() {
@@ -193,11 +239,13 @@ public final class FreightScreen extends BlockScreen {
             notice = "Choose at least one item first";
             return;
         }
-        var ref = playerRef.getReference();
-        if (ref == null || !ref.isValid()) return;
-        var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
-        short slot = bar == null ? -1 : bar.getActiveSlot();
-        if (slot < 0 || slot >= bar.getInventory().getCapacity()) return;
+        if (cart.size() > Parcel.SLOTS || cart.stream().anyMatch(s -> s.getQuantity() > ShoppingListUse.ORDER_LIMIT)) {
+            notice = "Write up to 9 products of 256 each";
+            return;
+        }
+        var bar = hotbar();
+        if (bar == null) return;
+        short slot = bar.getActiveSlot();
         var held = bar.getInventory().getItemStack(slot);
         boolean requester = StockTuning.requester(held);
         if (requester && address.isEmpty()) {
@@ -221,7 +269,7 @@ public final class FreightScreen extends BlockScreen {
         notice = sent.problem();
         if (sent.count() > 0) {
             notice = "Sent " + sent.count() + " to " + address;
-            cart.clear();
+            resetCart();
         }
     }
 
@@ -236,7 +284,7 @@ public final class FreightScreen extends BlockScreen {
 
     @Override protected void show(@Nonnull View view) {
         if (network != link.network() || locked != link.locked()) {
-            cart.clear();
+            resetCart();
             page = 0;
             network = link.network();
             locked = link.locked();
@@ -280,8 +328,8 @@ public final class FreightScreen extends BlockScreen {
         view.text("#CartPage", (cartPage + 1) + " / " + last);
         view.text("#PartialText", partial ? "Some" : "All");
         view.text("#StepText", "×" + STEPS[step]);
-        view.text("#LineTotal", cart.size() + " / " + Parcel.SLOTS);
-        view.text("#Notice", notice.isEmpty() ? "All waits for every item · Some sends available stock" : notice);
+        view.text("#LineTotal", cart.size() + " / " + (materials ? ClipboardBook.limit(true) : Parcel.SLOTS));
+        view.text("#Notice", notice.isEmpty() ? "Load a list or choose stock · All requires every item" : notice);
         for (int i = 0; i < ROWS; i++) {
             int index = cartPage * ROWS + i;
             view.visible("#Cart" + i, index < cart.size());

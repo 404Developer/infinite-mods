@@ -877,7 +877,8 @@ def ledger_cart():
       Background: "{LEDGER}/TopIdle.png";
     }}"""
     yield button("Write", "Action", key+"write", 26, 30)
-    yield label(key+"cart", 78, 31, 150, 16, 18, "#3a2205")
+    yield button("Load", "Action", key+"load", 77, 30)
+    yield label(key+"cart", 127, 31, 104, 16, 16, "#3a2205")
     yield button("Partial", "Action", "", 233, 30, dynamic=True)
     yield ledger_input("Destination", "address", 24, 61, 151, 25)
     yield button("Access", "Action", "", 187, 60, dynamic=True)
@@ -892,7 +893,7 @@ def ledger_cart():
       {grid("Product" + str(i), 28, 0)}
       {label("", 59, 0, 149, 28, 16, "#fffaec", f" #Line{i}")}
       {button("Less"+str(i), "Small", "-", 214, 4)}
-      {label("", 235, 0, 28, 28, 17, "#7cfbe3", f" #Amount{i}")}
+      {label("", 235, 0, 28, 28, 14, "#7cfbe3", f" #Amount{i}")}
       {button("Add"+str(i), "Small", "+", 263, 4)}
     }}"""
     yield button("Clear", "Action", key+"clear", 26, 289)

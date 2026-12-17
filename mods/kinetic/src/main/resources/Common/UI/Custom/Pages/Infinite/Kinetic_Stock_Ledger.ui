@@ -597,9 +597,24 @@ $C.@PageOverlay {
     }
     }
 
+    Button #Load {
+      Anchor: (Left: 154, Top: 60, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.load;
+    }
+    }
+
     Label {
-      Anchor: (Left: 156, Top: 62, Width: 300, Height: 32);
-      Style: (FontSize: 18, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Anchor: (Left: 254, Top: 62, Width: 208, Height: 32);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.ledger.cart;
     }
 
@@ -708,7 +723,7 @@ $C.@PageOverlay {
     }
       Label #Amount0 {
       Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
-      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
       Button #Add0 {
@@ -766,7 +781,7 @@ $C.@PageOverlay {
     }
       Label #Amount1 {
       Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
-      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
       Button #Add1 {
@@ -824,7 +839,7 @@ $C.@PageOverlay {
     }
       Label #Amount2 {
       Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
-      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
       Button #Add2 {
@@ -882,7 +897,7 @@ $C.@PageOverlay {
     }
       Label #Amount3 {
       Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
-      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
       Button #Add3 {
@@ -940,7 +955,7 @@ $C.@PageOverlay {
     }
       Label #Amount4 {
       Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
-      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
       Button #Add4 {
@@ -998,7 +1013,7 @@ $C.@PageOverlay {
     }
       Label #Amount5 {
       Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
-      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
       Button #Add5 {

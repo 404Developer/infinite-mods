@@ -216,6 +216,20 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(note != null && ClipboardBook.lines(save(note), true).size() == 1
             && !ControlNotes.paste(world, new Vector3i(x + 10, y + 1, z + PAIR), note),
             "a printer clipboard only lists the missing plank and never applies a printer transform to a mirror");
+        var wanted = List.of(new ItemStack(PLANK));
+        var copy = ClipboardBook.share(save(note), new ItemStack(WorkshopKit.CLIPBOARD));
+        test.expect(wanted.equals(ClipboardBook.materials(note)) && wanted.equals(ClipboardBook.materials(copy)),
+            "the exact outstanding product remains orderable after copying and sharing");
+        if (copy != null && !ClipboardBook.lines(copy, true).isEmpty()) {
+            var text = ClipboardBook.lines(copy, true).getFirst().text();
+            var done = ClipboardBook.write(copy, true, List.of(new ClipboardBook.Line(text, true)));
+            var reopen = ClipboardBook.write(save(done), true, List.of(new ClipboardBook.Line(text, false)));
+            var edited = ClipboardBook.write(reopen, true, List.of(new ClipboardBook.Line("Custom order", false)));
+            test.expect(ClipboardBook.materials(done).isEmpty() && wanted.equals(ClipboardBook.materials(reopen))
+                    && ClipboardBook.materials(edited).isEmpty()
+                    && ClipboardBook.materials(ClipboardBook.write(edited, true, ClipboardBook.lines(copy, true))).isEmpty(),
+                "only unchecked original material rows are orderable, including after reopening");
+        }
     }
 
     private void breakLoaded() {
