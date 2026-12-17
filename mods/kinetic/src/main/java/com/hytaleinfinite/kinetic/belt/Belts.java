@@ -29,6 +29,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.fluid.Spout;
+import com.hytaleinfinite.kinetic.machine.Crushers;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
@@ -257,6 +258,16 @@ public final class Belts {
                     return true;
                 }
                 return arrived || before != thing.items;
+            }
+            if (!path.slopes()) {
+                int taken = Crushers.fromBelt(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), thing.items);
+                if (taken >= 0) {
+                    boolean arrived = thing.at != middle;
+                    thing.at = middle;
+                    int rest = thing.items.getQuantity() - taken;
+                    if (taken > 0) thing.items = rest > 0 ? thing.items.withQuantity(rest) : ItemStack.EMPTY;
+                    return arrived || taken > 0;
+                }
             }
             if (!path.slopes() && isUnderMachine(world, pos, thing.items)) {
                 thing.at = middle;
@@ -505,14 +516,33 @@ public final class Belts {
     }
 
     /** Puts things on a belt from above, whether it's going or not. */
-    private record Top(Ride ride) implements ItemPort {
+    private record Top(Ride ride, boolean finished) implements ItemPort {
+        Top(Ride ride) { this(ride, false); }
+
+        /** A queue at the gap cannot block its products from leaving on the forward side. */
+        private boolean room() {
+            if (!finished) return ride.hasRoom(Direction.UP);
+            for (var t : ride.belt.things) {
+                double distance = (t.at - ride.index - .5) * ride.belt.way;
+                if (distance > 0 && distance < APART) return false;
+            }
+            return true;
+        }
+
         @Override
         public int insert(@Nonnull ItemStack stack, boolean simulate) {
-            if (ItemStack.isEmpty(stack) || !ride.hasRoom(Direction.UP)) {
+            if (ItemStack.isEmpty(stack) || !room()) {
                 return 0;
             }
             if (!simulate) {
-                ride.put(stack, Direction.UP);
+                if (finished) {
+                    var t = new BeltThing(stack, ride.index + .5 + ride.belt.way / 64.0);
+                    t.done = ride.index;
+                    t.cameAt = ride.index;
+                    t.cameThrough = Direction.UP;
+                    ride.belt.add(t);
+                    ride.changed();
+                } else ride.put(stack, Direction.UP);
             }
             return stack.getQuantity();
         }
@@ -527,6 +557,13 @@ public final class Belts {
         public boolean canExtract() {
             return false;
         }
+    }
+
+    /** A crusher returns products past the centre line, including unprocessed recipe remainders. */
+    @Nullable
+    public static ItemPort processed(World world, int x, int y, int z) {
+        var ride = ride(world, x, y, z);
+        return ride == null || ride.path().slopes() ? null : new Top(ride, true);
     }
 
     /** Arms can reserve a passing stack while the gripper travels to it. */

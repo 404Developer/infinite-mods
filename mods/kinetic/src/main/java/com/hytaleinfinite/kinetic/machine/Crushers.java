@@ -38,6 +38,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Bits;
+import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.machine.CrushingWheel.Gap;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -488,7 +489,8 @@ public final class Crushers {
         int nx = pair.gx() + facing.dx, ny = pair.gy() + (facing == Direction.UP ? 1 : -1);
         int nz = pair.gz() + facing.dz;
         if (Blocks.type(world, nx, ny, nz) == null) return;
-        ItemPort onto = ItemLookup.find(world, nx, ny, nz, facing == Direction.UP ? Direction.DOWN : Direction.UP);
+        ItemPort onto = facing == Direction.DOWN ? Belts.processed(world, nx, ny, nz) : null;
+        if (onto == null) onto = ItemLookup.find(world, nx, ny, nz, facing == Direction.UP ? Direction.DOWN : Direction.UP);
         if (onto != null && onto.canInsert()) {
             for (short slot = 0; slot < gap.output.getCapacity(); slot++) {
                 ItemStack stack = gap.output.getItemStack(slot);
@@ -681,6 +683,13 @@ public final class Crushers {
             }
         }
         return null;
+    }
+
+    /** Supply a downward gap from the moving belt directly below. Unknown materials pass untouched. */
+    public static int fromBelt(World world, int x, int y, int z, ItemStack stack) {
+        if (!(port(world, x, y + 1, z, Direction.UP) instanceof GapPort gap)
+                || gap.pair().facing() != Direction.DOWN || recipe(stack) == null) return -1;
+        return gap.insert(stack, false);
     }
 
     private static boolean paused(World world, Pair pair) {

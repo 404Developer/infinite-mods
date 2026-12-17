@@ -150,6 +150,15 @@ final class BeltTests {
         test.step(from + 51, () -> test.when(() -> inChest(line, y, z0 + 6, WHEAT) == 4 && inChest(line, y, z0 + 6, STICK) == 1, 200, this::checkIntoChest));
         test.step(from + 52, () -> test.when(() -> inChest(slope, y + 3, z0 + 4, STICK) == 1, 200, this::checkUpTheSlope));
         test.step(from + 53, () -> test.when(() -> inChest(pressed, y, z0 + 5, IRON_PLATE) == 3, 400, this::checkPressed));
+        test.step(from + 8, () -> crush(WHEAT, 7));
+        test.step(from + 23, () -> crush(WHEAT, 7));
+        test.step(from + 38, () -> crush("Signals_Lever", 1));
+        test.step(from + 210, () -> {
+            int flour = inChest(ox + 14, y, zr + 10, "Ingredient_Flour");
+            int grain = inChest(ox + 14, y, zr + 10, WHEAT);
+            test.expect(flour == 2 && grain == 4 && inChest(ox + 14, y, zr + 10, "Signals_Lever") == 1,
+                "overhead wheels return flour and unused wheat once while unrelated cargo passes · " + flour + " flour, " + grain + " grain");
+        });
         test.step(from + 69, () -> test.expect(Blocks.state(world, ox + 8, y + 2, zr + 6).startsWith("Extended"),
             "a side-facing belt funnel reaches out above the incline"));
         test.step(from + 73, () -> test.expect(inChest(ox + 9, y + 2, zr + 6, STICK) == 4,
@@ -262,6 +271,13 @@ final class BeltTests {
         test.place(ox + 9, y + 2, zr + 6, CHEST, Direction.UP);
         test.expect(Blocks.place(world, ox + 8, y + 2, zr + 6, "Kinetic_Funnel",
             com.hytaleinfinite.kinetic.belt.GatePlacement.towards(Direction.EAST)), "attach a side funnel to the middle of a slope");
+        test.place(ox + 13, y, zr + 5, MOTOR, Direction.EAST);
+        belt(ox + 14, y, zr + 5, y, zr + 9);
+        for (int i : new int[]{13, 15}) {
+            test.place(ox + i, y + 1, zr + 6, MOTOR, Direction.SOUTH);
+            test.place(ox + i, y + 1, zr + 7, "Kinetic_Crushing_Wheel", Direction.SOUTH);
+        }
+        test.place(ox + 14, y, zr + 10, CHEST, Direction.UP);
         test.log("built the belts");
     }
 
@@ -295,6 +311,9 @@ final class BeltTests {
     }
 
     private void speedUp() {
+        KineticSource.set(world, ox + 13, y, zr + 5, 64);
+        KineticSource.set(world, ox + 13, y + 1, zr + 6, -128);
+        KineticSource.set(world, ox + 15, y + 1, zr + 6, 128);
         KineticSource.set(world, ox + 7, y, zr + 5, 64);
         KineticSource.set(world, ox + 24, y, zr + 5, 64);
         KineticSource.set(world, ox + 25, y + 3, zr + 7, -128);
@@ -451,6 +470,11 @@ final class BeltTests {
         insert(pressed, IRON, 3);
         insert(slope, STICK, 1);
         insert(broken, STICK, 1);
+    }
+
+    private void crush(String item, int count) {
+        var top = ItemLookup.find(world, ox + 14, y, zr + 5, Direction.UP);
+        test.expect(top != null && top.insert(new ItemStack(item, count), false) == count, "load the through crusher with " + item);
     }
 
     private void insert(int x, String item, int count) {
