@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Bits;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -269,6 +270,10 @@ public final class Saws {
         }
         if (saw.cut) {
             lines.add((saw.remaining == 0 ? "Waiting at exit · " : "Leaving · ") + Format.items(load));
+        } else if (Parcel.box(load)) {
+            var shipment = Parcel.contents(load);
+            lines.add(shipment.isEmpty() ? "Unreadable package · Passing through sealed"
+                : "Opening package · " + shipment.size() + " of " + Parcel.SLOTS + " slots filled");
         } else {
             ItemStack planned = saw.planned();
             lines.add(planned == null ? Format.items(load) + " passes through unchanged"

@@ -224,6 +224,14 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("processing".equals(System.getProperty("infinite.test"))) {
+                int last = new SawFilterTests(this, world, YARD + 2, 117, OZ + 20).schedule();
+                last = Math.max(last, new MechanicalCrafterTests(this, world, OX + 2, 12, OZ + 2).schedule());
+                last = Math.max(last, presses.schedule(24));
+                last = Math.max(last, mixers.schedule(34));
+                last = Math.max(last, crushers.schedule(38));
+                last = Math.max(last, new FieldTests(this, world, OX + 20, DY - 13, OZ + 10).schedule(370));
+                step(last + 5, this::finish);
             } else if ("handling".equals(System.getProperty("infinite.test"))) {
                 int last = new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule();
                 last = Math.max(last, new BeltArmTests(this, world, LAB + 2, 106, OZ + 2).schedule());

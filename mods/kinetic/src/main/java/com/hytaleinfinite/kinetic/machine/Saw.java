@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
@@ -43,7 +44,7 @@ public final class Saw implements Component<ChunkStore> {
         .build();
 
     Drill drive = new Drill();
-    final SimpleItemContainer load = new SimpleItemContainer((short) 9);
+    final SimpleItemContainer load = new SimpleItemContainer((short) Parcel.SLOTS);
     private final ContainerPort products = new ContainerPort(List.of(), List.of(load));
     @Nullable ItemStack sample;
     int selection;
@@ -120,7 +121,7 @@ public final class Saw implements Component<ChunkStore> {
         }
         if (!simulate) {
             ItemStack one = stack.withQuantity(1);
-            List<CraftingRecipe> choices = SawCuts.matching(one, filter());
+            List<CraftingRecipe> choices = Parcel.box(one) ? List.of() : SawCuts.matching(one, filter());
             CraftingRecipe recipe = null;
             if (!choices.isEmpty()) {
                 // Only a real intake advances the selection. Filter edits affect the following item.
@@ -169,7 +170,15 @@ public final class Saw implements Component<ChunkStore> {
         }
         CraftingRecipe recipe = SawCuts.resume(first(), job);
         boolean processed = false;
-        if (recipe != null) {
+        if (Parcel.box(first())) {
+            // Each validated manifest line already fits one slot. Preserve order and metadata.
+            var shipment = Parcel.contents(first());
+            if (!shipment.isEmpty()) {
+                load.clear();
+                for (short i = 0; i < shipment.size(); i++) load.setItemStackForSlot(i, shipment.get(i), false);
+                processed = true;
+            }
+        } else if (recipe != null) {
             List<ItemStack> result = MachineRecipes.made(recipe, ThreadLocalRandom.current());
             if (new SimpleItemContainer(load.getCapacity()).canAddItemStacks(result)) {
                 load.clear();

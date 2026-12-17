@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.machine.Saw;
 import com.hytaleinfinite.kinetic.machine.Saws;
 import java.util.ArrayList;
@@ -54,8 +55,13 @@ record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
             test.step(t + 32, () -> test.expect(expected.equals(take(4, 2)),
                 "plank saw delivers " + Format.items(expected)));
         }
-        test.step(452, this::clear);
-        return 453;
+        test.step(435, this::packageLoad);
+        test.step(459, this::packageExit);
+        test.step(480, this::invalidPackage);
+        test.step(504, () -> test.expect(new ItemStack(Parcel.SMALL, 1).equals(take(1, 4)),
+            "unreadable freight reaches the depot sealed"));
+        test.step(510, this::clear);
+        return 511;
     }
 
     private void clear() {
@@ -225,6 +231,34 @@ record SawFilterTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Inspector.inspect(world, x + 1, y, z + 3).stream().anyMatch(s -> s.startsWith("Other cuts")),
             "the Probe offers alternate products for an unfiltered load");
         Saws.use(world, at(1, 3), null, hand);
+    }
+
+    private static List<ItemStack> shipment() {
+        return java.util.stream.IntStream.rangeClosed(1, Parcel.SLOTS).mapToObj(n -> markedBoard().withQuantity(n)).toList();
+    }
+
+    private void packageLoad() {
+        var box = Parcel.seal(shipment(), "Wood shop");
+        test.expect(port(1, 4).insert(new ItemStack(IRON, 1), false) == 1 && choose(1, 3, SLAB)
+            && port(1, 3).insert(box, true) == 1 && saw(1).contents().isEmpty() && port(1, 3).insert(box, false) == 1
+            && Inspector.inspect(world, x + 1, y, z + 3).stream().anyMatch(s -> s.contains("Opening package")),
+            "a powered blade accepts a full shipment independently of the cutting filter");
+    }
+
+    private void packageExit() {
+        var saved = Saw.CODEC.decode(Saw.CODEC.encode(saw(1), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.contents().equals(shipment()), "a blocked blade saves all nine original marked stacks in order");
+        var taken = new ArrayList<ItemStack>();
+        Saws.use(world, at(1, 3), null, taken);
+        test.expect(taken.equals(shipment()) && saw(1).contents().isEmpty()
+            && new ItemStack(IRON).equals(take(1, 4)), "retrieve the opened shipment exactly once");
+        test.expect(port(1, 3).insert(Parcel.seal(List.of(markedBoard()), 1), false) == 1,
+            "accept a small package on the same blade");
+    }
+
+    private void invalidPackage() {
+        test.expect(markedBoard().equals(take(1, 4)) && port(1, 3).insert(new ItemStack(Parcel.SMALL, 1), false) == 1,
+            "the small package opens without recutting its contents");
     }
 
     private void cleared() {
