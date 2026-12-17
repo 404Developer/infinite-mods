@@ -6,6 +6,11 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailGrade;
@@ -43,7 +48,91 @@ final class TrackBuilderTests {
         test.step(28, this::build);
         test.step(40, this::check);
         test.step(48, this::clear);
-        return 52;
+        test.step(57, this::surfaceBed);
+        test.step(67, this::waterTrack);
+        test.step(78, this::launch);
+        for (int i = 100; i < 269; i++) test.step(i, this::wetCart);
+        test.step(285, this::ashore);
+        test.step(304, this::clearBed);
+        return 305;
+    }
+
+    private boolean crossed;
+
+    private long bedCell(int i) { return p(i, 4, 14); }
+
+    private void clearBed() {
+        for (int i = 1; i <= 21; i++) for (int j = 7; j >= 2; j--) for (int k = 12; k <= 16; k++) {
+            long pos = p(i, j, k);
+            if (Fluids.fluid(world, x(pos), y(pos), z(pos)) != null) Fluids.set(world, x(pos), y(pos), z(pos), null, 0);
+            if (Blocks.type(world, x(pos), y(pos), z(pos)) != com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY) erase(pos);
+        }
+    }
+
+    private void surfaceBed() {
+        clearBed();
+        for (int i = 1; i <= 21; i++) {
+            test.place(x(origin) + i, y(origin) + 3, z(origin) + 14, "Soil_Grass", UP);
+            for (int edge : new int[] {13, 15}) for (int h = 4; h < 7; h++)
+                test.place(x(origin) + i, y(origin) + h, z(origin) + edge, "Rock_Stone", UP);
+        }
+        for (int i : new int[] {1, 21}) for (int h = 4; h < 7; h++)
+            test.place(x(origin) + i, y(origin) + h, z(origin) + 14, "Rock_Stone", UP);
+        track(bedCell(3), TRACK.get(STRAIGHT), EAST);
+        track(bedCell(19), TRACK.get(ASSEMBLER), EAST);
+        test.place(x(origin) + 5, y(origin) + 4, z(origin) + 14, "Plant_Grass_Lush", UP);
+        test.place(x(origin) + 6, y(origin) + 4, z(origin) + 14, "Plant_Flower_Common_White", UP);
+        test.place(x(origin) + 7, y(origin) + 4, z(origin) + 14, "Soil_Snow_Half", UP);
+    }
+
+    private void waterTrack() {
+        long first = bedCell(3), last = bedCell(19), water = bedCell(11);
+        var items = supply(15);
+        test.expect(Fluids.set(world, x(water), y(water), z(water), "Water_Source", 9), "flood the track bed");
+        expect(TrackLaying.lay(world, first, last, false, items, event -> {
+            if (event.getTargetBlock().x == x(origin) + 17) event.setCancelled(true);
+        }), "denied", 0);
+        test.expect("Plant_Grass_Lush".equals(Blocks.type(world, x(origin) + 5, y(first), z(first)).getId())
+            && "Plant_Flower_Common_White".equals(Blocks.type(world, x(origin) + 6, y(first), z(first)).getId())
+            && "Soil_Snow_Half".equals(Blocks.type(world, x(origin) + 7, y(first), z(first)).getId())
+            && items.getItemStack((short) 0).getQuantity() == 15, "late veto leaves all three covers and all paid rails untouched");
+        expect(TrackLaying.lay(world, first, last, false, items, event -> {}), "built", 15);
+        test.expect(isTrack(bedCell(5), COMPACT, STRAIGHT) && isTrack(bedCell(6), COMPACT, STRAIGHT)
+            && isTrack(bedCell(7), COMPACT, STRAIGHT) && isTrack(water, COMPACT, STRAIGHT)
+            && Fluids.isWater(Fluids.fluid(world, x(water), y(water), z(water)))
+            && Fluids.level(world, x(water), y(water), z(water)) == 9, "one continuous line replaces low cover and leaves source water");
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, new ItemStack(CartWorks.CART));
+        test.expect(RailOrders.use(world, x(first), y(first), z(first), hand, (short) 0, true) == RailOrders.Result.PARKED,
+            "park on the shore");
+        test.place(x(first), y(first) + 1, z(first), "Wood_Hardwood_Planks", UP);
+        test.place(x(first), y(first) + 2, z(first), "Rock_Stone_Brick", UP);
+    }
+
+    private void launch() {
+        long first = bedCell(3), water = bedCell(11);
+        test.expect(Bonds.join(world, offset(first, UP), offset(first, 0, 2, 0)) == 1
+            && WagonBody.attach(world, first, false) == 2, "secure a two-block mast for the crossing");
+        for (int h = 1; h <= 2; h++) test.expect(Fluids.set(world, x(water), y(water) + h, z(water), "Water_Source", 9),
+            "submerge the whole moving mast");
+        test.expect(RailOrders.use(world, x(first), y(first), z(first), new SimpleItemContainer((short) 1), (short) 0, false)
+            == RailOrders.Result.RELEASED, "release toward the flooded section");
+    }
+
+    private void wetCart() {
+        long water = bedCell(11);
+        if (rail(water) != null && rail(water).body() != null && Fluids.isWater(Fluids.fluid(world, x(water), y(water) + 1, z(water))))
+            crossed = true;
+    }
+
+    private void ashore() {
+        var dest = rail(bedCell(19));
+        test.expect(crossed && dest != null && dest.parked(), "a loaded cart passed underwater and reached the receiving clamp");
+        if (dest != null && dest.parked()) {
+            long last = bedCell(19);
+            if (dest.body() == null) Bonds.release(world, offset(last, UP));
+            else com.hytaleinfinite.kinetic.rail.PackedCart.pickup(world, last, new SimpleItemContainer((short) 1));
+        }
     }
 
     private long p(int i, int j, int k) { return offset(origin, i, j, k); }

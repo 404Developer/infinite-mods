@@ -121,6 +121,7 @@ final class RailSpace {
                 sections.put(key, section);
             }
             if (section.fluids != null && section.fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID
+                    && !Fluids.isWater(section.fluids.getFluid(x, y, z))
                 || section.blocks.getFiller(x, y, z) != FillerBlockUtil.NO_FILLER
                 || Assemblies.base(world, cell) != cell || Assemblies.parts(world, cell).length != 0) return false;
             if (section.blocks.get(x, y, z) == BlockType.EMPTY_ID) continue;
@@ -136,10 +137,11 @@ final class RailSpace {
 
     /** Stationary interactions still require strict clearance for everyone except the applicant or a passenger. */
     static boolean clear(World world, long cell, @Nullable Train train, @Nullable Ref<EntityStore> applicant) {
-        if (BlockMotion.clear(world, cell)) return true;
+        if (BlockMotion.openWater(world, cell)) return true;
         if (applicant == null && (train == null || !RailDispatch.aboard(train))) return false;
         int x = x(cell), y = y(cell), z = z(cell);
-        if (Blocks.type(world, x, y, z) != BlockType.EMPTY || Fluids.fluid(world, x, y, z) != null) return false;
+        var liquid = Fluids.fluid(world, x, y, z);
+        if (Blocks.type(world, x, y, z) != BlockType.EMPTY || liquid != null && !Fluids.isWater(liquid)) return false;
         var low = new Vector3d(x, y, z);
         var high = new Vector3d(x + 1, y + 1, z + 1);
         var inside = touching(world, low, high);

@@ -31,7 +31,7 @@ public final class TrackLaying {
 
     record Drawing(TrackRoute route, Report quote) {}
 
-    record Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span) {
+    record Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span, @Nullable BlockMotion.Surface surface) {
         Vector3i target() { return new Vector3i(x(pos), y(pos), z(pos)); }
 
         boolean installed(World world) {
@@ -116,8 +116,8 @@ public final class TrackLaying {
     }
 
     static boolean clear(World world, long pos, boolean ramp) {
-        if (!BlockMotion.clear(world, pos) || at(world, pos) != null) return false;
-        if (ramp && !BlockMotion.clear(world, offset(pos, UP))) return false;
+        if (BlockMotion.surface(world, pos) == null || at(world, pos) != null) return false;
+        if (ramp && !BlockMotion.openWater(world, offset(pos, UP))) return false;
         // A downhill joint must continue to resolve to its lower root, even when building from the other end.
         Rail below = y(pos) > 0 ? at(world, offset(pos, Direction.DOWN)) : null;
         return below == null || below.kind() != RAMP;
@@ -145,7 +145,15 @@ public final class TrackLaying {
                 }
             } else {
                 if (!clear(world, pos, cell.uphill() != null)) return new Report("blocked", 0, pos);
-                work.add(new Piece(pos, ids.get(cell.kind()), rotation(cell.front()), span));
+                var surface = BlockMotion.surface(world, pos);
+                if (surface == null) return new Report("blocked", 0, pos);
+                if (surface.covered()) {
+                    for (var face : Direction.ALL) {
+                        if (com.hytaleinfinite.kinetic.glue.Bonds.linked(world, pos, offset(pos, face)))
+                            return new Report("blocked", 0, pos);
+                    }
+                }
+                work.add(new Piece(pos, ids.get(cell.kind()), rotation(cell.front()), span, surface));
             }
             previous = pos;
             onTrack = existing != null;
@@ -202,7 +210,7 @@ public final class TrackLaying {
                     if (!loaded(world, pos)) return new Report("unloaded", 0, pos);
                     // TrackBeds already compared both outlines. A nearby compact rail can share
                     // a block's remaining margin with a sleeper without touching it.
-                    if (at(world, pos) == null && !BlockMotion.clear(world, pos)) return new Report("blocked", 0, pos);
+                    if (at(world, pos) == null && !BlockMotion.openWater(world, pos)) return new Report("blocked", 0, pos);
                 }
             }
         }
@@ -324,6 +332,7 @@ public final class TrackLaying {
             if (complete && live.getAsBoolean() && world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
                     && inspect(world, start, end, route, gauge, new ArrayList<>()).status.equals("joined")) {
                 committed = true;
+                for (var entry : written) entry.piece.surface.complete(world);
                 return new Report("built", cost, end);
             }
         } finally {
@@ -340,12 +349,14 @@ public final class TrackLaying {
         boolean placed, installed;
         Rail owner;
         try {
-            placed = Blocks.place(world, x(pos), y(pos), z(pos), piece.id, piece.rotation);
+            placed = piece.surface.clear(world) && Blocks.place(world, x(pos), y(pos), z(pos), piece.id, piece.rotation)
+                && piece.surface.preserveWater(world);
         } finally {
             // Record even a setter that failed after changing the block.
             owner = at(world, pos);
             installed = piece.installed(world);
             if (installed) written.add(new Written(piece, owner));
+            else piece.surface.restore(world);
         }
         return placed && installed && owner != null && (piece.span == null || owner.setFlex(world, pos, piece.span));
     }
@@ -364,7 +375,10 @@ public final class TrackLaying {
                 Blocks.place(world, x(pos), y(pos), z(pos), "air", RotationTuple.NONE);
                 RailBends.changed(world, pos);
             }
-            if (piece.installed(world) || entry.owner != null && at(world, pos) == entry.owner) retained++;
+            if (piece.installed(world) || entry.owner != null && at(world, pos) == entry.owner) {
+                retained++;
+                piece.surface.complete(world);
+            } else piece.surface.restore(world);
         }
         return retained;
     }

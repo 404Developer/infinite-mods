@@ -262,6 +262,68 @@ public final class BlockMotion {
         return cell != null && cell.passable(world) && !occupied(world, pos);
     }
 
+    /** Dry air or water. A solid, a second liquid, a filler or a bystander still blocks the cell. */
+    public static boolean openWater(World world, long pos) {
+        Cell cell = read(world, pos, true);
+        return cell != null && cell.block().empty() && !occupied(world, pos);
+    }
+
+    /** A checked surface for a multi-cell placement. Keep the old cover until the entire line commits. */
+    @Nullable
+    public static Surface surface(World world, long pos) {
+        Cell old = read(world, pos, true);
+        if (old == null || occupied(world, pos)) return null;
+        if (!old.block.empty()) {
+            var type = old.block.type;
+            String id = type.getId();
+            if ("Soil_Snow_Half".equals(id)) {
+                var rules = world.getGameplayConfig().getWorldConfig();
+                if (old.container || type.getBlockEntity() != null || !rules.isBlockGatheringAllowed()
+                    || !rules.isBlockBreakingAllowed(type) || supportsNeighbour(world, pos, Map.of(pos, old))) return null;
+            } else if ((!id.startsWith("Plant_Grass_") && !id.startsWith("Plant_Flower_"))
+                || !old.passable(world)) return null;
+        }
+        return new Surface(old);
+    }
+
+    public static final class Surface {
+        private final Cell old;
+        private Surface(Cell old) { this.old = old; }
+
+        public boolean covered() { return !old.block.empty(); }
+
+        /** Permission handlers may have replaced a plant, changed the liquid, or unloaded the section. */
+        public boolean clear(World world) {
+            if (!equals(surface(world, old.pos))) return false;
+            return !covered() || old.write(world, AIR);
+        }
+
+        public boolean preserveWater(World world) {
+            if (old.water == null) return true;
+            int x = BlockPos.x(old.pos), y = BlockPos.y(old.pos), z = BlockPos.z(old.pos);
+            return Fluids.fluid(world, x, y, z) == old.water && Fluids.level(world, x, y, z) == old.level
+                || Fluids.set(world, x, y, z, old.water.getId(), old.level);
+        }
+
+        public void restore(World world) {
+            if (!old.matches(AIR)) return;
+            if (covered()) old.write(world, old.block);
+            else preserveWater(world);
+        }
+
+        public void complete(World world) {
+            if (!covered()) return;
+            if ("Soil_Snow_Half".equals(old.block.type.getId())) {
+                Blocks.replaced(world, old.pos);
+                DroppedItems.scatter(world, BlockPos.x(old.pos), BlockPos.y(old.pos), BlockPos.z(old.pos),
+                    java.util.List.of(new ItemStack(old.block.type.getId())));
+            } else old.displaced(world);
+        }
+
+        @Override public boolean equals(Object o) { return o instanceof Surface s && old.equals(s.old); }
+        @Override public int hashCode() { return old.hashCode(); }
+    }
+
     /** Install a single moving head in passable terrain. Never break a target during preview. */
     public static boolean extend(World world, long pos, String key, Direction face) {
         if (!canEdit(world)) return false;

@@ -37,7 +37,7 @@ public final class TrackBeds {
     public static boolean canPlace(World world, long pos, String blockId, @Nullable RotationTuple rotation) {
         if (!isTrack(blockId)) return true;
         if (!world.isInThread() || rotation == null || !Railways.loaded(world, pos)) return false;
-        return check(world, List.of(new TrackLaying.Piece(pos, blockId, rotation, null))) == null;
+        return check(world, List.of(new TrackLaying.Piece(pos, blockId, rotation, null, null))) == null;
     }
 
     private final World world;

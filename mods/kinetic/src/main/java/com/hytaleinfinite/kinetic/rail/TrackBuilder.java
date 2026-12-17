@@ -16,6 +16,8 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
@@ -40,6 +42,7 @@ import java.util.Map;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Railways.*;
@@ -265,6 +268,18 @@ public final class TrackBuilder implements Resource<EntityStore> {
             return TrackLaying.lay(world, start, target.pos, target.rail == null, gauge,
                 mode == GameMode.Creative ? null : stock,
                 last == target.pos && extending == (target.rail == null) ? drawing : null, event -> {
+                    var at = event.getTargetBlock();
+                    var old = Blocks.type(world, at.x, at.y, at.z);
+                    if (old != BlockType.EMPTY) {
+                        var tool = InventoryComponent.getItemInHand(store, ref);
+                        var clear = new BreakBlockEvent(world.getChunkStore(), tool, new Vector3i(at), old);
+                        store.invoke(ref, clear);
+                        if (clear.isCancelled() || !at.equals(clear.getTargetBlock()) || old != clear.getBlockType()
+                            || !present(world, player) || !holding()) {
+                            event.setCancelled(true);
+                            return;
+                        }
+                    }
                     approving = event;
                     try {
                         LiveMirror.generated(ref, event);

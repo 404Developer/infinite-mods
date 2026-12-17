@@ -159,7 +159,7 @@ public final class PackedCart {
         var pose = WagonPose.body(world, pos, car);
         if (!WagonClearance.sweep(cells, body, body.parts().size(), pose, pose)
             || !RailSpace.open(world, LongSet.of(pos), cells) || Railways.intersects(world, LongSet.of(pos), cells)) return false;
-        for (long cell : cells) if (!BlockMotion.clear(world, cell)) return false;
+        for (long cell : cells) if (!BlockMotion.openWater(world, cell)) return false;
         return true;
     }
 }

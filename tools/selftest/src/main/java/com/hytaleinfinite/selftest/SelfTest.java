@@ -188,6 +188,12 @@ final class SelfTest {
         if (yard == YARDS.size()) {
             if ("railFreeze".equals(System.getProperty("infinite.test"))) {
                 new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).freeze(this::finish);
+            } else if ("tracks".equals(System.getProperty("infinite.test"))) {
+                int last = new TrackBuilderTests(this, world, BOARDING_TESTS, 242, OZ).schedule();
+                last = Math.max(last, new FlexTrackTests(this, world, ROLLING_STOCK, 34, OZ).schedule());
+                last = Math.max(last, new RailGradeTests(this, world, BOARDING_TESTS, 274, OZ).schedule());
+                last = Math.max(last, new AssemblyProgramTests(this, world, MAIN_LINE + 106, 278, OZ + 4).schedule());
+                step(last + 5, this::finish);
             } else if ("rail".equals(System.getProperty("infinite.test"))) {
                 int last = new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).schedule();
                 last = Math.max(last, new JunctionTests(this, world, MAIN_LINE + 16, 264, OZ + 23).schedule());
