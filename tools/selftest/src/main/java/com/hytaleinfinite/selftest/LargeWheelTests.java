@@ -14,7 +14,7 @@ import com.hytaleinfinite.kinetic.power.WaterWheels;
 import java.util.Objects;
 import org.joml.Vector3i;
 
-/** A five-block water wheel, the space it occupies, and two driving the same shaft. */
+/** A three-block water wheel, the space it occupies, and two driving the same shaft. */
 final class LargeWheelTests {
     private static final String LARGE = "Kinetic_Large_Water_Wheel";
     private static final String SMALL = "Kinetic_Water_Wheel";

@@ -1516,7 +1516,7 @@ PADDLE_HUB, WHEEL_PLATE = 10, 12  # across the hub, and the square plate over th
 
 
 @spatial
-def paddle_paint(face, w, h, where, seed, frame, cap_from):
+def paddle_paint(face, w, h, where, seed, frame, cap_from, boards=RED):
     """A paddle: red enamel plates a tone apart along the axle with dark seams between them, darker
     toward the axle, and a brass cap from `cap_from` out from the axle to its outer end."""
     a, hh, b = frame.local(where)
@@ -1525,7 +1525,9 @@ def paddle_paint(face, w, h, where, seed, frame, cap_from):
     t = np.where(np.floor_divide(band, 6) % 2 == 0, 2, 3)
     t = np.where(band % 6 == 5, 1, t)
     t = np.where(r < cap_from - 9, np.minimum(t, 1), t)
-    img = px.image(RED, t)
+    if boards is not RED:
+        t = np.where(band % 6 == 5, 1, 2 + px.tiles(r, band, seed, tw=5, th=1, p=.55))
+    img = px.image(boards, t)
     cap = r >= cap_from
     tone = np.where(band % 6 == 5, 1, np.where(r >= cap_from + 1, 2, 3))
     img[cap, :3] = BRASS.map(tone)[cap]
@@ -1533,7 +1535,7 @@ def paddle_paint(face, w, h, where, seed, frame, cap_from):
 
 
 @spatial
-def shroud_paint(face, w, h, where, seed, frame, angle, r_in, r_out, rim):
+def shroud_paint(face, w, h, where, seed, frame, angle, r_in, r_out, rim, boards=RED):
     """A board of a water wheel's shroud, at `angle` round the axle: red enamel plates across its
     faces, dark at the inner edge, a dark seam and then brass trim at the outer; `rim`, a brass
     wall, round the rim; dark red where it faces the axle."""
@@ -1544,7 +1546,7 @@ def shroud_paint(face, w, h, where, seed, frame, angle, r_in, r_out, rim):
         t = 2 + px.tiles(a, b, seed, tw=3, th=2, p=0.35)
         t = np.where(out < r_in + 1, 1, t)
         t = np.where((out >= r_out - 3) & (out < r_out - 2), 0, t)
-        img = px.image(RED, t)
+        img = px.image(boards, t)
         trim = out >= r_out - 2
         img[trim, :3] = BRASS.map(np.where(out >= r_out - 1, 4, 3))[trim]
         return img
@@ -1553,7 +1555,7 @@ def shroud_paint(face, w, h, where, seed, frame, angle, r_in, r_out, rim):
     t = np.full((h, w), 1)
     t[0, :] = 2
     t[-1, :] = 0
-    return px.image(RED, t)
+    return px.image(boards, t)
 
 
 @painter
@@ -1571,7 +1573,7 @@ def clamp_paint(face, w, h, seed, ramp=STEEL):
     return img
 
 
-def water_wheel_model() -> Model:
+def water_wheel_model(boards=RED) -> Model:
     """A one-block paddle wheel. Each brass cap runs just inside the channel wall."""
     r_in, r_out = WHEEL_SHROUD
     y_in, y_out = WHEEL_SHROUD_Y
@@ -1607,11 +1609,11 @@ def water_wheel_model() -> Model:
             # two faces lie in one plane.
             thin = 2 * PROUD if n % 2 else 0
             parts.append(Box(f"Board_{side}_{n}", pos=sh.turned(((r_in + r_out) / 2, y, 0), a), rot=quat("y", a),
-                             size=(r_out - r_in, y_out - y_in - thin, board_len - thin), paint=shroud_paint(ROTOR, a, r_in, r_out, rim)))
+                             size=(r_out - r_in, y_out - y_in - thin, board_len - thin), paint=shroud_paint(ROTOR, a, r_in, r_out, rim, boards)))
         for n in range(WHEEL_PADDLES):
             a = 360 * n / WHEEL_PADDLES
             parts.append(Box(f"Clamp_{side}_{n}", pos=sh.turned((r_out, y, 0), a), rot=quat("y", a), size=(5, y_out - y_in + 2, 5), paint=clamp))
-    paddle = paddle_paint(ROTOR, WHEEL_PADDLE[1] - 3)
+    paddle = paddle_paint(ROTOR, WHEEL_PADDLE[1] - 3, boards)
     for n in range(WHEEL_PADDLES):
         a = 360 * n / WHEEL_PADDLES
         r0, r1 = WHEEL_PADDLE

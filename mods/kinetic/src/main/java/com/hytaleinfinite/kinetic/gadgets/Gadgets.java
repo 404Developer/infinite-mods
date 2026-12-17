@@ -110,7 +110,7 @@ public final class Gadgets {
 
     public static final class Canvas extends BlockInteraction {
         public static final BuilderCodec<Canvas> CODEC = BuilderCodec.builder(Canvas.class, Canvas::new, SimpleBlockInteraction.CODEC)
-            .documentation("Match the held wool or shear a stopped sail.").build();
+            .documentation("Match a wool or plank sample, or shear a stopped sail.").build();
 
         @Override
         protected boolean interact(@Nonnull World world, @Nonnull CommandBuffer<EntityStore> entities,

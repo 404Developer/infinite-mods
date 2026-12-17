@@ -687,6 +687,22 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.expect("ReverseTintBlue".equals(Blocks.state(world, at.x, at.y, at.z)),
                 "the reverse animation preserves the colour · " + Blocks.state(world, at.x, at.y, at.z));
             test.place(at.x, at.y, at.z, "air", Direction.UP);
+            test.place(at.x, at.y, at.z, "Kinetic_Water_Wheel", Direction.SOUTH);
+            slot(bar, slot, new ItemStack("Wood_Tropicalwood_Planks", 3));
+        });
+        test.later(8 * delay, () -> click(visitor, at, false, "sample tropical wood on the one-cell paddle wheel"));
+        test.later(9 * delay, () -> {
+            test.expect("TintTropicalwood".equals(Blocks.state(world, at.x, at.y, at.z))
+                && bar.getItemStack(slot).getQuantity() == 3, "small wheel changes without spending a plank");
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+            test.place(at.x, at.y, at.z, "Kinetic_Large_Water_Wheel", Direction.SOUTH);
+            slot(bar, slot, new ItemStack("Wood_Hardwood_Planks"));
+        });
+        test.later(10 * delay, () -> click(visitor, at, false, "sample hardwood on the three-cell paddle wheel"));
+        test.later(11 * delay, () -> {
+            test.expect("TintHardwood".equals(Blocks.state(world, at.x, at.y, at.z)),
+                "large wheel takes a separate wood finish · " + Blocks.state(world, at.x, at.y, at.z));
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
             slot(bar, slot, new ItemStack(WrenchInteraction.ID));
             then.run();
         });

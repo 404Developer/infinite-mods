@@ -90,7 +90,227 @@
       "Definitions": {
         "Reverse": {
           "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"
+        },
+        "TintBlackwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Blackwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#403743"
+        },
+        "ReverseTintBlackwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Blackwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#403743"
+        },
+        "TintDarkwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Darkwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#633d2b"
+        },
+        "ReverseTintDarkwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Darkwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#633d2b"
+        },
+        "TintDeadwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Deadwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#80736d"
+        },
+        "ReverseTintDeadwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Deadwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#80736d"
+        },
+        "TintDrywood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Drywood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ad7952"
+        },
+        "ReverseTintDrywood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Drywood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ad7952"
+        },
+        "TintGoldenwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Goldenwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#d6943d"
+        },
+        "ReverseTintGoldenwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Goldenwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#d6943d"
+        },
+        "TintGreenwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Greenwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#7c8754"
+        },
+        "ReverseTintGreenwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Greenwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#7c8754"
+        },
+        "TintHardwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Hardwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#925335"
+        },
+        "ReverseTintHardwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Hardwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#925335"
+        },
+        "TintLightwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Lightwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#dcc396"
+        },
+        "ReverseTintLightwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Lightwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#dcc396"
+        },
+        "TintRedwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Redwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#a44532"
+        },
+        "ReverseTintRedwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Redwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#a44532"
+        },
+        "TintSoftwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Softwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#c28c59"
+        },
+        "ReverseTintSoftwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Softwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#c28c59"
+        },
+        "TintTropicalwood": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Tropicalwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ba643c"
+        },
+        "ReverseTintTropicalwood": {
+          "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Colours/LargeWheel_Tropicalwood.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ba643c"
         }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.paddles",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticCanvas"
+          }
+        ]
       }
     }
   },

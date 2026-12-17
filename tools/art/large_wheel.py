@@ -7,6 +7,7 @@ import numpy as np
 
 import build as art
 from infinite_art import pixel as px
+from power_colours import paddles
 from infinite_art.model import Box, Model, quat, write_json
 
 
@@ -16,14 +17,14 @@ PADDLES = 16
 
 
 @art.painter
-def rim(face, w, h, seed):
+def rim(face, w, h, seed, boards):
     """Red enamel, a shaded inner bead and a stepped brass edge, with two studs per board."""
     y, x = np.indices((h, w))
     t = 2 + px.tiles(x, y, seed, tw=3, th=2, p=.42)
-    img = px.image(px.RED, t)
+    img = px.image(boards, t)
     img[:, :2, :3] = [px.BRASS(1), px.BRASS(3)]
-    img[:, 2, :3] = px.RED(0)
-    img[:, -4:, :3] = [px.RED(0), px.BRASS(2), px.BRASS(3), px.BRASS(4)]
+    img[:, 2, :3] = boards(0)
+    img[:, -4:, :3] = [boards(0), px.BRASS(2), px.BRASS(3), px.BRASS(4)]
     for row in (h // 4, h - h // 4 - 1):
         for (a, b), colour in art.bolt_pattern(px.BRASS).items():
             img[row + b - 1, w // 2 - 2 + a, :3] = colour
@@ -31,18 +32,20 @@ def rim(face, w, h, seed):
 
 
 @art.painter
-def bucket(face, w, h, seed):
+def bucket(face, w, h, seed, boards):
     """Four red slats under a brass wear strip. Reverse the plank across the back face."""
     y, x = np.indices((h, w))
     t = np.where((y + 1) % 7 == 0, 1, 2 + ((y + 1) // 7) % 2)
+    if boards is not px.RED:
+        t = np.where((y + 1) % 7 == 0, 1, 2 + px.tiles(x, y, seed, tw=6, th=1, p=.6))
     t = np.where(x < 10, np.minimum(1, t), t)
-    img = px.image(px.RED, t)
-    img[:, -5:, :3] = [px.RED(0), px.BRASS(1), px.BRASS(3), px.BRASS(2), px.BRASS(4)]
+    img = px.image(boards, t)
+    img[:, -5:, :3] = [boards(0), px.BRASS(1), px.BRASS(3), px.BRASS(2), px.BRASS(4)]
     img[0, :, :3] = img[-1, :, :3] = px.BRASS(2)
     return img[:, ::-1] if face == "back" else img
 
 
-def wheel() -> Model:
+def wheel(boards=px.RED) -> Model:
     """Twin shrouds on eight steel spokes each. A paddle tip clears the next block by two texels."""
     sh = art.sh
     inner, outer = 27, 37
@@ -56,11 +59,11 @@ def wheel() -> Model:
                  top=False, bottom=False),
     ]
     trim = art.spoke_paint(px.BRASS)
-    board = {"top": rim(), "bottom": rim(), "*": trim}
+    board = {"top": rim(boards), "bottom": rim(boards), "*": trim}
     steel = art.spoke_paint()
     clamp, brace = art.clamp_paint(), art.clamp_paint(px.BRASS)
-    paddle = {"front": bucket(), "back": bucket(), "top": bucket(), "bottom": bucket(),
-              "right": trim, "left": art.spoke_paint(px.RED)}
+    paddle = {"front": bucket(boards), "back": bucket(boards), "top": bucket(boards), "bottom": bucket(boards),
+              "right": trim, "left": art.spoke_paint(boards)}
 
     for side, sign in (("A", 1), ("B", -1)):
         y = sign * 12.5
@@ -104,6 +107,8 @@ def small_wheel():
             block["State"] = {"Definitions": {"Reverse": {
                 "CustomModelAnimation": "Blocks/Infinite/Rotor_Spin_Reverse.blockyanim"}}}
 
+            paddles(block, "Wheel", art.water_wheel_model, 1760)
+
         art.edit_item(art.KINETIC, "Kinetic_Water_Wheel", wheel_item)
     finally:
         art._made[0] = saved
@@ -130,6 +135,7 @@ def main():
     components = block["BlockEntity"]["Components"]
     components["InfiniteKinetic"].update(Capacity=128, Wide=True, SweepsCorners=True, SweepRadius=1, Paddles=True)
     components["KineticWaterWheel"]["Speed"] = 4
+    paddles(block, "LargeWheel", wheel, 1820)
     write_json(items / f"{ITEM}.json", data)
 
 

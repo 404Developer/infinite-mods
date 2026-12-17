@@ -12,6 +12,13 @@ WOOL = {
 }
 
 
+PLANKS = {
+    "Blackwood": "403743", "Darkwood": "633d2b", "Deadwood": "80736d", "Drywood": "ad7952",
+    "Goldenwood": "d6943d", "Greenwood": "7c8754", "Hardwood": "925335", "Lightwood": "dcc396",
+    "Redwood": "a44532", "Softwood": "c28c59", "Tropicalwood": "ba643c",
+}
+
+
 def material(name, code):
     rgb = bytes.fromhex(code)
 
@@ -22,11 +29,11 @@ def material(name, code):
     return Ramp(name, [tone(level) for level in (-.46, -.21, 0, .19, .38)], 2)
 
 
-def definitions(block, prefix, make, seed, reverse=False):
+def definitions(block, prefix, make, seed, reverse=False, palette=WOOL):
     states = block["State"]["Definitions"]
     old = b._made[0]
     try:
-        for name, code in WOOL.items():
+        for name, code in palette.items():
             b._made[0] = seed
             model = make(material(name, code))
             model.pack()
@@ -48,6 +55,12 @@ def sails():
         definitions(block, "Sail", lambda ramp: b.sail_model(True, hub=True, marks=True, fabric=ramp),
                     b.WINDMILL_SEEDS + 60)
     b.edit_item_of_many_states(b.KINETIC, "Kinetic_Sail", paint)
+
+
+def paddles(block, prefix, model, seed):
+    block["InteractionHint"] = "kinetic.interactionHints.paddles"
+    block["Interactions"] = {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticCanvas"}]}}
+    definitions(block, prefix, model, seed, True, PLANKS)
 
 
 def handles(wheel):

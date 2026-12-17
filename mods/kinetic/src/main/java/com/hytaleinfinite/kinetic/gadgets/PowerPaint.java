@@ -17,24 +17,31 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
 import org.joml.Vector3i;
 
-/** The held wool is a swatch. Only the first panel must be within sight, but every edit is authorized. */
+/** The held wool or plank is a swatch. Only the first panel must be within sight, but every edit is authorized. */
 final class PowerPaint {
     private static final String SAIL = "Kinetic_Sail";
     private static final String VALVE = "Kinetic_Valve_Handle";
+    private static final String SMALL = "Kinetic_Water_Wheel";
+    private static final String LARGE = "Kinetic_Large_Water_Wheel";
     private static final String WOOL = "Cloth_Block_Wool_";
     private static final String SHEARS = "Tool_Shears_Basic";
     private static final int LIMIT = 100;
 
     private PowerPaint() {}
 
+    private static boolean plank(String item) {
+        return item.startsWith("Wood_") && item.endsWith("_Planks") && item.length() > 12;
+    }
+
     static boolean sample(String item) {
-        if (SHEARS.equals(item)) return true;
+        if (SHEARS.equals(item) || plank(item)) return true;
         if (!item.startsWith(WOOL)) return false;
         var type = BlockType.getAssetMap().getAsset(item);
         return type != null && type.isCubeDrawType() && !item.endsWith("_Half") && !item.endsWith("_Stairs");
     }
 
     static boolean accepts(String block, String item) {
+        if (plank(item)) return SMALL.equals(block) || LARGE.equals(block);
         return SAIL.equals(block) || VALVE.equals(block) && !SHEARS.equals(item);
     }
 
@@ -46,7 +53,8 @@ final class PowerPaint {
             return;
         }
         var world = hand.world();
-        String tint = "Tint" + item.substring(WOOL.length()).replace("_", "");
+        String colour = plank(item) ? item.substring(5, item.length() - 7) : item.substring(WOOL.length());
+        String tint = "Tint" + colour.replace("_", "");
         boolean sheet = SAIL.equals(anchor.id()) && !hand.crouch();
         int normal = Direction.of(Blocks.rotate(anchor.rotation(), 0, 1, 0)).axis();
         var queue = new LongArrayFIFOQueue();
@@ -81,7 +89,7 @@ final class PowerPaint {
         }
         if (changed > 0) {
             Gadgets.sound(world, root, "Shift");
-            hand.tell(item.substring(WOOL.length()).replace('_', ' ') + " · " + changed + " coloured");
+            hand.tell(colour.replace('_', ' ') + " · " + changed + " coloured");
         }
     }
 
