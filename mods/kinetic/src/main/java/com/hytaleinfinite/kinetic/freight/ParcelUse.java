@@ -19,6 +19,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.kinetic.Hands;
+import com.hytaleinfinite.kinetic.workshop.PlacedParcel;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -43,14 +44,15 @@ public final class ParcelUse extends SimpleInstantInteraction {
         var ref = context.getEntity();
         var box = context.getHeldItem();
         if (type != InteractionType.Secondary || commands == null || ref == null || !Parcel.box(box)
-            || !Hands.holding(context, box) || !FreightUse.crouching(commands, ref)) return;
+            || !Hands.holding(context, box)) return;
         var player = commands.getComponent(ref, PlayerRef.getComponentType());
         var hotbar = commands.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
         short slot = context.getHeldItemSlot();
         if (player == null || hotbar == null || hotbar.getInventory() != context.getHeldItemContainer()
             || hotbar.getActiveSlot() != slot) return;
         var world = commands.getExternalData().getWorld();
-        world.execute(() -> open(world, player, slot, box));
+        if (FreightUse.crouching(commands, ref)) world.execute(() -> open(world, player, slot, box));
+        else world.execute(() -> PlacedParcel.place(world, player, slot, box));
         context.getState().state = InteractionState.Finished;
     }
 

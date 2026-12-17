@@ -228,7 +228,8 @@ final class StockTuningTests {
                     sent();
                     clear();
                     test.later(5, () -> new PostedClipboardTests(test, world, x, y, z).use(visitor,
-                        () -> new SignTests(test, world, x, y, z).use(visitor, then)));
+                        () -> new SignTests(test, world, x, y, z).use(visitor,
+                            () -> new PlacedParcelTests(test, world, x, y, z).use(visitor, then))));
                 });
             });
         });

@@ -1,0 +1,117 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.workshop.PlacedParcel;
+import java.util.List;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+record PlacedParcelTests(SelfTest test, World world, int x, int y, int z) {
+    private List<ItemStack> collect() {
+        var bin = new SimpleItemContainer((short) 32);
+        DroppedItems.collect(world, new Vector3d(x - 4, y - 6, z - 4), new Vector3d(x + 5, y + 6, z + 5),
+            ContainerPort.of(bin));
+        return Containers.stacks(bin);
+    }
+
+    private void floor(String id) {
+        for (int dz = -1; dz <= 0; dz++) Blocks.place(world, x, y, z + dz, id, Direction.UP);
+    }
+
+    void use(PretendPlayer visitor, Runnable then) {
+        visitor.keepUp(true);
+        collect();
+        floor("Rock_Stone");
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var pose = store.getComponent(ref, TransformComponent.getComponentType());
+        var home = new Vector3d(pose.getPosition());
+        var look = new Rotation3f(head.getRotation());
+        var motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var stance = motion.getMovementStates();
+        var hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var bar = hotbar.getInventory();
+        byte active = hotbar.getActiveSlot();
+        short slot = (short) Math.max(0, active);
+        var before = bar.getItemStack(slot);
+        if (active < 0) hotbar.setActiveSlot((byte) slot, ref, store);
+        var contents = List.of(new ItemStack("Ingredient_Bar_Copper", 5).withMetadata("Lot", Codec.INTEGER, 6),
+            new ItemStack("Ingredient_Bar_Iron", 2));
+        var box = Parcel.seal(contents, "Beacon", new ItemStack("Kinetic_Moon_Package"))
+            .withMetadata("Stamp", Codec.INTEGER, 983);
+        var upper = Parcel.seal(List.of(contents.getFirst()), "Roof", new ItemStack("Kinetic_Tall_Package"));
+        var at = new Vector3i(x, y + 1, z);
+        var top = new Vector3i(x, y + 2, z);
+        var moved = new Vector3i(x, y + 1, z - 1);
+        var sneak = new MovementStates();
+        sneak.crouching = true;
+        double height = BlockHit.eye(store, ref).y - pose.getPosition().y;
+        visitor.stand(x + .5, y + 5.75 - height, z + .5);
+        head.setRotation(Rotation3f.lookAt(.001, -1, 0));
+        motion.setMovementStates(new MovementStates());
+        test.later(4, () -> {
+            bar.setItemStackForSlot(slot, box, false);
+            test.expect(!PlacedParcel.place(world, visitor.ref(), slot, upper)
+                && PlacedParcel.place(world, visitor.ref(), slot, box)
+                && !PlacedParcel.place(world, visitor.ref(), slot, box) && ItemStack.isEmpty(bar.getItemStack(slot)),
+                "only the exact selected shipment can be set down once");
+            var p = PlacedParcel.at(world, at.x, at.y, at.z);
+            test.expect(p != null && box.equals(p.item()) && box.equals(PlacedParcel.CODEC.decode(
+                PlacedParcel.CODEC.encode(p, new ExtraInfo()), new ExtraInfo()).item()), "floor parcel saves address, stamp and manifest");
+            bar.setItemStackForSlot(slot, upper, false);
+            test.expect(!PlacedParcel.handle(world, visitor.ref(), at, false) && PlacedParcel.place(world, visitor.ref(), slot, upper)
+                && PlacedParcel.at(world, top.x, top.y, top.z) != null, "a second parcel stacks on the first");
+            test.expect(PlacedParcel.handle(world, visitor.ref(), top, false) && upper.equals(bar.getItemStack(slot)),
+                "pick up just the upper shipment with an empty hand");
+            bar.removeItemStackFromSlot(slot, false);
+            visitor.stand(x + .5, y + 1.4 - height, z + 3.5);
+            head.setRotation(Rotation3f.lookAt(0, 0, -1));
+            motion.setMovementStates(sneak);
+        });
+        test.later(9, () -> {
+            Blocks.place(world, moved.x, moved.y, moved.z, "Rock_Stone", Direction.UP);
+            test.expect(!PlacedParcel.handle(world, visitor.ref(), at, true), "a wall prevents pushing the box");
+            Blocks.place(world, moved.x, moved.y, moved.z, "air", Direction.UP);
+            boolean pushed = PlacedParcel.handle(world, visitor.ref(), at, true);
+            var p = PlacedParcel.at(world, moved.x, moved.y, moved.z);
+            test.expect(pushed && p != null && box.equals(p.item()) && PlacedParcel.at(world, at.x, at.y, at.z) == null,
+                "crouch and push one space without opening the parcel");
+        });
+        test.later(14, () -> {
+            test.expect(collect().isEmpty(), "picking up and pushing spill no duplicate items");
+            Blocks.place(world, moved.x, moved.y, moved.z, "air", Direction.UP);
+        });
+        test.later(22, () -> {
+            var dropped = collect();
+            test.expect(dropped.size() == 2 && dropped.containsAll(contents) && collect().isEmpty(),
+                "destroying the parcel releases the two marked stacks exactly once · " + dropped);
+            floor("air");
+            if (ItemStack.isEmpty(before)) bar.removeItemStackFromSlot(slot, false);
+            else bar.setItemStackForSlot(slot, before, false);
+            if (active < 0) hotbar.setActiveSlot(active, ref, store);
+            visitor.stand(home.x, home.y, home.z);
+            motion.setMovementStates(stance);
+            head.setRotation(look);
+            visitor.keepUp(false);
+            then.run();
+        });
+    }
+}

@@ -1,0 +1,63 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Oak_Package.name",
+    "Description": "kinetic.items.Kinetic_Oak_Package.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Oak_Package.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Oak_Package_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Oak_Package_Held.png",
+  "Variant": true,
+  "MaxStack": 1,
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Freight/Parcels/Oak_Package.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Freight/Parcels/Oak_Package.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Wood",
+    "BlockParticleSetId": "Wood",
+    "ParticleColor": "#B87333",
+    "HitboxType": "Kinetic_Placed_Oak_Package",
+    "InteractionHitboxType": "Kinetic_Placed_Oak_Package",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticPlacedParcel": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.parcel",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticPlacedParcelUse"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -60,7 +60,8 @@ final class MountedTool {
                 Blocks.place(world, target.x, target.y, target.z, "air", Direction.UP);
                 return hand.fail("blocked");
             }
-            hand.feedback(target, posted ? "Clipboard" : "Air_Fill", posted ? "Mark" : "Air", .6);
+            if (id.startsWith(PlacedParcel.PREFIX)) hand.feedback(target, "Clipboard", null, .5);
+            else hand.feedback(target, posted ? "Clipboard" : "Air_Fill", posted ? "Mark" : "Air", .6);
             return true;
         } finally {
             if (!attached && ContainerPort.of(hand.bar()).insert(hand.item(), false) == 0)

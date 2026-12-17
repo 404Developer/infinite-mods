@@ -1,5 +1,8 @@
 """Kinetic shipping machines, parcels and Stock Link ledger. Run with python tools/art/freight.py."""
 
+import json
+import shutil
+
 import numpy as np
 
 import build as b
@@ -204,6 +207,37 @@ def parcel_designs():
             save_item(key, common_item(key, body, False))
     finally:
         b._made[0] = old
+
+
+def floor_parcels():
+    folder = b.KINETIC / "Server/Item/Items/Infinite"
+    sizes = [("Package", 20, 18, 20), ("Large_Package", 26, 22, 26),
+             ("Flat_Package", 26, 14, 22), ("Tall_Package", 18, 29, 18)]
+    for style, *_ in SEALS:
+        sizes.append((style + "_Package", 26, 25, 28))
+    for design, w, h, d in sizes:
+        key = "Kinetic_Placed_" + design
+        data = json.loads((folder / f"Kinetic_{design}.json").read_text(encoding="utf8"))
+        del data["Interactions"]
+        # The two renderers use separate atlases even when the parcel keeps its exact size.
+        base = FOLDER + "Parcels/" + design
+        common = b.KINETIC / "Common"
+        (common / base).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(common / data["Model"], common / (base + ".blockymodel"))
+        shutil.copyfile(common / data["Texture"], common / (base + ".png"))
+        write_json(b.KINETIC / f"Server/Item/Block/Hitboxes/Infinite/{key}.json",
+                   hitbox_json([((-w // 2, 0, -d // 2), (w // 2, h, d // 2))]))
+        data["BlockType"] = {
+            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent",
+            "CustomModel": base + ".blockymodel", "CustomModelTexture": skin(base),
+            "BlockSoundSetId": "Wood", "BlockParticleSetId": "Wood", "ParticleColor": "#B87333",
+            "HitboxType": key, "InteractionHitboxType": key,
+            "Gathering": {"Breaking": {"GatherType": "Benches", "DropList": "Empty"}},
+            "BlockEntity": {"Components": {"KineticPlacedParcel": {}}},
+            "InteractionHint": "kinetic.interactionHints.parcel",
+            "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticPlacedParcelUse"}]}},
+        }
+        write_json(folder / f"{key}.json", data)
 
 
 def address_tag():
@@ -706,6 +740,7 @@ def build_freight():
         save_item("Package", common_item("Package", carton(), False))
         save_item("Large_Package", common_item("Large_Package", carton(True), False))
         parcel_designs()
+        floor_parcels()
         ledger()
     finally:
         b._made[0] = seed
