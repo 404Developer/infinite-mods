@@ -39,7 +39,8 @@ public final class RailReports {
         return "Line " + head.line;
     }
 
-    static void enter(World world, Rail detector, Wagon head) {
+    static void enter(World world, long pos, Rail detector, Wagon head) {
+        if (!detector.detects(world, pos)) return;
         detector.passingName = name(head);
         detector.passingUntil = world.getTick() + 20L * world.getTps();
     }
@@ -48,12 +49,16 @@ public final class RailReports {
     public static Board passing(World world, long pos) {
         Rail detector = Railways.at(world, pos);
         if (detector == null || detector.kind() != Rail.DETECTOR) return null;
-        if (detector.occupied()) {
+        boolean active = detector.detects(world, pos);
+        if (active) {
             Train train = Train.find(world, pos, detector);
-            if (train != null) enter(world, detector, train.head().wagon());
+            if (train != null) {
+                detector.passingName = name(train.head().wagon());
+                detector.passingUntil = world.getTick() + 20L * world.getTps();
+            }
         }
         if (world.getTick() >= detector.passingUntil) return new Board(0, "");
-        return new Board(detector.occupied() ? 1 : 0, detector.passingName);
+        return new Board(active ? 1 : 0, detector.passingName);
     }
 
     @Nullable

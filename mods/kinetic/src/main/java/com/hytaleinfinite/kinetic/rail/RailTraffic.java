@@ -164,8 +164,10 @@ final class RailTraffic extends RefSystem<ChunkStore> {
                 Rail rail = Railways.at(world, pos);
                 if (rail == null || rail.car == null) {
                     yard.detach(pos);
-                } else if (rail.car.lastTick != world.getTick()) {
-                    Train.tick(world, pos, rail);
+                } else {
+                    // Freight can change on a different car while this detector remains occupied.
+                    if (rail.kind() == Rail.DETECTOR && rail.detector != null) yard.dirty.add(pos);
+                    if (rail.car.lastTick != world.getTick()) Train.tick(world, pos, rail);
                 }
             }
         }

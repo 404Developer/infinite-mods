@@ -62,6 +62,9 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Stop service or automatic switch line. Zero disables line switching.").add()
         .append(new KeyedCodec<>("Delay", Codec.INTEGER), (r, v) -> r.delay = Math.clamp(v, 0, DELAYS.length - 1), r -> r.delay)
         .documentation("Departure delay setting.").add()
+        .append(new KeyedCodec<>("Detector", RailDetector.CODEC), (r, v) -> r.detector = v,
+            r -> r.kind == DETECTOR ? r.detector : null)
+        .documentation("Optional freight selection for a detector rail.").add()
         .append(new KeyedCodec<>("Flex", Codec.DOUBLE_ARRAY), (r, v) -> r.flex = FlexSpan.decode(v),
             r -> r.flex == null ? null : r.flex.encode())
         .documentation("Optional cubic rail section with two horizontal routing sockets.").add()
@@ -92,6 +95,7 @@ public final class Rail implements Component<ChunkStore> {
     // Display state belongs to the loaded track. It is deliberately not persistent.
     String passingName = "";
     long passingUntil;
+    @Nullable RailDetector detector;
     @Nullable FlexSpan flex;
     @Nullable Wagon car;
 
@@ -163,8 +167,17 @@ public final class Rail implements Component<ChunkStore> {
     @Nullable public WagonBody body() { return car == null || car.spacer ? null : car.body; }
     public String bodyStatus() { return car == null ? "" : car.assembly; }
 
-    boolean detects() {
-        return occupied() && (!mode || cargo() != null);
+    public boolean detects(World world, long pos) {
+        if (kind != DETECTOR || !occupied()) return false;
+        // Keep the original per-car load sensor. It can be adjacent to a stop and must
+        // drop power when the empty trailer arrives, so the lead car can unload.
+        if (detector == null) return !mode || cargo() != null;
+        Train train = Train.find(world, pos, this);
+        return train != null && RailWait.Freight.aboard(train).matches(detector);
+    }
+
+    String detectorSetting() {
+        return detector != null ? detector.label() : mode ? "Laden only" : "All trains";
     }
 
     public List<ItemStack> contents() {
@@ -185,6 +198,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.gauge = gauge;
         copy.name = name;
         copy.mode = mode;
+        copy.detector = detector;
         copy.left = left;
         copy.signalMode = signalMode;
         copy.redOutput = redOutput;

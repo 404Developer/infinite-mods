@@ -278,7 +278,7 @@ record Train(World world, List<Car> cars) {
             w.enter(from, to, grade);
             w.arrive(target);
             next.car = w;
-            if (next.kind() == Rail.DETECTOR) RailReports.enter(world, next, w);
+            if (next.kind() == Rail.DETECTOR) RailReports.enter(world, target, next, w);
             changed(world, target, next);
             save();
             // The list of car positions just changed. Rebuild it before checking the next sweep.

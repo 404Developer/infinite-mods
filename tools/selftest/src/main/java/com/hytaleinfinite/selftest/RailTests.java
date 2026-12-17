@@ -20,6 +20,9 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
@@ -241,6 +244,13 @@ final class RailTests {
             use(i, 4, null, false, RELEASED);
         }
         use(17, 13, null, false, LADEN);
+        var card = new ItemStack(Handling.FILTER, 1);
+        test.expect(card.equals(use(17, 13, card, false, INCOMPLETE_FILTER)), "unfinished detector cards stay in hand");
+        test.expect(copper(2).equals(use(17, 13, copper(2), false, FILTERED)), "sample cargo without consuming it");
+        use(17, 13, null, false, RailOrders.Result.ALL);
+        var selector = RoutingTools.write(card, new HandlingFilter().sample(copper(1)));
+        test.expect(selector.equals(use(17, 13, selector, false, FILTERED)), "the programmed detector returns the original card");
+        saved(at(17, 13));
         use(17, 13, wagon(), true, PARKED);
         wrench(17, 13, true, LINE);
         wrench(17, 13, false, REVERSED);
@@ -400,6 +410,10 @@ final class RailTests {
         test.expect(level != null && level.amount() == 2 && state(17, 13).equals("Active") && state(18, 13).equals("On"),
             "a loaded parked wagon lights the detector and adjacent lamp");
         test.expect(copper(2).equals(use(17, 13, null, true, COLLECTED)), "recover freight with metadata intact");
+        var iron = new ItemStack(IRON, 3);
+        use(17, 13, iron, false, LOADED);
+        test.expect(!at(17, 13).detects(world, BlockPos.pack(x + 17, y, z + 13))
+            && iron.equals(use(17, 13, null, true, COLLECTED)), "a full wagon with nonmatching cargo stays dark");
     }
 
     private void switching() {

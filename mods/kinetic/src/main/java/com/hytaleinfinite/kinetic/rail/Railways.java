@@ -84,7 +84,7 @@ public final class Railways {
             });
             SignalOutputs.register(track.get(DETECTOR), (world, x, y, z) -> {
                 Rail rail = Rail.at(world, x, y, z);
-                return new SignalOutputs.Output(rail != null && rail.detects() ? SignalInputs.MAX : 0, null);
+                return new SignalOutputs.Output(rail != null && rail.detects(world, pack(x, y, z)) ? SignalInputs.MAX : 0, null);
             });
         }
     }
@@ -192,7 +192,7 @@ public final class Railways {
         String state = switch (rail.kind()) {
             case SWITCH -> rail.left() ? (diverted(world, pos, rail) ? "LeftTurn" : "Left")
                 : (diverted(world, pos, rail) ? "Turn" : Blocks.DEFAULT_STATE);
-            case DETECTOR -> rail.detects() ? "Active" : Blocks.DEFAULT_STATE;
+            case DETECTOR -> rail.detects(world, pos) ? "Active" : Blocks.DEFAULT_STATE;
             case POWERED -> on(world, pos, rail) ? "Active" : Blocks.DEFAULT_STATE;
             case STOP -> station(world, pos, rail);
             case SIGNAL -> RailDispatch.aspect(world, pos, rail);
@@ -255,7 +255,7 @@ public final class Railways {
                 + " · Wait " + Format.number(rail.dwell() / 30f) + " s · Storage on either side or below";
             case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.branch(rail) : path.front())
                 + (rail.line() == 0 ? " · Manual or signal" : " · Divert line " + rail.line());
-            case DETECTOR -> (rail.mode ? "Laden only" : "All wagons") + " · Output " + (rail.detects() ? 15 : 0);
+            case DETECTOR -> rail.detectorSetting() + " · Output " + (rail.detects(world, pos) ? 15 : 0);
             case POWERED -> on(world, pos, rail) ? "Boost · up to " + com.hytaleinfinite.kinetic.KineticSettings.current().boostedRailSpeed() + " blocks/s" : "Brake · Apply signal or use F";
             case CROSSING -> "Level crossing · trains continue straight · one train at a time";
             case CURVE -> path.front() + " to " + path.right();
@@ -264,6 +264,7 @@ public final class Railways {
         });
         Wagon w = rail.car;
         if (w == null) {
+            if (rail.kind() == DETECTOR) lines.add("F with cargo, a canister or a filter card · Empty hand resets");
             lines.add("F with a wagon to place it · Crouch to park");
             if (rail.kind() == STOP) lines.add("F to swap load and unload · Crouch-F for delay · Wrench for line");
             if (rail.kind() == SWITCH) lines.add("F to throw · Crouch-F for " + (rail.left() ? "right" : "left") + " branch · Wrench for line");

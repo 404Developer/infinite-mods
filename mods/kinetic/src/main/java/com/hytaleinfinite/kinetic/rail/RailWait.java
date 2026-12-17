@@ -102,6 +102,12 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             return new Freight(stacks, fluids);
         }
 
+        boolean matches(RailDetector filter) {
+            for (var stack : stacks) if (filter.matches(stack)) return true;
+            for (var liquid : fluids) if (filter.matches(liquid.id)) return true;
+            return false;
+        }
+
         long count(RailWait check) {
             long total = 0;
             if (check.kind == Kind.FLUID) {

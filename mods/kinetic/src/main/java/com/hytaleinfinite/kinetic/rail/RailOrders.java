@@ -19,7 +19,7 @@ public final class RailOrders {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, LINE, SWITCH_LINE,
         THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
-        CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
+        FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
         NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
@@ -48,6 +48,16 @@ public final class RailOrders {
         if (rail.car == null) {
             if (wagon) return place(world, pos, rail, hand, slot, held, crouching);
             if (line > 0 && (rail.kind() == STOP || rail.kind() == SWITCH)) return setLine(world, pos, rail, line);
+            if (!empty && rail.kind() == DETECTOR) {
+                var selection = RailDetector.sample(held);
+                if (selection == null) return Result.INCOMPLETE_FILTER;
+                rail.detector = selection;
+                rail.mode = true;
+                rail.passingName = "";
+                rail.passingUntil = 0;
+                changed(world, pos, rail);
+                return Result.FILTERED;
+            }
             if (!empty) return Result.NO_WAGON;
             if (crouching && rail.kind() == SIGNAL) {
                 if (TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;
@@ -190,6 +200,11 @@ public final class RailOrders {
 
     private static Result toggle(World world, long pos, Rail rail) {
         if (rail.kind() < SWITCH || rail.kind() >= ASSEMBLER) return Result.NO_WAGON;
+        if (rail.kind() == DETECTOR) {
+            rail.detector = null;
+            rail.passingUntil = 0;
+            rail.passingName = "";
+        }
         rail.mode = !rail.mode;
         changed(world, pos, rail);
         return switch (rail.kind()) {

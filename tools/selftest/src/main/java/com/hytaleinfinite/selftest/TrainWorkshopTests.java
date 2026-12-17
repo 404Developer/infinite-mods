@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -143,7 +144,8 @@ final class TrainWorkshopTests {
         }
         for (int i = START - 1; i <= END; i++) {
             long p = track(i, lane);
-            test.expect(Blocks.place(world, x(p), y(p), z(p), Railways.track(gauge).get(Rail.STRAIGHT), EASTBOUND),
+            int kind = i == START ? Rail.DETECTOR : Rail.STRAIGHT;
+            test.expect(Blocks.place(world, x(p), y(p), z(p), Railways.track(gauge).get(kind), EASTBOUND),
                 "lay workshop track " + gauge + " at " + i);
         }
     }
@@ -180,12 +182,24 @@ final class TrainWorkshopTests {
             "workshop wagon at " + BlockPos.toString(p) + " expected " + expected + " with empty hand, got " + result);
     }
 
+    private void detect(long p, ItemStack sample) {
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, sample);
+        test.expect(RailOrders.use(world, x(p), y(p), z(p), hand, (short) 0, false) == FILTERED
+            && sample.equals(hand.getItemStack((short) 0)), "configure a workshop detector before assembly");
+    }
+
     private void equip() {
+        detect(home, new ItemStack(FluidContainers.WATER, 1));
+        detect(farm, freight);
+        detect(full, new ItemStack(FluidContainers.WATER, 1));
         for (int lane : List.of(MINE, FARM, FULL)) {
             use(track(START, lane), frame(lane), PARKED);
         }
         use(farm, frame(TRAILER), COUPLED);
         use(offset(farm, WEST), freight, LOADED);
+        test.expect(rail(farm).cargo() == null && rail(farm).detects(world, farm),
+            "an empty leading car still reports the matching cargo in its coupled trailer");
         for (int lane : List.of(MINE, FARM, FULL)) put(deck(START, lane), CHEST);
         place(deck(5, MINE), DRILL, EAST);
         place(deck(4, MINE - 1), DEPLOYER, NORTH);
@@ -276,6 +290,8 @@ final class TrainWorkshopTests {
         assemble(home, EAST, NORTH, UP);
         assemble(farm, NORTH, SOUTH);
         assemble(full, EAST);
+        test.expect(rail(home).detects(world, home) && !rail(full).detects(world, full),
+            "a filled canister selects the matching onboard tank and ignores plain storage");
         test.expect(payload(rail(home)) && count(aboard(rail(home), false), STONE) == 1
             && WagonBody.attach(world, home, false) == -5, "the loaded workshop is attached exactly once");
         test.expect(oldBox != null && oldBox.extract(99, s -> true, false) == null && oldBox.insert(copper, false) == 0
@@ -325,6 +341,7 @@ final class TrainWorkshopTests {
         test.expect(after == copy && after != before && payload(after) && after.phase() == before.phase()
             && after.contents().equals(before.contents()) && after.heading() == EAST,
             "restore the in-flight workshop with its paid frame, first drop, settings, heading and motion");
+        test.expect(after.detects(world, home), "the selected tank liquid still matches after a rail reload");
     }
 
     private boolean stopped(long p, int lane) {
