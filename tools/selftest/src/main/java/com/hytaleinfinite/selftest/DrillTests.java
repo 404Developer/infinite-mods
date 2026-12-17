@@ -140,6 +140,10 @@ final class DrillTests {
         for (int lane : new int[] {stone, fast, backwards, still}) {
             put(lane, STONE);
         }
+        test.place(fast, y - 1, z0 + 2, "Kinetic_Depot", Direction.UP);
+        test.place(backwards, y - 1, z0 + 2, "Kinetic_Depot", Direction.UP);
+        var full = ItemLookup.find(world, backwards, y - 1, z0 + 2, Direction.UP);
+        test.expect(full != null && full.insert(new ItemStack(BAR, 1), false) == 1, "occupy a drill outlet");
         put(ore, ORE);
         put(grass, GRASS);
         put(trap, TRAP);
@@ -209,6 +213,10 @@ final class DrillTests {
         Drills.inspect(world, trap, y, z0 + 1, lines);
         test.expect(lines.equals(List.of("Drill: nothing in front of it to break")), "the probe says so " + lines);
         test.expect(count(stone, COBBLE) == 1, "stone drilled drops cobble, as for a pickaxe " + dropped(stone));
+        test.expect(stored(fast, 1, COBBLE) && count(fast, COBBLE) == 0,
+            "the generator sends one cobble to the depot directly underneath");
+        test.expect(stored(backwards, 1, BAR) && count(backwards, COBBLE) == 1,
+            "a blocked outlet leaves the drop loose and keeps its first stack " + dropped(backwards));
         test.expect(count(ore, "Ore_Iron") == 1 && count(ore, "Rock_Slate_Cobble") == 1, "iron ore, its ore and cobble " + dropped(ore));
         test.expect(count(chest, CHEST) == 1 && count(chest, BAR) == 7, "a chest, itself and what was in it " + dropped(chest));
         test.expect(count(grass, GRASS) == 0, "and a plant, what it drops for a player: nothing " + dropped(grass));
@@ -217,6 +225,8 @@ final class DrillTests {
     /** Stone put in front of a drill that's broken its last: it breaks that too, as it would a cobblestone generator's. */
     private void placeAgain() {
         DroppedItems.collect(world, new Vector3d(stone, y - 1, z0 + 1), new Vector3d(stone + 1, y + 2, z0 + 4), new Bin());
+        test.place(stone, y - 2, z0 + 2, "Kinetic_Depot", Direction.UP);
+        test.place(stone, y - 1, z0 + 2, "Kinetic_Chute", Direction.UP);
         broke.remove(stone);
         turned.put(stone, world.getTick());
         put(stone, STONE);
@@ -226,7 +236,14 @@ final class DrillTests {
     private void checkBrokenAgain() {
         // Idle, it looks once a step; the first blow comes the step after it sees the stone.
         expectBroke(stone, 45, "a drill breaks stone put in front of it after its last");
-        test.expect(count(stone, COBBLE) == 1, "and drops its cobble " + dropped(stone));
+        test.expect(stored(stone, 2, COBBLE) && count(stone, COBBLE) == 0,
+            "the replacement stone sends exactly one cobble through the chute " + dropped(stone));
+    }
+
+    private boolean stored(int lane, int below, String id) {
+        var port = ItemLookup.find(world, lane, y - below, z0 + 2, null);
+        var found = port == null ? null : port.extract(99, s -> id.equals(s.getItemId()), true);
+        return !ItemStack.isEmpty(found) && found.getQuantity() == 1;
     }
 
     private void put(int lane, String id) {

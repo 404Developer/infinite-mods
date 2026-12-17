@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -19,6 +20,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mobile.WorkshopDrops;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -140,7 +142,7 @@ public final class Drills {
         if (drill.progress >= THROUGH) {
             boolean done = saw ? TreeFelling.cut(world, at)
                 : !BlockMotion.occupied(world, at) && !BlockMotion.occupied(world, BlockPos.offset(at, Direction.UP))
-                    && BlockBreaking.shatter(world, bx, by, bz);
+                    && breakMaterial(world, at, block, bx, by, bz);
             if (!done) {
                 // Hold the final stroke while the target or its support is occupied.
                 drill.progress = THROUGH - 1;
@@ -154,6 +156,19 @@ public final class Drills {
         drill.wait = (int) Math.min(Integer.MAX_VALUE, hardness / strength);
         BlockBreaking.crack(world, bx, by, bz, drill.progress / (float) THROUGH);
         return true;
+    }
+
+    /** Route the actual drops of a generator block into its support, leaving overflow at the bit. */
+    private static boolean breakMaterial(World world, long at, BlockType block, int x, int y, int z) {
+        boolean generator = switch (Blocks.withoutState(block).getId()) {
+            case "Rock_Stone", "Rock_Stone_Cobble", "Rock_Calcite", "Rock_Volcanic", "Rock_Magma_Cooled" -> true;
+            default -> false;
+        };
+        if (generator && y > 0 && Blocks.sectionRef(world, x, y - 1, z) != null) {
+            var outlet = ItemLookup.find(world, x, y - 1, z, Direction.UP);
+            if (outlet != null && outlet.canInsert()) return WorkshopDrops.drill(world, at, block, outlet);
+        }
+        return BlockBreaking.shatter(world, x, y, z);
     }
 
     /**

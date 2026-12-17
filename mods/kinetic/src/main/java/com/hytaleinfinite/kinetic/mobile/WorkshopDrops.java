@@ -143,6 +143,11 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
         return simulate || gather(world, pos, block, freight, false, held);
     }
 
+    /** Catch only stacks created by this drill stroke. */
+    public static boolean drill(World world, long pos, BlockType block, ItemPort outlet) {
+        return gather(world, pos, block, outlet, false);
+    }
+
     static boolean gather(World world, long pos, BlockType expected, ItemPort freight, boolean crop) {
         return gather(world, pos, expected, freight, crop, null);
     }
