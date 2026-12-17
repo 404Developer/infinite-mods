@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
@@ -140,6 +141,9 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
         chest(9, 2).addItemStack(new ItemStack(STICK, 4));
         chute(12, 1).amount(3);
         ItemPort supply = ItemLookup.find(world, x + 12, y + 2, z, DOWN);
+        var always = KineticSettings.CODEC.decode(
+            new org.bson.BsonDocument("CreativeCrateAlwaysActive", org.bson.BsonBoolean.TRUE), new ExtraInfo());
+        test.expect(SupplyCrate.enabled(world, always), "a server can allow creative supply in an empty world");
         test.expect(!SupplyCrate.enabled(world) && !supply.canInsert() && !supply.canExtract()
             && supply.insert(new ItemStack(STICK, 4), false) == 0, "an empty test world has no creative supply or item sink");
     }
@@ -179,6 +183,7 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
 
     /** Exercise both real pages and a retained port across a change of game mode. */
     void use(ScreenTests screens, PretendPlayer player, Runnable then) {
+        player.keepUp(true);
         var ref = player.ref().getReference();
         var store = ref.getStore();
         GameMode before = store.getComponent(ref, Player.getComponentType()).getGameMode();
@@ -232,6 +237,20 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
                     && first != null && first.getQuantity() == 3 && second != null && second.getQuantity() == 3,
                     "simulated and repeated real draws from " + face + " respect the item's stack limit");
             }
+            test.expect(!side.canInsert() && side.insert(new ItemStack(STICK, 1), false) == 0
+                && "Reject".equals(player.text("IntakeText")), "the default crate refuses incoming items");
+            player.click("Intake");
+        });
+        test.later(27, () -> {
+            SupplyCrate saved = SupplyCrate.CODEC.decode(SupplyCrate.CODEC.encode(crate, new ExtraInfo()), new ExtraInfo());
+            var iron = new ItemStack(IRON, 7);
+            test.expect(saved.destroysInputs() && "Delete".equals(player.text("IntakeText"))
+                && side.canInsertAll(List.of(iron, iron)), "explicit item disposal survives a save");
+            for (Direction face : ALL) {
+                ItemPort port = ItemLookup.find(world, x + 12, y + 2, z, face);
+                test.expect(port.canInsert() && port.insert(iron, true) == 7 && port.insert(iron, false) == 7
+                    && STICK.equals(crate.sample().getItemId()), "disposal leaves the selected supply intact on " + face);
+            }
         });
         test.later(52, () -> {
             int delivered = count(12, 0, STICK);
@@ -240,7 +259,8 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
             player.click("Sample0", 0, false);
         });
         test.later(55, () -> {
-            test.expect(!side.canExtract() && crate.sample() == null && bar.getItemStack((short) 1).getQuantity() == 11,
+            test.expect(!side.canExtract() && side.insert(new ItemStack(IRON, 3), false) == 3
+                && crate.sample() == null && bar.getItemStack((short) 1).getQuantity() == 11,
                 "clearing the crate stops even cached ports without paying out a sample");
             player.click("Hotbar", 1, false);
         });
@@ -248,6 +268,9 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(side.canExtract(), "the crate can be set up again");
             Player.setGameMode(ref, GameMode.Adventure, store);
             crate.configure(world, player.ref(), new ItemStack(IRON, 1));
+            crate.toggleInputs(world, player.ref());
+            test.expect(crate.destroysInputs() && !side.canInsert() && side.insert(new ItemStack(IRON, 1), false) == 0,
+                "leaving Creative disables the sink and locks its setting");
             test.expect(page(player, 2) == null && STICK.equals(crate.sample().getItemId())
                 && !side.canExtract() && side.extract(4, s -> true, false) == null,
                 "leaving Creative blocks opening, editing and automation immediately");

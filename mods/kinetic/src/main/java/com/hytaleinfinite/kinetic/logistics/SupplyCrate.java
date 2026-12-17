@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.logistics;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.ArchetypeChunk;
@@ -25,6 +26,8 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
+import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -37,9 +40,12 @@ public final class SupplyCrate implements Component<ChunkStore> {
         .documentation("An unlimited item source for creative builds.")
         .append(new KeyedCodec<>("Sample", ItemStack.CODEC), SupplyCrate::sample, c -> c.sample)
         .documentation("The item to supply. Empty turns off the source.").add()
+        .append(new KeyedCodec<>("DestroyInputs", Codec.BOOLEAN), (c, v) -> c.destroy = v, c -> c.destroy)
+        .documentation("Explicitly discard items inserted by machines. Off for existing and new crates.").add()
         .build();
 
     @Nullable private ItemStack sample;
+    private boolean destroy;
     private long movingUntil;
 
     public static void setup(JavaPlugin plugin) {
@@ -52,6 +58,7 @@ public final class SupplyCrate implements Component<ChunkStore> {
             SupplyCrate crate = at(world, x, y, z);
             if (crate != null) {
                 lines.add(crate.sample == null ? "Choose a supply with F" : "Supplies: " + Format.items(crate.sample));
+                lines.add(crate.destroy ? "Input · Permanently deletes items" : "Input · Reject");
                 if (!enabled(world)) {
                     lines.add("Paused · All players must be in Creative");
                 }
@@ -66,7 +73,7 @@ public final class SupplyCrate implements Component<ChunkStore> {
 
     @Nullable public ItemStack sample() { return sample; }
 
-    public boolean supplying(World world) { return sample != null && world.getTick() < movingUntil; }
+    public boolean supplying(World world) { return (sample != null || destroy) && enabled(world) && world.getTick() < movingUntil; }
 
     private void sample(@Nullable ItemStack stack) {
         sample = ItemStack.isEmpty(stack) ? null : new ItemStack(stack.getItemId(), 1);
@@ -84,8 +91,19 @@ public final class SupplyCrate implements Component<ChunkStore> {
         }
     }
 
-    /** Automation has no player of its own. Pause it in empty worlds and mixed game modes. */
+    public boolean destroysInputs() { return destroy; }
+
+    public void toggleInputs(World world, PlayerRef player) {
+        if (creative(world, player)) destroy = !destroy;
+    }
+
+    /** Creative placement and editing are checked separately from automation permissions. */
     public static boolean enabled(World world) {
+        return enabled(world, KineticSettings.current());
+    }
+
+    public static boolean enabled(World world, KineticSettings settings) {
+        if (settings.creativeCrateAlwaysActive()) return true;
         var players = world.getPlayerRefs();
         for (PlayerRef player : players) {
             if (!creative(world, player)) {
@@ -96,11 +114,22 @@ public final class SupplyCrate implements Component<ChunkStore> {
     }
 
     private record Source(SupplyCrate crate, World world, int x, int y, int z) implements ItemPort {
-        @Override public boolean canInsert() { return false; }
-        @Override public int insert(@Nonnull ItemStack stack, boolean simulate) { return 0; }
+        private boolean active() { return at(world, x, y, z) == crate && enabled(world); }
+
+        @Override public boolean canInsert() { return crate.destroy && active(); }
+
+        @Override public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
+            return canInsert() && stacks.stream().noneMatch(s -> ItemStack.isEmpty(s));
+        }
+
+        @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
+            if (ItemStack.isEmpty(stack) || !canInsert()) return 0;
+            if (!simulate) crate.movingUntil = world.getTick() + 16;
+            return stack.getQuantity();
+        }
 
         @Override public boolean canExtract() {
-            return crate.sample != null && at(world, x, y, z) == crate && enabled(world);
+            return crate.sample != null && active();
         }
 
         @Override @Nullable
@@ -148,6 +177,7 @@ public final class SupplyCrate implements Component<ChunkStore> {
     @Override public SupplyCrate clone() {
         SupplyCrate copy = new SupplyCrate();
         copy.sample = sample;
+        copy.destroy = destroy;
         return copy;
     }
 }

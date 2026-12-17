@@ -131,6 +131,21 @@ $C.@PageOverlay {
       );
     }
 
+    Button #Intake {
+      Anchor: (Left: 106, Top: 138, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Stop.png"),
+        Hovered: (Background: "Kinetic_Controls/StopHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/StopPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #IntakeText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
     Label #Choice {
       Anchor: (Left: 56, Top: 196, Width: 488, Height: 38);
       Style: (FontSize: 18, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);

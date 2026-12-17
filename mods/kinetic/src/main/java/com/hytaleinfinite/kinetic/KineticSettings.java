@@ -166,6 +166,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("BreakOnDriveFault", Codec.BOOLEAN),
             (s, v) -> s.breakOnDriveFault = v, s -> s.breakOnDriveFault)
         .documentation("Drop a permitted drive part on placement faults or sustained rapid speed changes.").add()
+        .append(new KeyedCodec<>("CreativeCrateAlwaysActive", Codec.BOOLEAN),
+            (s, v) -> s.creativeCrateAlwaysActive = v, s -> s.creativeCrateAlwaysActive)
+        .documentation("Allow automation on preconfigured Creative Supply Crates in empty and mixed-mode worlds. Only Creative players may place and edit crates.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -244,6 +247,8 @@ public final class KineticSettings {
 
     private boolean breakOnDriveFault = true;
 
+    private boolean creativeCrateAlwaysActive;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -285,6 +290,7 @@ public final class KineticSettings {
     public int sailsPerRpm() { return sailsPerRpm; }
     public int windmillMaxRpm() { return windmillMaxRpm; }
     public boolean breakOnDriveFault() { return breakOnDriveFault; }
+    public boolean creativeCrateAlwaysActive() { return creativeCrateAlwaysActive; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

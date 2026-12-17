@@ -185,6 +185,7 @@ def controls(smart):
         yield label("items", 237, 129, 34, 19)
     else:
         yield routing.grid("Sample0", 136, 66)
+        yield button("Intake", "Stop", "", 53, 69, True)
         yield label("", 28, 98, 244, 19, 18, "#fff1d5", " #Choice")
         yield label("", 28, 119, 244, 18, 16, "#7cfbe3", " #Status")
         yield label("%kinetic.customUI.feed.fresh", 28, 140, 244, 17, 14)
