@@ -103,7 +103,7 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
                     && view.visible().contains("#ByName") && !view.visible().contains("#Empty"),
                     "the network shows a live header, total and six rows in name order");
                 test.expect(view.controls().containsAll(Set.of("#Plus", "#Minus", "#SortName", "#SortCount",
-                    "#Previous", "#Next", "#Close", "#Search", "#Destination", "#Pick5", "#Add0", "#Less0", "#Send", "#Write", "#Partial"))
+                    "#Previous", "#Next", "#Close", "#Catalogue", "#Offers", "#Search", "#Destination", "#Pick5", "#Add0", "#Less0", "#Send", "#Write", "#Partial"))
                     && view.controls().stream().noneMatch(key -> key.startsWith("#Icon") || key.startsWith("#Product")),
                     "the ledger accepts text and row choices but never binds item pictures as storage");
             }
@@ -234,6 +234,26 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
                 && reader.offers(world, x + 21, y, z + 6, player.ref().getUuid()).size() == GOODS.size()
                 && reader.offers(world, x + 21, y, z + 6, guest.getUuid()).isEmpty(),
                 "matching private stations share stock only with their owner");
+            player.type("Search", "Ingredient_Stick");
+            player.click("Catalogue");
+        });
+        test.later(79, () -> {
+            test.expect(player.seen().contains("#Offers") && !player.seen().contains("#Row0")
+                && "1 / 1".equals(player.text("Page")) && player.slots("Offers").equals(List.of("4 " + GOODS.getFirst())),
+                "grid mode keeps the active search and shows genuine stock without exposing metadata");
+            player.click("Offers", 53, false);
+            player.click("Offers", 0, true);
+        });
+        test.later(84, () -> {
+            int stack = new ItemStack(GOODS.getFirst()).getItem().getMaxStack();
+            test.expect(Integer.toString(stack).equals(player.text("Amount0")) && "1 / 9".equals(player.text("LineTotal")),
+                "right-click adds the actual item stack limit and ignores empty grid slots");
+            player.click("Offers", 0, false);
+        });
+        test.later(89, () -> {
+            int stack = new ItemStack(GOODS.getFirst()).getItem().getMaxStack();
+            test.expect(Integer.toString(stack + 10).equals(player.text("Amount0")) && "4".equals(player.text("Total")),
+                "primary grid clicks use the ten-item step without withdrawing goods");
             player.click(BlockScreen.CLOSE);
         });
         test.later(98, () -> {

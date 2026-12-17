@@ -28,7 +28,8 @@ import org.joml.Vector3i;
 public final class FreightScreen extends BlockScreen {
     public static final String ID = "Kinetic_Stock_Ledger";
     private static final int ROWS = 6;
-    private static final int[] STEPS = {1, 10, Parcel.LIMIT, ShoppingListUse.ORDER_LIMIT};
+    private static final int GRID_SIZE = 9 * 6;
+    private static final int[] STEPS = {1, 10, Parcel.LIMIT, 256, 1024, ShoppingListUse.ORDER_LIMIT};
     private static final List<String> BUTTONS = buttonsForRows();
 
     private record Row(ItemStack sample, String name, int count) {
@@ -46,6 +47,7 @@ public final class FreightScreen extends BlockScreen {
     private String notice = "";
     private int cartPage;
     private int step;
+    private boolean grid;
     private int page;
     private int pages = 1;
     private int network;
@@ -64,7 +66,7 @@ public final class FreightScreen extends BlockScreen {
 
     private static List<String> buttonsForRows() {
         var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
-            "Access", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send"));
+            "Access", "Catalogue", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send"));
         for (int i = 0; i < ROWS; i++) {
             keys.add("Pick" + i);
             keys.add("Add" + i);
@@ -107,6 +109,16 @@ public final class FreightScreen extends BlockScreen {
     }
 
     @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
+    @Override @Nonnull protected List<String> previewGrids() { return List.of("Offers"); }
+
+    @Override protected void previewClick(@Nonnull String source, int slot, boolean right) {
+        if (!grid || !nearby() || differentNetwork() || slot < 0 || slot >= GRID_SIZE) return;
+        int index = page * GRID_SIZE + slot;
+        if (index >= shown.size()) return;
+        var sample = shown.get(index).sample;
+        add(sample, right ? Math.max(1, sample.getItem().getMaxStack()) : STEPS[step]);
+    }
+
     @Override @Nonnull protected List<String> textFields() { return List.of("Search", "Destination"); }
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
         return switch (button) {
@@ -143,6 +155,10 @@ public final class FreightScreen extends BlockScreen {
                 } else link.cycleNetwork(button.equals("Plus") ? 1 : -1);
                 BlockEntities.markChanged(world, x, y, z);
             }
+            case "Catalogue" -> {
+                page = grid ? page * GRID_SIZE / ROWS : page * ROWS / GRID_SIZE;
+                grid = !grid;
+            }
             case "SortName", "SortCount" -> {
                 byCount = button.equals("SortCount");
                 page = 0;
@@ -163,6 +179,7 @@ public final class FreightScreen extends BlockScreen {
             default -> {
                 int row = button.charAt(button.length() - 1) - '0';
                 if (button.startsWith("Pick")) {
+                    if (grid) return;
                     int index = page * ROWS + row;
                     if (index < shown.size()) add(shown.get(index).sample, STEPS[step]);
                 } else {
@@ -246,7 +263,7 @@ public final class FreightScreen extends BlockScreen {
             return;
         }
         if (cart.size() > Parcel.SLOTS || cart.stream().anyMatch(s -> s.getQuantity() > ShoppingListUse.ORDER_LIMIT)) {
-            notice = "Write up to 9 products of 256 each";
+            notice = "Write up to 9 products of " + ShoppingListUse.ORDER_LIMIT + " each";
             return;
         }
         var bar = hotbar();
@@ -303,7 +320,7 @@ public final class FreightScreen extends BlockScreen {
             .map(offer -> new Row(offer.sample(), name(offer.sample()), offer.count()))
             .filter(row -> search.matches(row.id(), row.name)).sorted(byCount ? BY_COUNT : BY_NAME).toList();
         empty = shown.isEmpty();
-        pages = Math.max(1, Math.ceilDiv(shown.size(), ROWS));
+        pages = Math.max(1, Math.ceilDiv(shown.size(), grid ? GRID_SIZE : ROWS));
         page = Math.min(page, pages - 1);
         view.text("#Network", link.networkLabel());
         view.text("#Page", (page + 1) + " / " + pages);
@@ -314,10 +331,19 @@ public final class FreightScreen extends BlockScreen {
         view.visible("#ByCount", byCount);
         view.visible("#Paused", paused);
         view.visible("#Order", !paused);
+        view.text("#CatalogueText", grid ? "List" : "Grid");
+        view.visible("#ListCaption", !grid);
+        view.visible("#GridCaption", grid);
+        view.visible("#Offers", grid && !empty);
+        if (grid && !empty) {
+            int from = page * GRID_SIZE;
+            var stock = shown.subList(from, Math.min(shown.size(), from + GRID_SIZE));
+            view.slots("#Offers", stock.stream().map(row -> new ItemStack(row.id(), row.count)).toList());
+        }
         for (int i = 0; i < ROWS; i++) {
             int index = page * ROWS + i;
-            view.visible("#Row" + i, index < shown.size());
-            if (index < shown.size()) {
+            view.visible("#Row" + i, !grid && index < shown.size());
+            if (!grid && index < shown.size()) {
                 Row row = shown.get(index);
                 view.text("#Item" + i, shorten(row.name, 25));
                 view.text("#Count" + i, row.count == Integer.MAX_VALUE ? "Infinite" : Format.number(row.count));

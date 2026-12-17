@@ -204,16 +204,55 @@ $C.@PageOverlay {
       Visible: false;
     }
 
-    Label {
-      Anchor: (Left: 116, Top: 174, Width: 300, Height: 26);
+    Button #Catalogue {
+      Anchor: (Left: 470, Top: 60, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #CatalogueText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Group #ListCaption {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 174, Width: 624, Height: 26);
+      Label {
+      Anchor: (Left: 116, Top: 0, Width: 300, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.ledger.items;
     }
-
-    Label {
-      Anchor: (Left: 420, Top: 174, Width: 152, Height: 26);
+      Label {
+      Anchor: (Left: 420, Top: 0, Width: 152, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.ledger.quantity;
+    }
+    }
+
+    Label #GridCaption {
+      Anchor: (Left: 48, Top: 174, Width: 528, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.gridHint;
+    }
+
+    ItemGrid #Offers {
+      Anchor: (Left: 44, Top: 202, Width: 536, Height: 356);
+      SlotsPerRow: 9;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 4,
+        SlotBackground: "Kinetic_Routing/Slot.png"
+      );
     }
 
     Group #Row0 {

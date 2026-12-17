@@ -24,7 +24,7 @@ import javax.annotation.Nullable;
 /** Reusable instructions only. No stack read from a shopping list ever enters an inventory. */
 public final class ShoppingListUse extends SimpleInstantInteraction {
     public static final String ITEM = "Kinetic_Shopping_List";
-    public static final int ORDER_LIMIT = 256;
+    public static final int ORDER_LIMIT = 4096;
     private static final String PARTIAL = "KineticAllowPartial";
     private static final String KEY = "KineticShoppingList";
     private static final String COST = "KineticShoppingCost";

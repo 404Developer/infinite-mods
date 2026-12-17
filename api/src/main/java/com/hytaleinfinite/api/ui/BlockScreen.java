@@ -125,6 +125,11 @@ public abstract class BlockScreen extends CustomUIPage {
     @Nonnull
     protected Collection<String> textFields() { return List.of(); }
 
+    /** Read-only item grids may act as pickers. They are never routed to the inventory mover. */
+    @Nonnull protected Collection<String> previewGrids() { return List.of(); }
+
+    protected void previewClick(@Nonnull String grid, int slot, boolean right) {}
+
     /** An edit to a declared text control, including an empty string when the player clears it. */
     protected void input(@Nonnull String field, @Nonnull String value) {}
 
@@ -233,6 +238,7 @@ public abstract class BlockScreen extends CustomUIPage {
                 bindGrid(events, HOTBAR);
             }
         }
+        for (String grid : previewGrids()) bindGrid(events, grid);
         for (String button : buttons()) {
             bindButton(events, button);
         }
@@ -296,7 +302,9 @@ public abstract class BlockScreen extends CustomUIPage {
         } else if (!isThere()) {
             return;
         } else if (click.grid != null) {
-            click(click.grid, click.slot, click.right ? 1 : Integer.MAX_VALUE);
+            if (previewGrids().contains(click.grid)) {
+                if (current && click.slot >= 0) previewClick(click.grid, click.slot, click.right);
+            } else click(click.grid, click.slot, click.right ? 1 : Integer.MAX_VALUE);
         } else if (click.value != null) {
             if (click.button != null && textFields().contains(click.button)) {
                 input(click.button, click.value);

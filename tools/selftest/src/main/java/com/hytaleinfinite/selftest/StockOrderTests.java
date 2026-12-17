@@ -70,7 +70,8 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         var nine = java.util.stream.IntStream.range(0, 9)
             .mapToObj(i -> lot.withMetadata("Lot", Codec.INTEGER, i)).toList();
         test.expect(nine.equals(ShoppingListUse.read(ShoppingListUse.write(paper, nine)))
-            && ShoppingListUse.write(paper, List.of(lot.withQuantity(257))) == null
+            && List.of(lot.withQuantity(4096)).equals(ShoppingListUse.read(ShoppingListUse.write(paper, List.of(lot.withQuantity(4096)))))
+            && ShoppingListUse.write(paper, List.of(lot.withQuantity(4097))) == null
             && ShoppingListUse.write(paper, List.of(lot, lot.withQuantity(2))) == null
             && ShoppingListUse.write(paper, List.of(new ItemStack(Parcel.LARGE))) == null
             && ShoppingListUse.write(paper, List.of(paper)) == null,

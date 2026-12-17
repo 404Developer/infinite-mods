@@ -896,8 +896,15 @@ def ledger_controls():
       Background: "{LEDGER}/Sort.png";
       Visible: false;
     }}"""
-    yield label(key + "items", 58, 87, 150, 13, 14, "#eecb6a")
-    yield label(key + "quantity", 210, 87, 76, 13, 14, "#eecb6a")
+    yield button("Catalogue", "Action", "", 235, 30, dynamic=True)
+    yield f"""Group #ListCaption {{
+      LayoutMode: Full;
+      {anchor(0, 87, 312, 13)}
+      {label(key + "items", 58, 0, 150, 13, 14, "#eecb6a")}
+      {label(key + "quantity", 210, 0, 76, 13, 14, "#eecb6a")}
+    }}"""
+    yield label(key + "gridHint", 24, 87, 264, 13, 14, "#eecb6a", " #GridCaption")
+    yield grid("Offers", 22, 101, 9, 178)
     for i in range(6):
         y = 101 + i * 30
         fields = grid("Icon" + str(i), 28, 0)
