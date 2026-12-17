@@ -184,6 +184,7 @@ public final class PotatoCannon extends SimpleInstantInteraction {
             if (cause == null) return;
             var hit = new Damage(new Damage.ProjectileSource(shot.owner, pellet), cause, shot.round.power());
             DamageSystems.executeDamage(target, buffer, hit);
+            if (!hit.isCancelled() && hit.getAmount() > 0) ProduceEffects.hit(buffer, target, shot.owner, shot.round);
         }
     }
 }

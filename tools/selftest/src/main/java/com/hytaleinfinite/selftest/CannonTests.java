@@ -4,7 +4,10 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
+import com.hypixel.hytale.server.core.asset.type.entityeffect.config.OverlapBehavior;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -49,6 +52,27 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
             }
         });
         return shots[0];
+    }
+
+    private void effect(PretendPlayer visitor, ItemContainer bar, short next, Produce kind) {
+        var actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var result = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + .01, z + .5), new Rotation3f());
+        if (!test.expect(result != null && result.first().isValid(), "spawn a produce target · " + kind)) return;
+        var npc = result.first();
+        var effects = store.getComponent(npc, EffectControllerComponent.getComponentType());
+        var effect = EntityEffect.getAssetMap().getAsset(kind == Produce.CHILLI ? "Burn" : "Poison_T1");
+        if (kind == Produce.AZURE) effects.addEffect(npc, effect, 4f, OverlapBehavior.OVERWRITE, store);
+        bar.setItemStackForSlot(next, new ItemStack(kind.item()), false);
+        test.later(3, () -> {
+            var at = new Vector3d(store.getComponent(npc, TransformComponent.getComponentType()).getPosition()).add(0, .58, 0);
+            store.getComponent(actor, HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(BlockHit.eye(store, actor), at));
+            test.expect(effects.hasEffect(effect) == (kind == Produce.AZURE) && fire(visitor), "launch the selected " + kind);
+        });
+        test.later(13, () -> {
+            test.expect(effects.hasEffect(effect) == (kind != Produce.AZURE), "native status after " + kind + " impact");
+            if (npc.isValid()) store.removeEntity(npc, RemoveReason.REMOVE);
+        });
     }
 
     private static void restore(ItemContainer items, short slot, ItemStack item) {
@@ -134,6 +158,13 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(reload + 25, () -> {
             test.expect(flying(Produce.RICE) == 0, "a wall stops the whole spread");
+        });
+        int start = reload + 31;
+        for (var kind : new Produce[]{Produce.CHILLI, Produce.POISON, Produce.AZURE}) {
+            test.later(start, () -> effect(visitor, bar, next, kind));
+            start += Math.max(15, kind.delay(world.getTps()) + 5);
+        }
+        test.later(start, () -> {
             for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
                 Blocks.place(world, x + i, y - 1, z + j, "air", Direction.UP);
                 Blocks.place(world, x + i, y + j, z - 2, "air", Direction.UP);
