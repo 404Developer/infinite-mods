@@ -2500,6 +2500,8 @@ def build_belt() -> None:
     item.save(folder / "Belt.blockymodel", folder / "Belt.png")
     save_png(render_icon(item), KINETIC / "Common/Icons/ItemsGenerated/Kinetic_Belt.png")
     outline.save(KINETIC, "/Kinetic", "Kinetic_Outline_Shaft", "Shaft", BRASS, 3)
+    outline.save(KINETIC, "/Kinetic", "Kinetic_Belt_Route", "Shaft", EMERALD, 3, .57)
+    outline.save(KINETIC, "/Kinetic", "Kinetic_Belt_Blocked", "Shaft", RED, 3, .57)
     _made[0] = made
 
 

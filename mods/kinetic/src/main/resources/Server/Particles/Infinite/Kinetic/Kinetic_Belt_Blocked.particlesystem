@@ -1,0 +1,53 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Belt_Blocked",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0.285
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Belt_Blocked",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0,
+        "Z": -0.285
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Belt_Blocked",
+      "PositionOffset": {
+        "X": 0.285,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Belt_Blocked",
+      "PositionOffset": {
+        "X": -0.285,
+        "Y": 0,
+        "Z": 0
+      },
+      "RotationOffset": {
+        "Yaw": 90
+      }
+    },
+    {
+      "SpawnerId": "Kinetic_Belt_Blocked_Flat",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 0.285,
+        "Z": 0
+      }
+    }
+  ],
+  "LifeSpan": 2.0,
+  "BoundingRadius": 2,
+  "IsImportant": true
+}

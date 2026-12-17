@@ -381,6 +381,18 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("belts".equals(System.getProperty("infinite.test"))) {
+                int last = belts.schedule(30);
+                step(last + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect the belt builder")) {
+                            var edits = new BeltEditTests(this, world, LAB + 3, 252, OZ + 3);
+                            later(12, () -> belts.use(visitor, () -> edits.use(visitor, this::finish)));
+                        } else finish();
+                    });
+                });
             } else if ("rules".equals(System.getProperty("infinite.test"))) {
                 int last = new DriveRuleTests(this, world, LAB + 2, 98, OZ + 2).schedule();
                 var streamed = new DriveStreamingTests(this, world, LAB + 4, 218, OZ + 32);

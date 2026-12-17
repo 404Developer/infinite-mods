@@ -31,6 +31,7 @@ import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +70,8 @@ public final class BeltBuilder {
     static final String OUTLINE = "Kinetic_Outline_Shaft";
     /** How far from the shaft they've chosen a player can go before it's forgotten, in blocks. */
     private static final double FORGET = 40;
+    private static final String VALID = "Kinetic_Belt_Route";
+    private static final String BLOCKED = "Kinetic_Belt_Blocked";
     /** How often the outline round it's drawn, in ticks: a little less than the particles last. */
     private static final int EVERY = 36;
     private static final String BUILT_SOUND = "SFX_Default_Build";
@@ -83,6 +86,10 @@ public final class BeltBuilder {
         private final World world;
         private final Vector3i shaft;
         private long shown = -1;
+        private long checked = -1;
+        private long traced = -1;
+        private Vector3i target;
+        private String effect;
 
         private Choice(World world, Vector3i shaft) {
             this.world = world;
@@ -310,21 +317,65 @@ public final class BeltBuilder {
             Store<EntityStore> store = entity == null || !entity.isValid() ? null : entity.getStore();
             TransformComponent transform = store == null ? null : store.getComponent(entity, TransformComponent.getComponentType());
             Vector3d middle = new Vector3d(choice.shaft.x + 0.5, choice.shaft.y + 0.5, choice.shaft.z + 0.5);
-            if (choice.world != world || transform == null || transform.getPosition().distance(middle) > FORGET || shaft(world, choice.shaft) == null) {
+            if (choice.world != world || transform == null || transform.getPosition().distance(middle) > Math.max(FORGET, longest() + WorkshopAim.REACH) || shaft(world, choice.shaft) == null) {
                 forget(player);
                 continue;
             }
             ItemStack held = InventoryComponent.getItemInHand(store, entity);
             if (ItemStack.isEmpty(held) || !held.getItemId().equals(ITEM)) {
                 hide(player, choice);
-            } else if (choice.shown < 0 || tick - choice.shown >= EVERY) {
-                choice.shown = tick;
-                ParticleUtil.spawnParticleEffect(OUTLINE, middle, List.of(entity), store);
+            } else {
+                if (choice.shown < 0 || tick - choice.shown >= EVERY) {
+                    choice.shown = tick;
+                    ParticleUtil.spawnParticleEffect(OUTLINE, middle, List.of(entity), store);
+                }
+                if (choice.checked < 0 || tick - choice.checked >= 3) {
+                    choice.checked = tick;
+                    preview(player, entity, choice, tick);
+                }
             }
         }
     }
 
+    private static void preview(PlayerRef player, Ref<EntityStore> entity, Choice choice, long tick) {
+        var first = choice.shaft;
+        var next = WorkshopAim.find(choice.world, entity, WorkshopAim.REACH);
+        if (next == null || next.equals(first)) {
+            clearPath(player, choice);
+            return;
+        }
+        String effect = plan(choice.world, first, next).refusal() == null ? VALID : BLOCKED;
+        if (!next.equals(choice.target) || !effect.equals(choice.effect)) {
+            clearPath(player, choice);
+            choice.target = new Vector3i(next);
+            choice.effect = effect;
+        } else if (tick - choice.traced < EVERY) return;
+        choice.traced = tick;
+        var d = new Vector3i(next).sub(first);
+        int steps = Math.min(64, Math.max(Math.abs(d.x), Math.max(Math.abs(d.y), Math.abs(d.z))));
+        var audience = List.of(entity);
+        for (int i = 1; i <= steps; i++) {
+            var point = new Vector3d(first.x + .5, first.y + .5, first.z + .5)
+                .add(d.x * (double) i / steps, d.y * (double) i / steps, d.z * (double) i / steps);
+            ParticleUtil.spawnParticleEffect(effect, point, audience, entity.getStore());
+        }
+    }
+
+    private static void clearPath(PlayerRef player, Choice choice) {
+        var a = choice.shaft;
+        var b = choice.target;
+        if (b == null) return;
+        player.getPacketHandler().writeNoCache(new CancelParticleSystems(
+            new Position(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z)),
+            new Position(Math.max(a.x, b.x) + 1, Math.max(a.y, b.y) + 1, Math.max(a.z, b.z) + 1),
+            new String[]{choice.effect}, true));
+        choice.target = null;
+        choice.effect = null;
+    }
+
     private static void hide(PlayerRef player, Choice choice) {
+        clearPath(player, choice);
+        choice.checked = -1;
         if (choice.shown < 0) {
             return;
         }
