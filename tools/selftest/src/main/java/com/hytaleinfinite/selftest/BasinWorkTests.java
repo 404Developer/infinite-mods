@@ -123,6 +123,16 @@ final class BasinWorkTests {
             "liquid mixing and compacting recipes all load (" + liquid.size() + " and " + compact.size() + ")");
         var failed = new ArrayList<String>();
         var all = new ArrayList<>(liquid);
+        var brews = Mixes.of(new Mixer()).stream().filter(Mixes.Mix::brewing).toList();
+        test.expect(brews.size() >= 17 && brews.stream().allMatch(b -> b.heat() == MachineRecipes.Heat.HEATED
+                && b.give().getFirst().amount() == 1000 && b.take().getFirst().amount() == 1000
+                && b.ingredients().stream().noneMatch(p -> p.getItemId() != null && p.getItemId().startsWith("Potion_"))),
+            "bulk potion recipes accept a bucket of water or a base brew · " + brews.size());
+        test.expect(brews.stream().anyMatch(b -> b.give().getFirst().id().equals("Potion_Health_Greater")
+                && b.take().getFirst().id().equals("Potion_Health"))
+            && brews.stream().anyMatch(b -> b.give().getFirst().id().equals("Potion_Antidote")
+                && b.take().getFirst().id().equals("Water")), "antidote uses water and potion upgrades use their predecessor");
+        all.addAll(brews);
         all.addAll(compact);
         for (var mix : all) {
             if (!run(mix)) {

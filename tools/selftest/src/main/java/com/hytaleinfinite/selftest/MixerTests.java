@@ -1,5 +1,7 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
+
 import com.hypixel.hytale.builtin.crafting.CraftingPlugin;
 import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -313,7 +315,7 @@ final class MixerTests {
             kinds += basin.insert(new ItemStack(item, 2), false) == 2 ? 1 : 0;
         }
         test.expect(kinds == 9 && basin.insert(new ItemStack("Plant_Crop_Wheat_Item", 1), true) == 0, "nine kinds, and no more (" + kinds + ")");
-        Basin loaded = Basin.CODEC.decode(Basin.CODEC.encode(basin));
+        Basin loaded = Basin.CODEC.decode(Basin.CODEC.encode(basin, new ExtraInfo()), new ExtraInfo());
         test.expect(loaded != null && count(loaded.contents(), COPPER) == 15 && count(loaded.contents(), "Rock_Salt") == 2,
             "a basin saved and loaded keeps all it holds");
         test.expect(count(((Basin) basin.clone()).contents(), COPPER) == 15, "and so does a copy of it");

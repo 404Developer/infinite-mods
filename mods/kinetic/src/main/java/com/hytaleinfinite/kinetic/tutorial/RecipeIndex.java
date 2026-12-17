@@ -198,7 +198,12 @@ public final class RecipeIndex {
             case NONE -> "No heat required";
         };
         String setup = group == Group.MIX ? "Mixer above Basin · at least 30 RPM" : "Press above Basin";
-        if (!out.isEmpty()) list.add(BookRecipe.create(group, mix.recipe().getId(), group.machine, setup + " · " + heat,
+        String id = mix.recipe().getId();
+        if (mix.brewing()) {
+            id = "Kinetic_Brew_" + id;
+            setup = "Brew 1,000 mB at 30+ RPM · four bottles";
+        }
+        if (!out.isEmpty()) list.add(BookRecipe.create(group, id, group.machine, setup + " · " + heat,
             in, out, List.of()));
     }
 

@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,6 +39,10 @@ public final class Mixes {
                       float pace, int size, List<Liquid> take, List<Liquid> give, List<ItemStack> made) {
         public Mix(CraftingRecipe recipe, List<MaterialQuantity> ingredients, MachineRecipes.Heat heat, float pace, int size) {
             this(recipe, ingredients, heat, pace, size, List.of(), List.of(), List.copyOf(CraftingManager.getOutputItemStacks(recipe)));
+        }
+
+        public boolean brewing() {
+            return made.isEmpty() && give.size() == 1 && LiquidMeasure.potion(give.getFirst().id());
         }
 
         public String describe() {
@@ -119,11 +124,38 @@ public final class Mixes {
                     continue; // one kind of thing, pressed together: not mixing
                 }
                 MachineRecipes.Heat heat = brewed || MachineRecipes.burnsFuel(recipe) ? MachineRecipes.Heat.HEATED : MachineRecipes.Heat.NONE;
-                mixes.add(new Mix(recipe, ingredients, heat, 1, size(ingredients)));
+                var item = new Mix(recipe, ingredients, heat, 1, size(ingredients));
+                mixes.add(item);
+                if (brewed) brew(mixes, item);
             }
         }
         mixes.sort(Comparator.comparingInt(Mix::size).reversed());
         return List.copyOf(mixes);
+    }
+
+    /** Replace the bottle with one bucket of water or base potion. Preserve the original bottled job. */
+    private static void brew(List<Mix> mixes, Mix original) {
+        if (original.made().size() != 1 || original.made().getFirst().getQuantity() != 1) return;
+        var product = original.made().getFirst();
+        var outputs = original.recipe().getOutputs();
+        if (!LiquidMeasure.potion(product.getItemId()) || outputs == null || outputs.length != 1
+                || outputs[0].getMetadata() != null || MachineRecipes.chance(outputs[0]) != 1) return;
+        String base = null;
+        var solids = new ArrayList<MaterialQuantity>();
+        for (var part : original.ingredients()) {
+            String id = part.getItemId();
+            if (id == null || !LiquidMeasure.potion(id) && !id.equals("Potion_Empty")
+                    && !id.equals("Potion_Empty_Small") && !id.equals("Potion_Empty_Large")) {
+                solids.add(part);
+                continue;
+            }
+            if (base != null || part.getQuantity() != 1 || part.getMetadata() != null) return;
+            base = LiquidMeasure.potion(id) ? id : "Water";
+        }
+        if (base == null || solids.isEmpty()) return;
+        mixes.add(new Mix(original.recipe(), List.copyOf(solids), MachineRecipes.Heat.HEATED, 1, size(solids) + 1,
+            List.of(new Liquid(base, FluidContainers.VOLUME)),
+            List.of(new Liquid(product.getItemId(), FluidContainers.VOLUME)), List.of()));
     }
 
     /**
