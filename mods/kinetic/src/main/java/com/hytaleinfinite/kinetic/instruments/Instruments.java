@@ -413,7 +413,8 @@ public final class Instruments {
             }
             case LINK -> channel + " · " + s.mode.label + (s.paused ? " · Paused" : "") + " · " + (s.line == 0 ? "Whole sign" : "Row " + s.line);
             case BELL -> s.tone.label + " chime · F to ring · Wrench to tune";
-            case BOARD -> channel + " · " + (s.digits / 2) + " × " + s.height + " · Row " + s.row + " · F to tune sign";
+            case BOARD -> s.twoLines ? channel + " · " + s.digits + " columns · Lines " + s.row + "–" + (s.row + 1)
+                : channel + " · " + (s.digits / 2) + " × " + s.height + " · Row " + s.row + " · F to tune sign";
             case LAMP -> channel + " · " + s.colour + " · Lights at " + Format.number(Instrument.LIMITS[s.limit]);
             case CLOCK -> "Alarm " + Reading.two(s.alarm) + ":00 · Output below";
             default -> channel + " · F to tune row";

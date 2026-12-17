@@ -183,14 +183,31 @@ public final class InstrumentUse extends BlockInteraction {
                 }
             }
             case BOARD, TUBE -> {
+                if (BOARD.equals(id) && !wrench && !ItemStack.isEmpty(held) && "Kinetic_Paper".equals(held.getItemId())) {
+                    var cells = collect(world, x, y, z, id, s.channel, true);
+                    if (cells == null || cells.isEmpty()) return "Sign too large to change together";
+                    boolean next = !s.twoLines;
+                    for (Station at : cells) {
+                        at.device().twoLines = next;
+                        at.save(world);
+                    }
+                    return next ? "Two lines · Four characters across per board" : "Large lettering";
+                }
                 var ink = DisplayInk.swatch(held);
                 boolean crystal = BOARD.equals(id) && !ItemStack.isEmpty(held) && "Ingredient_Crystal_Yellow".equals(held.getItemId());
                 if (!wrench && (ink != null || crystal)) {
                     var cells = collect(world, x, y, z, id, s.channel, false);
                     if (cells == null || cells.isEmpty()) return "Row too wide to colour";
-                    boolean glow = !s.glowing;
+                    boolean lower = crouch && s.twoLines;
+                    boolean glow = lower ? !s.lowerGlow : !s.glowing;
                     for (Station at : cells) {
-                        if (crystal) at.device().glowing = glow;
+                        if (lower) {
+                            if (crystal) at.device().lowerGlow = glow;
+                            else {
+                                at.device().lowerInk = ink;
+                                if (ink.isEmpty()) at.device().lowerGlow = false;
+                            }
+                        } else if (crystal) at.device().glowing = glow;
                         else {
                             at.device().ink = ink;
                             if (ink.isEmpty()) at.device().glowing = false;
@@ -212,7 +229,7 @@ public final class InstrumentUse extends BlockInteraction {
                         if (address.isEmpty()) return "Name the address tag first";
                         return write(world, x, y, z, id, s.channel, List.of(address));
                     }
-                    if (ItemStack.isEmpty(held) && !s.caption.isEmpty()) {
+                    if (ItemStack.isEmpty(held) && (!s.caption.isEmpty() || s.twoLines && !s.lowerCaption.isEmpty())) {
                         return write(world, x, y, z, id, s.channel, List.of(""));
                     }
                 }
@@ -253,17 +270,21 @@ public final class InstrumentUse extends BlockInteraction {
         var first = collect(world, x, y, z, id, channel, false);
         if (first == null || first.isEmpty()) return "Row too wide to write";
         int count = 0;
-        for (int i = 0; i < notes.size(); i++) {
+        for (int i = 0; count < notes.size(); i++) {
             var cells = i == 0 ? first : collect(world, x, y - i, z, id, channel, false);
             if (cells == null || cells.size() != first.size() || cells.getFirst().front() != first.getFirst().front()
                 || cells.getFirst().pos() != BlockPos.offset(first.getFirst().pos(), 0, -i, 0)) break;
-            String text = DisplayText.clean(notes.get(i).replace('|', ' '));
-            if (text.isEmpty() && !notes.get(i).isEmpty()) break;
+            String text = DisplayText.clean(notes.get(count).replace('|', ' '));
+            if (text.isEmpty() && !notes.get(count).isEmpty()) break;
+            boolean pair = cells.getFirst().device().twoLines && count + 1 < notes.size();
+            String bottom = pair ? DisplayText.clean(notes.get(count + 1).replace('|', ' ')) : "";
+            if (pair && bottom.isEmpty() && !notes.get(count + 1).isEmpty()) break;
             for (Station at : cells) {
                 at.device().caption = text;
+                at.device().lowerCaption = bottom;
                 at.save(world);
             }
-            count++;
+            count += pair ? 2 : 1;
         }
         if (count == 0) return "Use letters, numbers or punctuation on the sign";
         if (notes.getFirst().isEmpty()) return "Cleared row · Listening on channel " + channel;

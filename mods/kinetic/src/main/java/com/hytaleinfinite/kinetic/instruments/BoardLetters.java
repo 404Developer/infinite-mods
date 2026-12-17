@@ -39,6 +39,10 @@ final class BoardLetters {
         return draw(world, at, new String[]{value}, 1);
     }
 
+    boolean compact(World world, Station at, String[] glyphs) {
+        return draw(world, at, glyphs, 4);
+    }
+
     private boolean draw(World world, Station at, String[] glyphs, int columns) {
         long pos = at.pos();
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
@@ -59,9 +63,10 @@ final class BoardLetters {
                 panel.clear(i, world);
                 continue;
             }
-            String ink = sign.ink;
+            boolean lower = i >= columns;
+            String ink = lower ? sign.lowerInk : sign.ink;
             String state = DisplayInk.state(ink.isEmpty() ? "Cyan_Light" : ink, glyph);
-            String base = sign.glowing ? Instruments.TUBE : Instruments.BOARD;
+            String base = (lower ? sign.lowerGlow : sign.glowing) ? Instruments.TUBE : Instruments.BOARD;
             var prop = panel.props[i];
             if (prop == null) prop = panel.props[i] = new BlockProp();
             String key = base + state;
@@ -71,14 +76,15 @@ final class BoardLetters {
                 panel.clear(i, world);
                 continue;
             }
-            double across = (i % columns - (columns - 1) * .5) * 15 / 32;
-            double forward = 15.75 / 32;
+            double across = (i % columns - (columns - 1) * .5) * (columns == 4 ? 7.6 : 15) / 32;
+            double height = columns == 4 ? (lower ? -5.2 : 5.2) / 32 : 0;
+            double forward = columns == 4 ? 15.42 / 32 : 15.75 / 32;
             var center = new Vector3d(x + .5 + face.dx * forward + face.dz * across,
-                y + .5, z + .5 + face.dz * forward - face.dx * across);
+                y + .5 + height, z + .5 + face.dz * forward - face.dx * across);
             if (!prop.move(world, type.getId(), rotation, center, 0)) continue;
             var ref = prop.live(world);
             if (ref != null && ref.getStore().getComponent(ref, EntityScaleComponent.getComponentType()) == null) {
-                ref.getStore().addComponent(ref, EntityScaleComponent.getComponentType(), new EntityScaleComponent(1.2f));
+                ref.getStore().addComponent(ref, EntityScaleComponent.getComponentType(), new EntityScaleComponent(columns == 4 ? .61f : 1.2f));
             }
             panel.states[i] = key;
         }

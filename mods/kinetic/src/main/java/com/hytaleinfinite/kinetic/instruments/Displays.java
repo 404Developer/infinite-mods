@@ -100,25 +100,81 @@ final class Displays {
         var general = frame.nearest(anchor.pos(), channel, 0);
         int height = 0;
         for (var row = top; row != null; row = adjacent(boards, row, Direction.DOWN)) {
-            height++;
+            height += row.getFirst().device().twoLines ? 2 : 1;
         }
         int line = 1;
         Radio.Message continuation = null;
         int last = 0;
         for (var row = top; row != null; row = adjacent(boards, row, Direction.DOWN)) {
-            var message = line <= DisplayText.LINES ? frame.nearest(anchor.pos(), channel, line) : null;
-            if (message != null) {
-                // An addressed line starts here and takes priority over lines flowing down from above.
-                continuation = message;
-                last = line;
-                for (int i = 0; i < message.text().length(); i++) {
-                    if (message.text().charAt(i) == '|') {
-                        last++;
+            boolean compact = row.getFirst().device().twoLines;
+            Radio.Message upper = null;
+            for (int part = 0; part < (compact ? 2 : 1); part++, line++) {
+                var message = line <= DisplayText.LINES ? frame.nearest(anchor.pos(), channel, line) : null;
+                if (message != null) {
+                    // A link addressing this line takes priority over text flowing down from above.
+                    continuation = message;
+                    last = line;
+                    for (int i = 0; i < message.text().length(); i++) {
+                        if (message.text().charAt(i) == '|') last++;
                     }
                 }
+                var active = line <= last ? continuation : general;
+                if (!compact) show(world, row, active, line, height, anchor);
+                else if (part == 0) upper = active;
+                else compact(world, row, upper, active, line - 1, height, anchor);
             }
-            show(world, row, line <= last ? continuation : general, line, height, anchor);
-            line++;
+        }
+    }
+
+    private static String line(@Nullable Radio.Message input, int row, String written) {
+        if (!written.isEmpty()) return written;
+        if (input == null) return "";
+        int offset = row - Math.max(1, input.line()) + 1;
+        if (input.text().isEmpty() && !input.letteringOnly()) {
+            return offset == 1 && input.reading() != null ? Long.toString(input.reading().value()) : "";
+        }
+        return DisplayText.line(input.text(), offset);
+    }
+
+    private static void compact(World world, List<Station> row, @Nullable Radio.Message upper, @Nullable Radio.Message lower,
+                                int line, int height, Station anchor) {
+        var end = row.getFirst().device();
+        String top = line(upper, line, end.caption);
+        String bottom = line(lower, line + 1, end.lowerCaption);
+        String both = top + "|" + bottom;
+        int width = row.size() * 4;
+        int column = width;
+        long step = world.getTick() / Math.max(1, world.getTps() / 2);
+        var letters = Radio.spectrum(world).boards;
+        for (var at : row) {
+            column -= 4;
+            var s = at.device();
+            s.reading = end.caption.isEmpty() && upper != null ? upper.reading() : null;
+            s.text = both;
+            s.row = line;
+            s.height = height;
+            s.digits = width;
+            s.source = upper == null || !end.caption.isEmpty() ? null : upper.position();
+            float rpm = at.rpm(world);
+            if (rpm < 30 || top.isEmpty() && bottom.isEmpty()) {
+                flap(world, anchor, s, Blocks.DEFAULT_STATE, rpm);
+                at.show(world, Blocks.DEFAULT_STATE);
+                continue;
+            }
+            var glyphs = new String[8];
+            for (int i = 0; i < 4; i++) {
+                glyphs[i] = DisplayText.cell(top, column + i, width, step);
+                glyphs[4 + i] = DisplayText.cell(bottom, column + i, width, step);
+            }
+            int left = roll(world, anchor, s, String.join("/", glyphs), rpm);
+            if (left > 0) {
+                for (int i = 0; i < glyphs.length; i++) {
+                    if (!Blocks.DEFAULT_STATE.equals(glyphs[i])) glyphs[i] = before(glyphs[i], left);
+                }
+            }
+            // Beyond the small type's viewing radius, leave a legible large scrolling row.
+            at.show(world, letters.compact(world, at, glyphs) ? Blocks.DEFAULT_STATE
+                : DisplayText.cell(top.isEmpty() ? bottom : top, column / 4, row.size(), step));
         }
     }
 
@@ -223,6 +279,11 @@ final class Displays {
             s.flippingUntil = 0;
             return Blocks.DEFAULT_STATE;
         }
+        int left = roll(world, anchor, s, state, rpm);
+        return left > 0 ? before(state, left) : state;
+    }
+
+    private static int roll(World world, Station anchor, Instrument s, String state, float rpm) {
         long now = world.getTick();
         if (!state.equals(s.flap)) {
             s.flap = state;
@@ -240,9 +301,12 @@ final class Displays {
         }
         if (rpm >= 128 || now >= s.flippingUntil) {
             s.flippingUntil = 0;
-            return state;
+            return 0;
         }
-        int left = (int) (s.flippingUntil - now);
+        return (int) (s.flippingUntil - now);
+    }
+
+    private static String before(String state, int left) {
         if (state.startsWith("Value")) return digits(100 + Integer.parseInt(state.substring(5)) - left, true);
         char target = state.charAt(5);
         if (state.length() == 6 && target >= 'A' && target <= 'Z') {

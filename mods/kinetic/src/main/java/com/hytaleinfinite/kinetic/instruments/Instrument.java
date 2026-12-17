@@ -116,6 +116,14 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("Board lettering with optional reading and line breaks.").add()
         .append(new KeyedCodec<>("LitCaption", Codec.STRING), (s, v) -> s.litCaption = DisplayText.clean(v), s -> s.litCaption)
         .documentation("Alternate lettering for a positive reading or live signal.").add()
+        .append(new KeyedCodec<>("TwoLines", Codec.BOOLEAN), (s, v) -> s.twoLines = v,
+            s -> s.twoLines).documentation("Four characters across and two rows per board.").add()
+        .append(new KeyedCodec<>("LowerInk", Codec.STRING), (s, v) -> s.lowerInk = DisplayInk.clean(v),
+            s -> s.lowerInk.isEmpty() ? null : s.lowerInk).documentation("Wool colour on the lower line.").add()
+        .append(new KeyedCodec<>("LowerGlow", Codec.BOOLEAN), (s, v) -> s.lowerGlow = v,
+            s -> s.lowerGlow).documentation("Bright lower line.").add()
+        .append(new KeyedCodec<>("LowerCaption", Codec.STRING), (s, v) -> s.lowerCaption = DisplayText.clean(v),
+            s -> s.lowerCaption.isEmpty() ? null : s.lowerCaption).documentation("Manual text on the lower line.").add()
         .append(new KeyedCodec<>("Glowing", Codec.BOOLEAN), (s, v) -> s.glowing = v,
             s -> s.glowing).documentation("Bright lettering on the board.").add()
         .append(new KeyedCodec<>("Ink", Codec.STRING), (s, v) -> s.ink = DisplayInk.clean(v),
@@ -145,6 +153,10 @@ public final class Instrument implements Component<ChunkStore> {
     boolean latched;
     Port port = Port.REAR;
     int line;
+    boolean twoLines;
+    String lowerInk = "";
+    boolean lowerGlow;
+    String lowerCaption = "";
     boolean glowing;
     String ink = "";
     String caption = "";
@@ -196,6 +208,10 @@ public final class Instrument implements Component<ChunkStore> {
     @Nullable public HandlingFilter rule() { return rule; }
     public Port port() { return port; }
     public int line() { return line; }
+    public boolean twoLines() { return twoLines; }
+    public String lowerInk() { return lowerInk; }
+    public boolean lowerGlow() { return lowerGlow; }
+    public String lowerCaption() { return lowerCaption; }
     public boolean glowing() { return glowing; }
     public String ink() { return ink; }
     public String caption() { return caption; }
@@ -228,6 +244,10 @@ public final class Instrument implements Component<ChunkStore> {
         copy.latched = latched;
         copy.port = port;
         copy.line = line;
+        copy.twoLines = twoLines;
+        copy.lowerInk = lowerInk;
+        copy.lowerGlow = lowerGlow;
+        copy.lowerCaption = lowerCaption;
         copy.glowing = glowing;
         copy.ink = ink;
         copy.caption = caption;
