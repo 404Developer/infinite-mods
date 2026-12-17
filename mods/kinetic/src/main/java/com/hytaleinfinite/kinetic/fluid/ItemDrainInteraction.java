@@ -6,6 +6,7 @@ import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.ItemSoundEvent;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
@@ -40,17 +41,22 @@ public final class ItemDrainInteraction extends BlockInteraction {
         if (entity == null || drain == null) {
             return false;
         }
+        var movement = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
+        var states = movement == null ? null : movement.getMovementStates();
+        if (drain.item() == null && (states == null || !states.crouching)) {
+            return TankUse.use(world, commandBuffer, entity, block, context);
+        }
         if (drain.item() != null) {
             Hands.swap(commandBuffer, context, entity, held, 0, List.of(drain.take()), block);
         } else {
             var hand = context.getHeldItemContainer();
             short slot = context.getHeldItemSlot();
-            if (hand == null || slot < 0 || ItemStack.isEmpty(held)) {
+            if (hand == null || slot < 0 || slot >= hand.getCapacity() || ItemStack.isEmpty(held)) {
                 return false;
             }
             // The player may have switched slots or used their last canister since sending the input.
             ItemStack actual = hand.getItemStack(slot);
-            if (ItemStack.isEmpty(actual) || !actual.getItemId().equals(held.getItemId())
+            if (ItemStack.isEmpty(actual) || !actual.equals(held)
                 || drain.port(Direction.UP).insert(actual, false) != 1) {
                 return false;
             }

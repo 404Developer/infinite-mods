@@ -441,6 +441,7 @@
     "InteractionHint": "kinetic.interactionHints.itemDrain",
     "Interactions": {
       "Use": {
+        "RequireNewClick": true,
         "Interactions": [
           {
             "Type": "Kinetic_UseDrain"

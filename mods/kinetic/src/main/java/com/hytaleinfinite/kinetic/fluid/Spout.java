@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
@@ -58,13 +59,17 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
         return tank.extract(id, amount, simulate);
     }
 
+    public boolean accepts(@Nullable ItemStack item) {
+        return LiquidMeasure.empty(item) && (amount() == 0 || LiquidMeasure.fill(item, fluid()) != null);
+    }
+
     void tick(@Nullable Worktop top, int tps) {
-        boolean waiting = top != null && FluidContainers.empty(top.held());
-        ItemStack made = waiting && amount() == VOLUME && !stroke.returning()
-            ? FluidContainers.fill(top.held(), fluid()) : null;
+        boolean waiting = top != null && accepts(top.held());
+        var transfer = waiting && !stroke.returning() ? LiquidMeasure.fill(top.held(), fluid()) : null;
+        ItemStack made = transfer != null && amount() >= transfer.amount() ? transfer.result() : null;
         boolean start = !stroke.active() && made != null && top.make(1, List.of(made), true);
         if (waiting) {
-            // An empty canister waits even when the next bucket is still on its way.
+            // A compatible container waits until there is enough for a complete measure.
             top.claim(start);
         }
         boolean ready = made != null && (start || stroke.active());
@@ -74,7 +79,7 @@ public final class Spout implements Component<ChunkStore>, FluidPorts, FluidPort
         if (stroke.advance(tps)) {
             // This block owns the full bucket until the worktop accepts the replacement.
             if (made != null && top.make(1, List.of(made), false)) {
-                tank.extract(fluid(), VOLUME, false);
+                tank.extract(transfer.liquid(), transfer.amount(), false);
             } else {
                 stroke.reset();
             }

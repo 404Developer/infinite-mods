@@ -391,7 +391,10 @@ def station(name, make):
     }
     if draining:
         item["BlockType"].update(InteractionHint="kinetic.interactionHints.itemDrain",
-                                 Interactions={"Use": {"Interactions": [{"Type": "Kinetic_UseDrain"}]}})
+                                 Interactions={"Use": {"RequireNewClick": True, "Interactions": [{"Type": "Kinetic_UseDrain"}]}})
+    else:
+        item["BlockType"].update(InteractionHint="kinetic.interactionHints.tank",
+                                 Interactions={"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticTankUse"}]}})
     save_png(b.render_icon(body, yaw=-36, pitch=29 if draining else -14), COMMON / item["Icon"])
     write_json(ITEMS / f"Items/Infinite/{key}.json", item)
 

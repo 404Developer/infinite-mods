@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -23,6 +24,7 @@ import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.Spout;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.mixing.Basins;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Vector3d;
@@ -76,7 +78,69 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
                 "the grate displays the selected liquid and returns one empty canister");
         });
         test.step(734, this::clear);
-        return 735;
+        test.step(740, this::nativeStations);
+        test.step(746, this::pour);
+        test.step(786, this::bottled);
+        test.step(792, this::clear);
+        return 793;
+    }
+
+    private record Measure(String empty, String filled, String id, int amount) {}
+    private static final List<Measure> MEASURES = List.of(
+        new Measure(LiquidMeasure.BUCKET, LiquidMeasure.WATER, "Water", 1_000),
+        new Measure(LiquidMeasure.BUCKET, LiquidMeasure.MILK, "Milk", 1_000),
+        new Measure(LiquidMeasure.BUCKET, LiquidMeasure.MOSSHORN, "MosshornMilk", 1_000),
+        new Measure(LiquidMeasure.TANKARD, LiquidMeasure.MUG, "Water", 250),
+        new Measure("Potion_Empty", "Potion_Health", "Potion_Health", 250),
+        new Measure("Potion_Empty_Small", "Potion_Health_Lesser", "Potion_Health_Lesser", 250),
+        new Measure("Potion_Empty", "Potion_Antidote", "Potion_Antidote", 250),
+        new Measure("Potion_Empty_Large", "Potion_Health_Large", "Potion_Health_Large", 250));
+
+    private void nativeStations() {
+        for (int i = 0; i < MEASURES.size(); i++) {
+            test.place(x + i, y + 1, z, DEPOT, UP);
+            test.place(x + i, y + 3, z, SPOUT, UP);
+            test.place(x + i, y + 1, z + 2, DRAIN, UP);
+        }
+        test.place(x, y + 1, z + 4, DRAIN, UP);
+        test.place(x + 1, y + 1, z + 4, DEPOT, UP);
+        test.place(x + 3, y + 1, z + 4, "Kinetic_Basin", UP);
+    }
+
+    private void pour() {
+        for (int i = 0; i < MEASURES.size(); i++) {
+            Measure m = MEASURES.get(i);
+            put(i, 1, 0, m.empty);
+            int n = m.amount == 250 ? 500 : m.amount;
+            test.expect(FluidLookup.find(world, x + i, y + 3, z, UP).insert(m.id, n, false) == n,
+                "prime a high nozzle with " + m.id);
+            put(i, 1, 2, m.filled);
+            var taken = new ArrayList<ItemStack>();
+            boolean poured = Basins.use(world, x + 3, y + 1, z + 4, new ItemStack(m.filled), taken) == 1
+                && taken.size() == 1 && one(taken.getFirst(), m.empty);
+            boolean recovered = Basins.use(world, x + 3, y + 1, z + 4, new ItemStack(m.empty), taken) == 1
+                && taken.size() == 2 && one(taken.getLast(), m.filled);
+            test.expect(poured && recovered, "exchange " + m.filled + " at a basin without losing the container");
+        }
+        test.expect(LiquidMeasure.fill(new ItemStack("Potion_Empty_Large"), "Potion_Health") == null
+            && LiquidMeasure.fill(new ItemStack(LiquidMeasure.BUCKET), "Lava") == null,
+            "wrong bottle sizes and unsupported bucket states never transform");
+        var side = ItemLookup.find(world, x, y + 1, z + 4, Direction.WEST);
+        test.expect(side.insert(new ItemStack("Ingredient_Stick", 2), false) == 1, "an ordinary item enters the side of a grate");
+    }
+
+    private void bottled() {
+        for (int i = 0; i < MEASURES.size(); i++) {
+            Measure m = MEASURES.get(i);
+            takeDepot(i, 0, m.filled);
+            var tank = FluidLookup.find(world, x + i, y + 1, z + 2, DOWN);
+            var port = ItemLookup.find(world, x + i, y + 1, z + 2, DOWN);
+            test.expect(tank.amount() == m.amount && m.id.equals(tank.fluid()) && one(port.extract(1, s -> true, false), m.empty)
+                && FluidLookup.find(world, x + i, y + 3, z, UP).amount() == (m.amount == 250 ? 250 : 0),
+                "the drain and spout agree on " + m.amount + " mB of " + m.id);
+        }
+        takeDepot(1, 4, "Ingredient_Stick");
+        test.expect(FluidLookup.find(world, x, y + 1, z + 4, DOWN).amount() == 0, "dry cargo crosses without adding liquid");
     }
 
     private void clear() {

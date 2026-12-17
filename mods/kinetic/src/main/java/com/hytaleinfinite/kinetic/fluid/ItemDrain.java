@@ -8,10 +8,10 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -24,9 +24,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
-import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
-
-/** A single canister rests on the drain until its entire contents fit in the tank. */
+/** A filled vessel waits for room in the tank. Other horizontal cargo passes straight through. */
 public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemPorts {
     static final String ID = "KineticItemDrain";
     static final double TOP = 30 / 32.0;
@@ -104,7 +102,8 @@ public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemP
 
         @Override
         public int insert(@Nonnull ItemStack stack, boolean simulate) {
-            if (!canInsert() || item != null || FluidContainers.fluid(stack).isEmpty()) {
+            if (!canInsert() || item != null || ItemStack.isEmpty(stack)
+                    || (side == null || side.dy != 0) && LiquidMeasure.drain(stack) == null) {
                 return 0;
             }
             if (!simulate) {
@@ -118,7 +117,7 @@ public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemP
         @Override
         @Nullable
         public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-            if (max <= 0 || !canExtract() || stroke.active() || !FluidContainers.empty(item) || !filter.test(item)) {
+            if (max <= 0 || !canExtract() || stroke.active() || item == null || LiquidMeasure.drain(item) != null || !filter.test(item)) {
                 return null;
             }
             return simulate ? item : take();
@@ -135,13 +134,13 @@ public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemP
             offset = Math.min(0, offset + SPEED / tps);
             return true;
         }
-        String fluid = FluidContainers.fluid(item);
-        if (stroke.ready(tank.insert(fluid, VOLUME, true) == VOLUME ? fluid : "")) {
+        var transfer = LiquidMeasure.drain(item);
+        boolean fits = transfer != null && tank.insert(transfer.liquid(), transfer.amount(), true) == transfer.amount();
+        if (stroke.ready(fits ? transfer.liquid() : "")) {
             if (stroke.advance(tps)) {
                 // No third party can insert liquid. Capacity was checked in this same world tick.
-                ItemStack emptied = FluidContainers.drain(item);
-                if (emptied != null && tank.insert(fluid, VOLUME, false) == VOLUME) {
-                    item = emptied;
+                if (transfer != null && tank.insert(transfer.liquid(), transfer.amount(), false) == transfer.amount()) {
+                    item = transfer.result();
                 } else {
                     stroke.reset();
                 }
@@ -149,7 +148,7 @@ public final class ItemDrain implements Component<ChunkStore>, FluidPorts, ItemP
             return true;
         }
         // Horizontal feeds pass through. Hold the output if its destination is full or missing.
-        if (exit == null || !FluidContainers.empty(item)) {
+        if (exit == null || transfer != null) {
             return false;
         }
         if (offset < .5) {

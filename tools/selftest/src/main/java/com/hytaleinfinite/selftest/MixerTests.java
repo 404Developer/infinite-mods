@@ -380,7 +380,9 @@ final class MixerTests {
         }
         Basins.use(world, dough, by, z, new ItemStack(FLOUR, 1), taken);
         Basins.use(world, dough, by, z, new ItemStack(EGG, 2), taken);
-        Basins.use(world, dough, by, z, new ItemStack(TANKARD, 1), taken);
+        // Hand use pours water. An item inlet supplies the intact tankard for the kitchen recipe.
+        test.expect(ItemLookup.find(world, dough, by, z, Direction.UP).insert(new ItemStack(TANKARD, 1), false) == 1,
+            "insert the water tankard as a recipe ingredient");
         // Dropped in, as from a chute: what it can't use stays put too.
         ItemLookup.find(world, mud, by, z, Direction.UP).insert(new ItemStack(DIRT, 4), false);
         ItemLookup.find(world, mud, by, z, Direction.UP).insert(new ItemStack(WATER, 1), false);

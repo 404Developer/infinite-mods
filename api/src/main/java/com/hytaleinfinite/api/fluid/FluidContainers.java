@@ -30,6 +30,7 @@ public final class FluidContainers {
             case "Slime_Red" -> "Red Slime";
             case "Tar_Void" -> "Void Tar";
             case "BuildersTea" -> "Builder's Tea";
+            case "MosshornMilk" -> "Mosshorn Milk";
             default -> id.replace('_', ' ');
         };
     }
@@ -54,7 +55,7 @@ public final class FluidContainers {
     public static boolean supported(@Nonnull String fluid) {
         if (fluid.isBlank() || fluid.length() > 128) return false;
         if (!"Sample".equals(skin(fluid))) return true;
-        if (WorldLiquids.hasSource(fluid)) return true;
+        if ("MosshornMilk".equals(fluid) || LiquidMeasure.potion(fluid) || WorldLiquids.hasSource(fluid)) return true;
         var asset = Fluid.getAssetMap().getAsset(fluid);
         return asset != null && asset != Fluid.EMPTY && !asset.isUnknown() && fluid.equals(asset.getId());
     }
@@ -81,18 +82,20 @@ public final class FluidContainers {
         return !skin(id).equals("Sample") ? id : "";
     }
 
-    /** Exchange one canister against a stable tank on its owning thread. With a stack,
+    /** Exchange one container against a stable tank on its owning thread. With a stack,
      * reserve a second slot for the return before debiting either side. */
     public static boolean exchange(FluidPort tank, ItemContainer items, short slot, ItemStack held, ItemContainer inventory) {
         if (ItemStack.isEmpty(held) || slot < 0 || slot >= items.getCapacity()) return false;
-        boolean drain = empty(held);
-        String id = drain ? tank.fluid() : fluid(held);
-        int volume = VOLUME;
+        boolean drain = LiquidMeasure.empty(held);
+        var transfer = drain ? LiquidMeasure.fill(held, tank.fluid()) : LiquidMeasure.drain(held);
+        if (transfer == null) return false;
+        String id = transfer.liquid();
+        int volume = transfer.amount();
         if (id.isEmpty() || (drain ? tank.extract(id, volume, true) : tank.insert(id, volume, true)) != volume) {
             return false;
         }
-        var result = drain ? fill(held, id) : drain(held);
-        if (result == null || !held.equals(items.getItemStack(slot))) return false;
+        var result = transfer.result();
+        if (!held.equals(items.getItemStack(slot))) return false;
         if (held.getQuantity() == 1) {
             if (!items.replaceItemStackInSlot(slot, held, result).succeeded()) return false;
         } else {

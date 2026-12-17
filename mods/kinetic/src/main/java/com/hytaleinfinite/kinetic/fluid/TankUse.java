@@ -16,7 +16,10 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.FluidPort;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hytaleinfinite.api.world.BlockEntities;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -41,7 +44,7 @@ public final class TankUse extends BlockInteraction {
         return use(world, entity.getStore(), entity, at, null);
     }
 
-    private static boolean use(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> entity,
+    static boolean use(World world, ComponentAccessor<EntityStore> entities, Ref<EntityStore> entity,
                                Vector3i at, @Nullable InteractionContext context) {
         if (entity == null || !entity.isValid() || !world.isInThread()
                 || entity.getStore().getExternalData().getWorld() != world) return false;
@@ -51,24 +54,30 @@ public final class TankUse extends BlockInteraction {
                 || transform.getPosition().distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 144) return false;
         var tank = KineticTank.at(world, at.x, at.y, at.z);
         var bar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
-        if (tank == null || tank.volume == null || bar == null) return false;
+        if (bar == null) return false;
+        var drain = tank == null ? ItemDrain.at(world, at.x, at.y, at.z) : null;
+        if (drain != null && drain.item() != null) return false;
+        FluidPort storage = tank != null ? tank.volume : drain != null ? drain.tank : Spout.at(world, at.x, at.y, at.z);
+        if (storage == null) return false;
         var items = bar.getInventory();
         short slot = bar.getActiveSlot();
         if (slot < 0 || slot >= items.getCapacity()) return false;
         var held = items.getItemStack(slot);
         if (ItemStack.isEmpty(held) || context != null && (context.getHeldItemContainer() != items
                 || context.getHeldItemSlot() != slot || !held.equals(context.getHeldItem()))) return false;
-        String sample = FluidContainers.fluid(held);
-        if (!sample.isEmpty() && tank.volume.sample(sample)) {
+        var measure = LiquidMeasure.drain(held);
+        String sample = measure == null ? "" : measure.liquid();
+        if (tank != null && !sample.isEmpty() && tank.volume.sample(sample)) {
             player.sendMessage(Message.translation("kinetic.tank.sample").param("fluid", FluidContainers.name(sample)));
             return true;
         }
-        if (sample.isEmpty() && !FluidContainers.empty(held)) return false;
+        if (sample.isEmpty() && !LiquidMeasure.empty(held)) return false;
         var inventory = InventoryComponent.getCombined(entities, entity, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
-        if (!FluidContainers.exchange(tank.volume, items, slot, held, inventory)) {
+        if (!FluidContainers.exchange(storage, items, slot, held, inventory)) {
             player.sendMessage(Message.translation("kinetic.tank.blocked"));
             return false;
         }
+        BlockEntities.markChanged(world, at.x, at.y, at.z);
         if (context != null) context.setHeldItem(items.getItemStack(slot));
         return true;
     }

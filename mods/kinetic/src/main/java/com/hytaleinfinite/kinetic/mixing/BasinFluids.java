@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -125,35 +126,38 @@ final class BasinFluids {
         }
     }
 
-    /** Exchange exactly one canister. A failed attempt leaves both tanks and hand alone. */
+    /** Exchange a complete measure. Do not strand half a container across the two cells. */
     @Nullable
     ItemStack exchange(ItemStack held) {
-        if (FluidContainers.empty(held)) {
+        if (LiquidMeasure.empty(held)) {
             ItemStack made = fill(held, products);
             return made == null ? fill(held, feeds) : made;
         }
-        String id = FluidContainers.fluid(held);
-        if (id.isEmpty() || west.insert(id, VOLUME, true) + north.insert(id, VOLUME, true) < VOLUME) {
-            return null;
-        }
-        // Top up the existing measure before occupying a spare tank.
+        var measure = LiquidMeasure.drain(held);
+        if (measure == null) return null;
+        String id = measure.liquid();
+        int n = measure.amount();
+        if (west.insert(id, n, true) + north.insert(id, n, true) < n) return null;
         FluidStore first = id.equals(north.fluid()) ? north : west;
-        int accepted = first.insert(id, VOLUME, false);
-        (first == west ? north : west).insert(id, VOLUME - accepted, false);
-        return FluidContainers.drain(held);
+        int accepted = first.insert(id, n, false);
+        (first == west ? north : west).insert(id, n - accepted, false);
+        return measure.result();
     }
 
     @Nullable
     private static ItemStack fill(ItemStack held, List<FluidStore> tanks) {
-        FluidStore a = tanks.getFirst(), b = tanks.getLast();
-        String id = a.amount() < VOLUME && b.amount() == VOLUME ? b.fluid() : a.fluid();
-        ItemStack full = FluidContainers.fill(held, id);
-        if (full == null || a.extract(id, VOLUME, true) + b.extract(id, VOLUME, true) < VOLUME) {
-            return null;
+        for (FluidStore first : tanks) {
+            var measure = LiquidMeasure.fill(held, first.fluid());
+            if (measure == null) continue;
+            String id = measure.liquid();
+            int n = measure.amount();
+            var other = first == tanks.getFirst() ? tanks.getLast() : tanks.getFirst();
+            if (first.extract(id, n, true) + other.extract(id, n, true) < n) continue;
+            int taken = first.extract(id, n, false);
+            other.extract(id, n - taken, false);
+            return measure.result();
         }
-        int taken = a.extract(id, VOLUME, false);
-        b.extract(id, VOLUME - taken, false);
-        return full;
+        return null;
     }
 
     void inspect(List<String> lines) {

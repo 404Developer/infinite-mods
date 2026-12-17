@@ -4,7 +4,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -158,7 +158,7 @@ public final class Basins {
         return over != null && over.overhead() && Blocks.isClear(Blocks.type(world, x, y + 1, z));
     }
 
-    /** Deposit a stack, exchange one canister or collect all solid items with an empty hand. */
+    /** Deposit a stack, exchange one container or collect all solid items with an empty hand. */
     public static int use(@Nonnull World world, int x, int y, int z, @Nullable ItemStack held, @Nonnull List<ItemStack> taken) {
         Basin basin = at(world, x, y, z);
         if (basin == null) {
@@ -167,7 +167,7 @@ public final class Basins {
         int put = 0;
         if (ItemStack.isEmpty(held)) {
             taken.addAll(basin.takeAll());
-        } else if (FluidContainers.empty(held) || !FluidContainers.fluid(held).isEmpty()) {
+        } else if (LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null) {
             ItemStack result = basin.fluids.exchange(held);
             if (result != null) {
                 taken.add(result);

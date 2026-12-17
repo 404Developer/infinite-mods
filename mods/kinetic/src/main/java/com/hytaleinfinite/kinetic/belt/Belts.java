@@ -14,7 +14,6 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
-import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -269,14 +268,14 @@ public final class Belts {
         return false;
     }
 
-    /** A spout catches only empty canisters. Other overhead machines work across an air gap. */
+    /** A spout can work directly above the line or across one clear block. */
     private static boolean isUnderMachine(World world, long pos, @Nullable ItemStack passing) {
         int x = BlockPos.x(pos);
         int y = BlockPos.y(pos);
         int z = BlockPos.z(pos);
-        if (Spout.at(world, x, y + 1, z) != null) {
-            return passing == null || FluidContainers.empty(passing);
-        }
+        var spout = Spout.at(world, x, y + 1, z);
+        if (spout == null && Blocks.isClear(Blocks.type(world, x, y + 1, z))) spout = Spout.at(world, x, y + 2, z);
+        if (spout != null) return passing == null || spout.accepts(passing);
         for (Direction d : Direction.ALL) {
             int mx = x + 2 * d.dx, my = y + 2 * d.dy, mz = z + 2 * d.dz;
             KineticBlock machine = KineticBlock.of(Blocks.type(world, mx, my, mz));

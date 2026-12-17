@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
@@ -33,6 +34,8 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y + h, z, "Kinetic_Fluid_Tank", UP);
             test.place(x + 2, y + h, z, "Kinetic_Creative_Fluid_Tank", UP);
         }
+        test.place(x + 3, y, z, "Kinetic_Item_Drain", UP);
+        test.place(x + 4, y, z, "Kinetic_Spout", UP);
         test.later(4, () -> {
             var tank = FluidLookup.find(world, x, y, z, UP);
             var creative = FluidLookup.find(world, x + 2, y, z, UP);
@@ -72,6 +75,17 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
             items.setItemStackForSlot(slot, new ItemStack(FluidContainers.EMPTY, 2), false);
             test.expect(TankUse.use(world, ref, source) && items.getItemStack(slot).getQuantity() == 1
                 && inventory.countItemStacks(poison::equals) == 1, "a stack keeps the remainder and receives one filled canister");
+            var drain = new Vector3i(x + 3, y, z);
+            var spout = new Vector3i(x + 4, y, z);
+            var milk = new ItemStack(LiquidMeasure.MILK);
+            items.setItemStackForSlot(slot, milk, false);
+            test.expect(TankUse.use(world, ref, drain) && LiquidMeasure.BUCKET.equals(items.getItemStack(slot).getItemId())
+                && FluidLookup.find(world, x + 3, y, z, UP.opposite()).amount() == 1_000
+                && TankUse.use(world, ref, drain) && milk.equals(items.getItemStack(slot)),
+                "direct drain use exchanges milk instantly and returns its proper bucket");
+            test.expect(TankUse.use(world, ref, spout) && TankUse.use(world, ref, spout) && milk.equals(items.getItemStack(slot)),
+                "a spout exchanges a full measure in both directions by hand");
+            items.setItemStackForSlot(slot, empty, false);
             visitor.stand(x + 24, y, z + 1);
             test.expect(!TankUse.use(world, ref, source) && FluidContainers.empty(items.getItemStack(slot)), "reject remote tank use");
             test.later(4, () -> {
@@ -85,6 +99,8 @@ record FluidHandTests(SelfTest test, World world, int x, int y, int z) {
                     Blocks.place(world, x, y + h, z, "air", UP);
                     Blocks.place(world, x + 2, y + h, z, "air", UP);
                 }
+                Blocks.place(world, x + 3, y, z, "air", UP);
+                Blocks.place(world, x + 4, y, z, "air", UP);
                 test.later(2, then);
             });
         });

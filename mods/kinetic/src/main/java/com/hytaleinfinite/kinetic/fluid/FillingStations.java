@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidStore;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemDisplays;
@@ -67,7 +68,11 @@ public final class FillingStations {
             return;
         }
         boolean active = spout.stroke.active();
-        spout.tick(ItemLookup.worktop(world, x, y - 1, z), world.getTps());
+        var top = ItemLookup.worktop(world, x, y - 1, z);
+        if (top == null && Blocks.isClear(Blocks.type(world, x, y - 1, z))) {
+            top = ItemLookup.worktop(world, x, y - 2, z);
+        }
+        spout.tick(top, world.getTps());
         if (active || spout.stroke.active()) {
             BlockEntities.markChanged(world, x, y, z);
         }
@@ -115,24 +120,25 @@ public final class FillingStations {
         if (spout != null) {
             lines.add("Spout · " + contents(spout.tank));
             if (spout.stroke.active()) {
-                lines.add("Filling canister");
+                lines.add("Filling container");
             } else if (spout.amount() < FluidContainers.VOLUME) {
                 lines.add("Needs " + (FluidContainers.VOLUME - spout.amount()) + " mB to fill a canister");
             } else {
-                lines.add("Place an empty canister on the depot or belt directly below");
+                lines.add("Set a compatible container on a depot or belt one or two blocks below");
             }
         }
         ItemDrain drain = ItemDrain.at(world, x, y, z);
         if (drain != null) {
             lines.add("Item Drain · " + contents(drain.tank));
             if (drain.stroke.active()) {
-                lines.add("Emptying canister");
+                lines.add("Emptying container");
             } else if (drain.item() == null) {
-                lines.add("Set a filled canister on the grate");
-            } else if (FluidContainers.empty(drain.item())) {
-                lines.add("Empty canister ready to collect");
-            } else if (drain.tank.insert(FluidContainers.fluid(drain.item()), FluidContainers.VOLUME, true) < FluidContainers.VOLUME) {
-                lines.add("Pump out the " + drain.tank.fluid() + " to make room");
+                lines.add("Set a filled container on the grate");
+            } else {
+                var transfer = LiquidMeasure.drain(drain.item());
+                if (transfer == null) lines.add("Ready to collect");
+                else if (drain.tank.insert(transfer.liquid(), transfer.amount(), true) < transfer.amount())
+                    lines.add("Pump out the " + drain.tank.fluid() + " to make room");
             }
         }
     }
