@@ -1,0 +1,92 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Workshop_Sign.name",
+    "Description": "kinetic.items.Kinetic_Workshop_Sign.description"
+  },
+  "Categories": [
+    "Infinite.Signals"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Workshop_Sign.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Workshop_Sign_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Workshop_Sign_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Stick",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Charcoal",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "DoublePipe",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Instruments/Workshop_Sign.png",
+        "Weight": 1
+      }
+    ],
+    "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Workshop_Sign.blockymodel",
+    "HitboxType": "Kinetic_Workshop_Sign",
+    "State": {
+      "Definitions": {}
+    },
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#123D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticInstrument": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.sign",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticInstrument"
+          }
+        ]
+      }
+    }
+  }
+}

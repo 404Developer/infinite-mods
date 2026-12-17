@@ -24,6 +24,7 @@ BOARD = "Display_Board"
 TUBE = "Number_Tube"
 LAMP = "Indicator_Lamp"
 CLOCK = "Clock"
+SIGN = "Workshop_Sign"
 PRESS_FRAMES = 12
 PRESS_SECONDS = PRESS_FRAMES / 60
 KEY_TRAVEL = 1.35
@@ -470,6 +471,25 @@ def message(face, w, h, seed, glyph):
     return panel
 
 
+def workshop_sign(state):
+    """The central blackboard is recessed between four brass cleats."""
+    parts = [
+        Box("Back", (0, 16, -15), size=(30, 22, 2), paint=b.metal(COPPER, 1)),
+        Box("Case", (0, 16, -13), size=(32, 24, 2), paint=b.metal(COBALT)),
+        Box("Slate", (0, 16, -11.5), size=(28, 18, 1), paint=b.metal(GRAPHITE, 0)),
+    ]
+    for i, side in enumerate((-1, 1)):
+        parts += [
+            Box(f"Rim{i}", (0, 16 + 10 * side, -11), size=(30, 2, 2), paint=b.metal(BRASS)),
+            Box(f"Trim{i}", (15 * side, 16, -11.5), size=(2, 18, 1), paint=b.metal(COPPER)),
+            Box(f"Grip{i}", (0, 16 + 11.5 * side, -11), size=(8, 1, 2), paint=b.metal(STEEL)),
+        ]
+        for j, end in enumerate((-1, 1)):
+            parts.append(Box(f"Pin{i}{j}", (13 * side, 16 + 10 * end, -9.5), size=(2, 2, 1),
+                             paint=b.metal(STEEL)))
+    return parts
+
+
 def board(state):
     """Keep centres sixteen apart across the joint between any two modules."""
     shell = [
@@ -638,6 +658,7 @@ def clock(state):
 # Display rows keep a constant pitch. Only the board's turning teeth need the clearance
 # past the block edge that the other small cogwheels use. Its hitbox stays inside.
 BOUNDS = {
+    SIGN: [((-16, 4, -16), (16, 28, -10)), ((-14, 5, -10), (14, 7, -9)), ((-14, 25, -10), (14, 27, -9))],
     RADIO: [((-13, 0, -12), (13, 6, 12)), ((-11, 6, -8), (11, 20, 10)),
             ((-10, 20, -12), (10, 24, 7)), ((-4, 24, -7), (4, 31, 1))],
     OBSERVER: [((-12, 0, -10), (12, 6, 10)), ((-3, 0, -16), (3, 2, 16)),
@@ -659,6 +680,7 @@ BOUNDS = {
 
 # Workbench, Tinkering. A single craft makes a pair of links or boards, or a row of four tubes.
 RECIPES = {
+    SIGN: (2, [("Kinetic_Plate_Copper", 1), ("Ingredient_Stick", 2), ("Ingredient_Charcoal", 1)]),
     RADIO: (2, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Bar_Copper", 2), ("Ingredient_Crystal_Red", 1)]),
     REMOTE: (1, [("Kinetic_Wireless_Link", 1), ("Kinetic_Plate_Iron", 1), ("Ingredient_Stick", 2)]),
     OBSERVER: (1, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Crystal_Cyan", 1), ("Ingredient_Crystal_Red", 1)]),
@@ -679,6 +701,7 @@ BLOCKS = {
            + ["ValueRed", "ValueAmber", "ValueGreen"] + ["Glyph" + key for key in GLYPHS], "Value7"),
     LAMP: (lamp, list(LENSES)[1:], "Amber"),
     CLOCK: (clock, [f"Hour{i}" for i in range(1, 12)], "Hour2"),
+    SIGN: (workshop_sign, [], ""),
 }
 DRIVES = {
     CLOCK: {"Shape": "Back", "Axis": "Z", "Impact": 1},
@@ -798,12 +821,14 @@ def build_block(name):
     if name in DRIVES:
         components["InfiniteKinetic"] = DRIVES[name]
     data["BlockType"] = {
-        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe" if name in (RADIO, OBSERVER) else "NESW",
+        "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe" if name in (RADIO, OBSERVER, SIGN) else "NESW",
         **looks.pop(""), "HitboxType": key, "State": {"Definitions": looks},
         "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#123D8F",
         "Gathering": {"Breaking": {"GatherType": "Benches"}}, "BlockEntity": {"Components": components},
         "InteractionHint": "kinetic.interactionHints.instrument", "Interactions": {"Use": interaction("KineticInstrument")},
     }
+    if name == SIGN:
+        data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.sign"
     bounds = BOUNDS[name]
     if name == RADIO:
         receiver = [*bounds, ((-3, 0, 12), (3, 2, 16))]
@@ -847,6 +872,8 @@ def build_remote_control():
 def build_instruments():
     seed = b._made[0]
     try:
+        from infinite_art.sign_screen import build_screen
+        build_screen()
         build_remote_control()
         for name in BLOCKS:
             build_block(name)

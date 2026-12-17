@@ -59,6 +59,9 @@ public final class InstrumentUse extends BlockInteraction {
         }
         String id = block(world, at.x, at.y, at.z);
         boolean crouch = crouching(entities, entity);
+        if (SIGN.equals(id) && (ItemStack.isEmpty(held) || !Parcel.TAG.equals(held.getItemId()))) {
+            return BlockScreen.open(SIGN, entity, entities.getStore(), world, at);
+        }
         if (LINK.equals(id) && !crouch) {
             return BlockScreen.open(LINK, entity, entities.getStore(), world, at);
         }
@@ -103,6 +106,12 @@ public final class InstrumentUse extends BlockInteraction {
         }
         String id = block(world, x, y, z);
         switch (id) {
+            case SIGN -> {
+                if (wrench || ItemStack.isEmpty(held) || !Parcel.TAG.equals(held.getItemId())) return null;
+                var stamp = WorkshopSign.stamp(Parcel.destination(held));
+                if (stamp == null) return null;
+                s.sign = stamp;
+            }
             case WIRELESS -> {
                 if (crouch || wrench) {
                     s.channel = Instrument.tune(s.channel, wrench);

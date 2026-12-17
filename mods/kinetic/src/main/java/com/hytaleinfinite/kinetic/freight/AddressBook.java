@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
+import com.hytaleinfinite.kinetic.instruments.WorkshopSign;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
 import java.util.ArrayList;
@@ -37,10 +38,12 @@ public final class AddressBook {
         return List.copyOf(book.names.values());
     }
 
-    /** Use the first active # line on a board facing away from this press. Never change its saved tag. */
+    /** Read a sign or an active # line on a board attached to this press. Never change its saved tag. */
     static String press(World world, long pos, Freight machine) {
         for (var face : Direction.ALL) {
             int x = BlockPos.x(pos) + face.dx, y = BlockPos.y(pos) + face.dy, z = BlockPos.z(pos) + face.dz;
+            String sign = WorkshopSign.facing(world, x, y, z, face);
+            if (!sign.isEmpty()) return sign;
             var board = PostedClipboard.at(world, x, y, z);
             if (board == null || board.item() == null
                 || Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0)) != face) continue;

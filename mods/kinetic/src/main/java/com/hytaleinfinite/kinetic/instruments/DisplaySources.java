@@ -94,6 +94,12 @@ final class DisplaySources {
                 yield new Reading(tube.value(), "tube", text);
             }
             case NOTES -> {
+                if (Instruments.SIGN.equals(Instruments.block(world, x, y, z))) {
+                    var sign = Instrument.at(world, x, y, z);
+                    if (sign == null) yield null;
+                    yield new Reading(sign.sign.lines().stream().filter(row -> !row.isBlank()).count(), "lines",
+                        String.join("|", sign.sign.lines()).replaceFirst("[|]+$", ""));
+                }
                 var book = PostedClipboard.at(world, x, y, z);
                 yield book == null || book.item() == null ? null : new Reading(book.page() + 1, "page", book.display());
             }

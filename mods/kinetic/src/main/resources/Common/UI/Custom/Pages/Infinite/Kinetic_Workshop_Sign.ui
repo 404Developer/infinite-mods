@@ -1,0 +1,175 @@
+// tools/art/infinite_art/sign_screen.py
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 704, Height: 556);
+    Background: "Kinetic_Work_Clipboard/Front.png";
+
+    Label {
+      Anchor: (Left: 188, Top: 32, Width: 328, Height: 38);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.sign.title;
+    }
+
+    Label {
+      Anchor: (Left: 50, Top: 82, Width: 278, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.sign.current;
+    }
+
+    Label {
+      Anchor: (Left: 342, Top: 82, Width: 310, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.sign.replace;
+    }
+
+    Label {
+      Anchor: (Left: 46, Top: 138, Width: 36, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "1";
+    }
+
+    Label #Line0 {
+      Anchor: (Left: 90, Top: 138, Width: 244, Height: 40);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    TextField #Draft0 {
+      Anchor: (Left: 342, Top: 138, Width: 310, Height: 40);
+      Padding: (Left: 8, Right: 8);
+      Background: #29384f;
+      Style: (FontSize: 16, TextColor: #ffefca);
+      PlaceholderStyle: (FontSize: 15, TextColor: #a4c8ca);
+      PlaceholderText: %kinetic.customUI.sign.draft;
+      MaxLength: 15;
+    }
+
+    Label {
+      Anchor: (Left: 46, Top: 188, Width: 36, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "2";
+    }
+
+    Label #Line1 {
+      Anchor: (Left: 90, Top: 188, Width: 244, Height: 40);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    TextField #Draft1 {
+      Anchor: (Left: 342, Top: 188, Width: 310, Height: 40);
+      Padding: (Left: 8, Right: 8);
+      Background: #29384f;
+      Style: (FontSize: 16, TextColor: #ffefca);
+      PlaceholderStyle: (FontSize: 15, TextColor: #a4c8ca);
+      PlaceholderText: %kinetic.customUI.sign.draft;
+      MaxLength: 15;
+    }
+
+    Label {
+      Anchor: (Left: 46, Top: 238, Width: 36, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "3";
+    }
+
+    Label #Line2 {
+      Anchor: (Left: 90, Top: 238, Width: 244, Height: 40);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    TextField #Draft2 {
+      Anchor: (Left: 342, Top: 238, Width: 310, Height: 40);
+      Padding: (Left: 8, Right: 8);
+      Background: #29384f;
+      Style: (FontSize: 16, TextColor: #ffefca);
+      PlaceholderStyle: (FontSize: 15, TextColor: #a4c8ca);
+      PlaceholderText: %kinetic.customUI.sign.draft;
+      MaxLength: 15;
+    }
+
+    Label {
+      Anchor: (Left: 46, Top: 288, Width: 36, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "4";
+    }
+
+    Label #Line3 {
+      Anchor: (Left: 90, Top: 288, Width: 244, Height: 40);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    TextField #Draft3 {
+      Anchor: (Left: 342, Top: 288, Width: 310, Height: 40);
+      Padding: (Left: 8, Right: 8);
+      Background: #29384f;
+      Style: (FontSize: 16, TextColor: #ffefca);
+      PlaceholderStyle: (FontSize: 15, TextColor: #a4c8ca);
+      PlaceholderText: %kinetic.customUI.sign.draft;
+      MaxLength: 15;
+    }
+
+    Label #Address {
+      Anchor: (Left: 44, Top: 342, Width: 612, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #252e42, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label {
+      Anchor: (Left: 46, Top: 404, Width: 610, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.sign.hint;
+    }
+
+    Button #Clear {
+      Anchor: (Left: 230, Top: 452, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Stop.png"),
+        Hovered: (Background: "Kinetic_Controls/StopHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/StopPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.sign.clear;
+    }
+    }
+
+    Button #Save {
+      Anchor: (Left: 364, Top: 452, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Go.png"),
+        Hovered: (Background: "Kinetic_Controls/GoHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/GoPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #061e30, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.sign.save;
+    }
+    }
+
+    Label #Hint {
+      Anchor: (Left: 46, Top: 498, Width: 610, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #9ce7e9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #Close {
+      Anchor: (Left: 620, Top: 56, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}

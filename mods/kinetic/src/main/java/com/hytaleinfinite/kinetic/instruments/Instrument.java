@@ -112,6 +112,9 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("Board lettering with optional reading and line breaks.").add()
         .append(new KeyedCodec<>("LitCaption", Codec.STRING), (s, v) -> s.litCaption = DisplayText.clean(v), s -> s.litCaption)
         .documentation("Alternate lettering for a positive reading or live signal.").add()
+        .append(new KeyedCodec<>("SignText", Codec.STRING), (s, v) -> s.sign = WorkshopSign.read(v),
+            s -> s.sign == WorkshopSign.EMPTY ? null : s.sign.save())
+        .documentation("Four workshop sign lines and an optional stamped address.").add()
         .append(new KeyedCodec<>("Tone", new EnumCodec<>(Tone.class, EnumCodec.EnumStyle.CAMEL_CASE)),
             (s, v) -> s.tone = v, s -> s.tone)
         .documentation("Pitch of a workshop bell.").add()
@@ -133,6 +136,7 @@ public final class Instrument implements Component<ChunkStore> {
     String caption = "";
     String litCaption = "";
     Tone tone = Tone.MIDDLE;
+    WorkshopSign sign = WorkshopSign.EMPTY;
 
     // Rebuilt on the world thread. Probe reads these without ever stepping the circuit.
     int output;
@@ -178,6 +182,7 @@ public final class Instrument implements Component<ChunkStore> {
     public String litCaption() { return litCaption; }
     public String text() { return text; }
     public Tone tone() { return tone; }
+    public WorkshopSign sign() { return sign; }
     public int row() { return row; }
     public int height() { return height; }
 
@@ -204,6 +209,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.caption = caption;
         copy.litCaption = litCaption;
         copy.tone = tone;
+        copy.sign = sign;
         copy.output = output;
         copy.lampMask = lampMask;
         copy.lampLevel = lampLevel;

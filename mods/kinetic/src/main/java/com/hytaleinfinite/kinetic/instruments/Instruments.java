@@ -40,6 +40,7 @@ public final class Instruments {
     public static final String TUBE = "Kinetic_Number_Tube";
     public static final String LAMP = "Kinetic_Indicator_Lamp";
     public static final String CLOCK = "Kinetic_Clock";
+    public static final String SIGN = "Kinetic_Workshop_Sign";
     public static final String BELL = "Kinetic_Workshop_Bell";
 
     private Instruments() {}
@@ -51,6 +52,7 @@ public final class Instruments {
         interactions.register("KineticRemote", RemoteControl.class, RemoteControl.CODEC);
         interactions.register("KineticRemoteTune", RemoteControl.Tune.class, RemoteControl.Tune.CODEC);
         BlockScreen.register(LINK, DisplayDesk::open);
+        BlockScreen.register(SIGN, SignPage::open);
         BlockScreen.register(RemoteControl.ITEM, RemoteDesk::open);
         Radio.setup(plugin);
         WrenchInteraction.register(InstrumentUse::wrench);
@@ -181,6 +183,7 @@ public final class Instruments {
         Radio.sample(world, frame);
         if (loaded.length == 0) {
             Radio.spectrum(world).letters.finish(world);
+            Radio.spectrum(world).signs.finish(world);
             return;
         }
         Arrays.sort(loaded);
@@ -203,6 +206,7 @@ public final class Instruments {
                         at.show(world, level > 0 ? "On" : Blocks.DEFAULT_STATE);
                     }
                 }
+                case SIGN -> Radio.spectrum(world).signs.show(world, pos, s.sign);
                 case CLOCK -> clock(world, at);
                 case OBSERVER -> observe(world, at);
                 case BELL -> bell(world, at);
@@ -221,6 +225,11 @@ public final class Instruments {
         }
         Displays.draw(world, stations, frame);
         Radio.spectrum(world).letters.finish(world);
+        Radio.spectrum(world).signs.finish(world);
+    }
+
+    public static int signLetters(World world, int x, int y, int z) {
+        return Radio.spectrum(world).signs.visible(world, BlockPos.pack(x, y, z));
     }
 
     public static int tubeLetters(World world, int x, int y, int z) {
@@ -343,6 +352,7 @@ public final class Instruments {
     static String setting(String id, Instrument s) {
         String channel = "Channel " + s.channel;
         return switch (id) {
+            case SIGN -> s.sign.address().isEmpty() ? "Workshop Sign" : "Address · " + s.sign.address();
             case WIRELESS -> (s.receiving ? "Receive" : "Send") + " · " + channel + " · Crouch + F to tune";
             case OBSERVER -> {
                 var item = s.filter.isEmpty() ? null : Item.getAssetMap().getAsset(s.filter);
@@ -366,6 +376,10 @@ public final class Instruments {
         String id = block(world, x, y, z);
         Direction front = front(world, x, y, z);
         lines.add(setting(id, s));
+        if (SIGN.equals(id)) {
+            for (String line : s.sign.lines()) if (!line.isBlank()) lines.add(line);
+            return;
+        }
         if (s.reading != null) {
             lines.add(s.reading.label() + (s.source == null ? "" : " · Link at " + BlockPos.toString(s.source)));
         }
