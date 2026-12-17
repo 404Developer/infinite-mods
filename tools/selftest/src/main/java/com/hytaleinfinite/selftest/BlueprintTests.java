@@ -213,14 +213,20 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             "the Probe identifies the missing plank");
         var printer = new Vector3i(x + 10, y + 1, z + SINGLE);
         var note = ControlNotes.copy(world, printer, new ItemStack(WorkshopKit.CLIPBOARD));
-        test.expect(note != null && ClipboardBook.lines(save(note), true).size() == 1
+        var summary = note == null ? List.<ClipboardBook.Line>of() : ClipboardBook.lines(save(note), true);
+        test.expect(summary.size() == 3 && !summary.getFirst().done()
+            && summary.stream().filter(row -> row.done() && row.text().startsWith("Ready · ")).count() == 2
             && !ControlNotes.paste(world, new Vector3i(x + 10, y + 1, z + PAIR), note),
-            "a printer clipboard only lists the missing plank and never applies a printer transform to a mirror");
+            "the printer lists the missing plank first and checks off both supplied materials on the clipboard");
         var wanted = List.of(new ItemStack(PLANK));
         var copy = ClipboardBook.share(save(note), new ItemStack(WorkshopKit.CLIPBOARD));
         test.expect(wanted.equals(ClipboardBook.materials(note)) && wanted.equals(ClipboardBook.materials(copy)),
             "the exact outstanding product remains orderable after copying and sharing");
         if (copy != null && !ClipboardBook.lines(copy, true).isEmpty()) {
+            var unlocked = ClipboardBook.write(copy, true,
+                summary.stream().map(row -> new ClipboardBook.Line(row.text(), false)).toList());
+            test.expect(wanted.equals(ClipboardBook.materials(unlocked)),
+                "unchecking an already supplied line cannot create a phantom order");
             var text = ClipboardBook.lines(copy, true).getFirst().text();
             var done = ClipboardBook.write(copy, true, List.of(new ClipboardBook.Line(text, true)));
             var reopen = ClipboardBook.write(save(done), true, List.of(new ClipboardBook.Line(text, false)));

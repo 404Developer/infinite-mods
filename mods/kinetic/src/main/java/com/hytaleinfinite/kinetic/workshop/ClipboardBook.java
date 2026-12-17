@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.StringJoiner;
 import javax.annotation.Nullable;
 
-/** Portable checklists, a separate snapshot of missing supplies, and validated machine presets. */
+/** Portable checklists, a separate snapshot of printer supplies, and validated machine presets. */
 public final class ClipboardBook {
     public static final int PAGES = 51;
     static final int ROWS = 4;
@@ -85,8 +85,13 @@ public final class ClipboardBook {
     }
 
     private static String label(ItemStack stack) {
-        String text = Format.items(stack);
-        return text.length() > LENGTH ? text.substring(0, LENGTH - 1) + "…" : text;
+        return shorten(Format.items(stack));
+    }
+
+    private static String shorten(String text) {
+        if (text.length() <= LENGTH) return text;
+        int end = LENGTH - 1;
+        return text.substring(0, Character.isLowSurrogate(text.charAt(end)) ? end - 1 : end) + "…";
     }
 
     /** Only typed printer data can become an order. Never interpret arbitrary notes as item ids. */
@@ -126,9 +131,15 @@ public final class ClipboardBook {
     static ItemStack requirements(ItemStack item, BlueprintStation station) {
         var rows = new ArrayList<Line>();
         var parts = new ArrayList<ItemStack>();
+        var ready = new ArrayList<Line>();
         for (var material : station.materials()) {
             int need = material.needed() - material.available();
-            if (need <= 0) continue;
+            if (need <= 0) {
+                var total = new ItemStack(material.item(), material.planned());
+                String text = shorten((material.needed() == 0 ? "Placed · " : "Ready · ") + Format.items(total));
+                if (valid(text)) ready.add(new Line(text, true));
+                continue;
+            }
             var part = new ItemStack(material.item(), need);
             var text = label(part);
             if (valid(text)) {
@@ -136,6 +147,7 @@ public final class ClipboardBook {
                 parts.add(part);
             }
         }
+        rows.addAll(ready);
         return retain(write(item, true, rows), parts);
     }
 

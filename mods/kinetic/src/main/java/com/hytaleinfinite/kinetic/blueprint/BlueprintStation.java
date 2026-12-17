@@ -78,7 +78,9 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
         .documentation("Cells checked in the last run. After loading, a new preview reconciles them against the world.").add()
         .build();
 
-    public record Material(String item, int needed, int available) {}
+    public record Material(String item, int needed, int available, int planned) {
+        public Material(String item, int needed, int available) { this(item, needed, available, needed); }
+    }
 
     private final SimpleItemContainer items = new SimpleItemContainer((short) 10);
     final String[] saved = {"", "", "", ""};
@@ -238,14 +240,16 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
     public List<Material> materials() {
         readSheet();
         if (layout == null) return List.of();
-        var costs = new LinkedHashMap<String, Integer>();
+        record Cost(int outstanding, int planned) {}
+        var costs = new LinkedHashMap<String, Cost>();
         for (int i = 0; i < layout.cells().size(); i++) {
             int count = preview != null && preview.skipped.get(i) ? 1
                 : i < cursor || preview != null && preview.present.get(i) ? 0 : 1;
-            costs.merge(layout.cells().get(i).item(), count, Integer::sum);
+            costs.merge(layout.cells().get(i).item(), new Cost(count, 1),
+                (a, b) -> new Cost(a.outstanding + b.outstanding, a.planned + b.planned));
         }
         var result = new ArrayList<Material>(costs.size());
-        costs.forEach((item, needed) -> {
+        costs.forEach((item, cost) -> {
             int available = 0;
             for (short slot = 1; slot < items.getCapacity(); slot++) {
                 var stack = items.getItemStack(slot);
@@ -253,7 +257,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
                     available += stack.getQuantity();
                 }
             }
-            result.add(new Material(item, needed, available));
+            result.add(new Material(item, cost.outstanding, available, cost.planned));
         });
         return result;
     }

@@ -255,7 +255,7 @@ public final class ClipboardPage extends BlockScreen {
         var profiles = ClipboardBook.profiles(current);
         var lines = ClipboardBook.lines(current, supplies);
         int size = settings ? profiles.size() : lines.size();
-        String title = settings ? "Machine settings" : supplies ? "Missing supplies" : "Workshop notes";
+        String title = settings ? "Machine settings" : supplies ? "Printer supplies" : "Workshop notes";
         view.text("#Title", title + " · " + size);
         view.text("#Page", (page + 1) + " / " + Math.max(1, Math.ceilDiv(size, ROWS)));
         view.text("#Hint", fit(hint, 54));
@@ -264,7 +264,7 @@ public final class ClipboardPage extends BlockScreen {
         view.visible("#PasteTip", settings);
         view.visible("#Empty", size == 0);
         view.text("#Empty", settings ? "Right-click a machine to record its settings"
-            : supplies ? "Copy a printer or mirror to list its shortages" : "Type a note below and press Add");
+            : supplies ? "Copy a printer or mirror to list its materials" : "Type a note below and press Add");
         for (int i = 0; i < ROWS; i++) {
             int index = page * ROWS + i;
             boolean present = index < size;
