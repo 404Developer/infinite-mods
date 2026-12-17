@@ -98,6 +98,9 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             test.place(x + dx, y + 1, z + 8, BOARD, UP);
         }
         test.place(x + 10, y, z + 8, TUBE, UP);
+        test.place(x + 10, y, z + 7, LINK, UP);
+        test.place(x + 14, y, z + 7, TUBE, UP);
+        test.place(x + 15, y, z + 7, "Signals_Constant", UP);
     }
 
     private Instrument at(int dx, int dy, int dz) {
@@ -136,6 +139,8 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             use(6, 1, 8, true, false);
             use(10, 0, 8, true, false);
         }
+        test.expect(configure(world, x + 10, y, z + 7, 11, Port.FRONT, Mode.TUBES, 0, "", ""),
+            "repeat a tube readout on a different channel");
         test.expect(configure(world, x + 2, y, z + 3, 13, Port.REAR, Mode.TEXT, 0, "Hall|idle", "Open|run!")
             && configure(world, x + 9, y, z + 3, 14, Port.LEFT, Mode.ITEMS, 2, "n=#", "")
             && configure(world, x + 12, y, z + 4, 12, Port.REAR, Mode.AUTO, 0, "", ""),
@@ -160,6 +165,9 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         test.expect(at(7, 0, 8).row() == 2 && at(7, 1, 8).height() == 2 && at(9, 0, 3).value() == 23
                 && at(10, 0, 8).value() == 0 && at(12, 0, 3).count() == 0,
             "one tuned rectangle, one separate channel, and no numeric leak from text into a tube");
+        test.expect("HALL".equals(at(10, 0, 8).text()) && "HALL".equals(at(10, 0, 7).text()),
+            "a link repeats the whole message behind a scrolling pair of filaments");
+        test.expect("Value15".equals(state(14, 0, 7)), "a single tube reads fifteen from its side · " + state(14, 0, 7));
         var linked = at(2, 0, 3);
         var saved = Instrument.CODEC.decode(Instrument.CODEC.encode(linked.clone(), new ExtraInfo()), new ExtraInfo());
         test.expect(saved.channel() == 13 && saved.mode() == Mode.TEXT && saved.caption().equals("HALL|IDLE")
@@ -205,6 +213,8 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
             "the striker settles once after twelve ticks even while a command is still held");
         row(1, "OPEN", "GlyphO", "GlyphP", "GlyphE", "GlyphN");
         row(0, "N=23", "GlyphN", "GlyphEqual", "Glyph2", "Glyph3");
+        test.expect("N=23".equals(at(10, 0, 8).text()) && "N=23".equals(at(10, 0, 7).text()),
+            "a tube relay follows the closest addressed message including its value marker");
         var link = at(9, 0, 3);
         var programme = Instrument.CODEC.decode(Instrument.CODEC.encode(link, new ExtraInfo()), new ExtraInfo());
         test.expect(programme.port() == Port.LEFT && programme.line() == 2 && programme.caption().equals("N=#"),
@@ -222,6 +232,9 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
 
     private void digits() {
         row(0, "", Blocks.DEFAULT_STATE, Blocks.DEFAULT_STATE, Blocks.DEFAULT_STATE, "Value42");
+        test.expect("Value42".equals(state(10, 0, 8)) && tubeLetters(world, x + 10, y, z + 8) == 0
+            && "42".equals(at(10, 0, 7).text()), "numeric mode removes floating letters and fits two digits on one tube");
+        configure(world, x + 9, y, z + 3, 13, Port.LEFT, Mode.ITEMS, 2, "HI", "");
         test.expect(at(12, 0, 3).count() == 1 && at(15, 0, 3).count() == 1,
             "a steady high signal never repeats a chime");
     }
@@ -234,11 +247,16 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
         use(12, 0, 3, false, false);
         test.expect(at(12, 0, 3).count() == 2 && "Ringing".equals(state(12, 0, 3)),
             "a manual press rings, and a second press during the same swing is ignored");
+        test.expect("HI".equals(at(10, 0, 8).text()) && tubeLetters(world, x + 10, y, z + 8) == 2,
+            "two letter models share a single glass housing");
+        Blocks.place(world, x + 10, y, z + 8, "air", UP);
         use(6, 0, 8, false, true);
         Blocks.place(world, x + 9, y, z + 3, "air", UP);
     }
 
     private void split() {
+        test.expect(tubeLetters(world, x + 10, y, z + 8) == 0 && at(10, 0, 7).text().isEmpty(),
+            "removing a tube also removes both letter props and its relay");
         test.expect(at(8, 0, 8).channel() == 12 && at(5, 1, 8).channel() == 13 && at(7, 1, 8).height() == 1,
             "a wrench peels one row onto another channel without retuning the upper row");
         use(7, 0, 8, false, false);

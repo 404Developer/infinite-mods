@@ -1,10 +1,12 @@
 package com.hytaleinfinite.kinetic.instruments;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.instruments.Instruments.Station;
+import com.hytaleinfinite.kinetic.rail.Rail;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -33,7 +35,7 @@ final class Displays {
                         if (BOARD.equals(at.id())) {
                             boards.put(at.pos(), row);
                         } else {
-                            show(world, row, frame.nearest(at.pos(), at.device().channel), 1, 1);
+                            show(world, row, frame.tube(at.pos(), at.device().channel), 1, 1);
                         }
                     }
                 }
@@ -120,20 +122,47 @@ final class Displays {
         }
     }
 
+    /** A signal next to an untuned tube supplies its colour without requiring the red output switch. */
+    @Nullable
+    private static String aspect(World world, long pos) {
+        for (var face : Direction.ALL) {
+            long p = BlockPos.offset(pos, face);
+            int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
+            Rail rail = Rail.at(world, x, y, z);
+            if (rail == null || rail.kind() != Rail.SIGNAL) continue;
+            return switch (Blocks.state(world, x, y, z)) {
+                case "Clear" -> "Green";
+                case "Approach" -> "Amber";
+                default -> "Red";
+            };
+        }
+        return null;
+    }
+
     private static void show(World world, List<Station> row, @Nullable Radio.Message message, int line, int height) {
         boolean board = BOARD.equals(row.getFirst().id());
-        int rear = 0;
+        int level = 0;
+        String aspect = null;
         if (!board && message == null) {
             for (Station at : row) {
-                rear = Math.max(rear, at.input(world));
+                long p = at.pos();
+                aspect = aspect(world, p);
+                if (aspect != null) break;
+                level = Math.max(level, SignalInputs.level(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)));
             }
         }
-        Reading reading = message == null ? (board ? null : Reading.signal(rear)) : message.reading();
-        boolean letters = board && message != null && (message.letteringOnly() || !message.text().isEmpty());
-        String text = letters ? DisplayText.line(message.text(), line - Math.max(1, message.line()) + 1) : "";
+        Reading reading = message == null ? (board ? null : Reading.signal(level)) : message.reading();
+        if (!board && message != null && message.letteringOnly()) reading = new Reading(0, "text");
+        boolean letters = message != null && (message.letteringOnly() || !message.text().isEmpty());
+        String text = letters ? DisplayText.line(message.text(), board ? line - Math.max(1, message.line()) + 1 : 1) : "";
+        if (aspect != null) {
+            text = aspect.toUpperCase(java.util.Locale.ROOT);
+            reading = new Reading(aspect.equals("Red") ? 0 : aspect.equals("Amber") ? 1 : 2, "aspect");
+        }
         long step = world.getTick() / Math.max(1, world.getTps() / 2);
         int column = row.size();
-        int width = board ? 2 : 1;
+        // Keep the large digit when the row is wide enough. Switch to pairs for longer values.
+        int width = board || letters || reading != null && reading.digits() > row.size() ? 2 : 1;
         long number = reading == null ? 0 : reading.value();
         int remaining = reading == null ? 0 : reading.digits();
         int capacity = row.size() * width;
@@ -157,11 +186,16 @@ final class Displays {
             s.digits = row.size() * width;
             s.source = message == null ? null : message.position();
             boolean driven = !board || at.rpm(world) >= 30;
-            String state = letters ? DisplayText.cell(text, --column, row.size(), step)
-                : remaining > 0 ? digits(number, board) : Blocks.DEFAULT_STATE;
+            String state;
+            if (aspect != null) state = "Value" + aspect;
+            else if (letters && !board) {
+                Radio.spectrum(world).letters.show(world, at, text, --column, capacity, step);
+                state = Blocks.DEFAULT_STATE;
+            } else if (letters) state = DisplayText.cell(text, --column, row.size(), step);
+            else state = remaining > 0 ? digits(number, width == 2) : Blocks.DEFAULT_STATE;
             at.show(world, driven ? state : Blocks.DEFAULT_STATE);
             remaining -= width;
-            number /= board ? 100 : 10;
+            number /= width == 2 ? 100 : 10;
         }
     }
 

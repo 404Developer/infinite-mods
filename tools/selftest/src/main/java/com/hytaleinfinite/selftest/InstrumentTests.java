@@ -370,7 +370,9 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         state(11, 1, "Value43", "turning one board tunes both to the battery's thousands and hundreds");
         state(12, 1, "Value21", "battery tens and units");
         test.expect(at(14, 1).value() == 4321 && Inspector.inspect(world, x + 14, y, z + 1).stream()
-            .anyMatch(line -> line.contains("Scrolling")), "a short row reports scrolling with the full value");
+            .noneMatch(line -> line.contains("Scrolling")), "two tubes fit all four digits without scrolling");
+        state(14, 1, "Value43", "pair the thousands and hundreds in the first tube");
+        state(15, 1, "Value21", "pair the tens and units in the second tube");
         test.expect(Inspector.inspect(world, x + 15, y, z + 1).stream().anyMatch(line -> line.contains("4,321")),
             "the probe shows the whole reading even on a short row");
         state(14, 7, Blocks.DEFAULT_STATE, "another edge releases the last latch");

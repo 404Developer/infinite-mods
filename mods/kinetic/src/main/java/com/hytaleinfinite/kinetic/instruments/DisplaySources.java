@@ -79,6 +79,19 @@ final class DisplaySources {
                 if (names == null) yield null;
                 yield new Reading(names.size(), "seated", names.isEmpty() ? "EMPTY" : String.join("|", names));
             }
+            case TUBES -> {
+                if (!Instruments.TUBE.equals(Instruments.block(world, x, y, z))) yield null;
+                Instrument tube = Instrument.at(world, x, y, z);
+                if (tube == null || tube.reading == null || tube.channel == link.channel) yield null;
+                // Only relay an original source. A pair of repeaters cannot keep a stale message alive.
+                if (tube.source != null) {
+                    Instrument source = Instrument.at(world, BlockPos.x(tube.source), BlockPos.y(tube.source), BlockPos.z(tube.source));
+                    if (source == null || source.mode == Mode.TUBES) yield null;
+                }
+                String text = tube.text.isEmpty() ? (tube.reading.unit().equals("time") ? tube.reading.label()
+                    : Long.toString(tube.value())) : tube.text;
+                yield new Reading(tube.value(), "tube", text);
+            }
             case BOILER -> boiler(world, x, y, z);
             case GAUGE -> gauge(world, x, y, z);
             case STOPWATCH -> {

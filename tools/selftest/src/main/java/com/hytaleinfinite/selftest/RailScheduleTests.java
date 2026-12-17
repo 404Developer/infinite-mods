@@ -71,6 +71,12 @@ final class RailScheduleTests {
     int schedule() {
         test.step(0, this::clear);
         test.step(6, this::build);
+        test.step(14, () -> {
+            // The three display links start on channel one until the dispatcher programs them.
+            for (int k : new int[]{7, 9}) {
+                com.hytaleinfinite.kinetic.instruments.InstrumentUse.adjust(world, x + 3, y, z + k, false, null, false);
+            }
+        });
         test.step(19, this::dispatch);
         oval();
         hillside();
@@ -156,6 +162,9 @@ final class RailScheduleTests {
         place(4, 3, Instruments.LINK);
         place(4, 13, Instruments.LINK);
         place(8, 20, Instruments.LINK);
+        place(8, 22, Instruments.TUBE);
+        place(3, 9, Instruments.TUBE);
+        place(3, 7, Instruments.TUBE);
     }
 
     private void use(int i, int k, boolean wagon, boolean crouch, RailOrders.Result result) {
@@ -196,6 +205,8 @@ final class RailScheduleTests {
             && rail(4, 12).name().equals("Foundry"), "reject malformed and oversized station signs without replacing valid names");
         test.expect("Clear".equals(state(4, 9)) && "Approach".equals(state(4, 7)),
             "a green section leads to an amber station approach");
+        test.expect("ValueGreen".equals(state(3, 9)) && "ValueAmber".equals(state(3, 7)),
+            "tubes beside green and approach posts reproduce the two aspects · " + state(3, 9) + " / " + state(3, 7));
         give(3, 12, bars(COPPER, 7));
         give(5, 12, bars(IRON, 5));
         for (int i : new int[]{3, 5}) give(i, 4, new ItemStack("Rock_Stone", 1));
@@ -450,6 +461,7 @@ final class RailScheduleTests {
     private void held() {
         test.expect(present(9, 22) && rail(9, 22).phase() == 0 && Blocks.DEFAULT_STATE.equals(state(9, 22)),
             "the facing manual red signal stops a scheduled train at its centre");
+        test.expect("ValueRed".equals(state(8, 22)), "an adjacent tube repeats a red hold without the side output");
         use(9, 22, false, false, CLEAR);
         test.expect(!overlap && (present(17, 7) || present(21, 12)),
             "the second train stays outside the occupied junction");

@@ -459,7 +459,7 @@ def machine(wall):
         },
     }
     item["BlockType"]["VariantRotation"] = "NESW" if wall else "Pipe"
-    else:
+    if not wall:
         item["BlockType"]["Interactions"]["Use"]["RequireNewClick"] = True
     save_png(b.render_icon(body, yaw=-32 if wall else -38, pitch=21 if wall else 14, margin=.045),
              COMMON / item["Icon"])

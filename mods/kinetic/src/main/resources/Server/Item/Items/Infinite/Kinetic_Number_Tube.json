@@ -138,6 +138,1271 @@
               "Weight": 1
             }
           ]
+        },
+        "Value00": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value00.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value01": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value01.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value02": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value02.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value03": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value03.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value04": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value04.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value05": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value05.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value06": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value06.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value07": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value07.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value08": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value08.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value09": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value09.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value10": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value10.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value11": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value11.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value12": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value12.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value13": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value13.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value14": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value14.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value15": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value15.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value16": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value16.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value17": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value17.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value18": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value18.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value19": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value19.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value20": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value20.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value21": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value21.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value22": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value22.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value23": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value23.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value24": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value24.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value25": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value25.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value26": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value26.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value27": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value27.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value28": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value28.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value29": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value29.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value30": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value30.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value31": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value31.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value32": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value32.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value33": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value33.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value34": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value34.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value35": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value35.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value36": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value36.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value37": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value37.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value38": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value38.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value39": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value39.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value40": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value40.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value41": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value41.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value42": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value42.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value43": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value43.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value44": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value44.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value45": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value45.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value46": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value46.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value47": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value47.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value48": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value48.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value49": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value49.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value50": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value50.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value51": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value51.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value52": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value52.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value53": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value53.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value54": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value54.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value55": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value55.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value56": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value56.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value57": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value57.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value58": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value58.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value59": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value59.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value60": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value60.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value61": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value61.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value62": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value62.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value63": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value63.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value64": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value64.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value65": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value65.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value66": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value66.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value67": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value67.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value68": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value68.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value69": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value69.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value70": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value70.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value71": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value71.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value72": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value72.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value73": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value73.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value74": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value74.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value75": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value75.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value76": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value76.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value77": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value77.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value78": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value78.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value79": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value79.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value80": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value80.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value81": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value81.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value82": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value82.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value83": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value83.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value84": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value84.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value85": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value85.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value86": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value86.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value87": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value87.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value88": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value88.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value89": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value89.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value90": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value90.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value91": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value91.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value92": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value92.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value93": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value93.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value94": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value94.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value95": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value95.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value96": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value96.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value97": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value97.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value98": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value98.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Value99": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Value99.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ValueRed": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_ValueRed.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ValueAmber": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_ValueAmber.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "ValueGreen": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_ValueGreen.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "GlyphA": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphA.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphB": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphB.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphC": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphC.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphD": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphD.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphE": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphE.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphF": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphF.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphG": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphG.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphH": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphH.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphI": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphI.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphJ": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphJ.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphK": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphK.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphL": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphL.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphM": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphM.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphN": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphN.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphO": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphO.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphP": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphP.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphQ": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphQ.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphR": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphR.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphS": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphS.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphT": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphT.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphU": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphU.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphV": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphV.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphW": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphW.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphX": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphX.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphY": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphY.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphZ": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphZ.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph0": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph0.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph1.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph2.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph3.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph4.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph5.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph6.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph7.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph8.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "Glyph9": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Glyph9.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphDot": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphDot.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphComma": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphComma.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphColon": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphColon.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphMinus": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphMinus.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphPlus": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphPlus.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphSlash": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphSlash.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphQuestion": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphQuestion.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphBang": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphBang.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphPercent": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphPercent.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphHash": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphHash.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphArrow": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphArrow.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphEqual": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphEqual.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
+        },
+        "GlyphStar": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_GlyphStar.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Instruments/Number_Tube_Filament.blockymodel"
         }
       }
     },

@@ -57,7 +57,8 @@ public final class Instruments {
         Inspector.register(Instruments::inspect);
         SignalInputs.register(WIRELESS);
         SignalInputs.register(LINK); // Links select one of the six settled face readings.
-        for (String id : List.of(OBSERVER, TUBE, LAMP, BELL)) {
+        SignalInputs.register(TUBE);
+        for (String id : List.of(OBSERVER, LAMP, BELL)) {
             SignalInputs.registerDirectional(id, false);
         }
         for (String id : List.of(WIRELESS, OBSERVER, LAMP, CLOCK, BELL)) {
@@ -178,7 +179,10 @@ public final class Instruments {
     private static void tick(World world, long[] loaded) {
         Radio frame = new Radio(world.getTick(), world.getTps());
         Radio.sample(world, frame);
-        if (loaded.length == 0) return;
+        if (loaded.length == 0) {
+            Radio.spectrum(world).letters.finish(world);
+            return;
+        }
         Arrays.sort(loaded);
         var stations = new Long2ObjectLinkedOpenHashMap<Station>(loaded.length);
         for (long pos : loaded) {
@@ -216,6 +220,11 @@ public final class Instruments {
             }
         }
         Displays.draw(world, stations, frame);
+        Radio.spectrum(world).letters.finish(world);
+    }
+
+    public static int tubeLetters(World world, int x, int y, int z) {
+        return Radio.spectrum(world).letters.visible(world, BlockPos.pack(x, y, z));
     }
 
     private static void clock(World world, Station at) {

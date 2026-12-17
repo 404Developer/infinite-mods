@@ -27,6 +27,7 @@ final class Radio {
 
     public static final class Spectrum implements Resource<EntityStore> {
         final Handsets clicks = new Handsets();
+        final TubeLetters letters = new TubeLetters();
         final RemoteKeys keys = new RemoteKeys();
         Radio latest;
         @Override public Spectrum clone() { return new Spectrum(); }
@@ -198,8 +199,13 @@ final class Radio {
         return nearest(to, channel, -1);
     }
 
-    /** A board can receive one addressed line over its sign's general programme.
-     * Numeric tubes and lamps ignore message-only links. */
+    /** Tubes accept the closest message on any row. Lamps ignore plain text. */
+    @Nullable
+    Message tube(long to, int channel) {
+        return nearest(to, channel, -2);
+    }
+
+    /** A board can receive one addressed line over its sign's general programme. */
     @Nullable
     Message nearest(long to, int channel, int line) {
         Message best = null;
@@ -207,7 +213,7 @@ final class Radio {
         var links = data.get(channel);
         if (links != null) {
             for (var link : links) {
-                if (line < 0 ? link.letteringOnly : link.line != line) {
+                if (line == -1 && link.letteringOnly || line >= 0 && link.line != line) {
                     continue;
                 }
                 long distance = distance(to, link.position);

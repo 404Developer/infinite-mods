@@ -362,7 +362,18 @@ def readout(face, w, h, seed, value, tube):
         px.rect(panel, STEEL, 2, 1, 1, 1, 6)
         px.rect(panel, IVORY, 2, 2, 1, 4, 1)
         px.rect(panel, STEEL, 1, w - 2, h - 6, w - 2, h - 2)
-        digit(panel, value, w / 2, 12, 16, AMBER)
+        if value in ("Red", "Amber", "Green"):
+            for i, (aspect, colour) in enumerate((("Red", CABLE_RED), ("Amber", AMBER), ("Green", EMERALD))):
+                x, y = px.grid(w, h)
+                r = (x - (w - 1) / 2) ** 2 + (y - 4.5 - i * 5.5) ** 2
+                panel[r < 7, :3] = colour(colour.top) if aspect == value else GRAPHITE(2)
+                if aspect == value:
+                    panel[(r < 4) & (x < w / 2), :3] = IVORY(3)
+        elif len(value) == 2:
+            for i, symbol in enumerate(value):
+                digit(panel, symbol, 5 + i * 8, 7, 14, AMBER)
+        else:
+            digit(panel, value, w / 2, 12, 16, AMBER)
     else:
         for i in range(2):
             x = i * 16
@@ -482,8 +493,26 @@ def board(state):
     return parts
 
 
+@b.painter
+def filament(face, w, h, seed, glyph):
+    """Two independent letters fit behind the copper pins of one tube."""
+    panel = px.fill(w, h, GRAPHITE, 0)
+    x, y = px.grid(w, h)
+    for stroke in GLYPHS[glyph].split(","):
+        points = [(.5 + int(a), 1.5 + int(c)*2) for a, c in stroke.split()]
+        for (ax, ay), (bx, by) in zip(points, points[1:] or points):
+            dx, dy = bx - ax, by - ay
+            t = np.clip(((x - ax) * dx + (y - ay) * dy) / max(1, dx * dx + dy * dy), 0, 1)
+            distance = (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2
+            panel[distance < .75, :3] = AMBER(AMBER.top)
+    return panel
+
+
 def tube(state):
-    """One amber filament in a tall, shouldered glass bottle with brass pin sockets."""
+    """Amber filaments in a tall, shouldered glass bottle with brass pin sockets."""
+    if state.startswith("Glyph"):
+        return [Box("Filament", (0, 16, 0), size=(8, 16, 1), shading="fullbright",
+                    paint={"front": filament(state[5:]), "*": b.plain(GRAPHITE)})]
     parts = base(26, 20)
     parts += [
         *sh.slab("Socket", sh.rounded(24, 16), 6, 8, b.metal(BRASS)),
@@ -646,7 +675,8 @@ BLOCKS = {
     OBSERVER: (observer, ["On"], "On"),
     LINK: (display_link, ["On"], "On"),
     BOARD: (board, [f"Value{i:02d}" for i in range(100)] + ["Glyph" + key for key in GLYPHS], "Value24"),
-    TUBE: (tube, [f"Value{i}" for i in range(10)], "Value7"),
+    TUBE: (tube, [f"Value{i}" for i in range(10)] + [f"Value{i:02d}" for i in range(100)]
+           + ["ValueRed", "ValueAmber", "ValueGreen"] + ["Glyph" + key for key in GLYPHS], "Value7"),
     LAMP: (lamp, list(LENSES)[1:], "Amber"),
     CLOCK: (clock, [f"Hour{i}" for i in range(1, 12)], "Hour2"),
 }
@@ -730,6 +760,8 @@ def build_block(name):
         mesh = model.to_json()
         # Only the wireless port and the clock hand change position between states.
         geometry = label if name == CLOCK else name
+        if name == TUBE and state.startswith("Glyph"):
+            geometry = name + "_Filament"
         if name == RADIO and state.startswith("Receive"):
             geometry = name + "_Receive"
         if geometry not in models:
