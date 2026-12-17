@@ -17,7 +17,7 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 public final class RailOrders {
     public enum Result {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, LINE, SWITCH_LINE,
-        THROUGH, TURN, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT,
+        THROUGH, TURN, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
         NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
@@ -74,6 +74,14 @@ public final class RailOrders {
         if (line > 0) {
             train.line(line);
             return Result.LINE;
+        }
+        if (crouching && "Ingredient_Charcoal".equals(held.getItemId())) {
+            if (!lead.parked) return Result.BUSY;
+            if (rail.car.fuel > Wagon.MAX_CHARGE - Wagon.CHARGE) return Result.FUEL_FULL;
+            if (!hand.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()) return Result.NO_HAND;
+            rail.car.fuel += Wagon.CHARGE;
+            changed(world, pos, rail);
+            return Result.FUELED;
         }
         if (rail.car.cargo != null) return Result.FULL;
         if (!RailService.freight(held)) return Result.NO_HAND;
@@ -203,7 +211,7 @@ public final class RailOrders {
     private static Wagon chassis(World world, long pos, ItemStack item, Direction in, Direction out,
                                  int line, boolean park) {
         var car = new Wagon();
-        car.frame = item.withQuantity(1);
+        car.installFrame(item.withQuantity(1));
         car.extended = CartWorks.longBogie(item.getItemId());
         car.in = in;
         car.out = out;
@@ -263,8 +271,8 @@ public final class RailOrders {
         if (car.cargo == null) {
             if (car.body != null || car.fitting != null || car.buddy != 0) return Result.BODY;
             if (!train.canRemove(pos)) return Result.BUSY;
-            if (!hand.canAddItemStackToSlot(slot, car.frame, true, true)) return Result.NO_HAND;
-            ItemStack frame = car.frame;
+            if (!hand.canAddItemStackToSlot(slot, car.frameItem(), true, true)) return Result.NO_HAND;
+            ItemStack frame = car.frameItem();
             if (!train.remove(pos)) return Result.BUSY;
             returnFrame(train.world(), pos, hand, slot, frame);
             return Result.RECOVERED;

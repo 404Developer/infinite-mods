@@ -55,6 +55,7 @@ public final class Railways {
 
     public static void setup(JavaPlugin plugin) {
         Rail.type = plugin.getChunkStoreRegistry().registerComponent(Rail.class, "KineticRail", Rail.CODEC);
+        RailTickets.setup(plugin);
         RailRiders.setup(plugin);
         FlexRails.setup(plugin);
         RailDispatch.setup(plugin);
@@ -231,7 +232,7 @@ public final class Railways {
             case SWITCH -> path.front().opposite() + " to " + (diverted(world, pos, rail) ? path.right() : path.front())
                 + (rail.line() == 0 ? " · Manual or signal" : " · Divert line " + rail.line());
             case DETECTOR -> (rail.mode ? "Laden only" : "All wagons") + " · Output " + (rail.detects() ? 15 : 0);
-            case POWERED -> on(world, pos, rail) ? "Boost · 5 blocks/s" : "Brake · Apply signal or use F";
+            case POWERED -> on(world, pos, rail) ? "Boost · up to " + com.hytaleinfinite.kinetic.KineticSettings.current().boostedRailSpeed() + " blocks/s" : "Brake · Apply signal or use F";
             case CURVE -> path.front() + " to " + path.right();
             case RAMP -> "Ramp · Uphill " + path.front() + " · Downhill " + path.front().opposite();
             default -> path.front() + " to " + path.front().opposite();
@@ -266,6 +267,9 @@ public final class Railways {
         }
         boolean works = rail.kind() == ASSEMBLER || CartWorks.rolling(w);
         boolean seated = RailRiders.inspect(world, pos, w, lines);
+        if (w.fuel > 0) lines.add("Fuel on this wagon · " + Format.number((float) rail.fuelDistance()) + " blocks");
+        if (w.parked) lines.add("Crouch-F with charcoal to fuel · F alone loads it as freight");
+        if (w.drive.speed() > 0) lines.add("Speed · " + Format.number((float) w.drive.speed()) + " blocks/s");
         if (w.parked && !w.assembly.isEmpty()) lines.add(w.assembly);
         if (!w.status.isEmpty()) lines.add(w.status);
         else if (w.parked) lines.add(works || seated ? "Parked" : "Parked · F to release");

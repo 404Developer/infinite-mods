@@ -210,8 +210,10 @@ final class RailSections {
                 if (neighbour == origin || seen.contains(neighbour)) continue;
                 Rail next = Railways.at(world, neighbour);
                 if (next == null || !RailGrade.joins(world, pos, side, neighbour)) {
-                    if (RailGrade.pending(world, pos, side)) unknown = true;
-                    else caution = true;
+                    if (RailGrade.pending(world, pos, side)) {
+                        if (own != null && !own.head().wagon().parked) RailTickets.search(world, neighbour);
+                        unknown = true;
+                    } else caution = true;
                     continue;
                 }
                 if (boundary(next)) {

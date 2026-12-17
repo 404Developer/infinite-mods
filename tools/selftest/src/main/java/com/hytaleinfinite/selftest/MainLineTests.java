@@ -1,0 +1,241 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailSchedule;
+import com.hytaleinfinite.kinetic.rail.RailTickets;
+import com.hytaleinfinite.kinetic.rail.Railways;
+import java.util.Arrays;
+import java.util.List;
+
+import static com.hytaleinfinite.api.world.BlockPos.pack;
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
+
+/** Measure real displacement, train ownership, stops and fuel on straight lines across seven chunks. */
+final class MainLineTests {
+    private static final int START = 4, BRAKE = 211;
+    private static final ItemStack COAL = new ItemStack("Ingredient_Charcoal", 1);
+    private static final ItemStack BOX = new ItemStack("Ingredient_Bar_Copper", 17).withMetadata("Freight", Codec.INTEGER, 95);
+    private final SelfTest test;
+    private final World world;
+    private final int x, y, z;
+    private boolean scheduled;
+    private final Run ordinary = new Run(0, 28), fast = new Run(8, 40);
+
+    MainLineTests(SelfTest test, World world, int x, int y, int z) {
+        this.test = test;
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    void freeze(Runnable finish) {
+        scheduled = true;
+        prepare();
+        for (int i = 59; i <= 109; i++) test.step(i, () -> {
+            ordinary.observe();
+            fast.observe();
+        });
+        test.step(110, () -> {
+            test.log("Shutdown at " + ordinary.previous + " and " + fast.previous
+                + " with " + fast.at(fast.pos).fuelDistance() + " blocks of fuel, phase " + fast.at(fast.pos).phase());
+            test.expect(ordinary.pos > START && ordinary.pos < 30 && fast.pos > START && fast.pos < 30,
+                "both trains are moving in the first section on shutdown");
+            var type = ChunkStore.REGISTRY.getData().getResourceType("KineticTrains");
+            var tickets = (RailTickets) world.getChunkStore().getStore().getResource(type);
+            var data = RailTickets.CODEC.encode(tickets, new ExtraInfo());
+            var copy = RailTickets.CODEC.decode(data, new ExtraInfo());
+            test.expect(tickets.activeSections() == 1 && copy.activeSections() == 1
+                && data.equals(RailTickets.CODEC.encode(tickets.clone(), new ExtraInfo())),
+                "two moving trains save a single shared section and no extra cargo");
+            finish.run();
+        });
+    }
+
+    void resume(Runnable finish) {
+        test.step(0, () -> {
+            test.expect(Blocks.sectionRef(world, x + BRAKE, y, z) == null,
+                "the destination is unloaded on restart");
+            test.when(() -> stopped(ordinary) && stopped(fast), 1500, () -> {
+                if (!test.expect(stopped(ordinary) && stopped(fast),
+                        "the train service alone wakes both lines and reaches both named stations")) {
+                    for (int i = 1; i <= BRAKE; i++) {
+                        Rail r = fast.at(i);
+                        if (r != null && r.occupied()) test.log("fuelled train stopped at " + i + ", phase " + r.phase());
+                    }
+                    finish.run();
+                    return;
+                }
+                Rail lead = fast.at(BRAKE), follower = fast.at(BRAKE - 1);
+                test.expect(lead.fuelDistance() == 512 - BRAKE + START,
+                    "remaining range after restart is " + (512 - BRAKE + START) + " blocks, got " + lead.fuelDistance());
+                test.expect(follower != null && follower.index() == 1 && BOX.equals(follower.cargo()),
+                    "a server restart retains the coupled follower and its marked freight");
+                test.expect(COAL.equals(ordinary.at(BRAKE).cargo()),
+                    "a server restart keeps charcoal in transit separate from fuel");
+                var ref = Blocks.sectionRef(world, x + BRAKE, y, z);
+                var section = ref.getStore().getComponent(ref, ChunkSection.getComponentType());
+                test.expect(section.shouldKeepLoaded(), "an occupied service holds its destination section");
+                for (int lane : new int[]{0, 8}) {
+                    use(lane, BRAKE, null, false, PARKED);
+                }
+                test.later(5, () -> {
+                    var type = ChunkStore.REGISTRY.getData().getResourceType("KineticTrains");
+                    var tickets = (RailTickets) world.getChunkStore().getStore().getResource(type);
+                    test.expect(tickets.activeSections() == 0 && !section.shouldKeepLoaded(),
+                        "parking both trains releases their shared section");
+                    finish.run();
+                });
+            });
+        });
+    }
+
+    private boolean stopped(Run line) {
+        Rail r = line.at(BRAKE);
+        return r != null && r.occupied() && r.index() == 0 && r.phase() == 0 && r.speed() == 0;
+    }
+
+    private void prepare() {
+        for (int i = 0; i < 7; i++) {
+            int chunk = i;
+            test.step(30 + 3 * i, () -> lay(chunk));
+        }
+        test.step(58, this::dispatch);
+    }
+
+    int schedule() {
+        prepare();
+        for (int i = 59; i <= 535; i++) test.step(i, () -> {
+            ordinary.observe();
+            fast.observe();
+        });
+        test.step(536, () -> {
+            ordinary.finish();
+            fast.finish();
+        });
+        return 540;
+    }
+
+    private void lay(int chunk) {
+        var rotation = Arrays.stream(RotationTuple.VALUES)
+            .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP && Direction.of(Blocks.rotate(r, 0, 0, -1)) == EAST)
+            .findFirst().orElseThrow();
+        boolean placed = true;
+        for (int i = Math.max(1, chunk * 32); i < Math.min(32 * (chunk + 1), BRAKE + 4); i++) {
+            for (int lane : new int[]{0, 8}) {
+                test.place(x + i, y - 1, z + lane, "Rock_Stone", UP);
+                if (!Blocks.isClear(Blocks.type(world, x + i, y, z + lane))) test.place(x + i, y, z + lane, "air", UP);
+                int kind = i == BRAKE ? (scheduled ? Rail.STOP : Rail.POWERED) : Rail.STRAIGHT;
+                placed &= Blocks.place(world, x + i, y, z + lane, Railways.TRACK.get(kind), rotation);
+            }
+        }
+        test.expect(placed, "lay both main lines across chunk " + chunk);
+    }
+
+    private ItemStack use(int lane, int i, ItemStack item, boolean crouch, RailOrders.Result expected) {
+        var hand = new SimpleItemContainer((short) 1);
+        if (!ItemStack.isEmpty(item)) hand.setItemStackForSlot((short) 0, item);
+        var result = RailOrders.use(world, x + i, y, z + lane, hand, (short) 0, crouch);
+        test.expect(expected == result, "main line " + lane + " at " + i + " expected " + expected + ", got " + result);
+        return hand.getItemStack((short) 0);
+    }
+
+    private void dispatch() {
+        var wagon = new ItemStack(Railways.WAGON, 1);
+        use(0, START, wagon, true, PARKED);
+        use(0, START, COAL, false, LOADED);
+        test.expect(COAL.equals(ordinary.at(START).cargo()) && ordinary.at(START).fuelDistance() == 0,
+            "loaded charcoal stays freight unless the operator asks for fuel");
+        use(8, START, wagon, true, PARKED);
+        var rest = use(8, START, COAL.withQuantity(3), true, FUELED);
+        test.expect(COAL.withQuantity(2).equals(rest) && fast.at(START).fuelDistance() == 512,
+            "charging a parked wagon spends exactly one charcoal");
+        var paid = use(8, START, null, true, RECOVERED);
+        use(8, START, paid, true, PARKED);
+        test.expect(fast.at(START).fuelDistance() == 512, "a charged frame keeps its range after recovery");
+        use(8, START, wagon, false, COUPLED);
+        use(8, START - 1, BOX, false, LOADED);
+        if (scheduled) {
+            for (int lane : new int[]{0, 8}) {
+                String station = "Terminus " + lane;
+                var order = new RailSchedule(List.of(new RailSchedule.Visit(station, RailSchedule.Action.SIGNAL, 0)), false);
+                test.expect(RailDispatch.name(world, pack(x + BRAKE, y, z + lane), station)
+                    && RailDispatch.program(world, pack(x + START, y, z + lane), order),
+                    "save a named route to the last chunk on line " + lane);
+            }
+        }
+        use(0, START, null, false, RELEASED);
+        use(8, START, null, false, RELEASED);
+    }
+
+    private final class Run {
+        private final int lane, limit;
+        private int pos = START;
+        private double previous = START, top, measured;
+        private int ticksAtLimit;
+        private double distanceAtLimit;
+        private String fault = "";
+        private boolean arrived;
+
+        Run(int lane, int limit) { this.lane = lane; this.limit = limit; }
+        Rail at(int i) { return Rail.at(world, x + i, y, z + lane); }
+
+        void observe() {
+            if (!fault.isEmpty()) return;
+            int before = pos;
+            while (pos <= before + 5 && (at(pos) == null || !at(pos).occupied() || at(pos).index() != 0)) pos++;
+            if (pos > before + 5) {
+                fault = "missing lead from " + before;
+                return;
+            }
+            Rail head = at(pos);
+            double now = pos + head.phase() / 12d;
+            if (now < previous || now - previous > limit / (double) world.getTps() + .084 || pos > BRAKE) {
+                fault = "unexpected travel " + previous + " to " + now;
+            }
+            if (lane != 0) {
+                Rail tail = at(pos - 1);
+                if (tail == null || tail.index() != 1 || tail.phase() != head.phase() || !BOX.equals(tail.cargo())
+                    || Math.abs(head.fuelDistance() - (512 - now + START)) > 1e-6) {
+                    fault = "lost a frame, cargo or fuel at " + now;
+                }
+            }
+            if (pos > START + 2 && at(pos - 2).occupied()) fault = "abandoned a copy behind " + pos;
+            top = Math.max(top, head.speed());
+            if (head.speed() == limit && ticksAtLimit < world.getTps()) {
+                distanceAtLimit += now - previous;
+                if (++ticksAtLimit == world.getTps()) measured = distanceAtLimit;
+            }
+            previous = now;
+            if (pos == BRAKE && head.phase() == 0 && head.speed() == 0) arrived = true;
+        }
+
+        void finish() {
+            if (!test.expect(fault.isEmpty(), "continuous ownership at " + limit + " blocks/s " + fault)) return;
+            test.expect(top == limit && Math.abs(measured - limit) < .084,
+                "actual one-second travel at " + limit + " blocks/s, measured " + measured + ", peak " + top);
+            test.expect(arrived && pos == BRAKE && at(pos).phase() == 0 && !at(pos + 1).occupied(),
+                "train brakes exactly on the closed powered rail after a fast approach, stopped at " + previous);
+            Rail copy = Rail.CODEC.decode(Rail.CODEC.encode(at(pos), new ExtraInfo()), new ExtraInfo());
+            if (lane == 0) {
+                test.expect(copy.fuelDistance() == 0 && COAL.equals(copy.cargo()), "normal service preserves coal as cargo");
+            } else {
+                test.expect(copy.fuelDistance() == 512 - BRAKE + START && at(pos).clone().fuelDistance() == copy.fuelDistance(),
+                    "fuel spent once per block for the whole train survives both save and copy");
+            }
+        }
+    }
+}

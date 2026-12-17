@@ -155,8 +155,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
     void tick(World world) {
         RailBends.refresh(world);
         CouplerTakeup.tick(world);
-        Yard yard = yards.get(world);
-        if (yard == null) return;
+        Yard yard = yard(world);
         if (!yard.cars.isEmpty()) {
             long[] cars = yard.cars.toLongArray();
             Arrays.sort(cars);
@@ -169,6 +168,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
                 }
             }
         }
+        RailTickets.tick(world, yard.cars);
         RailSections.refresh(world, yard.dirty);
         if (!yard.dirty.isEmpty()) {
             long[] refresh = yard.dirty.toLongArray();

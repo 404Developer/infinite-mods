@@ -131,9 +131,12 @@ public final class Rail implements Component<ChunkStore> {
     public int grade() { return car == null ? 0 : car.grade; }
     public boolean coupled() { return car != null && car.link != 0; }
     public boolean parked() { return car != null && car.parked; }
-    @Nullable public ItemStack frame() { return car == null || car.spacer ? null : car.frame; }
+    public double fuelDistance() { return car == null || car.spacer ? 0 : car.fuel / (double) (2 * Wagon.HALF); }
+    @Nullable public ItemStack frame() { return car == null || car.spacer ? null : car.frameItem(); }
     @Nullable public ItemStack fitting() { return car == null || car.spacer ? null : car.fitting; }
     public int wagonLine() { return car == null ? 0 : car.line; }
+    /** Current travel rate in blocks per second, measured at the leading pivot. */
+    public double speed() { return car == null ? 0 : car.drive.speed(); }
     public int phase() { return car == null ? 0 : car.phase; }
     /** Route exit. A reversing chassis faces back along this route. */
     @Nullable public Direction heading() { return car == null ? null : car.out; }
@@ -150,7 +153,7 @@ public final class Rail implements Component<ChunkStore> {
         // Only the real frame at this cell owns a manifest. A second pivot never owns the body twice.
         if (car == null || car.spacer) return List.of();
         var result = new ArrayList<ItemStack>();
-        result.add(car.frame);
+        result.add(car.frameItem());
         if (car.fitting != null) result.add(car.fitting);
         if (car.cargo != null) result.add(car.cargo);
         if (car.body != null) result.addAll(RailWorkshopCargo.drops(car));

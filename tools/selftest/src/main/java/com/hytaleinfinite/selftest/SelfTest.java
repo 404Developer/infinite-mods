@@ -81,6 +81,7 @@ final class SelfTest {
     private static final int BOARDING_TESTS = OX + 576;
     private static final int ROUTE_TESTS = OX + 640;
     private static final int ROLLING_STOCK = OX + 704;
+    private static final int MAIN_LINE = OX + 768;
 
     private record Yard(int x, int[] heights) {}
 
@@ -90,7 +91,11 @@ final class SelfTest {
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
         new Yard(FREIGHT_LOOP, new int[]{264}), new Yard(LIFT_TESTS, new int[]{136}),
         new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}),
-        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168}));
+        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168}),
+        new Yard(MAIN_LINE, new int[]{264}), new Yard(MAIN_LINE + 32, new int[]{264}),
+        new Yard(MAIN_LINE + 64, new int[]{264}), new Yard(MAIN_LINE + 96, new int[]{264}),
+        new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
+        new Yard(MAIN_LINE + 192, new int[]{264}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -144,6 +149,12 @@ final class SelfTest {
 
     void begin() {
         log("starting in world " + world.getName());
+        if ("railResume".equals(System.getProperty("infinite.test"))) {
+            // No yard loads, keep-alives, visitors or waking. Only the saved rail hints can restart these trains.
+            new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).resume(this::finish);
+            tick = 0;
+            return;
+        }
         if ("grid".equals(System.getProperty("infinite.test"))) {
             var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
             step(0, () -> when(center::isDone, 600, () -> {
@@ -171,7 +182,22 @@ final class SelfTest {
     /** Keep every test section loaded before running the first step. */
     private void loadSection(int yard, int index) {
         if (yard == YARDS.size()) {
-            if ("motion".equals(System.getProperty("infinite.test"))) {
+            if ("railFreeze".equals(System.getProperty("infinite.test"))) {
+                new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).freeze(this::finish);
+            } else if ("rail".equals(System.getProperty("infinite.test"))) {
+                int last = new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).schedule();
+                last = Math.max(last, new RailTests(this, world, WORKS + 2, 66, OZ + 2).schedule());
+                last = Math.max(last, new RailScheduleTests(this, world, FREIGHT_LOOP + 2, 258, OZ + 2).schedule());
+                last = Math.max(last, new StandardTrainTests(this, world, ROUTE_TESTS, 34, OZ).schedule());
+                last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
+                last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
+                last = Math.max(last, new RailGradeTests(this, world, BOARDING_TESTS, 274, OZ).schedule());
+                last = Math.max(last, new CouplerTests(this, world, ROUTE_TESTS, 98, OZ).schedule());
+                last = Math.max(last, new BodyLinkTests(this, world, ROUTE_TESTS, 258, OZ).schedule());
+                last = Math.max(last, new AdjacentCouplingTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
+                last = Math.max(last, new GaugeCouplingTests(this, world, ROUTE_TESTS, 66, OZ).schedule());
+                step(last + 5, this::finish);
+            } else if ("motion".equals(System.getProperty("infinite.test"))) {
                 var motion = new BlockMotionTests(this, world, LAB + 2, 34, OZ + 2);
                 int last = Math.max(motion.schedule(), crushers.schedule(38));
                 last = Math.max(last, new RotationTests(this, world, RAIL_YARD + 2, 290, OZ + 2).schedule());
@@ -224,7 +250,11 @@ final class SelfTest {
         if (tick < 0) {
             return;
         }
-        boolean woke = "grid".equals(System.getProperty("infinite.test")) ? wake(OX, new int[]{DY}) : wake();
+        boolean woke = switch (System.getProperty("infinite.test", "full")) {
+            case "grid" -> wake(OX, new int[]{DY});
+            case "railResume" -> false;
+            default -> wake();
+        };
         watchCrank();
         Runnable step = steps.remove(tick);
         tick++;
@@ -496,6 +526,7 @@ final class SelfTest {
         // Give the shaft and the track dry cells above any generated pools.
         last = Math.max(last, new CustomCabinTests(this, world, MOVING + 2, 226, OZ + 2).schedule());
         last = Math.max(last, new GlueTrainTests(this, world, MOVING + 2, 258, OZ + 2).schedule());
+        last = Math.max(last, new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).schedule());
         last = Math.max(last, new GlueDoorTests(this, world, MOVING + 2, 130, OZ + 2).schedule());
         last = Math.max(last, new GlueMotionTests(this, world, MOVING + 2, 162, OZ + 2).schedule());
         var picker = new CropPickerTests(this, world, MOVING + 2, 194, OZ + 2);

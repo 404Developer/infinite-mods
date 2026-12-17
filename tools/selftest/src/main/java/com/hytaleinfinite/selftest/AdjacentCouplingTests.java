@@ -176,16 +176,19 @@ record AdjacentCouplingTests(SelfTest test, World world, int x, int y, int z) {
                 park(-1);
                 if (rail(-1).heading() != NORTH) wrench(-1, false, REVERSED);
             });
-            test.step(start + 5, () -> use(-1, null, false, RELEASED));
-            test.step(start + 62, () -> use(-6, null, false, PARKED));
+            test.step(start + 5, () -> {
+                use(-1, null, false, RELEASED);
+                // The outward run can accelerate on the open track. Brake as the target rail takes ownership.
+                test.when(() -> rail(-6).occupied(), 59, () -> use(-6, null, false, PARKED));
+            });
             test.step(start + 70, () -> {
                 test.expect(paid(0) && paid(-6, -1), label + "roll free of the second chassis");
                 shortFrame(0);
                 shortFrame(-6);
                 wrench(-6, false, REVERSED);
                 use(-6, null, false, RELEASED);
+                test.when(() -> rail(-1).occupied(), 59, () -> use(-1, null, false, PARKED));
             });
-            test.step(start + 127, () -> use(-1, null, false, PARKED));
             test.step(start + 136, () -> {
                 test.expect(paid(0) && paid(-1), label + "return alongside the parked chassis");
                 shortFrame(0);

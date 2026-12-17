@@ -1,0 +1,73 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticSettings;
+
+import static com.hytaleinfinite.kinetic.rail.Rail.*;
+import static com.hytaleinfinite.kinetic.rail.Railways.*;
+
+/** A distance budget for one server tick. Constraints are still checked at every joint and centre. */
+final class TrainSpeed {
+    private static final double ACCELERATION = 10; // blocks per second squared
+    private static final double DECELERATION = 18;
+    private static final int APPROACH = 5;
+    private double velocity;
+    private double fraction;
+    private int remaining;
+
+    double speed() { return velocity; }
+    int remaining() { return remaining; }
+    void spend(int amount) { remaining -= amount; }
+
+    void stop() {
+        remaining = 0;
+        velocity = fraction = 0;
+    }
+
+    void start(Train train) {
+        int rate = Math.max(1, train.world().getTps());
+        var head = train.head();
+        var wagon = head.wagon();
+        boolean fueled = train.fuel() > 0;
+        int throttle = RailRiders.speed(train, wagon.boost > 0 || fueled ? 2 : 1);
+        double yard = throttle > 1 ? 5 : 2.5;
+        var settings = KineticSettings.current();
+        double top = throttle > 1 ? settings.boostedRailSpeed() : settings.railSpeed();
+        if (RailRiders.driven(train)) top *= .75;
+        yard = Math.min(yard, top);
+        if (wagon.parked || wagon.phase == 0 && (head.rail().kind() == STOP || head.rail().kind() == ASSEMBLER)) {
+            velocity = 0;
+        }
+        double target = Math.min(top, Math.max(yard, velocity + ACCELERATION / rate));
+        if (target > yard) {
+            double braking = (target * target - yard * yard) / (2 * DECELERATION);
+            int check = APPROACH + (int) Math.ceil(braking + target / rate);
+            int track = straight(train, check);
+            if (track < check) {
+                double runway = Math.max(0, track - APPROACH - target / rate);
+                target = Math.min(target, Math.sqrt(yard * yard + 2 * DECELERATION * runway));
+            }
+        }
+        velocity = target;
+        fraction += velocity * (2 * Wagon.HALF) / rate;
+        remaining = (int) (fraction + 1e-9);
+        fraction = Math.max(0, fraction - remaining);
+    }
+
+    /** A conservative braking distance. Approaches to points, curves, grades and detectors stay slow. */
+    private static int straight(Train train, int limit) {
+        var head = train.head();
+        var world = train.world();
+        var forward = head.wagon().out;
+        if (head.rail().flex() != null || head.wagon().grade != 0 || head.wagon().in != forward.opposite()) return 0;
+        long pos = head.pos();
+        for (int i = 0; i < limit; i++) {
+            pos = BlockPos.offset(pos, forward);
+            Rail next = at(world, pos);
+            if (next == null || next.occupied() || next.gauge() != train.gauge() || next.flex() != null
+                    || next.kind() != STRAIGHT && (next.kind() != POWERED || !on(world, pos, next))
+                    || TrackPath.at(world, pos).exit(next, forward.opposite(), false) != forward) return i;
+        }
+        return limit;
+    }
+}

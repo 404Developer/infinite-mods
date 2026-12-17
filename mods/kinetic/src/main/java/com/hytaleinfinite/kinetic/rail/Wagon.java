@@ -12,13 +12,16 @@ import javax.annotation.Nullable;
 public final class Wagon {
     static final int HALF = 6;
     static final int BOOST = 36;
+    static final int CHARGE = 512 * 2 * HALF;
+    static final int MAX_CHARGE = CHARGE * 16;
+    private static final String FUEL = "KineticRailFuel";
     static final int ARRIVING = -1;
     static final int SERVED = -2;
     static final int LIMIT = 64;
 
     static final BuilderCodec<Wagon> CODEC = BuilderCodec.builder(Wagon.class, Wagon::new)
         .documentation("One freight wagon in transit or at a stop.")
-        .append(new KeyedCodec<>("Frame", ItemStack.CODEC), (w, v) -> w.frame = v, w -> w.spacer ? null : w.frame)
+        .append(new KeyedCodec<>("Frame", ItemStack.CODEC), Wagon::installFrame, w -> w.spacer ? null : w.frameItem())
         .documentation("The original wagon item.").add()
         .append(new KeyedCodec<>("Fitting", ItemStack.CODEC),
             (w, v) -> w.fitting = ItemStack.isEmpty(v) ? null : v, w -> w.fitting)
@@ -39,6 +42,9 @@ public final class Wagon {
         .documentation("Face the wagon arrived through.").add()
         .append(new KeyedCodec<>("Exit", Codec.INTEGER), (w, v) -> w.out = face(v, Direction.NORTH), w -> w.out.ordinal())
         .documentation("Locked route through the current track.").add()
+        .append(new KeyedCodec<>("NextExit", Codec.INTEGER),
+            (w, v) -> w.nextExit = face(v, null), w -> w.phase <= 0 || w.nextExit == null ? null : w.nextExit.ordinal())
+        .documentation("Exit already selected on the next joint while approaching it.").add()
         .append(new KeyedCodec<>("Grade", Codec.INTEGER), (w, v) -> w.grade = Integer.signum(v), w -> w.grade)
         .documentation("Vertical rise of the locked route in the direction of travel.").add()
         .append(new KeyedCodec<>("Reversed", Codec.BOOLEAN), (w, v) -> w.reversed = v, w -> w.reversed)
@@ -83,10 +89,12 @@ public final class Wagon {
     @Nullable RailWorkshopCargo workshop;
     int line = 1;
     Direction in = Direction.SOUTH, out = Direction.NORTH;
+    @Nullable Direction nextExit;
     boolean reversed;
     double wheel;
     boolean extended;
-    int phase, boost;
+    int phase, boost, fuel;
+    private boolean frameCharged;
     int dwell = ARRIVING;
     boolean parked;
     long link;
@@ -95,6 +103,7 @@ public final class Wagon {
     boolean bodyCoupled;
 
     // World-local display and scheduling data. No clocks elapse while unloaded.
+    final TrainSpeed drive = new TrainSpeed();
     boolean manual;
     long display;
     long displayPos;
@@ -102,6 +111,29 @@ public final class Wagon {
     int retry;
     String status = "";
     String assembly = "";
+
+    /** Fuel belongs to the paid frame even when the train splits, reverses or is collected. */
+    void installFrame(ItemStack item) {
+        frame = item;
+        fuel = 0;
+        frameCharged = false;
+        if (ItemStack.isEmpty(item)) return;
+        try {
+            Integer charge = item.getFromMetadataOrNull(FUEL, Codec.INTEGER);
+            if (charge != null) {
+                frameCharged = true;
+                fuel = Math.clamp(charge, 0, MAX_CHARGE);
+            }
+        } catch (RuntimeException malformed) {
+            // A damaged optional fuel counter must never make the whole wagon unreadable.
+        }
+    }
+
+    ItemStack frameItem() {
+        if (ItemStack.isEmpty(frame)) return frame;
+        if (fuel == 0 && !frameCharged) return frame;
+        return frame.withMetadata(FUEL, Codec.INTEGER, fuel);
+    }
 
     private static Direction face(int ordinal, Direction fallback) {
         return ordinal >= 0 && ordinal < Direction.ALL.length && Direction.ALL[ordinal].dy == 0
@@ -131,6 +163,8 @@ public final class Wagon {
     Wagon copy() {
         var copy = new Wagon();
         copy.frame = frame;
+        copy.fuel = fuel;
+        copy.frameCharged = frameCharged;
         copy.fitting = fitting;
         copy.schedule = schedule == null ? null : schedule.copy();
         copy.cargo = cargo;
@@ -139,6 +173,7 @@ public final class Wagon {
         copy.line = line;
         copy.in = in;
         copy.out = out;
+        copy.nextExit = nextExit;
         copy.reversed = reversed;
         copy.wheel = wheel;
         copy.extended = extended;
@@ -201,6 +236,7 @@ public final class Wagon {
         out = to;
         grade = rise;
         phase = -HALF;
+        nextExit = null;
         dwell = ARRIVING;
         retry = 0;
         status = "";
@@ -217,6 +253,8 @@ public final class Wagon {
         if (body != null) body = body.reversed();
         order(Math.abs(link), length - index - 1, length);
         retry = boost = 0;
+        drive.stop();
+        nextExit = null;
         dwell = SERVED;
         status = "";
     }

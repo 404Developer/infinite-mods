@@ -326,7 +326,7 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        require(suite in setOf("full", "grid", "motion")) { "Unknown self-test selection: $suite" }
+        require(suite in setOf("full", "grid", "motion", "rail", "railRestart")) { "Unknown self-test selection: $suite" }
         val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
         val work = java.nio.file.Files.createTempDirectory(root.toPath(), "world-").toFile()
         val config = work.resolve("universe/worlds/default/config.json")
@@ -343,30 +343,36 @@ tasks.register("selfTest") {
         mods.mkdirs()
         (modJars.get() + project(":selftest").tasks.named<Jar>("jar").get().archiveFile.get().asFile)
             .forEach { it.copyTo(mods.resolve(it.name), overwrite = true) }
-        val log = root.resolve(if (suite == "full") "selftest.log" else "$suite.log")
-        val process = ProcessBuilder(
-            File(System.getProperty("java.home"), "bin/java").path,
-            "-Dinfinite.test=$suite",
-            "-jar", "${hytaleHome.get()}/Server/HytaleServer.jar",
-            "--assets", "${hytaleHome.get()}/Assets.zip",
-            "--disable-sentry",
-            // Loopback only: nothing outside this computer can reach the test server.
-            "--bind", "127.0.0.1:55299",
-        ).directory(work).redirectErrorStream(true).redirectOutput(log).start()
-        process.outputStream.close()
-        if (!process.waitFor(10, java.util.concurrent.TimeUnit.MINUTES)) {
-            process.destroyForcibly()
-            throw GradleException("The self-test did not finish in 10 minutes; log: $log")
+        fun runServer(scenario: String) {
+            val log = root.resolve(if (scenario == "full") "selftest.log" else "$scenario.log")
+            val process = ProcessBuilder(
+                File(System.getProperty("java.home"), "bin/java").path,
+                "-Dinfinite.test=$scenario",
+                "-jar", "${hytaleHome.get()}/Server/HytaleServer.jar",
+                "--assets", "${hytaleHome.get()}/Assets.zip",
+                "--disable-sentry",
+                // Loopback only: nothing outside this computer can reach the test server.
+                "--bind", "127.0.0.1:55299",
+            ).directory(work).redirectErrorStream(true).redirectOutput(log).start()
+            process.outputStream.close()
+            if (!process.waitFor(10, java.util.concurrent.TimeUnit.MINUTES)) {
+                process.destroyForcibly()
+                throw GradleException("The self-test did not finish in 10 minutes; log: $log")
+            }
+            val colour = Regex("\u001B\\[[0-9;]*m")
+            val lines = log.readLines().map { it.replace(colour, "") }.filter { "[SelfTest]" in it }
+            lines.forEach { logger.lifecycle(it.substringAfter("[SelfTest] ")) }
+            val done = lines.lastOrNull { "DONE:" in it }
+                ?: throw GradleException("The self-test never finished; log: $log")
+            if ("checks failed" in done) {
+                throw GradleException("Self-test failed; log: $log, world: $work")
+            }
+            if (process.exitValue() != 0) throw GradleException("Server exited with code ${process.exitValue()}; log: $log")
         }
-        val colour = Regex("\u001B\\[[0-9;]*m")
-        val lines = log.readLines().map { it.replace(colour, "") }.filter { "[SelfTest]" in it }
-        lines.forEach { logger.lifecycle(it.substringAfter("[SelfTest] ")) }
-        val done = lines.lastOrNull { "DONE:" in it }
-            ?: throw GradleException("The self-test never finished; log: $log")
-        if ("checks failed" in done) {
-            throw GradleException("Self-test failed; log: $log, world: $work")
-        }
-        if (process.exitValue() != 0) throw GradleException("Server exited with code ${process.exitValue()}; log: $log")
+        if (suite == "railRestart") {
+            runServer("railFreeze")
+            runServer("railResume")
+        } else runServer(suite)
         // Remove only this run's scratch world after the server has successfully shut down.
         if (!work.deleteRecursively()) logger.warn("Could not remove temporary test world $work")
     }

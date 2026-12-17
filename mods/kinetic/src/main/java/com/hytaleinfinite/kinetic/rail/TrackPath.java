@@ -57,6 +57,7 @@ record TrackPath(Direction front, Direction right) {
 
         boolean reaches(World world, String station) {
             Rail stop = Railways.at(world, destination);
+            if (stop == null && !Railways.loaded(world, destination)) RailTickets.search(world, destination);
             return stop != null && stop.kind() == STOP && stop.gauge() == gauge && station.equalsIgnoreCase(stop.name)
                 && !stop.occupied();
         }
@@ -74,7 +75,15 @@ record TrackPath(Direction front, Direction right) {
             if (previous.distance >= PLAN_LIMIT) continue;
             long source = previous.entry == null ? origin : previous.entry.pos;
             long pos = RailGrade.step(world, source, previous.exit);
-            if (!RailGrade.joins(world, source, previous.exit, pos)) continue;
+            if (!RailGrade.joins(world, source, previous.exit, pos)) {
+                if (RailGrade.pending(world, source, previous.exit)) {
+                    RailTickets.search(world, pos);
+                    if (y(pos) > 0 && !Railways.loaded(world, offset(pos, Direction.DOWN))) {
+                        RailTickets.search(world, offset(pos, Direction.DOWN));
+                    }
+                }
+                continue;
+            }
             Direction from = previous.exit.opposite();
             var entry = new Entry(pos, from);
             if (!seen.add(entry)) continue;
@@ -112,6 +121,13 @@ record TrackPath(Direction front, Direction right) {
         if (!RailGrade.joins(world, train.head().pos(), from.opposite(), pos)) {
             if (order != null) order.plan = null;
             return null;
+        }
+        // Once the train leaves the centre, this joint is reserved. A reload must not reset
+        // the wheels to the previous centre while the remote timetable destination wakes up.
+        if (car.phase > 0 && car.nextExit != null) {
+            var joint = at(world, pos);
+            return car.nextExit == joint.exit(rail, from, false) || car.nextExit == joint.exit(rail, from, true)
+                ? car.nextExit : null;
         }
         if (order == null || RailRiders.driven(train)) return route(world, pos, rail, from, car.line);
         if (order.plan != null && order.plan.gauge() != rail.gauge()) order.plan = null;

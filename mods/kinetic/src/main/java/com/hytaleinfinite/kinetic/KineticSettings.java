@@ -30,6 +30,15 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("GaugeExpirySeconds", Codec.INTEGER),
             (s, v) -> s.gaugeExpirySeconds = v <= 0 ? 0 : Math.clamp(v, 30, 1860), s -> s.gaugeExpirySeconds)
         .documentation("Default timeout for new Factory Gauges. Zero waits indefinitely.").add()
+        .append(new KeyedCodec<>("RailSpeed", Codec.INTEGER),
+            (s, v) -> s.railSpeed = Math.clamp(v, 1, 64), s -> s.railSpeed)
+        .documentation("Maximum automatic train speed on clear straight track, in blocks per second.").add()
+        .append(new KeyedCodec<>("BoostedRailSpeed", Codec.INTEGER),
+            (s, v) -> s.boostedRailSpeed = Math.clamp(v, 1, 64), s -> s.boostedRailSpeed)
+        .documentation("Maximum boosted train speed in blocks per second. Never below RailSpeed.").add()
+        .append(new KeyedCodec<>("TrainSections", Codec.INTEGER),
+            (s, v) -> s.trainSections = Math.clamp(v, 0, 512), s -> s.trainSections)
+        .documentation("Active track sections kept awake per world. Zero disables train loading.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -41,6 +50,9 @@ public final class KineticSettings {
     private int deliveryRange = 64;
     private int publicStockRange;
     private int gaugeExpirySeconds = 120;
+    private int railSpeed = 28;
+    private int boostedRailSpeed = 40;
+    private int trainSections = 96;
 
     static void use(KineticSettings settings) { active = settings; }
     public static KineticSettings current() { return active; }
@@ -50,5 +62,8 @@ public final class KineticSettings {
     public int bearingHeight() { return bearingHeight; }
     public int deliveryRange() { return deliveryRange; }
     public int publicStockRange() { return publicStockRange; }
+    public int trainSections() { return trainSections; }
+    public int railSpeed() { return railSpeed; }
+    public int boostedRailSpeed() { return Math.max(railSpeed, boostedRailSpeed); }
     public int gaugeExpirySeconds() { return gaugeExpirySeconds; }
 }
