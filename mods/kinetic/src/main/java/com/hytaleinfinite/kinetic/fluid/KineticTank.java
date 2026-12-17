@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
@@ -103,7 +104,7 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
             return Blocks.DEFAULT_STATE;
         }
         String id = volume.fluid();
-        return (MODES.contains(id) && !id.equals("Water") && !id.equals("Drain") ? id : "Fill") + level;
+        return ("Water".equals(id) ? "Fill" : FluidContainers.skin(id)) + level;
     }
 
     @Override

@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.fluid;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.world.Blocks;
 
@@ -64,9 +65,9 @@ final class FillingStroke {
 
     String state(FluidStore tank) {
         if (active()) {
-            return "Filling" + fluid;
+            return "Filling" + FluidContainers.skin(fluid);
         }
-        return tank.amount() > 0 ? tank.fluid() : Blocks.DEFAULT_STATE;
+        return tank.amount() > 0 ? FluidContainers.skin(tank.fluid()) : Blocks.DEFAULT_STATE;
     }
 
     FillingStroke copy() {

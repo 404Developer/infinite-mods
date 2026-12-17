@@ -131,6 +131,86 @@
             }
           ]
         },
+        "Poison1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Poison1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime_Red1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar_Void1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Honey1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Chocolate1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_BuildersTea1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Milk1.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample1": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Sample1.png",
+              "Weight": 1
+            }
+          ]
+        },
         "Fill2": {
           "CustomModelTexture": [
             {
@@ -194,6 +274,86 @@
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Steam2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Poison2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Poison2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime_Red2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar_Void2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Honey2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Chocolate2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_BuildersTea2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Milk2.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample2": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Sample2.png",
               "Weight": 1
             }
           ]
@@ -265,6 +425,86 @@
             }
           ]
         },
+        "Poison3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Poison3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime_Red3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar_Void3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Honey3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Chocolate3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_BuildersTea3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Milk3.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample3": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Sample3.png",
+              "Weight": 1
+            }
+          ]
+        },
         "Fill4": {
           "CustomModelTexture": [
             {
@@ -328,6 +568,86 @@
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Steam4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Poison4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Poison4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime_Red4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar_Void4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Honey4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Chocolate4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_BuildersTea4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Milk4.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample4": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Sample4.png",
               "Weight": 1
             }
           ]
@@ -399,6 +719,86 @@
             }
           ]
         },
+        "Poison5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Poison5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime_Red5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar_Void5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Honey5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Chocolate5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_BuildersTea5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Milk5.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample5": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Sample5.png",
+              "Weight": 1
+            }
+          ]
+        },
         "Fill6": {
           "CustomModelTexture": [
             {
@@ -462,6 +862,86 @@
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Steam6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Poison6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Poison6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime_Red6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar_Void6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Honey6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Chocolate6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_BuildersTea6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Milk6.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample6": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Sample6.png",
               "Weight": 1
             }
           ]
@@ -533,6 +1013,86 @@
             }
           ]
         },
+        "Poison7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Poison7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime_Red7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar_Void7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Honey7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Chocolate7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_BuildersTea7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Milk7.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample7": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Sample7.png",
+              "Weight": 1
+            }
+          ]
+        },
         "Fill8": {
           "CustomModelTexture": [
             {
@@ -596,6 +1156,86 @@
           "CustomModelTexture": [
             {
               "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Steam8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Poison8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Poison8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Slime_Red8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Tar_Void8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Honey8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Chocolate8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_BuildersTea8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Milk8.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample8": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluid_Tank_Sample8.png",
               "Weight": 1
             }
           ]

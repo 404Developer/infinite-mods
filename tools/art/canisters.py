@@ -7,7 +7,7 @@ from infinite_art import pixel as px, shapes as sh
 from infinite_art.model import Box, Model, save_png, write_json
 from infinite_art.pixel import AMBER, COBALT, FRAME, PEARL, RED, STEEL, TEAL
 
-from industrial_fluids import LIQUIDS
+from industrial_fluids import PORTABLE as LIQUIDS
 
 RAMPS = px.KINETIC + px.CIRCUITRY
 

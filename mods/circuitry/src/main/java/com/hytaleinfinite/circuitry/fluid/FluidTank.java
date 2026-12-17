@@ -65,7 +65,7 @@ public final class FluidTank implements Component<ChunkStore>, FluidPorts {
         }
         int level = amount == CAPACITY ? 8 : Math.min(7, Math.ceilDiv(amount * 8, CAPACITY));
         String id = store.fluid();
-        return (FluidContainers.supported(id) && !id.equals("Water") ? id : "Fill") + level;
+        return (FluidContainers.industrialWindow(id) && !id.equals("Water") ? id : "Fill") + level;
     }
 
     static String describe(FluidPort contents) {

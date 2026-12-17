@@ -236,6 +236,206 @@
           "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
           "CustomModelAnimationSpeed": 1,
           "Looping": false
+        },
+        "Poison": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Poison.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingPoison": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingPoison.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Slime": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Slime.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingSlime": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingSlime.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Slime_Red": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Slime_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingSlime_Red": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingSlime_Red.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Tar": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Tar.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingTar": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingTar.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Tar_Void": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Tar_Void.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingTar_Void": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingTar_Void.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Honey": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Honey.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingHoney": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingHoney.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Chocolate": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Chocolate.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingChocolate": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingChocolate.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "BuildersTea": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_BuildersTea.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingBuildersTea": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingBuildersTea.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Milk": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Milk.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingMilk": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingMilk.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        },
+        "Sample": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_Sample.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "FillingSample": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fluids/Spout_FillingSample.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Fluids/Spout_Filling.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
         }
       }
     }

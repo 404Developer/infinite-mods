@@ -122,6 +122,86 @@
               "Weight": 1
             }
           ]
+        },
+        "Poison": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Poison.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Slime.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Slime_Red": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Slime_Red.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Tar.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Tar_Void": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Tar_Void.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Honey": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Honey.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Chocolate": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Chocolate.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "BuildersTea": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_BuildersTea.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Milk": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Milk.png",
+              "Weight": 1
+            }
+          ]
+        },
+        "Sample": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Creative_Fluid_Tank_Sample.png",
+              "Weight": 1
+            }
+          ]
         }
       }
     }

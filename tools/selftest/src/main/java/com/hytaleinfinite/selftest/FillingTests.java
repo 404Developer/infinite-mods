@@ -57,8 +57,26 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(620, this::full);
         test.step(655, this::different);
         test.step(692, this::done);
-        test.step(698, this::clear);
-        return 699;
+        test.step(695, () -> {
+            drain().extract("Lava", 1_000, false);
+            var tar = FluidContainers.fill(new ItemStack(EMPTY, 1), "Tar_Void");
+            test.expect(tar != null && grate(UP).insert(tar, false) == 1, "load the drain with void tar");
+            test.expect(spout().insert("Water_Finite", 1_000, false) == 1_000, "prime a spout with a registered sample");
+            put(0, 1, 0, EMPTY);
+        });
+        test.step(730, () -> {
+            var output = ItemLookup.find(world, x, y + 1, z, DOWN);
+            var filled = output.extract(1, stack -> true, false);
+            test.expect("Water_Finite".equals(FluidContainers.fluid(filled)) && spout().amount() == 0
+                && output.extract(1, stack -> true, false) == null,
+                "a live spout keeps a liquid's full id on the labelled sample");
+            test.expect(drain().amount() == 1_000 && drain().fluid().equals("Tar_Void")
+                && "Tar_Void".equals(Blocks.state(world, x + 2, y + 1, z))
+                && one(grate(DOWN).extract(1, i -> true, false), EMPTY),
+                "the grate displays the selected liquid and returns one empty canister");
+        });
+        test.step(734, this::clear);
+        return 735;
     }
 
     private void clear() {
@@ -126,7 +144,23 @@ record FillingTests(SelfTest test, World world, int x, int y, int z) {
         return !ItemStack.isEmpty(stack) && stack.getQuantity() == 1 && id.equals(stack.getItemId());
     }
 
+    private void samples() {
+        var empty = new ItemStack(EMPTY, 12);
+        for (String id : new String[]{"Poison", "Slime", "Slime_Red", "Tar", "Tar_Void",
+                "Honey", "Chocolate", "BuildersTea", "Milk", "Water_Finite"}) {
+            var filled = FluidContainers.fill(empty, id);
+            test.expect(filled != null && filled.getQuantity() == 1 && filled.getItem() != null
+                && id.equals(FluidContainers.fluid(filled)) && one(FluidContainers.drain(filled), EMPTY)
+                && empty.getQuantity() == 12 && spout().insert(id, 1_000, true) == 1_000,
+                "round trip the full identity of " + id + " through a portable measure");
+        }
+        test.expect(FluidContainers.fill(empty, "ImaginaryLiquid") == null
+            && FluidContainers.fluid(new ItemStack(EMPTY + "_Sample", 1)).isEmpty(),
+            "a blank or unregistered sample creates no liquid");
+    }
+
     private void supply() {
+        samples();
         test.expect(FluidLookup.find(world, x, y + 2, z, DOWN) == null
             && FluidLookup.find(world, x + 2, y + 1, z, UP) == null, "the nozzle and grate faces stay clear of pipes");
         test.expect(spout().capacity() == 1000 && spout().insert("Water", 1200, true) == 1000

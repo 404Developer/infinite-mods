@@ -1,7 +1,7 @@
 """Generate mechanical tanks and their four-sided liquid indicators."""
 
 import build as b
-from industrial_fluids import ACCENTS, LIQUIDS
+from industrial_fluids import ACCENTS, PORTABLE as LIQUIDS
 from tank_windows import mark
 from infinite_art import pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, quat, save_png, write_json

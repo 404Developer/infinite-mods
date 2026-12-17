@@ -7,7 +7,7 @@ from infinite_art import anim, pixel as px, shapes as sh
 from infinite_art.model import Box, Model, Node, hitbox_json, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
 from kinetic_pipes import socket
-from industrial_fluids import LIQUIDS, ACCENTS
+from industrial_fluids import ACCENTS, PORTABLE as LIQUIDS
 
 COMMON = b.KINETIC / "Common"
 ITEMS = b.KINETIC / "Server/Item"
