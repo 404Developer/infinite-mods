@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -121,6 +122,37 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         return logic != null && logic.directional() || part != null && part.selector();
     }
 
+    static void registerParts() {
+        var part = new WrenchInteraction.Part() {
+            @Override public RotationTuple turn(BlockType type, RotationTuple before) {
+                return plate(type) ? aroundNormal(before) : null;
+            }
+
+            @Override public void changed(World world, long pos) {
+                SignalNetwork.of(world).changed(pos);
+            }
+        };
+        for (String name : new String[] {"Wire", "Bundled_Wire", "Crossing", "Channel_Tap", "Junction",
+                "Lever", "Button", "Constant", "Lamp", "Display", "Ribbon_Display", "Note_Block", "Bell",
+                "Gate", "Trapdoor", "Pressure_Plate", "Light_Weighted_Pressure_Plate", "Heavy_Weighted_Pressure_Plate",
+                "Daylight_Sensor", "Target_Pad", "Vibration_Sensor", "Trapped_Reader", "Bundled_Gate",
+                "Comparator", "Data_Latch", "Data_Register", "Diode", "Latch", "Multiplexer", "Observer",
+                "Pulse_Extender", "Pulse_Gate", "Repeater", "Timer", "Toggle_Gate", "Torch",
+                "AND", "AND3", "NAND", "NAND3", "NOR", "NOR3", "NOT", "OR", "OR3", "XNOR", "XOR"}) {
+            WrenchInteraction.registerPart("Signals_" + name, part);
+        }
+        for (String colour : new String[] {"Black", "Blue", "Brown", "Cyan", "Gray", "Green", "Light_Blue",
+                "Light_Gray", "Lime", "Magenta", "Orange", "Pink", "Purple", "Red", "White", "Yellow"}) {
+            WrenchInteraction.registerPart("Signals_Insulated_" + colour, part);
+        }
+    }
+
+    private static RotationTuple aroundNormal(RotationTuple before) {
+        var across = Blocks.rotate(before, 1, 0, 0);
+        var normal = Direction.of(Blocks.rotate(before, 0, 1, 0));
+        return mounted(normal, across.x, across.y, across.z);
+    }
+
     /** Turn around the face normal, keeping the programmed delay, mode and stored bits. */
     public static boolean turn(World world, int x, int y, int z) {
         var type = Blocks.type(world, x, y, z);
@@ -133,9 +165,7 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
             return false;
         }
         var before = Blocks.rotation(world, x, y, z);
-        var across = Blocks.rotate(before, 1, 0, 0);
-        var normal = Direction.of(Blocks.rotate(before, 0, 1, 0));
-        var after = mounted(normal, across.x, across.y, across.z);
+        var after = aroundNormal(before);
         int flags = SetBlockSettings.NO_UPDATE_STATE | SetBlockSettings.NO_DROP_ITEMS
             | SetBlockSettings.NO_FIRE_ON_BREAK | SetBlockSettings.NO_SEND_PARTICLES | SetBlockSettings.NO_SEND_AUDIO;
         if (!BlockOperations.setBlock(world.getChunkStore(), ref, x, y, z, section.get(x, y, z), type,

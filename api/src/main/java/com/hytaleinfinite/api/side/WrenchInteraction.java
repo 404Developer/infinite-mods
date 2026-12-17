@@ -6,6 +6,8 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
@@ -18,6 +20,7 @@ import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -50,7 +53,25 @@ public final class WrenchInteraction extends BlockInteraction {
     private static final String MESSAGES = "infinite.wrench.";
     private static final List<Use> USES = new CopyOnWriteArrayList<>();
     private static final List<Use> TURNS = new CopyOnWriteArrayList<>();
+    private static final ConcurrentHashMap<String, Part> PARTS = new ConcurrentHashMap<>();
     private boolean turn;
+
+    /** A single-cell fitting which holds no cargo and drops exactly its base item. The
+     * physical action still checks occupancy, attachments, item recovery and player events.
+     * A custom turn must preserve the mounting face. Return null for pickup only. */
+    public interface Part {
+        @Nullable RotationTuple turn(BlockType type, RotationTuple before);
+        void changed(World world, long pos);
+    }
+
+    public static void registerPart(@Nonnull String id, @Nonnull Part part) {
+        PARTS.put(id, part);
+    }
+
+    @Nullable
+    public static Part part(String id) {
+        return id == null ? null : PARTS.get(id);
+    }
 
     public static void registerTurn(@Nonnull Use use) {
         TURNS.add(use);

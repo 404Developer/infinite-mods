@@ -5,16 +5,41 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.AxialRotation;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.bearing.Bearing;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.conveyor.ChainNode;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.fluid.HosePulley;
+import com.hytaleinfinite.kinetic.fluid.ItemDrain;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.fluid.Spout;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
+import com.hytaleinfinite.kinetic.logistics.Chutes;
+import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.machine.Crushers;
+import com.hytaleinfinite.kinetic.machine.Millstones;
 import com.hytaleinfinite.kinetic.machine.Saws;
+import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.kinetic.mixing.Burners;
+import com.hytaleinfinite.kinetic.mixing.Mixers;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.power.Windmills;
+import com.hytaleinfinite.kinetic.steam.SteamPower;
+import com.hytaleinfinite.kinetic.vault.ItemVault;
+import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import java.util.Set;
+import javax.annotation.Nullable;
 
 /** Physical wrench actions. Only a single-cell part with known removal rules may refund its item. */
 final class WrenchParts {
@@ -25,6 +50,25 @@ final class WrenchParts {
         "Rotation_Speed_Controller", "Valve_Handle", "Fan", "Press", "Drill", "Mechanical_Saw", "Harvester",
         "Water_Wheel", "Large_Water_Wheel", "Crushing_Wheel", "Deployer", "Mechanical_Arm", "Weighted_Ejector",
         "Sail", "Sail_Frame");
+    // Dedicated secondary actions (ports, routes, speeds, presets) take precedence on these.
+    private static final Set<String> MACHINES = Set.of(
+        "Mechanical_Bearing", "Clockwork_Bearing", "Turntable", "Windmill_Bearing", "Dynamo", "Hose_Pulley",
+        "Gantry_Shaft", "Mechanical_Piston", "Sticky_Mechanical_Piston", "Rope_Pulley", "Contact", "Sticker",
+        "Mechanical_Crafter", "Mechanical_Pump", "Fluid_Valve", "Fluid_Tank", "Creative_Fluid_Tank", "Fluid_Pipe",
+        "Glass_Fluid_Pipe", "Encased_Fluid_Pipe", "Filtered_Fluid_Pipe", "Industrial_Filter", "Item_Drain", "Spout",
+        "Millstone", "Mixer", "Basin", "Burner", "Depot", "Chute", "Smart_Chute", "Item_Vault", "Item_Hatch",
+        "Belt_Tunnel", "Filtered_Funnel", "Funnel", "Sorting_Tunnel", "Blueprint_Printer", "Symmetry_Mirror",
+        "Chain_Station", "Chain_Conveyor", "Chain_Junction", "Delivery_Port", "Packager", "Postbox", "Repackager",
+        "Stock_Link", "Stock_Requester", "Factory_Gauge", "Parcel_Filter", "Sale_Table", "Creative_Supply_Crate",
+        "Steam_Engine", "Steam_Whistle", "Boiler_Gauge", "Analog_Lever", "Powered_Latch", "Pulse_Extender",
+        "Pulse_Repeater", "Timer", "Toggle_Latch", "Display_Link", "Indicator_Lamp", "Number_Tube", "Smart_Observer",
+        "Wireless_Link", "Workshop_Bell", "Clock", "Display_Board", "Threshold_Switch",
+        "Toolbox_Blue", "Toolbox_Brass", "Toolbox_Green", "Toolbox_Red", "Mobile_Chest", "Mobile_Tank",
+        "Mobile_Deployer", "Mobile_Drill", "Mobile_Harvester", "Mobile_Plough", "Mobile_Roller", "Mobile_Saw",
+        "Portable_Fluid_Interface", "Portable_Item_Interface", "Linear_Chassis", "Radial_Chassis", "Adhesive_Block",
+        "Gantry_Carriage", "Work_Carriage", "Motion_Control", "Ember_Screen", "Kiln_Screen", "Mist_Screen",
+        "Veil_Brazier", "Packing_Bale", "Belt_Side_Table", "Inspection_Arch", "Workshop_Rack", "Elevator_Anchor",
+        "Elevator_Girder", "Elevator_Post", "Seat", "Train_Controls");
     private static final Set<String> FINISHES = Set.of("Riveted", "Gilt", "Lacquer", "Porcelain", "Steel", "Verdigris");
     private static final Set<String> TRIM = Set.of("Stairs", "Pillar", "Brace", "Girder", "Pane", "Window",
         "Casing", "Vent", "Grate", "Walkway", "Slab", "Railing", "Corner_Rail", "Floor_Hatch", "Service_Shutter",
@@ -32,20 +76,24 @@ final class WrenchParts {
 
     private WrenchParts() {}
 
-    static boolean drive(String id) {
-        return id != null && id.startsWith("Kinetic_") && DRIVES.contains(id.substring(8));
+    static boolean matches(String id) {
+        return secondary(id) || WrenchInteraction.part(id) != null
+            || id != null && id.startsWith("Kinetic_") && MACHINES.contains(id.substring(8));
     }
 
-    static boolean matches(String id) {
+    static boolean secondary(String id) {
         if (id == null || !id.startsWith("Kinetic_")) return false;
-        if (drive(id)) return true;
+        if (DRIVES.contains(id.substring(8))) return true;
         int split = id.indexOf('_', 8);
         return split > 8 && FINISHES.contains(id.substring(8, split)) && TRIM.contains(id.substring(split + 1));
     }
 
     /** Rotate about the clicked face. Clicking along a shaft would merely spin its model, so in
      * that case tip the axis over. Machines with a level base turn in their mounting plane. */
+    @Nullable
     static RotationTuple turn(ToolPlan.Block block, Direction face) {
+        var part = WrenchInteraction.part(block.id());
+        if (part != null) return part.turn(block.type(), block.rotation());
         var type = Blocks.withoutState(block.type());
         var old = block.rotation();
         var rotation = type.getVariantRotation();
@@ -67,6 +115,7 @@ final class WrenchParts {
         var type = edit.before().type();
         var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
         if (bounds == null || bounds.protrudesUnitBox() || !BlockMotion.intact(world, edit.pos())) return false;
+        if (WrenchInteraction.part(edit.before().id()) != null) return true;
         if (edit.rotate() && (KineticPlacement.decide(world, type, at, edit.after().rotation(), null, null, true).refusal() != null
                 || !BlockMotion.canStand(world, edit.pos(), type, edit.after().rotation()))) return false;
         return switch (edit.before().id()) {
@@ -82,9 +131,107 @@ final class WrenchParts {
                 var wheel = Crushers.at(world, x, y, z);
                 yield wheel != null && wheel.contents().isEmpty();
             }
-            case "Kinetic_Weighted_Ejector", "Kinetic_Mechanical_Arm" -> {
+            case "Kinetic_Weighted_Ejector", "Kinetic_Mechanical_Arm", "Kinetic_Item_Hatch" -> {
                 var machine = HandlingUnit.at(world, x, y, z);
                 yield machine != null && machine.stage() == HandlingUnit.Stage.IDLE && machine.cargo() == null;
+            }
+            case "Kinetic_Mechanical_Bearing", "Kinetic_Clockwork_Bearing", "Kinetic_Turntable" -> {
+                var part = Bearing.at(world, x, y, z);
+                yield part != null && !part.attached() && part.size() == 0;
+            }
+            case "Kinetic_Windmill_Bearing" -> {
+                var mill = Windmills.at(world, x, y, z);
+                yield mill != null && !mill.isTurning() && mill.rotorSize() == 0;
+            }
+            case "Kinetic_Mechanical_Piston", "Kinetic_Sticky_Mechanical_Piston", "Kinetic_Gantry_Shaft",
+                 "Kinetic_Rope_Pulley", "Kinetic_Contact", "Kinetic_Sticker" -> {
+                var drive = LinearDrive.at(world, x, y, z);
+                yield drive != null && !drive.loaded() && !drive.gripping() && drive.position() == 0 && drive.stock() == 0;
+            }
+            case "Kinetic_Dynamo" -> {
+                var cell = EnergyLookup.find(world, x, y, z, null);
+                yield cell != null && (edit.rotate() || cell.getAmount() == 0);
+            }
+            case "Kinetic_Hose_Pulley" -> {
+                var hose = HosePulley.at(world, x, y, z);
+                yield hose != null && hose.depth() == 0 && hose.buffered() == 0;
+            }
+            case "Kinetic_Fluid_Tank" -> {
+                var tank = KineticTank.at(world, x, y, z);
+                var volume = tank == null ? null : tank.fluidPort(null);
+                yield volume != null && volume.amount() == 0 && tank.storedAmount() == 0;
+            }
+            case "Kinetic_Item_Drain" -> {
+                var drain = ItemDrain.at(world, x, y, z);
+                yield drain != null && drain.item() == null && drain.fluidPort(null).amount() == 0;
+            }
+            case "Kinetic_Spout" -> {
+                var spout = Spout.at(world, x, y, z);
+                yield spout != null && spout.amount() == 0;
+            }
+            case "Kinetic_Mechanical_Crafter" -> {
+                var crafter = MechanicalCrafter.at(world, x, y, z);
+                yield crafter != null && crafter.idle();
+            }
+            case "Kinetic_Millstone" -> {
+                var mill = Millstones.at(world, x, y, z);
+                yield mill != null && mill.contents().isEmpty();
+            }
+            case "Kinetic_Mixer" -> {
+                var mixer = Mixers.at(world, x, y, z);
+                yield mixer != null && mixer.progress() == 0;
+            }
+            case "Kinetic_Basin" -> {
+                var basin = Basins.at(world, x, y, z);
+                boolean dry = basin != null && basin.contents().isEmpty();
+                for (var side : Direction.ALL) if (dry && basin.fluidPort(side).amount() != 0) dry = false;
+                yield dry;
+            }
+            case "Kinetic_Burner" -> {
+                var burner = Burners.at(world, x, y, z);
+                yield burner != null && burner.left() == 0;
+            }
+            case "Kinetic_Depot" -> {
+                var depot = Depots.at(world, x, y, z);
+                yield depot != null && depot.contents().isEmpty();
+            }
+            case "Kinetic_Chute", "Kinetic_Smart_Chute" -> {
+                var chute = Chutes.at(world, x, y, z);
+                yield chute != null && chute.isEmpty();
+            }
+            case "Kinetic_Item_Vault" -> {
+                var vault = ItemVault.at(world, x, y, z);
+                yield vault != null && vault.width() == 1 && vault.length() == 1 && vault.contents().isEmpty();
+            }
+            case "Kinetic_Blueprint_Printer", "Kinetic_Symmetry_Mirror" -> {
+                var station = BlueprintStation.at(world, x, y, z);
+                yield station != null && !station.running() && !station.paused() && !station.working()
+                    && station.contents().isEmpty();
+            }
+            case "Kinetic_Chain_Station", "Kinetic_Chain_Conveyor", "Kinetic_Chain_Junction" -> {
+                var wheel = ChainNode.at(world, x, y, z);
+                yield wheel != null && wheel.connections() == 0 && wheel.cargo() == null;
+            }
+            case "Kinetic_Delivery_Port", "Kinetic_Packager", "Kinetic_Postbox", "Kinetic_Repackager",
+                 "Kinetic_Stock_Link", "Kinetic_Stock_Requester" -> {
+                var freight = Freight.at(world, x, y, z);
+                yield freight != null && freight.canDismantle();
+            }
+            case "Kinetic_Factory_Gauge", "Kinetic_Parcel_Filter", "Kinetic_Sale_Table" -> {
+                var market = StockMarket.at(world, x, y, z);
+                yield market != null && market.canDismantle();
+            }
+            case "Kinetic_Steam_Engine", "Kinetic_Steam_Whistle", "Kinetic_Boiler_Gauge" -> {
+                var fitting = SteamPower.at(world, x, y, z);
+                yield fitting != null && fitting.detached();
+            }
+            case "Kinetic_Toolbox_Blue", "Kinetic_Toolbox_Brass", "Kinetic_Toolbox_Green", "Kinetic_Toolbox_Red" -> {
+                var toolbox = Toolbox.at(world, x, y, z);
+                yield toolbox != null && toolbox.contents().isEmpty();
+            }
+            case "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank" -> {
+                var hold = MobileHold.at(world, x, y, z);
+                yield hold != null && hold.canDismantle();
             }
             default -> true;
         };

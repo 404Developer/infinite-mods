@@ -241,6 +241,11 @@ public final class Freight implements Component<ChunkStore> {
         return powered && kind != REQUESTER && kind != PACKAGER;
     }
 
+    public boolean canDismantle() {
+        return !locked() && !queued && !incoming && activity == 0 && ticket == null && flight == 0
+            && cargo.isEmpty() && fragments.isEmpty();
+    }
+
     boolean ready() {
         return activity == 0 && cargo.isEmpty() && !queued && !paused();
     }

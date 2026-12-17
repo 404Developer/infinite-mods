@@ -58,7 +58,10 @@ public final class Gadgets {
         Inspector.register((world, x, y, z, lines) -> {
             var block = Blocks.withoutState(Blocks.type(world, x, y, z));
             if (block == null || !ToolPlan.wrenchable(block.getId())) return;
-            lines.add("Wrench · Left-click to turn · Crouch and left-click to pick up");
+            var part = WrenchInteraction.part(block.getId());
+            lines.add(part != null && part.turn(block, Blocks.rotation(world, x, y, z)) == null
+                ? "Wrench · Crouch and left-click to pick up"
+                : "Wrench · Left-click to turn · Crouch and left-click to pick up");
         });
         WorkshopDoor.setup(plugin);
         MachineControls.register(DOOR, WorkshopDoor::toggle);
@@ -156,7 +159,7 @@ public final class Gadgets {
 
     private static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> ref, Vector3i at) {
         var block = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
-        if (block == null || !ToolPlan.wrenchable(block.getId()) && WorkshopDoor.at(world, at.x, at.y, at.z) == null) return false;
+        if (block == null || !WrenchParts.secondary(block.getId()) && WorkshopDoor.at(world, at.x, at.y, at.z) == null) return false;
         var player = entities.getComponent(ref, PlayerRef.getComponentType());
         var hand = player == null ? null : GadgetHand.read(world, player);
         return hand != null && hand.ref().equals(ref) && WrenchInteraction.ID.equals(hand.tool().getItemId())
@@ -239,7 +242,13 @@ public final class Gadgets {
         session.preview = null;
         if (!hand.valid() || !GadgetHand.visible(world, hand.ref(), at)) return;
         var current = ToolPlan.block(world, aim.pos());
-        if (current == null || !request.anchor.equals(current) && !DriveFittings.sameDrive(request.anchor, current)) return;
+        if (current == null) return;
+        if (!request.anchor.equals(current) && !DriveFittings.sameDrive(request.anchor, current)) {
+            // A tank may redraw its level between the click and this tick. Require the same
+            // base and facing, then build and authorize the edit from the new state and stores.
+            if (!WrenchInteraction.ID.equals(hand.tool().getItemId()) || WrenchParts.secondary(current.id())
+                    || !request.anchor.id().equals(current.id()) || !request.anchor.rotation().equals(current.rotation())) return;
+        }
         if (DriveFittings.handle(hand, aim, current)) return;
         var settings = GadgetSettings.read(hand.tool());
         boolean wrench = WrenchInteraction.ID.equals(settings.id());

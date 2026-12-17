@@ -64,7 +64,6 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         return (!terrain || EARTH.contains(id)) && ToolSafety.buildable(id);
     }
 
-    static boolean drive(String id) { return WrenchParts.drive(id); }
     static boolean wrenchable(String id) { return WrenchParts.matches(id); }
 
     @Nullable
@@ -78,7 +77,12 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         if (WrenchInteraction.ID.equals(settings.id())) {
             if (!wrenchable(target.id())) return null;
             label = (hand.crouch() ? "Dismantle " : "Rotate ") + GadgetSettings.name(target.id());
-            Block next = hand.crouch() ? AIR : new Block(target.type, WrenchParts.turn(target, aim.face()));
+            var rotation = hand.crouch() ? null : WrenchParts.turn(target, aim.face());
+            if (rotation == null && !hand.crouch()) {
+                hand.tell("This fitting has no turn. Crouch and left-click with the wrench to collect it.");
+                return null;
+            }
+            Block next = hand.crouch() ? AIR : new Block(target.type, rotation);
             edits.add(new Edit(pos, target, next));
         } else {
             boolean terrain = Gadgets.TERRAIN.equals(settings.id());

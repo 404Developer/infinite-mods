@@ -13,7 +13,9 @@ import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
@@ -126,7 +128,9 @@ final class ToolEdits {
         boolean changed = edit.rotate() ? Blocks.reorient(world, at.x, at.y, at.z, to.rotation())
             : BlockOperations.setBlock(world.getChunkStore(), section, at.x, at.y, at.z, id,
                 to.type(), to.rotation().index(), FillerBlockUtil.NO_FILLER, FLAGS);
-        if (changed && !edit.before().empty() && ToolPlan.drive(edit.before().id())) {
+        var part = WrenchInteraction.part(edit.before().id());
+        if (changed && part != null) part.changed(world, edit.pos());
+        if (changed && !edit.before().empty() && KineticBlock.of(edit.before().type()) != null) {
             var network = KineticNetworks.of(world);
             network.markDirtyAround(at.x, at.y, at.z);
             if (edit.rotate()) network.refreshLater(at.x, at.y, at.z);

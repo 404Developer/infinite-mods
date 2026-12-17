@@ -29,6 +29,7 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         SignalLogic.type = getChunkStoreRegistry().registerComponent(SignalLogic.class, SignalLogic.ID, SignalLogic.CODEC);
         SignalTimer.type = getChunkStoreRegistry().registerComponent(SignalTimer.class, SignalTimer.ID, SignalTimer.CODEC);
         SignalBoundary.setup(this);
+        SignalPlacement.registerParts();
         getCodecRegistry(Interaction.CODEC).register(SurfaceUse.ID, SurfaceUse.class, SurfaceUse.CODEC);
         WrenchInteraction.register((world, buffer, player, pos) -> {
             if (SignalPlacement.turn(world, pos.x, pos.y, pos.z)) {

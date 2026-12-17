@@ -77,6 +77,7 @@ public final class MechanicalCrafter implements Component<ChunkStore>, ItemPorts
         return BlockEntities.get(type, world, x, y, z);
     }
 
+    public boolean idle() { return !busy && item == null && !finished && progress == 0; }
     @Nullable public ItemStack item() { return item; }
     public boolean finished() { return finished; }
     public boolean covered() { return covered; }

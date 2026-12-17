@@ -36,6 +36,8 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.power.EnclosedDrives;
@@ -634,6 +636,76 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 test.place(at.x, at.y, at.z, "air", Direction.UP);
             });
         }
-        test.later((8 + 2 * parts.length) * delay, restore);
+        test.later((8 + 2 * parts.length) * delay, () -> collectParts(visitor, at, motion, bag, delay, restore));
+    }
+
+    private void collectParts(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
+                              ItemContainer bag, int delay, Runnable restore) {
+        String tank = "Kinetic_Fluid_Tank", crafter = "Kinetic_Mechanical_Crafter";
+        int tanks = count(bag, tank), crafters = count(bag, crafter);
+        stance(motion, true);
+        test.place(at.x, at.y, at.z, tank, Direction.UP);
+        test.later(delay, () -> {
+            var store = KineticTank.at(world, at.x, at.y, at.z).fluidPort(null);
+            test.expect(store.insert("Water", 700, false) == 700, "prime a tank before pickup");
+            click(visitor, at, true, "request pickup of a wet tank");
+        });
+        test.later(2 * delay, () -> {
+            var target = KineticTank.at(world, at.x, at.y, at.z);
+            test.expect(target != null && count(bag, tank) == tanks && target.fluidPort(null).extract("Water", 700, false) == 700,
+                "wrench cannot lose a partial bucket");
+            click(visitor, at, true, "request pickup of a drained tank");
+        });
+        test.later(3 * delay, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, tank) == tanks + 1,
+                "draining the tank releases one empty part");
+            test.place(at.x, at.y, at.z, crafter, Direction.UP);
+        });
+        test.later(4 * delay, () -> {
+            var station = MechanicalCrafter.at(world, at.x, at.y, at.z);
+            test.expect(station.insert(new ItemStack(SHAFT), false) == 1, "prime a crafting cell before pickup");
+            click(visitor, at, true, "request pickup of a loaded crafter");
+        });
+        test.later(5 * delay, () -> {
+            var station = MechanicalCrafter.at(world, at.x, at.y, at.z);
+            test.expect(station != null && count(bag, crafter) == crafters && new ItemStack(SHAFT).equals(station.item()),
+                "a crafting ingredient stays in the machine");
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+        });
+        String[] empty = {crafter, "Kinetic_Millstone", "Kinetic_Mixer", "Kinetic_Depot", "Kinetic_Basin",
+            "Kinetic_Chute", "Kinetic_Hose_Pulley", "Kinetic_Spout", "Kinetic_Mechanical_Pump", "Kinetic_Fluid_Pipe",
+            "Kinetic_Item_Vault", "Kinetic_Packager", "Kinetic_Stock_Link", "Kinetic_Factory_Gauge", "Kinetic_Postbox",
+            "Kinetic_Timer", "Kinetic_Display_Board", "Kinetic_Mobile_Chest", "Kinetic_Toolbox_Red",
+            "Signals_Lamp", "Signals_Lever", "Signals_AND", "Signals_Wire", "Signals_Insulated_Lime", "Signals_Repeater"};
+        int[] counts = new int[empty.length];
+        for (int i = 0; i < empty.length; i++) {
+            String id = empty[i];
+            int index = i;
+            int start = (6 + i * 2) * delay;
+            test.later(start, () -> {
+                counts[index] = count(bag, id);
+                test.place(at.x, at.y, at.z, id, Direction.UP);
+            });
+            test.later(start + delay, () -> click(visitor, at, true, "request pickup of " + id));
+            test.later(start + 2 * delay - 1, () -> {
+                test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, id) == counts[index] + 1,
+                    "collect exactly one empty " + id);
+                if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
+            });
+        }
+        int end = (7 + 2 * empty.length) * delay;
+        test.later(end, () -> {
+            stance(motion, false);
+            test.place(at.x, at.y, at.z, "Signals_Repeater", Direction.SOUTH);
+        });
+        test.later(end + delay, () -> click(visitor, at, true, "wrench a wall-mounted repeater around its normal"));
+        test.later(end + 2 * delay, () -> {
+            var after = Blocks.rotation(world, at.x, at.y, at.z);
+            test.expect(Blocks.rotationFacing(Direction.SOUTH) != after.index()
+                    && Direction.of(Blocks.rotate(after, 0, 1, 0)) == Direction.SOUTH,
+                "signal plate keeps its mounting face");
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+            restore.run();
+        });
     }
 }

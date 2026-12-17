@@ -195,6 +195,10 @@ public final class StockMarket implements Component<ChunkStore> {
     public int quote() { return quote; }
     public boolean powered() { return powered; }
     public boolean enabled() { return kind == FILTER ? !switched : switched; }
+    public boolean canDismantle() {
+        return owner == null && !locked && pending == 0 && waiting == 0 && cargo.isEmpty();
+    }
+
     public boolean editable(UUID player) { return player != null && (owner == null || owner.equals(player)); }
     @Nullable public ItemStack sample() { return sample; }
     @Nullable public ItemStack price() { return price; }

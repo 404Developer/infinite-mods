@@ -21,6 +21,8 @@ public abstract class SteamPart implements Component<ChunkStore> {
     @Override
     public abstract SteamPart clone();
 
+    public boolean detached() { return share == 0 && boiler == Boiler.DETACHED; }
+
     abstract String adjust(boolean backwards);
 
     public static final class Engine extends SteamPart {
