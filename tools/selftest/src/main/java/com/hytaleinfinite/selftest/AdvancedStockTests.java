@@ -462,22 +462,27 @@ final class AdvancedStockTests {
         owner.setItemStackForSlot((short) 6, new ItemStack("Kinetic_Shaft", 1));
         act(11, 6, "Sample");
         act(11, 0, "Scope");
-        supply(23, 6, new ItemStack(IRON, 1));
+        supply(23, 6, new ItemStack(IRON, 3));
         act(11, 0, "Request");
-        test.expect("Recipe".equals(station(11).scope()) && reload(station(11)).pending() == 4
-            && machine(23, 7).contents().size() == 1 && "Awaiting delivery".equals(act(11, 0, "Request")),
-            "a shaft recipe orders one iron bar, tracks four expected products and blocks a duplicate");
+        test.expect("Recipe".equals(station(11).scope()) && reload(station(11)).pending() == 12
+            && machine(23, 7).contents().size() == 3 && "Awaiting delivery".equals(act(11, 0, "Request")),
+            "three available sets order three shaft recipes, track twelve products and block a duplicate");
     }
 
     private void finishProduct() {
-        var parcel = take(23, 7, 1);
-        test.expect(Parcel.contents(parcel).equals(List.of(new ItemStack(IRON, 1))) && Parcel.address(parcel) == 15
-            && station(11).pending() == 4, "withdrawing real ingredients does not acknowledge finished products");
-        supply(23, 6, new ItemStack("Kinetic_Shaft", 4));
+        var sent = new java.util.HashSet<ItemStack>();
+        for (int i = 0; i < 3; i++) {
+            var parcel = take(23, 7, 1);
+            test.expect(Parcel.contents(parcel).equals(List.of(new ItemStack(IRON, 1))) && Parcel.address(parcel) == 15
+                && sent.add(parcel) && station(11).pending() == 12,
+                "one distinct sealed shipment per craft and no premature acknowledgement · " + i);
+        }
+        test.expect(take(23, 7, 1) == null, "no fourth craft without a fourth ingredient");
+        supply(23, 6, new ItemStack("Kinetic_Shaft", 12));
     }
 
     private void checkProduct() {
-        test.expect(station(11).current() == 4 && station(11).pending() == 0
+        test.expect(station(11).current() == 12 && station(11).pending() == 0
             && station(11).receipt().equals("Product received"), "products in linked storage finish the recipe promise");
     }
 

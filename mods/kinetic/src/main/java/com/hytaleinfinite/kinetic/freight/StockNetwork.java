@@ -176,8 +176,6 @@ final class StockNetwork {
         Dispatch ship(World world, String address, int total, @Nullable StockTicket ticket, String product) {
             int count = Math.ceilDiv(slots, Parcel.SLOTS);
             if (count == 0) return new Dispatch("Stock short or busy");
-            // A recipe is loaded into a crafting wall as one physical set.
-            if (!product.isEmpty() && count > 1) return new Dispatch("Craft one parcel at a time");
             int[] suppliers = new int[count];
             var ids = new UUID[count];
             for (int i = 0; i < count; i++) ids[i] = i == 0 && ticket != null ? ticket.id() : UUID.randomUUID();
@@ -267,6 +265,64 @@ final class StockNetwork {
         }
     }
 
+    private static final class Supply {
+        final Store store;
+        int remaining;
+
+        Supply(Store store, int amount) {
+            this.store = store;
+            this.remaining = amount;
+        }
+    }
+
+    /** Never mix the end of one craft with the start of the next. Each group receives a distinct assembly label. */
+    static Dispatch crafts(World world, long pos, int network, String address, List<ItemStack> lines,
+                           String product, int wanted) {
+        if (wanted < 1 || product.isEmpty() || lines.isEmpty() || !ShoppingListUse.valid(lines))
+            return new Dispatch("Check the ingredient list");
+        var sources = stores(world, pos, network, Demand.RESTOCK);
+        int sets = Math.min(100, wanted);
+        int units = 0;
+        var stocks = new ArrayList<List<Supply>>();
+        for (var line : lines) {
+            var suppliers = new ArrayList<Supply>();
+            var used = new HashSet<Long>();
+            int total = 0;
+            for (var store : sources) {
+                if (used.contains(store.inventory)) continue;
+                int count = store.available(line);
+                if (count <= 0) continue;
+                used.add(store.inventory);
+                suppliers.add(new Supply(store, count));
+                total = sum(total, count);
+                if (total / line.getQuantity() >= sets) break;
+            }
+            sets = Math.min(sets, total / line.getQuantity());
+            if (sets == 0) return new Dispatch("Stock short or busy");
+            stocks.add(suppliers);
+            units += line.getQuantity();
+        }
+
+        var plan = new Plan(Demand.RESTOCK);
+        for (int craft = 0; craft < sets; craft++) {
+            plan.slots = craft * Parcel.SLOTS;
+            for (int i = 0; i < lines.size(); i++) {
+                var line = lines.get(i);
+                plan.space = 0;
+                int needed = line.getQuantity();
+                for (var supply : stocks.get(i)) {
+                    int take = Math.min(needed, supply.remaining);
+                    if (take <= 0) continue;
+                    plan.reserve(supply.store, line, take);
+                    supply.remaining -= take;
+                    needed -= take;
+                    if (needed == 0) break;
+                }
+            }
+        }
+        return plan.ship(world, address, sets * units, null, product);
+    }
+
     static void request(World world, long pos, Freight requester) {
         requester.lastSuccess = false;
         List<ItemStack> lines = requester.orderLines();
@@ -321,6 +377,7 @@ final class StockNetwork {
                 return new Dispatch(0, 0, "Stock short or busy", line.withQuantity(needed));
             }
         }
+        if (!product.isEmpty() && plan.slots > Parcel.SLOTS) return new Dispatch("Craft one parcel at a time");
         return plan.ship(world, address, total, ticket, product);
     }
 }

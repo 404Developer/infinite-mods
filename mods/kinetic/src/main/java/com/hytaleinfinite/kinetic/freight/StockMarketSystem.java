@@ -186,8 +186,10 @@ public final class StockMarketSystem {
             ticket = new StockTicket(pos, base);
             lines = List.of(m.sample.withQuantity(Math.min(room, deficit)));
         }
-        StockNetwork.Dispatch result = StockNetwork.send(world, pos, m.network, m.destination(), lines, ticket,
-            producing > 0 ? m.sample.getItemId() : "");
+        StockNetwork.Dispatch result = producing > 0
+            ? StockNetwork.crafts(world, pos, m.network, m.destination(), lines, m.sample.getItemId(),
+                Math.ceilDiv(m.target - m.current, producing))
+            : StockNetwork.send(world, pos, m.network, m.destination(), lines, ticket);
         if (result.items() == 0) {
             if (shopping && result.missing() != null) {
                 m.receipt = "Short " + Format.items(result.missing());
@@ -203,8 +205,10 @@ public final class StockMarketSystem {
             m.restartTimer();
         } else if (producing > 0) {
             m.pulse = false;
-            m.pending = producing;
-            m.expected = Math.clamp((long) m.current + producing, 1, Integer.MAX_VALUE);
+            int ingredients = lines.stream().mapToInt(ItemStack::getQuantity).sum();
+            int sets = result.items() / ingredients;
+            m.pending = Math.clamp((long) producing * sets, 1, Integer.MAX_VALUE);
+            m.expected = Math.clamp((long) m.current + m.pending, 1, Integer.MAX_VALUE);
             m.restartTimer();
         }
         m.start(result.items() + " sent · " + result.boxes() + " parcel" + (result.boxes() == 1 ? "" : "s")
