@@ -17,7 +17,8 @@ def deploying(recipe):
             add(f"Assembly_{name}_{number:02}", f"Kinetic_{work}", part, f"Kinetic_{result}")
             work = result
 
-    line("Plate_Bronze", ("Kinetic_Cogwheel", "Toothed_Disc"), ("Kinetic_Shaft", "Drive_Core"),
+    add("Rework_Precision_Drive", "Kinetic_Unfinished_Drive", "Kinetic_Cogwheel", "Kinetic_Toothed_Disc")
+    line("Plate_Brass", ("Kinetic_Cogwheel", "Toothed_Disc"), ("Kinetic_Shaft", "Drive_Core"),
          (None, "Precision_Drive"))
     line("Plate_Copper", ("Kinetic_Plate_Gold", "Traced_Plate"), ("Ingredient_Crystal_Cyan", "Crystal_Board"),
          (None, "Control_Circuit"))

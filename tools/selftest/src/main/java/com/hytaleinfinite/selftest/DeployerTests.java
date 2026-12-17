@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -25,7 +26,9 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
@@ -86,15 +89,21 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
             feed(1, false);
         });
         test.step(645, () -> checkLines(3));
-        test.step(650, this::clear);
-        test.step(657, this::sweep);
-        test.step(663, this::worldStations);
-        test.step(673, this::worldFeed);
-        test.step(686, () -> put(21, 2, 3, "Rock_Stone_Brick", 2));
-        test.step(775, this::worldCheck);
-        test.step(781, this::clear);
-        test.step(788, this::sweep);
-        int end = new DeployerStrikeTests(test, world, x, y, z).schedule(796);
+        for (int pass = 1; pass < 5; pass++) {
+            int completed = pass;
+            test.step(646 + (pass - 1) * 205, () -> recirculate(completed));
+        }
+        int finished = 646 + 4 * 205;
+        test.step(finished, this::driveResults);
+        test.step(finished + 5, this::clear);
+        test.step(finished + 12, this::sweep);
+        test.step(finished + 18, this::worldStations);
+        test.step(finished + 28, this::worldFeed);
+        test.step(finished + 41, () -> put(21, 2, 3, "Rock_Stone_Brick", 2));
+        test.step(finished + 130, this::worldCheck);
+        test.step(finished + 136, this::clear);
+        test.step(finished + 143, this::sweep);
+        int end = new DeployerStrikeTests(test, world, x, y, z).schedule(finished + 151);
         test.step(end + 5, this::clear);
         test.step(end + 12, this::sweep);
         return end + 15;
@@ -161,7 +170,7 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
                     "a wrench turn preserves the live hand and supply sample " + d + " turn " + i);
             }
             test.expect(ItemLookup.find(world, top.x, top.y, top.z, UP)
-                    .insert(new ItemStack("Kinetic_Plate_Bronze", 1), false) == 1, "load the work " + d);
+                    .insert(new ItemStack("Kinetic_Plate_Brass", 1), false) == 1, "load the work " + d);
             KineticSource.set(world, at.x - d.dx, at.y - d.dy, at.z - d.dz, d.sign() * 128);
         }
     }
@@ -400,7 +409,7 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void feed(int count, boolean delay) {
-        put(2, 3, 2, "Kinetic_Plate_Bronze", count);
+        put(2, 3, 2, "Kinetic_Plate_Brass", count);
         if (!delay) {
             put(2, 5, 4, COG, count);
         }
@@ -445,7 +454,7 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         put(17, 1, 14, "Kinetic_Fluid_Pipe", 1);
 
         put(21, 3, 2, COG, 1);
-        put(21, 1, 2, "Kinetic_Plate_Bronze", 1);
+        put(21, 1, 2, "Kinetic_Plate_Brass", 1);
         KineticSource.set(world, x + 21, y + 4, z + 2, 32);
         test.when(this::falling, 25, this::changeWork);
 
@@ -466,7 +475,7 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(falling(), "catch the hand reaching down");
         List<ItemStack> taken = new ArrayList<>();
         Depots.use(world, x + 21, y + 1, z + 2, new ItemStack("Kinetic_Fluid_Pipe", 1), taken);
-        test.expect(taken.size() == 1 && taken.getFirst().getItemId().equals("Kinetic_Plate_Bronze"),
+        test.expect(taken.size() == 1 && taken.getFirst().getItemId().equals("Kinetic_Plate_Brass"),
             "a player swaps in another compatible workpiece partway through a stroke");
         test.when(() -> !falling(), 90, () -> {
             test.expect(count(21, 2, "Kinetic_Fluid_Pipe") == 1 && arm(21, 2).hand() != null,
@@ -482,7 +491,7 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
 
     private void waiting() {
         var top = ItemLookup.worktop(world, x + 2, y + 1, z + 4);
-        test.expect(top != null && top.held() != null && top.held().getItemId().equals("Kinetic_Plate_Bronze")
+        test.expect(top != null && top.held() != null && top.held().getItemId().equals("Kinetic_Plate_Brass")
             && Inspector.inspect(world, x + 2, y + 3, z + 4).stream().anyMatch(s -> s.contains("step 1 of 3")),
             "the empty hand holds a matching belt load and names the next assembly step");
         put(2, 5, 4, COG, 2);
@@ -538,9 +547,50 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void checkLines(int quantity) {
-        check(2, "Kinetic_Precision_Drive", quantity);
+        check(2, DriveAssembly.UNFINISHED, quantity);
         check(7, "Kinetic_Control_Circuit", quantity);
         check(12, "Kinetic_Rugged_Frame", quantity);
+    }
+
+    private void recirculate(int completed) {
+        ItemStack work = port(2, 1, 13).extract(3, s -> DriveAssembly.UNFINISHED.equals(s.getItemId()), false);
+        if (!test.expect(work != null && work.getQuantity() == 3 && DriveAssembly.completed(work) == completed,
+            "three unfinished drives complete pass " + completed + " · " + work)) return;
+        var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(work, new ExtraInfo()), new ExtraInfo());
+        test.expect(DriveAssembly.completed(saved) == completed && work.equals(saved)
+            && port(2, 3, 2).insert(saved, false) == 3,
+            "return three saved workpieces to the first deployer after pass " + completed);
+        put(2, 5, 4, COG, 3);
+        put(2, 5, 6, SHAFT, 3);
+    }
+
+    private void driveResults() {
+        var box = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x + 2, y + 1, z + 13);
+        var result = Containers.stacks(box.getItemContainer());
+        test.expect(result.stream().mapToInt(ItemStack::getQuantity).sum() == 3 && result.stream().allMatch(s ->
+            (DriveAssembly.FINISHED.equals(s.getItemId()) || DriveAssembly.PARTS.contains(s.getItemId()))
+                && DriveAssembly.completed(s) == 0) && arm(2, 4).hand() == null && arm(2, 6).hand() == null,
+            "five real passes spend every fitting exactly once for three final outcomes · " + result);
+        var rolls = new java.util.HashMap<String, Integer>();
+        for (int roll = 0; roll < 400; roll++) rolls.merge(DriveAssembly.outcome(roll), 1, Integer::sum);
+        test.expect(rolls.getOrDefault(DriveAssembly.FINISHED, 0) == 320 && DriveAssembly.PARTS.stream()
+            .allMatch(id -> rolls.getOrDefault(id, 0) == 20), "exactly 80 percent finished drives and four 5 percent recoveries");
+        var core = new ItemStack("Kinetic_Drive_Core", 1);
+        var last = core.withMetadata("KineticDrivePasses", Codec.INTEGER, 4);
+        test.expect(DriveAssembly.completed(core.withMetadata("KineticDrivePasses", Codec.INTEGER, 999)) == 0
+            && DriveAssembly.completed(core.withMetadata("KineticDrivePasses", Codec.STRING, "broken")) == 0,
+            "invalid progress cannot skip the production line");
+        var top = new Depot();
+        var port = top.port(UP);
+        test.expect(port.insert(core, false) == 1 && top.make(1, List.of(new ItemStack(DriveAssembly.FINISHED, 1),
+            new ItemStack(STICK, 1), new ItemStack(IRON, 1), new ItemStack(PLATE, 1)), false)
+            && port.insert(last, false) == 1, "stage a final press with room only for a successful result");
+        var before = top.contents();
+        test.expect(!DriveAssembly.make(top, true) && !DriveAssembly.make(top, false) && top.contents().equals(before)
+            && last.equals(top.held()), "a blocked recovery prevents a biased roll without taking the core");
+        port.extract(1, stack -> STICK.equals(stack.getItemId()), false);
+        test.expect(DriveAssembly.make(top, true) && last.equals(top.held()) && DriveAssembly.make(top, false)
+            && top.held() == null, "opening one slot allows simulation followed by one payment");
     }
 
     private void check(int i, String product, int quantity) {

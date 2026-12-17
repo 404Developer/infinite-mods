@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
 import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.machine.SawCuts;
@@ -133,10 +134,14 @@ public final class RecipeIndex {
     private void add(List<BookRecipe> list, Group group, CraftingRecipe recipe, String note) {
         String station = group.machine;
         String id = recipe.getId();
-        if (id.startsWith(SERIES)) {
+        if (id.equals(DriveAssembly.RETURN)) {
+            group = Group.SERIES;
+            note = "Repeat · Apply a cogwheel to each unfinished drive, then a shaft and press";
+        } else if (id.startsWith(SERIES)) {
             group = Group.SERIES;
             String step = id.substring(id.lastIndexOf('_') + 1);
             note = "Step " + step + " · " + note;
+            if (id.startsWith(DriveAssembly.GROUP)) note = DriveAssembly.passes() + " passes · " + note;
         }
         var outputs = recipe.getOutputs();
         var inputs = recipe.getInput();
@@ -144,7 +149,19 @@ public final class RecipeIndex {
         var in = new ArrayList<Part>();
         var out = new ArrayList<Part>();
         for (var amount : inputs) in.add(part(amount, false));
-        if (outputs == null || outputs.length == 0) {
+        if (id.equals(DriveAssembly.GROUP + "_03")) {
+            int count = DriveAssembly.passes();
+            int percent = DriveAssembly.yieldPercent();
+            note = count + (count == 1 ? " pass" : " passes") + " · Final press " + percent + "% drive, otherwise one part";
+            if (count > 1) {
+                list.add(BookRecipe.create(group, id + "_Loop", station, "Step 03 · Passes 1-" + (count - 1)
+                    + " return to the cogwheel", in, List.of(item(DriveAssembly.UNFINISHED, 1, 1)), List.of()));
+            }
+            if (percent > 0) out.add(item(DriveAssembly.FINISHED, 1, percent / 100f));
+            if (percent < 100) for (String part : DriveAssembly.PARTS) {
+                out.add(item(part, 1, (100 - percent) / (100f * DriveAssembly.PARTS.size())));
+            }
+        } else if (outputs == null || outputs.length == 0) {
             if (recipe.getPrimaryOutput() != null) out.add(part(recipe.getPrimaryOutput(), true));
         } else {
             for (var amount : outputs) if (MachineRecipes.chance(amount) > 0) out.add(part(amount, true));

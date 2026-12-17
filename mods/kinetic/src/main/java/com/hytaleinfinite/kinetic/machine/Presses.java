@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.mixing.Basin;
 import com.hytaleinfinite.kinetic.mixing.BasinSurface;
 import com.hytaleinfinite.kinetic.mixing.Basins;
@@ -125,9 +126,14 @@ public final class Presses {
             return false;
         }
         boolean starts = running
-            && top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), true) && networks.strike(x, y, z);
+            && make(top, recipe, true) && networks.strike(x, y, z);
         top.claim(starts);
         return starts;
+    }
+
+    private static boolean make(Worktop top, CraftingRecipe recipe, boolean simulate) {
+        if (DriveAssembly.press(recipe, top.held())) return DriveAssembly.make(top, simulate);
+        return top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), simulate);
     }
 
     /** A press's ram comes down on what's under it. */
@@ -151,7 +157,7 @@ public final class Presses {
             if (top != null) {
                 under -= 0.2;
                 CraftingRecipe recipe = press.recipe(top.held());
-                pressed = recipe != null && top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), false);
+                pressed = recipe != null && make(top, recipe, false);
             } else {
                 pressed = pressLying(world, x, y, z, press, false);
             }
@@ -182,7 +188,9 @@ public final class Presses {
             return false;
         }
         if (!simulate) {
-            for (ItemStack made : CraftingManager.getOutputItemStacks(lying.recipe)) {
+            var outputs = DriveAssembly.press(lying.recipe, lying.input) ? List.of(DriveAssembly.pressed(lying.input))
+                : CraftingManager.getOutputItemStacks(lying.recipe);
+            for (ItemStack made : outputs) {
                 DroppedItems.drop(world, x + 0.5, y - 0.9, z + 0.5, made);
             }
         }
@@ -195,6 +203,7 @@ public final class Presses {
         private final boolean simulate;
         @Nullable
         private CraftingRecipe recipe;
+        private ItemStack input;
 
         private Lying(Press press, boolean simulate) {
             this.press = press;
@@ -208,6 +217,7 @@ public final class Presses {
                 return 0;
             }
             recipe = found;
+            input = stack;
             return simulate ? 0 : Press.needed(found);
         }
 
@@ -249,7 +259,8 @@ public final class Presses {
             lines.add(top == null ? "No depot or basin two blocks under it" : "Nothing to press");
             return;
         }
-        boolean full = !top.make(Press.needed(recipe), CraftingManager.getOutputItemStacks(recipe), true)
+        if (DriveAssembly.press(recipe, held)) lines.add(DriveAssembly.progress(held));
+        boolean full = !make(top, recipe, true)
             && held.getQuantity() >= Press.needed(recipe);
         boolean turning = KineticNetworks.of(world).speed(x, y, z) != 0;
         lines.add((full ? "No room on the depot, with more to press: " : turning ? "Pressing: " : "To press: ") + Format.items(held));

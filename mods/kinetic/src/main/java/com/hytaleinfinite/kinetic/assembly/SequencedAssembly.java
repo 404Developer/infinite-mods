@@ -155,13 +155,16 @@ final class SequencedAssembly {
         }
         for (CraftingRecipe step : all) {
             var input = step.getInput();
-            if (!work.getItemId().equals(input[0].getItemId())) {
+            boolean restart = DriveAssembly.UNFINISHED.equals(work.getItemId())
+                && step.getId().equals(DriveAssembly.GROUP + "_01");
+            if (!restart && !work.getItemId().equals(input[0].getItemId())) {
                 continue;
             }
             String group = group(step);
             List<CraftingRecipe> route = all.stream().filter(r -> group.equals(group(r)))
                 .sorted(Comparator.comparing(CraftingRecipe::getId)).toList();
             String goal = route.getLast().getOutputs()[0].getItemId();
+            if (DriveAssembly.FINISHED.equals(goal)) lines.add(DriveAssembly.progress(work));
             lines.add(name(goal) + " · step " + (route.indexOf(step) + 1) + " of " + route.size());
             lines.add(input.length == 1 ? "Next · use a Kinetic Press"
                 : "Next · load " + Format.items(new ItemStack(input[1].getItemId(), Math.max(1, input[1].getQuantity())))

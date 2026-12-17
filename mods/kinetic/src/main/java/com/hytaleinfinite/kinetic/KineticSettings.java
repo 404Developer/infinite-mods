@@ -85,6 +85,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("HoseFillLimit", Codec.INTEGER),
             (s, v) -> s.hoseFillLimit = Math.clamp(v, 1, 100000), s -> s.hoseFillLimit)
         .documentation("Maximum cells in one open fill or sealed basin survey.").add()
+        .append(new KeyedCodec<>("PrecisionPasses", Codec.INTEGER),
+            (s, v) -> s.precisionPasses = Math.clamp(v, 1, 16), s -> s.precisionPasses)
+        .documentation("Complete cogwheel, shaft and pressing passes per Precision Drive.").add()
+        .append(new KeyedCodec<>("PrecisionYieldPercent", Codec.INTEGER),
+            (s, v) -> s.precisionYieldPercent = Math.clamp(v, 0, 100), s -> s.precisionYieldPercent)
+        .documentation("Chance in percent of a finished Precision Drive. Other outcomes recover parts.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -119,6 +125,9 @@ public final class KineticSettings {
 
     private int hoseFillLimit = 10000;
 
+    private int precisionPasses = 5;
+    private int precisionYieldPercent = 80;
+
     static void use(KineticSettings settings) { active = settings; }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -133,6 +142,8 @@ public final class KineticSettings {
     public boolean hoseDisposal() { return hoseDisposal; }
     public boolean placeFluidSources() { return placeFluidSources; }
     public int hoseFillLimit() { return hoseFillLimit; }
+    public int precisionPasses() { return precisionPasses; }
+    public int precisionYieldPercent() { return precisionYieldPercent; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

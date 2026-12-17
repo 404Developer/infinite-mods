@@ -201,6 +201,9 @@ def drive_part(stage):
         cap = b.bar_end(b.MODEL)
         parts += sh.slab("Drive", b.SHAFT, 5, 13 if stage == 1 else 9,
                          {"top": cap, "bottom": cap, "*": b.shaft_wall(b.MODEL)})
+    if stage == 3:
+        parts += sh.slab("Unseated", sh.ring(18, 12), 4, 6, b.metal(COPPER))
+        parts += sh.slab("Shim", sh.square_ring(12, 8, (2, 1)), 5, 7, b.metal(STEEL))
     if stage == 2:
         parts += sh.slab("Seat", sh.ring(18, 12), 4, 6, b.metal(RED))
         parts += sh.slab("Race", sh.square_ring(12, 8, (2, 1)), 5, 8, b.metal(BRASS))
@@ -295,7 +298,7 @@ def frame_part(stage):
 
 
 STAGES = (
-    (drive_part, ("Toothed_Disc", "Drive_Core", "Precision_Drive")),
+    (drive_part, ("Toothed_Disc", "Drive_Core", "Precision_Drive", "Unfinished_Drive")),
     (circuit_part, ("Traced_Plate", "Crystal_Board", "Control_Circuit")),
     (frame_part, ("Braced_Plate", "Half_Frame", "Braced_Frame", "Rugged_Frame")),
 )
