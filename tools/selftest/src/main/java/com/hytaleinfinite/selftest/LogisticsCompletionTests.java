@@ -32,6 +32,7 @@ import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.ui.AttributePage;
+import com.hytaleinfinite.kinetic.ui.AddressPage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -424,6 +425,27 @@ final class LogisticsCompletionTests {
             test.expect(!visitor.hasPage() && iron(3).equals(bar.getItemStack((short) 0)),
                 "switching cards invalidates the editor and a late click cannot rewrite the slot");
             if (visitor.hasPage()) visitor.click(BlockScreen.CLOSE);
+            bar.setItemStackForSlot((short) 0, new ItemStack(Parcel.TAG, 1));
+            test.expect(AddressPage.open(visitor.ref(), world, null), "open the address editor on a reusable tag");
+        });
+        test.later(24, () -> visitor.type("Entry", "   Foundry 2  "));
+        test.later(28, () -> {
+            test.expect("1".equals(visitor.text("Current")), "typing a destination only changes the draft");
+            visitor.click("Save");
+        });
+        test.later(32, () -> {
+            var tag = bar.getItemStack((short) 0);
+            test.expect("Foundry 2".equals(visitor.text("Current")) && "Foundry 2".equals(Parcel.destination(tag))
+                && Parcel.address(tag) == 0, "the editor trims and saves a named tag without selecting a train line");
+            visitor.type("Entry", "West\nFake");
+        });
+        test.later(36, () -> visitor.click("Save"));
+        test.later(40, () -> {
+            test.expect("Foundry 2".equals(Parcel.destination(bar.getItemStack((short) 0))),
+                "malformed input leaves the existing address untouched");
+            visitor.dismiss();
+        });
+        test.later(43, () -> {
             bar.clear();
             Containers.copy(saved, bar);
             hotbar.setActiveSlot(active, ref, ref.getStore());

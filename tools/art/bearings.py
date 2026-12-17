@@ -18,7 +18,7 @@ PARTS = {
     "Mechanical_Bearing": ("Mechanical", RED, 2, 1, {"Cogwheel": 1, "Shaft": 1}),
     "Clockwork_Bearing": ("Clockwork", COBALT, 0, 0, {"Mechanical_Bearing": 1, "Plate_Gold": 1, "Clock": 1}),
     "Radial_Chassis": (None, RED, 2, 2, {"Shaft": 1}),
-    "Turntable": ("Table", COBALT, 1, 0, {"Cogwheel": 1, "Shaft": 1, "Plate_Copper": 1}),
+    "Turntable": ("Table", COBALT, 4, 0, {"Cogwheel": 1, "Shaft": 1, "Plate_Copper": 1}),
 }
 
 
@@ -224,6 +224,7 @@ def machine(name, kind, base, iron, bronze, components):
             path = f"{FOLDER}/Index.blockyanim"
             hint = "bearing"
             drive_data["Stroke"] = .2
+            drive_data["AlignToShaft"] = True
         block.update({
             "BlockEntity": {"Components": {"InfiniteKinetic": drive_data, "KineticBearing": {"Kind": kind}}},
             "CustomModelAnimation": path, "CustomModelAnimationSpeed": 0, "Looping": True,

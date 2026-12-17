@@ -110,7 +110,19 @@ final class Displays {
         int column = row.size();
         int width = board ? 2 : 1;
         long number = reading == null ? 0 : reading.value();
-        int remaining = reading == null ? 0 : reading.unit().equals("time") ? 4 : Long.toString(number).length();
+        int remaining = reading == null ? 0 : reading.digits();
+        int capacity = row.size() * width;
+        if (!letters && remaining > capacity) {
+            // Pan from most to least significant digit, with one dark frame between readings.
+            int last = remaining - capacity;
+            int frameIndex = (int) (step % (last + 2));
+            if (frameIndex > last) {
+                remaining = 0;
+            } else {
+                for (int skip = last - frameIndex; skip > 0; skip--) number /= 10;
+                remaining = capacity;
+            }
+        }
         for (var at : row) {
             Instrument s = at.device();
             s.reading = reading;

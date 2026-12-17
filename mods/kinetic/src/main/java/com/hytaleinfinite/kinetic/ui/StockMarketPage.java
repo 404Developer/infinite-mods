@@ -27,7 +27,7 @@ public final class StockMarketPage extends BlockScreen {
     public static final String ID = "Kinetic_Stock_Market";
     private static final List<String> SLOTS = List.of("Pick0", "Pick1", "Pick2", "Pick3", "Pick4",
         "Pick5", "Pick6", "Pick7", "Pick8");
-    private static final List<String> GAUGE = List.of("Sample", "Mode", "Enable", "Less", "Lower", "Higher", "More",
+    private static final List<String> GAUGE = List.of("Sample", "Mode", "AccessNetwork", "Scope", "Expiry", "Enable", "Less", "Lower", "Higher", "More",
         "PrevNetwork", "NextNetwork", "PrevAddress", "NextAddress", "Request", "Reset", "Add", "Clear", "Read", "Order");
     private static final List<String> TABLE = List.of("Sample", "Price", "Enable", "Collect", "Add", "Clear", "Read");
     private static final List<String> FILTER = List.of("PrevAddress", "NextAddress", "Mode", "Enable");
@@ -164,7 +164,10 @@ public final class StockMarketPage extends BlockScreen {
             return shorten(notice, 60);
         }
         if (market.kind() == StockMarket.FILTER) {
-            return word("filterHelp");
+            return "Address " + market.destination() + " · Use either arrow with a tag to set";
+        }
+        if (market.kind() == StockMarket.GAUGE && !ItemStack.isEmpty(chosen) && Parcel.TAG.equals(chosen.getItemId())) {
+            return "Click a Mail arrow to use " + Parcel.destination(chosen);
         }
         if (market.bundle()) {
             return word(editing && !market.enabled() ? "bundleSetup" : "bundleHelp");
@@ -179,8 +182,13 @@ public final class StockMarketPage extends BlockScreen {
             return word(market.enabled() ? "tableHelp" : "tableSetup");
         }
         if (market.pending() > 0) {
-            return word("pendingHelp");
+            return market.ordersRecipes() ? "Return finished goods to linked storage." : word("pendingHelp");
         }
+        if (market.monitorsNetwork()) return "Counts linked storage. Select Recipe to order inputs.";
+        if (market.ordersRecipes()) return market.list().isEmpty()
+            ? "Uses a wall recipe. Return the output to linked storage."
+            : "List = ingredients. Sample size = yield per order.";
+        if (market.destination().length() > 4) return "Address " + market.destination();
         return word(market.sample() == null ? "gaugeSetup" : "gaugeHelp");
     }
 
@@ -219,7 +227,7 @@ public final class StockMarketPage extends BlockScreen {
         if (!table) {
             view.text("#ReadMode", editing ? "" : market.mode());
             view.text("#ModeText", market.mode());
-            view.text("#Address", Integer.toString(market.address()));
+            view.text("#Address", shorten(market.destination(), 4));
         }
         ItemStack chosen = null;
         if (market.kind() != StockMarket.FILTER) {
@@ -240,8 +248,11 @@ public final class StockMarketPage extends BlockScreen {
                 }
                 shownQuote = market.quote();
             } else {
+                view.text("#ScopeText", market.scope() + " ›");
+                view.text("#ExpiryText", "Wait " + market.timeout());
                 view.text("#Target", Format.number(market.target()));
                 view.text("#Pending", Format.number(market.pending()));
+                view.text("#AccessNetworkText", market.locked() ? "You" : "All");
                 view.text("#Network", Integer.toString(market.network()));
             }
         }

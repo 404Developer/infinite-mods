@@ -2,10 +2,12 @@ package com.hytaleinfinite.kinetic.bearing;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hytaleinfinite.api.world.AxialRotation;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
@@ -18,14 +20,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import static com.hytaleinfinite.api.world.AxialRotation.distance;
 import javax.annotation.Nullable;
 
 /** The bearing remembers a pattern of occupied cells. The actual blocks always stay in the world. */
 final class BearingLoad {
     static final BearingLoad EMPTY = new BearingLoad(List.of());
-    static final int RADIUS = 8;
-    static final int HEIGHT = 16;
-    static final int MAX = 128;
+    static final int RADIUS = 64;
+    static final int HEIGHT = 128;
+    static final int MAX = BlockMotion.MAX_BLOCKS;
     private static final String GLUE = "Kinetic_Adhesive_Block";
     private static final String LINEAR = "Kinetic_Linear_Chassis";
     private final List<Piece> pieces;
@@ -34,11 +38,15 @@ final class BearingLoad {
     // A nonzero group identifies pieces bonded together at attachment. It is local to this selection.
     private record Piece(int x, int y, int z, String block, int group) {
         long at(long pivot, int turn) {
+            return at(AxialRotation.about(Direction.UP), pivot, turn);
+        }
+
+        long at(AxialRotation frame, long pivot, int turn) {
             return switch (turn & 3) {
-                case 1 -> BlockPos.offset(pivot, z, y, -x);
-                case 2 -> BlockPos.offset(pivot, -x, y, -z);
-                case 3 -> BlockPos.offset(pivot, -z, y, x);
-                default -> BlockPos.offset(pivot, x, y, z);
+                case 1 -> frame.offset(pivot, z, y, -x);
+                case 2 -> frame.offset(pivot, -x, y, -z);
+                case 3 -> frame.offset(pivot, -z, y, x);
+                default -> frame.offset(pivot, x, y, z);
             };
         }
     }
@@ -51,7 +59,8 @@ final class BearingLoad {
     boolean paused(World world, long pivot, int index) {
         if (!hasControl) return false;
         long[] cells = new long[pieces.size()];
-        for (int i = 0; i < cells.length; i++) cells[i] = pieces.get(i).at(pivot, index);
+        var frame = AxialRotation.about(face(world, pivot));
+        for (int i = 0; i < cells.length; i++) cells[i] = pieces.get(i).at(frame, pivot, index);
         return LinearMotion.paused(world, cells);
     }
 
@@ -114,10 +123,12 @@ final class BearingLoad {
             && dx * dx + dz * dz <= RADIUS * RADIUS;
     }
 
-    /** Glue chooses the exact body above the spindle. Chassis can also pick up bonded branches. */
+    /** The attached coordinates are always spindle-local. Chassis can also pick up bonded branches. */
     @Nullable
     static BearingLoad attach(World world, long pivot, int height, boolean clock) {
-        long root = BlockPos.offset(pivot, 0, height, 0);
+        Direction axis = face(world, pivot);
+        var frame = AxialRotation.about(axis);
+        long root = frame.offset(pivot, 0, height, 0);
         String center = block(world, root);
         if (height == 2 && !Bearings.CHASSIS.equals(center) && !GLUE.equals(center)) {
             // An explicit glue joint is also a hub. Never annex a loose ceiling block.
@@ -134,9 +145,12 @@ final class BearingLoad {
         Long2IntOpenHashMap groups = new Long2IntOpenHashMap();
         int groupCount = 0;
         List<Piece> selected = new ArrayList<>();
-        boolean[] radial = new boolean[HEIGHT + 1];
-        for (int i = height; i <= (clock ? height : HEIGHT); i++) {
-            radial[i] = Bearings.CHASSIS.equals(block(world, BlockPos.offset(pivot, 0, i, 0)));
+        var settings = KineticSettings.current();
+        int extent = settings.bearingHeight();
+        int radius = settings.bearingRadius();
+        boolean[] radial = new boolean[extent + 1];
+        for (int i = height; i <= (clock ? height : extent); i++) {
+            radial[i] = Bearings.CHASSIS.equals(block(world, frame.offset(pivot, 0, i, 0)));
         }
         queue.add(root);
         while (!queue.isEmpty()) {
@@ -144,11 +158,12 @@ final class BearingLoad {
             if (!seen.add(pos)) {
                 continue;
             }
-            int dx = BlockPos.x(pos) - BlockPos.x(pivot);
-            int dy = BlockPos.y(pos) - BlockPos.y(pivot);
-            int dz = BlockPos.z(pos) - BlockPos.z(pivot);
+            int dx = distance(pivot, pos, frame.right());
+            int dy = distance(pivot, pos, axis);
+            int dz = distance(pivot, pos, frame.forward());
             String name = block(world, pos);
-            if (name == null || !inside(dx, dy, dz) || clock && dy != height || selected.size() >= MAX
+            if (name == null || !inside(dx, dy, dz) || clock && dy != height
+                || dy > extent || dx * dx + dz * dz > radius * radius || selected.size() >= settings.movingBlocks()
                 || Bearings.swinging(world, pos) || !available(world, pos)) {
                 return null;
             }
@@ -172,18 +187,19 @@ final class BearingLoad {
                 continue; // No incidental pickup of a touching frame, wall or neighbouring door.
             }
             Direction end = LINEAR.equals(name) ? face(world, pos) : null;
-            if (end != null && (!clock || end.dy == 0)) {
+            if (end != null && (!clock || end.axis() != axis.axis())) {
                 long tip = pos;
-                for (int i = 0; i < RADIUS; i++) {
+                for (int i = 0; i < radius; i++) {
                     tip = BlockPos.offset(tip, end);
-                    if (BlockPos.y(tip) <= BlockPos.y(pivot) || block(world, tip) == null) {
+                    if (distance(pivot, tip, axis) <= 0 || block(world, tip) == null) {
                         break;
                     }
                     queue.addLast(tip);
                 }
             }
             for (Direction d : Direction.ALL) {
-                if (clock && d.dy != 0 || dy + d.dy < 1) {
+                boolean axial = d.axis() == axis.axis();
+                if (clock && axial || dy == 1 && d == axis.opposite()) {
                     continue;
                 }
                 long next = BlockPos.offset(pos, d);
@@ -203,8 +219,8 @@ final class BearingLoad {
                 }
                 boolean hub = Bearings.CHASSIS.equals(name);
                 if (GLUE.equals(name) || GLUE.equals(adjacent)
-                    || d.dy == 0 && (radial[dy] || hub)
-                    || d.dy != 0 && hub && Bearings.CHASSIS.equals(adjacent)
+                    || !axial && (radial[dy] || hub)
+                    || axial && hub && Bearings.CHASSIS.equals(adjacent)
                     || LINEAR.equals(adjacent) && (face(world, next) == d.opposite() || end != null && end.axis() == face(world, next).axis())) {
                     queue.addLast(next);
                 }
@@ -220,7 +236,7 @@ final class BearingLoad {
         return type == null || Blocks.isClear(type) ? null : type.getId();
     }
 
-    private static Direction face(World world, long pos) {
+    static Direction face(World world, long pos) {
         var rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return Direction.of(Blocks.rotate(rotation, 0, 1, 0));
     }
@@ -251,6 +267,7 @@ final class BearingLoad {
     /** A world-free plan, used for both the drive's preview and the final atomic block write. */
     final class Turn {
         private final long pivot;
+        private final AxialRotation frame;
         private final int step;
         private final long[] from = new long[size()];
         private final long[] to = new long[size()];
@@ -263,15 +280,14 @@ final class BearingLoad {
 
         Turn(World world, long pivot, int index, int step) {
             this.pivot = pivot;
+            frame = AxialRotation.about(face(world, pivot));
             this.step = step;
-            int px = BlockPos.x(pivot), py = BlockPos.y(pivot), pz = BlockPos.z(pivot);
             for (int i = 0; i < size(); i++) {
                 Piece piece = pieces.get(i);
-                long cell = piece.at(pivot, index);
+                long cell = piece.at(frame, pivot, index);
                 from[i] = cell;
-                to[i] = piece.at(pivot, index + step);
-                if (!inside(BlockPos.x(cell) - px, BlockPos.y(cell) - py, BlockPos.z(cell) - pz)
-                    || !inside(BlockPos.x(to[i]) - px, BlockPos.y(to[i]) - py, BlockPos.z(to[i]) - pz)) {
+                to[i] = piece.at(frame, pivot, index + step);
+                if (!insideFrame(cell) || !insideFrame(to[i])) {
                     return; // An offset crossed a signed packed-coordinate boundary.
                 }
                 var facing = Blocks.rotation(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
@@ -283,8 +299,9 @@ final class BearingLoad {
                 long start = piece.at(0, step > 0 ? index : index + step);
                 for (long offset : arc(BlockPos.x(start), BlockPos.z(start))) {
                     int dx = BlockPos.x(offset), dz = BlockPos.z(offset);
-                    long at = BlockPos.offset(pivot, dx, piece.y, dz);
-                    if (BlockPos.x(at) - px != dx || BlockPos.z(at) - pz != dz) {
+                    long at = frame.offset(pivot, dx, piece.y, dz);
+                    if (distance(pivot, at, frame.right()) != dx || distance(pivot, at, frame.forward()) != dz
+                        || distance(pivot, at, frame.axis()) != piece.y) {
                         return;
                     }
                     swept.add(at);
@@ -293,8 +310,13 @@ final class BearingLoad {
             valid = true;
         }
 
+        private boolean insideFrame(long pos) {
+            return inside(distance(pivot, pos, frame.right()), distance(pivot, pos, frame.axis()),
+                distance(pivot, pos, frame.forward()));
+        }
+
         boolean show(World world, long view, double turns) {
-            return valid && DoorDisplays.show(world, view, from, ids, rotations, turns);
+            return valid && DoorDisplays.show(world, view, from, ids, rotations, turns, frame.axis());
         }
 
         int direction() {
@@ -341,9 +363,10 @@ final class BearingLoad {
             for (int i = 0; i < size(); i++) {
                 long cell = from[i];
                 long above = BlockPos.offset(cell, Direction.UP);
+                long behind = BlockPos.offset(cell, frame.axis().opposite());
                 if (docked(world, cell) || !available(world, cell)
                     || !moves.containsKey(above) && BlockMotion.occupied(world, above)
-                    || cell != to[i] && Bearing.at(world, BlockPos.x(cell), BlockPos.y(cell) - 1, BlockPos.z(cell)) != null) {
+                    || cell != to[i] && Bearing.at(world, BlockPos.x(behind), BlockPos.y(behind), BlockPos.z(behind)) != null) {
                     return Result.BLOCKED;
                 }
             }
@@ -394,7 +417,7 @@ final class BearingLoad {
                 nextCheck = world.getTick() + Math.max(1, world.getTps() / 5);
             }
             if (commit) {
-                if (!BlockMotion.move(world, moves, step)) {
+                if (!BlockMotion.move(world, moves, frame.axis(), step)) {
                     return Result.BLOCKED;
                 }
                 Bonds.relocate(world, from, to);

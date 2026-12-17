@@ -57,6 +57,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import javax.annotation.Nullable;
 import org.bson.BsonDocument;
+import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.joml.Vector3d;
 
@@ -251,6 +252,11 @@ final class PretendPlayer {
             confirmed++;
             game.handle(new CustomPageEvent(CustomPageEventType.Acknowledge, null));
         }
+    }
+
+    void type(String field, String value) {
+        var edit = new BsonDocument("Button", new BsonString(field)).append("@Value", new BsonString(value));
+        game.handle(new CustomPageEvent(CustomPageEventType.Data, edit.toJson()));
     }
 
     void click(String button) {

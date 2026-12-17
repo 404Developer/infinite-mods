@@ -13,6 +13,9 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.BeltGate.Mode;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.belt.GatePlacement;
 import com.hytaleinfinite.kinetic.belt.Tunnels;
@@ -137,12 +140,13 @@ final class RoutingTests {
         chest(0, 1, -1).addItemStack(new ItemStack(STICK, 2));
         BeltGate feed = gate(4, 0);
         test.expect(feed.feeding() && feed.travel() == SOUTH && !gate(4, 2).feeding(), "feed from behind and collect at the side");
-        feed.sample(0, new ItemStack(STICK, 12));
+        var card = RoutingTools.write(new ItemStack(Handling.FILTER, 1), new HandlingFilter().sample(new ItemStack(STICK, 12)));
+        feed.sample(0, card);
         feed.amount(4);
         feed.toggleExact();
         BeltGate saved = BeltGate.CODEC.decode(BeltGate.CODEC.encode(feed));
         test.expect(saved.kind() == BeltGate.Kind.FILTERED && saved.amount() == 4 && saved.exact()
-            && saved.samples().getItemStack((short) 0).getQuantity() == 1, "an exact filter survives a save with one example");
+            && card.equals(saved.samples().getItemStack((short) 0)), "an exact filter survives a save with one example");
         chest(1, 1, 8).addItemStack(new ItemStack(STICK, 1));
         gate(0, 8).cycleFlow();
         chest(4, 1, -1).addItemStack(new ItemStack(IRON, 4));
@@ -193,7 +197,7 @@ final class RoutingTests {
         test.expect(end(20) == 6 && end(21) == 4, "both synchronised belts release their original loads");
         test.expect(end(25) == 6 && riding(25) == 0, "removing the last tunnel releases its load once");
         gate(12, 2).mode(Mode.ROUND_ROBIN);
-        gate(16, 2).sample(3, new ItemStack(STICK, 2));
+        gate(16, 2).sample(3, new ItemStack(Handling.ATTRIBUTE, 1));
         gate(16, 2).mode(Mode.NEAREST);
         load(16, STICK, 3);
         load(12, STICK, 1);

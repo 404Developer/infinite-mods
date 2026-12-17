@@ -386,7 +386,7 @@ record IndustrialDoorTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void clear() {
-        clear(2, 8, 3, 11, 3);
+        clear(2, 8, 3, 11, 4);
         clear(12, 18, 3, 4, 4);
         clear(12, 13, 7, 7, 6);
     }

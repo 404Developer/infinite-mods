@@ -71,6 +71,14 @@ final class MarketControls {
                 m.target = Math.clamp(m.target + delta * step, 1, MAX_TARGET);
                 result = "Target " + m.target;
             }
+            case "AccessNetwork" -> {
+                if (m.kind() != GAUGE) return "Unavailable";
+                if (m.pending > 0) return "Awaiting delivery";
+                m.locked = !m.locked;
+                m.current = 0;
+                m.switched = m.pulse = false;
+                result = m.locked ? "Private · Use your locked links" : "Public · Shared network";
+            }
             case "NextNetwork", "PrevNetwork" -> {
                 if (m.kind() != GAUGE) return "Unavailable";
                 if (m.pending > 0) return "Awaiting delivery";
@@ -80,8 +88,11 @@ final class MarketControls {
             case "NextAddress", "PrevAddress" -> {
                 if (m.kind() == TABLE) return "Unavailable";
                 if (m.pending > 0 || !m.cargo.isEmpty()) return "Finish the delivery first";
-                m.address = Freight.cycle(m.address, delta);
-                result = "Address " + m.address;
+                String address = !ItemStack.isEmpty(held) && Parcel.TAG.equals(held.getItemId())
+                    ? Parcel.destination(held) : Integer.toString(Freight.cycle(m.address(), delta));
+                if (address.isEmpty()) return "Use a valid tag";
+                m.address(address);
+                result = "Address " + m.destination();
             }
             case "Mode", "PrevMode" -> {
                 if (m.kind() == TABLE) return "Unavailable";
@@ -99,12 +110,27 @@ final class MarketControls {
                 m.pulse = false;
                 result = m.kind() == TABLE ? m.mode() : m.enabled() ? "Enabled" : "Off";
             }
+            case "Scope" -> {
+                if (m.kind() != GAUGE) return "Unavailable";
+                if (m.pending > 0) return "Awaiting delivery";
+                m.scope = (m.scope + 1) % 3;
+                m.switched = m.pulse = false;
+                m.current = 0;
+                result = switch (m.scope) {
+                    case NETWORK -> "Watch all linked stock";
+                    case RECIPE -> "Order ingredients when the product runs low";
+                    default -> "Restock the rear inventory";
+                };
+            }
+            case "Expiry" -> {
+                if (m.kind() != GAUGE || m.pending > 0) return "Finish the delivery first";
+                m.timeout = m.timeout >= MAX_TIMEOUT ? 0 : m.timeout < 60 ? m.timeout + 30 : m.timeout + 60;
+                result = m.timeout == 0 ? "Wait indefinitely" : "Retry missing deliveries after " + m.timeout();
+            }
             case "Reset" -> {
                 if (m.kind() != GAUGE || m.pending == 0) return "Nothing pending";
                 if (m.enabled()) return "Switch off to reset";
-                m.order = null;
-                m.pending = 0;
-                m.receipt = "Tracking cleared";
+                m.clearOrder("Tracking cleared");
                 result = "Old orders may arrive";
             }
             case "Add" -> {

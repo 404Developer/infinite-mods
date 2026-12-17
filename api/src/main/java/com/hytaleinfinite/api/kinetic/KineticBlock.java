@@ -45,6 +45,8 @@ public final class KineticBlock implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Axis", Codec.STRING), KineticBlock::setAxis, b -> "XYZ".substring(b.axis.axis(), b.axis.axis() + 1))
         .documentation("Which way the block's axis runs in its model: Y (up, the default), or X or Z for a machine that stands upright with its shaft lying level through it. Its front is the end that points along it.")
         .add()
+        .append(new KeyedCodec<>("AlignToShaft", Codec.BOOLEAN), (b, v) -> b.alignToShaft = v, b -> b.alignToShaft)
+        .documentation("Orient a bearing by its back axle instead of fixing it upright.").add()
         .append(new KeyedCodec<>("UprightShaft", Codec.BOOLEAN), (b, v) -> b.uprightShaft = v, b -> b.uprightShaft)
         .documentation("When facing up, use a through shaft along the model's X axis instead of the usual input.")
         .add()
@@ -140,6 +142,7 @@ public final class KineticBlock implements Component<ChunkStore> {
 
     private KineticShape shape = KineticShape.SHAFT;
     private Direction axis = Direction.UP;
+    private boolean alignToShaft;
     private boolean uprightShaft;
     private List<Vector3i> links = List.of();
     private float stroke;
@@ -165,6 +168,7 @@ public final class KineticBlock implements Component<ChunkStore> {
     private KineticBlock(KineticBlock other) {
         shape = other.shape;
         axis = other.axis;
+        alignToShaft = other.alignToShaft;
         uprightShaft = other.uprightShaft;
         links = other.links;
         stroke = other.stroke;
@@ -203,6 +207,8 @@ public final class KineticBlock implements Component<ChunkStore> {
     public KineticShape shape() {
         return shape;
     }
+
+    boolean alignToShaft() { return alignToShaft; }
 
     boolean uprightShaft() {
         return uprightShaft;

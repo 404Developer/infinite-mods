@@ -184,7 +184,7 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
         speed(2, 4, 64, "the integrated crank turns");
         speed(2, 5, 64, "a shaft on the exposed face carries steam power");
         var node = KineticNetworks.of(world).node(x + 2, y + 2, z + 5);
-        test.expect(node != null && node.network().capacity() == 8192, "the boiler provides 128 SU per RPM");
+        test.expect(node != null && node.network().capacity() == 16_384, "the boiler provides 256 SU per RPM at 64 RPM");
         test.expect(test.animationRate(x + 2, y + 2, z + 4) > 0, "the crank animation runs");
         gauge(15, "Level16");
         var reading = SignalReadings.read(world, x + 2, y + 2, z + 4, SignalReadings.Kind.ACTIVITY);

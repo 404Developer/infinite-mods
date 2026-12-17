@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Int
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.server.OpenCustomUIInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
+import com.hypixel.hytale.server.core.util.Config;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
@@ -123,6 +124,7 @@ import javax.annotation.Nonnull;
  * chests; and the belt, which carries them along.
  */
 public final class KineticPlugin extends JavaPlugin {
+    private final Config<KineticSettings> settings = withConfig("Kinetic", KineticSettings.CODEC);
     private ComponentType<ChunkStore, Dynamo> dynamoType;
     private ComponentType<ChunkStore, HandCrank> crankType;
     private ComponentType<ChunkStore, Sequencer> sequencerType;
@@ -148,6 +150,8 @@ public final class KineticPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
+        KineticSettings.use(settings.get());
+        settings.save().join();
         SignalFittings.register("Kinetic", "Riveted", "Verdigris", "Steel", "Lacquer", "Gilt", "Porcelain");
         BeltRouting.setup(this);
         sequencerType = getChunkStoreRegistry().registerComponent(Sequencer.class, Sequencer.ID, Sequencer.CODEC);

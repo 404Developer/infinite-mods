@@ -340,7 +340,7 @@ public final class LinearMotion {
                 return;
             }
             case POLE -> lines.add("Extends piston travel by one · align behind the drive");
-            case CHASSIS -> lines.add("Carries up to " + MotionGroup.REACH + " blocks " + facing(world, pos) + " · joins parallel chassis");
+            case CHASSIS -> lines.add("Carries up to " + MotionGroup.reach() + " blocks " + facing(world, pos) + " · joins parallel chassis");
             case ADHESIVE -> lines.add("Bonds the load on all six sides");
             case CARRIAGE, MobileWorkshop.CAR -> {
                 if (MobileWorkshop.CAR.equals(name)) {

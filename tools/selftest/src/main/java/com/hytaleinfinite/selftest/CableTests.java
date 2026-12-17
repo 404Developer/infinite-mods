@@ -245,6 +245,12 @@ final class CableTests {
         place(LINKED + 2, 0, TWO_HIGH, THIN);
         place(LINKED + 3, 0, TWO_HIGH, BATTERY);
 
+        // Catch drops from the two battery tests even during a slow physics step on a fresh server.
+        for (int row : new int[]{LINE, DYNAMO}) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) place(BROKEN + dx, -1, row + dz, "Rock_Stone");
+            }
+        }
         // Two batteries to break, one of which will hold energy.
         place(BROKEN, 0, LINE, BATTERY);
         place(BROKEN, 0, DYNAMO, BATTERY);

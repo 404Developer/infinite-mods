@@ -212,7 +212,7 @@ record WorkshopInstrumentTests(SelfTest test, World world, int x, int y, int z) 
 
     private void live() {
         row(0, "N=42", "GlyphN", "GlyphEqual", "Glyph4", "Glyph2");
-        test.expect("Value2".equals(state(10, 0, 8))
+        test.expect(at(10, 0, 8).value() == 42
                 && Inspector.inspect(world, x + 5, y, z + 8).stream().anyMatch(line -> line.contains("N=42")),
             "a formatted stock count remains numeric at the tube and legible in the Probe");
         configure(world, x + 9, y, z + 3, 13, Port.LEFT, Mode.ITEMS, 2, "", "");

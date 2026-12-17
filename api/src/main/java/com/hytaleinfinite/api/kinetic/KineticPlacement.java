@@ -200,6 +200,9 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
             Direction front = null;
             switch (block.shape()) {
                 case FACE, BACK -> front = facing(world, block.shape(), target, look, crouching);
+                case BACK_COG -> {
+                    if (block.alignToShaft()) front = facing(world, KineticShape.BACK, target, look, crouching);
+                }
                 case CHAIN, ADJUSTABLE_CHAIN -> {
                     if (!crouching) {
                         front = chainAxis(world, at, look);

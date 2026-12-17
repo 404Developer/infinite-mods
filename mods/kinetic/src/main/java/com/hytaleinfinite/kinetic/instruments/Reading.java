@@ -20,6 +20,10 @@ record Reading(long value, String unit) {
         return new Reading(level, "signal");
     }
 
+    int digits() {
+        return unit.equals("time") ? 4 : Long.toString(value).length();
+    }
+
     String label() {
         if (unit.equals("time")) {
             return two(value / 100) + ":" + two(value % 100);
@@ -56,17 +60,18 @@ record Reading(long value, String unit) {
             if (sample != null && (filter.equals(id) || id.equals(sample.getBlockId()))) {
                 return new Reading(1, "block");
             }
-            Reading items = items(world, x, y, z, face, filter);
+            Reading items = items(world, x, y, z, face, sensor);
             if (items != null && items.value > 0) {
                 return items;
             }
-            Reading fluid = fluid(world, x, y, z, face, filter);
+            Reading fluid = fluid(world, x, y, z, face, sensor);
             if (fluid != null && fluid.value > 0) {
                 return fluid;
             }
             if (items != null || fluid != null || !filter.isEmpty()) {
                 return items == null ? fluid : items;
             }
+            if (sensor.rule != null) return matches(sensor, id) ? new Reading(1, "block") : null;
             Reading energy = stored(world, x, y, z, SignalReadings.Kind.ENERGY);
             if (energy != null) {
                 return energy;
@@ -79,8 +84,8 @@ record Reading(long value, String unit) {
             return activity != null ? activity : signal(input);
         }
         return switch (mode) {
-            case ITEMS -> items(world, x, y, z, face, filter);
-            case FLUID -> fluid(world, x, y, z, face, filter);
+            case ITEMS -> items(world, x, y, z, face, sensor);
+            case FLUID -> fluid(world, x, y, z, face, sensor);
             case ENERGY -> stored(world, x, y, z, SignalReadings.Kind.ENERGY);
             case RPM, STRESS -> rotation(world, x, y, z, mode == Mode.STRESS);
             case FILL -> stored(world, x, y, z, SignalReadings.Kind.AUTO);
@@ -113,23 +118,23 @@ record Reading(long value, String unit) {
     }
 
     @Nullable
-    private static Reading fluid(World world, int x, int y, int z, Direction face, String filter) {
+    private static Reading fluid(World world, int x, int y, int z, Direction face, Instrument sensor) {
         var port = FluidLookup.find(world, x, y, z, face);
         if (port == null || port.capacity() == 0) {
             return null;
         }
-        boolean match = filter.isEmpty() || filter.equals(FluidContainers.EMPTY + "_" + port.fluid());
+        boolean match = matches(sensor, FluidContainers.EMPTY + "_" + port.fluid());
         return new Reading(match ? port.amount() : 0, "mB " + FluidContainers.name(port.fluid()));
     }
 
     @Nullable
-    private static Reading items(World world, int x, int y, int z, Direction face, String filter) {
+    private static Reading items(World world, int x, int y, int z, Direction face, Instrument sensor) {
         // The open stacks on a belt or depot can be busy, and so absent from an extraction port.
         var open = ItemLookup.open(world, x, y, z);
         if (open != null) {
             long count = 0;
             for (var stack : open.lying()) {
-                count += quantity(stack.stack(), filter);
+                count += quantity(stack.stack(), sensor);
             }
             return new Reading(count, "items");
         }
@@ -141,13 +146,21 @@ record Reading(long value, String unit) {
         // slot, even across joined vault sections. Simulation cannot roll loot or transfer stock.
         long[] count = {0};
         port.extract(1, stack -> {
-            count[0] += quantity(stack, filter);
+            count[0] += quantity(stack, sensor);
             return false;
         }, true);
         return new Reading(count[0], "items");
     }
 
-    private static int quantity(ItemStack stack, String filter) {
-        return !ItemStack.isEmpty(stack) && (filter.isEmpty() || filter.equals(stack.getItemId())) ? stack.getQuantity() : 0;
+    private static boolean matches(Instrument sensor, String id) {
+        if (sensor.rule == null) return sensor.filter.isEmpty() || sensor.filter.equals(id);
+        return Item.getAssetMap().getAsset(id) != null && sensor.rule.accepts(new ItemStack(id, 1));
+    }
+
+    private static int quantity(ItemStack stack, Instrument sensor) {
+        if (ItemStack.isEmpty(stack)) return 0;
+        boolean match = sensor.rule == null ? sensor.filter.isEmpty() || sensor.filter.equals(stack.getItemId())
+            : sensor.rule.accepts(stack);
+        return match ? stack.getQuantity() : 0;
     }
 }

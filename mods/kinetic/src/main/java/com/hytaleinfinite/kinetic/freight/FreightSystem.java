@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.freight;
 
+import com.hytaleinfinite.kinetic.KineticSettings;
+
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -21,6 +23,8 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.crafting.CraftingParcels;
+import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import java.util.ArrayList;
@@ -36,7 +40,7 @@ import static com.hytaleinfinite.kinetic.freight.Freight.*;
 
 /** Inventory changes and routing decisions run on the thread of the stations' own world. */
 public final class FreightSystem {
-    public static final int RANGE = 64;
+    public static int deliveryRange() { return KineticSettings.current().deliveryRange(); }
     public static final List<String> BLOCKS = List.of("Kinetic_Packager", "Kinetic_Repackager",
         "Kinetic_Delivery_Port", "Kinetic_Postbox", "Kinetic_Stock_Link", "Kinetic_Stock_Requester");
     private static final int RETRY = 8;
@@ -123,7 +127,7 @@ public final class FreightSystem {
         long[] positions = tracker.positions(world);
         int count = 0;
         for (long pos : positions) {
-            if (distanceSquared(origin, pos) <= RANGE * RANGE) {
+            if (kind == LINK || distanceSquared(origin, pos) <= deliveryRange() * deliveryRange()) {
                 Freight f = at(world, pos);
                 if (f != null && f.kind() == kind) {
                     positions[count++] = pos;
@@ -147,12 +151,14 @@ public final class FreightSystem {
 
     private static void signal(World world, int x, int y, int z, int previous, int level) {
         Freight station = Freight.at(world, x, y, z);
-        if (station == null || station.powered == (level > 0)) {
-            return;
-        }
-        station.powered = level > 0;
+        if (station == null) return;
+        boolean stop = station.kind() == LINK ? level >= SignalInputs.MAX : level > 0;
+        int priority = station.kind() == LINK && !stop ? Math.clamp(level, 0, SignalInputs.MAX - 1) : 0;
+        if (station.powered == stop && station.priority == priority) return;
+        station.priority = priority;
+        station.powered = stop;
         if (station.powered) {
-            station.trigger();
+            if (station.kind() == PACKAGER || station.kind() == REQUESTER && station.sample() != null) station.queued = true;
         }
         station.retry = 0;
         BlockEntities.markChanged(world, x, y, z);
@@ -169,7 +175,8 @@ public final class FreightSystem {
     }
 
     private static void tick(World world, long pos, Freight station) {
-        if (station.powered && !SignalInputs.hasDriver()) {
+        if ((station.powered || station.priority != 0) && !SignalInputs.hasDriver()) {
+            station.priority = 0;
             station.powered = false;
             changed(world, pos);
         }
@@ -196,7 +203,8 @@ public final class FreightSystem {
     }
 
     private static void work(World world, long pos, Freight station) {
-        if (station.queued) {
+        if (station.kind() == PACKAGER && station.powered && station.cargo.isEmpty()) station.queued = true;
+        if (station.queued && station.cargo.isEmpty()) {
             station.queued = false;
             if (station.kind() == REQUESTER) {
                 StockNetwork.request(world, pos, station);
@@ -207,7 +215,7 @@ public final class FreightSystem {
                 } else {
                     collect(world, pos, station, source, Parcel::packable, Parcel.SLOTS * Parcel.LIMIT);
                     if (!station.cargo.isEmpty()) {
-                        ItemStack box = Parcel.seal(station.cargo, station.address());
+                        ItemStack box = Parcel.seal(station.cargo, station.destination());
                         if (box == null) {
                             station.blocked = "Cannot seal";
                         } else {
@@ -216,6 +224,7 @@ public final class FreightSystem {
                     }
                 }
             }
+            if (station.kind() == PACKAGER && station.cargo.isEmpty()) station.retry = RETRY;
             changed(world, pos);
             return;
         }
@@ -248,7 +257,7 @@ public final class FreightSystem {
             if (ItemStack.isEmpty(removed)) {
                 break;
             }
-            machine.cargo.add(removed);
+            Parcel.combine(machine.cargo, removed);
             count += removed.getQuantity();
             changed(world, pos);
         }
@@ -267,6 +276,26 @@ public final class FreightSystem {
         changed(world, pos);
     }
 
+    // Test the entire delivery at the inlet, then again after the animation. The store
+    // might have filled, changed its filters or unloaded during those 24 ticks.
+    private static String product(ItemStack box) {
+        var label = OrderLabel.read(box);
+        return label == null ? "" : label.product();
+    }
+
+    static boolean canUnpack(World world, long pos, List<ItemStack> contents, ItemStack box) {
+        var ticket = StockTicket.read(box);
+        Direction back = front(world, pos).opposite();
+        ItemPort destination = adjacent(world, pos, back);
+        if (destination == null || !destination.canInsert()) return false;
+        long next = BlockPos.offset(pos, back);
+        if (MechanicalCrafter.at(world, x(next), y(next), z(next)) != null) {
+            return CraftingParcels.load(world, next, contents, product(box), true);
+        }
+        long store = destination.storageBase(Blocks.base(world, x(next), y(next), z(next)));
+        return (ticket == null || !ticket.waitForGauge(world, store)) && destination.canInsertAll(contents);
+    }
+
     /** Redirect mode combines whole, compatible shipments. Stop before taking a box that would overflow. */
     private static void open(World world, long pos, Freight machine) {
         ItemStack first = machine.cargo.getFirst();
@@ -283,7 +312,7 @@ public final class FreightSystem {
             boolean combine = StockTicket.read(first) == null && OrderLabel.read(first) == null;
             while (combine && source != null && source.canExtract() && batch.size() < Parcel.SLOTS) {
                 ItemStack next = source.extract(1, box -> {
-                    if (Parcel.address(box) != Parcel.address(first) || StockTicket.read(box) != null
+                    if (!Parcel.destination(box).equalsIgnoreCase(Parcel.destination(first)) || StockTicket.read(box) != null
                         || OrderLabel.read(box) != null) return false;
                     var extra = Parcel.contents(box);
                     return !extra.isEmpty() && batch.size() + extra.size() <= Parcel.SLOTS;
@@ -299,16 +328,45 @@ public final class FreightSystem {
                 }
                 batch.addAll(extra);
             }
-            ItemStack redirected = Parcel.seal(batch, machine.address(), machine.cargo.size() == 1 ? first : null);
+            ItemStack redirected = Parcel.seal(batch, machine.destination(), machine.cargo.size() == 1 ? first : null);
             if (redirected != null) {
                 dispatch(world, pos, machine, redirected);
             } else {
                 machine.blocked = "Cannot redirect";
             }
         } else {
+            StockTicket ticket = StockTicket.read(first);
+            Direction front = front(world, pos);
+            long target = offset(pos, machine.kind() == PACKAGER ? front.opposite() : front);
+            if (loaded(world, target) && MechanicalCrafter.at(world, x(target), y(target), z(target)) != null) {
+                if (CraftingParcels.load(world, target, contents, product(first), false)) {
+                    machine.give(0, 1);
+                    changed(world, pos);
+                } else {
+                    machine.blocked = "Check crafting wall";
+                    machine.retry = RETRY;
+                }
+                return;
+            }
+            if (machine.kind() == PACKAGER && !canUnpack(world, pos, contents, first)) {
+                machine.blocked = "Waiting for room in rear store";
+                machine.retry = RETRY;
+                return;
+            }
             machine.cargo.clear();
             machine.cargo.addAll(contents);
-            machine.ticket = StockTicket.read(first);
+            machine.ticket = ticket;
+            machine.incoming = false;
+            // Commit the verified group on this world tick. A third-party port that changes
+            // during a write leaves the exact undelivered remainder in saved cargo.
+            if (machine.kind() == PACKAGER) {
+                int previous = machine.cargo.size();
+                while (previous > 0) {
+                    push(world, pos, machine);
+                    if (machine.cargo.size() >= previous) break;
+                    previous = machine.cargo.size();
+                }
+            }
         }
         machine.incoming = false;
         changed(world, pos);
@@ -366,12 +424,13 @@ public final class FreightSystem {
         if (f == null) return;
         Direction face = front(world, BlockPos.pack(x, y, z));
         lines.add(f.status() + " · " + switch (f.kind()) {
-            case PACKAGER -> "Address " + f.address() + " · Supply " + face.opposite() + " · Send " + face;
-            case REPACKAGER -> (f.addressed() ? "Redirect to " + f.address() : "Unpack") + " · Out " + face;
-            case PORT -> (f.addressed() ? "Address " + f.address() : "All addresses") + " · Range " + RANGE;
-            case POSTBOX -> "Address " + f.address() + " · " + f.cargo.size() + " / " + MAIL_SLOTS + " · Out " + face;
-            case LINK -> "Stock network " + f.network();
-            default -> "Stock network " + f.network() + " · Address " + f.address();
+            case PACKAGER -> "Address " + f.destination() + " · Supply " + face.opposite() + " · Send " + face;
+            case REPACKAGER -> (f.addressed() ? "Redirect to " + f.destination() : "Unpack") + " · Out " + face;
+            case PORT -> (f.addressed() ? "Address " + f.destination() : "All addresses") + " · Range " + deliveryRange();
+            case POSTBOX -> "Address " + f.destination() + " · " + f.cargo.size() + " / " + MAIL_SLOTS + " · Out " + face;
+            case LINK -> (f.locked() ? "Private" : "Public") + " network " + f.network() + " · Priority " + f.priority();
+            case REQUESTER -> (f.locked() ? "Private" : "Public") + " network " + f.network() + " · Address " + f.destination();
+            default -> "Stock network " + f.network() + " · Address " + f.destination();
         });
         if (f.kind() == REQUESTER) {
             var order = f.orderLines();
@@ -389,7 +448,7 @@ public final class FreightSystem {
             // Show physical cargo separately from parcels awaiting the rest of their order.
             ItemStack first = f.cargo.getFirst();
             if (Parcel.box(first)) {
-                lines.add("Parcel for " + Parcel.address(first));
+                lines.add("Parcel for " + Parcel.destination(first));
                 var label = OrderLabel.read(first);
                 if (label != null) lines.add(label.description(label.part()));
             }
@@ -411,7 +470,7 @@ public final class FreightSystem {
                 var label = OrderLabel.read(box);
                 if (label == null) continue;
                 Integer arrived = orders.remove(label.id());
-                if (arrived != null) lines.add(label.description(arrived) + " · Address " + Parcel.address(box));
+                if (arrived != null) lines.add(label.description(arrived) + " · Address " + Parcel.destination(box));
             }
         }
     }

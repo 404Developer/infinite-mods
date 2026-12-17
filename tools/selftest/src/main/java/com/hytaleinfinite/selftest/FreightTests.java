@@ -91,7 +91,7 @@ final class FreightTests {
         for (int[] cell : new int[][] {
             {2, 13}, {2, 12}, {2, 11}, {1, 11}, {3, 11}, {3, 14}, {4, 14},
             {6, 13}, {6, 12}, {6, 11}, {12, 11}, {12, 10}, {12, 9},
-            {2, 6}, {2, 5}, {4, 4}, {6, 4}, {8, 6}, {8, 5}, {10, 6}, {10, 5},
+            {2, 6}, {2, 5}, {4, 4}, {6, 4}, {6, 3}, {8, 6}, {8, 5}, {10, 6}, {10, 5},
             {13, 6}, {13, 5}, {15, 5}, {15, 6},
             {8, 10}, {8, 9}, {9, 10}, {8, 8}, {10, 10}, {9, 7},
             {13, 13}, {13, 14}, {14, 13}, {14, 14}, {15, 13}, {14, 12}
@@ -268,7 +268,7 @@ final class FreightTests {
 
     private void stock() {
         for (int k : new int[]{13, 14}) {
-            Freight.at(world, x + 14, y + 2, z + k).cycleNetwork(12);
+            Freight.at(world, x + 14, y + 2, z + k).cycleNetwork(11);
         }
         supply(13, 14, new ItemStack(IRON, 7));
         var joined = Freight.at(world, x + 14, y + 2, z + 13);
@@ -302,8 +302,13 @@ final class FreightTests {
         ItemStack fresh = new ItemStack(Parcel.TAG, 1);
         ItemStack tag = Parcel.tune(fresh, 14);
         test.expect(Parcel.address(fresh) == 1 && Parcel.address(tag) == 14, "tuning one address tag leaves other tags alone");
-        at(2, 5).address(Parcel.address(tag));
-        at(6, 4).address(14);
+        tag = Parcel.tune(tag, "Workshop 14");
+        test.expect("Workshop 14".equals(Parcel.destination(tag)) && "3".equals(Parcel.destination(Parcel.tune(tag, 3)))
+            && Parcel.clean("X".repeat(26)).isEmpty() && Parcel.matches("W*SHOP *4", Parcel.destination(tag))
+            && !Parcel.matches("Shop 14", "*") && !Parcel.matches("W*p 1", Parcel.destination(tag)),
+            "names can be reset to a number and only the receiver expands bounded wildcards");
+        at(2, 5).address(Parcel.destination(tag));
+        at(6, 4).address("work*");
         manifest.add(tag);
         manifest.add(new ItemStack("Tool_Hatchet_Iron", 1).withMaxDurability(60).withDurability(23));
         for (int i = 1; i <= 7; i++) {
@@ -312,7 +317,7 @@ final class FreightTests {
         for (ItemStack stack : manifest) supply(2, 6, stack);
         supply(2, 6, new ItemStack(COPPER, 1));
         test.expect(press(2, 5) && !press(2, 5), "two presses cannot withdraw the same batch");
-        at(13, 5).address(15);
+        at(13, 5).address("Foundry");
         supply(8, 6, new ItemStack(IRON, 3));
         supply(10, 6, batch(4));
         test.expect(press(8, 5) && press(10, 5), "two independent dispatches can share one redirect station");
@@ -361,10 +366,10 @@ final class FreightTests {
         highMail = mail.withMetadata("ShippingTest", Codec.INTEGER, 23);
         var ceilingBox = Freight.at(world, x + 14, HIGH, z + 4);
         var ceilingPort = ItemLookup.find(world, x + 4, HIGH, z + 4, null);
-        if (ceilingBox != null) ceilingBox.address(Parcel.address(highMail));
+        if (ceilingBox != null) ceilingBox.address(Parcel.destination(highMail));
         test.expect(ceilingBox != null && ceilingPort != null && ceilingPort.insert(highMail, false) == 1,
             "load one parcel for the flight under the build ceiling");
-        test.expect(Parcel.contents(mail).equals(manifest) && Parcel.address(mail) == 14,
+        test.expect(Parcel.contents(mail).equals(manifest) && "Workshop 14".equals(Parcel.destination(mail)),
             "saving an item alone preserves the address, the tuned tag, tool wear and seven separate lots");
         var fake = new ItemStack(Parcel.SMALL, 1).withMetadata("KineticDestination", Codec.INTEGER, 14)
             .withMetadata("KineticFreightItems", new ArrayCodec<>(ItemStack.CODEC, ItemStack[]::new), new ItemStack[]{mail});
@@ -373,6 +378,10 @@ final class FreightTests {
             && port(3, 11).insert(mail, false) == 0, "nested parcels, stacked shells and the wrong address are refused");
         at(4, 4).address(3);
         test.expect(delivery.insert(mail, false) == 0, "the optional intake filter checks the destination");
+        at(4, 4).address("*SHOP *");
+        var stencil = com.hytaleinfinite.kinetic.handling.HandlingFilter.read(Parcel.tune(new ItemStack(Parcel.TAG), "work*"));
+        test.expect(delivery.insert(mail, true) == 1 && stencil.accepts(mail) && !stencil.accepts(batch(1))
+            && !stencil.accepts(Parcel.seal(List.of(batch(1)), "Depot")), "ports and reusable sorting stencils accept only matching mail");
         at(4, 4).clearFilter();
         var post = port(6, 4);
         int count = 0;
@@ -415,8 +424,9 @@ final class FreightTests {
     }
 
     private void resume() {
-        test.expect(new ItemStack(IRON, 4).equals(take(13, 14)) && take(15, 13) == null,
-            "a steady signal cannot start a second shipment after the press is restocked");
+        // Allow the eight-tick empty-store retry and the full 24-tick packing stroke.
+        test.later(9, () -> test.expect(take(13, 14) == null && Parcel.contents(take(15, 13)).equals(List.of(new ItemStack(IRON, 4)))
+            && take(15, 13) == null, "a maintained signal sends the next shipment once after restocking"));
         test.expect(at(2, 11).elapsed() == frozen && DroppedItems.within(world, new Vector3d(x + 1, y + 2, z + 10),
             new Vector3d(x + 14, y + 6, z + 13)).isEmpty(), "a paused flight neither advances nor drops a collectable duplicate");
         cached = port(12, 11);
@@ -444,8 +454,20 @@ final class FreightTests {
         var output = ItemLookup.find(world, x + 14, HIGH, z + 4, null);
         test.expect(highMail != null && output != null && highMail.equals(output.extract(1, Parcel::box, false))
             && output.extract(1, Parcel::box, false) == null, "the ceiling delivery can be collected once");
+        // One free slot cannot satisfy two different lines. A refusal must leave the
+        // complete shipment outside the Packager, even on a real insert.
+        var receiver = port(15, 5);
+        var store = port(15, 6);
+        int filled = 0;
+        while (filled < 100 && store.insert(batch(maximum), false) == maximum) filled++;
+        var crowded = Parcel.seal(List.of(batch(3), new ItemStack(IRON, 1)), 15);
+        test.expect(filled > 1 && filled < 100 && batch(maximum).equals(take(15, 6)) && crowded != null
+            && receiver.insert(crowded, true) == 0 && receiver.insert(crowded, false) == 0
+            && at(15, 5).contents().isEmpty() && store.extract(1, s -> IRON.equals(s.getItemId()), true) == null,
+            "the packager refuses the whole parcel when both products would claim one free slot");
+        for (int i = 1; i < filled; i++) take(15, 6);
         var redirected = take(13, 5);
-        test.expect(Parcel.address(redirected) == 15 && Parcel.contents(redirected).equals(List.of(new ItemStack(IRON, 3), batch(4)))
+        test.expect("Foundry".equals(Parcel.destination(redirected)) && Parcel.contents(redirected).equals(List.of(new ItemStack(IRON, 3), batch(4)))
             && take(13, 6) == null && take(13, 5) == null, "a redirect consolidates two shipments into one new addressed package");
         if (redirected != null) {
             supply(15, 5, redirected);
@@ -487,7 +509,7 @@ final class FreightTests {
 
     private void split() {
         var retagged = take(13, 5);
-        test.expect(Parcel.address(retagged) == 15 && Parcel.contents(retagged).equals(manifest)
+        test.expect("Foundry".equals(Parcel.destination(retagged)) && Parcel.contents(retagged).equals(manifest)
             && Integer.valueOf(22).equals(retagged.getFromMetadataOrNull("ShippingTest", Codec.INTEGER)),
             "redirecting a single package preserves even custom marks on its wrapper");
         test.expect(batch(3).equals(take(12, 9)) && take(12, 9) == null && at(12, 10).contents().isEmpty(),

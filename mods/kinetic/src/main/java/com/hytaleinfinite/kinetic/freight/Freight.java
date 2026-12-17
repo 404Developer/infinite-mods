@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nullable;
 
 /** One station. Even in flight the only transferable copy of a package belongs to its sending port. */
@@ -30,6 +31,8 @@ public final class Freight implements Component<ChunkStore> {
     static ComponentType<ChunkStore, Freight> type;
 
     public record Stock(String item, int count) {}
+    /** One exact variant for display or ordering. The unit sample never becomes inventory. */
+    public record Offer(ItemStack sample, int count) {}
 
     public static final BuilderCodec<Freight> CODEC = BuilderCodec.builder(Freight.class, Freight::new)
         .documentation("A shipping machine, mail stop or stock control.")
@@ -37,8 +40,16 @@ public final class Freight implements Component<ChunkStore> {
         .documentation("Packager, repackager, delivery port, postbox, stock link or requester.").add()
         .append(new KeyedCodec<>("Address", Codec.INTEGER), (f, v) -> f.address = Math.clamp(v, 1, Parcel.ADDRESSES), f -> f.address)
         .documentation("Mailing address or destination.").add()
+        .append(new KeyedCodec<>("MailName", Codec.STRING), (f, value) -> f.mailName = Parcel.clean(value), f -> f.mailName)
+        .documentation("Optional text address. Empty preserves the numbered route.").add()
         .append(new KeyedCodec<>("Network", Codec.INTEGER), (f, v) -> f.network = Math.clamp(v, 1, Parcel.ADDRESSES), f -> f.network)
         .documentation("Stock network, independent of mailing addresses.").add()
+        .append(new KeyedCodec<>("PrivateNetwork", Codec.STRING),
+            (f, v) -> f.owner = v.isEmpty() ? null : UUID.fromString(v), f -> f.owner == null ? "" : f.owner.toString())
+        .documentation("Optional private stock network, shared only by stations bound to this player.").add()
+        .append(new KeyedCodec<>("Priority", Codec.INTEGER),
+            (f, v) -> f.priority = Math.clamp(v, 0, 14), f -> f.priority)
+        .documentation("A lower signal level supplies stock first.").add()
         .append(new KeyedCodec<>("Addressed", Codec.BOOLEAN), (f, v) -> f.addressed = v, f -> f.addressed)
         .documentation("Filter incoming mail at a port or redirect it at a repackager.").add()
         .append(new KeyedCodec<>("Sample", ItemStack.CODEC), (f, v) -> f.sample = ItemStack.isEmpty(v) ? null : v, f -> f.sample)
@@ -73,7 +84,10 @@ public final class Freight implements Component<ChunkStore> {
 
     private int kind;
     private int address = 1;
+    private String mailName = "";
     private int network = 1;
+    @Nullable private UUID owner;
+    int priority;
     private boolean addressed;
     @Nullable private ItemStack sample;
     boolean powered;
@@ -98,8 +112,46 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public int kind() { return kind; }
-    public int address() { return address; }
+    public int address() { return mailName.isEmpty() ? address : 0; }
+    public String destination() { return mailName.isEmpty() ? Integer.toString(address) : mailName; }
+
+    public void address(String name) {
+        name = Parcel.clean(name);
+        if (name.isEmpty()) return;
+        int n = Parcel.number(name);
+        address(n);
+        mailName = n == 0 ? name : "";
+    }
     public int network() { return network; }
+    public int priority() { return priority; }
+    @Nullable UUID owner() { return owner; }
+    public boolean locked() { return owner != null; }
+    public boolean accessible(UUID player) { return owner == null || owner.equals(player); }
+
+    public boolean togglePrivate(UUID player) {
+        if (player == null || !accessible(player) || kind != LINK && kind != REQUESTER || queued) return false;
+        owner = owner == null ? player : null;
+        blocked = "";
+        return true;
+    }
+
+    /** A ledger and its cart are bound to the same live link, channel and owner. */
+    public List<Offer> offers(World world, int x, int y, int z, UUID player) {
+        return kind == LINK && accessible(player) && at(world, x, y, z) == this
+            ? StockNetwork.offers(world, BlockPos.pack(x, y, z), network) : List.of();
+    }
+
+    public String dispatch(World world, int x, int y, int z, UUID player, String to, List<ItemStack> lines) {
+        if (kind != LINK || at(world, x, y, z) != this || !accessible(player)) return "Link unavailable";
+        if (paused()) return "Link paused by signal";
+        String destination = Parcel.clean(to);
+        if (destination.isEmpty()) return "Enter a delivery address";
+        var result = StockNetwork.send(world, BlockPos.pack(x, y, z), network, destination, lines, null);
+        if (result.items() == 0) return result.problem();
+        start();
+        FreightSystem.changed(world, BlockPos.pack(x, y, z));
+        return "";
+    }
     public boolean addressed() { return addressed; }
     public boolean powered() { return powered; }
     public int activity() { return activity; }
@@ -132,6 +184,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public void address(int number) {
+        mailName = "";
         address = Math.clamp(number, 1, Parcel.ADDRESSES);
         addressed = kind == PORT || kind == REPACKAGER;
         blocked = "";
@@ -231,7 +284,10 @@ public final class Freight implements Component<ChunkStore> {
         var copy = new Freight();
         copy.kind = kind;
         copy.address = address;
+        copy.mailName = mailName;
         copy.network = network;
+        copy.owner = owner;
+        copy.priority = priority;
         copy.addressed = addressed;
         copy.sample = sample;
         copy.powered = powered;

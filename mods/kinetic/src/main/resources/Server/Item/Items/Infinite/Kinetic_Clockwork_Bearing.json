@@ -79,7 +79,8 @@
           "Sound": "SFX_Kinetic_Gears",
           "SoundBySpeed": "Bands",
           "SoundEvery": 0.34,
-          "Stroke": 0.2
+          "Stroke": 0.2,
+          "AlignToShaft": true
         },
         "KineticBearing": {
           "Kind": "Clockwork"

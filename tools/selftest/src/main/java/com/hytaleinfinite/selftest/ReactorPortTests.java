@@ -178,7 +178,7 @@ final class ReactorPortTests {
             int returned = DroppedItems.collect(world, new Vector3d(x + 13, y + 2, z + 8),
                 new Vector3d(x + 18, y + 7, z + 12), ContainerPort.of(bin));
             test.expect(returned == 1 && CABLE.equals(bin.getItemStack((short) 0).getItemId()),
-                "breaking the last cable returns it once while the fitting retracts");
+                "breaking the last cable returns it once while the fitting retracts" + (returned == 1 ? "" : " · returned " + returned));
         });
         test.step(36, () -> rebind(ChunkStore.REGISTRY.getData().getComponentType(CellReclaimer.ID)));
         test.step(42, () -> pose(BENCH, "Bench", "Retract"));
@@ -264,6 +264,11 @@ final class ReactorPortTests {
             break;
         }
         test.place(x + 18, y + 4, z + 10, Reactors.RECLAIMER, UP);
+        // The natural cable drop must still be in reach after the retraction starts, even on a long tick.
+        var cable = BENCH.end();
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            test.place(x + cable.dx + dx, y + cable.dy - 1, z + cable.dz + dz, "Rock_Stone", UP);
+        }
         test.place(x + BENCH.dx, y + BENCH.dy, z + BENCH.dz, Reactors.RECLAIMER, UP);
     }
 

@@ -33,7 +33,7 @@ record ParcelFilter(World world, long pos, StockMarket market, @Nullable Directi
     }
 
     private boolean accepts(ItemStack box) {
-        return Parcel.box(box) && (Parcel.address(box) == market.address) == (market.mode == 0)
+        return Parcel.box(box) && Parcel.matches(market.destination(), Parcel.destination(box)) == (market.mode == 0)
             && !Parcel.contents(box).isEmpty();
     }
 
@@ -45,7 +45,7 @@ record ParcelFilter(World world, long pos, StockMarket market, @Nullable Directi
 
     private void receive(ItemStack box) {
         market.cargo.add(box);
-        market.start("Accepted · address " + Parcel.address(box));
+        market.start("Accepted · address " + Parcel.destination(box));
         FreightSystem.changed(world, pos);
     }
 
@@ -60,7 +60,7 @@ record ParcelFilter(World world, long pos, StockMarket market, @Nullable Directi
 
     private void release(ItemStack box) {
         market.cargo.removeFirst();
-        market.receipt = "Passed · address " + Parcel.address(box);
+        market.receipt = "Passed · address " + Parcel.destination(box);
         market.blocked = "";
         market.retry = 0;
         FreightSystem.changed(world, pos);

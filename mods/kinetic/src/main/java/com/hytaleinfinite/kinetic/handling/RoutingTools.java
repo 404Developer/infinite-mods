@@ -26,6 +26,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.ui.AttributePage;
 import javax.annotation.Nonnull;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
@@ -53,7 +54,11 @@ public class RoutingTools extends BlockInteraction {
         interactions.register("KineticFilterMode", Mode.class, Mode.CODEC);
     }
 
-    static boolean card(ItemStack stack) {
+    public static boolean card(@Nullable ItemStack stack) {
+        return writable(stack) || !ItemStack.isEmpty(stack) && Parcel.TAG.equals(stack.getItemId());
+    }
+
+    private static boolean writable(@Nullable ItemStack stack) {
         return !ItemStack.isEmpty(stack) && (FILTER.equals(stack.getItemId()) || ATTRIBUTE.equals(stack.getItemId()));
     }
 
@@ -157,7 +162,7 @@ public class RoutingTools extends BlockInteraction {
             return false;
         }
         long pos = BlockPos.pack(at.x, at.y, at.z);
-        if (this instanceof Sample && card(held)) {
+        if (this instanceof Sample && writable(held)) {
             var rule = HandlingFilter.read(held);
             if (crouching(entities, context.getEntity())) {
                 rule = rule.clear();
@@ -208,7 +213,7 @@ public class RoutingTools extends BlockInteraction {
                 changed = update(context, player, held, titled(next, "Unmarked"), "Mark cleared · F resets the machine's route");
             } else if (!(this instanceof Clear) && ATTRIBUTE.equals(held.getItemId()) && !crouching(entities, entity)) {
                 changed = AttributePage.open(player, entities.getExternalData().getWorld(), context);
-            } else if (!(this instanceof Clear) && card(held)) {
+            } else if (!(this instanceof Clear) && writable(held)) {
                 var rule = HandlingFilter.read(held).change(crouching(entities, entity));
                 changed = update(context, player, held, write(held, rule), rule.describe());
             }

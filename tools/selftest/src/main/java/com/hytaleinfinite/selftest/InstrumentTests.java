@@ -26,6 +26,9 @@ import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.control.Controls;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
 import com.hytaleinfinite.kinetic.instruments.RemoteControl;
@@ -319,7 +322,12 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         state(14, 7, "Blue", "the first lamp in a latching bank is selected");
         put(2, 1, "air");
         put(14, 6, "air");
-        filter(IRON);
+        var rule = new HandlingFilter().sample(new ItemStack(STICK, 1)).change(false);
+        var card = RoutingTools.write(new ItemStack(Handling.FILTER, 1), rule);
+        InstrumentUse.adjust(world, x + 9, y, z + 1, false, card, false);
+        var savedRule = reload(9, 1).rule();
+        test.expect(savedRule != null && savedRule.denies() && savedRule.accepts(new ItemStack(IRON, 1))
+            && !savedRule.accepts(new ItemStack(STICK, 1)), "the observer saves the card rule without keeping the card");
         use(10, 4, false);
         Controls.configure(world, x + 9, y, z + 6, 8);
         var remote = RemoteControl.tuned(new ItemStack(RemoteControl.ITEM, 1), 2);
@@ -361,7 +369,8 @@ record InstrumentTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(signal(7, 2) == 15 && signal(4, 2) == 9, "a nearby player's remote powers only channel two");
         state(11, 1, "Value43", "turning one board tunes both to the battery's thousands and hundreds");
         state(12, 1, "Value21", "battery tens and units");
-        state(14, 1, "Value2", "short row shows trailing digits");
+        test.expect(at(14, 1).value() == 4321 && Inspector.inspect(world, x + 14, y, z + 1).stream()
+            .anyMatch(line -> line.contains("Scrolling")), "a short row reports scrolling with the full value");
         test.expect(Inspector.inspect(world, x + 15, y, z + 1).stream().anyMatch(line -> line.contains("4,321")),
             "the probe shows the whole reading even on a short row");
         state(14, 7, Blocks.DEFAULT_STATE, "another edge releases the last latch");

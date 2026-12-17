@@ -10,7 +10,6 @@ import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RequiredBlockFaceSupport;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
@@ -43,7 +42,7 @@ import org.joml.Vector3i;
  */
 public final class BlockMotion {
     /** An upper bound on work per operation. A particular machine may carry fewer blocks. */
-    public static final int MAX_BLOCKS = 256;
+    public static final int MAX_BLOCKS = 2048;
 
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private static final int FLAGS = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK
@@ -122,6 +121,12 @@ public final class BlockMotion {
      * Returns true only if the complete destination layout is present.
      */
     public static boolean move(@Nonnull World world, @Nonnull Map<Long, Long> destinations, int quarterTurns) {
+        return move(world, destinations, Direction.UP, quarterTurns);
+    }
+
+    /** Same transaction for a ceiling or wall-mounted drive. Floor attachments stay upright. */
+    public static boolean move(@Nonnull World world, @Nonnull Map<Long, Long> destinations,
+                               @Nonnull Direction axis, int quarterTurns) {
         if (!canEdit(world) || destinations.isEmpty() || destinations.size() > MAX_BLOCKS) {
             return false;
         }
@@ -137,7 +142,8 @@ public final class BlockMotion {
             if (source == null || !source.block().movable() || before.put(from, source) != null) {
                 return false;
             }
-            Block turned = source.block().turn(quarterTurns);
+            if (axis.dy == 0 && (quarterTurns & 3) != 0 && source.block().needsFloor()) return false;
+            Block turned = source.block().turn(axis, quarterTurns);
             if (after.put(entry.getValue(), turned) != null) {
                 return false;
             }
@@ -404,14 +410,9 @@ public final class BlockMotion {
             return boxes != null && !boxes.protrudesUnitBox();
         }
 
-        Block turn(int steps) {
-            if ((steps & 3) == 0) {
-                return this;
-            }
-            // World yaw is the outer rotation. Keeping pitch and roll also preserves the
-            // exact saved tuple over a full turn when two tuples have the same orientation.
-            Rotation yaw = rotation.yaw().add(Rotation.ofDegrees(90 * (steps & 3)));
-            return new Block(id, type, RotationTuple.of(yaw, rotation.pitch(), rotation.roll()));
+        Block turn(Direction axis, int steps) {
+            if ((steps & 3) == 0) return this;
+            return new Block(id, type, AxialRotation.about(axis).turn(rotation, steps));
         }
     }
 }

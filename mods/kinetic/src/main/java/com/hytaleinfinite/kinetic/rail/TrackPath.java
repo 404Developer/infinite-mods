@@ -51,12 +51,14 @@ record TrackPath(Direction front, Direction right) {
     private record Entry(long pos, Direction from) {}
     private record Step(Entry entry, Direction exit, int distance, Step previous) {}
 
-    record Plan(Map<Entry, Direction> exits, long destination, int gauge) {
+    record Plan(Map<Entry, Direction> exits, long destination, int gauge, boolean busy) {
+        int cost() { return exits.size() + (busy ? PLAN_LIMIT : 0); }
         @Nullable Direction exit(long pos, Direction from) { return exits.get(new Entry(pos, from)); }
 
         boolean reaches(World world, String station) {
             Rail stop = Railways.at(world, destination);
-            return stop != null && stop.kind() == STOP && stop.gauge() == gauge && station.equalsIgnoreCase(stop.name);
+            return stop != null && stop.kind() == STOP && stop.gauge() == gauge && station.equalsIgnoreCase(stop.name)
+                && !stop.occupied();
         }
     }
 
@@ -65,6 +67,7 @@ record TrackPath(Direction front, Direction right) {
     static Plan plan(World world, long origin, Direction travel, String station) {
         var open = new ArrayDeque<Step>();
         var seen = new HashSet<Entry>();
+        Plan waiting = null;
         open.add(new Step(null, travel, 0, null));
         while (!open.isEmpty() && seen.size() < 4 * PLAN_LIMIT) {
             Step previous = open.remove();
@@ -86,12 +89,18 @@ record TrackPath(Direction front, Direction right) {
             if (rail.kind() == STOP && station.equalsIgnoreCase(rail.name)) {
                 Map<Entry, Direction> exits = new HashMap<>();
                 for (Step s = step; s.entry != null; s = s.previous) exits.put(s.entry, s.exit);
-                return new Plan(exits, pos, rail.gauge());
+                // Keep the shortest occupied platform as a fallback. A free namesake
+                // beyond a different turnout takes priority in either direction.
+                boolean busy = rail.occupied() || reserved(world, pos, source);
+                Plan candidate = new Plan(exits, pos, rail.gauge(), busy);
+                if (!busy) return candidate;
+                if (waiting == null) waiting = candidate;
+                continue;
             }
             open.add(step);
             if (facing && !locked) open.add(new Step(entry, path.right, step.distance, previous));
         }
-        return null;
+        return waiting;
     }
 
     @Nullable

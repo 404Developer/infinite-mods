@@ -56,7 +56,7 @@ final class TradeCounter {
 
         var taken = new ArrayList<ItemStack>();
         boolean complete = withdraw(stock, lines, taken);
-        ItemStack goods = !complete ? null : shop.bundle() ? Parcel.seal(taken, shop.address()) : taken.getFirst();
+        ItemStack goods = !complete ? null : shop.bundle() ? Parcel.seal(taken, shop.destination()) : taken.getFirst();
         if (goods == null || !payment.equals(hand.getItemStack(slot))
             || !hand.replaceItemStackInSlot(slot, payment, goods).succeeded()) {
             // A port that changed between the preflight and the withdrawal may reject a return.

@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.freight;
 
+import com.hytaleinfinite.kinetic.KineticSettings;
+
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
@@ -28,6 +30,8 @@ public final class StockMarket implements Component<ChunkStore> {
     static final int PULSE = 1;
     static final int MANUAL = 2;
     static final int DRAWER = 9;
+    static final int STORE = 0, NETWORK = 1, RECIPE = 2;
+    static final int MAX_TIMEOUT = 31 * 60;
     static final String ID = "KineticStockMarket";
     static ComponentType<ChunkStore, StockMarket> type;
 
@@ -43,6 +47,8 @@ public final class StockMarket implements Component<ChunkStore> {
         .documentation("Source stock network.").add()
         .append(new KeyedCodec<>("Address", Codec.INTEGER), (m, v) -> m.address = Math.clamp(v, 1, Parcel.ADDRESSES), m -> m.address)
         .documentation("Delivery or filter address.").add()
+        .append(new KeyedCodec<>("MailName", Codec.STRING), (m, value) -> m.mailName = Parcel.clean(value), m -> m.mailName)
+        .documentation("Optional text address. Empty preserves the numbered route.").add()
         .append(new KeyedCodec<>("Target", Codec.INTEGER), (m, v) -> m.target = Math.clamp(v, 1, MAX_TARGET), m -> m.target)
         .documentation("Number of matching items to maintain.").add()
         .append(new KeyedCodec<>("Mode", Codec.INTEGER), (m, v) -> m.mode = Math.clamp(v, AUTO, MANUAL), m -> m.mode)
@@ -75,6 +81,18 @@ public final class StockMarket implements Component<ChunkStore> {
         .documentation("Identifier of the single outstanding top-up.").add()
         .append(new KeyedCodec<>("Pending", Codec.INTEGER), (m, v) -> m.pending = Math.clamp(v, 0, Parcel.LIMIT), m -> m.pending)
         .documentation("Number still awaiting delivery, including partial loads.").add()
+        .append(new KeyedCodec<>("PrivateNetwork", Codec.BOOLEAN), (m, v) -> m.locked = v, m -> m.locked)
+        .documentation("Use only stock links bound to the gauge owner.").add()
+        .append(new KeyedCodec<>("Scope", Codec.INTEGER), (m, v) -> m.scope = Math.clamp(v, STORE, RECIPE), m -> m.scope)
+        .documentation("Rear inventory, linked network or production order.").add()
+        .append(new KeyedCodec<>("Timeout", Codec.INTEGER),
+            (m, v) -> m.timeout = v == 0 ? 0 : Math.clamp(v, 30, MAX_TIMEOUT), m -> m.timeout)
+        .documentation("Expiry of a missing delivery in active seconds, zero to wait indefinitely.").add()
+        .append(new KeyedCodec<>("Waiting", Codec.INTEGER),
+            (m, v) -> m.waiting = Math.clamp(v, 0, MAX_TIMEOUT), m -> m.waiting)
+        .documentation("Elapsed loaded seconds since the last receipt.").add()
+        .append(new KeyedCodec<>("Expected", Codec.INTEGER), (m, v) -> m.expected = Math.max(0, v), m -> m.expected)
+        .documentation("Network stock expected after completing the current recipe.").add()
         .append(new KeyedCodec<>("Receipt", Codec.STRING), (m, v) -> m.receipt = v, m -> m.receipt)
         .documentation("Last completed transaction.").add()
         .append(new KeyedCodec<>("Sales", Codec.INTEGER), (m, v) -> m.sales = Math.max(0, v), m -> m.sales)
@@ -90,6 +108,7 @@ public final class StockMarket implements Component<ChunkStore> {
     @Nullable UUID owner;
     int network = 1;
     int address = 1;
+    String mailName = "";
     int target = Parcel.LIMIT;
     int mode;
     boolean switched;
@@ -102,6 +121,12 @@ public final class StockMarket implements Component<ChunkStore> {
     final List<ItemStack> cargo = new ArrayList<>();
     @Nullable UUID order;
     int pending;
+    boolean locked;
+    int scope;
+    int timeout = KineticSettings.current().gaugeExpirySeconds();
+    int waiting;
+    int expected;
+    private int elapsed;
     String receipt = "";
     int sales;
     int quote;
@@ -126,10 +151,44 @@ public final class StockMarket implements Component<ChunkStore> {
 
     public int kind() { return kind; }
     public int network() { return network; }
-    public int address() { return address; }
+    public int address() { return mailName.isEmpty() ? address : 0; }
+    public String destination() { return mailName.isEmpty() ? Integer.toString(address) : mailName; }
+
+    public void address(String name) {
+        name = Parcel.clean(name);
+        if (name.isEmpty()) return;
+        int n = Parcel.number(name);
+        address = Math.max(1, n);
+        mailName = n == 0 ? name : "";
+    }
     public int target() { return target; }
     public int current() { return kind == FILTER ? cargo.size() : current; }
     public int pending() { return pending; }
+    public boolean locked() { return locked; }
+    public boolean monitorsNetwork() { return scope == NETWORK; }
+    public boolean ordersRecipes() { return scope == RECIPE; }
+    public String scope() { return scope == STORE ? "Rear" : scope == NETWORK ? "Network" : "Recipe"; }
+    public String timeout() { return timeout == 0 ? "Never" : timeout % 60 != 0 ? timeout + "s" : (timeout / 60) + "m"; }
+    public int waiting() { return waiting; }
+
+    void restartTimer() {
+        elapsed = waiting = 0;
+    }
+
+    void clearOrder(String message) {
+        order = null;
+        pending = expected = retry = 0;
+        restartTimer();
+        receipt = message;
+    }
+
+    /** Age promises only in active, loaded time. Signal pauses and unloaded time do not count. */
+    boolean age(int tps) {
+        if (pending == 0 || timeout == 0 || ++elapsed < tps) return false;
+        elapsed = 0;
+        if (++waiting >= timeout) clearOrder("Expired · late mail may arrive");
+        return true;
+    }
     public int activity() { return activity; }
     public int sales() { return sales; }
     public boolean bundle() { return kind == TABLE && bundle; }
@@ -168,11 +227,12 @@ public final class StockMarket implements Component<ChunkStore> {
         if (kind == TABLE && !enabled()) return "Closed";
         if (kind == TABLE && cargo.size() >= DRAWER) return "Collect payments";
         if (!blocked.isEmpty()) return blocked;
-        if (kind == GAUGE && pending > 0) return "Awaiting delivery";
+        if (kind == GAUGE && pending > 0) return scope == RECIPE ? "Awaiting product" : "Awaiting delivery";
         if (kind == GAUGE && sample == null) return "Choose an item";
         if (!enabled()) return "Off";
         if (kind == FILTER) return cargo.isEmpty() ? "Ready" : "Parcel held";
         if (kind == TABLE) return satisfied() ? "Open" : "Sold out";
+        if (scope == NETWORK) return satisfied() ? "Target reached" : "Below target";
         return satisfied() ? "Target reached" : mode == PULSE ? "Awaiting pulse" : "Below target";
     }
 
@@ -186,11 +246,12 @@ public final class StockMarket implements Component<ChunkStore> {
     boolean received(UUID ticket, ItemStack goods, int accepted) {
         if (kind != GAUGE || pending <= 0 || !ticket.equals(order) || sample == null
             || !StockNetwork.matches(sample, goods) || accepted <= 0) return false;
+        restartTimer();
         pending = Math.max(0, pending - accepted);
         if (pending == 0) order = null;
         retry = 0;
         blocked = "";
-        receipt = pending == 0 ? "Delivered · address " + address : "Delivered part · " + pending + " due";
+        receipt = pending == 0 ? "Delivered · address " + destination() : "Delivered part · " + pending + " due";
         return true;
     }
 
@@ -209,6 +270,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.owner = owner;
         m.network = network;
         m.address = address;
+        m.mailName = mailName;
         m.target = target;
         m.mode = mode;
         m.switched = switched;
@@ -221,6 +283,12 @@ public final class StockMarket implements Component<ChunkStore> {
         m.cargo.addAll(cargo);
         m.order = order;
         m.pending = pending;
+        m.locked = locked;
+        m.scope = scope;
+        m.timeout = timeout;
+        m.waiting = waiting;
+        m.expected = expected;
+        m.elapsed = elapsed;
         m.receipt = receipt;
         m.sales = sales;
         m.quote = quote;

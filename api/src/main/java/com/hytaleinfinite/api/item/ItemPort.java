@@ -1,6 +1,7 @@
 package com.hytaleinfinite.api.item;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -20,6 +21,16 @@ public interface ItemPort {
      */
     default long storageBase(long adjacentBase) {
         return adjacentBase;
+    }
+
+    /**
+     * Whether this sequence of stacks fits together, in order, without changing the port.
+     * Simulating each insert separately could count the same free slot twice. A port with
+     * multiple inputs can opt in by testing against a private copy of its actual storage.
+     */
+    default boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
+        return stacks.size() == 1 && canInsert() && !ItemStack.isEmpty(stacks.getFirst())
+            && insert(stacks.getFirst(), true) == stacks.getFirst().getQuantity();
     }
 
     /** Puts in as much of {@code stack} as fits, and returns how many of it went in. */

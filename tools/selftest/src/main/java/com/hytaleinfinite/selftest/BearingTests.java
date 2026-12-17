@@ -62,8 +62,8 @@ record BearingTests(SelfTest test, World world, int x, int y, int z) {
         Blocks.place(world, x + CENTER + 1, y + 1, z + OTHER, "air", UP);
         Blocks.place(world, x + CENTER + 1, y, z + OTHER, "air", UP);
         Blocks.place(world, x + CENTER, y + 1, z + GLUED, "air", UP);
-        for (int i = CENTER; i <= CENTER + 9; i++) {
-            Blocks.place(world, x + i, y + 2, z + GLUED, "air", UP);
+        for (int i = CENTER - 1; i <= CENTER + 10; i++) for (int j = GLUED - 1; j <= GLUED + 1; j++) {
+            Blocks.place(world, x + i, y + 2, z + j, "air", UP);
         }
     }
 
@@ -143,8 +143,9 @@ record BearingTests(SelfTest test, World world, int x, int y, int z) {
         put(CENTER + 1, 2, INDEX + 1, STONE);
         test.expect(!Bearings.toggle(world, x + RIGHT, y + 1, z + OTHER) && !part(RIGHT, OTHER).attached(),
             "reject the entire load if any connected block owns data");
-        test.expect(!Bearings.toggle(world, x + CENTER, y + 1, z + GLUED) && !part(CENTER, GLUED).attached(),
-            "reject a nine-block arm without severing its last block");
+        test.expect(Bearings.toggle(world, x + CENTER, y + 1, z + GLUED) && part(CENTER, GLUED).size() == 10
+            && Bearings.toggle(world, x + CENTER, y + 1, z + GLUED) && !part(CENTER, GLUED).attached(),
+            "a nine-block arm now fits and releases without severing its last block");
         test.expect("Quarter turn".equals(Bearings.cycle(world, x + LEFT, y + 1, z + GLUED))
             && Bearings.toggle(world, x + LEFT, y + 1, z + GLUED) && part(LEFT, GLUED).size() == 3,
             "adhesive carries the upper stone with its radial mount");

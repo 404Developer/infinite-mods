@@ -21,15 +21,19 @@ public final class OrderLabel {
         .documentation("One-based number within the shipment.").add()
         .append(new KeyedCodec<>("Total", Codec.INTEGER), (l, v) -> l.total = v, l -> l.total)
         .documentation("Number of distinct parcels to reunite.").add()
+        .append(new KeyedCodec<>("Product", Codec.STRING), (l, v) -> l.product = v, l -> l.product)
+        .documentation("Requested crafting wall output, empty for general deliveries.").add()
         .build();
 
     private UUID id;
     private int part;
     private int total;
+    private String product = "";
 
     private OrderLabel() {}
 
-    OrderLabel(UUID id, int part, int total) {
+    OrderLabel(UUID id, int part, int total, String product) {
+        this.product = product;
         this.id = id;
         this.part = part;
         this.total = total;
@@ -38,6 +42,7 @@ public final class OrderLabel {
     public UUID id() { return id; }
     public int part() { return part; }
     public int total() { return total; }
+    String product() { return product; }
 
     String description(int progress) {
         return "Order " + id.toString().substring(0, 6) + " · " + progress + " / " + total;
@@ -77,7 +82,7 @@ public final class OrderLabel {
             if (old == null) return false;
             if (counted.add(old.id)) reserved += old.total;
             if (!id.equals(old.id)) continue;
-            if (old.total != total || old.part == part || Parcel.address(other) != Parcel.address(box)
+            if (old.total != total || !old.product.equals(product) || old.part == part || !Parcel.destination(other).equalsIgnoreCase(Parcel.destination(box))
                 || !StockTicket.same(ticket, StockTicket.read(other))) return false;
         }
         return reserved <= CAPACITY;
@@ -103,10 +108,10 @@ public final class OrderLabel {
                 if (contents.size() > Parcel.SLOTS) return null;
             }
         }
-        ItemStack joined = Parcel.seal(contents, Parcel.address(boxes[0]));
+        ItemStack joined = Parcel.seal(contents, Parcel.destination(boxes[0]));
         StockTicket ticket = StockTicket.read(boxes[0]);
         if (joined != null && ticket != null) joined = ticket.attach(joined);
-        if (joined != null) joined = new OrderLabel(id, 1, 1).attach(joined);
+        if (joined != null) joined = new OrderLabel(id, 1, 1, product).attach(joined);
         if (joined != null) {
             for (ItemStack box : boxes) waiting.remove(box);
         }

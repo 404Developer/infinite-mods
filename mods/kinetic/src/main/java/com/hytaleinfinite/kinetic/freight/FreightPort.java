@@ -38,12 +38,16 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
 
     boolean accepts(ItemStack stack) {
         if (station.kind() == POSTBOX) {
-            if (station.cargo.size() >= MAIL_SLOTS || Parcel.address(stack) != station.address()) return false;
+            if (station.cargo.size() >= MAIL_SLOTS || !Parcel.matches(station.destination(), Parcel.destination(stack))) return false;
         } else if (!station.ready()
-            || station.kind() == PORT && station.addressed() && Parcel.address(stack) != station.address()) {
+            || station.kind() == PORT && station.addressed() && !Parcel.matches(station.destination(), Parcel.destination(stack))) {
             return false;
         }
-        if (Parcel.contents(stack).isEmpty()) return false;
+        var contents = Parcel.contents(stack);
+        if (contents.isEmpty()) return false;
+        if (station.kind() == PACKAGER) {
+            return FreightSystem.canUnpack(world, pos, contents, stack);
+        }
         if (station.kind() != REPACKAGER) return true;
         var label = OrderLabel.read(stack);
         return label == null || label.total() == 1 || label.accepts(station.fragments, stack);

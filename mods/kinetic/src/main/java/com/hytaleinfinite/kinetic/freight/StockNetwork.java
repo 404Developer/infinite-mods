@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.freight;
 
+import com.hytaleinfinite.kinetic.KineticSettings;
+
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
@@ -10,6 +12,8 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Objects;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -35,10 +39,16 @@ final class StockNetwork {
 
     private static List<Store> stores(World world, long origin, int network, boolean ordering) {
         List<Store> stores = new ArrayList<>();
+        Freight sourceLink = FreightSystem.at(world, origin);
+        StockMarket gauge = sourceLink == null ? StockMarket.at(world, x(origin), y(origin), z(origin)) : null;
+        UUID owner = sourceLink != null ? sourceLink.owner() : gauge != null && gauge.locked ? gauge.owner : null;
+        if (gauge != null && gauge.locked && owner == null) return stores;
         var vaults = new IdentityHashMap<Object, Long>();
+        int range = owner == null ? KineticSettings.current().publicStockRange() : 0;
         for (long pos : FreightSystem.nearby(world, origin, LINK)) {
+            if (range > 0 && FreightSystem.distanceSquared(origin, pos) > (long) range * range) continue;
             Freight link = FreightSystem.at(world, pos);
-            if (link == null || link.paused() || link.network() != network) {
+            if (link == null || link.paused() || link.network() != network || !Objects.equals(link.owner(), owner)) {
                 continue;
             }
             long machine = BlockPos.offset(pos, Direction.DOWN);
@@ -62,10 +72,20 @@ final class StockNetwork {
             long inventory = section == null ? base : vaults.computeIfAbsent(section.reading(), ignored -> base);
             stores.add(new Store(pos, machine, packager, inventory, source));
         }
+        // Stable sort keeps distance and position as the tie-breaks within one priority.
+        if (ordering) stores.sort(Comparator.comparingInt(s -> FreightSystem.at(world, s.link).priority()));
         return stores;
     }
 
     static List<Stock> ledger(World world, long origin, int network) {
+        var amounts = new TreeMap<String, Integer>();
+        for (Offer offer : offers(world, origin, network)) {
+            amounts.merge(offer.sample().getItemId(), offer.count(), StockNetwork::sum);
+        }
+        return amounts.entrySet().stream().map(e -> new Stock(e.getKey(), e.getValue())).toList();
+    }
+
+    static List<Offer> offers(World world, long origin, int network) {
         var inventories = new HashMap<Long, Map<ItemStack, Integer>>();
         for (Store store : stores(world, origin, network, false)) {
             // Filters can expose overlapping sets of slots. Count every equal stack within a
@@ -74,17 +94,26 @@ final class StockNetwork {
             // Reject every stack to walk the extractable slots, including metadata variants.
             store.stock.extract(1, stack -> {
                 if (Parcel.packable(stack)) {
-                    visible.merge(stack, stack.getQuantity(), StockNetwork::sum);
+                    visible.merge(stack.withQuantity(1), stack.getQuantity(), StockNetwork::sum);
                 }
                 return false;
             }, true);
             var inventory = inventories.computeIfAbsent(store.inventory, ignored -> new HashMap<>());
             visible.forEach((stack, count) -> inventory.merge(stack, count, Math::max));
         }
-        var amounts = new TreeMap<String, Integer>();
+        var amounts = new LinkedHashMap<ItemStack, Integer>();
         inventories.values().forEach(items -> items.forEach((stack, count) ->
-            amounts.merge(stack.getItemId(), count, StockNetwork::sum)));
-        return amounts.entrySet().stream().map(e -> new Stock(e.getKey(), e.getValue())).toList();
+            amounts.merge(stack, count, StockNetwork::sum)));
+        return amounts.entrySet().stream().map(e -> new Offer(e.getKey(), e.getValue())).toList();
+    }
+
+    /** Multiple views through different filters may expose the same physical stack. */
+    static int count(World world, long pos, int network, ItemStack sample) {
+        var totals = new HashMap<Long, Integer>();
+        for (Store store : stores(world, pos, network, false)) {
+            totals.merge(store.inventory, count(store.stock, sample), Math::max);
+        }
+        return totals.values().stream().reduce(0, StockNetwork::sum);
     }
 
     private static int sum(int a, int b) {
@@ -154,7 +183,7 @@ final class StockNetwork {
             requester.blocked = "Choose an item";
             return;
         }
-        Dispatch result = send(world, pos, requester.network(), requester.address(), lines, null);
+        Dispatch result = send(world, pos, requester.network(), requester.destination(), lines, null);
         if (result.items > 0) requester.start();
         else requester.blocked = ShoppingListUse.paper(requester.sample()) && result.missing != null
             ? "Short " + Format.items(result.missing) : result.problem;
@@ -164,8 +193,13 @@ final class StockNetwork {
      * A shopping list and a Requester demand the entire order. A gauge can use a smaller
      * shipment and request the next batch once the previous one has reached its store.
      */
-    static Dispatch send(World world, long pos, int network, int address, List<ItemStack> lines,
+    static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
                          @Nullable StockTicket ticket) {
+        return send(world, pos, network, address, lines, ticket, "");
+    }
+
+    static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
+                         @Nullable StockTicket ticket, String product) {
         if (lines.isEmpty() || !ShoppingListUse.valid(lines)) return new Dispatch("Check the list");
         var sources = stores(world, pos, network, true);
         var batches = new LinkedHashMap<Long, Batch>();
@@ -205,7 +239,7 @@ final class StockNetwork {
                 box = ticket.attach(box);
                 if (box == null) return new Dispatch("Cannot label");
             }
-            box = new OrderLabel(order, boxes.size() + 1, suppliers).attach(box);
+            box = new OrderLabel(order, boxes.size() + 1, suppliers, product).attach(box);
             if (box == null) return new Dispatch("Cannot label");
             boxes.put(batch.store, box);
         }

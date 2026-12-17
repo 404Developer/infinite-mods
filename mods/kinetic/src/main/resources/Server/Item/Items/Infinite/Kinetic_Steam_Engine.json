@@ -83,7 +83,7 @@
         "InfiniteKinetic": {
           "Shape": "Face",
           "Axis": "Z",
-          "Capacity": 128
+          "Capacity": 256
         },
         "InfiniteKineticSource": {
           "Speed": 0

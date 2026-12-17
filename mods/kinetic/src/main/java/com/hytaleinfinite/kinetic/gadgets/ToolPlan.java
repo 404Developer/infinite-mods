@@ -8,7 +8,6 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hytaleinfinite.api.kinetic.KineticAnimation;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -36,8 +35,8 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
     record Block(BlockType type, RotationTuple rotation) {
         boolean empty() { return type == BlockType.EMPTY; }
         String id() {
-            // A stopped shaft can retain its reverse animation state. It still refunds one plain shaft.
-            if (type.isState() && KineticAnimation.REVERSE_STATE.equals(type.getCurrentInteractionState())) {
+            // Reverse animation and open axle ends are states of the same refundable part.
+            if (type.isState()) {
                 var base = Blocks.withoutState(type);
                 if (base != null && drive(base.getId())) return base.getId();
             }

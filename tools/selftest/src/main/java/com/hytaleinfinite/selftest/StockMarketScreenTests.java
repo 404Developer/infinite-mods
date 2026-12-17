@@ -84,7 +84,8 @@ record StockMarketScreenTests(SelfTest test, World world, ScreenTests screens, i
             } else {
                 test.expect(buttons.containsAll(Set.of("#Sample", "#Add", "#Read", "#Copy", "#Clear", "#Pick0", "#Pick8"))
                     && buttons.stream().noneMatch(Set.of("#Product", "#Cost", "#Bar", "#Lines")::contains)
-                    && buttons.contains("#Buy") == (station == SHOP) && buttons.contains("#Order") == (station == GAUGE),
+                    && buttons.contains("#Buy") == (station == SHOP) && buttons.contains("#Order") == (station == GAUGE)
+                    && buttons.containsAll(Set.of("#Scope", "#Expiry")) == (station == GAUGE),
                     "the panel binds only its own actions and keeps all inventory previews read-only");
             }
         }

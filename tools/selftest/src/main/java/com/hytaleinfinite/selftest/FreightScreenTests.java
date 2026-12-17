@@ -5,6 +5,9 @@ import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hytaleinfinite.api.item.ItemLookup;
+import org.joml.Vector3d;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
@@ -99,8 +102,10 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
                     && "1 / 2".equals(view.labels().get("#Page")) && view.visible().contains("#Row5")
                     && view.visible().contains("#ByName") && !view.visible().contains("#Empty"),
                     "the network shows a live header, total and six rows in name order");
-                test.expect(view.controls().equals(Set.of("#Plus", "#Minus", "#SortName", "#SortCount",
-                    "#Previous", "#Next", "#Close")), "the ledger never binds the item pictures as storage");
+                test.expect(view.controls().containsAll(Set.of("#Plus", "#Minus", "#SortName", "#SortCount",
+                    "#Previous", "#Next", "#Close", "#Search", "#Destination", "#Pick5", "#Add0", "#Less0", "#Send"))
+                    && view.controls().stream().noneMatch(key -> key.startsWith("#Icon") || key.startsWith("#Product")),
+                    "the ledger accepts text and row choices but never binds item pictures as storage");
             }
             test.expect(Blocks.place(world, x + 21, y, z + 7, "Signals_Constant", RotationTuple.NONE),
                 "pause the stock reader");
@@ -120,6 +125,9 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
     /** Runs on the same connected viewer as the other screen tests, after the freight routing tests. */
     void use(PretendPlayer player, Runnable then) {
         clear();
+        var entity = player.ref().getReference();
+        var origin = new Vector3d(entity.getStore().getComponent(entity, TransformComponent.getComponentType()).getPosition());
+        player.stand(x + 21.5, y + 1, z + 4.5);
         test.later(3, this::build);
         test.later(10, () -> {
             fill();
@@ -130,7 +138,10 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
                 return;
             }
             player.open(page);
-            exercise(player, then);
+            exercise(player, () -> {
+                player.stand(origin.x, origin.y, origin.z);
+                then.run();
+            });
         });
     }
 
@@ -174,9 +185,53 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
             test.expect("1".equals(player.text("Network")) && reader != null && reader.network() == 1
                 && player.seen().contains("#ByName") && "51".equals(player.text("Total")),
                 "the plus key restores the link and the full ledger");
-            player.click(BlockScreen.CLOSE);
+            player.type("Search", "@kinetic SHAFT");
         });
         test.later(46, () -> {
+            test.expect(player.slots("Icon0").equals(List.of("1 Kinetic_Shaft")) && "3".equals(player.text("Total"))
+                && !player.seen().contains("#Row1"), "ledger search combines the pack and a case-insensitive item name");
+            player.type("Search", "ingredient_stick");
+            player.type("Destination", "Test yard");
+        });
+        test.later(50, () -> player.click("Pick0"));
+        test.later(54, () -> {
+            test.expect("1 / 9".equals(player.text("LineTotal")) && "1".equals(player.text("Amount0")),
+                "select a stock row without holding an item");
+            player.click("Step");
+            player.click("Add0");
+            player.click("Add0");
+        });
+        test.later(58, () -> player.click("Send"));
+        test.later(62, () -> {
+            test.expect("21".equals(player.text("Amount0")) && "Stock short or busy".equals(player.text("Notice"))
+                && "15".equals(player.text("Total")), "a shortage leaves the stock and the whole draft in place");
+            player.click("Less0");
+        });
+        test.later(66, () -> player.click("Send"));
+        test.later(70, () -> {
+            var press = Freight.at(world, x + 24, y, z + 6);
+            var packed = press.contents().isEmpty() ? null : press.contents().getFirst();
+            test.expect("0 / 9".equals(player.text("LineTotal")) && "4".equals(player.text("Total"))
+                && "Test yard".equals(Parcel.destination(packed)) && Parcel.contents(packed).equals(List.of(new ItemStack(GOODS.getFirst(), 11))),
+                "ledger dispatch takes only confirmed quantities and addresses the paid order once");
+            player.click("Access");
+        });
+        test.later(74, () -> {
+            var reader = Freight.at(world, x + 21, y, z + 6);
+            var source = Freight.at(world, x + 24, y + 1, z + 6);
+            var guest = InstrumentSnapshot.viewer();
+            test.expect(reader.locked() && reader.clone().locked() && open(guest) == null
+                && !reader.togglePrivate(guest.getUuid()) && reader.ledger(world, x + 21, y, z + 6).isEmpty(),
+                "a private ledger excludes public stores and denies another player read and unlock access");
+            test.expect(source.togglePrivate(player.ref().getUuid())
+                && reader.offers(world, x + 21, y, z + 6, player.ref().getUuid()).size() == GOODS.size()
+                && reader.offers(world, x + 21, y, z + 6, guest.getUuid()).isEmpty(),
+                "matching private stations share stock only with their owner");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(98, () -> {
+            var press = ItemLookup.find(world, x + 24, y, z + 6, null);
+            test.expect(press != null && press.extract(1, Parcel::box, false) != null, "recover the single paid ledger order");
             test.expect(!player.hasPage(), "the stock ledger closes by its own button");
             clear();
             then.run();

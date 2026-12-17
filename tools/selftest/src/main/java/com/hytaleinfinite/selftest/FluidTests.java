@@ -112,6 +112,9 @@ record FluidTests(SelfTest test, World world, int x, int y, int z) {
 
     private void build() {
         // Pump, two pipes, stacked tanks, space for a pipe, attachment, centrifuge with piston.
+        // The lowering intake must not find natural water beneath the test source.
+        Blocks.place(world, x, y - 2, z, "Rock_Stone", UP);
+        Fluids.set(world, x, y - 2, z, null, 0);
         test.place(x, y, z, "Circuitry_Fluid_Pump", UP);
         test.place(x, y, z + 1, "Signals_Lever", UP);
         test.place(x + 3, y, z, TANK, UP);

@@ -292,7 +292,7 @@ public final class Instruments {
             case WIRELESS -> (s.receiving ? "Receive" : "Send") + " · " + channel + " · Crouch + F to tune";
             case OBSERVER -> {
                 var item = s.filter.isEmpty() ? null : Item.getAssetMap().getAsset(s.filter);
-                String name = item == null ? "Any" : Format.name(item, I18nModule.DEFAULT_LANGUAGE);
+                String name = s.rule != null ? s.rule.describe() : item == null ? "Any" : Format.name(item, I18nModule.DEFAULT_LANGUAGE);
                 yield s.mode.label + " · Filter " + name + " · Crouch + F to change reading";
             }
             case LINK -> channel + " · " + s.mode.label + " · " + (s.line == 0 ? "Whole sign" : "Row " + s.line);
@@ -333,8 +333,8 @@ public final class Instruments {
                     lines.add("Drive the rear cog at 30 RPM or faster");
                 } else if (s.reading == null) {
                     lines.add("No Display Link on this channel within 64 blocks");
-                } else if (s.text.isEmpty() && s.digits < Long.toString(s.value()).length()) {
-                    lines.add("Showing the last " + s.digits + " digits · Extend the row to see more");
+                } else if (s.text.isEmpty() && s.digits < s.reading.digits()) {
+                    lines.add("Scrolling · Extend the row to " + s.reading.digits() + " digits for a steady reading");
                 }
             }
         }

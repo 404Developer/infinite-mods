@@ -24,7 +24,8 @@ final class ChainLine {
     private final List<Wheel> wheels = new ArrayList<>();
     private final List<Site> trays = new ArrayList<>();
     private final Long2ObjectOpenHashMap<Wheel> byPosition = new Long2ObjectOpenHashMap<>();
-    private final Map<Integer, Map<Wheel, Integer>> routes = new HashMap<>();
+    private record Route(String destination, boolean loose) {}
+    private final Map<Route, Map<Wheel, Integer>> routes = new HashMap<>();
 
     static final class Wheel {
         final Site at;
@@ -44,10 +45,10 @@ final class ChainLine {
                 && (node.branch < 0 || node.branch == side);
         }
 
-        boolean receiver(int address, boolean loose) {
+        boolean receiver(String address, boolean loose) {
             if (tray == null || node.rpm == 0) return false;
             var t = tray.node();
-            return !t.sending && t.address == address && t.loose == loose && !tray.paused();
+            return !t.sending && Parcel.matches(t.destination(), address) && t.loose == loose && !tray.paused();
         }
 
         void waitFor(String reason) {
@@ -221,7 +222,7 @@ final class ChainLine {
         c.distance = Math.min(end, c.distance + step);
         c.status = "Moving";
         if (c.distance >= length) {
-            next.node.address = c.address;
+            next.node.address(c.destination());
             next.node.cargo = c.take();
             next.node.dock();
             next.at.save();
@@ -232,7 +233,7 @@ final class ChainLine {
 
     private void receive(Wheel w) {
         var c = w.node;
-        if (c.cargo == null || c.exit >= 0 || !w.receiver(c.address, !Parcel.box(c.cargo))) return;
+        if (c.cargo == null || c.exit >= 0 || !w.receiver(c.destination(), !Parcel.box(c.cargo))) return;
         var t = w.tray.node();
         if (t.cargo != null || t.stroke > 0) return;
         t.cargo = c.take();
@@ -258,21 +259,21 @@ final class ChainLine {
                 if (t.cargo == null && due(w.tray))
                     ChainPort.pull(w.tray, s -> route(w, t.destination(s), t.loose) != null);
                 if (t.cargo == null) return;
-                int address = t.destination(t.cargo);
+                String address = t.destination(t.cargo);
                 if (route(w, address, t.loose) == null) {
                     t.status = "No open route to " + address;
                     w.waitFor(t.status);
                     return;
                 }
-                c.address = address;
+                c.address(address);
                 c.cargo = t.take();
                 dock(w, "Sent");
             }
         }
         if (c.cargo == null) return;
-        Integer side = route(w, c.address, !Parcel.box(c.cargo));
+        Integer side = route(w, c.destination(), !Parcel.box(c.cargo));
         if (side == null || side < 0) {
-            w.waitFor("Waiting for an open receiver at " + c.address);
+            w.waitFor("Waiting for an open receiver at " + c.destination());
             return;
         }
         c.exit = side;
@@ -282,13 +283,13 @@ final class ChainLine {
     }
 
     @Nullable
-    private Integer route(Wheel w, int address, boolean loose) {
-        int key = address + (loose ? 16 : 0);
+    private Integer route(Wheel w, String address, boolean loose) {
+        var key = new Route(address, loose);
         return routes.computeIfAbsent(key, k -> paths(wheels, address, loose)).get(w);
     }
 
     /** One reverse breadth-first search per requested address and load type, even on a loop. */
-    static Map<Wheel, Integer> paths(List<Wheel> wheels, int address, boolean loose) {
+    static Map<Wheel, Integer> paths(List<Wheel> wheels, String address, boolean loose) {
         Map<Wheel, Integer> exits = new HashMap<>();
         ArrayDeque<Wheel> queue = new ArrayDeque<>();
         for (Wheel w : wheels) {

@@ -105,9 +105,9 @@ public final class ChainUse extends BlockInteraction {
         var c = at.node();
         if (c.cargo != null) return "Empty the tray before changing address";
         if (c.sending && !c.loose) return "Each parcel follows its own label";
-        int number = ItemStack.isEmpty(tag) ? c.address % 16 + 1 : Parcel.address(tag);
-        if (number == 0) return "Use a valid address tag";
-        c.address = number;
+        String address = ItemStack.isEmpty(tag) ? Integer.toString(c.address() % 16 + 1) : Parcel.destination(tag);
+        if (address.isEmpty()) return "Use a valid address tag";
+        c.address(address);
         at.save();
         return setting(c);
     }
@@ -144,7 +144,7 @@ public final class ChainUse extends BlockInteraction {
         if (!hand.removeItemStackFromSlot(slot, item, item.getQuantity()).succeeded()) return "Check the held item";
         c.cargo = item;
         if (!c.station()) {
-            c.address = Parcel.address(item);
+            c.address(Parcel.destination(item));
             c.dock();
         }
         at.save();

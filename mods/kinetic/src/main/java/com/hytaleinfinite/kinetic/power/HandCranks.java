@@ -18,9 +18,9 @@ public final class HandCranks {
      * How long a crank keeps turning after a turn, at most: until it knows how often Use repeats,
      * and when that's slow.
      */
-    static final long GRACE_NANOS = 600_000_000L;
+    private static final double GRACE_SECONDS = .6;
     /** How long a crank keeps turning after a turn, at least, so a late repeat doesn't stop it. */
-    static final long MIN_GRACE_NANOS = 350_000_000L;
+    private static final double MIN_GRACE_SECONDS = .35;
 
     private static ComponentType<ChunkStore, HandCrank> type;
 
@@ -40,9 +40,9 @@ public final class HandCranks {
         if (crank == null) {
             return false;
         }
-        long now = System.nanoTime();
+        long now = world.getTick();
         long gap = now - crank.turnedAt;
-        if (crank.turning && gap > 0 && gap <= GRACE_NANOS) {
+        if (crank.turning && gap > 0 && gap <= maximum(world)) {
             // Use repeating while held: learn how often, so it stops soon after it's let go.
             crank.interval = crank.interval == 0 ? gap : (3 * crank.interval + gap) / 4;
         }
@@ -51,16 +51,15 @@ public final class HandCranks {
         return KineticSource.set(world, x, y, z, back ? crank.speed() : -crank.speed());
     }
 
-    /**
-     * How long the crank keeps turning after its last turn: twice the time Use takes to repeat on
-     * it, which a repeat a little late still beats, between {@link #MIN_GRACE_NANOS} and
-     * {@link #GRACE_NANOS}.
-     */
-    static long grace(@Nonnull HandCrank crank) {
-        if (crank.interval == 0) {
-            return GRACE_NANOS;
-        }
-        return Math.max(MIN_GRACE_NANOS, Math.min(GRACE_NANOS, 2 * crank.interval));
+    private static int maximum(World world) {
+        return Math.max(1, (int) Math.ceil(GRACE_SECONDS * world.getTps()));
+    }
+
+    /** An input must last through actual drive updates, even when one tick stalls during world generation. */
+    private static long grace(World world, HandCrank crank) {
+        if (crank.interval == 0) return maximum(world);
+        long min = (long) Math.ceil(MIN_GRACE_SECONDS * world.getTps());
+        return Math.clamp(2 * crank.interval, min, maximum(world));
     }
 
     /** Stops the cranks no one has turned for a moment. */
@@ -69,13 +68,13 @@ public final class HandCranks {
         if (positions.length == 0) {
             return;
         }
-        long now = System.nanoTime();
+        long now = world.getTick();
         for (long pos : positions) {
             int x = BlockPos.x(pos);
             int y = BlockPos.y(pos);
             int z = BlockPos.z(pos);
             HandCrank crank = BlockEntities.get(type, world, x, y, z);
-            if (crank == null || (crank.turning && now - crank.turnedAt <= grace(crank))) {
+            if (crank == null || (crank.turning && now - crank.turnedAt <= grace(world, crank))) {
                 continue;
             }
             crank.turning = false;

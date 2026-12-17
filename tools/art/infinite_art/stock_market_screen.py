@@ -159,6 +159,19 @@ def arrows(key, x, y, width):
     yield action("Next" + key, x + width - 21, y, ">", "Small")
 
 
+def gauge_selector(key, left, width, y=96):
+    return f"""Button #{key} {{
+      {anchor(left, y, width, 12)}
+      Style: (
+        Default: (Background: #393c42),
+        Hovered: (Background: #505964),
+        Pressed: (Background: #202630),
+        Sounds: $C.@ButtonSounds
+      );
+      {field(key + "Text", 0, 0, width, 12, 14, GOLD)}
+    }}"""
+
+
 def gauge_controls():
     yield grid("Product", 31, 63)
     yield field("ItemName", 61, 63, 88, 28, 14, "#fff1d5")
@@ -166,16 +179,19 @@ def gauge_controls():
     yield action("Sample", 151, 68)
     yield action("Mode", 204, 68, "", "Rate")
     yield action("Enable", 251, 67, "", "Go")
-    yield caption("stock", 31, 97, 63, 12, 14, GOLD)
+    yield gauge_selector("Scope", 31, 63)
     yield field("Current", 31, 108, 63, 16, 17)
-    yield caption("pending", 96, 97, 64, 12, 14, GOLD)
+    yield gauge_selector("Expiry", 96, 64)
     yield field("Pending", 96, 108, 64, 16, 17)
     yield caption("target", 164, 97, 140, 12, 14, GOLD)
     yield field("Target", 209, 108, 50, 16, 17)
     for name, x, text in (("Less", 164, "-16"), ("Lower", 187, "-"), ("Higher", 260, "+"), ("More", 283, "+16")):
         yield action(name, x, 104, text, "Small")
     for key, x in (("Network", 29), ("Address", 118)):
-        yield caption(key.lower(), x, 128, 20, 23, 14, GOLD)
+        if key == "Network":
+            yield gauge_selector("AccessNetwork", x, 20, 133)
+        else:
+            yield caption(key.lower(), x, 128, 20, 23, 14, GOLD)
         yield from arrows(key, x + 21, 130, 64)
     yield action("Request", 207, 129, kind="Go")
     yield action("Reset", 264, 130, kind="Rate")

@@ -246,6 +246,11 @@ public final class ItemLookup {
         }
 
         @Override
+        public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
+            return available() && port.canInsertAll(stacks);
+        }
+
+        @Override
         public int insert(@Nonnull ItemStack stack, boolean simulate) {
             if (!available()) {
                 return 0;

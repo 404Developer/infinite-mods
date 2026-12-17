@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import javax.annotation.Nullable;
 
 /** Only the settings, counter and latch travel with a saved block. Radio reception is always live. */
@@ -75,6 +76,8 @@ public final class Instrument implements Component<ChunkStore> {
         .documentation("Quantity measured by an observer or display link.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), (s, v) -> s.filter = v, s -> s.filter)
         .documentation("Observed item or block ID. No copies of the item are stored.").add()
+        .append(new KeyedCodec<>("Rule", HandlingFilter.CODEC), (s, v) -> s.rule = v, s -> s.rule)
+        .documentation("The list or attribute rule from a filter card.").add()
         .append(new KeyedCodec<>("Limit", Codec.INTEGER), (s, v) -> s.limit = Math.clamp(v, 0, LIMITS.length - 1), s -> s.limit)
         .documentation("Index of the lamp's minimum reading.").add()
         .append(new KeyedCodec<>("Colour", new EnumCodec<>(Colour.class, EnumCodec.EnumStyle.CAMEL_CASE)),
@@ -106,6 +109,7 @@ public final class Instrument implements Component<ChunkStore> {
     boolean receiving;
     Mode mode = Mode.AUTO;
     String filter = "";
+    @Nullable HandlingFilter rule;
     int limit;
     Colour colour = Colour.Auto;
     int alarm = 12;
@@ -144,6 +148,7 @@ public final class Instrument implements Component<ChunkStore> {
     public long count() { return count; }
     public int alarm() { return alarm; }
     public String filter() { return filter; }
+    @Nullable public HandlingFilter rule() { return rule; }
     public Port port() { return port; }
     public int line() { return line; }
     public String caption() { return caption; }
@@ -164,6 +169,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.receiving = receiving;
         copy.mode = mode;
         copy.filter = filter;
+        copy.rule = rule;
         copy.limit = limit;
         copy.colour = colour;
         copy.alarm = alarm;

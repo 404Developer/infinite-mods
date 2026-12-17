@@ -144,13 +144,41 @@ final class SelfTest {
 
     void begin() {
         log("starting in world " + world.getName());
+        if ("grid".equals(System.getProperty("infinite.test"))) {
+            var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
+            step(0, () -> when(center::isDone, 600, () -> {
+                var ref = center.getNow(null);
+                if (ref == null) {
+                    fail("native grid carrier section did not load");
+                    finish();
+                    return;
+                }
+                var column = world.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(OX, OZ), WorldChunk.getComponentType());
+                column.addKeepLoaded();
+                ref.getStore().getComponent(ref, ChunkSection.getComponentType()).addKeepLoaded();
+                later(4, () -> new GridTrial(this, world).run(this::finish));
+            }));
+            step(1200, () -> {
+                fail("moving grid trial did not complete");
+                finish();
+            });
+            tick = 0;
+            return;
+        }
         loadSection(0, 0);
     }
 
     /** Keep every test section loaded before running the first step. */
     private void loadSection(int yard, int index) {
         if (yard == YARDS.size()) {
-            schedule();
+            if ("motion".equals(System.getProperty("infinite.test"))) {
+                int last = new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule();
+                last = Math.max(last, new AxialBearingTests(this, world, LAB, 92, OZ).schedule());
+                last = Math.max(last, new GlueDoorTests(this, world, MOVING + 2, 130, OZ + 2).schedule());
+                step(last + 5, this::finish);
+            } else {
+                schedule();
+            }
             tick = 0;
             return;
         }
@@ -183,7 +211,7 @@ final class SelfTest {
         if (tick < 0) {
             return;
         }
-        boolean woke = wake();
+        boolean woke = "grid".equals(System.getProperty("infinite.test")) ? wake(OX, new int[]{DY}) : wake();
         watchCrank();
         Runnable step = steps.remove(tick);
         tick++;
@@ -326,9 +354,14 @@ final class SelfTest {
         last = Math.max(last, new InstrumentTests(this, world, YARD + 2, 153, OZ + 3).schedule());
         last = Math.max(last, new TubeTests(this, world, YARD + 2, 164, OZ + 2).schedule());
         last = Math.max(last, new FixtureTests(this, world, YARD + 2, 178, OZ + 2).schedule());
-        last = Math.max(last, scheduleLab(114));
-        last = Math.max(last, scheduleWorkshops(114));
-        last = Math.max(last, scheduleStations(114));
+        // Clearing all three workshops on one tick stalls physics and lets loose drops tunnel through collectors.
+        last = Math.max(last, scheduleLab(220));
+        last = Math.max(last, scheduleWorkshops(330));
+        last = Math.max(last, scheduleStations(450));
+        // Let the world finish its cold builds before measuring eight consecutive physics flights.
+        scheduleOrigin = 810;
+        last = Math.max(last, scheduleOrigin + new OutputDeviceTests(this, world, WORKS + 2, 290, OZ + 2).schedule());
+        scheduleOrigin = 0;
         screens.towerDeck = new Vector3i(OX + 12, 48, OZ + 5);
         screens.industrialChiller = new Vector3i(OX + 4, 45, OZ + 10);
         screens.fedGenerator = new Vector3i(OX + 6, 39, OZ + 8);
@@ -368,6 +401,7 @@ final class SelfTest {
         last = Math.max(last, new PistonTests(this, world, LAB + 2, 50, OZ + 2).schedule());
         last = Math.max(last, new LinearMotionTests(this, world, LAB + 2, 66, OZ + 2).schedule());
         last = Math.max(last, new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule());
+        last = Math.max(last, new AxialBearingTests(this, world, LAB, 92, OZ).schedule());
         last = Math.max(last, new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule());
         last = Math.max(last, new FreightTests(this, world, LAB + 2, 114, OZ + 2).schedule());
         screens.freight = new FreightScreenTests(this, world, screens, LAB + 2, 114, OZ + 2);
@@ -441,7 +475,6 @@ final class SelfTest {
         screens.visit(suit::use);
         last = Math.max(last, new ProductionAddonTests(this, world, WORKS + 2, 258, OZ + 2).schedule());
         last = Math.max(last, new SurfaceWireTests(this, world, WORKS + 2, 274, OZ + 2).schedule());
-        last = Math.max(last, new OutputDeviceTests(this, world, WORKS + 2, 290, OZ + 2).schedule());
         last = Math.max(last, new DeterminismTests(this, world, WORKS + 2, 306, OZ + 2).schedule());
         var glue = new GlueTests(this, world, MOVING + 2, 34, OZ + 2);
         last = Math.max(last, glue.schedule());
@@ -1374,7 +1407,9 @@ final class SelfTest {
     // --- helpers ------------------------------------------------------------------------------
 
     void place(int x, int y, int z, String id, Direction facing) {
-        if (!Blocks.place(world, x, y, z, id, facing)) {
+        // Clearing a fresh, already empty cell is a successful fixture setup.
+        if (!Blocks.place(world, x, y, z, id, facing)
+                && !("air".equals(id) && Blocks.type(world, x, y, z) == BlockType.EMPTY)) {
             fail("could not place " + id + " at " + x + " " + y + " " + z);
         }
     }

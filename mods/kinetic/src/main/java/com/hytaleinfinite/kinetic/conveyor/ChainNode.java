@@ -43,6 +43,8 @@ public final class ChainNode implements Component<ChunkStore> {
         .documentation("Use ordinary items instead of sealed parcels.").add()
         .append(new KeyedCodec<>("Address", Codec.INTEGER), (c, v) -> c.address = Math.clamp(v, 1, 16), c -> c.address)
         .documentation("Station address or destination of cargo on a wheel.").add()
+        .append(new KeyedCodec<>("MailName", Codec.STRING), (c, value) -> c.mailName = Parcel.clean(value), c -> c.mailName)
+        .documentation("Optional text address. Empty preserves the numbered route.").add()
         .append(new KeyedCodec<>("Cargo", ItemStack.CODEC),
             (c, v) -> c.cargo = ItemStack.isEmpty(v) ? null : v, c -> c.cargo)
         .documentation("The complete stack including its label, inventory, metadata and wear.").add()
@@ -63,6 +65,7 @@ public final class ChainNode implements Component<ChunkStore> {
     boolean sending;
     boolean loose;
     int address = 1;
+    String mailName = "";
     ItemStack cargo;
     int exit = -1;
     double distance;
@@ -82,7 +85,16 @@ public final class ChainNode implements Component<ChunkStore> {
     public boolean station() { return kind == STATION; }
     public boolean sending() { return sending; }
     public boolean loose() { return loose; }
-    public int address() { return address; }
+    public int address() { return mailName.isEmpty() ? address : 0; }
+    public String destination() { return mailName.isEmpty() ? Integer.toString(address) : mailName; }
+
+    public void address(String name) {
+        name = Parcel.clean(name);
+        if (name.isEmpty()) return;
+        int n = Parcel.number(name);
+        address = Math.max(1, n);
+        mailName = n == 0 ? name : "";
+    }
     @Nullable public ItemStack cargo() { return cargo; }
     public double distance() { return distance; }
     public long transfers() { return transfers; }
@@ -134,8 +146,8 @@ public final class ChainNode implements Component<ChunkStore> {
     }
 
     /** A sealed box keeps its own destination. The station setting addresses ordinary loads. */
-    int destination(ItemStack item) {
-        return Parcel.box(item) ? Parcel.address(item) : address;
+    String destination(ItemStack item) {
+        return Parcel.box(item) ? Parcel.destination(item) : destination();
     }
 
     static boolean accepts(ItemStack item, boolean loose) {
@@ -164,6 +176,7 @@ public final class ChainNode implements Component<ChunkStore> {
         copy.sending = sending;
         copy.loose = loose;
         copy.address = address;
+        copy.mailName = mailName;
         copy.cargo = cargo;
         copy.exit = exit;
         copy.distance = distance;

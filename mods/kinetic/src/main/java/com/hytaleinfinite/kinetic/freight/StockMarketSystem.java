@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.crafting.CraftingParcels;
 import java.util.Arrays;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -80,6 +81,7 @@ public final class StockMarketSystem {
             FreightSystem.changed(world, pos);
         }
         if (!m.paused()) {
+            if (m.kind() == GAUGE && m.age(Math.max(1, world.getTps()))) FreightSystem.changed(world, pos);
             if (m.activity > 0) {
                 m.activity--;
                 FreightSystem.changed(world, pos);
@@ -87,7 +89,7 @@ public final class StockMarketSystem {
                 m.retry--;
             } else if (m.kind() == FILTER) {
                 new ParcelFilter(world, pos, m, null).tick();
-            } else if (m.kind() == GAUGE && m.enabled() && m.pending == 0
+            } else if (m.kind() == GAUGE && m.scope != NETWORK && m.enabled() && m.pending == 0
                 && (m.mode == AUTO || m.mode == PULSE && m.pulse)) {
                 if (m.pulse) {
                     m.pulse = false;
@@ -115,6 +117,14 @@ public final class StockMarketSystem {
         m.current = 0;
         m.blocked = "";
         if (m.sample == null) return null;
+        if (m.kind() == GAUGE && m.scope != STORE) {
+            m.current = StockNetwork.count(world, pos, m.network, m.sample);
+            if (m.scope == RECIPE && m.pending > 0 && m.current >= m.expected) {
+                m.clearOrder("Product received");
+                FreightSystem.changed(world, pos);
+            }
+            return null;
+        }
         ItemPort stock = rear(world, pos);
         if (stock == null || !stock.canExtract()) {
             m.blocked = "Check rear inventory";
@@ -139,9 +149,27 @@ public final class StockMarketSystem {
     static String request(World world, long pos, StockMarket m, boolean shopping) {
         StockTicket ticket = null;
         List<ItemStack> lines;
+        int producing = 0;
         if (shopping) {
             if (m.lines.isEmpty()) return "List empty";
             lines = m.list();
+        } else if (m.scope != STORE) {
+            measure(world, pos, m);
+            if (m.scope == NETWORK) return "Monitoring network";
+            if (m.sample == null) return "Set a product";
+            if (m.current >= m.target) return "Target reached";
+            if (m.lines.isEmpty()) {
+                var recipe = CraftingParcels.recipe(m.sample.getItemId());
+                if (recipe == null) return m.blocked = "Add an ingredient list";
+                lines = recipe.ingredients();
+                producing = recipe.count();
+            } else {
+                lines = m.list();
+                producing = m.sample.getQuantity();
+            }
+            if (lines.stream().anyMatch(item -> StockNetwork.matches(m.sample, item))) {
+                return m.blocked = "Product in ingredient list";
+            }
         } else {
             ItemPort stock = measure(world, pos, m);
             if (m.sample == null) return "Set a product";
@@ -157,7 +185,8 @@ public final class StockMarketSystem {
             ticket = new StockTicket(pos, base);
             lines = List.of(m.sample.withQuantity(Math.min(room, deficit)));
         }
-        StockNetwork.Dispatch result = StockNetwork.send(world, pos, m.network, m.address, lines, ticket);
+        StockNetwork.Dispatch result = StockNetwork.send(world, pos, m.network, m.destination(), lines, ticket,
+            producing > 0 ? m.sample.getItemId() : "");
         if (result.items() == 0) {
             if (shopping && result.missing() != null) {
                 m.receipt = "Short " + Format.items(result.missing());
@@ -170,9 +199,15 @@ public final class StockMarketSystem {
             m.pulse = false;
             m.order = ticket.id();
             m.pending = result.items();
+            m.restartTimer();
+        } else if (producing > 0) {
+            m.pulse = false;
+            m.pending = producing;
+            m.expected = Math.clamp((long) m.current + producing, 1, Integer.MAX_VALUE);
+            m.restartTimer();
         }
         m.start(result.items() + " sent · " + result.boxes() + " parcel" + (result.boxes() == 1 ? "" : "s")
-            + " · to " + m.address);
+            + " · to " + m.destination());
         FreightSystem.changed(world, pos);
         FreightSystem.sound(world, pos, "Order");
         return m.receipt;
@@ -212,10 +247,10 @@ public final class StockMarketSystem {
         var front = FreightSystem.front(world, BlockPos.pack(x, y, z));
         lines.add(m.status() + " · " + m.mode());
         if (m.kind() == FILTER) {
-            lines.add("Address " + m.address + " · In " + front.opposite() + " · Out " + front);
+            lines.add("Address " + m.destination() + " · In " + front.opposite() + " · Out " + front);
         } else {
             if (m.bundle()) lines.add("Store " + front.opposite() + " · " + m.current + " complete bundles");
-            else lines.add("Store " + front.opposite() + " · " + (m.sample == null ? "Select a product with F"
+            else lines.add((m.scope == STORE ? "Store " + front.opposite() : m.scope()) + " · " + (m.sample == null ? "Select a product with F"
                 : Format.items(m.sample.withQuantity(1)) + " · " + m.current + " stocked"));
             if (m.kind() == TABLE) {
                 if (m.bundle()) for (ItemStack line : m.lines) lines.add(Format.items(line));
@@ -224,9 +259,11 @@ public final class StockMarketSystem {
                 }
                 lines.add(m.sales + " sold · Drawer " + m.cargo.size() + " / " + DRAWER);
             } else {
-                lines.add("Network " + m.network + " · Address " + m.address);
+                lines.add("Network " + m.network + " · Address " + m.destination());
                 lines.add("Target " + m.target + " · " + m.pending + " due");
-                if (m.pending > 0) lines.add("Unpack directly into the store · Switch off to reset tracking");
+                lines.add("Expiry " + m.timeout() + (m.pending > 0 ? " · Waiting " + m.waiting + "s" : ""));
+                if (m.pending > 0) lines.add(m.scope == RECIPE ? "Return products to linked storage"
+                    : "Unpack directly into the store · Switch off to reset tracking");
             }
             if (!m.lines.isEmpty()) lines.add("Shopping list · " + m.lines.size() + " / " + Parcel.SLOTS);
         }

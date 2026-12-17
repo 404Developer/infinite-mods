@@ -83,11 +83,11 @@ public final class TreeFelling {
     }
 
     /** The stationary head still cuts a lone post. Never propagate through a protected or occupied tree. */
-    static void cut(World world, long base) {
+    static boolean cut(World world, long base) {
         long[] plan = logs(world, base);
         if (plan.length == 0) plan = new long[]{base};
         var rules = world.getGameplayConfig().getWorldConfig();
-        if (!rules.isBlockGatheringAllowed()) return;
+        if (!rules.isBlockGatheringAllowed()) return false;
         var cutting = new HashSet<Long>();
         for (long p : plan) cutting.add(p);
         for (long p : plan) {
@@ -97,11 +97,12 @@ public final class TreeFelling {
                     || Blocks.base(world, x, y, z) != p || KineticNetworks.of(world).isSwept(x, y, z)
                     || Fluids.fluid(world, x, y, z) != null || attached(world, p, wood, cutting)
                     || Bonds.group(world, p).length > 1 || BlockMotion.occupied(world, p)
-                    || BlockMotion.occupied(world, BlockPos.offset(p, Direction.UP))) return;
+                    || BlockMotion.occupied(world, BlockPos.offset(p, Direction.UP))) return false;
         }
         for (long p : plan) {
-            if (!BlockBreaking.shatter(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p))) break;
+            if (!BlockBreaking.shatter(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p))) return false;
         }
+        return true;
     }
 
     /** Refusing a whole crown must also prevent taking a supporting log out from under it. */

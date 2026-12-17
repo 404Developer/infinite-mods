@@ -203,6 +203,10 @@ $C.@PageOverlay {{
 }}
 """
         (ROOT / f"{title}.ui").write_text(layout, encoding="utf-8", newline="\n")
+        if naming:
+            tag = layout.replace("kinetic.customUI.timetable.", "kinetic.customUI.address.")
+            tag = tag.replace("MaxLength: 18;", "MaxLength: 25;")
+            (ROOT / "Kinetic_Address_Tag.ui").write_text(tag, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

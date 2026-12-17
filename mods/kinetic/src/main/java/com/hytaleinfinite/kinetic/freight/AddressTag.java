@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.CooldownHandler;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.SimpleInstantInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hytaleinfinite.kinetic.ui.AddressPage;
 import javax.annotation.Nonnull;
 
 /** Secondary selects an address on this tag. F copies it to a station. */
@@ -40,7 +41,13 @@ public final class AddressTag extends SimpleInstantInteraction {
         if (player == null) {
             return;
         }
-        int next = Freight.cycle(Parcel.address(held), FreightUse.crouching(entities, entity) ? -1 : 1);
+        if (FreightUse.crouching(entities, entity)) {
+            if (AddressPage.open(player, entities.getExternalData().getWorld(), context)) {
+                context.getState().state = InteractionState.Finished;
+            }
+            return;
+        }
+        int next = Freight.cycle(Parcel.address(held), 1);
         ItemStack tuned = Parcel.tune(held, next);
         if (hand.replaceItemStackInSlot(slot, held, tuned).succeeded()) {
             context.setHeldItem(tuned);

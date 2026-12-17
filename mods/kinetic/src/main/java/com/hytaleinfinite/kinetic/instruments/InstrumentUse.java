@@ -18,6 +18,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
@@ -111,7 +113,10 @@ public final class InstrumentUse extends BlockInteraction {
                 if (crouch || wrench) {
                     s.mode = s.mode.next(true);
                 } else {
-                    s.filter = ItemStack.isEmpty(held) ? "" : held.getItemId();
+                    var rule = RoutingTools.card(held) ? HandlingFilter.read(held) : null;
+                    if (rule != null && !rule.ready()) return "Finish setting the filter card first";
+                    s.rule = rule;
+                    s.filter = rule != null || ItemStack.isEmpty(held) ? "" : held.getItemId();
                     s.mode = Instrument.Mode.AUTO;
                 }
                 s.holdUntil = 0;

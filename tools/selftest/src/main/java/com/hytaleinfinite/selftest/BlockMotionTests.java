@@ -61,7 +61,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void clear() {
-        for (int dy = 8; dy >= 0; dy--) {
+        for (int dy = 14; dy >= 0; dy--) {
             for (int dx = 1; dx <= 25; dx++) {
                 for (int dz = 1; dz <= 21; dz++) {
                     int bx = x + dx, by = y + dy, bz = z + dz;
@@ -281,9 +281,9 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private long[] layer(int dy) {
-        long[] cells = new long[SIDE * SIDE];
+        long[] cells = new long[BlockMotion.MAX_BLOCKS];
         for (int i = 0; i < cells.length; i++) {
-            cells[i] = BlockPos.pack(x + 3 + i % SIDE, y + dy, z + 4 + i / SIDE);
+            cells[i] = BlockPos.pack(x + 3 + i % SIDE, y + dy + i / (SIDE * SIDE), z + 4 + i / SIDE % SIDE);
         }
         return cells;
     }
@@ -299,19 +299,20 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         long[] deck = layer(6);
         long[] tooMany = Arrays.copyOf(deck, deck.length + 1);
         tooMany[deck.length] = BlockPos.pack(x + 19, y + 6, z + 4);
-        test.expect(deck.length == BlockMotion.MAX_BLOCKS && !BlockMotion.translate(world, tooMany, UP)
-            && BlockMotion.translate(world, deck, UP), "a full assembly lifts while one more block rejects the entire plan");
+        test.expect(deck.length == 2048 && !BlockMotion.translate(world, tooMany, UP)
+            && BlockMotion.translate(world, deck, UP), "2,048 real blocks lift after 2,049 reject the entire plan");
     }
 
     private void lower() {
-        test.expect(Arrays.stream(layer(6)).allMatch(p -> BlockMotion.clear(world, p))
+        test.expect(Arrays.stream(layer(6)).limit(SIDE * SIDE).allMatch(p -> BlockMotion.clear(world, p))
+            && Arrays.stream(layer(7)).allMatch(p -> BlockMotion.movable(world, p))
             && BlockMotion.translate(world, layer(7), DOWN)
             && Arrays.stream(layer(6)).allMatch(p -> BlockMotion.movable(world, p)),
             "a full-size moved assembly survives the following ticks and returns intact");
     }
 
     private void finish() {
-        test.expect(DroppedItems.within(world, new Vector3d(x, y, z), new Vector3d(x + 24, y + 9, z + 21)).isEmpty(),
+        test.expect(DroppedItems.within(world, new Vector3d(x, y, z), new Vector3d(x + 24, y + 15, z + 21)).isEmpty(),
             "no moved or refused block turned into a dropped item");
         clear();
     }

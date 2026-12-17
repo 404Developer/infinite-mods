@@ -192,7 +192,7 @@ public final class ChainConveyors extends BlockTracker {
 
     static String setting(ChainNode c) {
         if (c.station()) return (c.sending ? "Send" : "Receive") + (c.loose ? " items · " : " parcels · ")
-            + (c.sending && !c.loose ? "Use box labels" : "Address " + c.address);
+            + (c.sending && !c.loose ? "Use box labels" : "Address " + c.destination());
         String exits = c.kind == ChainNode.JUNCTION ? c.branch < 0 ? " · Auto" : " · Exit " + c.branch() : "";
         return c.connections() + " links · " + Format.number(c.rpm) + " RPM" + exits;
     }

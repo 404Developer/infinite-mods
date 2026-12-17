@@ -137,16 +137,20 @@ public final class Drills {
         float strength = rpm / RPM_PER_STRENGTH;
         int tenths = hardness == 0 ? THROUGH : (int) Math.min(THROUGH, strength / hardness);
         drill.progress += Math.clamp(tenths, 1, THROUGH - drill.progress);
-        BlockBreaking.hitSound(world, block, x + 0.5, y + 0.5, z + 0.5);
         if (drill.progress >= THROUGH) {
-            if (saw) {
-                TreeFelling.cut(world, at);
-            } else if (!BlockMotion.occupied(world, at) && !BlockMotion.occupied(world, BlockPos.offset(at, Direction.UP))) {
-                BlockBreaking.shatter(world, bx, by, bz);
+            boolean done = saw ? TreeFelling.cut(world, at)
+                : !BlockMotion.occupied(world, at) && !BlockMotion.occupied(world, BlockPos.offset(at, Direction.UP))
+                    && BlockBreaking.shatter(world, bx, by, bz);
+            if (!done) {
+                // Hold the final stroke while the target or its support is occupied.
+                drill.progress = THROUGH - 1;
+                drill.wait = 4;
+                return true;
             }
             drill.reset();
             return true;
         }
+        BlockBreaking.hitSound(world, block, x + 0.5, y + 0.5, z + 0.5);
         drill.wait = (int) Math.min(Integer.MAX_VALUE, hardness / strength);
         BlockBreaking.crack(world, bx, by, bz, drill.progress / (float) THROUGH);
         return true;

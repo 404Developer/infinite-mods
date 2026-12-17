@@ -23,10 +23,10 @@ public final class HandCrank implements Component<ChunkStore>, BlockConfigSync.C
         .build();
 
     private float speed = 32;
-    /** When it was last turned (System.nanoTime), while it's turning; not saved. */
+    /** Last world tick with input. Held state is deliberately transient. */
     long turnedAt;
     boolean turning;
-    /** How often it has been turned while held, on average (nanoseconds); 0 until known. Not saved. */
+    /** Average repeat interval in world ticks. Zero until known. */
     long interval;
 
     public HandCrank() {}

@@ -22,7 +22,7 @@ import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-/** A vertical indexer, a pair of independently geared clock hands or a one-item display. */
+/** A spindle, a pair of independently geared clock hands or a one-item display. */
 public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort {
     public enum Kind { MECHANICAL, CLOCKWORK, TABLE }
     public enum State { RELEASED, STOPPED, PAUSED, TURNING, ALIGNED, BLOCKED, CHANGED }
@@ -40,7 +40,7 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         .append(new KeyedCodec<>("Held", Codec.BOOLEAN), (b, v) -> b.held = v, b -> b.held)
         .documentation("Manual clutch held at the current angle until released.").add()
         .append(new KeyedCodec<>("Lower", Codec.STRING_ARRAY), (b, v) -> b.lower.load = BearingLoad.read(v), b -> b.lower.load.write())
-        .documentation("Selected cells above the bearing, relative to the initial position.").add()
+        .documentation("Selected cells relative to the spindle in its starting orientation.").add()
         .append(new KeyedCodec<>("Upper", Codec.STRING_ARRAY), (b, v) -> b.upper.load = BearingLoad.read(v), b -> b.upper.load.write())
         .documentation("Optional second clock hand on the upper deck.").add()
         .append(new KeyedCodec<>("Index", Codec.INTEGER), (b, v) -> b.lower.index = v & 3, b -> b.lower.index)
@@ -342,9 +342,9 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
             if (showDoor(world, pivot, masks)) active.add(pivot);
         } else if (attached() && state != State.BLOCKED) {
             showDeck(world, pivot, masks, active, lower);
-            // The upper hand uses the same X/Z axis and an independent visual slot
+            // The upper hand uses the same spindle and an independent visual slot
             // on the lower hub. A hub cannot itself be a second bearing.
-            if (twoHands()) showDeck(world, BlockPos.offset(pivot, Direction.UP), masks, active, upper);
+            if (twoHands()) showDeck(world, BlockPos.offset(pivot, BearingLoad.face(world, pivot)), masks, active, upper);
         }
     }
 

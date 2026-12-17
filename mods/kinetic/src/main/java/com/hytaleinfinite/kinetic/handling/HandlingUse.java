@@ -90,7 +90,7 @@ public final class HandlingUse extends BlockInteraction {
             h.order = orders[(h.order.ordinal() + 1) % orders.length];
         } else if (EJECTOR.equals(at.id())) {
             int distance = h.distance % HandlingUnit.RANGE + 1;
-            return Ejector.aim(at, BlockPos.offset(at.pos(), at.front().dx * distance, 0, at.front().dz * distance));
+            return Ejector.aim(at, BlockPos.offset(at.pos(), at.front().dx * distance, h.rise, at.front().dz * distance));
         } else {
             return "F sends a held stack · Crouch + F sends storage · " + settings(at);
         }

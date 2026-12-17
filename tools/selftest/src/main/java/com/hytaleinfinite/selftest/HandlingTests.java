@@ -158,6 +158,9 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         port(4, 13, UP).insert(new ItemStack(STICK, 4), false);
 
         use(17, 4, mark(17, 1, 9), false);
+        use(17, 4, null, false);
+        test.expect(at(17, 4).distance() == 6 && at(17, 4).rise() == 1, "adjusting range retains the marked landing height");
+        use(17, 4, mark(17, 1, 9), false);
         use(17, 4, mark(4, 0, 13), false);
         wrench(17, 4, false);
         test.expect(at(17, 4).distance() == 5 && at(17, 4).rise() == 1, "a sideways mark leaves the raised landing intact");

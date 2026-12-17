@@ -21,6 +21,18 @@ public record ContainerPort(List<ItemContainer> into, List<ItemContainer> outOf)
     }
 
     @Override
+    public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
+        if (stacks.size() <= 1) return ItemPort.super.canInsertAll(stacks);
+        var copies = new java.util.IdentityHashMap<ItemContainer, ItemContainer>();
+        var trial = new ContainerPort(into.stream().map(c -> copies.computeIfAbsent(c, ItemContainer::clone)).toList(),
+            List.of());
+        for (var stack : stacks) {
+            if (ItemStack.isEmpty(stack) || trial.insert(stack, false) != stack.getQuantity()) return false;
+        }
+        return true;
+    }
+
+    @Override
     public int insert(@Nonnull ItemStack stack, boolean simulate) {
         if (ItemStack.isEmpty(stack)) {
             return 0;

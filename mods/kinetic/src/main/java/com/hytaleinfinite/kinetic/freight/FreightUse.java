@@ -48,6 +48,10 @@ public final class FreightUse extends BlockInteraction {
         if (player == null) {
             return false;
         }
+        if (!station.accessible(player.getUuid())) {
+            player.sendMessage(text("private"));
+            return true;
+        }
         int delta = crouching(entities, entity) ? -1 : 1;
         if (station.kind() == LINK || station.kind() == REQUESTER) {
             station.cycleNetwork(delta);
@@ -70,7 +74,7 @@ public final class FreightUse extends BlockInteraction {
             case PORT -> "filter";
             case POSTBOX -> "postbox";
             default -> "destination";
-        }).param("address", station.address());
+        }).param("address", station.destination());
     }
 
     private static void confirm(World world, long pos) {
@@ -87,6 +91,10 @@ public final class FreightUse extends BlockInteraction {
         if (player == null || station == null || station.kind() == LINK) {
             return false;
         }
+        if (!station.accessible(player.getUuid())) {
+            player.sendMessage(text("private"));
+            return true;
+        }
         long pos = BlockPos.pack(at.x, at.y, at.z);
         if (!ItemStack.isEmpty(held)) {
             var hand = context.getHeldItemContainer();
@@ -94,13 +102,18 @@ public final class FreightUse extends BlockInteraction {
             if (hand == null || slot < 0 || slot >= hand.getCapacity() || !held.equals(hand.getItemStack(slot))) {
                 return false;
             }
-            if (Parcel.TAG.equals(held.getItemId()) && Parcel.address(held) > 0) {
-                station.address(Parcel.address(held));
-                player.sendMessage(setting(station));
+            if (Parcel.TAG.equals(held.getItemId()) && !Parcel.destination(held).isEmpty()) {
+                if (station.kind() == REQUESTER && crouching(entities, entity)) {
+                    if (!station.togglePrivate(player.getUuid())) return false;
+                    player.sendMessage(text(station.locked() ? "locked" : "shared"));
+                } else {
+                    station.address(Parcel.destination(held));
+                    player.sendMessage(setting(station));
+                }
             } else if (station.kind() == REQUESTER && station.order(held)) {
                 player.sendMessage(text("order").param("items", ShoppingListUse.paper(held)
                     ? station.orderLines().size() + " shopping lines" : Format.items(station.sample()))
-                    .param("address", station.address()));
+                    .param("address", station.destination()));
             } else {
                 var receiver = new FreightPort(world, pos, station, null);
                 // Even a creative player must give up the particular sealed package being opened.
@@ -129,7 +142,7 @@ public final class FreightUse extends BlockInteraction {
             }
             context.setHeldItem(hotbar.getInventory().getItemStack(hotbar.getActiveSlot()));
         } else if (FreightSystem.trigger(world, at.x, at.y, at.z)) {
-            player.sendMessage(text("queued").param("address", station.address()));
+            player.sendMessage(text("queued").param("address", station.destination()));
         } else {
             player.sendMessage(text(station.kind() == REQUESTER && station.sample() == null ? "sample" : "empty"));
             return false;

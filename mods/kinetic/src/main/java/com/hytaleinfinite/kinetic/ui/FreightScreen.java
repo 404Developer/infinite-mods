@@ -3,6 +3,8 @@ package com.hytaleinfinite.kinetic.ui;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
@@ -10,62 +12,118 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** A live inventory of nearby stock. Only the network belongs to the link. Sort and page belong to the viewer. */
+/** Only the channel belongs to the link. Search terms and the unsent order belong to one viewer. */
 public final class FreightScreen extends BlockScreen {
     public static final String ID = "Kinetic_Stock_Ledger";
     private static final int ROWS = 6;
-    private static final List<String> BUTTONS = List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next");
+    private static final int[] STEPS = {1, 10, Parcel.LIMIT};
+    private static final List<String> BUTTONS = buttonsForRows();
 
-    private record Row(String id, String name, int count) {}
+    private record Row(ItemStack sample, String name, int count) {
+        String id() { return sample.getItemId(); }
+    }
     private static final Comparator<Row> BY_NAME = Comparator.comparing(Row::name, String.CASE_INSENSITIVE_ORDER)
-        .thenComparing(Row::id);
+        .thenComparing(Row::id).thenComparingInt(row -> row.sample.hashCode());
     private static final Comparator<Row> BY_COUNT = Comparator.comparingInt(Row::count).reversed().thenComparing(BY_NAME);
 
     private final Freight link;
+    private final ArrayList<ItemStack> cart = new ArrayList<>();
+    private List<Row> shown = List.of();
+    private StockSearch search = new StockSearch("");
+    private String address = "";
+    private String notice = "";
+    private int cartPage;
+    private int step;
     private int page;
     private int pages = 1;
     private int network;
+    private boolean locked;
     private boolean byCount;
     private boolean empty;
     private boolean paused;
     private long lastScan;
 
+    private static List<String> buttonsForRows() {
+        var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
+            "Access", "CartPrev", "CartNext", "Step", "Clear", "Send"));
+        for (int i = 0; i < ROWS; i++) {
+            keys.add("Pick" + i);
+            keys.add("Add" + i);
+            keys.add("Less" + i);
+        }
+        return List.copyOf(keys);
+    }
+
     private FreightScreen(PlayerRef player, World world, Vector3i pos, Freight link) {
         super(player, world, pos, "Pages/Infinite/" + ID + ".ui");
         this.link = link;
+        network = link.network();
+        locked = link.locked();
     }
 
     @Nullable
     public static FreightScreen open(@Nonnull PlayerRef player, @Nullable Ref<ChunkStore> block) {
-        if (block == null || !block.isValid()) {
-            return null;
-        }
+        if (block == null || !block.isValid()) return null;
         var store = block.getStore();
         Vector3i pos = BlockEntities.position(block, store);
-        if (pos == null) {
-            return null;
-        }
+        if (pos == null) return null;
         World world = store.getExternalData().getWorld();
         Freight link = Freight.at(world, pos.x, pos.y, pos.z);
-        return link != null && link.kind() == Freight.LINK ? new FreightScreen(player, world, pos, link) : null;
+        return link != null && link.kind() == Freight.LINK && link.accessible(player.getUuid())
+            ? new FreightScreen(player, world, pos, link) : null;
     }
 
-    @Override protected boolean isThere() { return Freight.at(world, x, y, z) == link; }
-    @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
+    private boolean nearby() {
+        var ref = playerRef.getReference();
+        if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()
+            || ref.getStore().getComponent(ref, DeathComponent.getComponentType()) != null) return false;
+        var body = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+        return body != null && body.getPosition().distanceSquared(x + .5, y + .5, z + .5) <= 144;
+    }
 
-    @Override
-    protected void click(@Nonnull String button) {
+    @Override protected boolean isThere() {
+        return Freight.at(world, x, y, z) == link && link.accessible(playerRef.getUuid())
+            && (playerRef.getReference() == null || nearby());
+    }
+
+    @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
+    @Override @Nonnull protected List<String> textFields() { return List.of("Search", "Destination"); }
+    @Override protected boolean requiresCurrentView(@Nonnull String button) {
+        return "Send".equals(button) || "Access".equals(button) || button.startsWith("Pick");
+    }
+
+    @Override protected void input(@Nonnull String field, @Nonnull String value) {
+        notice = "";
+        if ("Search".equals(field)) {
+            search = new StockSearch(value);
+            page = 0;
+        } else if ("Destination".equals(field)) {
+            address = Parcel.clean(value);
+            if (address.isEmpty() && !value.isEmpty()) notice = "Check the address";
+        }
+    }
+
+    @Override protected void click(@Nonnull String button) {
+        if (!nearby() || !BUTTONS.contains(button)) return;
+        // A second event in the same tick may sort the new list. Never act on a stale cart or row.
+        if ((network != link.network() || locked != link.locked())
+            && !button.equals("SortName") && !button.equals("SortCount")) return;
+        notice = "";
         switch (button) {
-            case "Minus", "Plus" -> {
-                link.cycleNetwork(button.equals("Plus") ? 1 : -1);
+            case "Minus", "Plus", "Access" -> {
+                if ("Access".equals(button)) {
+                    if (!link.togglePrivate(playerRef.getUuid())) return;
+                } else link.cycleNetwork(button.equals("Plus") ? 1 : -1);
                 BlockEntities.markChanged(world, x, y, z);
-                page = 0;
             }
             case "SortName", "SortCount" -> {
                 byCount = button.equals("SortCount");
@@ -73,64 +131,140 @@ public final class FreightScreen extends BlockScreen {
             }
             case "Previous" -> page = Math.floorMod(page - 1, pages);
             case "Next" -> page = (page + 1) % pages;
+            case "CartPrev", "CartNext" -> cartPage = Math.floorMod(cartPage + (button.equals("CartPrev") ? -1 : 1),
+                Math.max(1, Math.ceilDiv(cart.size(), ROWS)));
+            case "Clear" -> cart.clear();
+            case "Step" -> step = (step + 1) % STEPS.length;
+            case "Send" -> send();
+            default -> {
+                int row = button.charAt(button.length() - 1) - '0';
+                if (button.startsWith("Pick")) {
+                    int index = page * ROWS + row;
+                    if (index < shown.size()) add(shown.get(index).sample, STEPS[step]);
+                } else {
+                    int index = cartPage * ROWS + row;
+                    if (index < cart.size()) adjust(index, button.startsWith("Add") ? STEPS[step] : -STEPS[step]);
+                }
+            }
         }
     }
 
-    private Row row(Freight.Stock stock) {
-        Item item = Item.getAssetMap().getAsset(stock.item());
-        String name = item == null ? stock.item() : Format.name(item, playerRef.getLanguage());
-        return new Row(stock.item(), name, stock.count());
+    private void add(ItemStack unit, int amount) {
+        if (ShoppingListUse.ITEM.equals(unit.getItemId())) {
+            notice = "Order loose products only";
+            return;
+        }
+        for (int i = 0; i < cart.size(); i++) {
+            if (unit.equals(cart.get(i).withQuantity(1))) {
+                adjust(i, amount);
+                return;
+            }
+        }
+        if (cart.size() == Parcel.SLOTS) {
+            notice = "Nine products per order";
+            return;
+        }
+        cartPage = cart.size() / ROWS;
+        cart.add(unit.withQuantity(Math.min(amount, unit.getItem().getMaxStack())));
     }
 
-    private static String shortName(String name) {
-        return name.codePointCount(0, name.length()) <= 28 ? name : name.substring(0, name.offsetByCodePoints(0, 27)) + "…";
+    private void adjust(int index, int amount) {
+        ItemStack line = cart.get(index);
+        int limit = Math.min(Parcel.LIMIT, line.getItem().getMaxStack());
+        int count = Math.min(limit, line.getQuantity() + amount);
+        if (count < 1) cart.remove(index);
+        else cart.set(index, line.withQuantity(count));
+        cartPage = index / ROWS;
     }
 
-    @Override
-    protected void show(@Nonnull View view) {
-        if (network != link.network()) {
+    private void send() {
+        if (cart.isEmpty()) {
+            notice = "Choose at least one item first";
+            return;
+        }
+        notice = link.dispatch(world, x, y, z, playerRef.getUuid(), address, List.copyOf(cart));
+        if (notice.isEmpty()) {
+            notice = "Sent to " + address;
+            cart.clear();
+        }
+    }
+
+    private String name(ItemStack stack) {
+        Item item = stack.getItem();
+        return item == null ? stack.getItemId() : Format.name(item, playerRef.getLanguage());
+    }
+
+    private static String shorten(String name, int max) {
+        return name.codePointCount(0, name.length()) <= max ? name : name.substring(0, name.offsetByCodePoints(0, max - 1)) + "…";
+    }
+
+    @Override protected void show(@Nonnull View view) {
+        if (network != link.network() || locked != link.locked()) {
+            cart.clear();
             page = 0;
             network = link.network();
+            locked = link.locked();
+            notice = locked ? "Private · Only your locked stations" : "Public · Shared with all players";
         }
         paused = link.powered();
         lastScan = world.getTick();
-        var rows = link.ledger(world, x, y, z).stream().map(this::row).sorted(byCount ? BY_COUNT : BY_NAME).toList();
-        empty = rows.isEmpty();
-        pages = Math.max(1, Math.ceilDiv(rows.size(), ROWS));
+        shown = link.offers(world, x, y, z, playerRef.getUuid()).stream()
+            .map(offer -> new Row(offer.sample(), name(offer.sample()), offer.count()))
+            .filter(row -> search.matches(row.id(), row.name)).sorted(byCount ? BY_COUNT : BY_NAME).toList();
+        empty = shown.isEmpty();
+        pages = Math.max(1, Math.ceilDiv(shown.size(), ROWS));
         page = Math.min(page, pages - 1);
         view.text("#Network", Integer.toString(network));
         view.text("#Page", (page + 1) + " / " + pages);
-        view.text("#Total", Format.number(rows.stream().mapToLong(Row::count).sum()));
-        view.visible("#Empty", empty);
+        view.text("#Total", Format.number(shown.stream().mapToLong(Row::count).sum()));
+        view.visible("#Empty", empty && !search.active());
+        view.visible("#NoResults", empty && search.active());
         view.visible("#ByName", !byCount);
         view.visible("#ByCount", byCount);
         view.visible("#Paused", paused);
         view.visible("#Order", !paused);
         for (int i = 0; i < ROWS; i++) {
             int index = page * ROWS + i;
-            view.visible("#Row" + i, index < rows.size());
-            if (index < rows.size()) {
-                Row row = rows.get(index);
-                view.text("#Item" + i, shortName(row.name()));
-                view.text("#Count" + i, Format.number(row.count()));
-                // Icons are not bound to slots. No inventory or item metadata is sent to the page.
+            view.visible("#Row" + i, index < shown.size());
+            if (index < shown.size()) {
+                Row row = shown.get(index);
+                view.text("#Item" + i, shorten(row.name, 25));
+                view.text("#Count" + i, Format.number(row.count));
+                // Preview icons are not transferable. Keep the actual variant and any private metadata on the server.
                 view.slots("#Icon" + i, List.of(new ItemStack(row.id(), 1)));
+            }
+        }
+        showCart(view);
+    }
+
+    private void showCart(View view) {
+        int last = Math.max(1, Math.ceilDiv(cart.size(), ROWS));
+        cartPage = Math.min(cartPage, last - 1);
+        view.text("#AccessText", locked ? "Private" : "Public");
+        view.text("#CartPage", (cartPage + 1) + " / " + last);
+        view.text("#StepText", "×" + STEPS[step]);
+        view.text("#LineTotal", cart.size() + " / " + Parcel.SLOTS);
+        view.text("#Notice", notice.isEmpty() ? "Choose a step, then select items on the left" : notice);
+        for (int i = 0; i < ROWS; i++) {
+            int index = cartPage * ROWS + i;
+            view.visible("#Cart" + i, index < cart.size());
+            if (index < cart.size()) {
+                var line = cart.get(index);
+                view.slots("#Product" + i, List.of(new ItemStack(line.getItemId(), 1)));
+                view.text("#Line" + i, shorten(name(line), 22));
+                view.text("#Amount" + i, Integer.toString(line.getQuantity()));
             }
         }
     }
 
-    @Override
-    protected void showLive(@Nonnull View view) {
-        // The header moves every tick. Limit full inventory scans to twice per second plus explicit clicks.
-        if (network != link.network() || paused != link.powered() || world.getTick() - lastScan >= 15) {
+    @Override protected void showLive(@Nonnull View view) {
+        if (network != link.network() || locked != link.locked() || paused != link.powered() || world.getTick() - lastScan >= 15) {
             show(view);
         }
         boolean scanning = !paused && (!empty || link.activity() > 0);
         int frame = scanning ? (int) (world.getTick() & 15) + 1 : 0;
         view.visible("#Online", scanning);
         view.visible("#TopIdle", !scanning);
-        for (int i = 1; i <= 16; i++) {
-            view.visible("#Top" + i, frame == i);
-        }
+        for (int i = 1; i <= 16; i++) view.visible("#Top" + i, frame == i);
     }
 }

@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.bearing;
 
+import com.hytaleinfinite.kinetic.KineticSettings;
+
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
@@ -65,9 +67,11 @@ public final class BearingUse extends BlockInteraction {
             }
             boolean changed = Bearings.toggle(world, at.x, at.y, at.z);
             if (!changed) {
+                var limits = KineticSettings.current();
                 player.sendMessage(Message.raw(part.kind() == Bearing.Kind.CLOCKWORK
-                    ? "Place a movable hand on top. Keep each hand flat and within 8 blocks of the hub."
-                    : "Glue the build above the bearing. Keep it within 8 blocks of the hub, 16 high and 128 pieces."));
+                    ? "Place a flat hand on the spindle within " + limits.bearingRadius() + " blocks of the hub."
+                    : "Glue the build to the spindle. Limit " + limits.bearingRadius() + " out, "
+                        + limits.bearingHeight() + " along the axis and " + limits.movingBlocks() + " blocks."));
             } else if (!part.attached()) {
                 player.sendMessage(Message.raw("Released"));
             } else if (part.door() && part.size() == 1) {

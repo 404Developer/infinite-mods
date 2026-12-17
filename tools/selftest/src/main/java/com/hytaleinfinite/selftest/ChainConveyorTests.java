@@ -169,7 +169,10 @@ final class ChainConveyorTests {
         Freight.at(world, x + 10, y + 1, z + 14).address(2);
         test.expect(wheel(10, 8).branch() == NORTH && tray(10, 14).address() == 2 && tray(10, 3).address() == 3,
             "the junction can pin an exit and hanging receivers take different tag addresses");
-        mail = Parcel.seal(List.of(batch(3), new ItemStack("Ingredient_Stick", 2)), 2);
+        ChainUse.tune(world, pos(10, 2, 14), Parcel.tune(new ItemStack(Parcel.TAG, 1), "Dock *"));
+        Freight.at(world, x + 10, y + 1, z + 14).address("Dock Two");
+        mail = Parcel.seal(List.of(batch(3), new ItemStack("Ingredient_Stick", 2)), "Dock Two");
+        test.expect("Dock *".equals(saved(tray(10, 14)).destination()), "the named receiver survives a save");
         var input = trayPort(4, 8);
         test.expect(port(4, 2, 8, UP) == null && port(4, 3, 8, EAST) == null && !input.canExtract()
             && input.insert(batch(1), false) == 0 && input.insert(new ItemStack(Parcel.SMALL, 1), false) == 0
@@ -222,7 +225,7 @@ final class ChainConveyorTests {
             && shown.stream().anyMatch(s -> ChainDisplays.LARGE.equals(s.getItemId())),
             "six visible sections, two moving links and a large hanging box depict the run");
         test.expect(SignalReadings.read(world, x + 4, y + 3, z + 8, SignalReadings.Kind.ITEMS).level() == 15
-            && Inspector.inspect(world, x + 4, y + 3, z + 8).stream().anyMatch(s -> s.contains("Address 2")),
+            && Inspector.inspect(world, x + 4, y + 3, z + 8).stream().anyMatch(s -> s.contains("Address Dock Two")),
             "the Probe and item reading describe the actual travelling load");
         put(10, 4, 8, POWER);
     }
@@ -237,7 +240,7 @@ final class ChainConveyorTests {
         var box = Freight.at(world, x + 10, y + 1, z + 14);
         test.expect(box.contents().equals(List.of(mail)) && tray(10, 14).transfers() == 1
             && tray(16, 8).cargo() == null && tray(10, 3).cargo() == null && wheel(10, 8).cargo() == null,
-            "automatic routing puts the unchanged two-stack parcel into the postbox below address two");
+            "automatic routing puts the unchanged two-stack parcel into the postbox below a wildcard receiver");
         var hand = holding(parcel(4));
         ChainUse.load(world, pos(4, 3, 8), hand, SLOT);
         test.expect(ItemStack.isEmpty(hand.getItemStack(SLOT)) && parcel(4).equals(wheel(4, 8).cargo()),

@@ -74,7 +74,7 @@
         "InfiniteKinetic": {
           "Shape": "Face",
           "Axis": "Y",
-          "Impact": 2
+          "Impact": 1
         }
       }
     },

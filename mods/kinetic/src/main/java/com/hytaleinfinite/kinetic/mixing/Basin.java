@@ -260,6 +260,15 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
     public ItemPort port(@Nullable Direction side) {
         return new ItemPort() {
             @Override
+            public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
+                Basin trial = new Basin(Basin.this);
+                for (var stack : stacks) {
+                    if (ItemStack.isEmpty(stack) || trial.insert(stack, false) != stack.getQuantity()) return false;
+                }
+                return !stacks.isEmpty();
+            }
+
+            @Override
             public int insert(@Nonnull ItemStack stack, boolean simulate) {
                 return Basin.this.insert(stack, simulate);
             }

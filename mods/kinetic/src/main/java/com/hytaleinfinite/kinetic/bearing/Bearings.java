@@ -21,7 +21,6 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
-import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -185,7 +184,7 @@ public final class Bearings {
     private static void clearSwing(World world, long pivot) {
         DoorDisplays.clear(world, pivot);
         MASKS.clear(world, pivot);
-        long upper = BlockPos.offset(pivot, Direction.UP);
+        long upper = BlockPos.offset(pivot, BearingLoad.face(world, pivot));
         if (Bearing.at(world, BlockPos.x(upper), BlockPos.y(upper), BlockPos.z(upper)) == null) {
             DoorDisplays.clear(world, upper);
             MASKS.clear(world, upper);
@@ -214,15 +213,15 @@ public final class Bearings {
                 lines.add("Door · " + Math.round(part.swing() * 100) + "% open");
             } else {
                 lines.add("Angle · " + Format.number((float) part.degrees(false)) + "°"
-                    + (part.twoHands() ? " · upper " + Format.number((float) part.degrees(true)) + "°" : ""));
+                    + (part.twoHands() ? " · second " + Format.number((float) part.degrees(true)) + "°" : ""));
                 lines.add(part.held() ? "Hand clutch held · crouch + F to resume" : "Crouch + F to hold the current angle");
             }
         } else {
             lines.add(part.kind() == Bearing.Kind.MECHANICAL
-                ? "Glue a build above the bearing or use a radial chassis, then press F"
-                : "Glue each hand separately above the hub or use radial chassis");
+                ? "Glue a build on the spindle face or use a radial chassis, then press F"
+                : "Glue each hand separately in front of the hub or use radial chassis");
             if (part.kind() == Bearing.Kind.CLOCKWORK) {
-                lines.add("Build toward north · stack a second hub for both hands");
+                lines.add("Hands point up on a wall or north on a flat dial · one hub per hand");
             }
         }
         if (part.door()) {
@@ -234,7 +233,7 @@ public final class Bearings {
                 if (!part.held()) lines.add("Check the signal or the attached Motion Control");
             }
             case CHANGED -> lines.add("Load changed · attach again with F");
-            case STOPPED -> lines.add("Drive from below or mesh a cog at the side");
+            case STOPPED -> lines.add("Drive the rear shaft or mesh a cog at the side");
             case ALIGNED -> lines.add(part.door() ? (part.open() ? "Open" : "Closed") : "Aligned with world time");
             case TURNING -> lines.add(part.door()
                 ? (SignalInputs.level(world, x, y, z) > 0 ? "Opening" : "Closing") : "Turning");

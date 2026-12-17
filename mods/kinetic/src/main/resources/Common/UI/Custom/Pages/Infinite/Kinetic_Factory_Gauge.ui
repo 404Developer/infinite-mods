@@ -203,10 +203,19 @@ $C.@PageOverlay {
     }
     }
 
-    Label {
-      Anchor: (Left: 62, Top: 194, Width: 126, Height: 24);
+    Button #Scope {
+      Anchor: (Left: 62, Top: 192, Width: 126, Height: 24);
+      Style: (
+        Default: (Background: #393c42),
+        Hovered: (Background: #505964),
+        Pressed: (Background: #202630),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ScopeText {
+      Anchor: (Left: 0, Top: 0, Width: 126, Height: 24);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.customUI.market.stock;
+      Text: "";
+    }
     }
 
     Label #Current {
@@ -215,10 +224,19 @@ $C.@PageOverlay {
       Text: "";
     }
 
-    Label {
-      Anchor: (Left: 192, Top: 194, Width: 128, Height: 24);
+    Button #Expiry {
+      Anchor: (Left: 192, Top: 192, Width: 128, Height: 24);
+      Style: (
+        Default: (Background: #393c42),
+        Hovered: (Background: #505964),
+        Pressed: (Background: #202630),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ExpiryText {
+      Anchor: (Left: 0, Top: 0, Width: 128, Height: 24);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.customUI.market.pending;
+      Text: "";
+    }
     }
 
     Label #Pending {
@@ -303,10 +321,19 @@ $C.@PageOverlay {
     }
     }
 
-    Label {
-      Anchor: (Left: 58, Top: 256, Width: 40, Height: 46);
+    Button #AccessNetwork {
+      Anchor: (Left: 58, Top: 266, Width: 40, Height: 24);
+      Style: (
+        Default: (Background: #393c42),
+        Hovered: (Background: #505964),
+        Pressed: (Background: #202630),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #AccessNetworkText {
+      Anchor: (Left: 0, Top: 0, Width: 40, Height: 24);
       Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb7e, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.customUI.market.network;
+      Text: "";
+    }
     }
 
     Button #PrevNetwork {

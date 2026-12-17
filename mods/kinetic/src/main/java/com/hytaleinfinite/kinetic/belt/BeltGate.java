@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -46,6 +48,9 @@ public final class BeltGate implements Component<ChunkStore> {
     private int amount = 64;
     private boolean exact;
     private final SimpleItemContainer samples = new SimpleItemContainer((short) 4);
+    // Ports may test every slot in a vault on each pass. Decode a card only when the sample changes.
+    private final ItemStack[] cached = new ItemStack[4];
+    private final HandlingFilter[] rules = new HandlingFilter[4];
     int cursor;
     long ready;
     long movingUntil;
@@ -109,7 +114,13 @@ public final class BeltGate implements Component<ChunkStore> {
     boolean accepts(Direction face, ItemStack stack) {
         int slot = kind == Kind.SORTER ? SIDES.indexOf(face) : 0;
         ItemStack example = samples.getItemStack((short) slot);
-        return ItemStack.isEmpty(example) || example.getItemId().equals(stack.getItemId());
+        if (ItemStack.isEmpty(example)) return true;
+        if (!RoutingTools.card(example)) return example.getItemId().equals(stack.getItemId());
+        if (cached[slot] != example) {
+            rules[slot] = HandlingFilter.read(example);
+            cached[slot] = example;
+        }
+        return rules[slot].accepts(stack);
     }
 
     @Override

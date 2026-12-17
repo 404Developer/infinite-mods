@@ -467,7 +467,7 @@ def drive(block, mechanism):
             block.update(CustomModelAnimation=path, CustomModelAnimationSpeed=0, Looping=True)
         else:
             block["State"] = {"Definitions": {"Reverse": {"CustomModelAnimation": path}}}
-    return {"Shape": "Shaft", "Axis": axis.upper(), "Impact": 1 if axis == "y" else 4,
+    return {"Shape": "Shaft", "Axis": axis.upper(), "Impact": 0 if axis == "y" else 4,
             "Sound": "SFX_Kinetic_Gears", "SoundBySpeed": "Bands", "SoundEvery": b.MACHINE_SOUND_EVERY}
 
 

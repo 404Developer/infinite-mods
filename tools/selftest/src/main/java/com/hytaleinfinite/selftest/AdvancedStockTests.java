@@ -70,6 +70,10 @@ final class AdvancedStockTests {
         test.step(162, this::release);
         test.step(168, this::breakage);
         test.step(181, this::passing);
+        test.step(184, this::watchStock);
+        test.step(218, this::requestParts);
+        test.step(254, this::finishProduct);
+        test.step(317, this::checkProduct);
         test.step(246, this::partial);
         test.step(273, this::pulse);
         test.step(285, this::single);
@@ -402,6 +406,42 @@ final class AdvancedStockTests {
             && Parcel.contents(filter.contents().getFirst()).equals(List.of(copper(5)))
             && machine(3, 9).contents().isEmpty() && station(3).pending() == 5,
             "a restarted gate carries the order without prematurely acknowledging it");
+    }
+
+    private void watchStock() {
+        act(11, 0, "Clear");
+        act(11, 0, "PrevNetwork");
+        act(11, 0, "Sample");
+        act(11, 0, "Scope");
+        act(11, 0, "Expiry");
+        act(11, 0, "Enable");
+        test.expect(station(11).network() == 13 && "Network".equals(reload(station(11)).scope())
+            && "3m".equals(reload(station(11)).timeout()), "save a linked gauge and its custom promise timeout");
+    }
+
+    private void requestParts() {
+        test.expect(station(11).current() == 2 && station(11).pending() == 0 && machine(23, 7).contents().isEmpty(),
+            "a network gauge counts the exact variant without a rear inventory or a withdrawal");
+        owner.setItemStackForSlot((short) 6, new ItemStack("Kinetic_Shaft", 1));
+        act(11, 6, "Sample");
+        act(11, 0, "Scope");
+        supply(23, 6, new ItemStack(IRON, 1));
+        act(11, 0, "Request");
+        test.expect("Recipe".equals(station(11).scope()) && reload(station(11)).pending() == 4
+            && machine(23, 7).contents().size() == 1 && "Awaiting delivery".equals(act(11, 0, "Request")),
+            "a shaft recipe orders one iron bar, tracks four expected products and blocks a duplicate");
+    }
+
+    private void finishProduct() {
+        var parcel = take(23, 7, 1);
+        test.expect(Parcel.contents(parcel).equals(List.of(new ItemStack(IRON, 1))) && Parcel.address(parcel) == 15
+            && station(11).pending() == 4, "withdrawing real ingredients does not acknowledge finished products");
+        supply(23, 6, new ItemStack("Kinetic_Shaft", 4));
+    }
+
+    private void checkProduct() {
+        test.expect(station(11).current() == 4 && station(11).pending() == 0
+            && station(11).receipt().equals("Product received"), "products in linked storage finish the recipe promise");
     }
 
     private void partial() {

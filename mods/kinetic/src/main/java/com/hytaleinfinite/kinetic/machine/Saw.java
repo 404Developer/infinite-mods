@@ -27,6 +27,9 @@ public final class Saw implements Component<ChunkStore> {
         .documentation("Whether the blade has already processed the item.").add()
         .append(new KeyedCodec<>("Remaining", Codec.INTEGER), (s, v) -> s.remaining = v, s -> s.remaining)
         .documentation("Steps to the blade or the discharge edge.").add()
+        .append(new KeyedCodec<>("FeedRemainder", Codec.DOUBLE), (s, v) ->
+            s.remainder = v >= 0 && v < 24 ? v : 0, s -> s.remainder)
+        .documentation("Feed already paid toward the next whole step, in RPM steps.").add()
         .append(new KeyedCodec<>("Filter", Codec.STRING), Saw::setSampleId, Saw::filter)
         .documentation("Desired product. An empty filter cycles through all matching cuts.").add()
         .append(new KeyedCodec<>("Selection", Codec.INTEGER), (s, v) -> s.selection = v, s -> s.selection)
@@ -48,6 +51,7 @@ public final class Saw implements Component<ChunkStore> {
     private int duration;
     boolean cut;
     int remaining;
+    private double remainder;
 
     public Saw() {}
 
@@ -62,6 +66,7 @@ public final class Saw implements Component<ChunkStore> {
         copy.duration = duration;
         copy.cut = cut;
         copy.remaining = remaining;
+        copy.remainder = remainder;
         return copy;
     }
 
@@ -126,6 +131,7 @@ public final class Saw implements Component<ChunkStore> {
             job = recipe == null ? "" : recipe.getId();
             duration = stepsToBlade(recipe);
             remaining = duration;
+            remainder = 0;
             cut = false;
         }
         return 1;
@@ -136,6 +142,7 @@ public final class Saw implements Component<ChunkStore> {
         job = null;
         cut = false;
         duration = remaining = 0;
+        remainder = 0;
     }
 
     ContainerPort products() {
@@ -145,15 +152,18 @@ public final class Saw implements Component<ChunkStore> {
     /** From half a block before the centre to half a block beyond it. */
     double offset(ItemStack stack) {
         if (cut) {
-            return .5 * (1 - remaining / (double) EXIT);
+            return .5 * (1 - (remaining - remainder / 24) / EXIT);
         }
         int steps = duration > 0 ? duration : stepsToBlade(SawCuts.resume(stack, job));
-        return -.5 * remaining / steps;
+        return -.5 * (remaining - remainder / 24) / steps;
     }
 
-    /** One twentieth of a second. Use integral time left on both sides of the cut. */
+    /** One twentieth of a second. Carry fractional travel through speed changes and saves. */
     boolean advance(float rpm) {
-        remaining = Math.max(0, (int) (remaining - Math.clamp(rpm / 24, 1, 128)));
+        remainder += Math.clamp(rpm, 24, 128 * 24);
+        int travelled = (int) (remainder / 24);
+        remaining = Math.max(0, remaining - travelled);
+        remainder = remaining == 0 ? 0 : remainder - travelled * 24;
         if (cut || remaining >= 5) {
             return false;
         }

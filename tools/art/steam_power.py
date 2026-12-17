@@ -429,7 +429,7 @@ def build_engine():
     states = {"Reverse": {"CustomModelAnimation": animation(name + "_Reverse", engine_motion(True))}}
     item(name, mesh, [("Kinetic_Plate_Gold", 1), ("Kinetic_Plate_Copper", 4),
                       ("Kinetic_Shaft", 1), ("Kinetic_Precision_Drive", 1)],
-         look, states, -32, 16, {"Shape": "Face", "Axis": "Z", "Capacity": 128})
+         look, states, -32, 16, {"Shape": "Face", "Axis": "Z", "Capacity": 256})
 
 
 def build_whistle():

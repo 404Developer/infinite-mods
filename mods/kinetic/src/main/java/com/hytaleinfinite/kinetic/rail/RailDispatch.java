@@ -228,7 +228,7 @@ public final class RailDispatch {
             order.retry = world.getTick() + 15;
             return missing;
         }
-        if (behind != null && (ahead == null || behind.exits().size() < ahead.exits().size())) {
+        if (behind != null && (ahead == null || behind.cost() < ahead.cost())) {
             order.plan = behind;
             train.reverse();
             return "";

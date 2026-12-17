@@ -43,11 +43,11 @@ final class Deliveries {
 
     private static void depart(World world, long pos, Freight port) {
         ItemStack box = port.cargo.getFirst();
-        int address = Parcel.address(box);
+        String address = Parcel.destination(box);
         boolean found = false;
         for (long target : nearby(world, pos, POSTBOX)) {
             Freight post = FreightSystem.at(world, target);
-            if (post == null || post.address() != address) continue;
+            if (post == null || !Parcel.matches(post.destination(), address)) continue;
             found = true;
             if (post.paused() || post.cargo.size() >= MAIL_SLOTS) continue;
             port.start();
@@ -71,8 +71,8 @@ final class Deliveries {
         }
         ItemStack box = port.cargo.getFirst();
         Freight post = FreightSystem.at(world, target);
-        if (post == null || post.kind() != POSTBOX || post.address() != Parcel.address(box)
-            || distanceSquared(pos, target) > RANGE * RANGE) {
+        if (post == null || post.kind() != POSTBOX || !Parcel.matches(post.destination(), Parcel.destination(box))
+            || distanceSquared(pos, target) > deliveryRange() * deliveryRange()) {
             // A demolished or re-addressed stop is no longer the destination. Look again from home.
             port.flight = port.elapsed = 0;
             port.target = 0;

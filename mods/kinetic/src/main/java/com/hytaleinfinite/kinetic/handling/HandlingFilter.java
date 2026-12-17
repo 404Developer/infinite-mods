@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -38,6 +39,8 @@ public final class HandlingFilter {
         .append(new KeyedCodec<>("Samples", Codec.STRING_ARRAY),
             (f, v) -> f.samples = Arrays.stream(v).filter(s -> !s.isBlank()).distinct().limit(LIMIT).toList(),
             f -> f.samples.toArray(String[]::new)).documentation("Sample item types.").add()
+        .append(new KeyedCodec<>("MailName", Codec.STRING), (f, v) -> f.mailName = Parcel.clean(v), f -> f.mailName)
+        .documentation("Destination pattern copied from a tag.").add()
         .append(new KeyedCodec<>("Trait", new EnumCodec<>(Trait.class, EnumCodec.EnumStyle.CAMEL_CASE)),
             (f, v) -> f.trait = v, f -> f.trait).documentation("Single property on older cards.").add()
         .append(new KeyedCodec<>("Deny", Codec.BOOLEAN), (f, v) -> f.deny = v, f -> f.deny)
@@ -53,6 +56,7 @@ public final class HandlingFilter {
         .build();
 
     private List<String> samples = List.of();
+    private String mailName = "";
     private Trait trait = Trait.ITEMS;
     private boolean deny;
     private int enabled = -1;
@@ -74,6 +78,11 @@ public final class HandlingFilter {
 
     /** Read a player's card. A blank attribute card starts with stackable items. */
     public static HandlingFilter read(ItemStack card) {
+        if (Parcel.TAG.equals(card.getItemId())) {
+            var rule = new HandlingFilter();
+            rule.mailName = Parcel.destination(card);
+            return rule;
+        }
         boolean attribute = Handling.ATTRIBUTE.equals(card.getItemId());
         try {
             var rule = card.getFromMetadataOrNull(KEY, CODEC);
@@ -95,6 +104,7 @@ public final class HandlingFilter {
     public boolean needsSample() { return !attribute() || selected(Trait.CATEGORY) || selected(Trait.QUALITY); }
 
     public boolean ready() {
+        if (!mailName.isEmpty()) return true;
         if (attribute() && bits() == 0) return false;
         if (!needsSample()) return true;
         if (samples.isEmpty()) return false;
@@ -170,6 +180,7 @@ public final class HandlingFilter {
 
     public boolean accepts(ItemStack stack) {
         if (ItemStack.isEmpty(stack) || !ready() || stack.getItem() == null) return false;
+        if (!mailName.isEmpty()) return Parcel.box(stack) && Parcel.matches(mailName, Parcel.destination(stack));
         if (!attribute()) return test(Trait.ITEMS, stack) != deny;
         for (Trait property : PROPERTIES) {
             if (!selected(property)) continue;
@@ -180,6 +191,7 @@ public final class HandlingFilter {
     }
 
     public String describe() {
+        if (!mailName.isEmpty()) return "Mail for " + mailName;
         String prefix = deny ? "Deny " : "Allow ";
         if (attribute() && bits() == 0) return "Right-click to choose properties";
         String names = samples.stream().map(id -> {

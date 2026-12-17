@@ -14,7 +14,9 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.crafting.CraftingParcels;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter.Arrow;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
@@ -72,6 +74,7 @@ final class MechanicalCrafterTests {
         test.step(438, this::second);
         test.step(470, this::large);
         test.step(492, this::retry);
+        test.step(502, this::feedParcel);
         test.step(549, this::last);
         test.step(571, this::clear);
         return Math.max(572, new FittingRecipeTests(test, world, x + 4, y, z + 23).schedule());
@@ -238,6 +241,26 @@ final class MechanicalCrafterTests {
         sideways.put(1, 0, 'Y');
         interruption.put(0, 0, '6');
         interruption.put(0, 1, 'Y');
+    }
+
+    private void feedParcel() {
+        int px = cog.bx(0), py = cog.by(0), pz = cog.bz(0) - 1;
+        test.expect(Blocks.place(world, px, py, pz, "Kinetic_Packager", RotationTuple.NONE),
+            "a packager faces away from the two crafters");
+        var port = ItemLookup.find(world, px, py, pz, null);
+        var order = CraftingParcels.recipe("Kinetic_Cogwheel");
+        var wrong = Parcel.seal(List.of(new ItemStack(IRON, 1)), 1);
+        var parcel = Parcel.seal(order.ingredients().reversed(), 1);
+        test.expect(port != null && port.insert(wrong, false) == 0 && port.insert(parcel, true) == 1
+            && cog.face(0, 0).item() == null && cog.root().item() == null && port.insert(parcel, false) == 1,
+            "a complete wall recipe fits as one shipment in either packing order and simulation leaves every face empty");
+        test.later(26, () -> test.expect(one(cog.face(0, 0).item(), "Ingredient_Bar_Bronze", 1)
+            && one(cog.root().item(), SHAFT, 1) && port.insert(parcel, false) == 0,
+            "unpacking sorts the real ingredients into the wall and stops a second delivery"));
+        test.later(62, () -> {
+            cog.collect("Kinetic_Cogwheel", 1);
+            test.place(px, py, pz, "air", UP);
+        });
     }
 
     private void last() {

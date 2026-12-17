@@ -532,7 +532,7 @@ def emit(name, body, skin, states, craft, *, pitch=20, yaw=-31):
     if name == "Pulley":
         components = {
             "KineticElevator": {},
-            "InfiniteKinetic": {"Shape": "Shaft", "Axis": "X", "Impact": 8, "Sound": "SFX_Kinetic_Gears",
+            "InfiniteKinetic": {"Shape": "Shaft", "Axis": "X", "Impact": 4, "Sound": "SFX_Kinetic_Gears",
                                 "SoundBySpeed": "Bands", "SoundEvery": b.MACHINE_SOUND_EVERY},
         }
     block = {

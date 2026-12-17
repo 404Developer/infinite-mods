@@ -5,10 +5,14 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 624, Height: 712);
-    Background: "Kinetic_Stock_Ledger/Front.png";
+    Anchor: (Width: 1248, Height: 712);
 
-    Group #TopIdle {
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 624, Height: 712);
+      Background: "Kinetic_Stock_Ledger/Front.png";
+
+      Group #TopIdle {
       Anchor: (Left: 56, Top: 0, Width: 512, Height: 60);
       Background: "Kinetic_Stock_Ledger/TopIdle.png";
       Visible: false;
@@ -230,11 +234,20 @@ $C.@PageOverlay {
         SlotBackground: "Kinetic_Routing/Sample.png"
       );
     }
-      Label #Item0 {
-      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Button #Pick0 {
+        Anchor: (Left: 118, Top: 4, Width: 298, Height: 48);
+        Style: (
+          Default: (Background: #292e36),
+          Hovered: (Background: #3a5055),
+          Pressed: (Background: #1c2226),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Item0 {
+      Anchor: (Left: 0, Top: 0, Width: 298, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      }
       Label #Count0 {
       Anchor: (Left: 424, Top: 0, Width: 146, Height: 56);
       Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -260,11 +273,20 @@ $C.@PageOverlay {
         SlotBackground: "Kinetic_Routing/Sample.png"
       );
     }
-      Label #Item1 {
-      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Button #Pick1 {
+        Anchor: (Left: 118, Top: 4, Width: 298, Height: 48);
+        Style: (
+          Default: (Background: #292e36),
+          Hovered: (Background: #3a5055),
+          Pressed: (Background: #1c2226),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Item1 {
+      Anchor: (Left: 0, Top: 0, Width: 298, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      }
       Label #Count1 {
       Anchor: (Left: 424, Top: 0, Width: 146, Height: 56);
       Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -290,11 +312,20 @@ $C.@PageOverlay {
         SlotBackground: "Kinetic_Routing/Sample.png"
       );
     }
-      Label #Item2 {
-      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Button #Pick2 {
+        Anchor: (Left: 118, Top: 4, Width: 298, Height: 48);
+        Style: (
+          Default: (Background: #292e36),
+          Hovered: (Background: #3a5055),
+          Pressed: (Background: #1c2226),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Item2 {
+      Anchor: (Left: 0, Top: 0, Width: 298, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      }
       Label #Count2 {
       Anchor: (Left: 424, Top: 0, Width: 146, Height: 56);
       Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -320,11 +351,20 @@ $C.@PageOverlay {
         SlotBackground: "Kinetic_Routing/Sample.png"
       );
     }
-      Label #Item3 {
-      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Button #Pick3 {
+        Anchor: (Left: 118, Top: 4, Width: 298, Height: 48);
+        Style: (
+          Default: (Background: #292e36),
+          Hovered: (Background: #3a5055),
+          Pressed: (Background: #1c2226),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Item3 {
+      Anchor: (Left: 0, Top: 0, Width: 298, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      }
       Label #Count3 {
       Anchor: (Left: 424, Top: 0, Width: 146, Height: 56);
       Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -350,11 +390,20 @@ $C.@PageOverlay {
         SlotBackground: "Kinetic_Routing/Sample.png"
       );
     }
-      Label #Item4 {
-      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Button #Pick4 {
+        Anchor: (Left: 118, Top: 4, Width: 298, Height: 48);
+        Style: (
+          Default: (Background: #292e36),
+          Hovered: (Background: #3a5055),
+          Pressed: (Background: #1c2226),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Item4 {
+      Anchor: (Left: 0, Top: 0, Width: 298, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      }
       Label #Count4 {
       Anchor: (Left: 424, Top: 0, Width: 146, Height: 56);
       Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -380,11 +429,20 @@ $C.@PageOverlay {
         SlotBackground: "Kinetic_Routing/Sample.png"
       );
     }
-      Label #Item5 {
-      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Button #Pick5 {
+        Anchor: (Left: 118, Top: 4, Width: 298, Height: 48);
+        Style: (
+          Default: (Background: #292e36),
+          Hovered: (Background: #3a5055),
+          Pressed: (Background: #1c2226),
+          Sounds: $C.@ButtonSounds
+        );
+        Label #Item5 {
+      Anchor: (Left: 0, Top: 0, Width: 298, Height: 48);
       Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
+      }
       Label #Count5 {
       Anchor: (Left: 424, Top: 0, Width: 146, Height: 56);
       Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
@@ -406,6 +464,22 @@ $C.@PageOverlay {
       Anchor: (Left: 0, Top: 252, Width: 520, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.ledger.setup;
+    }
+    }
+
+    Group #NoResults {
+      LayoutMode: Full;
+      Anchor: (Left: 52, Top: 202, Width: 520, Height: 364);
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 96, Width: 520, Height: 36);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.notFound;
+    }
+      Label {
+      Anchor: (Left: 0, Top: 176, Width: 520, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.tryAgain;
     }
     }
 
@@ -488,12 +562,507 @@ $C.@PageOverlay {
     Group #Order {
       LayoutMode: Full;
       Anchor: (Left: 48, Top: 636, Width: 528, Height: 36);
-      Visible: false;
-      Label {
+      TextField #Search {
       Anchor: (Left: 0, Top: 0, Width: 528, Height: 36);
-      Style: (FontSize: 14, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.customUI.ledger.order;
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.search;
+      MaxLength: 48;
     }
+    }
+    }
+    Group {
+      LayoutMode: Full;
+      Anchor: (Left: 624, Top: 0, Width: 624, Height: 712);
+      Background: "Kinetic_Stock_Ledger/Front.png";
+
+      Group {
+      Anchor: (Left: 56, Top: 0, Width: 512, Height: 60);
+      Background: "Kinetic_Stock_Ledger/TopIdle.png";
+    }
+
+    Label {
+      Anchor: (Left: 156, Top: 62, Width: 312, Height: 32);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.cart;
+    }
+
+    TextField #Destination {
+      Anchor: (Left: 48, Top: 122, Width: 302, Height: 36);
+      Padding: (Left: 10, Right: 10);
+      Style: (FontSize: 16, TextColor: #fff3da);
+      PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
+      PlaceholderText: %kinetic.customUI.ledger.address;
+      MaxLength: 25;
+    }
+
+    Button #Access {
+      Anchor: (Left: 374, Top: 120, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #AccessText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #Step {
+      Anchor: (Left: 476, Top: 120, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #StepText {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Label {
+      Anchor: (Left: 116, Top: 174, Width: 300, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.lines;
+    }
+
+    Label {
+      Anchor: (Left: 420, Top: 174, Width: 152, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.amount;
+    }
+
+    Group #Cart0 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 202, Width: 624, Height: 56);
+      Visible: false;
+      ItemGrid #Product0 {
+      Anchor: (Left: 56, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Line0 {
+      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Less0 {
+      Anchor: (Left: 428, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+      Label #Amount0 {
+      Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Add0 {
+      Anchor: (Left: 526, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+    }
+
+    Group #Cart1 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 262, Width: 624, Height: 56);
+      Visible: false;
+      ItemGrid #Product1 {
+      Anchor: (Left: 56, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Line1 {
+      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Less1 {
+      Anchor: (Left: 428, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+      Label #Amount1 {
+      Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Add1 {
+      Anchor: (Left: 526, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+    }
+
+    Group #Cart2 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 322, Width: 624, Height: 56);
+      Visible: false;
+      ItemGrid #Product2 {
+      Anchor: (Left: 56, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Line2 {
+      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Less2 {
+      Anchor: (Left: 428, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+      Label #Amount2 {
+      Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Add2 {
+      Anchor: (Left: 526, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+    }
+
+    Group #Cart3 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 382, Width: 624, Height: 56);
+      Visible: false;
+      ItemGrid #Product3 {
+      Anchor: (Left: 56, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Line3 {
+      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Less3 {
+      Anchor: (Left: 428, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+      Label #Amount3 {
+      Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Add3 {
+      Anchor: (Left: 526, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+    }
+
+    Group #Cart4 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 442, Width: 624, Height: 56);
+      Visible: false;
+      ItemGrid #Product4 {
+      Anchor: (Left: 56, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Line4 {
+      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Less4 {
+      Anchor: (Left: 428, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+      Label #Amount4 {
+      Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Add4 {
+      Anchor: (Left: 526, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+    }
+
+    Group #Cart5 {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 502, Width: 624, Height: 56);
+      Visible: false;
+      ItemGrid #Product5 {
+      Anchor: (Left: 56, Top: 0, Width: 56, Height: 56);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (
+        SlotSize: 56,
+        SlotIconSize: 48,
+        SlotSpacing: 0,
+        SlotBackground: "Kinetic_Routing/Sample.png"
+      );
+    }
+      Label #Line5 {
+      Anchor: (Left: 118, Top: 0, Width: 298, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Less5 {
+      Anchor: (Left: 428, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "-";
+    }
+    }
+      Label #Amount5 {
+      Anchor: (Left: 470, Top: 0, Width: 56, Height: 56);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #Add5 {
+      Anchor: (Left: 526, Top: 8, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "+";
+    }
+    }
+    }
+
+    Button #Clear {
+      Anchor: (Left: 52, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.clear;
+    }
+    }
+
+    Label #LineTotal {
+      Anchor: (Left: 152, Top: 576, Width: 96, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #CartPrev {
+      Anchor: (Left: 252, Top: 578, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "<";
+    }
+    }
+
+    Label #CartPage {
+      Anchor: (Left: 294, Top: 576, Width: 112, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #7cfbe3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #CartNext {
+      Anchor: (Left: 406, Top: 578, Width: 42, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 42, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: ">";
+    }
+    }
+
+    Button #Send {
+      Anchor: (Left: 476, Top: 578, Width: 98, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Action.png"),
+        Hovered: (Background: "Kinetic_Controls/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: -2, Width: 98, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.ledger.send;
+    }
+    }
+
+    Label #Notice {
+      Anchor: (Left: 48, Top: 636, Width: 528, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
     }
 
     Button #Close {
@@ -504,6 +1073,7 @@ $C.@PageOverlay {
         Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
         Sounds: $C.@ButtonsCancel
       );
+    }
     }
   }
 }

@@ -17,6 +17,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.lang.ref.WeakReference;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import com.hytaleinfinite.api.world.Direction;
+import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
@@ -55,11 +57,16 @@ public final class BlockProp {
 
     /** Keeps the same entity across cell boundaries, bends and changes of direction. */
     public boolean move(World world, String block, int rotation, Vector3d center, double yaw) {
+        return move(world, block, rotation, center, yaw, Direction.UP);
+    }
+
+    public boolean move(World world, String block, int rotation, Vector3d center, double yaw, Direction axis) {
         if (rotation < 0 || rotation >= RotationTuple.VALUES.length || !center.isFinite() || !Double.isFinite(yaw)) {
             remove(world);
             return false;
         }
-        var turn = orientation(RotationTuple.get(rotation), yaw);
+        var turn = orientation(RotationTuple.get(rotation), yaw * axis.dy);
+        if (axis.dy == 0) turn.premul(new Quaterniond().rotationAxis(yaw, axis.dx, 0, axis.dz));
         var store = world.getEntityStore().getStore();
         var ref = live(world);
         if (ref != null) {

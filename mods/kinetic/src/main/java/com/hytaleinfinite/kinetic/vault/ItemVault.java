@@ -87,6 +87,27 @@ public final class ItemVault implements Component<ChunkStore>, ItemPorts, ItemPo
     @Override public boolean canExtract() { return !removed; }
 
     @Override
+    public boolean canInsertAll(@Nonnull List<ItemStack> stacks) {
+        if (removed) return false;
+        if (group == null) return local.canInsertAll(stacks);
+        if (stacks.size() <= 1) return ItemPort.super.canInsertAll(stacks);
+        // Copy only the sections a trial actually reaches, in the same order as insert.
+        var trials = new java.util.ArrayList<ItemVault>();
+        for (var stack : stacks) {
+            if (ItemStack.isEmpty(stack)) return false;
+            int left = stack.getQuantity(), index = 0;
+            for (ItemVault section : group.sections) {
+                if (section.removed) return false;
+                if (index == trials.size()) trials.add(section.clone());
+                left -= trials.get(index++).put(stack.withQuantity(left), false);
+                if (left == 0) break;
+            }
+            if (left > 0) return false;
+        }
+        return true;
+    }
+
+    @Override
     public int insert(@Nonnull ItemStack stack, boolean simulate) {
         if (removed || ItemStack.isEmpty(stack)) {
             return 0;

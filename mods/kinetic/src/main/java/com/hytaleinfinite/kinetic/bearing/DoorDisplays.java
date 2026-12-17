@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -12,6 +13,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /** World-thread views of swinging doors. The bearing alone owns the mask and the real blocks. */
@@ -21,29 +23,12 @@ public final class DoorDisplays {
 
     private DoorDisplays() {}
 
-    /** One rigid transform for the whole leaf, measured from the last committed pose every tick. */
-    static final class Swing {
-        private final int x, z;
-        private final double sin, cos;
-        final double yaw;
-
-        Swing(long pivot, double turns) {
-            x = BlockPos.x(pivot);
-            z = BlockPos.z(pivot);
-            yaw = turns * (Math.PI / 2);
-            sin = Math.sin(yaw);
-            cos = Math.abs(turns) == 1 ? 0 : Math.cos(yaw);
-        }
-
-        Vector3d center(long cell) {
-            int dx = BlockPos.x(cell) - x;
-            int dz = BlockPos.z(cell) - z;
-            return new Vector3d(x + .5 + dx * cos + dz * sin, BlockPos.y(cell) + .5, z + .5 + dz * cos - dx * sin);
-        }
-    }
-
     /** Signed quarter turns from source. Only a complete frame may cover the original blocks. */
     public static boolean show(World world, long pivot, long[] cells, String[] ids, int[] rotations, double turns) {
+        return show(world, pivot, cells, ids, rotations, turns, Direction.UP);
+    }
+
+    static boolean show(World world, long pivot, long[] cells, String[] ids, int[] rotations, double turns, Direction axis) {
         if (cells.length == 0 || cells.length > BearingLoad.MAX || ids.length != cells.length
                 || rotations.length != cells.length || !Double.isFinite(turns) || Math.abs(turns) > 1) {
             clear(world, pivot);
@@ -58,11 +43,16 @@ public final class DoorDisplays {
             doors.put(pivot, parts);
         }
 
-        var swing = new Swing(pivot, turns);
+        double radians = turns * Math.PI / 2;
+        var rotation = new Quaterniond().rotationAxis(radians, axis.dx, axis.dy, axis.dz);
+        var origin = new Vector3d(BlockPos.x(pivot) + .5, BlockPos.y(pivot) + .5, BlockPos.z(pivot) + .5);
         boolean complete = false;
         try {
             for (int i = 0; i < parts.length; i++) {
-                if (ids[i] == null || !parts[i].move(world, ids[i], rotations[i], swing.center(cells[i]), swing.yaw)) {
+                long cell = cells[i];
+                var center = new Vector3d(BlockPos.x(cell) + .5, BlockPos.y(cell) + .5, BlockPos.z(cell) + .5);
+                center.sub(origin).rotate(rotation).add(origin);
+                if (ids[i] == null || !parts[i].move(world, ids[i], rotations[i], center, radians, axis)) {
                     return false;
                 }
             }

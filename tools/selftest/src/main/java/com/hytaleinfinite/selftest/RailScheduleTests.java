@@ -192,7 +192,8 @@ final class RailScheduleTests {
         use(4, 12, true, false, COUPLED);
         send(4, 12, true, new Visit("foundry", FILL, 1), new Visit("Harbour", RailSchedule.Action.UNLOAD, 0));
         name(10, 14, "Quarry");
-        name(10, 4, "Tunnel");
+        name(10, 4, "Workshop");
+        use(10, 4, true, true, PARKED);
         name(16, 9, "Workshop");
         use(10, 14, true, true, PARKED);
         send(10, 14, false, new Visit("Workshop", RailSchedule.Action.SIGNAL, 0));
@@ -436,8 +437,10 @@ final class RailScheduleTests {
             var item = take(i, 4);
             test.expect(!ItemStack.isEmpty(item) && item.getItemId().equals("Rock_Stone"), "the platform keeps its existing stack");
         }
-        test.expect(present(16, 9) && !rail(16, 9).parked() && !rail(10, 9).mode() && !present(10, 4),
-            "a named destination turns off the default through line and waits for its pulse");
+        test.expect(present(16, 9) && !rail(16, 9).parked() && !rail(10, 9).mode() && rail(10, 4).parked(),
+            "the free Workshop wins over its nearer occupied namesake and waits for its pulse");
+        use(10, 4, false, true, RECOVERED);
+        name(10, 4, "Tunnel");
     }
 
     private void pulse() {

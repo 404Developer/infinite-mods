@@ -324,15 +324,29 @@ tasks.register("selfTest") {
     description = "Starts a headless Hytale server with a world, builds test machines with the self-test mod, and fails on any failed check."
     dependsOn(subprojects.map { "${it.path}:jar" })
     doLast {
-        val work = layout.buildDirectory.dir("selftest-server").get().asFile
+        // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
+        val suite = providers.gradleProperty("kineticTest").getOrElse("full")
+        require(suite in setOf("full", "grid", "motion")) { "Unknown self-test selection: $suite" }
+        val root = layout.buildDirectory.dir("selftest-server").get().asFile.apply { mkdirs() }
+        val work = java.nio.file.Files.createTempDirectory(root.toPath(), "world-").toFile()
+        val config = work.resolve("universe/worlds/default/config.json")
+        config.parentFile.mkdirs()
+        config.writeText("""
+            {
+              "Version": 5, "Seed": 1796794473443,
+              "WorldGen": {"Type": "HytaleAssets", "Config": "Default"}, "WorldMap": {"Type": "WorldGen"},
+              "IsSpawningNPC": false, "IsBlockSpawnersEnabled": false, "IsSpawnMarkersEnabled": false,
+              "Plugin": {"WorldEvents": {"EnableWorldEvents": false}}
+            }
+        """.trimIndent())
         val mods = work.resolve("mods")
-        mods.deleteRecursively()
         mods.mkdirs()
         (modJars.get() + project(":selftest").tasks.named<Jar>("jar").get().archiveFile.get().asFile)
             .forEach { it.copyTo(mods.resolve(it.name), overwrite = true) }
-        val log = work.resolve("selftest.log")
+        val log = root.resolve(if (suite == "full") "selftest.log" else "$suite.log")
         val process = ProcessBuilder(
             File(System.getProperty("java.home"), "bin/java").path,
+            "-Dinfinite.test=$suite",
             "-jar", "${hytaleHome.get()}/Server/HytaleServer.jar",
             "--assets", "${hytaleHome.get()}/Assets.zip",
             "--disable-sentry",
@@ -350,7 +364,10 @@ tasks.register("selfTest") {
         val done = lines.lastOrNull { "DONE:" in it }
             ?: throw GradleException("The self-test never finished; log: $log")
         if ("checks failed" in done) {
-            throw GradleException("Self-test failed; log: $log")
+            throw GradleException("Self-test failed; log: $log, world: $work")
         }
+        if (process.exitValue() != 0) throw GradleException("Server exited with code ${process.exitValue()}; log: $log")
+        // Remove only this run's scratch world after the server has successfully shut down.
+        if (!work.deleteRecursively()) logger.warn("Could not remove temporary test world $work")
     }
 }

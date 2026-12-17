@@ -404,7 +404,8 @@ final class ScreenTests {
     void use(LogicTests logic, Runnable then) {
         PretendPlayer player = new PretendPlayer();
         player.join();
-        test.when(player::hasJoined, 300, () -> {
+        // The server generates spawn chunks asynchronously. Wait for the join event even on a cold world.
+        test.when(player::hasJoined, 60 * world.getTps(), () -> {
             if (test.expect(player.hasJoined(), "a player joins")) {
                 player.stand(x + 0.5, y + 1, z + 1.5); // Or the game would put the blocks there to sleep.
                 Runnable deliveries = () -> DroneScreenTests.use(test, world, player, drone.x, drone.y, drone.z,

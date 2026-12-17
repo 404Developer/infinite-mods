@@ -56,7 +56,7 @@
         "InfiniteKinetic": {
           "Shape": "Shaft",
           "Axis": "Y",
-          "Impact": 1,
+          "Impact": 0,
           "Sound": "SFX_Kinetic_Gears",
           "SoundBySpeed": "Bands",
           "SoundEvery": 0.34

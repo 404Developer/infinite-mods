@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.motion;
 
+import com.hytaleinfinite.kinetic.KineticSettings;
+
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -21,7 +23,7 @@ import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 
 /** A bounded flood of actual attachments. Ordinary touching faces alone never glue a whole wall together. */
 public final class MotionGroup {
-    static final int REACH = 8;
+    static int reach() { return KineticSettings.current().chassisReach(); }
     private static final int PUSH = 16;
     private static final long[] NONE = new long[0];
 
@@ -123,7 +125,7 @@ public final class MotionGroup {
     }
 
     private boolean include(long pos) {
-        if (excluded(pos) || blocks.size() >= BlockMotion.MAX_BLOCKS) {
+        if (excluded(pos) || blocks.size() >= KineticSettings.current().movingBlocks()) {
             return false;
         }
         String name = id(world, pos);
@@ -207,7 +209,7 @@ public final class MotionGroup {
     }
 
     private boolean row(long pos, Direction forward) {
-        for (int i = 0; i < REACH; i++) {
+        for (int i = 0; i < reach(); i++) {
             pos = BlockPos.offset(pos, forward);
             if (excluded(pos) || empty(world, pos)) {
                 break;
