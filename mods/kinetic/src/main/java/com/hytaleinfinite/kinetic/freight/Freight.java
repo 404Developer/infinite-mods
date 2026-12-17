@@ -29,6 +29,12 @@ public final class Freight implements Component<ChunkStore> {
     public static final int REQUESTER = 5;
     public static final int MAIL_SLOTS = 18;
     static final int STROKE = 24;
+    /** Count outstanding sealed packages when selecting a supplier for a new order. */
+    public enum Demand {
+        PLAYER(50), REQUESTER(20), RESTOCK(10);
+        final int limit;
+        Demand(int limit) { this.limit = limit; }
+    }
     static final String ID = "KineticFreight";
     static ComponentType<ChunkStore, Freight> type;
 
@@ -107,6 +113,8 @@ public final class Freight implements Component<ChunkStore> {
     int activity;
     boolean incoming;
     final List<ItemStack> cargo = new ArrayList<>();
+    // Guards callback re-entry only during a synchronous stock withdrawal.
+    boolean reserving;
     final List<ItemStack> fragments = new ArrayList<>();
     @Nullable StockTicket ticket;
     long target;
@@ -279,7 +287,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public boolean canDismantle() {
-        if (locked() || ticket != null || flight != 0) return false;
+        if (reserving || locked() || ticket != null || flight != 0) return false;
         return kind == PACKAGER || kind == REPACKAGER
             || !queued && !incoming && activity == 0 && cargo.isEmpty() && fragments.isEmpty();
     }
@@ -306,8 +314,14 @@ public final class Freight implements Component<ChunkStore> {
         return true;
     }
 
+    public boolean acceptsOrders(Demand demand) {
+        if (kind != PACKAGER || reserving || incoming || queued || paused() || ticket != null || flight != 0
+            || cargo.size() >= demand.limit) return false;
+        return cargo.stream().allMatch(Parcel::box);
+    }
+
     boolean ready() {
-        return activity == 0 && cargo.isEmpty() && !queued && !paused();
+        return !reserving && activity == 0 && cargo.isEmpty() && !queued && !paused();
     }
 
     boolean trigger() {

@@ -309,15 +309,18 @@ public final class FreightSystem {
     }
 
     static void dispatch(World world, long pos, Freight machine, ItemStack box) {
-        dispatch(world, pos, machine, List.of(box));
+        append(world, pos, machine, 0, List.of(box));
     }
 
-    static void dispatch(World world, long pos, Freight machine, List<ItemStack> boxes) {
-        machine.cargo.clear();
+    /** The prefix is already sealed. Replace only loose items withdrawn for the new order. */
+    static void append(World world, long pos, Freight machine, int prefix, List<ItemStack> boxes) {
+        machine.cargo.subList(prefix, machine.cargo.size()).clear();
         machine.cargo.addAll(boxes);
         machine.incoming = false;
-        machine.start();
-        machine.receiptSound = "Pack";
+        if (prefix == 0) {
+            machine.start();
+            machine.receiptSound = "Pack";
+        }
         changed(world, pos);
     }
 
@@ -454,7 +457,8 @@ public final class FreightSystem {
                 machine.retry = RETRY;
                 return;
             }
-            for (int i = 0; i < machine.cargo.size(); i++) {
+            int limit = machine.kind() == PACKAGER && Parcel.box(machine.cargo.getFirst()) ? 1 : machine.cargo.size();
+            for (int i = 0; i < limit; i++) {
                 ItemStack goods = machine.cargo.get(i);
                 int taken = destination.insert(goods, false);
                 if (taken > 0) {

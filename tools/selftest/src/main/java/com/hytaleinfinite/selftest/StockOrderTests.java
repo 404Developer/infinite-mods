@@ -102,6 +102,40 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
             && reload(requester()).lastSuccess() && trigger(), "the last successful result stays high after the animation");
     }
 
+    private void queue(java.util.UUID player, Freight link, Runnable then) {
+        drain();
+        supply(new ItemStack(IRON, 51));
+        var one = List.of(new ItemStack(IRON));
+        var machine = supplier();
+        var port = ItemLookup.find(world, x, y, z, null);
+        boolean ok = true;
+        for (int n = 0; n < 50; n++) {
+            ok &= machine.acceptsOrders(Freight.Demand.PLAYER)
+                && machine.acceptsOrders(Freight.Demand.REQUESTER) == (n < 20)
+                && machine.acceptsOrders(Freight.Demand.RESTOCK) == (n < 10);
+            ok &= link.dispatch(world, x - 3, y, z, player, "Order " + n, one).isEmpty();
+        }
+        test.expect(ok && machine.contents().size() == 50 && machine.contents().equals(reload(machine).contents()),
+            "a loaded press queues fifty real orders with distinct 10, 20 and 50 box cutoffs");
+        test.expect("Stock short or busy".equals(link.dispatch(world, x - 3, y, z, player, "Overflow", one))
+            && vault().contents().equals(one), "an overfull press refuses before taking anything");
+        test.later(29, () -> {
+            test.expect(port.extract(1, item -> "Order 1".equals(Parcel.destination(item)), true) == null,
+                "a filter cannot bypass the first sealed order");
+            boolean ordered = true;
+            for (int n = 0; n < 50; n++) {
+                var box = port.extract(1, Parcel::box, false);
+                ordered &= ("Order " + n).equals(Parcel.destination(box)) && Parcel.contents(box).equals(one);
+                if (n == 0) ordered &= link.dispatch(world, x - 3, y, z, player, "Final", one).isEmpty();
+            }
+            var last = port.extract(1, Parcel::box, false);
+            test.expect(ordered && "Final".equals(Parcel.destination(last)) && Parcel.contents(last).equals(one)
+                && machine.contents().isEmpty() && vault().contents().isEmpty(),
+                "new orders join the tail and all 51 shipments leave once, in order");
+            then.run();
+        });
+    }
+
     void use(PretendPlayer player, Runnable then) {
         var actor = player.ref().getReference();
         var store = actor.getStore();
@@ -221,7 +255,7 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
             else bar.getInventory().setItemStackForSlot(slot, held, false);
             if (active < 0) bar.setActiveSlot(active, actor, store);
             Blocks.place(world, x - 2, y, z, "air", RotationTuple.NONE);
-            then.run();
+            queue(playerId, link, then);
         });
     }
 }

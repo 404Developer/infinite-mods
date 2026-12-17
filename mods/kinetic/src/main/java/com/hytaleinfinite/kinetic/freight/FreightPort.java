@@ -21,7 +21,7 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
     }
 
     private boolean live() {
-        return station.kind() <= POSTBOX && !station.paused() && FreightSystem.at(world, pos) == station;
+        return station.kind() <= POSTBOX && !station.reserving && !station.paused() && FreightSystem.at(world, pos) == station;
     }
 
     @Override
@@ -110,7 +110,10 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
         if (max <= 0 || station.activity > 0 || station.incoming || !canExtract()) {
             return null;
         }
-        for (int i = 0; i < station.cargo.size(); i++) {
+        // A later order cannot jump the queue or travel out the front as unsealed returns.
+        int limit = station.kind() == PACKAGER && !station.cargo.isEmpty() && Parcel.box(station.cargo.getFirst())
+            ? 1 : station.cargo.size();
+        for (int i = 0; i < limit; i++) {
             ItemStack stack = station.cargo.get(i);
             if (!filter.test(stack)) {
                 continue;
