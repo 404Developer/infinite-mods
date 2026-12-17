@@ -19,6 +19,7 @@ import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -158,6 +159,11 @@ public final class BlockBreaking {
 
     /** A single hit with the supplied tool. Only charge wear if the block changed or lost health. */
     public static boolean strike(World world, int x, int y, int z, ItemStack held) {
+        return strike(world, x, y, z, held, null);
+    }
+
+    /** Attach remote tool strikes to the actual player so world rules, protection listeners and drops agree. */
+    public static boolean strike(World world, int x, int y, int z, ItemStack held, @Nullable Ref<EntityStore> player) {
         if (!world.isInThread()) return false;
         var before = Blocks.type(world, x, y, z);
         if (!effective(before, held)) return false;
@@ -166,8 +172,16 @@ public final class BlockBreaking {
         var health = health(world, x, y, z);
         int lx = x & ChunkUtil.SIZE_MASK, ly = y & ChunkUtil.SIZE_MASK, lz = z & ChunkUtil.SIZE_MASK;
         float start = health == null ? 1 : health.getHealth(lx, ly, lz);
-        BlockHarvestUtils.performBlockDamage(new Vector3i(x, y, z), held, held.getItem().getTool(), 1f, 0, false, section,
-            world.getEntityStore().getStore(), world.getChunkStore().getStore());
+        if (player == null) {
+            BlockHarvestUtils.performBlockDamage(new Vector3i(x, y, z), held, held.getItem().getTool(), 1f, 0, false, section,
+                world.getEntityStore().getStore(), world.getChunkStore().getStore());
+        } else {
+            var rules = world.getGameplayConfig().getWorldConfig();
+            if (!player.isValid() || player.getStore() != world.getEntityStore().getStore()
+                || !rules.isBlockGatheringAllowed() || !rules.isBlockBreakingAllowed(before)) return false;
+            BlockHarvestUtils.performBlockDamage(player, player, new Vector3i(x, y, z), held, held.getItem().getTool(),
+                null, false, 1f, 0, false, section, player.getStore(), world.getChunkStore().getStore());
+        }
         if (Blocks.type(world, x, y, z) != before) return true;
         var after = health(world, x, y, z);
         return after != null && after.getHealth(lx, ly, lz) < start;

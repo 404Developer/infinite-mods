@@ -84,6 +84,26 @@
           }
         }
       ]
+    },
+    "Primary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.5
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.5,
+            "Effects": {
+              "ItemAnimationId": "Reach",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
     }
   }
 }

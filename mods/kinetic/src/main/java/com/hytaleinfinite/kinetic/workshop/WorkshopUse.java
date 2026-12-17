@@ -107,6 +107,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
     }
 
     private static boolean primary(Hand hand) {
+        if (WorkshopKit.GRIP.equals(hand.item().getItemId())) return GripStrike.use(hand);
         return EmberCage.ID.equals(hand.item().getItemId()) ? SpiritCatching.capture(hand) : HandPolish.polish(hand);
     }
 
@@ -151,7 +152,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         }
         String id = held.getItemId();
         boolean cage = EmberCage.ID.equals(id);
-        if (cage && !freehand || freehand && !cage && !WorkshopKit.CLOTH.equals(id)) return false;
+        if (cage && !freehand || freehand && !cage && !WorkshopKit.CLOTH.equals(id) && !WorkshopKit.GRIP.equals(id)) return false;
         int span = switch (id) {
             case WorkshopKit.GRIP, WorkshopKit.CLIPBOARD, EmberCage.ID, Backtank.COPPER, Backtank.ADAMANTITE -> world.getTps() / 2;
             case CopperWork.WAX, WorkshopKit.CLOTH, WorkshopKit.HELMET, DivingSuit.HELMET -> world.getTps();

@@ -1,6 +1,7 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -9,7 +10,10 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -117,8 +121,39 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(WorkshopUse.activate(world, visitor.ref()) && ItemStack.isEmpty(bar.getItemStack(next))
                 && OAK.equals(Blocks.type(world, x, y, z + 1).getId()) && bar.getItemStack(slot).getDurability() == 199,
                 "two equipped grips extend the same visible lane to twelve blocks");
-            put(0, "air");
             put(1, "air");
+            visitor.stand(x + .5, y + .5 - height, z + 8.5);
+            bar.setItemStackForSlot(next, new ItemStack("Tool_Pickaxe_Iron").withDurability(17), false);
+        });
+        test.later(delay * 8, () -> {
+            boolean mined = WorkshopUse.primary(world, visitor.ref());
+            test.expect(mined && bar.getItemStack(next).getDurability() == 16 && bar.getItemStack(slot).getDurability() == 198,
+                "a native pickaxe strike spends one use at each end · " + mined + " " + bar.getItemStack(next).getDurability());
+            put(0, "air");
+            put(3, "Rock_Stone");
+            bar.setItemStackForSlot(next, new ItemStack("Weapon_Sword_Iron").withDurability(17), false);
+        });
+        for (int i = 9; i <= 10; i++) {
+            boolean blocked = i == 9;
+            test.later(delay * i - 3, () -> {
+                if (!blocked) put(3, "air");
+                var result = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + .18, z + .5), new Rotation3f());
+                if (!test.expect(result != null && result.first().isValid(), "spawn a long reach target")) return;
+                var npc = result.first();
+                var stats = store.getComponent(npc, EntityStatMap.getComponentType());
+                int hp = DefaultEntityStatTypes.getHealth();
+                float health = stats.get(hp).get();
+                test.later(3, () -> {
+                    boolean hit = WorkshopUse.primary(world, visitor.ref());
+                    boolean hurt = !npc.isValid() || stats.get(hp).get() < health;
+                    test.expect(hit != blocked && hurt == hit && bar.getItemStack(next).getDurability() == (blocked ? 17 : 16),
+                        "a distant sword strike respects cover · wall=" + blocked + " hit=" + hit + " hurt=" + hurt
+                            + " remaining=" + bar.getItemStack(next).getDurability());
+                    if (npc.isValid()) store.removeEntity(npc, RemoveReason.REMOVE);
+                });
+            });
+        }
+        test.later(delay * 10 + 4, () -> {
             restore(utility, other, shield);
             if (chosen < 0) off.setActiveSlot(chosen, ref, store);
             restore(bar, slot, original);
