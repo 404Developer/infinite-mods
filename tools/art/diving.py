@@ -179,13 +179,12 @@ def suits():
             write_json(ITEMS / f"Kinetic_{name}.json", data)
 
 
-def rune():
+def rune(name="Capacity_Rune", crystal="Blue", colour=COBALT):
     b._made[0] = 73880
-    name = "Capacity_Rune"
-    RECIPES[name] = [("Kinetic_Plate_Gold", 1), ("Ingredient_Crystal_Blue", 1), ("Kinetic_Polished_Lens", 1)]
+    RECIPES[name] = [("Kinetic_Plate_Gold", 1), ("Ingredient_Crystal_" + crystal, 1), ("Kinetic_Polished_Lens", 1)]
     parts = [
         *shell("Blank", 18, 18, 3, 6, BRASS, steps=(3, 1)),
-        *shell("Face", 16, 16, 6, 7, COBALT, steps=(3, 1)),
+        *shell("Face", 16, 16, 6, 7, colour, steps=(3, 1)),
         part("Stem", (0, 7.5, 0), (2, 1, 6), IVORY),
         part("Base", (0, 7.5, 4), (10, 1, 2), TEAL),
         part("Bar", (0, 7.5, -4), (6, 1, 2), IVORY),

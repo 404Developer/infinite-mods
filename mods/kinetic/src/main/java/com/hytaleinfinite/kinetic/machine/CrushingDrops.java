@@ -18,13 +18,14 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.workshop.PotatoCannon;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nonnull;
 import org.joml.Vector3d;
 
-/** One extra material roll on a live crushing death. Never read or copy the victim's inventory. */
+/** One extra material roll on a confirmed crushing or Looting projectile death. Never read or copy the victim's inventory. */
 public final class CrushingDrops extends DeathSystems.OnDeathSystem {
     @Override @Nonnull
     public Query<EntityStore> getQuery() {
@@ -34,10 +35,11 @@ public final class CrushingDrops extends DeathSystems.OnDeathSystem {
     @Override
     public void onComponentAdded(@Nonnull Ref<EntityStore> ref, @Nonnull DeathComponent death,
                                  @Nonnull Store<EntityStore> store, @Nonnull CommandBuffer<EntityStore> buffer) {
-        int cap = KineticSettings.current().crushingBonus();
-        if (cap == 0 || death.getDeathInfo() == null || death.getDeathCause() == null
-            || !Crushers.CAUSE.equals(death.getDeathCause().getId())
+        if (death.getDeathInfo() == null || death.getDeathCause() == null
             || buffer.getComponent(ref, Player.getComponentType()) != null) return;
+        int cap = Crushers.CAUSE.equals(death.getDeathCause().getId()) ? KineticSettings.current().crushingBonus()
+            : PotatoCannon.looting(death.getDeathInfo());
+        if (cap == 0) return;
         var npc = buffer.getComponent(ref, NPCComponent.getComponentType());
         var transform = buffer.getComponent(ref, TransformComponent.getComponentType());
         if (npc == null || npc.getRole() == null || transform == null) return;

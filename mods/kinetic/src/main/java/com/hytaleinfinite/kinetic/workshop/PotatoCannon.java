@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.meta.MetaKey;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
@@ -41,6 +42,12 @@ public final class PotatoCannon extends SimpleInstantInteraction {
         .builder(PotatoCannon.class, PotatoCannon::new, SimpleInstantInteraction.CODEC)
         .documentation("Fire the next piece of produce from a Potato Cannon.").build();
     private static ComponentType<EntityStore, Shot> shots;
+    private static final MetaKey<Integer> LOOTING = Damage.META_REGISTRY.registerMetaObject();
+
+    public static int looting(Damage damage) {
+        Integer level = damage.getIfPresentMetaObject(LOOTING);
+        return level == null ? 0 : Math.clamp(level, 0, CannonRunes.LOOTING.max());
+    }
 
     static void setup(JavaPlugin plugin) {
         shots = plugin.getEntityStoreRegistry().registerComponent(Shot.class, Shot::new);
@@ -53,12 +60,19 @@ public final class PotatoCannon extends SimpleInstantInteraction {
     public static final class Shot implements Component<EntityStore> {
         private Ref<EntityStore> owner;
         private Produce round;
+        private CannonRunes.Shot runes;
+        private ItemStack recoverable;
         private boolean spent;
 
         private Shot() {}
-        private Shot(Ref<EntityStore> owner, Produce round) { this.owner = owner; this.round = round; }
+        private Shot(Ref<EntityStore> owner, Produce round, CannonRunes.Shot runes, @Nullable ItemStack recoverable) {
+            this.owner = owner;
+            this.round = round;
+            this.runes = runes;
+            this.recoverable = recoverable;
+        }
         @Override @Nonnull public Shot clone() {
-            var copy = new Shot(owner, round);
+            var copy = new Shot(owner, round, runes, recoverable);
             copy.spent = spent;
             return copy;
         }
@@ -90,12 +104,13 @@ public final class PotatoCannon extends SimpleInstantInteraction {
                                       @Nonnull CooldownHandler cooldown) {
         var buffer = context.getCommandBuffer();
         var actor = context.getEntity();
-        boolean accepted = type == InteractionType.Primary && buffer != null && actor != null && actor.isValid()
-            && fire(buffer, actor, context);
+        boolean accepted = (type == InteractionType.Primary || type == InteractionType.Secondary)
+            && buffer != null && actor != null && actor.isValid() && use(buffer, actor, context, type == InteractionType.Secondary);
         context.getState().state = accepted ? InteractionState.Finished : InteractionState.Failed;
     }
 
-    public static boolean fire(CommandBuffer<EntityStore> buffer, Ref<EntityStore> actor, @Nullable InteractionContext context) {
+    public static boolean use(CommandBuffer<EntityStore> buffer, Ref<EntityStore> actor,
+                              @Nullable InteractionContext context, boolean fit) {
         var world = buffer.getExternalData().getWorld();
         var player = buffer.getComponent(actor, PlayerRef.getComponentType());
         var body = buffer.getComponent(actor, Player.getComponentType());
@@ -108,10 +123,11 @@ public final class PotatoCannon extends SimpleInstantInteraction {
         if (ItemStack.isEmpty(cannon) || !ID.equals(cannon.getItemId()) || cannon.getQuantity() != 1
             || context != null && (context.getHeldItemSlot() != slot || context.getHeldItemContainer() != bar
                 || !cannon.equals(context.getHeldItem()))) return false;
-        var session = WorkshopKit.session(buffer, actor);
-        if (session.nextShot > world.getTick()) return false;
         var hand = new WorkshopUse.Hand(world, player, bar, slot, cannon, body.getGameMode() == GameMode.Creative,
             WorkshopKit.crouching(buffer, actor), context);
+        if (fit) return CannonRunes.fit(hand);
+        var session = WorkshopKit.session(buffer, actor);
+        if (session.nextShot > world.getTick()) return false;
         Load chosen = Load.at(bar, (short) ((slot + 1) % bar.getCapacity()));
         if (chosen == null) {
             var inventory = InventoryComponent.getCombined(buffer, actor, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
@@ -125,6 +141,7 @@ public final class PotatoCannon extends SimpleInstantInteraction {
         if (config == null || head == null || eye == null || !eye.isFinite()) return false;
         var look = new Vector3d(head.getDirection()).normalize();
         if (!look.isFinite()) return false;
+        var runes = CannonRunes.read(cannon);
         boolean fired = AirTools.run(hand, 45, paid -> {
             if (!paid.creative() && !load.take()) return false;
             int launched = 0;
@@ -133,7 +150,8 @@ public final class PotatoCannon extends SimpleInstantInteraction {
                     var aim = spread(look, i, load.round.count());
                     var projectile = ProjectileModule.get().spawnProjectile(actor, buffer, config, new Vector3d(eye), aim);
                     if (projectile == null) break;
-                    buffer.addComponent(projectile, shots, new Shot(actor, load.round));
+                    var recoverable = i == 0 && !paid.creative() && runes.recovery() > 0 ? load.stack.withQuantity(1) : null;
+                    buffer.addComponent(projectile, shots, new Shot(actor, load.round, runes, recoverable));
                     launched++;
                 }
                 return launched > 0;
@@ -186,9 +204,17 @@ public final class PotatoCannon extends SimpleInstantInteraction {
             var cause = DamageCause.getAssetMap().getAsset("Projectile");
             if (cause == null) cause = DamageCause.getAssetMap().getAsset("Physical");
             if (cause == null) return;
-            var hit = new Damage(new Damage.ProjectileSource(shot.owner, pellet), cause, shot.round.power());
+            var hit = new Damage(new Damage.ProjectileSource(shot.owner, pellet), cause, shot.round.power() + shot.runes.power());
+            if (shot.runes.looting() > 0) hit.putMetaObject(LOOTING, shot.runes.looting());
             DamageSystems.executeDamage(target, buffer, hit);
-            if (!hit.isCancelled() && hit.getAmount() > 0) ProduceEffects.hit(buffer, target, shot.owner, shot.round);
+            if (hit.isCancelled() || hit.getAmount() <= 0) return;
+            ProduceEffects.hit(buffer, target, shot.owner, shot.round, shot.runes.punch());
+            if (shot.recoverable != null && shot.runes.returns() && pose != null) {
+                var at = new Vector3d(pose.getPosition());
+                var item = shot.recoverable;
+                world.execute(() -> DroppedItems.scatter(world, (int) Math.floor(at.x), (int) Math.floor(at.y),
+                    (int) Math.floor(at.z), List.of(item)));
+            }
         }
     }
 }

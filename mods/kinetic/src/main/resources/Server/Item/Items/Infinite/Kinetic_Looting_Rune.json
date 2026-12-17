@@ -1,0 +1,57 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Looting_Rune.name",
+    "Description": "kinetic.items.Kinetic_Looting_Rune.description"
+  },
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Looting_Rune.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 16,
+  "PlayerAnimationsId": "Item",
+  "Model": "Items/Infinite/Kinetic/Looting_Rune_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Looting_Rune_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Gold",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Purple",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Polished_Lens",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  }
+}

@@ -4,6 +4,7 @@ import build as b
 from infinite_art import shapes as sh
 from infinite_art.model import Model, Node, quat, save_png, write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, IVORY, RED, STEEL, TEAL
+from diving import rune
 from steam_devices import identify
 from workshop_kit import COMMON, GREEN, ITEMS, PALETTE, RECIPES, ROOT, binding, carried, enamel, item, part, shell
 
@@ -109,10 +110,16 @@ def build():
                          ("Kinetic_Fluid_Pipe", 2), ("Ingredient_Leather_Light", 1)]
         data = item(name, launcher(), "Tools", -63, 18)
         data.update(MaxDurability=100, PlayerAnimationsId="Item",
-                    Interactions={"Primary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticCannon"}]}})
+                    Interactions={action: {"RequireNewClick": True, "Interactions": [{"Type": "KineticCannon"}]}
+                                  for action in ("Primary", "Secondary")})
         write_json(ITEMS / f"Kinetic_{name}.json", data)
         for kind, spec in ROUNDS.items():
             shot(kind, *spec)
+        for name, crystal, colour in (
+            ("Power", "Red", RED), ("Punch", "Cyan", TEAL),
+            ("Recovery", "Green", GREEN), ("Looting", "Purple", GRAPHITE),
+        ):
+            rune(name + "_Rune", crystal, colour)
     finally:
         b._made[0] = seed
 

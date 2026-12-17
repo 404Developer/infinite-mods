@@ -62,6 +62,14 @@
           "Type": "KineticCannon"
         }
       ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticCannon"
+        }
+      ]
     }
   }
 }

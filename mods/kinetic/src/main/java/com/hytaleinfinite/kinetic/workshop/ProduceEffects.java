@@ -19,9 +19,9 @@ final class ProduceEffects {
 
     private ProduceEffects() {}
 
-    static void hit(CommandBuffer<EntityStore> buffer, Ref<EntityStore> target, Ref<EntityStore> owner, Produce produce) {
+    static void hit(CommandBuffer<EntityStore> buffer, Ref<EntityStore> target, Ref<EntityStore> owner, Produce produce, int punch) {
         if (!target.isValid() || buffer.getComponent(target, DeathComponent.getComponentType()) != null) return;
-        double push = switch (produce) {
+        double push = 2 * punch + switch (produce) {
             case COCONUT -> 6;
             case PUMPKIN -> 9;
             case WINDWILLOW -> 12;

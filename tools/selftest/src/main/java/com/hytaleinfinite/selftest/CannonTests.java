@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
@@ -25,18 +26,21 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.workshop.Backtank;
+import com.hytaleinfinite.kinetic.workshop.CannonRunes;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.PotatoCannon;
 import com.hytaleinfinite.kinetic.workshop.Produce;
 import org.joml.Vector3d;
 
 record CannonTests(SelfTest test, World world, int x, int y, int z) {
-    private boolean fire(PretendPlayer visitor) {
+    private boolean fire(PretendPlayer visitor) { return trigger(visitor, false); }
+
+    private boolean trigger(PretendPlayer visitor, boolean fit) {
         boolean[] fired = {false};
         var actor = visitor.ref().getReference();
         actor.getStore().forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
             for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
-                fired[0] = PotatoCannon.fire(buffer, actor, null);
+                fired[0] = PotatoCannon.use(buffer, actor, null, fit);
             }
         });
         return fired[0];
@@ -188,6 +192,20 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, x + i, y - 1, z + j, "air", Direction.UP);
                 Blocks.place(world, x + i, y + j, z - 2, "air", Direction.UP);
             }
+            for (var rune : CannonRunes.values()) {
+                bar.setItemStackForSlot(next, new ItemStack(rune.id(), rune.max() + 1), false);
+                for (int n = 1; n <= rune.max(); n++) {
+                    test.expect(trigger(visitor, true) && rune.level(bar.getItemStack(slot)) == n,
+                        "fit " + rune + " level " + n);
+                }
+                test.expect(!trigger(visitor, true) && bar.getItemStack(next).getQuantity() == 1, "keep the spare " + rune);
+            }
+            var gun = bar.getItemStack(slot);
+            var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(gun, new ExtraInfo()), new ExtraInfo());
+            var runes = CannonRunes.read(saved);
+            test.expect(saved.equals(gun) && runes.power() == 5 && runes.punch() == 2 && runes.looting() == 3
+                && runes.recovery() == 3 && runes.returns(2) && !runes.returns(3),
+                "all four rune choices persist with an exact three-in-four recovery chance");
             restore(bar, slot, tool);
             restore(bar, next, food);
             restore(armor, Backtank.CHEST, chest);
