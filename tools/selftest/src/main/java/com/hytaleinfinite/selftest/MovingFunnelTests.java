@@ -45,12 +45,19 @@ record MovingFunnelTests(SelfTest test, World world, int x, int y, int z) {
                 && COPPER.withQuantity(1).equals(gate.samples().getItemStack((short) 0)), "the travelling funnel keeps its sample and exact count");
             test.expect(contents(1).equals(List.of(COPPER.withQuantity(3))) && count(1, COPPER.getItemId()) == 4
                 && count(1, "Ingredient_Stick") == 4, "one filtered batch reaches the distant vault without taking the wrong drop");
+            // The next cell is inside native item merge range. Recover and verify the first remainder
+            // before introducing a separate short stack with identical metadata.
+            var first = recover(1);
+            test.expect(first.contains(COPPER.withQuantity(4)) && first.contains(new ItemStack("Ingredient_Stick", 4))
+                && first.size() == 2, "recover only four marked bars and four sticks from the first pass · " + first);
             DroppedItems.drop(world, x + 2.5, y + .15, z + .25, COPPER.withQuantity(2));
         });
         test.step(38, () -> {
             if (!test.expect(move(1), "pass over a short batch")) return;
-            test.expect(contents(2).equals(List.of(COPPER.withQuantity(3))) && count(2, COPPER.getItemId()) == 2,
-                "too few items stay on the ground");
+            var stored = contents(2);
+            var shortStack = recover(2);
+            test.expect(stored.equals(List.of(COPPER.withQuantity(3))) && shortStack.equals(List.of(COPPER.withQuantity(2))),
+                "too few items stay on the ground · cargo " + stored + " · floor " + shortStack);
             var gate = BeltGate.at(world, x + 2, y, z);
             gate.cycleFlow();
             test.place(x + 3, y, z, "Rock_Stone", UP);
@@ -68,6 +75,13 @@ record MovingFunnelTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 0; i < 6; i++) for (int j = -1; j <= 2; j++)
                 for (int h = y; h >= y - 1; h--) Blocks.place(world, x + i, h, z + j, "air", UP);
         });
+    }
+
+    private List<ItemStack> recover(int i) {
+        var low = new Vector3d(x + i, y - .25, z - .5);
+        var recovered = new SimpleItemContainer((short) 4);
+        DroppedItems.collect(world, low, new Vector3d(low).add(1, 1.75, 1.5), ContainerPort.of(recovered));
+        return Containers.stacks(recovered);
     }
 
     private int count(int i, String id) {
