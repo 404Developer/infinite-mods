@@ -294,6 +294,7 @@ def market_cloth():
     fabrics = {colour: material(colour, code) for colour, code in WOOL.items()}
     fabrics.update(Red=RED, Iron=STEEL, Bronze=BRASS, Copper=COPPER)
     seed = b._made[0]
+    template = None
     for tint, cloth in fabrics.items():
         b._made[0] = 82300
         parts = [Box("Fabric", (0, 1, 0), size=(32, 2, 32),
@@ -305,6 +306,9 @@ def market_cloth():
             parts.append(Node(side, children=[hem, thread]))
         model = Model(parts)
         model.pack()
+        if template is None:
+            template = model.to_json()
+        assert model.to_json() == template, "Market cloths must share one set of seam meshes"
         fabric = tint.replace("_", "")
         skin = path if tint == "Red" else path + "_" + fabric
         save_png(model.texture, common / (skin + ".png"))

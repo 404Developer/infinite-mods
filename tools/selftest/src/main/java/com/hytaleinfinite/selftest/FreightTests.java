@@ -81,6 +81,9 @@ final class FreightTests {
         new ReceiverTests(test, world, x, y + 1, z).schedule();
         test.step(348, this::redirected);
         test.step(390, this::mailbox);
+        test.step(410, () -> test.expect(state(6, 4).equals("TintBlueLightIdle")
+            && FreightSystem.paint(world, x + 6, y + 1, z + 4, new ItemStack("Cloth_Block_Wool_Red"))
+            && Blocks.DEFAULT_STATE.equals(state(6, 4)), "empty mail keeps the enamel until the red finish is restored"));
         test.step(447, this::partial);
         test.step(465, this::split);
         test.step(476, this::twoShipments);
@@ -591,6 +594,10 @@ final class FreightTests {
     private void mailbox() {
         test.expect(state(6, 4).equals("Loaded") && at(6, 4).contents().size() == MAIL_SLOTS,
             "the postbox flag stays raised after receipt");
+        test.expect(FreightSystem.paint(world, x + 6, y + 1, z + 4, new ItemStack("Cloth_Block_Wool_Blue_Light"))
+            && state(6, 4).equals("TintBlueLightLoaded") && "Blue_Light".equals(reload(at(6, 4)).enamel())
+            && at(6, 4).destination().equals("work*") && !FreightSystem.paint(world, x + 6, y + 1, z + 4, new ItemStack(IRON)),
+            "a wool swatch changes the enamel without lowering a full mailbox flag");
         int all = 0, originals = 0;
         ItemStack original = null;
         for (int n = 0; n <= MAIL_SLOTS; n++) {

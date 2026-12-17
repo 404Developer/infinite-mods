@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.instruments.DisplayInk;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -72,6 +73,8 @@ public final class Freight implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Priority", Codec.INTEGER),
             (f, v) -> f.priority = Math.clamp(v, 0, 14), f -> f.priority)
         .documentation("A lower signal level supplies stock first.").add()
+        .append(new KeyedCodec<>("Enamel", Codec.STRING), (f, v) -> f.enamel = DisplayInk.clean(v), f -> f.enamel)
+        .documentation("Postbox enamel. Red is the original finish.").add()
         .append(new KeyedCodec<>("Addressed", Codec.BOOLEAN), (f, v) -> f.addressed = v, f -> f.addressed)
         .documentation("Filter incoming mail at a port or redirect it at a repackager.").add()
         .append(new KeyedCodec<>("SealedRelay", Codec.BOOLEAN), (f, v) -> f.relay = v, f -> f.relay)
@@ -119,6 +122,7 @@ public final class Freight implements Component<ChunkStore> {
     @Nullable UUID group;
     int priority;
     private boolean outlet;
+    private String enamel = "";
     private boolean addressed;
     private boolean relay;
     @Nullable private ItemStack sample;
@@ -262,6 +266,21 @@ public final class Freight implements Component<ChunkStore> {
             FreightSystem.changed(world, BlockPos.pack(x, y, z));
         }
         return new Shipment(result.items(), result.problem());
+    }
+
+    public String enamel() { return enamel.isEmpty() ? "Red" : enamel; }
+
+    boolean paint(ItemStack swatch) {
+        if (kind != POSTBOX) return false;
+        var colour = DisplayInk.swatch(swatch);
+        if (colour == null) return false;
+        enamel = colour.equals("Red") ? "" : colour;
+        return true;
+    }
+
+    String finish(String state) {
+        if (kind != POSTBOX || enamel().equals("Red")) return state;
+        return "Tint" + enamel.replace("_", "") + (Blocks.DEFAULT_STATE.equals(state) ? "Idle" : state);
     }
 
     public boolean addressed() { return addressed; }
@@ -453,6 +472,7 @@ public final class Freight implements Component<ChunkStore> {
         for (var category : categories) copy.categories.add(category.copy());
         copy.priority = priority;
         copy.outlet = outlet;
+        copy.enamel = enamel;
         copy.addressed = addressed;
         copy.sample = sample;
         copy.partial = partial;

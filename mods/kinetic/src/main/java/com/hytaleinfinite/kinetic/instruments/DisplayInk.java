@@ -16,7 +16,7 @@ public final class DisplayInk {
 
     public static String clean(String name) { return COLOURS.contains(name) ? name : ""; }
 
-    @Nullable static String swatch(@Nullable ItemStack stack) {
+    @Nullable public static String swatch(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack)) return null;
         String id = stack.getItemId();
         if (FluidContainers.WATER.equals(id)) return "";

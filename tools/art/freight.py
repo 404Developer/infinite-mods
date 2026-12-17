@@ -460,33 +460,33 @@ def envelope(face, w, h, seed):
     return img
 
 
-def postbox(state):
+def postbox(state, enamel=RED):
     """The shutter slides up the outside of the arch. The side flag swings from its own rivet."""
     tracks = {
         "Flag": swing("x", (0, 0), (4, -64), (6, -95), (8, -90), (15, -90), (21, 0)),
         "Door": move((0, 1, 0), (0, 0), (3, 5), (6, 11), (17, 11), (22, 0)),
         "Shelf": move((0, 0, 1), (0, 0), (5, 0), (9, 7), (11, 8), (15, 8), (19, 0)),
     }
-    parts = bed(state, RED, 26, 28)
+    parts = bed(state, enamel, 26, 28)
     parts += [
         *lamp(state, 4.5, 14),
         block("Inner", (0, 13, -11.5), (18, 12, 3), GRAPHITE),
-        block("Back", (0, 14, -13.5), (16, 14, 1), RED),
+        block("Back", (0, 14, -13.5), (16, 14, 1), enamel),
         Node("Shelf", (0, 0, -2), children=[
             block("Slide", (0, 8, 0), (16, 2, 14), STEEL),
             *payload(9, 0, tracks, 5, 15),
         ]),
         Node("Door", children=[
             block("Frame", (0, 14.5, 13.5), (18, 11, 1), BRASS),
-            block("DoorPlate", (0, 14, 14.5), (16, 10, 1), RED),
+            block("DoorPlate", (0, 14, 14.5), (16, 10, 1), enamel),
             block("Emblem", (0, 14, 15.5), (12, 8, 1), IVORY, front=envelope()),
         ]),
         block("Lintel", (0, 20.5, 0), (24, 3, 24), BRASS),
-        block("Arch", (0, 24, 0), (24, 4, 24), RED),
-        block("Cove", (0, 27, 0), (22, 2, 24), RED),
-        block("Rise", (0, 29, 0), (18, 2, 24), RED),
+        block("Arch", (0, 24, 0), (24, 4, 24), enamel),
+        block("Cove", (0, 27, 0), (22, 2, 24), enamel),
+        block("Rise", (0, 29, 0), (18, 2, 24), enamel),
         block("Crown", (0, 30.5, 0), (14, 1, 24), BRASS),
-        block("Ridge", (0, 31.5, 0), (12, 1, 22), RED, top=lid(RED)),
+        block("Ridge", (0, 31.5, 0), (12, 1, 22), enamel, top=lid(enamel)),
         block("Keyhole", (0, 24, 12.5), (12, 2, 1), GRAPHITE),
         Node("Flag", (14, 16, -6), children=[
             block("Pole", (0, 0, 7), (2, 2, 10), BRASS),
@@ -497,7 +497,7 @@ def postbox(state):
     ]
     for s in (-1, 1):
         parts += [
-            block("Wall", (s * 10.5, 13, 0), (3, 12, 26), RED),
+            block("Wall", (s * 10.5, 13, 0), (3, 12, 26), enamel),
             block("Trim", (s * 10.5, 13, 13.5), (3, 12, 1), BRASS),
             block("RearTrim", (s * 10.5, 13, -13.5), (3, 12, 1), BRASS),
         ]
@@ -677,6 +677,29 @@ def station(kind, make, state):
     return model, tracks
 
 
+def postbox_enamels(states):
+    """Share the flag geometry and shutter tracks across all the enamel finishes."""
+    from power_colours import WOOL, material
+    base = FOLDER + "Postbox"
+    original = {}
+    for state in ("Idle", "Loaded"):
+        model, _ = station(3, postbox, state)
+        model.pack()
+        original[state] = model.to_json()
+    for name, colour in WOOL.items():
+        if name == "Red":
+            continue
+        ramp = material(name, colour)
+        for state in ("Idle", "Active", "Paused", "Blocked", "Loaded"):
+            model, _ = station(3, lambda pose: postbox(pose, ramp), state)
+            model.pack()
+            assert model.to_json() == original["Loaded" if state == "Loaded" else "Idle"]
+            path = base + "_" + name + "_" + state
+            save_png(model.texture, b.KINETIC / "Common" / (path + ".png"))
+            key = "Tint" + name.replace("_", "") + state
+            states[key] = dict(states.get(state, {}), CustomModelTexture=skin(path), ParticleColor="#" + colour)
+
+
 def machine(kind, name, make, bounds):
     base = FOLDER + name
     common = b.KINETIC / "Common"
@@ -706,6 +729,8 @@ def machine(kind, name, make, bounds):
             assert variant.to_json() == idle.to_json()
         if state == "Active":
             states[state].update(CustomModelAnimation=base + ".blockyanim", CustomModelAnimationSpeed=1, Looping=False)
+    if kind == 3:
+        postbox_enamels(states)
     # Display the static parcel on the open presses and keep the postbox door closed in hand.
     sample, _ = station(kind, make, "Loaded" if kind < 2 else "Idle")
     held = Model(sample.nodes[0].children)

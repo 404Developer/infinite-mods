@@ -217,10 +217,23 @@ public final class FreightSystem {
             station.receiptSound = null;
             sound(world, pos, effect);
         }
+        display(world, pos, station);
+    }
+
+    public static boolean paint(World world, int x, int y, int z, ItemStack swatch) {
+        var postbox = Freight.at(world, x, y, z);
+        if (postbox == null || !postbox.paint(swatch)) return false;
+        long pos = BlockPos.pack(x, y, z);
+        changed(world, pos);
+        display(world, pos, postbox);
+        return true;
+    }
+
+    private static void display(World world, long pos, Freight station) {
         String state = station.paused() ? "Paused" : station.activity > 0 ? "Active"
             : !station.blocked.isEmpty() ? "Blocked"
-            : station.flight > 0 || station.cargo.isEmpty() && station.fragments.isEmpty() ? Blocks.DEFAULT_STATE : "Loaded";
-        Blocks.setState(world, x(pos), y(pos), z(pos), state);
+            : station.kind() == LINK || station.flight > 0 || station.cargo.isEmpty() && station.fragments.isEmpty() ? Blocks.DEFAULT_STATE : "Loaded";
+        Blocks.setState(world, x(pos), y(pos), z(pos), station.finish(state));
     }
 
     private static void work(World world, long pos, Freight station) {

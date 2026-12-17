@@ -118,6 +118,937 @@
             }
           ],
           "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel"
+        },
+        "TintBlackIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Black_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#34343e"
+        },
+        "TintBlackActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Black_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#34343e"
+        },
+        "TintBlackPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Black_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#34343e"
+        },
+        "TintBlackBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Black_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#34343e"
+        },
+        "TintBlackLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Black_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#34343e"
+        },
+        "TintBlueIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#335aab"
+        },
+        "TintBlueActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#335aab"
+        },
+        "TintBluePaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#335aab"
+        },
+        "TintBlueBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#335aab"
+        },
+        "TintBlueLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#335aab"
+        },
+        "TintBlueLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#76b6ed"
+        },
+        "TintBlueLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#76b6ed"
+        },
+        "TintBlueLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#76b6ed"
+        },
+        "TintBlueLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#76b6ed"
+        },
+        "TintBlueLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Blue_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#76b6ed"
+        },
+        "TintCyanIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#169995"
+        },
+        "TintCyanActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#169995"
+        },
+        "TintCyanPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#169995"
+        },
+        "TintCyanBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#169995"
+        },
+        "TintCyanLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#169995"
+        },
+        "TintCyanLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#7adfdf"
+        },
+        "TintCyanLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#7adfdf"
+        },
+        "TintCyanLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#7adfdf"
+        },
+        "TintCyanLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#7adfdf"
+        },
+        "TintCyanLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Cyan_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#7adfdf"
+        },
+        "TintGrayIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#777783"
+        },
+        "TintGrayActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#777783"
+        },
+        "TintGrayPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#777783"
+        },
+        "TintGrayBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#777783"
+        },
+        "TintGrayLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#777783"
+        },
+        "TintGrayLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#b8bbc3"
+        },
+        "TintGrayLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#b8bbc3"
+        },
+        "TintGrayLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#b8bbc3"
+        },
+        "TintGrayLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#b8bbc3"
+        },
+        "TintGrayLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Gray_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#b8bbc3"
+        },
+        "TintGreenIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#438044"
+        },
+        "TintGreenActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#438044"
+        },
+        "TintGreenPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#438044"
+        },
+        "TintGreenBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#438044"
+        },
+        "TintGreenLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#438044"
+        },
+        "TintGreenLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#9cd957"
+        },
+        "TintGreenLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#9cd957"
+        },
+        "TintGreenLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#9cd957"
+        },
+        "TintGreenLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#9cd957"
+        },
+        "TintGreenLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Green_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#9cd957"
+        },
+        "TintOrangeIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ed7926"
+        },
+        "TintOrangeActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#ed7926"
+        },
+        "TintOrangePaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ed7926"
+        },
+        "TintOrangeBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ed7926"
+        },
+        "TintOrangeLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#ed7926"
+        },
+        "TintOrangeLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ffb369"
+        },
+        "TintOrangeLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#ffb369"
+        },
+        "TintOrangeLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ffb369"
+        },
+        "TintOrangeLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ffb369"
+        },
+        "TintOrangeLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Orange_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#ffb369"
+        },
+        "TintPinkIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#df4e93"
+        },
+        "TintPinkActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#df4e93"
+        },
+        "TintPinkPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#df4e93"
+        },
+        "TintPinkBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#df4e93"
+        },
+        "TintPinkLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#df4e93"
+        },
+        "TintPinkLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ff9dc9"
+        },
+        "TintPinkLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#ff9dc9"
+        },
+        "TintPinkLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ff9dc9"
+        },
+        "TintPinkLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ff9dc9"
+        },
+        "TintPinkLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Pink_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#ff9dc9"
+        },
+        "TintPurpleIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#753fa2"
+        },
+        "TintPurpleActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#753fa2"
+        },
+        "TintPurplePaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#753fa2"
+        },
+        "TintPurpleBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#753fa2"
+        },
+        "TintPurpleLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#753fa2"
+        },
+        "TintPurpleLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#be8aef"
+        },
+        "TintPurpleLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#be8aef"
+        },
+        "TintPurpleLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#be8aef"
+        },
+        "TintPurpleLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#be8aef"
+        },
+        "TintPurpleLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Purple_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#be8aef"
+        },
+        "TintRedLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Red_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#fa766f"
+        },
+        "TintRedLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Red_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#fa766f"
+        },
+        "TintRedLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Red_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#fa766f"
+        },
+        "TintRedLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Red_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#fa766f"
+        },
+        "TintRedLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Red_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#fa766f"
+        },
+        "TintWhiteIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_White_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#eeeee2"
+        },
+        "TintWhiteActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_White_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#eeeee2"
+        },
+        "TintWhitePaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_White_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#eeeee2"
+        },
+        "TintWhiteBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_White_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#eeeee2"
+        },
+        "TintWhiteLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_White_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#eeeee2"
+        },
+        "TintYellowIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#edbb2d"
+        },
+        "TintYellowActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#edbb2d"
+        },
+        "TintYellowPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#edbb2d"
+        },
+        "TintYellowBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#edbb2d"
+        },
+        "TintYellowLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#edbb2d"
+        },
+        "TintYellowLightIdle": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Light_Idle.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ffe697"
+        },
+        "TintYellowLightActive": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Light_Active.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Freight/Postbox.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "ParticleColor": "#ffe697"
+        },
+        "TintYellowLightPaused": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Light_Paused.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ffe697"
+        },
+        "TintYellowLightBlocked": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Light_Blocked.png",
+              "Weight": 1
+            }
+          ],
+          "ParticleColor": "#ffe697"
+        },
+        "TintYellowLightLoaded": {
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Freight/Postbox_Yellow_Light_Loaded.png",
+              "Weight": 1
+            }
+          ],
+          "CustomModel": "Blocks/Infinite/Kinetic/Freight/Postbox_Loaded.blockymodel",
+          "ParticleColor": "#ffe697"
         }
       }
     },
