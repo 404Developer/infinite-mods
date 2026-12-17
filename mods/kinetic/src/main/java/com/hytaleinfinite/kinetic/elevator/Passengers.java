@@ -7,7 +7,10 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -113,6 +116,7 @@ public final class Passengers implements Resource<EntityStore> {
         var store = world.getEntityStore().getStore();
         var nearby = new LinkedHashSet<>(Creatures.touching(world, new Vector3d(x - 1, low, z - 1),
             new Vector3d(x + 2, high, z + 2)));
+        nearby.addAll(DroppedItems.within(world, new Vector3d(x - 1, low, z - 1), new Vector3d(x + 2, high, z + 2)));
         // Both boarding and changes of world can precede a spatial index update.
         for (var player : world.getPlayerRefs()) {
             var ref = player.getReference();
@@ -126,6 +130,7 @@ public final class Passengers implements Resource<EntityStore> {
             }
         }
         var walkers = new ArrayList<ElevatorRide>();
+        boolean needsSurface = false;
         for (var ref : nearby) {
             if (!ref.isValid()) {
                 continue;
@@ -147,26 +152,35 @@ public final class Passengers implements Resource<EntityStore> {
                 continue;
             }
             var player = store.getComponent(ref, Player.getComponentType());
+            boolean item = store.getComponent(ref, ItemComponent.getComponentType()) != null;
             if (player != null && body.columns() != overlap) {
                 return "Step fully onto the platform";
             }
-            if (player == null || !body.fits(deck.mask())) {
+            if (!body.fits(deck.mask())) {
+                if (item) continue;
                 return OBSTRUCTED;
             }
             var ride = rides.get(ref);
             if (ride != null && ride.pulley != deck.pulley()) {
                 return "Step fully onto one platform";
             }
-            if (ride == null ? Math.abs(body.soles() - feet) > ElevatorRide.CONTACT : !ride.near(body.soles())) {
+            // A flying drop never holds up the car. Pick it up only after landing.
+            if (item && ride == null) {
+                var velocity = store.getComponent(ref, Velocity.getComponentType());
+                if (velocity != null && Math.abs(velocity.getY()) > .75) continue;
+            }
+            if (ride == null ? Math.abs(body.soles() - feet) > (item ? .22 : ElevatorRide.CONTACT) : !ride.near(body.soles())) {
+                if (item) continue;
                 return OBSTRUCTED;
             }
             String blocked = ElevatorRide.blocked(ref, player, ride != null && ride.active);
             if (blocked != null) {
                 return blocked;
             }
-            walkers.add(ride == null ? new ElevatorRide(deck, ref, feet) : ride);
+            needsSurface |= player != null;
+            walkers.add(ride == null ? new ElevatorRide(deck, ref, feet, item) : ride);
         }
-        if (!walkers.isEmpty() && (!board(deck, feet) || boarding && !supported(deck))) {
+        if (needsSurface && (!board(deck, feet) || boarding && !supported(deck))) {
             return "Waiting for the moving floor";
         }
         if (!boarding) return null;

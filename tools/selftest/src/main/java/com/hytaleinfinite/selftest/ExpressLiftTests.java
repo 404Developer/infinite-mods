@@ -46,6 +46,7 @@ final class ExpressLiftTests {
     }
 
     void schedule() {
+        new LiftRiderTests(test, world, x, LOW, z + 12).schedule();
         test.step(1, () -> {
             clear(x);
             clear(x + 9);

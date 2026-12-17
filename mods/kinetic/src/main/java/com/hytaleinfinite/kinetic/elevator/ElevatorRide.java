@@ -25,6 +25,7 @@ final class ElevatorRide {
     final long pulley;
     final Ref<EntityStore> rider;
     private final int panels;
+    private final boolean item;
     private final double[] recent;
     private int oldest;
     private double feet;
@@ -32,7 +33,8 @@ final class ElevatorRide {
     boolean active;
     boolean visited;
 
-    ElevatorRide(ElevatorDeck deck, Ref<EntityStore> rider, double feet) {
+    ElevatorRide(ElevatorDeck deck, Ref<EntityStore> rider, double feet, boolean item) {
+        this.item = item;
         this.pulley = deck.pulley();
         this.panels = deck.mask();
         this.rider = rider;
@@ -72,12 +74,12 @@ final class ElevatorRide {
 
     /** Wait for a walker to land. Never take over another movement controller or an intentional jump. */
     @Nullable
-    static String blocked(Ref<EntityStore> rider, Player player, boolean supported) {
+    static String blocked(Ref<EntityStore> rider, @Nullable Player player, boolean supported) {
         var store = rider.getStore();
         var movement = store.getComponent(rider, MovementStatesComponent.getComponentType());
         var state = movement == null ? null : movement.getMovementStates();
         var mount = MountPlugin.getInstance() == null ? null : MountedComponent.getComponentType();
-        if (player.getMountEntityId() > 0 || mount != null && store.getComponent(rider, mount) != null
+        if (player != null && player.getMountEntityId() > 0 || mount != null && store.getComponent(rider, mount) != null
             || state != null && (state.passenger || state.mounting)) {
             return "Dismount before boarding";
         }
@@ -110,7 +112,8 @@ final class ElevatorRide {
             low = Math.min(low, earlier);
             high = Math.max(high, earlier);
         }
-        return soles >= low - CONTACT && soles <= high + CONTACT;
+        double tolerance = item ? .22 : CONTACT;
+        return soles >= low - tolerance && soles <= high + tolerance;
     }
 
     /** Apply the committed height exactly once, even if a local collision already advanced the player. */
@@ -122,7 +125,7 @@ final class ElevatorRide {
         var store = rider.getStore();
         var transform = store.getComponent(rider, TransformComponent.getComponentType());
         var player = store.getComponent(rider, Player.getComponentType());
-        if (player == null || transform == null || blocked(rider, player, active) != null) {
+        if (transform == null || blocked(rider, player, active) != null) {
             return false;
         }
         var at = transform.getPosition();
@@ -134,9 +137,13 @@ final class ElevatorRide {
         // floor can still be above or below the stopped surface for a few frames.
         double support = Elevator.supportAt(height) / (double) Elevator.STEPS;
         if (moving || body.soles() < support - EPSILON || body.soles() > height + EPSILON) {
-            transform.setPosition(new Vector3d(at.x, height - body.bottom(), at.z));
+            var next = new Vector3d(at.x, height - body.bottom(), at.z);
+            if (player != null) transform.setPosition(next);
+            else transform.teleportPosition(next);
         }
-        double speed = arrived ? 0 : (height - feet) * tps;
+        // The server already moved loose items and creatures. A second velocity impulse
+        // would launch them off a fast floor or push them through a descending one.
+        double speed = arrived || player == null ? 0 : (height - feet) * tps;
         recent[oldest] = feet;
         oldest = (oldest + 1) % recent.length;
         feet = height;
@@ -149,7 +156,7 @@ final class ElevatorRide {
                 velocity.setClient(client.x, speed, client.z);
             }
         }
-        player.setCurrentFallDistance(0);
+        if (player != null) player.setCurrentFallDistance(0);
         var movement = store.getComponent(rider, MovementStatesComponent.getComponentType());
         var state = movement == null ? null : movement.getMovementStates();
         if (state != null && (!state.onGround || state.falling || state.fallingFar)) {
