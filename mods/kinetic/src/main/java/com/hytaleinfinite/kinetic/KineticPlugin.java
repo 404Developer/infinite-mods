@@ -430,6 +430,7 @@ public final class KineticPlugin extends JavaPlugin {
 
     @Override
     protected void shutdown() {
+        com.hytaleinfinite.kinetic.rail.CartWorks.shutdown();
         RailSeatTargets.shutdown();
     }
 }

@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.item.DispensedItems;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
@@ -226,6 +227,11 @@ final class Dispenser {
                 return canister(world, dest, front, device, slots, program == Mode.FILL);
             }
             int x = x(dest), y = y(dest), z = z(dest);
+            if (program == Mode.DROP && Blocks.type(world, x, y, z) != BlockType.EMPTY) {
+                var result = DispensedItems.apply(world, dest, front, device.supply(), (short) Integer.numberOfTrailingZeros(slots));
+                if (result == DispensedItems.Result.USED) return null;
+                if (result == DispensedItems.Result.BLOCKED) return "Check the target and its clearance";
+            }
             if (Blocks.type(world, x, y, z) != BlockType.EMPTY || BlockModule.getBlockEntity(world, x, y, z) != null
                     || Fluids.fluid(world, x, y, z) != null) {
                 return "Clear the outlet";

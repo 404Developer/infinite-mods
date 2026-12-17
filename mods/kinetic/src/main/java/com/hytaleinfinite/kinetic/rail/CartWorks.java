@@ -10,6 +10,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.rail.RailOrders.Result;
 import java.util.List;
 
+import com.hytaleinfinite.api.item.DispensedItems;
+
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Rail.ASSEMBLER;
 import static com.hytaleinfinite.kinetic.rail.Railways.*;
@@ -28,7 +30,24 @@ public final class CartWorks {
 
     private CartWorks() {}
 
+    private static Runnable unregisterOutlet;
+
+    public static void shutdown() {
+        if (unregisterOutlet != null) unregisterOutlet.run();
+        unregisterOutlet = null;
+    }
+
     public static void setup(JavaPlugin plugin) {
+        shutdown();
+        unregisterOutlet = DispensedItems.register((world, dest, front, inventory, slot, stack) -> {
+            if (!PackedCart.ID.equals(stack.getItemId()) && !frame(stack.getItemId())) return DispensedItems.Result.PASS;
+            var rail = at(world, dest);
+            if (rail == null) return DispensedItems.Result.PASS;
+            if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed() || rail.occupied()
+                || !RollingCouplers.level(world, dest, rail)) return DispensedItems.Result.BLOCKED;
+            return RailOrders.use(world, x(dest), y(dest), z(dest), inventory, slot, true) == Result.PARKED
+                ? DispensedItems.Result.USED : DispensedItems.Result.BLOCKED;
+        });
         for (var track : TRACKS) SignalInputs.register(track.get(ASSEMBLER), CartWorks::signal);
         // These two interactive blocks have no persisted contents. A rider must leave before lifting.
         BlockMotion.registerRebuildable(RailSeat.SEAT);

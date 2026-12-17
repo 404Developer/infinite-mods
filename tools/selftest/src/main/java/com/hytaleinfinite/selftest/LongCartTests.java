@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -20,6 +21,10 @@ import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailCouplers;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.signals.ControlInteraction;
+import com.hytaleinfinite.signals.Controls;
+import com.hytaleinfinite.signals.LeverInteraction;
+import com.hytaleinfinite.signals.SignalPlacement;
 import java.util.Arrays;
 
 import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
@@ -111,8 +116,9 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
         });
         service();
         packing();
-        test.step(450, this::clear);
-        return 451;
+        outlet();
+        test.step(542, this::clear);
+        return 543;
     }
 
     private ItemStack use(int i, ItemStack held, boolean crouch, RailOrders.Result expected) {
@@ -236,6 +242,45 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
                 && !rail(46).occupied(), "an empty cart returns the marked frame without a wrapper");
             var broken = new ItemStack(PackedCart.ID).withMetadata("KineticCartV1", Codec.STRING, "not a kit");
             test.expect(broken.equals(use(46, broken, false, PACK_INVALID)) && !rail(46).occupied(), "an invalid kit cannot create or replace a frame");
+        });
+    }
+
+    private void outlet() {
+        var iron = new ItemStack("Ingredient_Bar_Iron", 5).withMetadata("CartLot", Codec.INTEGER, 136);
+        var bag = new SimpleItemContainer((short) 1);
+        test.step(440, () -> {
+            for (int k = 1; k <= 2; k++) test.place(x + 60, y - 1, z + k, "Rock_Stone", Direction.UP);
+            test.expect(Blocks.place(world, x + 60, y, z + 1, Controls.DISPENSER, SignalPlacement.along(0, -1))
+                && Blocks.place(world, x + 60, y, z + 2, "Signals_Lever", SignalPlacement.along(0, 1)), "lay a powered cart outlet");
+            use(5, cart(137), true, PARKED);
+            use(5, iron, false, LOADED);
+            use(60, cart(138), true, PARKED);
+        });
+        test.step(454, () -> {
+            var port = ItemLookup.find(world, x + 60, y, z + 1, Direction.UP);
+            test.expect(PackedCart.pickup(world, BlockPos.pack(x + 5, y, z), bag) == PACKED
+                && "program1".equals(ControlInteraction.adjust(world, BlockPos.pack(x + 60, y, z + 1), true))
+                && port != null && com.hytaleinfinite.api.item.Containers.move(bag, (short) 0, port, 1) == 1
+                && bag.isEmpty() && LeverInteraction.use(world, x + 60, y, z + 2), "try a loaded kit in a real dispenser");
+        });
+        test.step(477, () -> {
+            var d = Controls.at(world, BlockPos.pack(x + 60, y, z + 1));
+            test.expect(d != null && d.contents().size() == 1 && cart(138).equals(rail(60).frame()) && !rail(60).coupled(),
+                "the dispenser will not couple or overwrite an existing cart");
+            use(60, null, true, RECOVERED);
+            LeverInteraction.use(world, x + 60, y, z + 2);
+        });
+        test.step(493, () -> LeverInteraction.use(world, x + 60, y, z + 2));
+        test.step(524, () -> {
+            var d = Controls.at(world, BlockPos.pack(x + 60, y, z + 1));
+            test.expect(d != null && d.contents().isEmpty() && rail(60).parked() && cart(137).equals(rail(60).frame())
+                && iron.equals(rail(60).cargo()), "the second rising edge restores exactly one paid, parked cart");
+            if (rail(60).occupied()) {
+                use(60, null, true, COLLECTED);
+                use(60, null, true, RECOVERED);
+            }
+            for (int k = 2; k >= 1; k--) for (int j = 0; j >= -1; j--)
+                Blocks.place(world, x + 60, y + j, z + k, "air", RotationTuple.NONE);
         });
     }
 
