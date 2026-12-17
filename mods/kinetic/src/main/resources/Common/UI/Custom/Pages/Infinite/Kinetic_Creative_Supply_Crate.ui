@@ -146,6 +146,21 @@ $C.@PageOverlay {
     }
     }
 
+    Button #Listing {
+      Anchor: (Left: 388, Top: 138, Width: 106, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Swap.png"),
+        Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ListingText {
+      Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
     Label #Choice {
       Anchor: (Left: 56, Top: 196, Width: 488, Height: 38);
       Style: (FontSize: 18, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);

@@ -64,7 +64,7 @@ public final class FeedPage extends BlockScreen {
     @Override @Nonnull protected List<Slot> slots() { return slots; }
 
     @Override @Nonnull protected List<String> buttons() {
-        return chute == null ? List.of("Intake") : List.of("Limit", "Less", "Minus", "Plus", "More");
+        return chute == null ? List.of("Intake", "Listing") : List.of("Limit", "Less", "Minus", "Plus", "More");
     }
 
     @Override
@@ -83,10 +83,12 @@ public final class FeedPage extends BlockScreen {
     @Override
     protected void click(@Nonnull String button) {
         if (chute == null) {
-            if ("Intake".equals(button)) {
-                crate.toggleInputs(world, playerRef);
-                BlockEntities.markChanged(world, x, y, z);
+            switch (button) {
+                case "Intake" -> crate.toggleInputs(world, playerRef);
+                case "Listing" -> crate.toggleListing(world, playerRef);
+                default -> { return; }
             }
+            BlockEntities.markChanged(world, x, y, z);
             return;
         }
         switch (button) {
@@ -117,9 +119,7 @@ public final class FeedPage extends BlockScreen {
             view.text("#Amount", Integer.toString(chute.amount()));
         } else {
             view.text("#IntakeText", crate.destroysInputs() ? "Delete" : "Reject");
-            view.text("#Status", !SupplyCrate.enabled(world) ? "Paused · All players must be in Creative"
-                : crate.destroysInputs() ? (sample == null ? "Supply off" : "All faces") + " · Incoming items are destroyed"
-                : sample == null ? "Supply off · Inputs rejected" : "Unlimited supply · Inputs rejected");
+            view.text("#ListingText", crate.listed() ? "Listed" : "Local");
         }
     }
 
@@ -131,7 +131,11 @@ public final class FeedPage extends BlockScreen {
         for (int i = 1; i <= 16; i++) {
             view.visible("#Top" + i, frame == i);
         }
-        if (chute != null) {
+        if (chute == null) {
+            String source = crate.sample() == null ? "No supply" : crate.listed() ? "Stock Link" : "Local";
+            view.text("#Status", !SupplyCrate.enabled(world) ? "Paused · Creative only"
+                : source + (crate.destroysInputs() ? " · Deletes all inputs" : " · Rejects inputs"));
+        } else {
             view.text("#Status", chute.powered() ? "Paused by signal"
                 : chute.filter() != null && !chute.filter().ready() ? "Set up the filter card first"
                 : chute.gathering() ? "Combining · " + chute.items().getQuantity() + " / " + chute.amount()

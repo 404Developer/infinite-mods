@@ -100,19 +100,25 @@ public final class FreightSystem {
 
     @Nullable
     static ItemPort adjacent(World world, long pos, Direction face) {
+        return adjacent(world, pos, face, false);
+    }
+
+    /** Only a network order can draw from a listed supply. Never unpack a delivery into its disposal slot. */
+    @Nullable
+    static ItemPort adjacent(World world, long pos, Direction face, boolean fromLink) {
         long next = BlockPos.offset(pos, face);
         if (!loaded(world, next)) {
             return null;
         }
         long base = Blocks.base(world, x(next), y(next), z(next));
-        if (base == pos || !loaded(world, base) || SupplyCrate.at(world, x(base), y(base), z(base)) != null) {
+        if (base == pos || !loaded(world, base) || !fromLink && SupplyCrate.at(world, x(base), y(base), z(base)) != null) {
             return null;
         }
         ItemPort port = ItemLookup.find(world, x(next), y(next), z(next), face.opposite());
         if (port == null) return null;
         long storage = port.storageBase(base);
         if (storage == pos || !loaded(world, storage)
-            || storage != base && SupplyCrate.at(world, x(storage), y(storage), z(storage)) != null) return null;
+            || !fromLink && storage != base && SupplyCrate.at(world, x(storage), y(storage), z(storage)) != null) return null;
         return port;
     }
 
@@ -451,7 +457,8 @@ public final class FreightSystem {
             List<Stock> stock = f.ledger(world, x, y, z);
             if (stock.isEmpty()) lines.add("No stock · Mount a link on a supplied Packager");
             for (Stock row : stock.subList(0, Math.min(4, stock.size()))) {
-                lines.add(Format.items(new ItemStack(row.item(), row.count())));
+                lines.add(row.count() == Integer.MAX_VALUE ? "Infinite · " + Format.items(new ItemStack(row.item(), 1))
+                    : Format.items(new ItemStack(row.item(), row.count())));
             }
             if (stock.size() > 4) lines.add("+" + (stock.size() - 4) + " other item types");
         } else if (!f.cargo.isEmpty()) {

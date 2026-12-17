@@ -313,7 +313,7 @@ public final class FreightScreen extends BlockScreen {
             if (index < shown.size()) {
                 Row row = shown.get(index);
                 view.text("#Item" + i, shorten(row.name, 25));
-                view.text("#Count" + i, Format.number(row.count));
+                view.text("#Count" + i, row.count == Integer.MAX_VALUE ? "Infinite" : Format.number(row.count));
                 // Preview icons are not transferable. Keep the actual variant and any private metadata on the server.
                 view.slots("#Icon" + i, List.of(new ItemStack(row.id(), 1)));
             }

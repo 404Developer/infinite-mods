@@ -42,10 +42,13 @@ public final class SupplyCrate implements Component<ChunkStore> {
         .documentation("The item to supply. Empty turns off the source.").add()
         .append(new KeyedCodec<>("DestroyInputs", Codec.BOOLEAN), (c, v) -> c.destroy = v, c -> c.destroy)
         .documentation("Explicitly discard items inserted by machines. Off for existing and new crates.").add()
+        .append(new KeyedCodec<>("Listed", Codec.BOOLEAN), (c, v) -> c.listed = v, c -> c.listed)
+        .documentation("Allow Stock Links to advertise and order unlimited samples.").add()
         .build();
 
     @Nullable private ItemStack sample;
     private boolean destroy;
+    private boolean listed;
     private long movingUntil;
 
     public static void setup(JavaPlugin plugin) {
@@ -59,6 +62,7 @@ public final class SupplyCrate implements Component<ChunkStore> {
             if (crate != null) {
                 lines.add(crate.sample == null ? "Choose a supply with F" : "Supplies: " + Format.items(crate.sample));
                 lines.add(crate.destroy ? "Input · Permanently deletes items" : "Input · Reject");
+                if (crate.listed) lines.add("Stock Links · Listed");
                 if (!enabled(world)) {
                     lines.add("Paused · All players must be in Creative");
                 }
@@ -89,6 +93,12 @@ public final class SupplyCrate implements Component<ChunkStore> {
         if (creative(world, player)) {
             sample(stack);
         }
+    }
+
+    public boolean listed() { return listed; }
+
+    public void toggleListing(World world, PlayerRef player) {
+        if (creative(world, player)) listed = !listed;
     }
 
     public boolean destroysInputs() { return destroy; }
@@ -178,6 +188,7 @@ public final class SupplyCrate implements Component<ChunkStore> {
         SupplyCrate copy = new SupplyCrate();
         copy.sample = sample;
         copy.destroy = destroy;
+        copy.listed = listed;
         return copy;
     }
 }

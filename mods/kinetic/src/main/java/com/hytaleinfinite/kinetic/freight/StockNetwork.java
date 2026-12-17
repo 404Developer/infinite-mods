@@ -31,7 +31,12 @@ import static com.hytaleinfinite.kinetic.freight.Freight.*;
 final class StockNetwork {
     private StockNetwork() {}
 
-    private record Store(long link, long machine, Freight packager, long inventory, ItemPort stock) {}
+    private record Store(long link, long machine, Freight packager, long inventory, ItemPort stock, boolean endless) {
+        int available(ItemStack example) {
+            int offered = count(stock, example);
+            return endless && offered > 0 ? Integer.MAX_VALUE : offered;
+        }
+    }
     private record Pick(ItemStack example, int amount, int group) {}
     record Dispatch(int items, int boxes, String problem, @Nullable ItemStack missing) {
         Dispatch(String problem) { this(0, 0, problem, null); }
@@ -60,20 +65,20 @@ final class StockNetwork {
                 continue;
             }
             Direction back = FreightSystem.front(world, machine).opposite();
-            ItemPort source = FreightSystem.adjacent(world, machine, back);
+            ItemPort source = FreightSystem.adjacent(world, machine, back, true);
             if (source == null || !source.canExtract()) {
                 continue;
             }
             long stock = BlockPos.offset(machine, back);
             long base = source.storageBase(Blocks.base(world, x(stock), y(stock), z(stock)));
-            if (!FreightSystem.loaded(world, base) || SupplyCrate.at(world, x(base), y(base), z(base)) != null) {
-                continue;
-            }
+            if (!FreightSystem.loaded(world, base)) continue;
+            var crate = SupplyCrate.at(world, x(base), y(base), z(base));
+            if (crate != null && !crate.listed()) continue;
             // The joined vault shares one cached reading across all sections until its next change.
             // Compare by identity here so two separate equally full vaults still count independently.
             ItemVault section = ItemVault.at(world, x(base), y(base), z(base));
             long inventory = section == null ? base : vaults.computeIfAbsent(section.reading(), ignored -> base);
-            stores.add(new Store(pos, machine, packager, inventory, source));
+            stores.add(new Store(pos, machine, packager, inventory, source, crate != null));
         }
         // Stable sort keeps distance and position as the tie-breaks within one priority.
         if (ordering) stores.sort(Comparator.comparingInt(s -> FreightSystem.at(world, s.link).priority()));
@@ -97,7 +102,7 @@ final class StockNetwork {
             // Reject every stack to walk the extractable slots, including metadata variants.
             store.stock.extract(1, stack -> {
                 if (Parcel.packable(stack)) {
-                    visible.merge(stack.withQuantity(1), stack.getQuantity(), StockNetwork::sum);
+                    visible.merge(stack.withQuantity(1), store.endless ? Integer.MAX_VALUE : stack.getQuantity(), StockNetwork::sum);
                 }
                 return false;
             }, true);
@@ -114,7 +119,7 @@ final class StockNetwork {
     static int count(World world, long pos, int network, ItemStack sample) {
         var totals = new HashMap<Long, Integer>();
         for (Store store : stores(world, pos, network, false)) {
-            totals.merge(store.inventory, count(store.stock, sample), Math::max);
+            totals.merge(store.inventory, store.available(sample), Math::max);
         }
         return totals.values().stream().reduce(0, StockNetwork::sum);
     }
@@ -285,7 +290,7 @@ final class StockNetwork {
             for (Store store : sources) {
                 if (used.contains(store.inventory)
                     || ticket != null && sameStore(world, store.inventory, ticket.destination())) continue;
-                int reserved = Math.min(count(store.stock, line), needed);
+                int reserved = Math.min(store.available(line), needed);
                 if (reserved > 0) {
                     plan.reserve(store, line, reserved);
                     used.add(store.inventory);

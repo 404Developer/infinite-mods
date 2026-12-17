@@ -5,6 +5,7 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -19,6 +20,9 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightSystem;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
@@ -193,7 +197,12 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
         ItemContainer bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType()).getInventory();
         SupplyCrate crate = SupplyCrate.at(world, x + 12, y + 2, z);
         ItemPort side = ItemLookup.find(world, x + 12, y + 2, z, EAST);
+        int lx = x + 12, ly = y + 3, lz = z - 1;
+        test.expect(Blocks.place(world, lx, ly - 1, lz, FreightSystem.BLOCKS.get(Freight.PACKAGER), RotationTuple.NONE),
+            "place a packager behind the crate");
+        test.place(lx, ly, lz, FreightSystem.BLOCKS.get(Freight.LINK), UP);
         test.later(3, () -> {
+            Freight.at(world, lx, ly, lz).cycleNetwork(89);
             bar.setItemStackForSlot((short) 1, new ItemStack(STICK, 11));
             FeedPage page = page(player, 1);
             screens.checkFeed("a smart chute", page, false);
@@ -239,7 +248,10 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
             }
             test.expect(!side.canInsert() && side.insert(new ItemStack(STICK, 1), false) == 0
                 && "Reject".equals(player.text("IntakeText")), "the default crate refuses incoming items");
+            test.expect(!crate.listed() && "Local".equals(player.text("ListingText"))
+                && Freight.at(world, lx, ly, lz).ledger(world, lx, ly, lz).isEmpty(), "a new supply stays local");
             player.click("Intake");
+            player.click("Listing");
         });
         test.later(27, () -> {
             SupplyCrate saved = SupplyCrate.CODEC.decode(SupplyCrate.CODEC.encode(crate, new ExtraInfo()), new ExtraInfo());
@@ -251,6 +263,21 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(port.canInsert() && port.insert(iron, true) == 7 && port.insert(iron, false) == 7
                     && STICK.equals(crate.sample().getItemId()), "disposal leaves the selected supply intact on " + face);
             }
+        });
+        test.later(33, () -> {
+            var link = Freight.at(world, lx, ly, lz);
+            var saved = SupplyCrate.CODEC.decode(SupplyCrate.CODEC.encode(crate, new ExtraInfo()), new ExtraInfo());
+            test.expect(saved.listed() && "Listed".equals(player.text("ListingText"))
+                && link.ledger(world, lx, ly, lz).equals(List.of(new Freight.Stock(STICK, Integer.MAX_VALUE))),
+                "the listed example appears in the ledger as unlimited");
+            var who = player.ref().getUuid();
+            int amount = new ItemStack(STICK, 1).getItem().getMaxStack() + 3;
+            var result = link.dispatch(world, lx, ly, lz, who, "Tool Shed", List.of(new ItemStack(STICK, amount)), false);
+            var parts = Freight.at(world, lx, ly - 1, lz).contents().stream().flatMap(p -> Parcel.contents(p).stream()).toList();
+            test.expect(result.count() == amount && parts.size() == 2 && parts.stream().allMatch(s -> STICK.equals(s.getItemId()))
+                && parts.stream().mapToInt(ItemStack::getQuantity).sum() == amount
+                && link.offers(world, lx, ly, lz, who).stream().anyMatch(o -> o.count() == Integer.MAX_VALUE),
+                "only the two requested stacks ship and stock stays infinite (" + result + ")");
         });
         test.later(52, () -> {
             int delivered = count(12, 0, STICK);
@@ -269,6 +296,9 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
             Player.setGameMode(ref, GameMode.Adventure, store);
             crate.configure(world, player.ref(), new ItemStack(IRON, 1));
             crate.toggleInputs(world, player.ref());
+            crate.toggleListing(world, player.ref());
+            test.expect(crate.listed() && Freight.at(world, lx, ly, lz).ledger(world, lx, ly, lz).isEmpty(),
+                "mixed game modes immediately hide the listed sample without changing its setting");
             test.expect(crate.destroysInputs() && !side.canInsert() && side.insert(new ItemStack(IRON, 1), false) == 0,
                 "leaving Creative disables the sink and locks its setting");
             test.expect(page(player, 2) == null && STICK.equals(crate.sample().getItemId())
@@ -277,6 +307,8 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(62, () -> {
             test.expect(!player.hasPage(), "the supply drawer shuts on leaving Creative");
+            test.place(lx, ly, lz, "air", UP);
+            test.place(lx, ly - 1, lz, "air", UP);
             put(12, 2, "air");
             bar.clear();
             if (before == GameMode.Creative) {
