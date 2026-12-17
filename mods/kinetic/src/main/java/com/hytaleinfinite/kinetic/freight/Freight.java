@@ -15,6 +15,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 /** One station. Even in flight the only transferable copy of a package belongs to its sending port. */
@@ -277,8 +279,31 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public boolean canDismantle() {
-        return !locked() && !queued && !incoming && activity == 0 && ticket == null && flight == 0
-            && cargo.isEmpty() && fragments.isEmpty();
+        if (locked() || ticket != null || flight != 0) return false;
+        return kind == PACKAGER || kind == REPACKAGER
+            || !queued && !incoming && activity == 0 && cargo.isEmpty() && fragments.isEmpty();
+    }
+
+    /** Detach the exact loads before the removal callback can scatter them. Restore both queues on failure. */
+    public boolean collectPress(BooleanSupplier remove, Consumer<ItemStack> give) {
+        if ((kind != PACKAGER && kind != REPACKAGER) || !canDismantle()) return false;
+        var ready = List.copyOf(cargo);
+        var waiting = List.copyOf(fragments);
+        cargo.clear();
+        fragments.clear();
+        boolean changed = false;
+        try {
+            changed = remove.getAsBoolean();
+        } finally {
+            if (!changed) {
+                cargo.addAll(ready);
+                fragments.addAll(waiting);
+            }
+        }
+        if (!changed) return false;
+        ready.forEach(give);
+        waiting.forEach(give);
+        return true;
     }
 
     boolean ready() {

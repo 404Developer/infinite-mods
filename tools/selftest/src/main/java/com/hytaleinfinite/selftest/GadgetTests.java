@@ -26,7 +26,9 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.GearAxles;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
@@ -41,6 +43,8 @@ import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WrenchPage;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
@@ -870,6 +874,36 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 "a crafting ingredient stays in the machine");
             test.place(at.x, at.y, at.z, "air", Direction.UP);
         });
+        String press = "Kinetic_Repackager";
+        int presses = count(bag, press);
+        var shipment = Parcel.seal(java.util.List.of(new ItemStack(SHAFT, 5)), "Foundry");
+        test.later(6 * delay, () -> {
+            stance(motion, false);
+            test.place(at.x, at.y, at.z, press, Direction.NORTH);
+        });
+        var original = new int[1];
+        test.later(7 * delay, () -> {
+            original[0] = Blocks.rotation(world, at.x, at.y, at.z).index();
+            var port = ItemLookup.find(world, at.x, at.y, at.z, null);
+            var station = Freight.at(world, at.x, at.y, at.z);
+            test.expect(port != null && port.insert(shipment, false) == 1
+                && !station.collectPress(() -> false, s -> test.expect(false, "failed pickup must not pay"))
+                && station.contents().equals(java.util.List.of(shipment)), "failed wrench pickup restores the sealed load");
+            click(visitor, at, true, "turn a loaded shipping press");
+        });
+        test.later(8 * delay, () -> {
+            var station = Freight.at(world, at.x, at.y, at.z);
+            test.expect(station != null && original[0] != Blocks.rotation(world, at.x, at.y, at.z).index()
+                && station.contents().equals(java.util.List.of(shipment)), "turning a press keeps its sealed cargo");
+            stance(motion, true);
+            click(visitor, at, true, "collect a shipping press with its parcel");
+        });
+        test.later(9 * delay, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, press) == presses + 1
+                && Containers.stacks(bag).stream().filter(shipment::equals).count() == 1,
+                "wrench pickup pays the press and shipment once");
+            if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
+        });
         String[] empty = {crafter, "Kinetic_Millstone", "Kinetic_Mixer", "Kinetic_Depot", "Kinetic_Basin",
             "Kinetic_Chute", "Kinetic_Hose_Pulley", "Kinetic_Spout", "Kinetic_Mechanical_Pump", "Kinetic_Fluid_Pipe",
             "Kinetic_Item_Vault", "Kinetic_Packager", "Kinetic_Stock_Link", "Kinetic_Factory_Gauge", "Kinetic_Postbox",
@@ -879,7 +913,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 0; i < empty.length; i++) {
             String id = empty[i];
             int index = i;
-            int start = (6 + i * 2) * delay;
+            int start = (10 + i * 2) * delay;
             test.later(start, () -> {
                 counts[index] = count(bag, id);
                 test.place(at.x, at.y, at.z, id, Direction.UP);
@@ -891,7 +925,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
             });
         }
-        int end = (7 + 2 * empty.length) * delay;
+        int end = (11 + 2 * empty.length) * delay;
         test.later(end, () -> {
             stance(motion, false);
             test.place(at.x, at.y, at.z, "Signals_Repeater", Direction.SOUTH);

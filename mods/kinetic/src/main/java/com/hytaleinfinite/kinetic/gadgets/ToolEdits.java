@@ -19,6 +19,8 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightFacing;
 
 /** Process one complete stroke on the world thread. Nothing leaves inventory until all cells pass protection. */
 final class ToolEdits {
@@ -59,7 +61,12 @@ final class ToolEdits {
             for (var edit : plan.edits()) {
                 if (!edit.before().equals(ToolPlan.block(world, edit.pos()))) break;
                 attempted++;
-                if (!write(world, edit, edit.after())) break;
+                if (edit.after().empty() && FreightFacing.press(edit.before().id())) {
+                    var at = edit.at();
+                    var press = Freight.at(world, at.x, at.y, at.z);
+                    if (press == null || plan.edits().size() != 1 || !press.collectPress(
+                        () -> write(world, edit, edit.after()), stack -> give(hand, bag, edit.pos(), stack))) break;
+                } else if (!write(world, edit, edit.after())) break;
             }
             complete = attempted == plan.edits().size()
                 && plan.edits().stream().allMatch(e -> e.after().equals(ToolPlan.block(world, e.pos())));
