@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.freight;
 
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.InteractionType;
@@ -19,6 +21,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.kinetic.Hands;
+import com.hytaleinfinite.kinetic.workshop.ParcelFlight;
 import com.hytaleinfinite.kinetic.workshop.PlacedParcel;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +33,10 @@ public final class ParcelUse extends SimpleInstantInteraction {
     public static final String ID = "KineticParcelUse";
     public static final BuilderCodec<ParcelUse> CODEC = BuilderCodec
         .builder(ParcelUse.class, ParcelUse::new, SimpleInstantInteraction.CODEC)
-        .documentation("Handle a sealed parcel. Crouch to unpack into inventory.").build();
+        .documentation("Handle a sealed parcel. Crouch to unpack into inventory.")
+        .append(new KeyedCodec<>("Charge", Codec.INTEGER), (p, v) -> p.charge = v, p -> p.charge)
+        .documentation("Throw strength from one to four. Zero sets down or opens a parcel.").add().build();
+    private int charge;
 
     @Override public WaitForDataFrom getWaitForDataFrom() {
         return WaitForDataFrom.Server;
@@ -43,7 +49,8 @@ public final class ParcelUse extends SimpleInstantInteraction {
         var commands = context.getCommandBuffer();
         var ref = context.getEntity();
         var box = context.getHeldItem();
-        if (type != InteractionType.Secondary || commands == null || ref == null || !Parcel.box(box)
+        if (type != (charge == 0 ? InteractionType.Secondary : InteractionType.Primary)
+            || charge < 0 || charge > 4 || commands == null || ref == null || !Parcel.box(box)
             || !Hands.holding(context, box)) return;
         var player = commands.getComponent(ref, PlayerRef.getComponentType());
         var hotbar = commands.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
@@ -51,7 +58,8 @@ public final class ParcelUse extends SimpleInstantInteraction {
         if (player == null || hotbar == null || hotbar.getInventory() != context.getHeldItemContainer()
             || hotbar.getActiveSlot() != slot) return;
         var world = commands.getExternalData().getWorld();
-        if (FreightUse.crouching(commands, ref)) world.execute(() -> open(world, player, slot, box));
+        if (charge > 0) world.execute(() -> ParcelFlight.launch(world, player, slot, box, charge));
+        else if (FreightUse.crouching(commands, ref)) world.execute(() -> open(world, player, slot, box));
         else world.execute(() -> PlacedParcel.place(world, player, slot, box));
         context.getState().state = InteractionState.Finished;
     }

@@ -3,6 +3,9 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.ChargingInteraction;
+import com.hypixel.hytale.protocol.InteractionItemChangeBehavior;
+import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -10,6 +13,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -18,6 +22,8 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.freight.ParcelUse;
+import com.hytaleinfinite.kinetic.workshop.ParcelFlight;
 import com.hytaleinfinite.kinetic.workshop.PlacedParcel;
 import java.util.List;
 import org.joml.Vector3d;
@@ -103,6 +109,51 @@ record PlacedParcelTests(SelfTest test, World world, int x, int y, int z) {
             var dropped = collect();
             test.expect(dropped.size() == 2 && dropped.containsAll(contents) && collect().isEmpty(),
                 "destroying the parcel releases the two marked stacks exactly once · " + dropped);
+            for (int i = 0; i <= 16; i++) Blocks.place(world, x + i, y, z, "Rock_Stone", Direction.UP);
+            visitor.stand(x + .5, y + 2.8 - height, z + .5);
+            head.setRotation(Rotation3f.lookAt(1, -.1, 0));
+            motion.setMovementStates(new MovementStates());
+            var root = HeldToolAssetTests.binding(box, InteractionType.Primary);
+            var use = root == null ? null : Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]);
+            test.expect(use != null && use.toPacket() instanceof ChargingInteraction hold && hold.chargedNext != null
+                && hold.chargedNext.size() == 4 && hold.displayProgress && hold.allowIndefiniteHold && hold.cancelOnOtherClick
+                && hold.onItemChangeBehavior == InteractionItemChangeBehavior.Cancel
+                && Interaction.getAssetMap().getAsset(hold.chargedNext.get(1f)) instanceof ParcelUse,
+                "a parcel charges in four stages and cancels on item change");
+        });
+        var travel = new double[2];
+        for (int i = 0; i < 2; i++) {
+            int strength = i == 0 ? 1 : 4;
+            int index = i;
+            test.later(25 + i * 15, () -> {
+                bar.setItemStackForSlot(slot, box, false);
+                var thrown = ParcelFlight.launch(world, visitor.ref(), slot, box, strength);
+                test.expect(thrown != null && thrown.isValid() && ItemStack.isEmpty(bar.getItemStack(slot))
+                    && ParcelFlight.launch(world, visitor.ref(), slot, box, strength) == null, "one release spends one shipment · " + strength);
+                test.later(4, () -> {
+                    if (!test.expect(thrown != null && thrown.isValid(), "the parcel is a physical item in flight")) return;
+                    var point = store.getComponent(thrown, TransformComponent.getComponentType()).getPosition();
+                    travel[index] = point.x - (x + .5);
+                    if (index == 0) {
+                        var net = new SimpleItemContainer((short) 1);
+                        test.expect(DroppedItems.collect(world, thrown, ContainerPort.of(net)) == 1 && box.equals(net.getItemStack((short) 0)),
+                            "catching mid-flight recovers the original sealed wrapper");
+                    } else {
+                        test.expect(travel[0] > 0 && travel[1] > travel[0] * 2,
+                            "full charge flies farther in four ticks · " + travel[0] + " / " + travel[1]);
+                    }
+                });
+            });
+        }
+        test.later(40 + 3 * world.getTps(), () -> {
+            int landed = 0;
+            for (int i = 0; i <= 16; i++) {
+                var parcel = PlacedParcel.at(world, x + i, y + 1, z);
+                if (parcel != null && box.equals(parcel.item())) landed++;
+                Blocks.place(world, x + i, y + 1, z, "air", Direction.UP);
+                Blocks.place(world, x + i, y, z, "air", Direction.UP);
+            }
+            test.expect(landed == 1, "only the uncaught shipment settles on the receiving floor · " + landed);
             floor("air");
             if (ItemStack.isEmpty(before)) bar.removeItemStackFromSlot(slot, false);
             else bar.setItemStackForSlot(slot, before, false);

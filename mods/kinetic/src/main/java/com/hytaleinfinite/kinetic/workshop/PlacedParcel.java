@@ -61,7 +61,7 @@ public final class PlacedParcel implements Component<ChunkStore> {
         return Parcel.box(item) && item.getQuantity() == 1 && !Parcel.contents(item).isEmpty();
     }
 
-    private static String block(ItemStack item) {
+    static String block(ItemStack item) {
         return PREFIX + item.getItemId().substring("Kinetic_".length());
     }
 
@@ -150,7 +150,7 @@ public final class PlacedParcel implements Component<ChunkStore> {
         return true;
     }
 
-    private static boolean put(World world, Vector3i pos, ItemStack parcel) {
+    static boolean put(World world, Vector3i pos, ItemStack parcel) {
         if (!BlockMotion.clear(world, BlockPos.pack(pos.x, pos.y, pos.z))
             || !Blocks.place(world, pos.x, pos.y, pos.z, block(parcel), RotationTuple.NONE)) return false;
         if (bind(world, pos.x, pos.y, pos.z, parcel)) return true;

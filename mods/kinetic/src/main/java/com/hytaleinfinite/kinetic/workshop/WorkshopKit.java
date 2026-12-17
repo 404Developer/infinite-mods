@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -88,6 +89,7 @@ public final class WorkshopKit {
             ToolboxUse.animate(world, tracker);
             var visits = world.getEntityStore().getStore().getResource(sessions).players;
             for (var visit : visits.values()) {
+                if (!visit.flights.isEmpty()) visit.flights.removeIf(flight -> flight.done(world));
                 if (visit.remote != null && !visit.remote.current()) visit.remote = null;
             }
             int period = Math.max(1, world.getTps() / 4);
@@ -112,6 +114,8 @@ public final class WorkshopKit {
         final ToolboxUse.Selection selection = new ToolboxUse.Selection();
         long nextUse;
         long nextShot;
+        long nextThrow;
+        final ArrayList<ParcelFlight> flights = new ArrayList<>();
         long nextDraw;
         long nextBreath;
         boolean jumping;

@@ -21,6 +21,38 @@
   "Texture": "Items/Infinite/Kinetic/Flat_Package_Held.png",
   "Variant": true,
   "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Interactions": [
+        {
+          "Type": "Charging",
+          "DisplayProgress": true,
+          "AllowIndefiniteHold": true,
+          "CancelOnOtherClick": true,
+          "FailOnDamage": true,
+          "OnItemChangeBehavior": "Cancel",
+          "Next": {
+            "0.05": {
+              "Type": "KineticParcelUse",
+              "Charge": 1
+            },
+            "0.35": {
+              "Type": "KineticParcelUse",
+              "Charge": 2
+            },
+            "0.7": {
+              "Type": "KineticParcelUse",
+              "Charge": 3
+            },
+            "1.0": {
+              "Type": "KineticParcelUse",
+              "Charge": 4
+            }
+          }
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "Interactions": [

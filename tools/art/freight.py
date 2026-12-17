@@ -599,6 +599,17 @@ RECIPES = {
 }
 
 
+def parcel_actions():
+    hold = {"Type": "Charging", "DisplayProgress": True, "AllowIndefiniteHold": True,
+            "CancelOnOtherClick": True, "FailOnDamage": True, "OnItemChangeBehavior": "Cancel",
+            "Next": {delay: {"Type": "KineticParcelUse", "Charge": strength}
+                     for strength, delay in enumerate(("0.05", "0.35", "0.7", "1.0"), start=1)}}
+    return {
+        "Primary": {"RequireNewClick": True, "ClickQueuingTimeout": 0, "Interactions": [hold]},
+        "Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticParcelUse"}]},
+    }
+
+
 def common_item(name, model, block_item=True):
     key = "Kinetic_" + name
     icon = f"Icons/ItemsGenerated/{key}.png"
@@ -623,7 +634,7 @@ def common_item(name, model, block_item=True):
     else:
         # A package gets its identity and contents when a station seals it.
         data["Variant"] = True
-        data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticParcelUse"}]}}
+        data["Interactions"] = parcel_actions()
     if not block_item:
         data["MaxStack"] = 1
     return data
