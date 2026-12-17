@@ -57,7 +57,8 @@ final class PipeWindow {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var block = Blocks.type(world, x, y, z);
         var base = Blocks.withoutState(block);
-        if (base == null || !FluidPipe.GLASS.equals(base.getId())) {
+        boolean fitted = base != null && FluidPipe.BLOCK.equals(base.getId());
+        if (base == null || !fitted && !FluidPipe.GLASS.equals(base.getId())) {
             clear(world);
             fluid = null;
             return false;
@@ -68,6 +69,9 @@ final class PipeWindow {
             String label = PipeFluids.label(fluid);
             if ("Water".equals(label)) {
                 label = PipeFluids.water(world, x, y, z);
+            }
+            if (fitted && base.getBlockForState(label + "Forward") == null) {
+                label = "Water".equals(PipeFluids.label(fluid)) ? "Water" : "Other";
             }
             needsSleeve = !"Other".equals(label);
             moving = label + (direction == front ? "Forward" : "Reverse");
@@ -81,6 +85,7 @@ final class PipeWindow {
         } else {
             clear(world);
         }
+        if (fitted && state.equals(Blocks.DEFAULT_STATE)) state = "Window";
         String current = block.isState() ? block.getCurrentInteractionState() : Blocks.DEFAULT_STATE;
         if (!state.equals(current) && !Blocks.setState(world, x, y, z, state)) {
             clear(world);

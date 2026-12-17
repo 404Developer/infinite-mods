@@ -37,7 +37,9 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.power.EnclosedDrives;
@@ -564,6 +566,64 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.expectSpeed(at.x + 3, at.y, at.z, -18, "neither stripping action interrupts the axle");
             stance(motion, false);
             for (int i = -1; i < 6; i++) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
+            visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);
+            for (int i = -1; i <= 1; i++) test.place(at.x + i, at.y, at.z, FluidPipe.BLOCK, Direction.UP);
+        });
+        var brace = new ItemStack("Kinetic_Steel_Brace", 2);
+        test.later(click * 10, () -> {
+            head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
+                new Vector3d(at.x + .5, at.y + .5, at.z + .5)));
+            test.expect(MechanicalPumps.toggle(world, at.x, at.y, at.z, Direction.DOWN), "close a spare pipe socket");
+            click(visitor, at, true, "wrench a straight pipe into a sight glass");
+        });
+        test.later(click * 11, () -> {
+            var pipe = FluidPipe.at(world, at.x, at.y, at.z);
+            test.expect(pipe.glass() && pipe.open(Direction.EAST) && !pipe.open(Direction.NORTH)
+                && "Window".equals(Blocks.state(world, at.x, at.y, at.z)), "the window takes the line axis in place");
+            click(visitor, at, true, "remove the sight glass");
+        });
+        test.later(click * 12, () -> {
+            var pipe = FluidPipe.at(world, at.x, at.y, at.z);
+            test.expect(!pipe.glass() && pipe.open(Direction.NORTH) && !pipe.open(Direction.DOWN),
+                "the original pipe remembers its closed face after removing glass");
+            slot(bar, hand, caseStack);
+            test.expect(place.apply(at, .5).isCancelled(), "fit a casing onto the existing pipe");
+        });
+        test.later(click * 13, () -> {
+            test.place(at.x, at.y + 1, at.z, FluidPipe.BLOCK, Direction.UP);
+            var pipe = FluidPipe.at(world, at.x, at.y, at.z);
+            test.expect(pipe.encased() && pipe.open(Direction.EAST) && !pipe.open(Direction.UP)
+                && caseStack.equals(bar.getItemStack(hand)) && Blocks.state(world, at.x, at.y, at.z).startsWith("Cased"),
+                "a fitted casing locks just the original sockets and stays in hand");
+            slot(bar, hand, new ItemStack(WrenchInteraction.ID));
+            click(visitor, at, true, "uncover the fluid line");
+        });
+        test.later(click * 14, () -> {
+            var pipe = FluidPipe.at(world, at.x, at.y, at.z);
+            test.expect(!pipe.encased() && pipe.open(Direction.UP), "uncovered joint accepts the new vertical branch");
+            test.place(at.x, at.y + 1, at.z, "air", Direction.UP);
+        });
+        test.later(click * 15, () -> {
+            slot(bar, hand, brace);
+            test.expect(place.apply(at, .5).isCancelled(), "fit a brace around the line");
+        });
+        var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
+        int[] count = {0};
+        test.later(click * 16, () -> {
+            var pipe = FluidPipe.at(world, at.x, at.y, at.z);
+            test.expect(pipe.cover() == FluidPipe.Cover.BRACE && pipe.open(Direction.WEST) && !pipe.open(Direction.UP)
+                && "Brace0".equals(Blocks.state(world, at.x, at.y, at.z)) && brace.equals(bar.getItemStack(hand)),
+                "the brace keeps both ends clear and stops lateral branches");
+            slot(bar, hand, new ItemStack(WrenchInteraction.ID));
+            stance(motion, true);
+            count[0] = count(bag, FluidPipe.BLOCK);
+            click(visitor, at, true, "recover the fitted pipe in one step");
+        });
+        test.later(click * 17, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, FluidPipe.BLOCK) == count[0] + 1,
+                "a fitted line returns exactly one ordinary pipe");
+            stance(motion, false);
+            for (int i : new int[]{-1, 1}) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
             wrenchParts(visitor, at, motion, head, click, restore);
         });
     }

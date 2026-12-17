@@ -28,6 +28,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.fluid.FluidPipe;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.List;
 import java.util.Set;
@@ -57,7 +59,11 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
 
     static boolean casing(String id) { return CASINGS.contains(id); }
-    static boolean material(String id) { return SHAFT.equals(id) || casing(id); }
+    static boolean brace(String id) {
+        return id.endsWith("_Brace") && casing(id.substring(0, id.length() - 6) + "_Casing");
+    }
+    static boolean fitting(String id) { return casing(id) || brace(id); }
+    static boolean material(String id) { return SHAFT.equals(id) || fitting(id); }
 
     @Override
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
@@ -86,7 +92,8 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
                 if (target.equals(end.at())) return;
             }
         } else {
-            if (!BARE.contains(anchor.id())) return;
+            boolean pipe = FluidPipe.BLOCK.equals(anchor.id());
+            if (!pipe && (brace(stack.getItemId()) || !BARE.contains(anchor.id()))) return;
             event.setCancelled(true);
             if (!GearAxles.fitted(anchor.type())) Gadgets.use(world, viewer, at, false);
         }
@@ -150,13 +157,30 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             && GearAxles.of(expected.type()) == GearAxles.of(live.type());
     }
 
-    static boolean handle(GadgetHand hand, GadgetHand.Aim aim, ToolPlan.Block drive) {
-        boolean fit = casing(hand.tool().getItemId());
-        if (!fit && !(WrenchInteraction.ID.equals(hand.tool().getItemId()) && hand.crouch()
-                && GearAxles.fitted(drive.type()))) return false;
-        if (fit && (hand.crouch() || GearAxles.fitted(drive.type()) || !BARE.contains(drive.id()))) return true;
+    static boolean handle(GadgetHand hand, GadgetHand.Aim aim, ToolPlan.Block drive, boolean primary) {
+        String tool = hand.tool().getItemId();
+        boolean fit = fitting(tool);
         var world = hand.world();
         var at = aim.block();
+        FluidPipe.Cover cover = null;
+        if (FluidPipe.BLOCK.equals(drive.id())) {
+            if (hand.crouch() || !fit && !(primary && WrenchInteraction.ID.equals(tool))) return false;
+            var pipe = FluidPipe.at(world, at.x, at.y, at.z);
+            if (pipe == null) return true;
+            if (pipe.cover() != FluidPipe.Cover.NONE) {
+                if (fit) return true;
+                cover = FluidPipe.Cover.NONE;
+            } else {
+                cover = fit ? (brace(tool) ? FluidPipe.Cover.BRACE : FluidPipe.Cover.CASE) : FluidPipe.Cover.WINDOW;
+                if (cover != FluidPipe.Cover.CASE && !MechanicalPumps.straight(world, at.x, at.y, at.z)) {
+                    if (fit) hand.tell("A brace needs two opposite connections.");
+                    return fit;
+                }
+            }
+        } else {
+            if (!fit && !(WrenchInteraction.ID.equals(tool) && hand.crouch() && GearAxles.fitted(drive.type()))) return false;
+            if (fit && (brace(tool) || hand.crouch() || GearAxles.fitted(drive.type()) || !BARE.contains(drive.id()))) return true;
+        }
         if (!safe(hand, aim, drive, fit)) return true;
         var ref = hand.ref();
         if (fit) {
@@ -171,6 +195,18 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
                     || drive.type() != event.getBlockType() || !hand.tool().equals(event.getItemInHand())) return true;
         }
         if (!safe(hand, aim, drive, fit)) return true;
+        if (cover != null) {
+            if (MechanicalPumps.fit(world, at.x, at.y, at.z, cover)) {
+                Gadgets.sound(world, aim.pos(), "Shift");
+                hand.tell(switch (cover) {
+                    case CASE -> "Casing fitted. Existing branches locked.";
+                    case BRACE -> "Brace fitted. Side connections blocked.";
+                    case WINDOW -> "Sight glass fitted.";
+                    case NONE -> "Pipe fitting removed.";
+                });
+            }
+            return true;
+        }
         var reverse = KineticAnimation.REVERSE_STATE;
         String state = Blocks.state(world, at.x, at.y, at.z).startsWith(reverse) ? reverse : "";
         if (fit) state += SHAFT.equals(drive.id()) ? "Fitted" : "FittedAxleBoth";

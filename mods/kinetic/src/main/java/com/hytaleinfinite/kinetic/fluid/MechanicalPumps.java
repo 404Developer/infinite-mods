@@ -8,6 +8,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.RefSystem;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.blockanimation.BlockAnimationModule;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
@@ -131,7 +132,7 @@ public final class MechanicalPumps {
         }
         long here = BlockPos.pack(x, y, z);
         Direction face = WrenchInteraction.nearestEnd(hit, d -> pipe.socket(d)
-            && (pipe.glass() || !pipe.open(d) || connects(world, here, d)));
+            && (pipe.straight() || !pipe.open(d) || connects(world, here, d)));
         return face != null && toggle(world, x, y, z, face);
     }
 
@@ -148,6 +149,48 @@ public final class MechanicalPumps {
         }
         pump.flip();
         BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
+    /** Snapshot the actual open connections, including the far end's switch. */
+    private static int connected(World world, long pos, FluidPipe pipe) {
+        int mask = 0;
+        for (Direction side : Direction.ALL) {
+            if (pipe.open(side) && connects(world, pos, side)) mask |= FluidPipe.bit(side);
+        }
+        return mask;
+    }
+
+    @Nullable
+    private static Direction straight(int mask) {
+        for (Direction side : Direction.ALL) {
+            if (side.sign() > 0 && mask == (FluidPipe.bit(side) | FluidPipe.bit(side.opposite()))) return side;
+        }
+        return null;
+    }
+
+    public static boolean straight(World world, int x, int y, int z) {
+        var pipe = FluidPipe.at(world, x, y, z);
+        return pipe != null && straight(connected(world, BlockPos.pack(x, y, z), pipe)) != null;
+    }
+
+    /** Authorize the fitting as a block edit before calling. The underlying pipe and its switches stay put. */
+    public static boolean fit(World world, int x, int y, int z, FluidPipe.Cover cover) {
+        var base = Blocks.withoutState(Blocks.type(world, x, y, z));
+        if (base == null || !FluidPipe.BLOCK.equals(base.getId())) return false;
+        var pipe = FluidPipe.at(world, x, y, z);
+        if (pipe == null || (cover == FluidPipe.Cover.NONE) == (pipe.cover() == FluidPipe.Cover.NONE)) return false;
+        long pos = BlockPos.pack(x, y, z);
+        int sockets = connected(world, pos, pipe);
+        if (cover == FluidPipe.Cover.WINDOW || cover == FluidPipe.Cover.BRACE) {
+            Direction axis = straight(sockets);
+            if (axis == null) return false;
+            var rotation = RotationTuple.get(Blocks.rotationFacing(axis));
+            if (!rotation.equals(Blocks.rotation(world, x, y, z)) && !Blocks.reorient(world, x, y, z, rotation)) return false;
+        }
+        pipe.fit(cover, sockets);
+        BlockEntities.markChanged(world, x, y, z);
+        of(world).refresh(pos);
         return true;
     }
 
@@ -326,12 +369,7 @@ public final class MechanicalPumps {
             if (pipe == null) {
                 continue;
             }
-            int mask = 0;
-            for (Direction side : Direction.ALL) {
-                if (pipe.open(side) && connects(world, pos, side)) {
-                    mask |= FluidPipe.bit(side);
-                }
-            }
+            int mask = connected(world, pos, pipe);
             var allowed = pipe.allowed();
             var previous = allowed == FluidSet.ALL ? filters.remove(pos) : filters.put(pos, allowed);
             if (pipes.put(pos, mask) != mask || !previous.equals(allowed)) {
@@ -479,11 +517,19 @@ public final class MechanicalPumps {
             }
             MechanicalPumps network = of(world);
             long pos = BlockPos.pack(x, y, z);
+            if (pipe.cover() != FluidPipe.Cover.NONE) {
+                lines.add("Pipe fitting · " + switch (pipe.cover()) {
+                    case WINDOW -> "Sight glass";
+                    case BRACE -> "Brace · straight only";
+                    default -> "Casing · branches locked";
+                });
+                lines.add("Use the wrench's primary action to remove the fitting.");
+            }
             PipeWindow window = network.windows.get(pos);
             if (window != null) {
                 lines.add(window.description());
             }
-            if (pipe.glass() || pipe.encased()) {
+            if (pipe.straight() || pipe.encased()) {
                 lines.add("Use the wrench to close or reopen a port.");
             }
             int connections = Integer.bitCount(network.pipes.get(pos));

@@ -42,7 +42,10 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         test.step(343, this::finish);
         test.step(365, this::replaceSample);
         test.step(384, this::passed);
-        return 385;
+        test.step(390, this::fitWindow);
+        test.step(399, this::flowThroughWindow);
+        test.step(420, this::removeWindow);
+        return 421;
     }
 
     private void clear() {
@@ -271,6 +274,31 @@ record FilteredPipeTests(SelfTest test, World world, int x, int y, int z) {
         cycle(2, 2, 1);
         test.expect("Any".equals(FluidPipe.at(world, x + 2, y + 1, z + 2).selected()),
             "the first center click restores the prior dial setting");
+        test.expect(port(4, 4).extract("Tar_Void", 128, false) == 128, "empty the filtered outlet");
+        cycle(4, 3, 1);
+        place(2, 2, "air");
+        place(2, 2, FluidPipe.BLOCK);
+    }
+
+    private void fitWindow() {
+        test.expect(!MechanicalPumps.fit(world, x + 4, y + 1, z + 2, FluidPipe.Cover.WINDOW)
+            && MechanicalPumps.fit(world, x + 2, y + 1, z + 2, FluidPipe.Cover.WINDOW),
+            "only the straight run takes a sight glass");
+        test.expect(port(1, 2).insert("Water", 256, false) == 256, "charge the converted sight glass");
+    }
+
+    private void flowThroughWindow() {
+        var pipe = FluidPipe.at(world, x + 2, y + 1, z + 2);
+        var saved = FluidPipe.CODEC.decode(FluidPipe.CODEC.encode(pipe.clone(), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.cover() == FluidPipe.Cover.WINDOW && amount(4, 4) > 0
+            && Blocks.state(world, x + 2, y + 1, z + 2).startsWith("Water"),
+            "a saved window shows real water flowing toward the outlet");
+    }
+
+    private void removeWindow() {
+        test.expect(amount(4, 4) == 256 && amount(1, 2) == 0
+            && MechanicalPumps.fit(world, x + 2, y + 1, z + 2, FluidPipe.Cover.NONE),
+            "a fitted run conserves the charge and can be uncased");
         clear();
     }
 }

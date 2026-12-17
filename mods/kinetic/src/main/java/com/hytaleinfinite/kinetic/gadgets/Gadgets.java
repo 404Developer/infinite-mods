@@ -175,7 +175,7 @@ public final class Gadgets {
     private static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary) {
         String id = hand.tool().getItemId();
         boolean wrench = WrenchInteraction.ID.equals(id);
-        if (!wrench && !GadgetSettings.known(id) && (primary || !DriveFittings.casing(id))) return false;
+        if (!wrench && !GadgetSettings.known(id) && (primary || !DriveFittings.fitting(id))) return false;
         World world = hand.world();
         var session = hand.ref().getStore().getResource(sessions).players.computeIfAbsent(hand.ref(), key -> new Session());
         if (session.pending != null || world.getTick() < session.next) return false;
@@ -249,7 +249,7 @@ public final class Gadgets {
             if (!WrenchInteraction.ID.equals(hand.tool().getItemId()) || WrenchParts.secondary(current.id())
                     || !request.anchor.id().equals(current.id()) || !request.anchor.rotation().equals(current.rotation())) return;
         }
-        if (DriveFittings.handle(hand, aim, current)) return;
+        if (DriveFittings.handle(hand, aim, current, request.primary)) return;
         var settings = GadgetSettings.read(hand.tool());
         boolean wrench = WrenchInteraction.ID.equals(settings.id());
         if (!wrench && (request.primary || hand.crouch())) {

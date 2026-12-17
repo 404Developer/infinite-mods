@@ -1,5 +1,6 @@
 """Build the sight glass and six-way junction with python tools/art/cased_pipes.py."""
 
+import json
 from itertools import product
 
 import numpy as np
@@ -157,6 +158,43 @@ def build_pipes():
     write_json(pipes.HITBOXES / f"{CASE}.json", hitbox_json([((-16, 0, -16), (16, 32, 16))]))
     item(CASE, base, look, {"Encased": True}, states, ("Kinetic_Plate_Copper", "Kinetic_Plate_Bronze"))
     build_glass()
+    add_fittings()
+
+
+def brace(closed):
+    """A pair of brass straps and steel lugs hold the copper tube clear of side branches."""
+    body = glass(closed)
+    body.nodes.pop()  # Keep both port collars, replacing the glass tube.
+    body.nodes.extend(sh.slab("CopperRun", sh.rounded(8, 8, (1,)), 6, 26, b.metal(COPPER)))
+    for low in (10, 19):
+        body.nodes.extend(sh.slab("Strap", sh.rounded(14, 14, (3, 1)), low, low + 3, b.metal(BRASS)))
+    for x in (-6, 6):
+        body.nodes.append(Box("Brace", (x, 16, 0), size=(3, 6, 10), paint=b.metal(STEEL)))
+        for z in (-5.5, 5.5):
+            body.nodes.append(Box("Pin", (x, 16, z), size=(2, 2, 1), paint=b.metal(BRASS)))
+    return body
+
+
+def add_fittings():
+    """A fitted pipe keeps the same item, drops and saved component."""
+    states = {}
+    for key, prefix in ((GLASS, ""), (CASE, "Cased")):
+        path = pipes.SERVER / f"Items/Infinite/{key}.json"
+        ref = json.loads(path.read_text(encoding="utf-8"))["BlockType"]
+        defaults = {field: ref[field] for field in ("CustomModel", "CustomModelTexture", "HitboxType")}
+        if key == GLASS:
+            states["Window"] = defaults
+        for label, definition in ref["State"]["Definitions"].items():
+            name = prefix + label[4:] if key == CASE else label
+            states[name] = {**defaults, **definition}
+    base = pack("Brace0", brace(0))
+    mesh = save_model("Brace", base)
+    for closed in range(4):
+        name = f"Brace{closed}"
+        if closed:
+            pack(name, brace(closed), base)
+        states[name] = {**mesh, **texture(name), "HitboxType": GLASS}
+    b.edit_item_of_many_states(b.KINETIC, pipes.PIPE, lambda block: block["State"]["Definitions"].update(states))
 
 
 def neutral_tile():

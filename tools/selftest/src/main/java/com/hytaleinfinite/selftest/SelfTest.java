@@ -332,6 +332,7 @@ final class SelfTest {
                 var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
                 int last = Math.max(gadgets.schedule(),
                     new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(80));
+                last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
                 step(last + 5, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();

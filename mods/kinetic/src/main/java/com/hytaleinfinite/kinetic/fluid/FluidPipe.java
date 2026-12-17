@@ -52,6 +52,15 @@ public final class FluidPipe implements Component<ChunkStore> {
         .documentation("Carries pressure from a mechanical pump.")
         .append(new KeyedCodec<>("Closed", Codec.INTEGER), (p, v) -> p.closed = v & 63, p -> p.closed)
         .documentation("Faces isolated with the wrench.").add()
+        .append(new KeyedCodec<>("Cover", Codec.STRING), (p, v) -> p.cover = switch (v) {
+            case "WINDOW" -> Cover.WINDOW;
+            case "CASE" -> Cover.CASE;
+            case "BRACE" -> Cover.BRACE;
+            default -> Cover.NONE;
+        }, p -> p.cover.name())
+        .documentation("Optional removable fitting on an ordinary pipe.").add()
+        .append(new KeyedCodec<>("Sockets", Codec.INTEGER), (p, v) -> p.sockets = v & 63, p -> p.sockets)
+        .documentation("World faces retained by a fitted case.").add()
         .append(new KeyedCodec<>("Glass", Codec.BOOLEAN), (p, v) -> p.glass = v, p -> p.glass)
         .documentation("A sight glass runs along local Y.").add()
         .append(new KeyedCodec<>("Encased", Codec.BOOLEAN), (p, v) -> p.encased = v, p -> p.encased)
@@ -61,7 +70,11 @@ public final class FluidPipe implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Sample", Codec.STRING), (p, v) -> p.sample = v, p -> p.sample)
         .documentation("Exact fluid selected with a container, cleared by the wrench.").add().build();
 
+    public enum Cover { NONE, WINDOW, CASE, BRACE }
+
     private int closed;
+    private Cover cover = Cover.NONE;
+    private int sockets;
     private boolean glass;
     private boolean encased;
     // The world saves rotation on the block itself.
@@ -72,16 +85,26 @@ public final class FluidPipe implements Component<ChunkStore> {
     @Nullable
     public static FluidPipe at(World world, int x, int y, int z) {
         FluidPipe pipe = BlockEntities.get(type, world, x, y, z);
-        if (pipe != null && pipe.glass) {
+        if (pipe != null && pipe.straight()) {
             pipe.front = Direction.of(Blocks.rotate(Blocks.rotation(world, x, y, z), 0, 1, 0));
         }
         return pipe;
     }
 
-    public boolean glass() { return glass; }
-    public boolean encased() { return encased; }
+    public Cover cover() { return cover; }
+    public boolean glass() { return glass || cover == Cover.WINDOW; }
+    public boolean encased() { return encased || cover == Cover.CASE; }
+    boolean straight() { return glass() || cover == Cover.BRACE; }
+
+    void fit(Cover next, int mask) {
+        cover = next;
+        sockets = next == Cover.CASE ? mask : 0;
+    }
     Direction front() { return front; }
-    boolean socket(Direction side) { return !glass || side.axis() == front.axis(); }
+    boolean socket(Direction side) {
+        if (cover == Cover.CASE) return (sockets & bit(side)) != 0;
+        return !straight() || side.axis() == front.axis();
+    }
 
     static int bit(Direction side) {
         return 1 << side.ordinal();
@@ -175,6 +198,8 @@ public final class FluidPipe implements Component<ChunkStore> {
 
     /** Routing, wrench clicks and the saved closed faces all stay in world coordinates. */
     String jointState(RotationTuple rotation, int connections) {
+        if (cover == Cover.BRACE) return "Brace" + ((open(front) ? 0 : 2) + (open(front.opposite()) ? 0 : 1));
+        if (cover == Cover.CASE) return "Cased" + LOCAL_MASKS[rotation.index()][sockets & ~closed];
         int local = LOCAL_MASKS[rotation.index()][connections];
         return (!sample.isEmpty() ? "Sample" : filter == Filter.PLAIN ? "Pipe" : filter.label) + local;
     }
@@ -183,6 +208,8 @@ public final class FluidPipe implements Component<ChunkStore> {
     public FluidPipe clone() {
         FluidPipe copy = new FluidPipe();
         copy.closed = closed;
+        copy.cover = cover;
+        copy.sockets = sockets;
         copy.glass = glass;
         copy.encased = encased;
         copy.front = front;
