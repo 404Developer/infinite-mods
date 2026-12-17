@@ -66,7 +66,12 @@ public final class WorkshopKit {
 
     public static void start(JavaPlugin plugin) {
         Backtank.start(plugin);
-        plugin.getEntityStoreRegistry().registerSystem(new DivingSuit());
+        var entities = plugin.getEntityStoreRegistry();
+        entities.registerSystem(new DivingSuit());
+        entities.registerSystem(new GripUse.BeforeBlock());
+        entities.registerSystem(new GripUse.AfterBlock());
+        entities.registerSystem(new GripUse.BeforeCreature());
+        entities.registerSystem(new GripUse.AfterCreature());
         var tracker = new BlockTracker(Toolbox.type) {};
         var chunks = plugin.getChunkStoreRegistry();
         chunks.registerSystem(tracker);

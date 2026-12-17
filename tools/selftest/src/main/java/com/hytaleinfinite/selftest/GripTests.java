@@ -4,14 +4,20 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.UseEntityEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.interaction.BlockHit;
@@ -22,6 +28,7 @@ import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
 import org.joml.Vector3d;
+import org.joml.Vector3i;
 
 record GripTests(SelfTest test, World world, int x, int y, int z) {
     private static final String OAK = "Wood_Hardwood_Planks";
@@ -126,11 +133,27 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             bar.setItemStackForSlot(next, new ItemStack("Tool_Pickaxe_Iron").withDurability(17), false);
         });
         test.later(delay * 8, () -> {
+            var manager = store.getComponent(ref, InteractionModule.get().getInteractionManagerComponent());
+            var context = InteractionContext.forInteraction(manager, ref, InteractionType.Use, store);
+            var point = new Vector3i(x, y, z);
+            var block = Blocks.type(world, x, y, z);
+            put(2, "Rock_Stone");
+            var behind = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, point, block);
+            store.invoke(ref, behind);
+            test.expect(behind.isCancelled() && bar.getItemStack(slot).getDurability() == 199,
+                "a wall cancels extended Use before wear");
+            put(2, "air");
+            var open = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, point, block);
+            store.invoke(ref, open);
+            if (!open.isCancelled()) store.invoke(ref, new UseBlockEvent.Post(world.getChunkStore(), InteractionType.Use, context, point, block));
+            test.expect(!open.isCancelled() && bar.getItemStack(slot).getDurability() == 198,
+                "a completed native block Use spends one grip stroke");
             boolean mined = WorkshopUse.primary(world, visitor.ref());
-            test.expect(mined && bar.getItemStack(next).getDurability() == 16 && bar.getItemStack(slot).getDurability() == 198,
+            test.expect(mined && bar.getItemStack(next).getDurability() == 16 && bar.getItemStack(slot).getDurability() == 197,
                 "a native pickaxe strike spends one use at each end · " + mined + " " + bar.getItemStack(next).getDurability());
             put(0, "air");
             put(3, "Rock_Stone");
+            Blocks.place(world, x, y - 1, z, "Rock_Stone", Direction.UP);
             bar.setItemStackForSlot(next, new ItemStack("Weapon_Sword_Iron").withDurability(17), false);
         });
         for (int i = 9; i <= 10; i++) {
@@ -144,6 +167,18 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
                 int hp = DefaultEntityStatTypes.getHealth();
                 float health = stats.get(hp).get();
                 test.later(3, () -> {
+                    var position = store.getComponent(npc, TransformComponent.getComponentType()).getPosition();
+                    var bounds = store.getComponent(npc, BoundingBox.getComponentType()).getBoundingBox();
+                    var centre = new Vector3d(bounds.min).add(bounds.max).mul(.5).add(position);
+                    head.setRotation(Rotation3f.lookAt(BlockHit.eye(store, ref), centre));
+                    var manager = store.getComponent(ref, InteractionModule.get().getInteractionManagerComponent());
+                    var context = InteractionContext.forInteraction(manager, ref, InteractionType.Use, store);
+                    var use = new UseEntityEvent.Pre(InteractionType.Use, context, npc);
+                    double life = bar.getItemStack(slot).getDurability();
+                    store.invoke(ref, use);
+                    if (!use.isCancelled()) store.invoke(ref, new UseEntityEvent.Post(InteractionType.Use, context, npc));
+                    test.expect(use.isCancelled() == blocked && bar.getItemStack(slot).getDurability() == life - (blocked ? 0 : 1),
+                        "extended creature Use respects cover and costs only on completion · " + blocked);
                     boolean hit = WorkshopUse.primary(world, visitor.ref());
                     boolean hurt = !npc.isValid() || stats.get(hp).get() < health;
                     test.expect(hit != blocked && hurt == hit && bar.getItemStack(next).getDurability() == (blocked ? 17 : 16),
@@ -154,6 +189,7 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             });
         }
         test.later(delay * 10 + 4, () -> {
+            Blocks.place(world, x, y - 1, z, "air", Direction.UP);
             restore(utility, other, shield);
             if (chosen < 0) off.setActiveSlot(chosen, ref, store);
             restore(bar, slot, original);
