@@ -3,15 +3,21 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingUse;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
+import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.*;
@@ -83,6 +89,61 @@ record EjectorTests(SelfTest test, World world, int x, int y, int z) {
         }));
     }
 
+    private HandlingUnit launcher(int i) {
+        test.place(x + i - 1, y, z, MOTOR, EAST);
+        KineticSource.set(world, x + i - 1, y, z, 256);
+        test.place(x + i, y, z, Handling.EJECTOR, UP);
+        test.expect(ItemLookup.find(world, x + i, y, z, UP).insert(stamped(5), false) == 5, "load test route " + i);
+        return HandlingUnit.at(world, x + i, y, z);
+    }
+
+    private void landings(Runnable then) {
+        var ground = launcher(3);
+        test.place(x + 3, y, z + 3, "Rock_Stone", UP);
+        var air = launcher(6);
+        test.place(x + 6, y - 2, z + 3, "Rock_Stone", UP);
+        var intercepted = launcher(9);
+        test.place(x + 9, y, z + 3, DEPOT, UP);
+        test.place(x + 9, y + 2, z + 2, DEPOT, UP);
+        var chained = launcher(12);
+        test.place(x + 12, y, z + 3, Handling.EJECTOR, UP);
+        test.place(x + 11, y, z + 3, MOTOR, EAST);
+        KineticSource.set(world, x + 11, y, z + 3, 256);
+        HandlingUse.adjust(world, x + 12, y, z + 3, null, false, true);
+        var second = HandlingUnit.at(world, x + 12, y, z + 3);
+        test.place(x + 12, y, z + 6, DEPOT, UP);
+        var ontoBelt = launcher(15);
+        test.place(x + 15, y, z + 2, "Kinetic_Shaft", EAST);
+        test.place(x + 15, y, z + 6, "Kinetic_Shaft", EAST);
+        var plan = BeltBuilder.plan(world, new Vector3i(x + 15, y, z + 2), new Vector3i(x + 15, y, z + 6));
+        if (test.expect(plan.path() != null, "build a stationary landing belt")) BeltBuilder.build(world, plan);
+        test.when(() -> ground.delivered() == 5 && air.delivered() == 5 && intercepted.delivered() == 5
+            && ontoBelt.delivered() == 5, 90, () -> {
+            var landing = ItemLookup.find(world, x + 9, y + 2, z + 2, UP);
+            var beyond = ItemLookup.find(world, x + 9, y, z + 3, UP);
+            test.expect(stamped(5).equals(landing.extract(99, s -> true, false))
+                && beyond.extract(99, s -> true, false) == null, "the first receiver in the arc catches the load");
+            var belt = ItemLookup.find(world, x + 15, y, z + 3, UP);
+            test.expect(belt != null && stamped(5).equals(belt.extract(99, s -> true, false)),
+                "a thrown stack can land on a stopped belt");
+            test.later(15, () -> {
+                for (int i : new int[]{3, 6}) {
+                    var bin = ContainerPort.of(new SimpleItemContainer((short) 4));
+                    DroppedItems.collect(world, new Vector3d(x + i, y - 2, z + 2),
+                        new Vector3d(x + i + 1, y + 3, z + 5), bin);
+                    test.expect(stamped(5).equals(bin.extract(99, s -> true, false)), "one real drop lands at " + i);
+                }
+                test.when(() -> second.delivered() == 5, 130, () -> {
+                    var depot = ItemLookup.find(world, x + 12, y, z + 6, UP);
+                    test.expect(chained.delivered() == 5 && second.launchSize() == 1 && second.contents().isEmpty()
+                        && stamped(5).equals(depot.extract(99, s -> true, false)),
+                        "a one-item spring splits an incoming load of five without loss");
+                    then.run();
+                });
+            });
+        });
+    }
+
     private void overlap(HandlingUnit pad, Runnable then) {
         KineticSource.set(world, x - 1, y, z, 256);
         var in = ItemLookup.find(world, x, y, z, UP);
@@ -112,7 +173,7 @@ record EjectorTests(SelfTest test, World world, int x, int y, int z) {
                     var out = ItemLookup.find(world, x, y, z + 3, UP);
                     test.expect(pad.contents().isEmpty() && stamped(8).equals(out.extract(99, s -> true, false))
                         && Handling.shown(world, x, y, z).isEmpty(), "land both loads exactly once and clear the displays");
-                    then.run();
+                    landings(then);
                 });
             });
         });

@@ -630,7 +630,16 @@ public final class Belts {
     }
 
     /** A belt, for what hands it things: while it's going, from above, behind or the side. */
-    private record Port(Ride ride, Direction side) implements ItemPort {
+    /** A falling load can settle on a stopped belt without driving a side feed. */
+    @Nullable
+    public static ItemPort landing(World world, int x, int y, int z) {
+        Ride ride = ride(world, x, y, z);
+        return ride == null ? null : new Port(ride, Direction.UP, true);
+    }
+
+    private record Port(Ride ride, Direction side, boolean falling) implements ItemPort {
+        Port(Ride ride, Direction side) { this(ride, side, false); }
+
         @Override
         public int insert(@Nonnull ItemStack stack, boolean simulate) {
             if (ItemStack.isEmpty(stack) || !canInsert() || !ride.hasRoom(side)) {
@@ -656,7 +665,7 @@ public final class Belts {
         public boolean canInsert() {
             if (!ride.current()) return false;
             int way = ride.way();
-            return way != 0 && side != Direction.DOWN && side != out(ride.path, way);
+            return falling || way != 0 && side != Direction.DOWN && side != out(ride.path, way);
         }
 
         @Override

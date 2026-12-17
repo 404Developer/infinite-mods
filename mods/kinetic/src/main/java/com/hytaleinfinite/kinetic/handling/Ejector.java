@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.handling.Handling.Station;
 import org.joml.Vector3d;
 
@@ -14,8 +15,6 @@ import static com.hytaleinfinite.kinetic.handling.HandlingUnit.Stage.*;
 
 /** The spring winds under load. A flight is a saved fraction of an arc, never a second real stack. */
 final class Ejector {
-    private static final double PAD = 20 / 32.0;
-
     private Ejector() {}
 
     static int load(HandlingUnit h, ItemStack stack, boolean simulate) {
@@ -32,15 +31,13 @@ final class Ejector {
     }
 
     static long landing(Station at) {
-        return landing(at, at.unit().distance, at.unit().rise);
-    }
-
-    private static long landing(Station at, int distance, int rise) {
-        return BlockPos.offset(at.pos(), distance * at.front().dx, rise, distance * at.front().dz);
+        return new EjectorArc(at, at.unit().distance, at.unit().rise).landing();
     }
 
     private static ItemPort receiver(Station at, long dest) {
-        return Handling.target(at.world(), BlockPos.x(dest), BlockPos.y(dest), BlockPos.z(dest), Direction.UP);
+        int x = BlockPos.x(dest), y = BlockPos.y(dest), z = BlockPos.z(dest);
+        var belt = Belts.landing(at.world(), x, y, z);
+        return belt != null ? belt : Handling.target(at.world(), x, y, z, Direction.UP);
     }
 
     static String aim(Station at, long target) {
@@ -59,36 +56,9 @@ final class Ejector {
         return Handling.settings(at);
     }
 
-    private static double height(int distance, int rise, double t) {
-        double arch = .75 + .21 * distance + .55 * Math.abs(rise);
-        return PAD + (1 + rise - PAD) * t + 4 * arch * t * (1 - t);
-    }
-
     static Vector3d position(Station at, EjectorFlight flight) {
-        if (flight == null) return new Vector3d(at.x() + .5, at.y() + PAD, at.z() + .5);
-        double t = flight.progress;
-        return new Vector3d(at.x() + .5 + at.front().dx * t * flight.distance,
-            at.y() + height(flight.distance, flight.rise, t), at.z() + .5 + at.front().dz * t * flight.distance);
-    }
-
-    /** Trace the load including headroom, only through loaded cells. Check each segment again in flight. */
-    private static boolean clear(Station at, int distance, int rise, double from, double to) {
-        int steps = Math.max(1, (int) Math.ceil((to - from) * (16 + 4 * (distance + Math.abs(rise)))));
-        for (int i = 0; i <= steps; i++) {
-            double t = from + (to - from) * i / steps;
-            int along = (int) Math.floor(.5 + distance * t);
-            int x = at.x() + at.front().dx * along, z = at.z() + at.front().dz * along;
-            double y = at.y() + height(distance, rise, t);
-            for (int cell = (int) Math.floor(y); cell <= (int) Math.floor(y + .35); cell++) {
-                if (along == 0 && cell == at.y()) {
-                    continue;
-                }
-                if (!Blocks.isClear(Blocks.type(at.world(), x, cell, z))) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return flight == null ? new Vector3d(at.x() + .5, at.y() + EjectorArc.PAD, at.z() + .5)
+            : new EjectorArc(at, flight.distance, flight.rise).point(flight.progress);
     }
 
     static void tick(Station at, boolean locked) {
@@ -139,11 +109,12 @@ final class Ejector {
         if (h.progress < 1 || !at.due()) {
             return;
         }
-        var target = receiver(at, landing(at));
-        if (target == null || !target.canInsert() || target.insert(h.cargo, true) < h.cargo.getQuantity()) {
-            h.status = "Landing port missing or full";
-        } else if (!clear(at, h.distance, h.rise, 0, 1)) {
-            h.status = "Flight path blocked or unloaded";
+        var hit = new EjectorArc(at, h.distance, h.rise).trace(0, 1);
+        var target = hit.unloaded() ? null : receiver(at, hit.block());
+        if (hit.unloaded()) {
+            h.status = "Flight path unloaded";
+        } else if (target != null && (!target.canInsert() || target.insert(h.cargo, true) <= 0)) {
+            h.status = "Waiting for landing space";
         } else {
             h.flights.add(new EjectorFlight(h.cargo, h.distance, h.rise, 0));
             h.cargo = null;
@@ -159,18 +130,32 @@ final class Ejector {
         var h = at.unit();
         double seconds = .45 + .07 * Math.hypot(flight.distance, flight.rise);
         double next = Math.min(1, flight.progress + 1 / (seconds * at.world().getTps()));
-        if (!clear(at, flight.distance, flight.rise, flight.progress, next)) {
-            h.status = "Flight paused · Clear the path";
-            return false;
+        var arc = new EjectorArc(at, flight.distance, flight.rise);
+        var hit = arc.trace(flight.progress, next);
+        if (hit != null) {
+            if (hit.unloaded()) {
+                h.status = "Flight paused · Path unloaded";
+                return false;
+            }
+            next = hit.t();
         }
         if (flight.progress != next) {
             flight.progress = next;
             h.status = "Airborne";
             at.save();
         }
-        if (next < 1) return false;
-        var target = receiver(at, landing(at, flight.distance, flight.rise));
-        int put = target == null || !target.canInsert() ? 0 : target.insert(flight.cargo, false);
+        if (hit == null) return false;
+        var target = receiver(at, hit.block());
+        int put;
+        if (target == null) {
+            // An open landing produces a real drop only after the world accepts ownership.
+            var point = arc.point(next);
+            if (next == 1) point.y += .08;
+            put = DroppedItems.spawn(at.world(), point, new Vector3d(), flight.cargo) == null
+                ? 0 : flight.cargo.getQuantity();
+        } else {
+            put = !target.canInsert() ? 0 : target.insert(flight.cargo, false);
+        }
         if (put > 0) {
             h.record(put);
             at.save();

@@ -205,7 +205,8 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x + 16, y, z + 4, MOTOR, EAST);
         put(17, 4, EJECTOR);
         test.place(x + 17, y + 1, z + 9, DEPOT, UP);
-        test.place(x + 17, y + 3, z + 6, "Rock_Stone", UP);
+        test.place(x + 17, y + 3, z + 6, DEPOT, UP);
+        port(17, 3, 6).insert(new ItemStack(STICK, 1), false);
         test.place(x + 23, y - 1, z + 16, "Rock_Stone", UP);
         put(23, 16, EJECTOR);
     }
@@ -370,7 +371,8 @@ record HandlingTests(SelfTest test, World world, int x, int y, int z) {
         put(4, 3, "air");
         var pad = at(17, 4);
         test.expect(tagged(pad.cargo(), 4) && pad.stage() == CHARGING && pad.progress() == 1
-            && "Loaded".equals(Blocks.state(world, x + 17, y, z + 4)), "a low ceiling blocks a wound ejector");
+            && "Loaded".equals(Blocks.state(world, x + 17, y, z + 4)), "a busy receiver in the arc holds a wound ejector");
+        port(17, 3, 6).extract(1, s -> true, false);
         test.place(x + 17, y + 3, z + 6, "air", UP);
         test.when(() -> at(17, 4).stage() == FLIGHT && at(17, 4).progress() >= .18, 30, this::airborne);
     }
