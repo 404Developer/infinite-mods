@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -66,18 +67,18 @@ public final class Passengers implements Resource<EntityStore> {
 
     boolean supported(ElevatorDeck deck) {
         var surface = surfaces.get(deck.pulley());
-        return surface != null && surface.covers(deck.mask()) && surface.ready(deck.world().getTick());
+        return surface != null && surface.covers(deck.floor()) && surface.ready(deck.world().getTick());
     }
 
     /** Prepare the floor as the gates close, before withdrawing the stationary blocks. */
     private boolean board(ElevatorDeck deck, double feet) {
         var surface = surfaces.get(deck.pulley());
-        if (surface == null || !surface.covers(deck.mask())) {
+        if (surface == null || !surface.covers(deck.floor())) {
             if (surface != null) {
                 surfaces.remove(deck.pulley());
                 surface.remove();
             }
-            surface = new ElevatorSurface(deck.mask());
+            surface = new ElevatorSurface(deck.floor());
             if (!surface.install(deck, feet)) return false;
             surfaces.put(deck.pulley(), surface);
         }
@@ -114,9 +115,10 @@ public final class Passengers implements Resource<EntityStore> {
         double headroom = Math.max(feet, to) + 2;
         double high = nextCell < y ? Math.max(headroom, y + 3) : headroom;
         var store = world.getEntityStore().getStore();
-        var nearby = new LinkedHashSet<>(Creatures.touching(world, new Vector3d(x - 1, low, z - 1),
-            new Vector3d(x + 2, high, z + 2)));
-        nearby.addAll(DroppedItems.within(world, new Vector3d(x - 1, low, z - 1), new Vector3d(x + 2, high, z + 2)));
+        int radius = deck.floor().radius();
+        var nearby = new LinkedHashSet<>(Creatures.touching(world, new Vector3d(x - radius, low, z - radius),
+            new Vector3d(x + radius + 1, high, z + radius + 1)));
+        nearby.addAll(DroppedItems.within(world, new Vector3d(x - radius, low, z - radius), new Vector3d(x + radius + 1, high, z + radius + 1)));
         // Both boarding and changes of world can precede a spatial index update.
         for (var player : world.getPlayerRefs()) {
             var ref = player.getReference();
@@ -140,23 +142,22 @@ public final class Passengers implements Resource<EntityStore> {
                 continue;
             }
             var at = transform.getPosition();
-            if (Math.abs(at.x - x - .5) > 4 || Math.abs(at.z - z - .5) > 4) {
+            if (Math.abs(at.x - x - .5) > radius + 3 || Math.abs(at.z - z - .5) > radius + 3) {
                 continue;
             }
             var body = ElevatorRide.Body.at(ref, at, deck.pulley());
-            int overlap = deck.mask() & body.columns();
-            if (overlap == 0 || body.soles() >= high || body.head() <= low) {
+            if (!body.columns().intersects(deck.floor().columns()) || body.soles() >= high || body.head() <= low) {
                 continue;
             }
-            if (body.soles() >= headroom && !underRoof(world, x, y, z, overlap)) {
+            if (body.soles() >= headroom && !underRoof(world, x, y, z, deck.floor(), body.columns())) {
                 continue;
             }
             var player = store.getComponent(ref, Player.getComponentType());
             boolean item = store.getComponent(ref, ItemComponent.getComponentType()) != null;
-            if (player != null && body.columns() != overlap) {
+            if (player != null && !deck.floor().covers(body.columns())) {
                 return "Step fully onto the platform";
             }
-            if (!body.fits(deck.mask())) {
+            if (!body.fits(deck.floor())) {
                 if (item) continue;
                 return OBSTRUCTED;
             }
@@ -191,9 +192,9 @@ public final class Passengers implements Resource<EntityStore> {
         return null;
     }
 
-    private static boolean underRoof(World world, int x, int y, int z, int overlap) {
-        for (int bit = 0; bit < 9; bit++) {
-            if ((overlap & 1 << bit) != 0 && !Elevators.air(world, x + bit % 3 - 1, y + 3, z + bit / 3 - 1)) {
+    private static boolean underRoof(World world, int x, int y, int z, CabinFloor floor, BitSet columns) {
+        for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
+            if (floor.columns().get(bit) && !Elevators.air(world, x + CabinCells.x(bit), y + 3, z + CabinCells.z(bit))) {
                 return true;
             }
         }

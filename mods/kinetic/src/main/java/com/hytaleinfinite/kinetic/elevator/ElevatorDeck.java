@@ -23,7 +23,7 @@ import static com.hytaleinfinite.kinetic.elevator.ElevatorCabin.carries;
 import static com.hytaleinfinite.kinetic.elevator.Elevators.*;
 
 /** The connected floor defines both the riding surface and the boundary for cabin glue. */
-record ElevatorDeck(World world, long pulley, long center, int mask, long joined) {
+record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, long joined) {
     static final String ANCHOR = "Kinetic_Elevator_Anchor";
     private static final int CORE = 1 << 4;
     private static final String[] SLIDING = new String[STEPS];
@@ -32,7 +32,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
 
     /** Display snapshots after a move need only the visible floor footprint. */
     ElevatorDeck(World world, long pulley, long center, int mask) {
-        this(world, pulley, center, mask, 0);
+        this(world, pulley, center, CabinFloor.of(mask), 0);
     }
 
     static {
@@ -73,9 +73,9 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
         return found;
     }
 
-    boolean contains(int dx, int dz) {
-        return dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1 && (mask & 1 << (dx + 3 * dz + 4)) != 0;
-    }
+    int mask() { return floor.core(); }
+
+    boolean contains(int dx, int dz) { return floor.contains(dx, dz); }
 
     static long panel(long pos, int bit) {
         return CabinCells.floor(pos, bit);
@@ -110,7 +110,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
                 return null;
             }
         }
-        return new ElevatorDeck(world, pulley, center, mask, joined);
+        return new ElevatorDeck(world, pulley, center, CabinFloor.of(mask), joined);
     }
 
     /** Check the swept floor, two blocks for passengers and every wall and roof cell before writing. */
@@ -147,7 +147,7 @@ record ElevatorDeck(World world, long pulley, long center, int mask, long joined
         int high = Math.max((int) Math.ceil(feet), Math.ceilDiv(Math.max(step, next), STEPS)) + 1 - y;
         var custom = new BitSet();
         for (int bit = 0; bit < 9; bit++) {
-            if ((mask & 1 << bit) == 0) {
+            if (!floor.columns().get(bit)) {
                 continue;
             }
             long pos = panel(center, bit);

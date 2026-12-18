@@ -28,13 +28,13 @@ import org.joml.Vector3d;
 final class ElevatorSurface {
     private static final String MODEL = "Kinetic_Elevator_Surface";
     private static final double THICKNESS = .125;
-    private final int panels;
+    private final CabinFloor panels;
     private final List<Ref<EntityStore>> plates = new ArrayList<>();
     private long ready;
     private boolean visited;
     private int docked;
 
-    ElevatorSurface(int panels) {
+    ElevatorSurface(CabinFloor panels) {
         this.panels = panels;
     }
 
@@ -42,8 +42,8 @@ final class ElevatorSurface {
         return List.copyOf(plates);
     }
 
-    boolean covers(int mask) {
-        return panels == mask && !plates.isEmpty() && plates.stream().allMatch(Ref::isValid);
+    boolean covers(CabinFloor mask) {
+        return panels.equals(mask) && !plates.isEmpty() && plates.stream().allMatch(Ref::isValid);
     }
 
     boolean ready(long tick) {
@@ -57,20 +57,10 @@ final class ElevatorSurface {
         if (asset == null || contact == null || contact.getCollisionType() != CollisionType.Hard
                 || !contact.getAllowEntityAnchoring() || contact.toPacket().rotateAnchoredEntities) return false;
         var store = deck.world().getEntityStore().getStore();
-        for (int left = panels; left != 0;) {
-            int first = Integer.numberOfTrailingZeros(left);
-            int column = first % 3, row = first / 3;
-            int width = 1, depth = 1;
-            while (column + width < 3 && (left & 1 << (first + width)) != 0) width++;
-            int stripe = ((1 << width) - 1) << first;
-            left &= ~stripe;
-            while (row + depth < 3 && (left & (stripe << 3)) == stripe << 3) {
-                stripe <<= 3;
-                left &= ~stripe;
-                depth++;
-            }
-            var at = new Vector3d(BlockPos.x(deck.center()) + column - 1 + width * .5, feet - THICKNESS,
-                BlockPos.z(deck.center()) + row - 1 + depth * .5);
+        for (var rectangle : panels.plates()) {
+            int width = rectangle.width(), depth = rectangle.depth();
+            var at = new Vector3d(BlockPos.x(deck.center()) + rectangle.x() + width * .5, feet - THICKNESS,
+                BlockPos.z(deck.center()) + rectangle.z() + depth * .5);
             var box = new Box(-width * .5, 0, -depth * .5, width * .5, THICKNESS, depth * .5);
             var holder = EntityStore.REGISTRY.newHolder();
             holder.addComponent(UUIDComponent.getComponentType(), UUIDComponent.randomUUID());

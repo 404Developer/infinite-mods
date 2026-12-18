@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.Arrays;
+import java.util.BitSet;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
@@ -24,7 +25,7 @@ final class ElevatorRide {
     private static final double EPSILON = 1e-7;
     final long pulley;
     final Ref<EntityStore> rider;
-    private final int panels;
+    private final CabinFloor panels;
     private final boolean item;
     private final double[] recent;
     private int oldest;
@@ -36,7 +37,7 @@ final class ElevatorRide {
     ElevatorRide(ElevatorDeck deck, Ref<EntityStore> rider, double feet, boolean item) {
         this.item = item;
         this.pulley = deck.pulley();
-        this.panels = deck.mask();
+        this.panels = deck.floor();
         this.rider = rider;
         this.feet = feet;
         // Keep about an eighth of a second of actual support heights, including during a brake.
@@ -44,8 +45,8 @@ final class ElevatorRide {
         Arrays.fill(recent, feet);
     }
 
-    /** Bounds relative to the current stance. Bit nine marks any part beyond the 3 by 3 footprint. */
-    record Body(double soles, double head, double bottom, int columns) {
+    /** Bounds relative to the current stance. A final sentinel bit marks any overhang. */
+    record Body(double soles, double head, double bottom, BitSet columns) {
         static Body at(Ref<EntityStore> rider, Vector3d at, long pulley) {
             var bounds = rider.getStore().getComponent(rider, BoundingBox.getComponentType());
             var box = bounds == null ? null : bounds.getBoundingBox();
@@ -58,17 +59,19 @@ final class ElevatorRide {
             double east = x + (box == null ? .35 : box.max.x) - EPSILON;
             double north = z + (box == null ? -.35 : box.min.z) + EPSILON;
             double south = z + (box == null ? .35 : box.max.z) - EPSILON;
-            int columns = west < -1 || east > 2 || north < -1 || south > 2 ? 1 << 9 : 0;
-            for (int dx = Math.max(-1, (int) Math.floor(west)); dx <= 1 && dx < east; dx++) {
-                for (int dz = Math.max(-1, (int) Math.floor(north)); dz <= 1 && dz < south; dz++) {
-                    columns |= 1 << (dx + 3 * dz + 4);
+            var columns = new BitSet();
+            int r = CabinCells.RADIUS;
+            if (west < -r || east > r + 1 || north < -r || south > r + 1) columns.set(CabinCells.COLUMNS);
+            for (int dx = Math.max(-r, (int) Math.floor(west)); dx <= r && dx < east; dx++) {
+                for (int dz = Math.max(-r, (int) Math.floor(north)); dz <= r && dz < south; dz++) {
+                    columns.set(CabinCells.column(dx, dz));
                 }
             }
             return new Body(at.y + bottom, at.y + top, bottom, columns);
         }
 
-        boolean fits(int panels) {
-            return columns != 0 && (columns & ~panels) == 0 && head - soles <= 2 - 1.0 / Elevator.STEPS + EPSILON;
+        boolean fits(CabinFloor panels) {
+            return panels.covers(columns) && head - soles <= 2 - 1.0 / Elevator.STEPS + EPSILON;
         }
     }
 
