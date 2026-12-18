@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.control.Control;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.steam.SteamPart;
 import com.hytaleinfinite.kinetic.steam.SteamPower;
@@ -18,7 +19,7 @@ import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
-/** Detached settings for non-inventory controls. A failed move restores the original wiring and references. */
+/** Detached settings and single-item displays. A failed move restores the original wiring and references. */
 public final class MountedControl implements BlockMotion.Settings {
     public enum Kind { SWITCH, THRESHOLD, INSTRUMENT, CONTACT, WHISTLE }
 
@@ -66,7 +67,7 @@ public final class MountedControl implements BlockMotion.Settings {
         var kind = KINDS.get(id);
         if (!id.equals(expected) || kind == null) return false;
         return (control != null) == (kind == Kind.SWITCH) && (threshold != null) == (kind == Kind.THRESHOLD)
-            && (instrument != null) == (kind == Kind.INSTRUMENT) && (instrument == null || instrument.displayItem() == null)
+            && (instrument != null) == (kind == Kind.INSTRUMENT) && (instrument == null || movable(id, instrument))
             && (whistle != null) == (kind == Kind.WHISTLE) && (whistle == null || whistle.detached())
             && (kind == Kind.CONTACT ? contact >= 0 && contact <= 3 : contact == -1);
     }
@@ -120,11 +121,28 @@ public final class MountedControl implements BlockMotion.Settings {
             }
             case INSTRUMENT -> {
                 var s = Instrument.at(world, x, y, z);
-                if (s == null || s.displayItem() != null) return null;
+                if (s == null || !movable(copy.id, s)) return null;
                 copy.instrument = s.clone();
             }
         }
         return copy;
+    }
+
+    private static boolean movable(String id, Instrument s) {
+        boolean stand = Instruments.STAND.equals(id);
+        if (stand && s.output() != 0) return false;
+        var display = s.displayItem();
+        return display == null || (stand || Instruments.PLACARD.equals(id)) && display.isValid() && display.getQuantity() == 1;
+    }
+
+    @Override public boolean lift(World world, long pos) {
+        if (!Instruments.PLACARD.equals(id) && !Instruments.STAND.equals(id)) return true;
+        var target = Instrument.at(world, x(pos), y(pos), z(pos));
+        return target != null && instrument != null && movable(id, target) && target.detachDisplay(instrument.displayItem());
+    }
+
+    @Override public void withdraw(World world, long pos) {
+        lift(world, pos);
     }
 
     @Override public boolean restore(World world, long pos) {

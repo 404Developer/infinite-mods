@@ -13,6 +13,9 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hytaleinfinite.kinetic.rail.PackedCart;
+import com.hytaleinfinite.kinetic.instruments.ItemPlacard;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import org.joml.Vector3i;
 import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -468,6 +471,9 @@ final class AssemblyProgramTests {
     }
 
     private void kitchen() {
+        var sample = new ItemStack("Ingredient_Bar_Iron").withMetadata("Lot", Codec.INTEGER, 23);
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, sample);
         var east = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
             && Direction.of(Blocks.rotate(r, 0, 0, -1)) == Direction.EAST).findFirst().orElseThrow();
         test.step(1, () -> {
@@ -480,7 +486,8 @@ final class AssemblyProgramTests {
         });
         test.step(6, () -> {
             use(3, new ItemStack(Railways.WAGON), true, PARKED);
-            for (int i = 3; i <= 6; i++) test.place(x + i, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+            for (int i = 3; i <= 7; i++) test.place(x + i, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+            test.place(x + 7, y + 2, z, Instruments.PLACARD, Direction.UP);
             test.expect(Blocks.place(world, x + 3, y + 2, z, "Bench_Campfire", RotationTuple.NONE)
                 && Blocks.place(world, x + 5, y + 2, z, "Bench_Furnace", RotationTuple.NONE)
                 && Blocks.place(world, x + 6, y + 2, z, "Bench_Campfire", RotationTuple.NONE), "place the galley and furnace");
@@ -489,14 +496,17 @@ final class AssemblyProgramTests {
             && light(6, "Food_Wildmeat_Raw", 3),
             "light the kitchen and furnace before lifting"));
         test.step(22, () -> {
+            test.expect(ItemPlacard.use(world, new Vector3i(x + 7, y + 2, z), false, hand, (short) 0) == ItemPlacard.Action.MOUNTED
+                && hand.isEmpty(), "mount a paid sample aboard the kitchen");
             var third = kitchenBench(6);
             if (!test.expect(third != null && third.isActive(), "begin a third job before filling the tray")) return;
             var tray = third.getOutputContainer();
             for (short slot = 0; slot < tray.getCapacity(); slot++)
                 tray.setItemStackForSlot(slot, new ItemStack("Ingredient_Stick"), false);
-            if (!test.expect(Bonds.join(world, floor(3), floor(6)) == 3
+            if (!test.expect(Bonds.join(world, floor(3), floor(7)) == 4
+                && Bonds.join(world, floor(7), BlockPos.offset(floor(7), Direction.UP)) == 1
                 && Bonds.join(world, floor(5), BlockPos.offset(floor(5), Direction.UP)) == 1
-                && WagonBody.attach(world, BlockPos.offset(floor(3), Direction.DOWN), false) == 7
+                && WagonBody.attach(world, BlockPos.offset(floor(3), Direction.DOWN), false) == 9
                 && rail(3).contents().contains(new ItemStack("Food_Wildmeat_Raw", 2)) && rail(3).contents().contains(new ItemStack("Ore_Copper")),
                 "lift three processors with ingredients · " + rail(3).bodyStatus())) return;
             use(3, null, false, RELEASED);
@@ -507,6 +517,7 @@ final class AssemblyProgramTests {
             if (!test.expect(rolling != null, "check the stove between stations")) return;
             var data = Rail.CODEC.encode(rolling, new ExtraInfo());
             var copy = Rail.CODEC.decode(data, new ExtraInfo());
+            test.expect(java.util.Collections.frequency(copy.contents(), sample) == 1, "a saved train owns one placard sample");
             test.expect(copy.contents().contains(new ItemStack("Food_Wildmeat_Cooked"))
                 && copy.contents().contains(new ItemStack("Food_Wildmeat_Raw"))
                 && copy.contents().contains(new ItemStack("Ore_Copper")) && copy.contents().equals(rolling.contents()),
@@ -522,10 +533,12 @@ final class AssemblyProgramTests {
                 "a full tray holds the next job without consuming or discarding ingredients");
             use(21, null, false, POWER);
             use(21, null, false, PARKED);
-            test.expect(WagonBody.attach(world, BlockPos.offset(floor(21), Direction.DOWN), true) == 7,
+            test.expect(WagonBody.attach(world, BlockPos.offset(floor(21), Direction.DOWN), true) == 9,
                 "return the finished jobs to native benches · " + end.bodyStatus());
         });
         test.step(379, () -> {
+            test.expect(ItemPlacard.use(world, new Vector3i(x + 25, y + 2, z), true, hand, (short) 0) == ItemPlacard.Action.TAKEN
+                && sample.equals(hand.getItemStack((short) 0)), "collect the marked sample from the returned placard");
             var fire = kitchenBench(21);
             var smelter = kitchenBench(23);
             test.expect(fire != null && smelter != null && fire.getInputContainer().isEmpty() && smelter.getInputContainer().isEmpty()

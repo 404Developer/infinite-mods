@@ -1,6 +1,10 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.kinetic.instruments.ItemPlacard;
+import org.joml.Vector3i;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalReadings;
@@ -26,7 +30,7 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
     private static final String[] DEVICES = {
         "Kinetic_Analog_Lever", "Kinetic_Pulse_Repeater", "Kinetic_Pulse_Extender", "Kinetic_Timer",
         "Kinetic_Powered_Latch", "Kinetic_Toggle_Latch", "Kinetic_Threshold_Switch",
-        WIRELESS, OBSERVER, LINK, BOARD, TUBE, LAMP, CLOCK, SURPRISE, SIGN, BELL
+        WIRELESS, OBSERVER, LINK, BOARD, TUBE, LAMP, CLOCK, SURPRISE, SIGN, BELL, PLACARD, STAND
     };
 
     private void fittings() {
@@ -93,6 +97,9 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
 
     void schedule() {
         fittings();
+        var sample = new ItemStack("Ingredient_Bar_Iron").withMetadata("Lot", com.hypixel.hytale.codec.Codec.INTEGER, 17);
+        var bar = new SimpleItemContainer((short) 1);
+        bar.setItemStackForSlot((short) 0, sample);
         test.step(35, () -> {
             for (int i = 0; i < DEVICES.length; i++) test.place(x + i, y, z, DEVICES[i], UP);
             test.place(x + 10, y, z + 1, "Rock_Stone", UP);
@@ -105,6 +112,8 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
             ThresholdSwitch.at(world, x + 6, y, z).configure(17, 81, true, SignalReadings.Kind.AUTO);
             Instruments.configure(world, x + 9, y, z, 5, Instrument.Port.LEFT, Instrument.Mode.TEXT, 2, "HOIST", "");
             InstrumentUse.adjust(world, x + 13, y, z, false, null, false);
+            test.expect(ItemPlacard.use(world, new Vector3i(x + 17, y, z), false, bar, (short) 0) == ItemPlacard.Action.MOUNTED
+                && bar.isEmpty(), "pay a marked sample before moving a placard");
             long[] row = new long[DEVICES.length];
             for (int i = 0; i < DEVICES.length; i++) {
                 row[i] = BlockPos.pack(x + i, y, z);
@@ -121,6 +130,8 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(Controls.setting(world, x, y, j) == 9 && Controls.setting(world, x + 1, y, j) == 3199
                 && Controls.inverted(world, x + 1, y, j) && Controls.queue(world, x + 1, y, j)
                 && Controls.output(world, x + 5, y, j) == 15, "carried lever, queued repeater and toggle latch retain state");
+            test.expect(ItemPlacard.use(world, new Vector3i(x + 17, y, j), true, bar, (short) 0) == ItemPlacard.Action.TAKEN
+                && sample.equals(bar.getItemStack((short) 0)), "a carried placard returns its one paid sample and metadata");
             var gauge = ThresholdSwitch.at(world, x + 6, y, j);
             test.expect(gauge != null && gauge.low() == 17 && gauge.high() == 81 && gauge.inverted(),
                 "threshold settings reach the moving deck");

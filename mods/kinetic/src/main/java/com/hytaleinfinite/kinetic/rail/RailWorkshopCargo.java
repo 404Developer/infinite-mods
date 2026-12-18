@@ -303,6 +303,10 @@ public final class RailWorkshopCargo {
                 if (hold != null) drops.addAll(hold.contents());
                 if (mount != null && mount.shaft != null) drops.addAll(mount.shaft.contents());
                 if (mount != null && mount.bench != null) mount.bench.drops(drops);
+                if (mount != null && mount.control != null && mount.control.instrument() != null) {
+                    var display = mount.control.instrument().displayItem();
+                    if (display != null) drops.add(display);
+                }
             }
         }
         return drops;
@@ -406,7 +410,7 @@ public final class RailWorkshopCargo {
             if (MountedControl.handles(id)) {
                 if (pending.containsKey(key)) return true;
                 var control = MountedControl.capture(world, pos);
-                if (control == null || !control.matches(id)) return false;
+                if (control == null || !control.matches(id) || !control.lift(world, pos)) return false;
                 var mount = new Mount(key, id, null, null);
                 mount.control = control;
                 pending.put(key, mount);

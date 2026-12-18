@@ -232,6 +232,13 @@ public final class Instrument implements Component<ChunkStore> {
     public Tone tone() { return tone; }
     public String chime() { return tone.sound; }
     @Nullable public ItemStack displayItem() { return displayItem; }
+
+    /** The mover has already reserved this exact item in a detached copy. */
+    public boolean detachDisplay(@Nullable ItemStack expected) {
+        if (!java.util.Objects.equals(displayItem, expected)) return false;
+        displayItem = null;
+        return true;
+    }
     public WorkshopSign sign() { return sign; }
     public int row() { return row; }
     public int height() { return height; }

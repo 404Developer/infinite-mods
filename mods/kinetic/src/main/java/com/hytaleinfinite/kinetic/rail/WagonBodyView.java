@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
+import com.hytaleinfinite.api.item.ItemDisplays;
 import com.hytaleinfinite.kinetic.mobile.MovingFire;
 import com.hytaleinfinite.kinetic.instruments.VeilBell;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
@@ -38,6 +39,7 @@ final class WagonBodyView {
     private final int[] rotations;
     private final Rotation3f[] orientations = new Rotation3f[RotationTuple.VALUES.length];
     private final Vector3d center = new Vector3d();
+    private ItemDisplays samples;
     WagonBody body;
     private WagonPose pose;
     @Nullable private CarriageGrid grid;
@@ -71,6 +73,7 @@ final class WagonBodyView {
     }
 
     private void bind(World world, int i, WagonBody.Part block) {
+        if (samples != null) samples.show(world, i);
         String id = block.id();
         seats[i] = RailRiders.coachSeat(id);
         interactive[i] = RailCargo.accessible(id) || CoachFittings.handles(id);
@@ -153,6 +156,22 @@ final class WagonBodyView {
                     var face = Blocks.rotate(RotationTuple.get(rotations[i]), 0, 1, 0);
                     var normal = at.center(face.x, face.y, face.z, body.forward()).sub(at.x(), at.y(), at.z());
                     MovingContacts.aboard(world, mount, center, normal);
+                }
+            }
+            var part = blocks.get(i);
+            if (wagon.workshop != null && (Instruments.PLACARD.equals(part.id()) || Instruments.STAND.equals(part.id()))) {
+                var mount = wagon.workshop.control(part);
+                var item = mount == null || mount.instrument() == null ? null : mount.instrument().displayItem();
+                if (item != null) {
+                    boolean stand = Instruments.STAND.equals(part.id());
+                    var rotation = orientations[rotations[i]];
+                    var front = rotation.transform(new Vector3d(0, 0, -1));
+                    var anchor = stand ? rotation.transform(new Vector3d(0, .47, 0)).add(center)
+                        : new Vector3d(center).fma(-.16, front);
+                    float yaw = (float) Math.atan2(-front.x, -front.z);
+                    float pitch = (float) (stand ? Math.PI / 2 : Math.asin(Math.clamp(front.y, -1, 1)));
+                    if (samples == null) samples = new ItemDisplays();
+                    samples.show(world, i, new ItemDisplays.Shown(item, anchor, yaw, pitch, stand ? .75f : .72f));
                 }
             }
             if (Instruments.isBell(blocks.get(i).id()) && wagon.workshop != null) {
@@ -244,6 +263,7 @@ final class WagonBodyView {
     }
 
     private void remove(World world, int i) {
+        if (samples != null) samples.show(world, i);
         if (tools[i] == null) parts[i].remove(world);
         else tools[i].remove(world);
     }
@@ -252,6 +272,10 @@ final class WagonBodyView {
         if (grid != null) {
             grid.remove();
             grid = null;
+        }
+        if (samples != null) {
+            samples.keep(world, new long[0]);
+            samples = null;
         }
         for (int i = 0; i < parts.length; i++) remove(world, i);
     }
