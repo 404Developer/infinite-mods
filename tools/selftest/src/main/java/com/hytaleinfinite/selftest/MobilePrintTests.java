@@ -5,6 +5,9 @@ import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -87,10 +90,27 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
             var npc = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + .01, z + .5), new Rotation3f());
             test.expect(npc != null && chest(0).port(null).insert(sword, false) == 1, "prepare a mobile sword stroke");
             test.later(3, () -> {
-                test.expect(!step(0, true).finished(), "a side strike winds up before disassembly");
-                test.later(12, () -> {
-                    test.expect(step(0, true).finished() && chest(0).contents().contains(sword.withDurability(19)),
-                        "exactly one melee stroke wears the sword in cargo");
+                var target = npc == null ? null : npc.first();
+                var stats = target == null || !target.isValid() ? null : store.getComponent(target, EntityStatMap.getComponentType());
+                int hp = DefaultEntityStatTypes.getHealth();
+                float before = stats == null ? 0 : stats.get(hp).get();
+                var result = new WorkshopStep.Result[]{step(0, true)};
+                test.expect(before > 0 && !result[0].finished() && !result[0].blocked() && chest(0).contents().contains(sword),
+                    "a side strike winds up before disassembly without charging for a hit");
+                // Service the carrier every tick. A live target can leave the work cell during a long pause.
+                test.when(() -> {
+                    result[0] = step(0, true);
+                    return result[0].finished() || result[0].blocked();
+                }, world.getTps(), () -> {
+                    var pose = target != null && target.isValid() ? store.getComponent(target, TransformComponent.getComponentType()) : null;
+                    var tool = MobileTool.at(world, head(0));
+                    test.expect(result[0].finished() && tool != null && tool.done()
+                            && stats != null && (!target.isValid() || stats.get(hp).get() < before)
+                            && chest(0).contents().contains(sword.withDurability(19)) && step(0, true).finished()
+                            && chest(0).contents().contains(sword.withDurability(19)),
+                        "exactly one melee stroke wears the sword in cargo · " + result[0].status()
+                            + " · " + (tool == null ? "missing hand" : tool.status())
+                            + " · target " + (pose == null ? "gone" : pose.getPosition()) + " · " + chest(0).contents());
                     if (npc != null && npc.first().isValid()) store.removeEntity(npc.first(), RemoveReason.REMOVE);
                     for (Direction side : Direction.ALL) if (side.dy == 0) test.place(x + side.dx, y, z + side.dz, "air", Direction.UP);
                     test.place(x, y - 1, z, "air", Direction.UP);
