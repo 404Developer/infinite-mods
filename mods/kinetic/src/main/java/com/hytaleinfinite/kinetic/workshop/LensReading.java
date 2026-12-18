@@ -15,6 +15,7 @@ import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.belt.BeltRouting;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.freight.FreightReading;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
@@ -92,20 +93,33 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
     }
 
     @Nullable
-    static LensReading read(World world, Vector3i at, String language, boolean goggles, boolean crouching) {
+    static LensReading read(World world, Vector3i at, PlayerRef viewer, boolean goggles, boolean crouching) {
+        String language = viewer.getLanguage();
         long pos = Blocks.base(world, at.x, at.y, at.z);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var type = Blocks.withoutState(Blocks.type(world, x, y, z));
         if (type == null || !type.getId().startsWith("Kinetic_")) return null;
         String id = type.getId().substring(8);
         var node = KineticBlock.of(type) == null ? null : KineticNetworks.of(world).node(x, y, z);
-        var warning = fault(world, x, y, z, id, node);
+        var freight = switch (id) {
+            case "Packager", "Repackager", "Delivery_Port", "Postbox", "Stock_Link", "Stock_Requester", "Factory_Gauge" ->
+                FreightReading.read(world, pos, viewer.getUuid());
+            default -> null;
+        };
+        var warning = freight == null ? fault(world, x, y, z, id, node) : freight.warning();
         if (!goggles && warning == null) return null;
         var item = Item.getAssetMap().getAsset(type.getId());
         String name = fit(item == null ? id.replace('_', ' ') : Format.name(item, language), 30);
         if (!goggles) return new LensReading(name, node == null ? "WORKSHOP WARNING" : "DRIVE WARNING",
             List.of(fit(warning, 41)), -1, true);
 
+        if (freight != null) {
+            var details = new ArrayList<String>(3);
+            if (warning != null) details.add(fit(warning, 41));
+            if (!freight.state().equals(warning)) details.add(fit(freight.state(), 41));
+            details.add(fit(freight.detail(), 41));
+            return new LensReading(name, "LOGISTICS", List.copyOf(details), -1, warning != null);
+        }
         if (id.equals("Mechanical_Piston") || id.equals("Sticky_Mechanical_Piston")
                 || id.equals("Gantry_Shaft") || id.equals("Rope_Pulley")) {
             var drive = LinearDrive.at(world, x, y, z);

@@ -40,7 +40,7 @@ final class GoggleHud extends CustomUIHud {
                     boolean crouching = states != null && states.crouching;
                     next = LensReading.plan(world, aim, viewer, crouching);
                     if (next == null && (goggles || config.hoverWarnings())) {
-                        next = LensReading.read(world, aim, viewer.getLanguage(), goggles, crouching);
+                        next = LensReading.read(world, aim, viewer, goggles, crouching);
                     }
                 }
             }

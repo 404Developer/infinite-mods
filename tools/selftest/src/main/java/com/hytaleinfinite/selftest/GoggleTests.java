@@ -25,6 +25,9 @@ import com.hytaleinfinite.kinetic.power.HandCranks;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.kinetic.steam.SteamPlacement;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
@@ -183,6 +186,46 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(21 * wait, () -> {
             test.expect(manager.getCustomHud(key) == null && text.isEmpty(), "a normal stopped shaft has no warning");
+            test.place(x, y, z, "Kinetic_Stock_Link", Direction.UP);
+        });
+        test.later(22 * wait, () -> {
+            test.expect("Mount the Stock Link on a Packager".equals(text.get("Line0")),
+                "a misplaced stock link explains which block to use · " + text);
+            test.place(x, y, z, "Kinetic_Stock_Requester", Direction.UP);
+        });
+        test.later(23 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("shopping list"), "an empty requester explains F · " + text);
+            var requester = Freight.at(world, x, y, z);
+            var stranger = java.util.UUID.randomUUID();
+            test.expect(requester != null && requester.togglePrivate(stranger), "privately reserve an unconfigured requester");
+        });
+        test.later(24 * wait, () -> {
+            test.expect(manager.getCustomHud(key) == null && text.isEmpty(), "private order hints stay hidden from visitors");
+            equip(armor, new ItemStack(WorkshopKit.GOGGLES));
+        });
+        test.later(25 * wait, () -> {
+            test.expect("Private".equals(text.get("Line0")) && "Owner access required".equals(text.get("Line1"))
+                    && text.getOrDefault("Line2", "").isEmpty(),
+                "goggles show neither address nor network on a private requester · " + text);
+            equip(armor, null);
+            test.place(x, y, z, "Kinetic_Factory_Gauge", Direction.UP);
+        });
+        test.later(26 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("Choose an item"), "explain a fresh gauge · " + text);
+            test.place(x, y, z, "Kinetic_Delivery_Port", Direction.UP);
+        });
+        test.later(27 * wait, () -> {
+            var parcel = Parcel.seal(java.util.List.of(new ItemStack("Kinetic_Shaft")), "Harbor 718");
+            var port = ItemLookup.find(world, x, y, z, null);
+            test.expect(parcel != null && port != null && port.insert(parcel, false) == 1, "give the port a parcel with no destination");
+        });
+        test.later(29 * wait, () -> {
+            test.expect("No matching postbox".equals(text.get("Line0")), "a stranded parcel explains why delivery stopped · " + text);
+            equip(armor, new ItemStack(WorkshopKit.GOGGLES));
+        });
+        test.later(30 * wait, () -> {
+            test.expect("LOGISTICS".equals(text.get("Mode")) && "No matching postbox".equals(text.get("Line0"))
+                    && text.getOrDefault("Line1", "").contains("Range"), "the goggles add the port range · " + text);
             test.place(x, y, z, "air", Direction.UP);
             checkCrank(store.getComponent(ref, EntityStatMap.getComponentType()));
             equip(armor, original);
