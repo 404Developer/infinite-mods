@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import it.unimi.dsi.fastutil.longs.Long2IntMaps;
+import it.unimi.dsi.fastutil.longs.Long2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -30,6 +31,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
     private static final class Yard {
         // Gaps are real reservations and participate in broken-link recovery, but have no display.
         final TrackIndex tracks = new TrackIndex();
+        final Long2LongLinkedOpenHashMap gaps = new Long2LongLinkedOpenHashMap();
         final RailMap map = new RailMap();
         final LongOpenHashSet cars = new LongOpenHashSet();
         final Long2IntOpenHashMap frames = new Long2IntOpenHashMap();
@@ -85,6 +87,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         long key = BlockPos.pack(pos.x, pos.y, pos.z);
         RailBends.changed(world, key);
         var yard = yard(world);
+        yard.gaps.remove(key);
         yard.tracks.add(key);
         yard.map.add(key, rail);
         if (rail.occupied() || hasState(rail)) changed(world, key, rail);
@@ -105,6 +108,10 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             RailSections.remove(world, key);
             var removed = buffer.getComponent(ref, Rail.type);
             if (removed != null && removed.controller()) yard.controllers.add(key);
+            if (removed != null && !removed.wreck() && reason == RemoveReason.REMOVE) {
+                while (yard.gaps.size() >= 4096) yard.gaps.removeFirstLong();
+                yard.gaps.putAndMoveToLast(key, world.getTick() + 10L * world.getTps());
+            }
             yard.detach(key);
             yard.dirty.remove(key);
         }
@@ -164,10 +171,18 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         return false;
     }
 
+    boolean broken(World world, long pos) {
+        var yard = yards.get(world);
+        return yard != null && yard.gaps.getOrDefault(pos, Long.MIN_VALUE) > world.getTick();
+    }
+
     void tick(World world) {
         RailBends.refresh(world);
         CouplerTakeup.tick(world);
         Yard yard = yard(world);
+        while (!yard.gaps.isEmpty() && yard.gaps.get(yard.gaps.firstLongKey()) <= world.getTick()) {
+            yard.gaps.removeFirstLong();
+        }
         yard.tracks.showSections(world, yard.map);
         RailSections.rebuild(world, yard.cars);
         if (!yard.cars.isEmpty()) {

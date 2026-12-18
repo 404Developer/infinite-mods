@@ -124,6 +124,8 @@ public final class Railways {
     }
 
     /** A wall can close a platform just like open air. A missing section is never an end stop. */
+    static boolean broken(World world, long pos) { return traffic != null && traffic.broken(world, pos); }
+
     static boolean endOfLine(World world, long pos) {
         var block = Blocks.type(world, x(pos), y(pos), z(pos));
         // A section can briefly have the saved block before its entity has joined the world.

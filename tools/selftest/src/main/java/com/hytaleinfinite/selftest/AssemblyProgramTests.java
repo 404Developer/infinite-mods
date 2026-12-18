@@ -334,7 +334,33 @@ final class AssemblyProgramTests {
                 use(26, null, true, RECOVERED);
             }
         });
-        test.step(741, this::clean);
-        return 742;
+        var marked = new ItemStack("Rock_Stone", 6);
+        test.step(741, () -> {
+            use(4, new ItemStack(Railways.WAGON), true, PARKED);
+            use(4, marked, false, LOADED);
+            use(4, null, false, RELEASED);
+        });
+        test.step(751, () -> test.place(x + 7, y, z, "air", Direction.UP));
+        test.step(790, () -> {
+            test.expect(rail(6).derailed() && rail(6).parked() && rail(6).phase() == 0 && marked.equals(rail(6).cargo()),
+                "a moving train derails at a fresh gap without losing the load");
+            var east = Blocks.rotation(world, x + 6, y, z);
+            test.expect(Blocks.place(world, x + 7, y, z, Railways.TRACK.get(Rail.STRAIGHT), east)
+                && Blocks.place(world, x + 8, y, z, Railways.TRACK.get(Rail.POWERED), east),
+                "replace the missing piece and set a brake beyond it");
+        });
+        test.step(795, () -> {
+            test.expect(RailOrders.wrench(world, x + 6, y, z, false) == RERAILED && rail(6).parked(),
+                "a repaired track still needs a wrench to release the derailment lock");
+            use(6, null, false, RELEASED);
+        });
+        test.step(841, () -> {
+            test.expect(rail(8).occupied() && !rail(8).derailed() && marked.equals(rail(8).cargo()),
+                "the recovered train crosses the repaired joint");
+            use(8, null, true, COLLECTED);
+            use(8, null, true, RECOVERED);
+        });
+        test.step(846, this::clean);
+        return 847;
     }
 }

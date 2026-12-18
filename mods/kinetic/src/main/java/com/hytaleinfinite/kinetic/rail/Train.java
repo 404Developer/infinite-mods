@@ -283,6 +283,12 @@ record Train(World world, List<Car> cars) {
                 status(UNLOADED);
                 return null;
             }
+            // A committed joint was present at departure. A recently torn-up approach is also
+            // different from a legitimate terminus, even if the last car is still centred.
+            if (w.phase > 0 || head.rail.kind() != STOP && broken(world, target)) {
+                derail();
+                return null;
+            }
             Car tail = tail();
             if (w.phase == 0 && !RailRiders.driven(this) && head.rail.kind() == STOP && endOfLine(world, target)
                 && TrackPath.connects(world, head.pos, w.in)) {
