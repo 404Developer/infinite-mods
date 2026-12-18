@@ -177,6 +177,7 @@ final class WagonAssembly {
         BitSet before = body.standingCells();
         if (!release) before.set(0, n);
         var footprint = new LongOpenHashSet(positions);
+        var cover = new ArrayList<BlockMotion.Surface>();
         if (footprint.size() != n) return refuse(car, -4, pivot, "Overlapping blocks");
         // Reserve every projecting cell before checking neighbouring supports, including rotated furniture.
         for (Cell cell : cells) for (long extra : cell.shape) {
@@ -192,7 +193,7 @@ final class WagonAssembly {
             for (long extra : cell.shape) {
                 if (extra == 0) continue;
                 long slot = cell.at(extra);
-                if (!before.get(i) && !BlockMotion.clear(world, slot))
+                if (!before.get(i) && !landing(world, slot, cover))
                     return refuse(car, -4, slot, cell.door() ? "Clear the full height of the door" : "Clear the return space");
                 if (before.get(i) && (BlockMotion.occupied(world, slot) || !Bonds.selectable(world, cell.pos)
                         || Fluids.fluid(world, x(cell.pos), y(cell.pos), z(cell.pos)) != null
@@ -245,12 +246,25 @@ final class WagonAssembly {
                 String issue = movementIssue(world, pos, body.layout.get(i).id());
                 if (issue != null) return refuse(car, release ? -4 : -3, pos, issue);
                 if (supports(world, cells[i].pos, cells[i].type, footprint)) return refuse(car, -4, pos, "Check attachments beside this block");
-            } else if (!BlockMotion.clear(world, pos)) return refuse(car, -4, pos, "Clear the return space");
+            } else if (!landing(world, pos, cover)) return refuse(car, -4, pos, "Clear the return space");
         }
         if (rail.car != car || Railways.at(world, pivot) != rail) return -4;
         var layout = body;
         if (!StorageTransfer.during(world, footprint::contains,
-            () -> exchange(world, car, layout, cells, positions, before, release))) {
+            () -> {
+                boolean complete = false;
+                int cleared = 0;
+                try {
+                    for (var surface : cover) {
+                        cleared++;
+                        if (!surface.clear(world)) return false;
+                    }
+                    complete = exchange(world, car, layout, cells, positions, before, release, cover);
+                    return complete;
+                } finally {
+                    if (!complete) while (cleared > 0) cover.get(--cleared).restore(world);
+                }
+            })) {
             Railways.changed(world, pivot, rail);
             return refuse(car, -4, pivot, "Check the building blocks and glued faces");
         }
@@ -258,7 +272,18 @@ final class WagonAssembly {
         car.status = "";
         Railways.changed(world, pivot, rail);
         if (release) WagonDisplays.clearBody(world, car);
+        for (var surface : cover) surface.drops(world);
         return n;
+    }
+
+    /** Take flowers, grass and shallow snow only after every cell passes its preview. */
+    private static boolean landing(World world, long pos, ArrayList<BlockMotion.Surface> cover) {
+        if (BlockMotion.clear(world, pos)) return true;
+        if (Fluids.fluid(world, x(pos), y(pos), z(pos)) != null || Bonds.group(world, pos).length != 1) return false;
+        var surface = BlockMotion.surface(world, pos);
+        if (surface == null || !surface.covered()) return false;
+        cover.add(surface);
+        return true;
     }
 
     private static int refuse(Wagon car, int result, long pos, String reason) {
@@ -396,7 +421,7 @@ final class WagonAssembly {
     }
 
     private static boolean exchange(World world, Wagon car, WagonBody body, Cell[] cells, long[] positions,
-                                    BitSet before, boolean release) {
+                                    BitSet before, boolean release, ArrayList<BlockMotion.Surface> cover) {
         int[] edges = body.bonds();
         var touched = new BitSet(cells.length);
         var cargo = new RailWorkshopCargo.Transfer(car.workshop, body, positions);
@@ -438,6 +463,7 @@ final class WagonAssembly {
                     }
                 }
             }
+            if (complete) for (var surface : cover) surface.replaced(world);
             if (complete && (!release || Bonds.restore(world, bonded(positions, body), edges) >= 0)) {
                 cargo.commit(car, body);
                 return true;

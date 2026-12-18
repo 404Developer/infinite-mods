@@ -305,7 +305,21 @@ final class AssemblyProgramTests {
             var copy = Rail.CODEC.decode(data, new ExtraInfo());
             test.expect(copy.body().parts().size() == 4 && data.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())),
                 "save supported fittings without extra bonds");
+            if (id.endsWith("_Torch")) {
+                test.place(x + i - 1, y, z, "Soil_Grass", Direction.UP);
+                test.place(x + i - 1, y + 1, z, "Plant_Flower_Common_White", Direction.UP);
+                test.place(x + i, y + 2, z, "Rock_Stone", Direction.UP);
+                test.expect(WagonBody.attach(world, base, true) < 0 && rail(i).body() != null
+                    && "Plant_Flower_Common_White".equals(Blocks.type(world, x + i - 1, y + 1, z).getId()),
+                    "leave cover and cargo in place if another cell blocks the return");
+                test.place(x + i, y + 2, z, "air", Direction.UP);
+                test.place(x + i, y + 1, z + 1, "Soil_Snow_Half", Direction.UP);
+            }
             int set = WagonBody.attach(world, base, true);
+            if (id.endsWith("_Torch")) test.expect(set == 4
+                && "Wood_Hardwood_Planks".equals(Blocks.type(world, x + i - 1, y + 1, z).getId())
+                && "Furniture_Crude_Ladder".equals(Blocks.type(world, x + i, y + 1, z + 1).getId()),
+                "lower across a flower and shallow snow after clearing the obstruction");
             if (!test.expect(set == 4 && Bonds.linked(world, floor(i - 1), floor(i))
                 && !Bonds.linked(world, floor(i), ladder) && !Bonds.linked(world, floor(i), fitting)
                 && id.equals(Blocks.withoutState(Blocks.type(world, x + i, y + 2, z)).getId()),

@@ -494,12 +494,22 @@ public final class BlockMotion {
         }
 
         public void complete(World world) {
+            replaced(world);
+            drops(world);
+        }
+
+        /** Detach old face links before installing those belonging to the incoming assembly. */
+        public void replaced(World world) {
+            if (covered()) Blocks.replaced(world, old.pos);
+        }
+
+        /** Resolve the removed cover only after the new assembly and its face links have committed. */
+        public void drops(World world) {
             if (!covered()) return;
             if ("Soil_Snow_Half".equals(old.block.type.getId())) {
-                Blocks.replaced(world, old.pos);
                 DroppedItems.scatter(world, BlockPos.x(old.pos), BlockPos.y(old.pos), BlockPos.z(old.pos),
                     java.util.List.of(new ItemStack(old.block.type.getId())));
-            } else old.displaced(world);
+            } else old.dropCover(world);
         }
 
         @Override public boolean equals(Object o) { return o instanceof Surface s && old.equals(s.old); }
@@ -928,8 +938,12 @@ public final class BlockMotion {
         /** Resolve native soft drops once, only after the complete move and cargo transfer succeeded. */
         void displaced(World world) {
             if (block.empty()) return;
-            var base = Blocks.withoutState(block.type());
             Blocks.replaced(world, pos);
+            dropCover(world);
+        }
+
+        void dropCover(World world) {
+            var base = Blocks.withoutState(block.type());
             if (base.getId().startsWith("Plant_Grass_")) return;
             var soft = base.getGathering().getSoft();
             String table = soft.getDropListId();
