@@ -89,7 +89,8 @@ public final class BuilderEdits {
     static boolean attempt(World world, PlayerRef player, Vector3i target, RotationTuple rotation, ItemContainer bag,
                            short slot, boolean grip, ItemStack free, BooleanSupplier authorised) {
         if (!world.isInThread() || !authorised.getAsBoolean()) return false;
-        if (free == null ? slot < 0 || slot >= bag.getCapacity() : grip || !creative(world, player)) return false;
+        boolean inCreative = creative(world, player);
+        if (free == null ? slot < 0 || slot >= bag.getCapacity() : grip || !inCreative) return false;
         var stack = free == null ? bag.getItemStack(slot) : free;
         int reach = grip ? 12 : 2 * LiveMirror.range() + 1;
         var ref = BlueprintPreview.nearby(world, player, target.x, target.y, target.z, reach);
@@ -104,20 +105,22 @@ public final class BuilderEdits {
         if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !rotation.equals(event.getRotation())
                 || !ref.equals(BlueprintPreview.nearby(world, player, target.x, target.y, target.z, reach))
                 || !authorised.getAsBoolean() || !allowed(world, target, stack.getItemId(), rotation)) return false;
-        if (free == null && (!stack.equals(bag.getItemStack(slot))
-                || !bag.removeItemStackFromSlot(slot, stack, 1, true, true).succeeded())) return false;
+        // A creative grip still needs the selected sample. Only an automatic reflection
+        // can supply a sample without a slot. Recheck both after placement listeners run.
+        if (inCreative != creative(world, player) || free == null && !stack.equals(bag.getItemStack(slot))) return false;
+        if (!inCreative && !bag.removeItemStackFromSlot(slot, stack, 1, true, true).succeeded()) return false;
 
         boolean placed = false;
         boolean attempted = false;
         try {
-            if (free != null && !creative(world, player) || !authorised.getAsBoolean()
+            if (inCreative != creative(world, player) || !authorised.getAsBoolean()
                     || !allowed(world, target, stack.getItemId(), rotation)) return false;
             attempted = true;
             placed = Blocks.place(world, target.x, target.y, target.z, stack.getItemId(), rotation);
             return placed;
         } finally {
             var type = placed ? null : Blocks.withoutState(Blocks.type(world, target.x, target.y, target.z));
-            if (free == null && !placed && (!attempted || type == null || !stack.getItemId().equals(type.getId()))
+            if (!inCreative && !placed && (!attempted || type == null || !stack.getItemId().equals(type.getId()))
                     && ContainerPort.of(bag).insert(unit, false) == 0) {
                 DroppedItems.scatter(world, target.x, target.y, target.z, List.of(unit));
             }

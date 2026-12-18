@@ -291,6 +291,28 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             box.setDroplist(null);
             box.getItemContainer().clear();
             put(0, "air");
+            Player.setGameMode(ref, GameMode.Creative, store);
+            put(0, "Rock_Stone");
+            bar.setItemStackForSlot(slot, grip, false);
+            bar.setItemStackForSlot(next, new ItemStack(OAK, 1), false);
+            armor.setItemStackForSlot(Backtank.CHEST, full, false);
+        });
+        test.later(delay * 21, () -> {
+            test.expect(WorkshopUse.activate(world, visitor.ref()) && new ItemStack(OAK, 1).equals(bar.getItemStack(next))
+                && grip.equals(bar.getItemStack(slot)) && OAK.equals(Blocks.type(world, x, y, z + 1).getId())
+                && full.equals(armor.getItemStack(Backtank.CHEST)), "creative grip keeps the sample, air and tool intact");
+            put(1, "air");
+            utility.setItemStackForSlot(other, grip, false);
+            bar.setItemStackForSlot(slot, new ItemStack(OAK, 1), false);
+            bar.removeItemStackFromSlot(next, false);
+        });
+        test.later(delay * 22, () -> {
+            test.expect(WorkshopUse.utility(world, visitor.ref()) && new ItemStack(OAK, 1).equals(bar.getItemStack(slot))
+                && grip.equals(utility.getItemStack(other)) && OAK.equals(Blocks.type(world, x, y, z + 1).getId())
+                && full.equals(armor.getItemStack(Backtank.CHEST)), "creative utility grip reuses the selected main-hand block");
+            put(1, "air");
+            put(0, "air");
+            Player.setGameMode(ref, GameMode.Adventure, store);
             restore(utility, other, shield);
             if (chosen < 0) off.setActiveSlot(chosen, ref, store);
             restore(bar, slot, original);

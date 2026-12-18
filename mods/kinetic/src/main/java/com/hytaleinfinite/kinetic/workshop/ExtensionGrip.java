@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.workshop;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.BlockMaterial;
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
@@ -117,6 +118,9 @@ final class ExtensionGrip {
     }
 
     private static boolean apply(WorkshopUse.Hand hand, Vector3i at) {
+        var ref = WorkshopKit.live(hand.world(), hand.player());
+        var actor = ref == null ? null : ref.getStore().getComponent(ref, Player.getComponentType());
+        if (actor == null || hand.creative() != (actor.getGameMode() == GameMode.Creative)) return false;
         return AirTools.run(hand, paid -> reach(paid, at));
     }
 

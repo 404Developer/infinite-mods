@@ -741,7 +741,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(21, () -> {
             test.expect(is(11, 50, PAIR + 2, STONE) && is(11, 50, PAIR - 2, STONE) && is(9, 50, PAIR, STONE)
-                    && bag.isEmpty(), "creative copies within fifty blocks need no matching stock");
+                    && new ItemStack(STONE, 2).equals(bag.getItemStack((short) 0)),
+                "creative grip placements and copies within fifty blocks leave the original stock intact");
             test.expect(!is(11, 52, PAIR + 2, STONE) && !is(11, 52, PAIR - 2, STONE) && !is(9, 52, PAIR, STONE),
                 "the mirror stops outside its fifty-block radius");
             for (int dy : new int[]{50, 52}) for (int dx = -2; dx <= 2; dx += 2) for (int dz = -2; dz <= 2; dz += 2) {
