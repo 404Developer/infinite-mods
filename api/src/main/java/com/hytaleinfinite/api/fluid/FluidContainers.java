@@ -17,7 +17,8 @@ public final class FluidContainers {
     public static final String WATER = "Infinite_Canister_Water";
     public static final String LAVA = "Infinite_Canister_Lava";
 
-    private static final String SAMPLE = EMPTY + "_Sample";
+    /** Container for a liquid identified by its saved ID instead of a dedicated item. */
+    public static final String SAMPLE = EMPTY + "_Sample";
     private static final String CONTENT = "InfiniteCanisterFluid";
 
     private FluidContainers() {}

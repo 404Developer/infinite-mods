@@ -24,6 +24,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Int
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -741,7 +742,33 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         int bx = at.x + 1, by = at.y + 5, bz = at.z - 3;
         test.expect(Blocks.place(world, source.x, source.y, source.z, "Kinetic_Basin", RotationTuple.NONE),
             "place a basin facing the default way");
+        var sample = FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), "SelfTest_Sap");
+        var original = Basins.at(world, source.x, source.y, source.z);
+        if (!test.expect(original != null && sample != null
+                && Basins.configure(world, source.x, source.y, source.z, Direction.EAST, sample)
+                && original.insert(new ItemStack(SHAFT), false) == 1
+                && original.fluidPort(UP).insert("Water", 880, false) == 880,
+                "load the survey basin and point its product filter and outlet at different targets")) {
+            then.run();
+            return;
+        }
+        var note = ControlNotes.copy(world, source, new ItemStack(WorkshopKit.CLIPBOARD));
+        var data = ControlNotes.drawing(world, source);
         var sheet = BlueprintStation.survey(world, source, source);
+        test.expect(data != null && !data.isEmpty() && note != null && original.contents().size() == 1
+                && original.fluidPort(UP).amount() == 880 && original.route() == Direction.EAST
+                && !ControlNotes.accepts("Kinetic_Basin", data + "AA=="),
+            "reading the settings leaves contents alone and trailing data is rejected");
+        if (data != null) {
+            var reflected = ControlNotes.orient("Kinetic_Basin", data, 0, 1);
+            test.expect(ControlNotes.restore(world, source, "Kinetic_Basin", reflected) && original.route() == Direction.WEST
+                    && ControlNotes.orient("Kinetic_Basin", reflected, 0, 1).equals(data),
+                "reflect just the outlet across the drawing and get the original settings back on a second reflection");
+        }
+        test.expect(note != null && ControlNotes.paste(world, source, save(note))
+                && ControlNotes.paste(world, source, save(note)) && original.route() == Direction.EAST
+                && original.contents().size() == 1 && original.fluidPort(UP).amount() == 880,
+            "pasting twice keeps the saved outlet and never adds or consumes contents");
         Blocks.place(world, source.x, source.y, source.z, "air", UP);
         if (!test.expect(sheet != null, "survey a basin for a quarter turn")) {
             then.run();
@@ -762,6 +789,10 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 then.run();
                 return;
             }
+            test.expect(basin.route() == Direction.NORTH && basin.contents().isEmpty()
+                    && basin.fluidPorts(null).stream().allMatch(p -> p.amount() == 0)
+                    && FluidContainers.fluid(basin.productExample()).equals("SelfTest_Sap"),
+                "print the exact liquid choice and rotated outlet without any ingredient or liquid");
             for (var local : Direction.ALL) {
                 var side = Direction.of(local.dz, local.dy, -local.dx);
                 var first = FluidLookup.find(world, bx, by, bz, side);
@@ -781,10 +812,21 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(panel.stream().anyMatch(s -> s.startsWith("In · South 350") && s.contains("West 125"))
                     && panel.stream().anyMatch(s -> s.startsWith("Out · North empty") && s.contains("East empty")),
                 "inspect all four rotated faces · " + panel);
-            test.expect(Basins.route(world, bx, by, bz, Direction.NORTH), "select the world north outlet");
+            test.expect(basin.route() == Direction.NORTH, "the rotated drawing selected the world north outlet");
             test.later(10, () -> {
                 test.expect(basin.spout() == Direction.NORTH && "Spout_East".equals(Blocks.state(world, bx, by, bz)),
                     "the spout renders facing its actual exit after printing · " + Blocks.state(world, bx, by, bz));
+                var atBasin = new Vector3i(bx, by, bz);
+                test.expect(note != null && ControlNotes.paste(world, atBasin, save(note)) && basin.route() == Direction.EAST
+                        && FluidContainers.fluid(basin.productExample()).equals("SelfTest_Sap")
+                        && basin.fluidPort(Direction.NORTH).amount() == 125,
+                    "the clipboard uses the saved compass choice without replacing existing liquid");
+                test.expect(Basins.configure(world, bx, by, bz, Direction.DOWN, null), "set hold and clear the product");
+                var hold = ControlNotes.drawing(world, atBasin);
+                test.expect(hold != null && !hold.isEmpty() && ControlNotes.orient("Kinetic_Basin", hold, 3, 2).equals(hold)
+                        && Basins.configure(world, bx, by, bz, UP, null) && "".equals(ControlNotes.drawing(world, atBasin))
+                        && ControlNotes.restore(world, atBasin, "Kinetic_Basin", hold) && basin.route() == Direction.DOWN
+                        && basin.productExample() == null, "hold survives turning and a blank automatic basin needs no settings");
                 Blocks.place(world, bx, by, bz, "air", UP);
                 then.run();
             });

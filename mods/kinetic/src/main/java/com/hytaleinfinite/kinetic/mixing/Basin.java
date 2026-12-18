@@ -104,6 +104,9 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         return Direction.UP;
     }
 
+    /** World outlet, or UP for automatic and DOWN for holding the products. */
+    public Direction route() { return route; }
+
     public String outlet() {
         return route == Direction.UP ? "Automatic" : route == Direction.DOWN ? "Hold" : route.name();
     }
@@ -135,6 +138,16 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
     @Nonnull
     public String filter() {
         return filter;
+    }
+
+    /** Rebuild only the product choice. Recipes, ingredients and remaining fluid stay here. */
+    @Nullable public ItemStack productExample() {
+        if (filter.isEmpty()) return null;
+        if (rule != null) return RoutingTools.write(new ItemStack(filter), rule);
+        if (!liquidFilter.isEmpty() && filter.equals(FluidContainers.SAMPLE)) {
+            return FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), liquidFilter);
+        }
+        return new ItemStack(filter);
     }
 
     boolean filter(@Nullable ItemStack sample) {

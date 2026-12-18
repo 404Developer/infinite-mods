@@ -123,6 +123,16 @@ public final class Basins {
         return true;
     }
 
+    /** Apply a saved choice exactly. Wrenching the same face twice has different semantics. */
+    public static boolean configure(World world, int x, int y, int z, Direction outlet, @Nullable ItemStack sample) {
+        if (!world.isInThread() || outlet == null) return false;
+        var basin = at(world, x, y, z);
+        if (basin == null || !basin.filter(sample)) return false;
+        basin.route = outlet;
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
+
     static String faceName(Direction side) {
         return switch (side) {
             case NORTH -> "North";
