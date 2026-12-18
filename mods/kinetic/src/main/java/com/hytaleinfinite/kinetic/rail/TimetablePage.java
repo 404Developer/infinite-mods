@@ -250,7 +250,7 @@ public final class TimetablePage extends BlockScreen {
                 }
                 case "Compare" -> {
                     var values = RailWait.Comparison.values();
-                    if (kind != RailWait.Kind.IDLE) comparison = values[(comparison.ordinal() + 1) % values.length];
+                    if (kind != RailWait.Kind.IDLE && kind != RailWait.Kind.UNWATCHED) comparison = values[(comparison.ordinal() + 1) % values.length];
                 }
                 case "Logic" -> alternative = !alternative;
                 case "RemoveCheck" -> {
@@ -262,8 +262,9 @@ public final class TimetablePage extends BlockScreen {
                 case "AddCheck" -> {
                     if (checks.size() == RailWait.LIMIT) return;
                     try {
-                        if (!threshold.matches("[0-9]{1,9}")) throw new IllegalArgumentException();
-                        int n = Integer.parseInt(threshold);
+                        boolean empty = kind == RailWait.Kind.UNWATCHED;
+                        if (!empty && !threshold.matches("[0-9]{1,9}")) throw new IllegalArgumentException();
+                        int n = empty ? 0 : Integer.parseInt(threshold);
                         if (kind == RailWait.Kind.TIME) {
                             if (n / 100 >= 24 || n % 100 >= 60) throw new IllegalArgumentException();
                             n = n / 100 * 60 + n % 100;
@@ -299,7 +300,9 @@ public final class TimetablePage extends BlockScreen {
                 view.text("#Check" + i + "Text", line.length() <= 40 ? line : line.substring(0, 37) + "…");
             }
             view.text("#ForStop", "Stop " + (row + 1) + " · " + visit.station() + " · " + checks.size() + "/" + RailWait.LIMIT);
-            view.text("#ValueHint", kind == RailWait.Kind.WIRELESS ? "Level (0–15)"
+            view.visible("#Threshold", kind != RailWait.Kind.UNWATCHED);
+            view.visible("#Compare", kind != RailWait.Kind.UNWATCHED);
+            view.text("#ValueHint", kind == RailWait.Kind.UNWATCHED ? "Station out of view" : kind == RailWait.Kind.WIRELESS ? "Level (0–15)"
                 : kind == RailWait.Kind.TIME ? "Time (HHMM)" : kind == RailWait.Kind.IDLE ? "Seconds" : "Amount");
             view.text("#KindText", kind.label);
             view.text("#CompareText", switch (comparison) {
@@ -314,6 +317,7 @@ public final class TimetablePage extends BlockScreen {
             view.visible("#RemoveCheck", !checks.isEmpty());
             String tip = switch (kind) {
                 case ITEMS, STACKS, FLUID -> "Leave ID blank for all · Use * for matching IDs";
+                case UNWATCHED -> "Wait until every player unloads this station area";
                 case RIDERS -> "Count riders seated anywhere on the train";
                 case TIME -> "Enter the game clock as HHMM · 0000 to 2359";
                 case IDLE -> "Seconds since the last change to cargo or fluid";

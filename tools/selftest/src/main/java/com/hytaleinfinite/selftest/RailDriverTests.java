@@ -52,6 +52,7 @@ import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.rail.RailSchedule;
+import com.hytaleinfinite.kinetic.rail.RailWait;
 import com.hytaleinfinite.kinetic.rail.RailSeatTargets;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
@@ -1038,7 +1039,62 @@ final class RailDriverTests {
             key(player, "Reverse", false);
             bar.setActiveSlot(before, actor, actor.getStore());
             tidy();
-            test.later(4, () -> junction(player, false, () -> junction(player, true, then)));
+            test.later(4, () -> junction(player, false, () -> junction(player, true, () -> departure(player, then))));
+        });
+    }
+
+    private void departure(PretendPlayer player, Runnable then) {
+        var actor = player.ref().getReference();
+        for (int i = 4; i <= 15; i++) {
+            for (int j = -2; j <= 2; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, i == 5 || i == 13 ? Rail.STOP : Rail.STRAIGHT, EAST);
+        }
+        player.stand(x + 5.5, y, z + LINE + 2.5);
+        long first = BlockPos.pack(x + 5, y, z + LINE), last = BlockPos.pack(x + 13, y, z + LINE);
+        test.later(5, () -> {
+            var passenger = new RailWait(RailWait.Kind.RIDERS, RailWait.Comparison.EXACT, 1, "", false);
+            var vacancy = new RailWait(RailWait.Kind.UNWATCHED, RailWait.Comparison.EXACT, 0, "", false);
+            var order = new RailSchedule(List.of(
+                new RailSchedule.Visit("Mill", RailSchedule.Action.VISIT, 0, 100, List.of(passenger)).delayTicks(17),
+                new RailSchedule.Visit("Hill", RailSchedule.Action.VISIT, 0, 5, List.of(vacancy))), false);
+            test.expect(RailDispatch.name(world, first, "Mill") && RailDispatch.name(world, last, "Hill")
+                && use(5, LINE, Railways.WAGON, true) == PARKED && fit(5, LINE, hand(SEAT, 1))
+                && RailDispatch.program(world, first, order) && use(5, LINE, "", false) == RELEASED,
+                "start a slow passenger trip with an out-of-view final stop");
+        });
+        test.later(26, () -> {
+            var order = RailDispatch.order(world, first);
+            test.expect(at(5, LINE).phase() == 0 && order != null && order.remaining() < 0,
+                "the platform holds indefinitely with no passenger");
+            test.expect(RailRiders.board(world, actor, x + 5, y, z + LINE), "one live passenger boards the waiting train");
+        });
+        test.later(39, () -> {
+            var order = RailDispatch.order(world, first);
+            test.expect(order != null && order.remaining() > 0 && order.remaining() < 17, "boarding starts the seventeen-tick timer");
+        });
+        test.later(118, () -> {
+            double peak = 0;
+            for (int i = 5; i <= 13; i++) peak = Math.max(peak, at(i, LINE).speed());
+            test.expect(mounted(actor) && Math.abs(peak - 1.4) < .0001,
+                "5% of 28 blocks per second caps the live passenger service at 1.4 · " + peak);
+        });
+        test.later(266, () -> {
+            test.expect(at(13, LINE).occupied() && !at(13, LINE).parked() && at(13, LINE).phase() == 0
+                && mounted(actor), "the passenger's own station view holds the service");
+            RailRiders.leave(world, actor);
+        });
+        test.later(274, () -> {
+            test.expect(!at(13, LINE).parked(), "a dismounted passenger still watches the station");
+            player.stand(x - 320 + 5.5, y, z + LINE + 2.5);
+        });
+        test.later(355, () -> {
+            test.expect(at(13, LINE).parked(), "when the station leaves all player views, the train completes its route");
+            if (at(13, LINE).parked()) {
+                fit(13, LINE, hand("", 0));
+                use(13, LINE, "", true);
+            }
+            prepare();
+            then.run();
         });
     }
 

@@ -1,6 +1,9 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hytaleinfinite.kinetic.NamePattern;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
@@ -16,7 +19,8 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
 
     public enum Kind {
         ITEMS("Items", 100000000), STACKS("Stacks", 1000000), FLUID("Fluid mB", 100000000),
-        RIDERS("Seated", 4096), TIME("Clock", 1439), IDLE("Cargo idle", 3600), WIRELESS("Wireless", 15);
+        RIDERS("Seated", 4096), TIME("Clock", 1439), IDLE("Cargo idle", 3600), WIRELESS("Wireless", 15),
+        UNWATCHED("Area clear", 0);
 
         final String label;
         final int max;
@@ -49,6 +53,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
         if (kind == null || comparison == null || amount < 0 || amount > kind.max
                 || filter == null || !FILTER.matcher(filter).matches()) throw new IllegalArgumentException("Invalid departure check");
         filter = kind.filtered() ? filter.strip() : "";
+        if (kind == Kind.UNWATCHED) comparison = Comparison.EXACT;
         if (kind == Kind.IDLE) comparison = Comparison.AT_LEAST;
         if (kind == Kind.WIRELESS && !filter.matches("[1-9]|1[0-6]")) throw new IllegalArgumentException("Invalid channel");
     }
@@ -67,6 +72,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     }
 
     String label() {
+        if (kind == Kind.UNWATCHED) return "Station out of view";
         if (kind == Kind.WIRELESS) return "Channel " + filter + " " + comparison.label + " " + amount;
         String number = switch (kind) {
             case TIME -> String.format(Locale.ROOT, "%02d:%02d", amount / 60, amount % 60);
@@ -125,6 +131,28 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
         return false;
     }
 
+    /** A railway ticket can keep the server section alive after all player views have unloaded it. */
+    private static boolean watched(Train train) {
+        var world = train.world();
+        long pos = train.head().pos();
+        int x = ChunkUtil.chunkCoordinate(BlockPos.x(pos));
+        int y = ChunkUtil.chunkCoordinate(BlockPos.y(pos));
+        int z = ChunkUtil.chunkCoordinate(BlockPos.z(pos));
+        for (var viewer : world.getPlayerRefs()) {
+            if (viewer.getChunkTracker().isLoaded(world.getChunkStore(), x, y, z)) return true;
+            // Include a newly arrived visitor even while their first section is still streaming.
+            var ref = viewer.getReference();
+            if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()) continue;
+            var pose = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+            if (pose == null) continue;
+            var p = pose.getPosition();
+            if (ChunkUtil.chunkCoordinate((int) Math.floor(p.x)) == x
+                && ChunkUtil.chunkCoordinate((int) Math.floor(p.y)) == y
+                && ChunkUtil.chunkCoordinate((int) Math.floor(p.z)) == z) return true;
+        }
+        return false;
+    }
+
     /** Check a single platform snapshot. Inactivity starts over after sleeping or restoring a train. */
     static boolean ready(Train train, RailSchedule order, List<RailWait> rules) {
         if (rules.isEmpty()) return true;
@@ -145,6 +173,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             }
             if (!group) continue;
             long actual = switch (rule.kind) {
+                case UNWATCHED -> watched(train) ? 1 : 0;
                 case RIDERS -> RailRiders.seated(train);
                 case WIRELESS -> Instruments.wireless(world, train.head().pos(), Integer.parseInt(rule.filter));
                 case TIME -> {
