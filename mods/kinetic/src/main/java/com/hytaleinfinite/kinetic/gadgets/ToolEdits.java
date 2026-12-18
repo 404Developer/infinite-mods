@@ -161,6 +161,8 @@ final class ToolEdits {
 
     private static void recover(GadgetHand hand, ItemContainer bag, ToolPlan.Edit edit) {
         var prior = edit.before();
+        // ToolboxTracker pays the single shell with its live drawer contents on actual removal.
+        if (prior.id().startsWith(com.hytaleinfinite.kinetic.workshop.Toolbox.PREFIX)) return;
         if (ToolPlan.wrenchable(prior.id())) {
             give(hand, bag, edit.pos(), new ItemStack(prior.id()));
             return;

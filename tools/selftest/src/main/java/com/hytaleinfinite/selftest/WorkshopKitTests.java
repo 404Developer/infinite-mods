@@ -431,6 +431,10 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
 
     /** Run actions on the visitor's live hotbar and then put every touched slot and component back. */
     void use(PretendPlayer visitor, Runnable then) {
+        new ToolboxTests(test, world, new Vector3i(x + 8, y + 4, z + 16)).run(visitor, () -> exercise(visitor, then));
+    }
+
+    private void exercise(PretendPlayer visitor, Runnable then) {
         var ref = visitor.ref().getReference();
         var store = ref.getStore();
         var head = store.getComponent(ref, HeadRotation.getComponentType());

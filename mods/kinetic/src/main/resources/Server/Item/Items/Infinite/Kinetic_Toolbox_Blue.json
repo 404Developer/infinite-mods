@@ -78,12 +78,15 @@
     "InteractionHitboxType": "Kinetic_Toolbox",
     "Gathering": {
       "Breaking": {
-        "GatherType": "Benches"
+        "GatherType": "Benches",
+        "DropList": "Empty"
       }
     },
     "BlockEntity": {
       "Components": {
-        "KineticToolbox": {}
+        "KineticToolbox": {
+          "Item": "Kinetic_Toolbox_Blue"
+        }
       }
     },
     "InteractionHint": "kinetic.interactionHints.toolbox",

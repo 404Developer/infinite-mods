@@ -27,6 +27,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.GearAxles;
@@ -917,11 +918,21 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.later(start, () -> {
                 counts[index] = count(bag, id);
                 test.place(at.x, at.y, at.z, id, Direction.UP);
+                if (id.startsWith(Toolbox.PREFIX)) {
+                    var toolbox = Toolbox.at(world, at.x, at.y, at.z);
+                    test.expect(toolbox != null && toolbox.insert(new ItemStack(SHAFT, 7), false) == 7,
+                        "stock the toolbox before packing it with the wrench");
+                }
             });
             test.later(start + delay, () -> click(visitor, at, true, "request pickup of " + id));
             test.later(start + 2 * delay - 1, () -> {
                 test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, id) == counts[index] + 1,
-                    "collect exactly one empty " + id);
+                    "collect exactly one " + id);
+                if (id.startsWith(Toolbox.PREFIX)) {
+                    test.expect(Containers.stacks(bag).stream().filter(s -> id.equals(s.getItemId())).map(Toolbox::packed)
+                        .filter(b -> b != null && b.count(0) == 7).count() == 1,
+                        "one wrench pickup returns a single toolbox holding all seven shafts");
+                }
                 if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
             });
         }

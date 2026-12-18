@@ -257,7 +257,7 @@ final class WrenchParts {
             }
             case "Kinetic_Toolbox_Blue", "Kinetic_Toolbox_Brass", "Kinetic_Toolbox_Green", "Kinetic_Toolbox_Red" -> {
                 var toolbox = Toolbox.at(world, x, y, z);
-                yield toolbox != null && toolbox.contents().isEmpty();
+                yield toolbox != null;
             }
             case "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank" -> {
                 var hold = MobileHold.at(world, x, y, z);

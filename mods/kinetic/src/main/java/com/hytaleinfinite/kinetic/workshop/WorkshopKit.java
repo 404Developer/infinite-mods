@@ -79,7 +79,10 @@ public final class WorkshopKit {
         entities.registerSystem(new GripUse.AfterBlock());
         entities.registerSystem(new GripUse.BeforeCreature());
         entities.registerSystem(new GripUse.AfterCreature());
-        var tracker = new BlockTracker(Toolbox.type) {};
+        var tracker = new ToolboxTracker();
+        entities.registerSystem(tracker.new Placing());
+        entities.registerSystem(tracker.new Taking());
+        entities.registerSystem(new ToolboxTracker.Strike());
         var chunks = plugin.getChunkStoreRegistry();
         chunks.registerSystem(tracker);
         var parcels = new BlockTracker(PlacedParcel.type) {};
@@ -88,8 +91,8 @@ public final class WorkshopKit {
         chunks.registerSystem(PostedClipboard.tracker);
         chunks.registerSystem(new ScatterOnBreak<>(PlacedParcel.type, PlacedParcel::spill) {});
         chunks.registerSystem(new ScatterOnBreak<>(PostedClipboard.type, PostedClipboard::contents) {});
-        chunks.registerSystem(new ScatterOnBreak<>(Toolbox.type, Toolbox::contents) {});
         WorldTicks.register(world -> {
+            tracker.finish(world);
             ToolboxUse.animate(world, tracker);
             var visits = world.getEntityStore().getStore().getResource(sessions).players;
             for (var visit : visits.values()) {

@@ -6,6 +6,9 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.EnumCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
+import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -29,6 +32,7 @@ import javax.annotation.Nullable;
 /** Eight drawers. A drawer keeps a single stackable kind until its last stack leaves. */
 public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort {
     public static final String ID = "KineticToolbox";
+    public static final String PREFIX = "Kinetic_Toolbox_";
     public static final int DRAWERS = 8;
     public static final int STACKS = 4;
     static ComponentType<ChunkStore, Toolbox> type;
@@ -39,11 +43,19 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
         .documentation("Four stacks per drawer.").add()
         .append(new KeyedCodec<>("BoxId", Codec.UUID_STRING), (b, v) -> b.linkId = v, b -> b.linkId)
         .documentation("Stable identity assigned when a player first links this box.").add()
+        .append(new KeyedCodec<>("Item", Codec.STRING), (b, v) -> b.item = v, b -> b.item)
+        .documentation("The finish to return when lifting this toolbox.").add()
+        .append(new KeyedCodec<>("Label", ItemDisplayMetadata.CODEC), (b, v) -> b.label = v, b -> b.label)
+        .documentation("Personal name and description from the placed toolbox.").add()
         .append(new KeyedCodec<>("Automation", new EnumCodec<>(SideMode.class, EnumCodec.EnumStyle.CAMEL_CASE)),
             (b, v) -> b.mode = v, Toolbox::mode)
         .documentation("Which way machines can move items.").add()
         .build();
 
+    static final String SEALED = "KineticPackedToolbox";
+    private static final KeyedCodec<Toolbox> PACKED = new KeyedCodec<>(SEALED, CODEC);
+    String item = "";
+    @Nullable ItemDisplayMetadata label;
     private final SimpleItemContainer items = new SimpleItemContainer((short) (DRAWERS * STACKS));
     private final ContainerPort output = ContainerPort.of(items);
     private SideMode mode = SideMode.BOTH;
@@ -57,6 +69,63 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
     @Nullable
     public static Toolbox at(World world, int x, int y, int z) {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    static boolean stores(ItemStack stack) {
+        return stack.getMetadata() != null && stack.getMetadata().containsKey(SEALED);
+    }
+
+    /** A malformed payload must never partially overwrite a newly placed inventory. */
+    @Nullable
+    public static Toolbox packed(ItemStack stack) {
+        if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1 || !stack.getItemId().startsWith(PREFIX)) return null;
+        try {
+            var box = stack.getFromMetadataOrNull(PACKED);
+            if (box == null || !stack.getItemId().equals(box.item)) return null;
+            for (short i = 0; i < box.items.getCapacity(); i++) {
+                var here = box.items.getItemStack(i);
+                if (ItemStack.isEmpty(here)) continue;
+                if (!here.isValid() || here.getQuantity() > here.getItem().getMaxStack()
+                        || box.find(here, false) != i / STACKS) return null;
+            }
+            return box;
+        } catch (RuntimeException malformed) {
+            return null;
+        }
+    }
+
+    /** If nested metadata exceeds the game's limits, pay the individual stacks and a plain shell. */
+    List<ItemStack> drops() {
+        var plain = new ItemStack(item.startsWith(PREFIX) ? item : PREFIX + "Red");
+        if (items.isEmpty() && mode == SideMode.BOTH && label == null && linkId == null) return List.of(plain);
+        try {
+            var display = label;
+            if (display == null) {
+                int kinds = 0, total = 0;
+                for (int i = 0; i < DRAWERS; i++) {
+                    if (first(i) != null) kinds++;
+                    total += count(i);
+                }
+                display = new ItemDisplayMetadata(plain.getItem().getTranslationMessage(),
+                    Message.join(Message.raw(kinds + " / " + DRAWERS + " drawers · " + total + " items\n"),
+                        plain.getItem().getDescriptionTranslationMessage()));
+            }
+            var stack = plain.withMetadata(PACKED, this).withMetadata(ItemDisplayMetadata.KEYED_CODEC, display);
+            ItemMetadataValidation.requireValid(stack.getMetadata());
+            if (packed(stack) != null) return List.of(stack);
+        } catch (RuntimeException tooDeep) {
+            // Leave every paid stack recoverable even with a very deeply nested parcel.
+        }
+        var loose = new java.util.ArrayList<>(contents());
+        loose.add(plain);
+        return loose;
+    }
+
+    void restore(Toolbox saved) {
+        mode = saved.mode;
+        label = saved.label;
+        linkId = saved.linkId;
+        Containers.copy(saved.items, items);
     }
 
     public SideMode mode() {
@@ -118,7 +187,7 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
 
     /** Match metadata as well as the item ID. Never take a second drawer for an overflowing kind. */
     int find(ItemStack stack, boolean allocate) {
-        if (ItemStack.isEmpty(stack) || stack.getItemId().startsWith("Kinetic_Toolbox_")) {
+        if (ItemStack.isEmpty(stack) || stack.getItemId().startsWith(PREFIX)) {
             return -1;
         }
         int free = -1;
@@ -276,6 +345,8 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
         var copy = new Toolbox();
         copy.mode = mode;
         copy.linkId = linkId;
+        copy.item = item;
+        copy.label = label;
         Containers.copy(items, copy.items);
         return copy;
     }
