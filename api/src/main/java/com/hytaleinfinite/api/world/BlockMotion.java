@@ -66,6 +66,18 @@ public final class BlockMotion {
     private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
 
+    private static final Set<String> GLASS_JOINS = glassJoins();
+
+    private static Set<String> glassJoins() {
+        var names = new HashSet<String>();
+        for (int mask = 1; mask < 64; mask++) {
+            StringBuilder name = new StringBuilder("Join");
+            for (var side : Direction.ALL) if ((mask & 1 << side.ordinal()) != 0) name.append(side.name().charAt(0));
+            names.add(name.toString());
+        }
+        return Set.copyOf(names);
+    }
+
     private BlockMotion() {}
 
     /** Mounted actors cannot be moved as standing passengers. Their provider follows a successful exchange. */
@@ -158,6 +170,11 @@ public final class BlockMotion {
         if (base == null || base.getBlockEntity() != null) return false;
         String id = base.getId();
         var rule = type.getConnectedBlockRuleSet();
+        if (rule != null && id.endsWith("_Glass") && base.getState() != null
+                && GLASS_JOINS.containsAll(base.getState().getStateNames())) {
+            return !type.isState() || type.getCurrentInteractionState() != null
+                && GLASS_JOINS.contains(type.getCurrentInteractionState());
+        }
         if (rule != null && !(rule instanceof StairLikeConnectedBlockRuleSet)
             && !id.endsWith("_Fence") && !id.endsWith("_Pane") && !id.endsWith("_Wall") && !id.endsWith("_Bars")) return false;
         var states = base.getState();

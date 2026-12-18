@@ -1,0 +1,2891 @@
+{
+  "Shapes": {
+    "Glazing": {
+      "Type": "TagPattern",
+      "TagPattern": "Infinite_Glazing",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "Held": {
+      "Type": "Templated",
+      "TemplateId": "Held",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUNSWE": {
+      "Type": "Templated",
+      "TemplateId": "DUNSWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUNSW": {
+      "Type": "Templated",
+      "TemplateId": "DUNSW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUNSE": {
+      "Type": "Templated",
+      "TemplateId": "DUNSE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUNWE": {
+      "Type": "Templated",
+      "TemplateId": "DUNWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUSWE": {
+      "Type": "Templated",
+      "TemplateId": "DUSWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DNSWE": {
+      "Type": "Templated",
+      "TemplateId": "DNSWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UNSWE": {
+      "Type": "Templated",
+      "TemplateId": "UNSWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUNS": {
+      "Type": "Templated",
+      "TemplateId": "DUNS",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUNW": {
+      "Type": "Templated",
+      "TemplateId": "DUNW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUSW": {
+      "Type": "Templated",
+      "TemplateId": "DUSW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DNSW": {
+      "Type": "Templated",
+      "TemplateId": "DNSW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UNSW": {
+      "Type": "Templated",
+      "TemplateId": "UNSW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUNE": {
+      "Type": "Templated",
+      "TemplateId": "DUNE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUSE": {
+      "Type": "Templated",
+      "TemplateId": "DUSE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DNSE": {
+      "Type": "Templated",
+      "TemplateId": "DNSE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UNSE": {
+      "Type": "Templated",
+      "TemplateId": "UNSE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUWE": {
+      "Type": "Templated",
+      "TemplateId": "DUWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DNWE": {
+      "Type": "Templated",
+      "TemplateId": "DNWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UNWE": {
+      "Type": "Templated",
+      "TemplateId": "UNWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DSWE": {
+      "Type": "Templated",
+      "TemplateId": "DSWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "USWE": {
+      "Type": "Templated",
+      "TemplateId": "USWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "NSWE": {
+      "Type": "Templated",
+      "TemplateId": "NSWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUN": {
+      "Type": "Templated",
+      "TemplateId": "DUN",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUS": {
+      "Type": "Templated",
+      "TemplateId": "DUS",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DNS": {
+      "Type": "Templated",
+      "TemplateId": "DNS",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UNS": {
+      "Type": "Templated",
+      "TemplateId": "UNS",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUW": {
+      "Type": "Templated",
+      "TemplateId": "DUW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DNW": {
+      "Type": "Templated",
+      "TemplateId": "DNW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UNW": {
+      "Type": "Templated",
+      "TemplateId": "UNW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DSW": {
+      "Type": "Templated",
+      "TemplateId": "DSW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "USW": {
+      "Type": "Templated",
+      "TemplateId": "USW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "NSW": {
+      "Type": "Templated",
+      "TemplateId": "NSW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DUE": {
+      "Type": "Templated",
+      "TemplateId": "DUE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DNE": {
+      "Type": "Templated",
+      "TemplateId": "DNE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UNE": {
+      "Type": "Templated",
+      "TemplateId": "UNE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DSE": {
+      "Type": "Templated",
+      "TemplateId": "DSE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "USE": {
+      "Type": "Templated",
+      "TemplateId": "USE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "NSE": {
+      "Type": "Templated",
+      "TemplateId": "NSE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DWE": {
+      "Type": "Templated",
+      "TemplateId": "DWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UWE": {
+      "Type": "Templated",
+      "TemplateId": "UWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "NWE": {
+      "Type": "Templated",
+      "TemplateId": "NWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "SWE": {
+      "Type": "Templated",
+      "TemplateId": "SWE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DU": {
+      "Type": "Templated",
+      "TemplateId": "DU",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DN": {
+      "Type": "Templated",
+      "TemplateId": "DN",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UN": {
+      "Type": "Templated",
+      "TemplateId": "UN",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DS": {
+      "Type": "Templated",
+      "TemplateId": "DS",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "US": {
+      "Type": "Templated",
+      "TemplateId": "US",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "NS": {
+      "Type": "Templated",
+      "TemplateId": "NS",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DW": {
+      "Type": "Templated",
+      "TemplateId": "DW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UW": {
+      "Type": "Templated",
+      "TemplateId": "UW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "NW": {
+      "Type": "Templated",
+      "TemplateId": "NW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "SW": {
+      "Type": "Templated",
+      "TemplateId": "SW",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "DE": {
+      "Type": "Templated",
+      "TemplateId": "DE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "UE": {
+      "Type": "Templated",
+      "TemplateId": "UE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "NE": {
+      "Type": "Templated",
+      "TemplateId": "NE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "SE": {
+      "Type": "Templated",
+      "TemplateId": "SE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "WE": {
+      "Type": "Templated",
+      "TemplateId": "WE",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "D": {
+      "Type": "Templated",
+      "TemplateId": "D",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "U": {
+      "Type": "Templated",
+      "TemplateId": "U",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "N": {
+      "Type": "Templated",
+      "TemplateId": "N",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "S": {
+      "Type": "Templated",
+      "TemplateId": "S",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "W": {
+      "Type": "Templated",
+      "TemplateId": "W",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "E": {
+      "Type": "Templated",
+      "TemplateId": "E",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    },
+    "None": {
+      "Type": "Templated",
+      "TemplateId": "None",
+      "FaceTags": {
+        "Down": [
+          "Infinite_Glazing"
+        ],
+        "Up": [
+          "Infinite_Glazing"
+        ],
+        "North": [
+          "Infinite_Glazing"
+        ],
+        "South": [
+          "Infinite_Glazing"
+        ],
+        "West": [
+          "Infinite_Glazing"
+        ],
+        "East": [
+          "Infinite_Glazing"
+        ]
+      }
+    }
+  },
+  "Patterns": [
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUNSWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUNSW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUNSE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUNWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUSWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DNSWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UNSWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUNS"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUNW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUSW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DNSW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UNSW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUNE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUSE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DNSE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UNSE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DNWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UNWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DSWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "USWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "NSWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUN"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUS"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DNS"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UNS"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DNW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UNW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DSW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "USW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "NSW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DUE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DNE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UNE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DSE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "USE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "NSE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "NWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "SWE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "Up": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DU"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DN"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "North": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UN"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DS"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "US"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "South": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "NS"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "NW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "SW"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "DE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "UE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "North": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "NE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "South": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "SE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "West": [
+            "Infinite_Glazing"
+          ],
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "WE"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Down": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "D"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "Up": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "U"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "North": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "N"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "South": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "S"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "West": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "W"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Glazing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "Output": {
+        "ShapeId": "E"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "Not",
+        "Rule": {
+          "Type": "FaceTag",
+          "FaceTags": {
+            "Down": [
+              "Infinite_Glazing"
+            ],
+            "Up": [
+              "Infinite_Glazing"
+            ],
+            "North": [
+              "Infinite_Glazing"
+            ],
+            "South": [
+              "Infinite_Glazing"
+            ],
+            "West": [
+              "Infinite_Glazing"
+            ],
+            "East": [
+              "Infinite_Glazing"
+            ]
+          },
+          "MatchType": "Any"
+        }
+      },
+      "Output": {
+        "ShapeId": "None"
+      }
+    }
+  ]
+}

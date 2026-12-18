@@ -14,11 +14,11 @@ WIRE = "Signals_Wire"
 BASE = (0, 0, 0)
 
 
-def block(key, model, costs, qty=1, bounds=None, interact=None, states=None, turn="NESW", component=None, building=False):
+def block(key, model, costs, qty=1, bounds=None, interact=None, states=None, turn="NESW", component=None, building=False, ramps=None):
     mod, name = key.split("_", 1)
     root = getattr(b, mod.upper())
     directory = f"Blocks/Infinite/{mod}/Fittings/"
-    ramps = getattr(px, mod.upper())
+    ramps = ramps or getattr(px, mod.upper())
     model.pack()
     b.write_report(key, model, ramps)
     out = root / "Common" / directory

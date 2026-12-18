@@ -23,7 +23,53 @@ record BuildingTests(SelfTest test, World world, int x, int y, int z) {
             String id = "Kinetic_" + FINISHES.get(i) + "_Bars";
             junction(id, new Vector3i(x + 4 * i, y, z));
         }
+        var p = new Vector3i(x, y, z + 5);
+        var tones = List.of("Clear", "Black", "Blue", "Blue_Light", "Cyan", "Cyan_Light",
+            "Gray", "Gray_Light", "Green", "Green_Light", "Orange", "Orange_Light",
+            "Pink", "Pink_Light", "Purple", "Purple_Light", "Red", "Red_Light",
+            "White", "Yellow", "Yellow_Light");
+        for (int i = 0; i < tones.size(); i++) {
+            var tone = tones.get(i);
+            test.step(3 + 2 * i, () -> glazing(tone, p));
+        }
+        for (int i = 0; i < 64; i++) {
+            int mask = i ^ i >> 1;
+            test.step(i + 4, () -> frame(mask, new Vector3i(x + 4, y, z + 5)));
+        }
         return 75;
+    }
+
+    private void glazing(String tone, Vector3i p) {
+        var prefix = "Kinetic_" + (tone.equals("Clear") ? tone : "Stained_" + tone);
+        for (String suffix : List.of("_Pane", "_Glass")) {
+            String id = prefix + suffix;
+            test.expect(BlueprintStation.supply(new ItemStack(id)), "supply the printer with " + id);
+            print(id, p);
+            place(id, new Vector3i(p).add(-1, 0, 0));
+            place(suffix.equals("_Glass") ? id : "Kinetic_Riveted_Bars", new Vector3i(p).add(0, 0, 1));
+            check(id, p, suffix.equals("_Glass") ? "JoinSW" : "Corner");
+            test.expect(BlueprintStation.survey(world, new Vector3i(p).add(-1, 0, 0),
+                new Vector3i(p).add(0, 0, 1)) != null, "survey joined glazing · " + id);
+            test.place(p.x - 1, p.y, p.z, "air", Direction.UP);
+            test.place(p.x, p.y, p.z + 1, "air", Direction.UP);
+            test.place(p.x, p.y, p.z, "air", Direction.UP);
+        }
+    }
+
+    /** Move one adjacent block at a time through all 64 combinations, including above and below. */
+    private void frame(int mask, Vector3i p) {
+        String id = "Kinetic_Clear_Glass";
+        if (mask == 0) place(id, p);
+        var state = new StringBuilder("Join");
+        for (var side : Direction.ALL) {
+            var q = new Vector3i(p).add(side.dx, side.dy, side.dz);
+            boolean joined = (mask & 1 << side.ordinal()) != 0;
+            boolean present = Blocks.type(world, q.x, q.y, q.z) != BlockType.EMPTY;
+            if (joined) state.append(side.name().charAt(0));
+            if (joined && !present) print(id, q);
+            if (!joined && present) test.place(q.x, q.y, q.z, "air", Direction.UP);
+        }
+        check(id, p, mask == 0 ? Blocks.DEFAULT_STATE : state.toString());
     }
 
     private void place(String id, Vector3i p) {

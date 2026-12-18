@@ -1,0 +1,466 @@
+{
+  "Model": "Items/Infinite/Kinetic/Stained_White_Glass_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Stained_White_Glass_Held.png",
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Stained_White_Glass.name",
+    "Description": "kinetic.items.Kinetic_Stained_White_Glass.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Stained_White_Glass.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Stained_White_Glass.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fittings/Stained_White_Glass.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Glass",
+    "BlockParticleSetId": "Glass",
+    "ParticleColor": "#eeeee2",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "Patterned",
+      "RuleSetId": "Kinetic_Glass",
+      "TemplatedShapes": {
+        "Held": {
+          "State": "default"
+        },
+        "None": {
+          "State": "default"
+        },
+        "D": {
+          "State": "JoinD"
+        },
+        "U": {
+          "State": "JoinU"
+        },
+        "DU": {
+          "State": "JoinDU"
+        },
+        "N": {
+          "State": "JoinN"
+        },
+        "DN": {
+          "State": "JoinDN"
+        },
+        "UN": {
+          "State": "JoinUN"
+        },
+        "DUN": {
+          "State": "JoinDUN"
+        },
+        "S": {
+          "State": "JoinS"
+        },
+        "DS": {
+          "State": "JoinDS"
+        },
+        "US": {
+          "State": "JoinUS"
+        },
+        "DUS": {
+          "State": "JoinDUS"
+        },
+        "NS": {
+          "State": "JoinNS"
+        },
+        "DNS": {
+          "State": "JoinDNS"
+        },
+        "UNS": {
+          "State": "JoinUNS"
+        },
+        "DUNS": {
+          "State": "JoinDUNS"
+        },
+        "W": {
+          "State": "JoinW"
+        },
+        "DW": {
+          "State": "JoinDW"
+        },
+        "UW": {
+          "State": "JoinUW"
+        },
+        "DUW": {
+          "State": "JoinDUW"
+        },
+        "NW": {
+          "State": "JoinNW"
+        },
+        "DNW": {
+          "State": "JoinDNW"
+        },
+        "UNW": {
+          "State": "JoinUNW"
+        },
+        "DUNW": {
+          "State": "JoinDUNW"
+        },
+        "SW": {
+          "State": "JoinSW"
+        },
+        "DSW": {
+          "State": "JoinDSW"
+        },
+        "USW": {
+          "State": "JoinUSW"
+        },
+        "DUSW": {
+          "State": "JoinDUSW"
+        },
+        "NSW": {
+          "State": "JoinNSW"
+        },
+        "DNSW": {
+          "State": "JoinDNSW"
+        },
+        "UNSW": {
+          "State": "JoinUNSW"
+        },
+        "DUNSW": {
+          "State": "JoinDUNSW"
+        },
+        "E": {
+          "State": "JoinE"
+        },
+        "DE": {
+          "State": "JoinDE"
+        },
+        "UE": {
+          "State": "JoinUE"
+        },
+        "DUE": {
+          "State": "JoinDUE"
+        },
+        "NE": {
+          "State": "JoinNE"
+        },
+        "DNE": {
+          "State": "JoinDNE"
+        },
+        "UNE": {
+          "State": "JoinUNE"
+        },
+        "DUNE": {
+          "State": "JoinDUNE"
+        },
+        "SE": {
+          "State": "JoinSE"
+        },
+        "DSE": {
+          "State": "JoinDSE"
+        },
+        "USE": {
+          "State": "JoinUSE"
+        },
+        "DUSE": {
+          "State": "JoinDUSE"
+        },
+        "NSE": {
+          "State": "JoinNSE"
+        },
+        "DNSE": {
+          "State": "JoinDNSE"
+        },
+        "UNSE": {
+          "State": "JoinUNSE"
+        },
+        "DUNSE": {
+          "State": "JoinDUNSE"
+        },
+        "WE": {
+          "State": "JoinWE"
+        },
+        "DWE": {
+          "State": "JoinDWE"
+        },
+        "UWE": {
+          "State": "JoinUWE"
+        },
+        "DUWE": {
+          "State": "JoinDUWE"
+        },
+        "NWE": {
+          "State": "JoinNWE"
+        },
+        "DNWE": {
+          "State": "JoinDNWE"
+        },
+        "UNWE": {
+          "State": "JoinUNWE"
+        },
+        "DUNWE": {
+          "State": "JoinDUNWE"
+        },
+        "SWE": {
+          "State": "JoinSWE"
+        },
+        "DSWE": {
+          "State": "JoinDSWE"
+        },
+        "USWE": {
+          "State": "JoinUSWE"
+        },
+        "DUSWE": {
+          "State": "JoinDUSWE"
+        },
+        "NSWE": {
+          "State": "JoinNSWE"
+        },
+        "DNSWE": {
+          "State": "JoinDNSWE"
+        },
+        "UNSWE": {
+          "State": "JoinUNSWE"
+        },
+        "DUNSWE": {
+          "State": "JoinDUNSWE"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "JoinD": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinD.blockymodel"
+        },
+        "JoinU": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinU.blockymodel"
+        },
+        "JoinDU": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDU.blockymodel"
+        },
+        "JoinN": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinN.blockymodel"
+        },
+        "JoinDN": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDN.blockymodel"
+        },
+        "JoinUN": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUN.blockymodel"
+        },
+        "JoinDUN": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUN.blockymodel"
+        },
+        "JoinS": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinS.blockymodel"
+        },
+        "JoinDS": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDS.blockymodel"
+        },
+        "JoinUS": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUS.blockymodel"
+        },
+        "JoinDUS": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUS.blockymodel"
+        },
+        "JoinNS": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinNS.blockymodel"
+        },
+        "JoinDNS": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDNS.blockymodel"
+        },
+        "JoinUNS": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUNS.blockymodel"
+        },
+        "JoinDUNS": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUNS.blockymodel"
+        },
+        "JoinW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinW.blockymodel"
+        },
+        "JoinDW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDW.blockymodel"
+        },
+        "JoinUW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUW.blockymodel"
+        },
+        "JoinDUW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUW.blockymodel"
+        },
+        "JoinNW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinNW.blockymodel"
+        },
+        "JoinDNW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDNW.blockymodel"
+        },
+        "JoinUNW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUNW.blockymodel"
+        },
+        "JoinDUNW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUNW.blockymodel"
+        },
+        "JoinSW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinSW.blockymodel"
+        },
+        "JoinDSW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDSW.blockymodel"
+        },
+        "JoinUSW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUSW.blockymodel"
+        },
+        "JoinDUSW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUSW.blockymodel"
+        },
+        "JoinNSW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinNSW.blockymodel"
+        },
+        "JoinDNSW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDNSW.blockymodel"
+        },
+        "JoinUNSW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUNSW.blockymodel"
+        },
+        "JoinDUNSW": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUNSW.blockymodel"
+        },
+        "JoinE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinE.blockymodel"
+        },
+        "JoinDE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDE.blockymodel"
+        },
+        "JoinUE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUE.blockymodel"
+        },
+        "JoinDUE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUE.blockymodel"
+        },
+        "JoinNE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinNE.blockymodel"
+        },
+        "JoinDNE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDNE.blockymodel"
+        },
+        "JoinUNE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUNE.blockymodel"
+        },
+        "JoinDUNE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUNE.blockymodel"
+        },
+        "JoinSE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinSE.blockymodel"
+        },
+        "JoinDSE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDSE.blockymodel"
+        },
+        "JoinUSE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUSE.blockymodel"
+        },
+        "JoinDUSE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUSE.blockymodel"
+        },
+        "JoinNSE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinNSE.blockymodel"
+        },
+        "JoinDNSE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDNSE.blockymodel"
+        },
+        "JoinUNSE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUNSE.blockymodel"
+        },
+        "JoinDUNSE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUNSE.blockymodel"
+        },
+        "JoinWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinWE.blockymodel"
+        },
+        "JoinDWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDWE.blockymodel"
+        },
+        "JoinUWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUWE.blockymodel"
+        },
+        "JoinDUWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUWE.blockymodel"
+        },
+        "JoinNWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinNWE.blockymodel"
+        },
+        "JoinDNWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDNWE.blockymodel"
+        },
+        "JoinUNWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUNWE.blockymodel"
+        },
+        "JoinDUNWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUNWE.blockymodel"
+        },
+        "JoinSWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinSWE.blockymodel"
+        },
+        "JoinDSWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDSWE.blockymodel"
+        },
+        "JoinUSWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUSWE.blockymodel"
+        },
+        "JoinDUSWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUSWE.blockymodel"
+        },
+        "JoinNSWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinNSWE.blockymodel"
+        },
+        "JoinDNSWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDNSWE.blockymodel"
+        },
+        "JoinUNSWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinUNSWE.blockymodel"
+        },
+        "JoinDUNSWE": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Glazing/JoinDUNSWE.blockymodel"
+        }
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Clear_Glass",
+        "Quantity": 8
+      },
+      {
+        "ItemId": "Cloth_Block_Wool_White",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 8,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Glazing"
+    ]
+  }
+}

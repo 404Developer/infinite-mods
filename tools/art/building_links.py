@@ -64,9 +64,9 @@ def grille(arms, body, trim, accent):
     return Model(parts), boxes
 
 
-def shape(key, state, model, boxes):
+def shape(key, state, model, boxes, ramps):
     model.pack()
-    b.write_report(key + "_" + state, model, a.px.KINETIC)
+    b.write_report(key + "_" + state, model, ramps or a.px.KINETIC)
     name = key.removeprefix("Kinetic_") + "_" + state
     folder = "Blocks/Infinite/Kinetic/Fittings/"
     root = b.KINETIC / "Common" / folder
@@ -78,16 +78,16 @@ def shape(key, state, model, boxes):
             "HitboxType": collider, "VariantRotation": "NESW"}
 
 
-def connected(key, make, materials, count):
+def connected(key, make, materials, count, ramps=None):
     variants = {}
     models = {}
     for pattern, (state, arms) in JOINS.items():
         model, boxes = make(arms)
         models[pattern] = {"State": state}
         if state == "default":
-            a.block(key, model, materials, count, boxes, turn="Wall", building=True)
+            a.block(key, model, materials, count, boxes, turn="Wall", building=True, ramps=ramps)
         else:
-            variants[state] = shape(key, state, model, boxes)
+            variants[state] = shape(key, state, model, boxes, ramps)
 
     def join(block):
         block["ConnectedBlockRuleSet"] = {"Type": "Patterned", "RuleSetId": RULES, "TemplatedShapes": models}

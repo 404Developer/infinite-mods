@@ -1,0 +1,125 @@
+{
+  "Model": "Items/Infinite/Kinetic/Stained_Purple_Pane_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Stained_Purple_Pane_Held.png",
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Stained_Purple_Pane.name",
+    "Description": "kinetic.items.Kinetic_Stained_Purple_Pane.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Stained_Purple_Pane.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Stained_Purple_Pane.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fittings/Stained_Purple_Pane.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Glass",
+    "BlockParticleSetId": "Glass",
+    "ParticleColor": "#753fa2",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "Wall",
+    "HitboxType": "Kinetic_Stained_Purple_Pane",
+    "ConnectedBlockRuleSet": {
+      "Type": "Patterned",
+      "RuleSetId": "Kinetic_Workshop_Rails",
+      "TemplatedShapes": {
+        "Straight": {
+          "State": "default"
+        },
+        "Corner": {
+          "State": "Corner"
+        },
+        "T_Junction": {
+          "State": "T"
+        },
+        "Cross_Junction": {
+          "State": "Cross"
+        }
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Corner": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Stained_Purple_Pane_Corner.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Stained_Purple_Pane_Corner.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Stained_Purple_Pane_Corner",
+          "VariantRotation": "NESW"
+        },
+        "T": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Stained_Purple_Pane_T.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Stained_Purple_Pane_T.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Stained_Purple_Pane_T",
+          "VariantRotation": "NESW"
+        },
+        "Cross": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Stained_Purple_Pane_Cross.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Fittings/Stained_Purple_Pane_Cross.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Stained_Purple_Pane_Cross",
+          "VariantRotation": "NESW"
+        }
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Stained_Purple_Glass",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 2,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "Railing"
+    ]
+  }
+}
