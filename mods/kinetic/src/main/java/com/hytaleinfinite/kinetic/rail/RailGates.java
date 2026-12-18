@@ -66,6 +66,7 @@ public final class RailGates {
 
     public static String status(World world, long pos) {
         if (!world.isInThread()) return "Gate unavailable";
+        if (GateTransit.busy(world, pos)) return "Train in transit";
         var rail = Railways.at(world, pos);
         var end = rail == null ? null : end(world, pos, rail);
         return end == null ? "Gate off" : match(end).status;
@@ -73,7 +74,7 @@ public final class RailGates {
 
     /** Called after the station page checks the player's actual timetable, range and live station. */
     public static boolean configure(World world, long pos, UUID player, boolean enabled) {
-        if (!world.isInThread() || player == null) return false;
+        if (!world.isInThread() || player == null || GateTransit.busy(world, pos)) return false;
         var rail = Railways.at(world, pos);
         if (rail == null || rail.kind() != Rail.STOP || rail.wreck()
             || rail.occupied() && RailDispatch.editable(world, pos) == null

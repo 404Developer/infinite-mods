@@ -75,18 +75,26 @@ final class RailTransfer {
     }
 
     @Nullable private static Train plan(Train train, long source, long target, @Nullable Direction heading) {
-        if (heading == null || heading.dy != 0) return null;
-        var world = train.world();
-        int anchor = train.cars().indexOf(train.car(source));
-        var cars = new ArrayList<Train.Car>(train.cars().size());
-        for (int i = 0; i < train.cars().size(); i++) {
+        return plan(train.world(), target, train.gauge(), heading, train.cars().indexOf(train.car(source)),
+            train.cars().stream().map(Train.Car::wagon).toList(), train);
+    }
+
+    @Nullable static Train receive(World world, long target, int gauge, java.util.List<Wagon> cars) {
+        return plan(world, target, gauge, TrackPath.at(world, target).front(), 0, cars, null);
+    }
+
+    @Nullable private static Train plan(World world, long target, int gauge, @Nullable Direction heading, int anchor,
+                                        java.util.List<Wagon> payload, @Nullable Train train) {
+        if (heading == null || heading.dy != 0 || anchor < 0) return null;
+        var cars = new ArrayList<Train.Car>(payload.size());
+        for (int i = 0; i < payload.size(); i++) {
             long pos = offset(target, (anchor - i) * heading.dx, 0, (anchor - i) * heading.dz);
             var rail = Railways.at(world, pos);
-            if (rail == null || rail.wreck() || rail.occupied() || rail.gauge() != train.gauge() || rail.flex() != null
+            if (rail == null || rail.wreck() || rail.occupied() || rail.gauge() != gauge || rail.flex() != null
                 || rail.shape() == Rail.RAMP || rail.shape() == Rail.CURVE || rail.kind() == Rail.SWITCH
                 || TrackPath.at(world, pos).exit(rail, heading.opposite(), false) != heading
                 || TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, train)) return null;
-            var preview = train.cars().get(i).wagon().copy();
+            var preview = train == null ? payload.get(i) : payload.get(i).copy();
             orient(preview, heading);
             cars.add(new Train.Car(pos, rail, preview));
         }

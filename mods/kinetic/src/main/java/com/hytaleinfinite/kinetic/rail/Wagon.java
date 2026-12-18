@@ -82,6 +82,8 @@ public final class Wagon {
         .documentation("Saved wheel size for identifying legacy bogies on first load.").add()
         .append(new KeyedCodec<>("Boost", Codec.INTEGER), (w, v) -> w.boost = Math.clamp(v, 0, BOOST), w -> w.boost)
         .documentation("Remaining fast ticks.").add()
+        .append(new KeyedCodec<>("FromGate", Codec.BOOLEAN), (w, v) -> w.fromGate = v, w -> w.fromGate ? true : null)
+        .documentation("Already crossed at this station. Reset on entry to the next track.").add()
         .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked || w.manual)
         .documentation("The manual brake.").add()
         .append(new KeyedCodec<>("Derailed", Codec.BOOLEAN), (w, v) -> w.derailed = v, w -> w.derailed ? true : null)
@@ -126,7 +128,7 @@ public final class Wagon {
     int phase, boost, fuel;
     private boolean frameCharged;
     int dwell = ARRIVING;
-    boolean parked, derailed;
+    boolean parked, derailed, fromGate;
     long link;
     int length = 1, index, buddy, grade;
     boolean spacer;
@@ -247,6 +249,7 @@ public final class Wagon {
         copy.extended = extended;
         copy.phase = phase;
         copy.boost = boost;
+        copy.fromGate = fromGate;
         copy.parked = parked || manual;
         copy.derailed = derailed;
         copy.dwell = dwell;
@@ -307,6 +310,7 @@ public final class Wagon {
     }
 
     void enter(Direction from, Direction to, int rise) {
+        fromGate = false;
         in = from;
         out = to;
         grade = rise;

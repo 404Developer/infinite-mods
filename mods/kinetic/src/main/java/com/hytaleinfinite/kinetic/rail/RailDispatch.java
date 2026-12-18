@@ -232,7 +232,7 @@ public final class RailDispatch {
             }
             train.save();
         }
-        return navigate(train, order);
+        return GateTransit.crossing(train) ? null : navigate(train, order);
     }
 
     @Nullable

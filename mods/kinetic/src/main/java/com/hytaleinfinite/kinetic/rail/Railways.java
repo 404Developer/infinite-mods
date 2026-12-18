@@ -59,6 +59,7 @@ public final class Railways {
         WagonDisplays.setup(plugin);
         RailPost.setup(plugin);
         RailTickets.setup(plugin);
+        GateTransit.setup(plugin);
         RailRiders.setup(plugin);
         FlexRails.setup(plugin);
         RailDispatch.setup(plugin);
@@ -103,6 +104,7 @@ public final class Railways {
             try {
                 RailRiders.of(world).trackside.tick(world);
                 traffic.tick(world);
+                GateTransit.tick(world);
                 FlexRails.tick(world);
             } finally {
                 RailRiders.finish(world);

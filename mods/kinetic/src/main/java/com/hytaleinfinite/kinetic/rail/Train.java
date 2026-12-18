@@ -251,13 +251,17 @@ record Train(World world, List<Car> cars) {
                         TrainDoors.stopped(this);
                         return null;
                     }
-                } else if (head.rail.kind() == STOP && head.rail.line() == w.line && !serve()) {
+                } else if (head.rail.kind() == STOP && !head.rail.gate() && head.rail.line() == w.line && !serve()) {
                     TrainDoors.stopped(this);
                     return null;
                 }
             }
             if (!TrainDoors.ready(this)) {
                 status("Closing doors · Keep the doorway clear");
+                return null;
+            }
+            if (GateTransit.crossing(this)) {
+                status(GateTransit.depart(this));
                 return null;
             }
             if (head.rail.controller()) {

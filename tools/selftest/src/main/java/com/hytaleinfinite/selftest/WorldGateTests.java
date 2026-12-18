@@ -3,6 +3,8 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
@@ -15,6 +17,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailGates;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.Arrays;
 import java.util.UUID;
@@ -74,7 +77,7 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                 if (Blocks.type(where, bx, y + h, bz) != BlockType.EMPTY) Blocks.place(where, bx, y + h, bz, "air", Direction.UP);
             }
             Blocks.place(where, bx, y - 1, bz, "Rock_Stone", Direction.UP);
-            if (!Blocks.place(where, bx, y, bz, Railways.TRACK.get(d == 0 || d == -6 ? Rail.STOP : Rail.STRAIGHT), turn))
+            if (!Blocks.place(where, bx, y, bz, Railways.TRACK.get(d == 0 || d == -6 ? Rail.STOP : d == 4 ? Rail.POWERED : Rail.STRAIGHT), turn))
                 return false;
         }
         return true;
@@ -85,6 +88,57 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
         test.when(answer::isDone, 90, () -> {
             test.expect(answer.getNow(false), label);
             next.run();
+        });
+    }
+
+    private Rail rail(World where, int offset) {
+        return Rail.at(where, x + (where == world ? offset : 0), y, z + (where == world ? 0 : offset));
+    }
+
+    private RailOrders.Result use(World where, int offset, ItemStack held, boolean crouch) {
+        var hand = new SimpleItemContainer((short) 1);
+        if (held != null) hand.setItemStackForSlot((short) 0, held);
+        return RailOrders.use(where, x + (where == world ? offset : 0), y, z + (where == world ? 0 : offset), hand, (short) 0, crouch);
+    }
+
+    private void freight(World other, Runnable finish) {
+        var wagon = new ItemStack(Railways.WAGON);
+        var first = new ItemStack("Ingredient_Bar_Iron", 11);
+        var second = new ItemStack("Ingredient_Bar_Copper", 23);
+        test.expect(use(world, 0, wagon, true) == RailOrders.Result.PARKED
+            && use(world, -2, wagon, true) == RailOrders.Result.PARKED
+            && use(world, 0, first, false) == RailOrders.Result.LOADED
+            && use(world, -2, second, false) == RailOrders.Result.LOADED, "load two real wagons on the departure siding");
+        SavedTrain.spaced(world, pos(), Direction.EAST, 3);
+        test.expect(rail(world, -1).spacer() && RailDispatch.renameTrain(world, pos(), "Ash Express"),
+            "keep a reserved gap in the named train");
+        on(other, () -> use(other, -2, wagon, true) == RailOrders.Result.PARKED,
+            "block just the rear landing in the receiving world", () -> {
+            test.expect(use(world, 0, null, false) == RailOrders.Result.RELEASED, "release the interworld service");
+            test.later(44, () -> {
+                test.expect(first.equals(rail(world, 0).cargo()) && second.equals(rail(world, -2).cargo())
+                    && rail(world, -1).spacer() && rail(world, 0).phase() == 0,
+                    "the entire consist waits without spending cargo when the tail will not fit");
+                on(other, () -> !rail(other, 0).occupied() && use(other, -2, null, true) == RailOrders.Result.RECOVERED,
+                    "no partial delivery before the obstruction is removed", () -> {
+                    test.when(() -> !rail(world, 0).occupied(), 150, () -> {
+                        test.expect(!rail(world, 0).occupied() && !rail(world, -1).occupied() && !rail(world, -2).occupied(),
+                            "the departure world releases every pivot and gap");
+                        test.later(85, () -> on(other, () -> {
+                            int occupied = 0;
+                            for (int i = -6; i <= 7; i++) if (rail(other, i).occupied()) occupied++;
+                            var head = rail(other, 4);
+                            return occupied == 3 && head.heading() == Direction.SOUTH && head.length() == 3 && head.phase() == 0
+                                && first.equals(head.cargo()) && "Ash Express".equals(head.trainName())
+                                && rail(other, 3).spacer() && rail(other, 2).index() == 2 && second.equals(rail(other, 2).cargo());
+                        }, "arrive once and run south to the brake with the exact name, cargo and gap", () -> {
+                            test.expect(!rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"),
+                                "a receipt retires the saved transfer without bouncing back");
+                            finish.run();
+                        }));
+                    });
+                });
+            });
         });
     }
 
@@ -108,7 +162,7 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                     "an ambiguous third station closes the link");
                 test.expect(RailGates.configure(world, second, owner, false)
                     && RailGates.status(world, pos()).startsWith("Gate linked"), "removing the extra gate restores the pair");
-                finish.run();
+                freight(other, finish);
             });
         });
     }
