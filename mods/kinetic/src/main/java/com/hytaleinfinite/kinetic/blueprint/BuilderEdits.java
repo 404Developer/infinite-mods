@@ -85,11 +85,13 @@ public final class BuilderEdits {
 
         var unit = stack.withQuantity(1);
         var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(target), rotation);
-        if (grip) ref.getStore().invoke(ref, event);
+        // The grip already resolved the hit, including diagonal meshes. A second fit would move
+        // the proposed part a second time or measure from a different neighbour.
+        if (grip) KineticPlacement.planned(ref, event);
         else LiveMirror.generated(ref, event);
         if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !rotation.equals(event.getRotation())
                 || !ref.equals(BlueprintPreview.nearby(world, player, target.x, target.y, target.z, reach))
-                || !authorised.getAsBoolean() || !clear(world, target)) return false;
+                || !authorised.getAsBoolean() || !allowed(world, target, stack.getItemId(), rotation)) return false;
         if (free == null && (!stack.equals(bag.getItemStack(slot))
                 || !bag.removeItemStackFromSlot(slot, stack, 1, true, true).succeeded())) return false;
 

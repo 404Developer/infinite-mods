@@ -6,7 +6,6 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -17,6 +16,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -29,6 +29,7 @@ import com.hytaleinfinite.kinetic.ui.PulsePage;
 import com.hytaleinfinite.kinetic.ui.SequencerPage;
 import com.hytaleinfinite.kinetic.ui.ThresholdPage;
 import java.util.Objects;
+import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 /** A grip in either hand can work on the first visible station or build against a solid face. */
@@ -149,15 +150,26 @@ final class ExtensionGrip {
         var sample = source.get();
         if (ItemStack.isEmpty(sample) || !sample.getItem().hasBlockType()) return hand.fail("building");
         var face = hit.face();
-        var dest = new Vector3i(at).add(face.dx, face.dy, face.dz);
+        var aimed = new Vector3i(at).add(face.dx, face.dy, face.dz);
         var type = BlockType.getAssetMap().getAsset(sample.getItemId());
         var head = ref.getStore().getComponent(ref, HeadRotation.getComponentType());
         if (type == null || head == null) return hand.fail("building");
         var look = head.getDirection();
         int angle = Math.abs(look.x()) > Math.abs(look.z()) ? (look.x() > 0 ? 270 : 90) : (look.z() > 0 ? 180 : 0);
         if (hand.crouch()) angle = (angle + 180) % 360;
-        var rotation = type.getVariantRotation() == VariantRotation.None ? RotationTuple.NONE
-            : RotationTuple.of(Rotation.ofDegrees(angle), Rotation.None, Rotation.None);
+        var initial = switch (type.getVariantRotation()) {
+            case None -> RotationTuple.NONE;
+            case Pipe, DoublePipe -> RotationTuple.get(Blocks.rotationFacing(face));
+            default -> RotationTuple.of(Rotation.ofDegrees(angle), Rotation.None, Rotation.None);
+        };
+        var eye = BlockHit.eye(ref.getStore(), ref);
+        if (eye == null) return hand.fail("reach");
+        var fit = KineticPlacement.decide(world, type, aimed, initial, eye, new Vector3d(look), hand.crouch());
+        if (fit.refusal() != null) return hand.fail("blocked");
+        var dest = fit.target() == null ? aimed : fit.target();
+        var rotation = fit.rotation() == null ? initial : fit.rotation();
+        int range = reach(ref);
+        if (eye.distanceSquared(dest.x + .5, dest.y + .5, dest.z + .5) > range * range) return hand.fail("reach");
         if (!BuilderEdits.place(world, hand.player(), dest, rotation, source.items(), source.slot(), true, () -> {
             if (!aimed(hand, at) || !source.equals(material(hand)) || block != Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z))) return false;
             var again = BlockHit.of(world, ref.getStore(), ref, at);

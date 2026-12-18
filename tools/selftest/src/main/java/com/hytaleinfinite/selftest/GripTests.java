@@ -214,6 +214,30 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(delay * 11 + 6, () -> {
             Blocks.place(world, x, y - 1, z, "air", Direction.UP);
+            visitor.stand(x + .5, y + .5 - height, z + 8.5);
+            Blocks.place(world, x, y, z, "Kinetic_Cogwheel", Direction.SOUTH);
+            head.setRotation(Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(x + .87, y + .83, z + .5)));
+            bar.setItemStackForSlot(slot, grip, false);
+            bar.setItemStackForSlot(next, new ItemStack("Kinetic_Large_Cogwheel", 3), false);
+        });
+        test.later(delay * 12, () -> {
+            var meshed = WorkshopUse.activate(world, visitor.ref());
+            var target = Blocks.withoutState(Blocks.type(world, x + 1, y + 1, z));
+            test.expect(meshed && target != null && "Kinetic_Large_Cogwheel".equals(target.getId())
+                    && Blocks.rotate(Blocks.rotation(world, x + 1, y + 1, z), 0, 1, 0).z != 0
+                    && Blocks.isClear(Blocks.type(world, x, y, z + 1)) && bar.getItemStack(next).getQuantity() == 2
+                    && bar.getItemStack(slot).getDurability() == 199,
+                "the grip meshes a large gear on the far cog and spends one part and one stroke");
+            Blocks.place(world, x + 1, y + 1, z, "air", Direction.UP);
+            Blocks.place(world, x + 1, y + 1, z, "Rock_Stone", Direction.UP);
+        });
+        test.later(delay * 13, () -> {
+            test.expect(!WorkshopUse.activate(world, visitor.ref()) && bar.getItemStack(next).getQuantity() == 2
+                    && bar.getItemStack(slot).getDurability() == 199 && Blocks.isClear(Blocks.type(world, x, y, z + 1)),
+                "a blocked diagonal mesh never falls back to the near face and costs no grip wear");
+            Blocks.place(world, x + 1, y + 1, z, "air", Direction.UP);
+            put(0, "air");
+            put(1, "air");
             restore(utility, other, shield);
             if (chosen < 0) off.setActiveSlot(chosen, ref, store);
             restore(bar, slot, original);
