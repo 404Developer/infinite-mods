@@ -192,6 +192,7 @@ public final class Deployers {
     private static void useWorld(World world, int x, int y, int z, Deployer arm, KineticNetworks drive, float stroke) {
         Direction d = arm.aiming;
         int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
+        if (arm.served != null && !MealService.crouching(MachineOwners.player(world, arm.served))) arm.served = null;
         if (arm.action != null && (stroke < 0 || stroke >= .5f)) {
             var contact = arm.action;
             arm.action = null;

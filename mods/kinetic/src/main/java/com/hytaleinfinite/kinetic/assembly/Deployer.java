@@ -59,6 +59,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Nullable DeployerStrike blow;
     private boolean punch;
     @Nullable UUID owner;
+    @Nullable UUID served;
     @Nullable String blocked;
 
     @Override @Nullable public UUID owner() { return owner; }

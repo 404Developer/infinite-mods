@@ -18,6 +18,11 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -182,6 +187,49 @@ final class DeployerPermissionTests {
         });
     }
 
+    private void serve(Runnable next) {
+        var ref = builder.getReference();
+        var store = ref.getStore();
+        var position = store.getComponent(ref, TransformComponent.getComponentType());
+        var from = new Vector3d(position.getPosition());
+        var stats = store.getComponent(ref, EntityStatMap.getComponentType());
+        int hp = DefaultEntityStatTypes.getHealth();
+        float before = stats.get(hp).get(), half = stats.get(hp).getMax() / 2;
+        var motion = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        var previous = new MovementStates(motion.getMovementStates());
+        var flags = new MovementStates(previous);
+        flags.crouching = false;
+        motion.setMovementStates(flags);
+        test.place(x, y, z, STONE, UP);
+        test.place(x, y + 3, z, Deployer.BLOCK, UP);
+        test.place(x, y + 4, z, "Kinetic_Creative_Motor", DOWN);
+        position.teleportPosition(new Vector3d(x + .5, y + 1.01, z + .5));
+        test.later(5, () -> {
+            var arm = Deployer.at(world, x, y + 3, z);
+            arm.bind(builder.getUuid());
+            var loaves = new ItemStack("Food_Bread", 3);
+            stats.setStatValue(hp, half);
+            test.expect(arm.insert(loaves, false) == 3, "load a player meal station");
+            KineticSource.set(world, x, y + 4, z, 256);
+            test.later(22, () -> {
+                test.expect(loaves.equals(arm.hand()), "a standing visitor never consumes food");
+                var ask = new MovementStates(motion.getMovementStates());
+                ask.crouching = true;
+                motion.setMovementStates(ask);
+                stats.setStatValue(hp, half);
+            });
+            test.later(66, () -> {
+                test.expect(loaves.withQuantity(2).equals(arm.hand()) && stats.get(hp).get() > half,
+                    "one sustained crouch requests just one loaf and restores health · " + arm.hand() + " · " + stats.get(hp).get());
+                motion.setMovementStates(previous);
+                stats.setStatValue(hp, before);
+                position.teleportPosition(from);
+                for (int h = 4; h >= 0; h--) Blocks.place(world, x, y + h, z, "air", UP);
+                next.run();
+            });
+        });
+    }
+
     private void melee(Runnable next) {
         test.place(x, y, z, STONE, UP);
         for (var side : Direction.ALL) if (side.dy == 0) {
@@ -217,7 +265,7 @@ final class DeployerPermissionTests {
                     for (var side : Direction.ALL) if (side.dy == 0) {
                         for (int h = 1; h < 3; h++) Blocks.place(world, x + side.dx, y + h, z + side.dz, "air", UP);
                     }
-                    next.run();
+                    test.later(4, () -> serve(next));
                 });
             });
         });

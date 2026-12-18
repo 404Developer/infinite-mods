@@ -26,6 +26,7 @@ import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.workshop.CasingWork;
 import com.hytaleinfinite.kinetic.workshop.CopperWork;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
@@ -33,17 +34,17 @@ import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
 /** One stroke into the world. A change of tool, support or target cancels the stroke. */
 record DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face,
-                   @Nullable LiquidMeasure measure, @Nullable Livestock animal) {
+                   @Nullable LiquidMeasure measure, @Nullable Livestock animal, @Nullable UUID diner) {
     private DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face) {
-        this(action, supply, product, target, support, face, null, null);
+        this(action, supply, product, target, support, face, null, null, null);
     }
 
-    enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, PRESS, FILL, DRAIN, SCOOP, POUR }
+    enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, SERVE, PRESS, FILL, DRAIN, SCOOP, POUR }
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
         String id = stack.getItemId();
-        return Livestock.supply(id) || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
+        return MealService.food(stack) || Livestock.supply(id) || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
             || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack)
             || CasingWork.FINISHES.containsKey(id) || BuilderEdits.supply(stack);
@@ -61,11 +62,16 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         if (type == null || floor == null || type.isUnknown() || floor.isUnknown()
                 || drive.isSwept(x, y, z) || drive.isSwept(x, y + 1, z)) return null;
         if (BlockMotion.occupied(world, pos)) {
-            if (empty || !Livestock.supply(hand.getItemId()) || !Blocks.isClear(type) || Fluids.fluid(world, x, y, z) != null
-                    || !world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()) return null;
+            if (empty || !Blocks.isClear(type) || Fluids.fluid(world, x, y, z) != null) return null;
+            if (MealService.food(hand)) {
+                var diner = MealService.request(world, x, y, z);
+                return diner == null ? null : new DeployerUse(Action.SERVE, hand.getItemId(), "", type, floor,
+                    face, null, null, diner);
+            }
+            if (!Livestock.supply(hand.getItemId()) || !world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()) return null;
             var animal = Livestock.plan(world, x, y, z, hand);
             return animal == null ? null : new DeployerUse(Action.TEND, hand.getItemId(), animal.role(), type, floor,
-                face, animal.milk(), animal);
+                face, animal.milk(), animal, null);
         }
         if (BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
         if (empty) return new DeployerUse(Action.PRESS, "", "", type, floor, face);
@@ -86,7 +92,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
                 int amount = unit.amount();
                 int accepted = filling ? port.extract(unit.liquid(), amount, true) : port.insert(unit.liquid(), amount, true);
                 return accepted != amount ? null : new DeployerUse(filling ? Action.FILL : Action.DRAIN,
-                    id, unit.liquid(), type, floor, face, unit, null);
+                    id, unit.liquid(), type, floor, face, unit, null, null);
             }
             // A world source costs one full measure. Cups, bottles and flowing cells stay put.
             var config = world.getGameplayConfig().getWorldConfig();
@@ -99,12 +105,12 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
                     default -> "";
                 });
                 return unit != null && unit.amount() == VOLUME
-                    ? new DeployerUse(Action.SCOOP, id, unit.liquid(), type, floor, face, unit, null) : null;
+                    ? new DeployerUse(Action.SCOOP, id, unit.liquid(), type, floor, face, unit, null, null) : null;
             }
             String carried = drain.liquid();
             return config.isBlockPlacementAllowed() && liquid == null && drain.amount() == VOLUME
                     && ("Water".equals(carried) || "Lava".equals(carried))
-                ? new DeployerUse(Action.POUR, id, carried, type, floor, face, drain, null) : null;
+                ? new DeployerUse(Action.POUR, id, carried, type, floor, face, drain, null, null) : null;
         }
         if (liquid != null || Blocks.base(world, x, y, z) != pos || Bonds.group(world, pos).length > 1) return null;
 
@@ -170,6 +176,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
     }
 
     boolean fits(Deployer arm) {
+        if (diner != null && diner.equals(arm.served)) return false;
         return measure == null || arm.output.insert(measure.result(), true) == 1;
     }
 
@@ -178,6 +185,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         var hand = arm.hand();
         if (!equals(plan(world, x, y, z, face, hand)) || !fits(arm)) return false;
         boolean applied = switch (action) {
+            case SERVE -> MealService.serve(world, diner, arm);
             case TEND -> animal.use(world, arm);
             case PRESS -> MachineControls.at(target).press(world, x, y, z);
             case FILL, DRAIN -> {
@@ -204,6 +212,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     String describe() {
         return switch (action) {
+            case SERVE -> "Offer one serving to a crouching player";
             case TEND -> animal.pair() != null ? "Feed both adults to raise a young animal"
                 : animal.feeding() ? "Feed tamed livestock"
                 : measure == null ? "Shear tamed livestock" : "Collect " + FluidContainers.name(measure.liquid());
