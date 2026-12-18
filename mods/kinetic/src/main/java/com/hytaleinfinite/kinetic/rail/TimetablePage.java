@@ -109,7 +109,7 @@ public final class TimetablePage extends BlockScreen {
         return train != null && lead.schedule == installed && lead.trainName.equals(originalName) && cars.equals(train.cars());
     }
 
-    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower", "Install", "Uninstall") : BUTTONS; }
+    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower", "Install", "Uninstall", "Gate") : BUTTONS; }
     @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title", "Threshold", "Match", "TimeValue"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
@@ -394,6 +394,14 @@ public final class TimetablePage extends BlockScreen {
                 if (!TrackBuilder.marked(world, playerRef, pos)) TrackBuilder.markStation(world, playerRef, pos, rail);
             }
         } else if (routing) {
+            if (key.equals("Gate")) {
+                if (!RailGates.configure(world, pos, playerRef.getUuid(), !rail.gate())) {
+                    notice = rail.gateOwner != null && !rail.gateOwner.equals(playerRef.getUuid())
+                        ? "Only the player who linked this gate can unlink it" : current.isBlank() ? "Save a station name first"
+                        : rail.occupied() ? "Park the train and dismount first" : "Use a straight station track";
+                } else notice = RailGates.status(world, pos);
+                return;
+            }
             if (!key.equals("Install") && !key.equals("Uninstall")) return;
             RailSchedule sheet = null;
             if (key.equals("Install")) {
@@ -412,6 +420,10 @@ public final class TimetablePage extends BlockScreen {
             }
         } else if (!works) {
             if (!key.equals("Save")) return;
+            if (rail.gate()) {
+                notice = "Turn off the gate in Dispatch before renaming";
+                return;
+            }
             if (RailDispatch.name(world, pos, draft)) {
                 current = draft;
                 notice = "Station saved · Use this name on the train";
@@ -534,8 +546,9 @@ public final class TimetablePage extends BlockScreen {
             view.visible("#Workshop", works);
             view.text("#AssemblyText", works ? "Dispatch" : routing ? "Station name" : "Assembly");
             if (routing) {
+                view.text("#GateText", rail.gate() ? "Unlink" : "Link gate");
                 view.text("#Current", automatic == null ? "No automatic route" : automatic.visits().size() + " stops");
-                view.text("#Notice", !notice.isEmpty() ? notice : automatic == null
+                view.text("#Notice", !notice.isEmpty() ? notice : rail.gate() ? RailGates.status(world, pos) : automatic == null
                     ? "Assign a copy to trains without a timetable" : "First stop · " + automatic.next().station());
                 return;
             }

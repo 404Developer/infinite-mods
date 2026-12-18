@@ -843,17 +843,28 @@ final class RailScheduleTests {
             if (test.expect(station != null, "open the neighbouring station's dispatch page")) player.open(station);
         });
         test.later(301, () -> player.click("Assembly"));
-        test.later(305, () -> player.click("Assembly"));
-        test.later(309, () -> player.click("Install"));
+        test.later(304, () -> player.click("Assembly"));
+        test.later(307, () -> player.click("Gate"));
+        test.later(311, () -> player.click("Install"));
         test.later(314, () -> {
             var template = rail(15, 20).stationRoute();
+            var gate = rail(15, 20);
+            test.expect(gate.gate() && "Unlink".equals(player.text("GateText")),
+                "link the named stop on Dispatch · " + gate.name() + " · " + gate.occupied()
+                    + " · " + gate.gate() + " · " + player.text("GateText") + " · " + player.text("Notice"));
+            test.expect(gate.clone().gate() && Rail.CODEC.decode(Rail.CODEC.encode(gate, new ExtraInfo()), new ExtraInfo()).gate(),
+                "copy and save the selected gate owner");
+            test.expect(gate.gate() && !RailDispatch.name(world, pos(15, 20), "Rename")
+                && !com.hytaleinfinite.kinetic.rail.RailGates.configure(world, pos(15, 20), java.util.UUID.randomUUID(), false),
+                "protect the operator's active gate from retargeting");
             test.expect(template != null && template.crew() && template.index() == 0 && "Copper Local".equals(template.title())
                 && template.visits().size() == 9 && "9 stops".equals(player.text("Current"))
                 && rail(15, 22).stationRoute() == null, "a copied timetable programs only this station");
             player.click("Uninstall");
         });
-        test.later(319, () -> {
-            test.expect(rail(15, 20).stationRoute() == null && "No automatic route".equals(player.text("Current")),
+        test.later(317, () -> player.click("Gate"));
+        test.later(321, () -> {
+            test.expect(!rail(15, 20).gate() && rail(15, 20).stationRoute() == null && "No automatic route".equals(player.text("Current")),
                 "clear the station template without consuming the route card");
             player.dismiss();
         });

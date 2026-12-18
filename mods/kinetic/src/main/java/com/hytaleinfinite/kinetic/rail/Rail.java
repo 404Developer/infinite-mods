@@ -81,6 +81,8 @@ public final class Rail implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Flex", Codec.DOUBLE_ARRAY), (r, v) -> r.flex = FlexSpan.decode(v),
             r -> r.flex == null ? null : r.flex.encode())
         .documentation("Optional cubic rail section with two horizontal routing sockets.").add()
+        .append(new KeyedCodec<>("GateOwner", Codec.UUID_STRING), (r, v) -> r.gateOwner = v, r -> r.gateOwner)
+        .documentation("Player who enabled this station as a connection to another world.").add()
         .append(new KeyedCodec<>("Wagon", Wagon.CODEC), (r, v) -> r.car = v, r -> r.car)
         .documentation("The rolling stock and its freight.").add()
         .append(new KeyedCodec<>("Wreck", Codec.BOOLEAN), (r, v) -> r.wreck = v, r -> r.wreck ? true : null)
@@ -105,6 +107,7 @@ public final class Rail implements Component<ChunkStore> {
     private int kind;
     private int gauge = COMPACT;
     String name = "";
+    @Nullable java.util.UUID gateOwner;
     @Nullable RailSchedule automatic;
     CartWorks.Program works = CartWorks.Program.CLAMP;
     boolean mode, left, redOutput;
@@ -170,6 +173,7 @@ public final class Rail implements Component<ChunkStore> {
     /** Standard and wide share large running gear. Track joints require exactly matching gauges. */
     public boolean broad() { return gauge != COMPACT; }
     public String name() { return name; }
+    public boolean gate() { return kind() == STOP && gateOwner != null; }
     public int doorSide() { return doorSide; }
     public int openDoors() { return car == null || car.doors == null ? 0 : car.doors.openCount(); }
     @Nullable public RailSchedule stationRoute() { return automatic == null ? null : automatic.startingAt(0); }
@@ -253,6 +257,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.post = post;
         copy.gauge = gauge;
         copy.name = name;
+        copy.gateOwner = gateOwner;
         copy.automatic = stationRoute();
         copy.mode = mode;
         copy.works = works;

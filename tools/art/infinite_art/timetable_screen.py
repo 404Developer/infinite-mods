@@ -290,6 +290,7 @@ $C.@PageOverlay {{
             ])
             works += "\n    " + panel("Routing", [
                 key("Install", "Commit", 23, 91, TEXT+"install"),
+                key("Gate", "Small", 145, 91),
                 key("Uninstall", "Action", 203, 91, TEXT+"uninstall")
             ])
             station = station.replace(key("Save", "Commit", 203, 91, TEXT+"rename"),

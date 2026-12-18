@@ -227,6 +227,20 @@ $C.@PageOverlay {
       Text: %kinetic.customUI.timetable.install;
     }
     }
+      Button #Gate {
+      Anchor: (Left: 290, Top: 182, Width: 92, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Small.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #GateText {
+      Anchor: (Left: 0, Top: 0, Width: 92, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
       Button #Uninstall {
       Anchor: (Left: 406, Top: 182, Width: 220, Height: 42);
       Style: (

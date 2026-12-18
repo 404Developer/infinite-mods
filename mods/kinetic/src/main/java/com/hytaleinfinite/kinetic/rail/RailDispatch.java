@@ -77,7 +77,7 @@ public final class RailDispatch {
         if (!world.isInThread()) return false;
         Rail rail = at(world, pos);
         String name = RailSchedule.clean(label);
-        if (rail == null || rail.kind() != STOP || name.isEmpty()
+        if (rail == null || rail.kind() != STOP || name.isEmpty() || rail.gate()
             || rail.occupied() && editable(world, pos) == null) return false;
         rail.name = name;
         changed(world, pos, rail);

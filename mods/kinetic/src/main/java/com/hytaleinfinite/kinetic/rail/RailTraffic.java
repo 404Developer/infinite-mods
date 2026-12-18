@@ -107,6 +107,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             if (yard == null) return;
             yard.tracks.remove(key);
             yard.map.remove(key);
+            RailGates.remove(world, key);
             RailSections.remove(world, key);
             var removed = buffer.getComponent(ref, Rail.type);
             if (removed != null && removed.post != 0 && reason == RemoveReason.REMOVE) {
@@ -138,6 +139,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         Yard yard = yard(world);
         RailSections.index(world, pos, rail);
         if (rail.kind() == Rail.STOP) yard.map.station(pos, rail);
+        if (rail.gateOwner != null) RailGates.index(world, pos, rail);
         yard.update(pos, rail);
         if (hasState(rail)) yard.dirty.add(pos);
         if (rail.kind() == Rail.CONTROLLER || rail.kind() == Rail.ASSEMBLER) yard.controllers.add(pos);
