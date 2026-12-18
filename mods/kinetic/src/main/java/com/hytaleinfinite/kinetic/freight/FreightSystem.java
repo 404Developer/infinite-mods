@@ -247,6 +247,9 @@ public final class FreightSystem {
 
     private static void work(World world, long pos, Freight station) {
         if (station.kind() == LINK) return; // A register never pushes sales into adjacent storage.
+        // A remote order can outlive a short pulse. Leave the next edge queued until the
+        // world that owns the supply confirms the withdrawal or releases the reservation.
+        if (station.reserving) return;
         if (station.kind() == PACKAGER && (station.powered || station.queued) && station.cargo.isEmpty()) {
             if (linked(world, pos)) {
                 if (station.queued) {

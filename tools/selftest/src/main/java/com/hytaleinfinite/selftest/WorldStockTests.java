@@ -14,6 +14,7 @@ import com.hytaleinfinite.kinetic.vault.ItemVault;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 /** Same coordinates, two independent inventories, only the same private key may see both. */
@@ -128,16 +129,36 @@ record WorldStockTests(SelfTest test, World world, int x, int y, int z) {
     private void requester(World peer, Runnable finish) {
         test.expect(count(LOT) == 5, "the next listing reflects the packager withdrawal");
         var request = Freight.at(world, x - 2, y, z);
-        var line = new ItemStack(IRON, 3);
+        var line = new ItemStack(IRON, 2);
         request.address("Machine shop");
         test.expect(request.togglePrivate(OWNER) && request.order(line) && FreightSystem.trigger(world, x - 2, y, z)
             && !FreightSystem.trigger(world, x - 2, y, z), "trigger a private stock requester exactly once");
-        test.when(request::lastSuccess, 120, () -> {
-            test.expect(request.lastSuccess(), "the requester reports success after a remote withdrawal");
-            on(peer, () -> {
-                var press = Freight.at(peer, x, y, z);
-                return press.contents().size() == 2 && holds(press, "Machine shop", line);
-            }, "the supplying world's press queues the requester's ordinary parcel", () -> unlock(peer, finish));
+        // Hold the peer's task queue for one short pulse. Never wait on the originating world.
+        // The timeout also releases the peer if the test aborts before the falling edge.
+        var release = new CompletableFuture<Void>();
+        peer.execute(() -> release.completeOnTimeout(null, 3, TimeUnit.SECONDS).join());
+        test.when(() -> request.status().equals("Checking supply"), 15, () -> {
+            test.expect(request.status().equals("Checking supply")
+                    && Blocks.place(world, x - 3, y, z, "Signals_Constant", RotationTuple.NONE),
+                "start a second order while the supplying world is still processing the first");
+            test.later(5, () -> {
+                test.expect(request.powered() && request.status().equals("Checking supply"),
+                    "the rising edge reaches the waiting requester without replacing the active reservation");
+                Blocks.place(world, x - 3, y, z, "air", RotationTuple.NONE);
+                test.later(4, () -> {
+                    test.expect(!request.powered() && release.complete(null), "release the peer after the falling edge");
+                    test.when(request::lastSuccess, 120, () -> {
+                        test.expect(request.lastSuccess(), "the requester reports success after a remote withdrawal");
+                        test.later(60, () -> on(peer, () -> {
+                            var press = Freight.at(peer, x, y, z);
+                            return press.contents().size() == 3 && holds(press, "Machine shop", line)
+                                && press.contents().stream().filter(box -> Parcel.contents(box).equals(List.of(line))).count() == 2
+                                && vault(peer).extract(1, s -> s.withQuantity(1).equals(new ItemStack(IRON)), true) == null;
+                        }, "the remote press keeps the first order and exactly two separately triggered parcels",
+                            () -> unlock(peer, finish)));
+                    });
+                });
+            });
         });
     }
 

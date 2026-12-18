@@ -366,6 +366,7 @@ final class SelfTest {
                 });
             } else if ("stock".equals(System.getProperty("infinite.test"))) {
                 int last = new FreightTests(this, world, LAB + 2, 114, OZ + 2).schedule();
+                last = Math.max(last, new FreightTests(this, world, RECIPE_TRIALS + 2, 250, OZ + 2).busyPulses());
                 var ledger = new FreightScreenTests(this, world, screens, LAB + 2, 114, OZ + 2);
                 last = Math.max(last, ledger.schedule());
                 last = Math.max(last, new AdvancedStockTests(this, world, WORKS + 2, 34, OZ + 2).schedule());
@@ -854,6 +855,7 @@ final class SelfTest {
         last = Math.max(last, new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule());
         last = Math.max(last, new BeltArmTests(this, world, LAB + 2, 106, OZ + 2).schedule());
         last = Math.max(last, new FreightTests(this, world, LAB + 2, 114, OZ + 2).schedule());
+        last = Math.max(last, new FreightTests(this, world, RECIPE_TRIALS + 2, 250, OZ + 2).busyPulses());
         screens.freight = new FreightScreenTests(this, world, screens, LAB + 2, 114, OZ + 2);
         last = Math.max(last, screens.freight.schedule());
         last = Math.max(last, new TubeColourTests(this, world, LAB + 2, 130, OZ + 2).schedule());

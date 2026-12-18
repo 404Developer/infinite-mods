@@ -97,6 +97,76 @@ final class FreightTests {
         return 576;
     }
 
+    /** A separate lane holds one press closed while a second supplies a private requester. */
+    int busyPulses() {
+        test.step(215, () -> {
+            for (int i : new int[]{2, 6}) {
+                put(i, 13, ItemVault.BLOCK);
+                station(i, 12, PACKAGER);
+            }
+            station(9, 12, REQUESTER);
+            test.place(x + 6, y + 2, z + 12, FreightSystem.BLOCKS.get(LINK), Direction.UP);
+            put(6, 11, ItemVault.BLOCK);
+        });
+        test.step(224, () -> {
+            var owner = new java.util.UUID(39, 176);
+            var request = at(9, 12);
+            supply(2, 13, batch(3));
+            supply(6, 13, batch(6));
+            test.expect(link(6).togglePrivate(owner) && request.togglePrivate(owner)
+                    && request.order(batch(2)) && press(2, 12) && press(9, 12),
+                "start a direct press and a private request on independent supplies");
+        });
+        test.step(231, () -> {
+            test.expect(at(2, 12).activity() > 0 && at(9, 12).activity() > 0 && at(9, 12).lastSuccess(),
+                "both shipping strokes are in progress before a short pulse");
+            supply(2, 13, batch(4));
+            put(3, 12, SIGNAL);
+            put(10, 12, SIGNAL);
+        });
+        test.step(235, () -> {
+            test.expect(at(2, 12).powered() && at(9, 12).powered(), "both busy stations see the second rising edge");
+            put(3, 12, "air");
+            put(10, 12, "air");
+        });
+        test.step(242, () -> {
+            for (int i : new int[]{2, 9}) {
+                var saved = reload(at(i, 12));
+                test.expect(!saved.powered() && saved.activity() > 0 && queued(saved),
+                    "a short signal is saved once while the mechanism is busy at " + i);
+            }
+        });
+        test.step(265, () -> {
+            var press = reload(at(2, 12));
+            test.expect(press.activity() == 0 && queued(press) && press.contents().size() == 1
+                    && Parcel.contents(press.contents().getFirst()).equals(List.of(batch(3))),
+                "the waiting parcel and unspent pulse survive a blocked output");
+            put(2, 11, ItemVault.BLOCK);
+        });
+        test.step(335, () -> {
+            for (int i : new int[]{2, 6}) {
+                var first = take(i, 11);
+                var second = take(i, 11);
+                test.expect(first != null && second != null && Parcel.contents(first).equals(List.of(batch(i == 2 ? 3 : 2)))
+                        && Parcel.contents(second).equals(List.of(batch(i == 2 ? 4 : 2))) && take(i, 11) == null
+                        && at(i, 12).contents().isEmpty(),
+                    "each pulse pays for one shipment after the obstruction clears at " + i);
+            }
+            test.expect(take(2, 13) == null && batch(2).equals(take(6, 13)) && !queued(at(2, 12))
+                    && !queued(at(9, 12)) && at(9, 12).lastSuccess(),
+                "the two orders leave enough stock for a third and never run it without a pulse");
+            Blocks.place(world, x + 6, y + 2, z + 12, "air", Direction.UP);
+            for (int i : new int[]{2, 6}) for (int k = 11; k <= 13; k++) put(i, k, "air");
+            put(9, 12, "air");
+        });
+        return 336;
+    }
+
+    private static boolean queued(Freight station) {
+        var saved = Freight.CODEC.encode(station, new ExtraInfo()).asDocument();
+        return saved.containsKey("Queued") && saved.getBoolean("Queued").getValue();
+    }
+
     private void clear() {
         Blocks.place(world, x + 4, HIGH, z + 4, "air", Direction.UP);
         Blocks.place(world, x + 14, HIGH, z + 4, "air", Direction.UP);
