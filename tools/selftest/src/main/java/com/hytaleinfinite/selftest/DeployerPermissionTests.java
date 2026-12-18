@@ -3,23 +3,34 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.SystemGroup;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import javax.annotation.Nonnull;
+import org.joml.Vector3d;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.Direction.DOWN;
@@ -35,6 +46,8 @@ final class DeployerPermissionTests {
     private PlayerRef builder;
     private int places, breaks, uses;
     private boolean allow;
+    private Ref<EntityStore> victim;
+    private int attacks;
 
     DeployerPermissionTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -74,6 +87,22 @@ final class DeployerPermissionTests {
                 trial.uses++;
                 if (!trial.allow) event.setCancelled(true);
             }
+        }
+    }
+
+    static final class Strike extends DamageEventSystem {
+        @Override public SystemGroup<EntityStore> getGroup() { return DamageModule.get().getFilterDamageGroup(); }
+        @Override public Query<EntityStore> getQuery() { return NPCComponent.getComponentType(); }
+        @Override
+        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull Damage hit) {
+            var trial = active;
+            if (trial == null || !chunk.getReferenceTo(index).equals(trial.victim)) return;
+            if (hit.getSource() instanceof Damage.EntitySource source && source.getRef().equals(trial.builder.getReference())) {
+                trial.attacks++;
+                if (trial.allow) return;
+            }
+            hit.setCancelled(true);
         }
     }
 
@@ -148,7 +177,48 @@ final class DeployerPermissionTests {
                     for (int slot = 0; slot < 3; slot++) hand.extract(99, s -> true, false);
                     for (int h = 4; h >= 0; h--) Blocks.place(world, x + dx, y + h, z, "air", UP);
                 }
+                test.later(4, () -> melee(next));
+            });
+        });
+    }
+
+    private void melee(Runnable next) {
+        test.place(x, y, z, STONE, UP);
+        for (var side : Direction.ALL) if (side.dy == 0) {
+            for (int h = 1; h < 3; h++) test.place(x + side.dx, y + h, z + side.dz, STONE, UP);
+        }
+        test.place(x, y + 3, z, Deployer.BLOCK, UP);
+        test.place(x, y + 4, z, "Kinetic_Creative_Motor", DOWN);
+        test.later(5, () -> {
+            var arm = Deployer.at(world, x, y + 3, z);
+            arm.bind(builder.getUuid());
+            var tool = new ItemStack("Weapon_Sword_Iron").withMaxDurability(12).withDurability(12);
+            var store = world.getEntityStore().getStore();
+            var spawn = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + 1.01, z + .5), new Rotation3f());
+            if (!test.expect(spawn != null && spawn.first().isValid() && Deployers.toggleMode(world, x, y + 3, z)
+                    && arm.insert(tool, false) == 1, "set up a protected melee target")) {
                 next.run();
+                return;
+            }
+            victim = spawn.first();
+            allow = false;
+            active = this;
+            KineticSource.set(world, x, y + 4, z, 128);
+            test.when(() -> attacks > 0, 60, () -> {
+                test.expect(attacks > 0 && tool.equals(arm.hand()) && victim.isValid() && arm.products().isEmpty(),
+                    "the damage filter sees the actual builder and cancellation costs no wear");
+                allow = true;
+                test.when(() -> attacks > 1, 50, () -> {
+                    active = null;
+                    test.expect(attacks > 1 && arm.hand().getDurability() == 11,
+                        "the next authorised blow costs exactly one use");
+                    if (victim.isValid()) store.removeEntity(victim, RemoveReason.REMOVE);
+                    for (int h = 4; h >= 0; h--) Blocks.place(world, x, y + h, z, "air", UP);
+                    for (var side : Direction.ALL) if (side.dy == 0) {
+                        for (int h = 1; h < 3; h++) Blocks.place(world, x + side.dx, y + h, z + side.dz, "air", UP);
+                    }
+                    next.run();
+                });
             });
         });
     }

@@ -123,7 +123,8 @@ public final class MachineOwners implements Resource<EntityStore> {
     }
 
     static boolean permit(World world, Deployer arm, DeployerStrike strike) {
-        if (arm.owner == null || strike.creature() != null) return true;
+        if (arm.owner == null) return true;
+        if (strike.creature() != null) return present(world, arm);
         var ref = player(world, arm.owner);
         if (ref == null) return false;
         long pos = strike.pos();

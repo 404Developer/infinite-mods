@@ -62,8 +62,10 @@ record DeployerStrike(long pos, Direction face, ItemStack tool, BlockType block,
 
     boolean apply(World world, Deployer arm) {
         if (!equals(plan(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), face, arm))) return false;
+        var builder = arm.owner == null ? null : MachineOwners.player(world, arm.owner);
+        if (arm.owner != null && builder == null) return false;
         boolean hit = creature == null ? WorkshopDrops.strike(world, pos, face, tool, arm.output, false)
-            : WorkshopDrops.attack(world, creature, arm.output, Math.clamp(6f + tool.getItem().getItemLevel() * .5f, 6f, 32f));
+            : WorkshopDrops.attack(world, creature, arm.output, Math.clamp(6f + tool.getItem().getItemLevel() * .5f, 6f, 32f), builder);
         if (hit) arm.wear();
         return hit;
     }

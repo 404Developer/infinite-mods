@@ -21,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** Players and creatures (not dropped items): finding those in a place, and hurting them. Call on the world's thread. */
@@ -97,6 +98,12 @@ public final class Creatures {
      * message says what killed them. Players in creative mode aren't hurt. Returns whether they were.
      */
     public static boolean hurt(@Nonnull World world, @Nonnull Ref<EntityStore> ref, @Nonnull String cause, float amount) {
+        return hurt(world, ref, cause, amount, null);
+    }
+
+    /** Attribute a mechanical blow to its builder and honour the normal damage filter before charging a use. */
+    public static boolean hurt(@Nonnull World world, @Nonnull Ref<EntityStore> ref, @Nonnull String cause, float amount,
+                               @Nullable Ref<EntityStore> source) {
         Store<EntityStore> store = world.getEntityStore().getStore();
         if (!ref.isValid() || amount <= 0 || isCreative(store, ref)) {
             return false;
@@ -108,7 +115,9 @@ public final class Creatures {
         if (kind == null) {
             return false;
         }
-        DamageSystems.executeDamage(ref, store, new Damage(Damage.NULL_SOURCE, kind, amount));
-        return true;
+        if (source != null && (!source.isValid() || source.getStore() != store)) return false;
+        var hit = new Damage(source == null ? Damage.NULL_SOURCE : new Damage.EntitySource(source), kind, amount);
+        DamageSystems.executeDamage(ref, store, hit);
+        return !hit.isCancelled() && hit.getAmount() > 0;
     }
 }

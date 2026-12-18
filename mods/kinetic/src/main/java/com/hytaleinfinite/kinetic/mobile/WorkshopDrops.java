@@ -125,8 +125,13 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
 
     /** Capture only drops spawned by this specific damage event. Leave unrelated items alone. */
     public static boolean attack(World world, Ref<EntityStore> target, ItemPort freight, float amount) {
+        return attack(world, target, freight, amount, null);
+    }
+
+    public static boolean attack(World world, Ref<EntityStore> target, ItemPort freight, float amount,
+                                 @Nullable Ref<EntityStore> builder) {
         List<Ref<EntityStore>> drops = new ArrayList<>();
-        boolean hit = ScopedValue.where(SPAWNED, drops).call(() -> Creatures.hurt(world, target, "Physical", amount));
+        boolean hit = ScopedValue.where(SPAWNED, drops).call(() -> Creatures.hurt(world, target, "Physical", amount, builder));
         for (var ref : drops) DroppedItems.collect(world, ref, freight);
         return hit;
     }

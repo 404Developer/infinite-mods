@@ -180,7 +180,7 @@ public final class Deployers {
             }
         } else if (stroke < 0) {
             var hit = DeployerStrike.plan(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz, d, arm);
-            if (hit != null && hit.creature() == null && !MachineOwners.present(world, arm)) {
+            if (hit != null && !MachineOwners.present(world, arm)) {
                 arm.blocked = "Waiting for the builder to return to this world";
                 return;
             }
