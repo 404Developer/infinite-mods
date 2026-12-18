@@ -839,10 +839,23 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             visitor.keepUp(true);
             test.place(at.x, at.y, at.z, "Kinetic_Mechanical_Piston", Direction.UP);
         });
-        test.later(wheel + delay, () -> test.expect(BlockScreen.open(WrenchPage.ID, ref, ref.getStore(), world, at),
-            "open the wrench direction selector"));
-        test.later(wheel + delay + 2, () -> visitor.click("EAST"));
-        test.later(wheel + 2 * delay, () -> {
+        test.later(wheel + delay, () -> visitor.input("Kinetic_Toolbox_Wheel",
+            com.hypixel.hytale.protocol.InputActionTrigger.Started));
+        test.later(wheel + delay + 4, () -> {
+            test.expect(visitor.hasPage(), "the tool shortcut opens the wrench direction selector");
+            visitor.hover("EAST", true);
+        });
+        test.later(wheel + delay + 13, () -> {
+            var ghost = visitor.blueprint;
+            test.expect(ghost != null && ghost.position.x() == at.x && ghost.position.y() == at.y && ghost.position.z() == at.z
+                && ghost.blocksChange.length == 1 && ghost.blocksChange[0].rotation == Blocks.rotationFacing(Direction.EAST)
+                && RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
+                "hover projects one turned piston without turning the physical one");
+            visitor.hover("NORTH", false);
+            visitor.input("Kinetic_Toolbox_Wheel", com.hypixel.hytale.protocol.InputActionTrigger.Completed);
+        });
+        test.later(wheel + 3 * delay + 12, () -> {
+            test.expect(visitor.blueprint == null && !visitor.hasPage(), "the wrench projection closes after key release");
             test.expect(Direction.of(Blocks.rotate(Blocks.rotation(world, at.x, at.y, at.z), 0, 1, 0)) == Direction.EAST,
                 "choose the exact working end of the piston");
             test.expect(BlockScreen.open(WrenchPage.ID, ref, ref.getStore(), world, at), "reopen the direction selector");
@@ -850,7 +863,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.place(at.x, at.y, at.z, SHAFT, Direction.UP);
             visitor.click("WEST");
         });
-        test.later(wheel + 3 * delay, () -> {
+        test.later(wheel + 4 * delay + 12, () -> {
             test.expect(RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
                 "a selection cannot turn the part that replaced the piston");
             test.place(at.x, at.y, at.z, "air", Direction.UP);

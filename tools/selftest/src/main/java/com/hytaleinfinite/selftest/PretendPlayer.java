@@ -285,6 +285,11 @@ final class PretendPlayer {
         game.handle(new CustomPageEvent(CustomPageEventType.Data, edit.toJson()));
     }
 
+    void hover(String button, boolean entered) {
+        var edit = new BsonDocument(entered ? "Enter" : "Exit", new BsonString(button));
+        game.handle(new CustomPageEvent(CustomPageEventType.Data, edit.toJson()));
+    }
+
     void click(String button) {
         game.handle(new CustomPageEvent(CustomPageEventType.Data, "{\"Button\":\"" + button + "\"}"));
     }

@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.workshop;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.InputActionTrigger;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.MouseButtonState;
 import com.hypixel.hytale.protocol.MouseButtonType;
@@ -20,6 +21,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.gadgets.WrenchPage;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,19 +37,24 @@ final class ToolboxShortcuts {
 
     static void setup(JavaPlugin plugin) {
         plugin.getEventRegistry().registerGlobal(PlayerInputActionEvent.Started.class, ToolboxShortcuts::event);
+        plugin.getEventRegistry().registerGlobal(PlayerInputActionEvent.Completed.class, ToolboxShortcuts::event);
+        plugin.getEventRegistry().registerGlobal(PlayerInputActionEvent.Canceled.class, ToolboxShortcuts::event);
         plugin.getEventRegistry().register(PlayerMouseButtonEvent.class, ToolboxShortcuts::mouse);
     }
 
     private static void event(PlayerInputActionEvent event) {
         boolean pick = PICK.equals(event.getActionId());
         if (!pick && !WHEEL.equals(event.getActionId())) return;
+        var trigger = event.getTrigger();
+        if (pick && trigger != InputActionTrigger.Started) return;
         var ref = event.getPlayerRef();
         var player = event.getPlayerRefComponent();
         if (player == null || ref == null || !ref.isValid()) return;
         var world = ref.getStore().getExternalData().getWorld();
         Runnable action = () -> {
             if (pick) pick(world, player, ref, null);
-            else wheel(world, player, ref);
+            else if (!WrenchPage.shortcut(world, player, ref, trigger) && trigger == InputActionTrigger.Started)
+                wheel(world, player, ref);
         };
         if (world.isInThread()) action.run();
         else world.execute(action);

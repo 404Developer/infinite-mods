@@ -130,6 +130,10 @@ public abstract class BlockScreen extends CustomUIPage {
 
     protected void previewClick(@Nonnull String grid, int slot, boolean right) {}
 
+    /** Only opted-in buttons send pointer events. Hovering never dispatches a click. */
+    @Nonnull protected Collection<String> hoverButtons() { return List.of(); }
+    protected void hover(@Nonnull String button, boolean entered) {}
+
     /** An edit to a declared text control, including an empty string when the player clears it. */
     protected void input(@Nonnull String field, @Nonnull String value) {}
 
@@ -241,6 +245,10 @@ public abstract class BlockScreen extends CustomUIPage {
         for (String grid : previewGrids()) bindGrid(events, grid);
         for (String button : buttons()) {
             bindButton(events, button);
+            if (hoverButtons().contains(button)) {
+                events.addEventBinding(CustomUIEventBindingType.MouseEntered, "#" + button, EventData.of(Click.ENTER, button), false);
+                events.addEventBinding(CustomUIEventBindingType.MouseExited, "#" + button, EventData.of(Click.EXIT, button), false);
+            }
         }
         for (String field : textFields()) {
             events.addEventBinding(CustomUIEventBindingType.ValueChanged, "#" + field,
@@ -301,6 +309,9 @@ public abstract class BlockScreen extends CustomUIPage {
             shut();
         } else if (!isThere()) {
             return;
+        } else if (click.enter != null || click.exit != null) {
+            String name = click.enter != null ? click.enter : click.exit;
+            if (hoverButtons().contains(name)) hover(name, click.enter != null);
         } else if (click.grid != null) {
             if (previewGrids().contains(click.grid)) {
                 if (current && click.slot >= 0) previewClick(click.grid, click.slot, click.right);
@@ -526,8 +537,10 @@ public abstract class BlockScreen extends CustomUIPage {
      * @param right whether it was with the right mouse button
      * @param value the edited text for a field event, or null
      */
-    private record Click(@Nullable String button, @Nullable String grid, int slot, boolean right, @Nullable String value) {
+    private record Click(@Nullable String button, @Nullable String grid, int slot, boolean right, @Nullable String value,
+                         @Nullable String enter, @Nullable String exit) {
         static final String BUTTON = "Button";
+        static final String ENTER = "Enter", EXIT = "Exit";
         static final String GRID = "Grid";
         static final String VALUE = "@Value";
         private static final String SLOT = "SlotIndex";
@@ -537,7 +550,7 @@ public abstract class BlockScreen extends CustomUIPage {
         static Click of(String data) {
             BsonDocument json = BsonDocument.parse(data);
             return new Click(text(json, BUTTON), text(json, GRID), number(json, SLOT),
-                number(json, MOUSE_BUTTON) == RIGHT, text(json, VALUE));
+                number(json, MOUSE_BUTTON) == RIGHT, text(json, VALUE), text(json, ENTER), text(json, EXIT));
         }
 
         @Nullable

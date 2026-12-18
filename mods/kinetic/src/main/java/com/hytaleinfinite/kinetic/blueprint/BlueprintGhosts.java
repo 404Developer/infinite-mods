@@ -3,6 +3,8 @@ package com.hytaleinfinite.kinetic.blueprint;
 import com.hypixel.hytale.component.Resource;
 import com.hypixel.hytale.component.ResourceType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -15,13 +17,21 @@ import com.hypixel.hytale.protocol.packets.player.HideTriggerVolumePastePrefabPr
 import com.hypixel.hytale.protocol.packets.player.ShowTriggerVolumePastePrefabPreview;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import org.joml.Vector3f;
 import org.joml.Vector3i;
 
 /** One client-local model preview per viewer. No temporary blocks, entities or world edits. */
-final class BlueprintGhosts implements Resource<EntityStore> {
+public final class BlueprintGhosts implements Resource<EntityStore> {
+    /** An open tool can use the same private projection channel as a drawing. */
+    public interface Tool {
+        @Nullable Preview preview();
+    }
+    public record Preview(int x, int y, int z, String item, RotationTuple rotation) { }
+
+
     static ResourceType<EntityStore, BlueprintGhosts> type;
     private static final int WHITE = 0xffffff;
     private final Map<PlayerRef, BlueprintPreview> requests = new HashMap<>();
@@ -40,11 +50,24 @@ final class BlueprintGhosts implements Resource<EntityStore> {
         @Nullable Vector3i origin;
         @Nullable BlockChange[] blocks;
         @Nullable BlueprintPose pose;
+        @Nullable Preview tool;
         long nextAim;
 
         boolean refresh(World world, PlayerRef viewer, @Nullable BlueprintPreview job) {
             var ref = BlueprintPreview.owner(world, viewer);
             if (ref == null) return false;
+            var body = ref.getStore().getComponent(ref, Player.getComponentType());
+            if (body != null && body.getPageManager().getCustomPage() instanceof Tool menu) {
+                var current = menu.preview();
+                if (current == null) return false;
+                if (current.equals(tool)) return true;
+                var cell = new BlueprintPlan.Cell(0, 0, 0, current.item, current.rotation);
+                held = null;
+                tool = current;
+                return show(viewer, new BlueprintPlan(1, 1, 1, List.of(cell), List.of()),
+                    new Vector3i(current.x, current.y, current.z));
+            }
+            tool = null;
             if (job != null) {
                 held = null;
                 return show(viewer, job.layout, job.targetOrigin());
