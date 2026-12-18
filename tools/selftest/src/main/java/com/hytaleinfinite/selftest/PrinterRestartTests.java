@@ -1,0 +1,112 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.selftest.BlueprintScreenTests.count;
+
+/** Two real server processes share only the saved world. No live operator or preview crosses the restart. */
+record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String PRINTER = "Kinetic_Blueprint_Printer", STONE = "Rock_Stone";
+    private static final int OWNER = 491, GUEST = 492, SPAN = 6;
+
+    void run(boolean resume, Runnable done) {
+        if (resume) {
+            test.when(() -> station(0) != null && station(SPAN) != null, 100, () -> resume(done));
+            return;
+        }
+        test.place(x, y, z, PRINTER, Direction.UP);
+        test.place(x, y, z + SPAN, PRINTER, Direction.UP);
+        for (int i = 1; i <= 4; i++) test.place(x + i, y, z + 12, STONE, Direction.UP);
+        test.place(x, y - 1, z + 3, STONE, Direction.UP);
+        test.place(x - 1, y - 1, z + 3, STONE, Direction.UP);
+        join(OWNER, player -> start(player, done), done);
+    }
+
+    private BlueprintStation station(int dz) { return BlueprintStation.at(world, x, y, z + dz); }
+
+    private void join(int number, java.util.function.Consumer<PretendPlayer> action, Runnable done) {
+        var visitor = new PretendPlayer(number);
+        visitor.join();
+        test.when(visitor::hasJoined, 300, () -> {
+            if (!test.expect(visitor.hasJoined(), "connect printer " + (number == OWNER ? "operator" : "visitor"))) {
+                done.run();
+                return;
+            }
+            visitor.stand(x + (number == OWNER ? .5 : -.5), y, z + 3.5);
+            test.later(10, () -> action.accept(visitor));
+        });
+    }
+
+    private void start(PretendPlayer owner, Runnable done) {
+        var first = station(0);
+        var second = station(SPAN);
+        if (!test.expect(first != null && second != null, "both printers have live inventories")) {
+            done.run();
+            return;
+        }
+        for (int dz : new int[]{0, SPAN}) {
+            var printer = station(dz);
+            var sheet = BlueprintStation.survey(world, new Vector3i(x + 1, y, z + 12), new Vector3i(x + 4, y, z + 12));
+            printer.inventory().setItemStackForSlot((short) 0, sheet);
+            printer.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, dz == 0 ? 4 : 1));
+            printer.inventory().setItemStackForSlot((short) 2, new ItemStack(BlueprintStation.POWDER));
+            if (dz != 0) printer.click(world, x, y, z + dz, owner.ref(), "Obstructions");
+            printer.click(world, x, y, z + dz, owner.ref(), "Preview");
+            printer.click(world, x, y, z + dz, owner.ref(), "Print");
+            test.expect(printer.running() && printer.total() == 4, "confirm a four-block order · " + printer.status());
+        }
+        test.when(() -> first.progress() == 1, 100, () -> {
+            first.click(world, x, y, z, owner.ref(), "Pause");
+            test.when(() -> second.status().startsWith("Need "), 100, () -> {
+                test.expect(saved(first, 0, true, 3), "pause after the first paid cell");
+                test.expect(saved(second, SPAN, false, 0) && second.status().startsWith("Need "),
+                    "the second order waits for materials after paying once · " + second.status());
+                done.run();
+            });
+        });
+    }
+
+    private boolean saved(BlueprintStation printer, int dz, boolean paused, int left) {
+        return printer != null && printer.running() && printer.paused() == paused && printer.progress() == 1
+            && printer.mode() == (dz == 0 ? BlueprintStation.Mode.STRICT : BlueprintStation.Mode.FILL)
+            && printer.shots() == 399 && count(STONE, printer.inventory()) == left && printer.projectile() == null
+            && STONE.equals(Blocks.type(world, x + 1, y, z + dz).getId()) && Blocks.isClear(Blocks.type(world, x + 2, y, z + dz));
+    }
+
+    private void resume(Runnable done) {
+        var first = station(0);
+        var second = station(SPAN);
+        if (!test.expect(saved(first, 0, true, 3) && saved(second, SPAN, false, 0),
+                "both modes, charges, inventories, orders and first blocks survive server restart")) {
+            done.run();
+            return;
+        }
+        second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
+        join(GUEST, stranger -> test.later(world.getTps() + 8, () -> {
+            test.expect(saved(first, 0, true, 3) && saved(second, SPAN, false, 3) && second.status().contains("operator"),
+                "a different visitor cannot supply the absent builder's placement authority");
+            join(OWNER, owner -> test.when(() -> !second.running(), 200, () -> {
+                test.expect(complete(second, SPAN) && saved(first, 0, true, 3),
+                    "the owner resumes the waiting order without a new preview and the manual pause stays set");
+                first.click(world, x, y, z, owner.ref(), "Pause");
+                test.when(() -> !first.running(), 200, () -> {
+                    test.expect(complete(first, 0) && complete(second, SPAN),
+                        "after explicit resume both orders pay four blocks and four shots each, once");
+                    done.run();
+                });
+            }), done);
+        }), done);
+    }
+
+    private boolean complete(BlueprintStation printer, int dz) {
+        if (printer.running() || printer.progress() != 4 || printer.shots() != 396 || count(STONE, printer.inventory()) != 0
+                || count(BlueprintStation.POWDER, printer.inventory()) != 0 || !printer.status().startsWith("Complete")) return false;
+        for (int i = 1; i <= 4; i++) if (!STONE.equals(Blocks.type(world, x + i, y, z + dz).getId())) return false;
+        return true;
+    }
+}

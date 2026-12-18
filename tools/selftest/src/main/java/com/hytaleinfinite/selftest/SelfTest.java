@@ -166,7 +166,8 @@ final class SelfTest {
         boolean direct = "direct".equals(System.getProperty("infinite.test"));
         boolean gate = System.getProperty("infinite.test", "").startsWith("gate");
         boolean stockWorld = "stockWorld".equals(System.getProperty("infinite.test"));
-        if (direct || gate || stockWorld || "grid".equals(System.getProperty("infinite.test"))) {
+        boolean printer = System.getProperty("infinite.test", "").startsWith("printer");
+        if (direct || gate || stockWorld || printer || "grid".equals(System.getProperty("infinite.test"))) {
             var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
             step(0, () -> when(center::isDone, 600, () -> {
                 var ref = center.getNow(null);
@@ -178,7 +179,9 @@ final class SelfTest {
                 var column = world.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(OX, OZ), WorldChunk.getComponentType());
                 column.addKeepLoaded();
                 ref.getStore().getComponent(ref, ChunkSection.getComponentType()).addKeepLoaded();
-                if (stockWorld) later(4, () -> new WorldStockTests(this, world, OX + 12, DY + 5, OZ + 12).run(this::finish));
+                if (printer) later(4, () -> new PrinterRestartTests(this, world, OX + 8, DY + 5, OZ + 8)
+                    .run("printerResume".equals(System.getProperty("infinite.test")), this::finish));
+                else if (stockWorld) later(4, () -> new WorldStockTests(this, world, OX + 12, DY + 5, OZ + 12).run(this::finish));
                 else if (gate) later(4, () -> new WorldGateTests(this, world, OX + 12, DY + 5, OZ + 12, new java.util.UUID(7, 18)).run(this::finish));
                 else if (direct) later(4, () -> {
                     new GuideSceneTests(this).standalone();
@@ -188,7 +191,7 @@ final class SelfTest {
                     new GridWagonTests(this, world, OX + 6, DY, OZ + 14).run(this::finish)));
             }));
             step(1200, () -> {
-                fail(stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
+                fail(printer ? "printer restart timed out" : stockWorld ? "stock world test timed out" : gate ? "world gate test timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
                 finish();
             });
             tick = 0;
@@ -650,7 +653,7 @@ final class SelfTest {
             return;
         }
         boolean woke = switch (System.getProperty("infinite.test", "full")) {
-            case "grid", "direct", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
+            case "grid", "direct", "printerFreeze", "printerResume", "stockWorld", "gate", "gateRide", "gateCab", "gatePet", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
             case "railResume" -> false;
             default -> wake();
         };
