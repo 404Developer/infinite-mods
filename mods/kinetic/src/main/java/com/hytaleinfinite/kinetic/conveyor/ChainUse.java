@@ -107,6 +107,17 @@ public final class ChainUse extends BlockInteraction {
         return setting(c);
     }
 
+    public static boolean address(World world, long pos, String address) {
+        if (!world.isInThread()) return false;
+        var at = site(world, pos);
+        if (at == null || !at.node().station() || !Parcel.clean(address).equals(address) || address.isEmpty()) return false;
+        var c = at.node();
+        if (c.loadCount() > 0 || c.sending && !c.loose) return false;
+        c.address(address);
+        at.save();
+        return true;
+    }
+
     public static String tune(World world, long pos, @Nullable ItemStack tag) {
         var at = site(world, pos);
         if (at == null || !at.node().station()) return "Use a tag on a station";
@@ -115,9 +126,7 @@ public final class ChainUse extends BlockInteraction {
         if (c.sending && !c.loose) return "Each parcel follows its own label";
         String address = ItemStack.isEmpty(tag) ? Integer.toString(c.address() % 16 + 1) : Parcel.destination(tag);
         if (address.isEmpty()) return "Use a valid address tag";
-        c.address(address);
-        at.save();
-        return setting(c);
+        return address(world, pos, address) ? setting(c) : "Use a valid address tag";
     }
 
     private static String spool(Site at, UUID player, boolean cancel, ItemContainer hand, short slot) {

@@ -324,8 +324,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
         if (type == null) {
             var route = RoutingNotes.at(world, at);
             if (route != null) return route.copy(world, at, clipboard);
-            var address = AddressBook.at(world, at.x, at.y, at.z);
-            return address.isEmpty() ? null : AddressBook.record(clipboard, address);
+            return AddressNote.copy(clipboard, AddressBook.readable(world, at.x, at.y, at.z, null));
         }
         var record = type.capture(world, at);
         if (!type.valid(record)) {
@@ -376,7 +375,8 @@ public enum ControlNotes implements ClipboardBook.Profile {
         var type = at(world, at);
         if (type == null) {
             var route = RoutingNotes.at(world, at);
-            return route != null && route.apply(world, at, clipboard);
+            if (route != null) return route.apply(world, at, clipboard);
+            return AddressBook.apply(world, at.x, at.y, at.z, null, AddressNote.selected(clipboard));
         }
         int[] data = type.forTarget(clipboard);
         return data != null && type.apply(world, at, data);
@@ -396,11 +396,20 @@ public enum ControlNotes implements ClipboardBook.Profile {
         var type = at(hand.world(), target);
         var route = type == null ? RoutingNotes.at(hand.world(), target) : null;
         if (type == null && route == null) {
-            if (primary) return hand.fail("missing");
+            var reader = hand.player().getUuid();
+            if (primary) {
+                String name = AddressNote.selected(hand.item());
+                if (name.isEmpty()) return hand.fail("missing");
+                if (!AddressBook.apply(hand.world(), target.x, target.y, target.z, reader, name)) return hand.fail("busy");
+                hand.player().sendMessage(Message.translation("kinetic.workshop.pasted").param("settings", name));
+                hand.feedback(target, "Clipboard", "Mark", .85);
+                return true;
+            }
             if (hand.crouch()) return PostedClipboard.post(hand, target);
-            var address = AddressBook.at(hand.world(), target.x, target.y, target.z);
+            var address = AddressBook.readable(hand.world(), target.x, target.y, target.z, reader);
             if (address.isEmpty()) return ClipboardPage.open(hand);
-            var updated = AddressBook.record(hand.item(), address);
+            var updated = AddressNote.copy(hand.item(), address);
+            if (updated == null) return false;
             if (updated.equals(hand.item())) return ClipboardPage.open(hand);
             if (!hand.replace(updated)) return false;
             hand.player().sendMessage(Message.translation("kinetic.workshop.recorded").param("address", address));

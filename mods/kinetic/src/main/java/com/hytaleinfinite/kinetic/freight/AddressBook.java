@@ -100,6 +100,27 @@ public final class AddressBook {
         return node != null && node.station() ? node.destination() : "";
     }
 
+    /** Apply only the same address field as a hand-held tag, never a network identity or owner. */
+    public static boolean apply(World world, int x, int y, int z, java.util.UUID player, String address) {
+        if (!world.isInThread() || Parcel.clean(address).isEmpty()) return false;
+        var station = Freight.at(world, x, y, z);
+        if (station == null) return com.hytaleinfinite.kinetic.conveyor.ChainUse.address(world, BlockPos.pack(x, y, z), address);
+        if (!station.accessible(player) || station.kind() == Freight.LINK
+                || station.kind() == Freight.REQUESTER && !station.configurable(player)) return false;
+        station.address(address);
+        FreightSystem.changed(world, BlockPos.pack(x, y, z));
+        return true;
+    }
+
+    public static String readable(World world, int x, int y, int z, java.util.UUID player) {
+        var station = Freight.at(world, x, y, z);
+        if (station != null) {
+            if (!station.accessible(player)) return "";
+            if (station.kind() == Freight.REQUESTER) return station.configurable(player) ? station.destination() : "";
+        }
+        return at(world, x, y, z);
+    }
+
     public static ItemStack record(ItemStack board, String address) {
         if (Parcel.clean(address).isEmpty()) return board;
         var notes = new ArrayList<>(ClipboardBook.lines(board, false));

@@ -78,6 +78,7 @@ public final class ClipboardBook {
         var settings = new ArrayList<Profile>();
         for (var type : ControlNotes.values()) if (type.note(item) != null) settings.add(type);
         for (var route : RoutingNotes.values()) if (route.saved(item) != null) settings.add(route);
+        if (!AddressNote.selected(item).isEmpty()) settings.add(AddressNote.DESTINATION);
         return List.copyOf(settings);
     }
 

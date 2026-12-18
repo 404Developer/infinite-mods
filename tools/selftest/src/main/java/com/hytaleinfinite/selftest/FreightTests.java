@@ -354,10 +354,22 @@ final class FreightTests {
         var dock = new org.joml.Vector3i(x + 2, y + 1, z + 11);
         var first = ControlNotes.copy(world, porch, book);
         var second = first == null ? null : ControlNotes.copy(world, dock, first);
-        test.expect(second != null && second.equals(ControlNotes.copy(world, porch, second))
-            && ClipboardBook.lines(second, false).equals(List.of(new ClipboardBook.Line("#*", false),
+        var again = second == null ? null : ControlNotes.copy(world, porch, second);
+        test.expect(again != null && ClipboardBook.lines(again, false).equals(List.of(new ClipboardBook.Line("#*", false),
                 new ClipboardBook.Line("#11", false))) && ClipboardBook.lines(book, false).isEmpty(),
             "copying postboxes and delivery ports records a reusable address once, preserving existing notes");
+        if (second != null && again != null) {
+            var shared = ClipboardBook.share(second, book);
+            test.expect(shared != null && ControlNotes.paste(world, porch, shared) && "11".equals(at(3, 11).destination()),
+                "share the most recently copied address separately from all saved # lines");
+            test.expect(ControlNotes.paste(world, porch, again) && "*".equals(at(3, 11).destination()),
+                "recopy a duplicate address to select it without appending another note");
+            var erased = ClipboardBook.profiles(again).getFirst().forget(again);
+            test.expect(!ControlNotes.paste(world, dock, erased) && ClipboardBook.lines(erased, false).size() == 2,
+                "forget the selected destination without losing notes");
+            test.expect(!ControlNotes.paste(world, new org.joml.Vector3i(x + 3, y + 1, z + 14), again)
+                && order.address() == 11, "an unauthenticated clipboard cannot change a requester");
+        }
         supply(2, 13, new ItemStack(COPPER, 3));
         supply(2, 13, batch(6));
         maximum = batch(1).getItem().getMaxStack();
