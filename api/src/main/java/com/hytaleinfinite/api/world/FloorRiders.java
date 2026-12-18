@@ -54,7 +54,7 @@ final class FloorRiders {
         var high = new Vector3d(Double.NEGATIVE_INFINITY);
         for (long p : moves.keySet()) {
             low.x = Math.min(low.x, x(p));
-            low.y = Math.min(low.y, y(p) + 1 - CONTACT);
+            low.y = Math.min(low.y, y(p) - CONTACT);
             low.z = Math.min(low.z, z(p));
             high.x = Math.max(high.x, x(p) + 1);
             high.y = Math.max(high.y, y(p) + 1.5);
@@ -108,10 +108,11 @@ final class FloorRiders {
             for (var ref : loose) if (!result.aboard.contains(ref)) result.push(world, ref, moves, sweep, true);
         }
         if (result.rides.isEmpty()) return result;
-        var landings = new HashSet<>(moves.values());
+        var landings = new HashMap<Long, Long>();
+        moves.forEach((from, to) -> landings.put(to, from));
         for (var iterator = result.rides.iterator(); iterator.hasNext();) {
             var ride = iterator.next();
-            if (!result.clear(world, moves, landings, ride, axis, step)) {
+            if (!result.clear(world, moves, landings, ride, axis, step, platforms)) {
                 if (!ride.item || ride.pushed) return null;
                 iterator.remove();
             }
@@ -196,6 +197,19 @@ final class FloorRiders {
         return faces != null && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.UP, faces);
     }
 
+    /** A flat lower deck must cover the cell. Never treat the high side of a stair or a post as a floor. */
+    private static double lowerTop(World world, long p) {
+        int x = x(p), y = y(p), z = z(p);
+        var block = Blocks.type(world, x, y, z);
+        if (block == null || block.getMaterial() != BlockMaterial.Solid) return Double.POSITIVE_INFINITY;
+        var boxes = Blocks.boxes(world, x, y, z);
+        if (boxes.length != 1) return Double.POSITIVE_INFINITY;
+        var b = boxes[0];
+        if (b.min.x > EPS || b.min.z > EPS || b.max.x < 1 - EPS || b.max.z < 1 - EPS
+                || b.max.y <= EPS || b.max.y >= 1 - EPS) return Double.POSITIVE_INFINITY;
+        return y + b.max.y;
+    }
+
     private boolean consider(World world, Ref<EntityStore> ref, Map<Long, Long> moves,
                              Direction axis, int step, Map<Long, Long> platforms, boolean item) {
         if (!ref.isValid()) return true;
@@ -206,10 +220,17 @@ final class FloorRiders {
         var component = store.getComponent(ref, BoundingBox.getComponentType());
         var box = component == null ? null : component.getBoundingBox();
         double feet = at.y + (box == null ? 0 : box.min.y);
-        int level = (int) Math.round(feet);
-        long p = pack(floor(at.x), level - 1, floor(at.z));
+        double tolerance = item ? .22 : CONTACT;
+        double level = Math.rint(feet);
+        long p = pack(floor(at.x), (int) level - 1, floor(at.z));
         Long dest = moves.get(p);
-        if (dest == null || Math.abs(feet - level) > (item ? .22 : CONTACT) || !top(world, p)) return true;
+        if (dest == null || Math.abs(feet - level) > tolerance || !top(world, p)) {
+            p = pack(floor(at.x), floor(feet), floor(at.z));
+            dest = moves.get(p);
+            if (dest == null) return true;
+            level = lowerTop(world, p);
+            if (Math.abs(feet - level) > tolerance) return true;
+        }
         boolean levelDeck = platforms.containsKey(p);
         if (axis.dy == 0 && (step & 3) != 0 && !levelDeck) return item;
         if (!item && (box == null || !standing(ref))) return false;
@@ -226,8 +247,8 @@ final class FloorRiders {
     }
 
     /** Bound the entire passenger path, including the outside of a curved sweep. */
-    private boolean clear(World world, Map<Long, Long> moves, Set<Long> landings, Ride ride,
-                          Direction axis, int step) {
+    private boolean clear(World world, Map<Long, Long> moves, Map<Long, Long> landings, Ride ride,
+                          Direction axis, int step, Map<Long, Long> platforms) {
         var a = ride.start;
         var b = ride.end;
         double distance = a.distance(b);
@@ -254,8 +275,16 @@ final class FloorRiders {
                 for (int y = floor(min.y + EPS); y <= floor(max.y - EPS); y++) {
                     for (int z = floor(min.z + EPS); z <= floor(max.z - EPS); z++) {
                         long pos = pack(x, y, z);
-                        if (i == samples && landings.contains(pos) && (ride.seat == null || ride.seat != pos)) return false;
-                        if (!moves.containsKey(pos) && !Blocks.isClear(Blocks.type(world, x, y, z))) return false;
+                        if (i == samples && (ride.seat == null || ride.seat != pos)) {
+                            Long source = landings.get(pos);
+                            if (source != null) {
+                                // Feet on a lower slab share its cell, including either side of a seam.
+                                if (turn != 0 && axis.dy == 0 && !platforms.containsKey(source)) return false;
+                                if (lowerTop(world, source) + y - y(source) > min.y + EPS) return false;
+                            }
+                        }
+                        if (!moves.containsKey(pos) && !Blocks.isClear(Blocks.type(world, x, y, z))
+                                && lowerTop(world, pos) > min.y + EPS) return false;
                         if (!ride.item && checked.add(pos) && BlockMotion.occupied(world, pos, this)) return false;
                     }
                 }

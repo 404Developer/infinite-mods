@@ -40,7 +40,7 @@ record VisitorTests(SelfTest test, World world, int x, int y, int z) {
                 finish.run();
                 return;
             }
-            test.later(16, () -> guides(a, b, () -> drawings(a, b, () -> ride(a, b, finish))));
+            test.later(16, () -> guides(a, b, () -> drawings(a, b, () -> slabs(a, b, () -> ride(a, b, finish)))));
         });
     }
 
@@ -145,8 +145,8 @@ record VisitorTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
-    private void ground(PretendPlayer player, int lane) {
-        player.stand(x + 8.5, y + 1, z + lane + .5);
+    private void ground(PretendPlayer player, int dx, double dy, int lane) {
+        player.stand(x + dx + .5, y + dy, z + lane + .5);
         var ref = player.ref().getReference();
         var state = Pushing.states(ref.getStore(), ref);
         if (state != null) {
@@ -155,7 +155,7 @@ record VisitorTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
-    private boolean at(PretendPlayer player, int dx, int dy, int lane) {
+    private boolean at(PretendPlayer player, int dx, double dy, int lane) {
         var ref = player.ref().getReference();
         return ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition()
             .distance(x + dx + .5, y + dy, z + lane + .5) < .05;
@@ -165,11 +165,44 @@ record VisitorTests(SelfTest test, World world, int x, int y, int z) {
         return new long[]{BlockPos.pack(x + dx, y + dy, z), BlockPos.pack(x + dx, y + dy, z + 1)};
     }
 
+    private void slabs(PretendPlayer a, PretendPlayer b, Runnable then) {
+        for (int lane = 0; lane < 2; lane++) test.place(x + 12, y, z + lane, "Rock_Stone_Brick_Half", UP);
+        var boxes = Blocks.boxes(world, x + 12, y, z);
+        test.expect(boxes.length == 1 && Math.abs(boxes[0].max.y - .5) < .001,
+            "use the actual half-block collision height for two passengers · " + java.util.Arrays.toString(boxes));
+        ground(a, 12, .5, 0);
+        ground(b, 12, .5, 1);
+        if (!test.expect(BlockMotion.carry(world, deck(12, 0), EAST) && at(a, 13, .5, 0) && at(b, 13, .5, 1),
+                "two passengers follow moving lower slabs without snapping to a whole block")) {
+            then.run();
+            return;
+        }
+        test.later(10, () -> {
+            test.place(x + 13, y + 3, z + 1, STONE, UP);
+            test.expect(!BlockMotion.carry(world, deck(13, 0), UP) && at(a, 13, .5, 0) && at(b, 13, .5, 1),
+                "one low ceiling stops both half-height landings");
+            test.place(x + 13, y + 3, z + 1, "air", UP);
+            test.expect(BlockMotion.carry(world, deck(13, 0), UP), "lift the two occupied slabs past their old level");
+        });
+        test.later(20, () -> {
+            var from = deck(13, 1);
+            var to = java.util.Map.of(from[0], BlockPos.pack(x + 15, y + 1, z + 3),
+                from[1], BlockPos.pack(x + 16, y + 1, z + 3));
+            test.expect(at(a, 13, 1.5, 0) && at(b, 13, 1.5, 1) && BlockMotion.carry(world, to, UP, 1),
+                "turn the raised slab pair with both passengers");
+        });
+        test.later(30, () -> {
+            test.expect(at(a, 15, 1.5, 3) && at(b, 16, 1.5, 3),
+                "both acknowledged passenger positions retain the half-height after a quarter turn");
+            then.run();
+        });
+    }
+
     private void ride(PretendPlayer a, PretendPlayer b, Runnable then) {
         test.place(x + 8, y, z, STONE, UP);
         test.place(x + 8, y, z + 1, STONE, UP);
-        ground(a, 0);
-        ground(b, 1);
+        ground(a, 8, 1, 0);
+        ground(b, 8, 1, 1);
         test.place(x + 9, y + 2, z + 1, STONE, UP);
         test.expect(!BlockMotion.carry(world, deck(8, 0), EAST) && at(a, 8, 1, 0) && at(b, 8, 1, 1),
             "an obstruction over one landing cancels the whole move before either rider shifts");
