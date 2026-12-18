@@ -7,8 +7,10 @@ import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import java.util.List;
 import org.joml.Vector3d;
@@ -37,7 +39,37 @@ record RecipeYieldTests(SelfTest test, World world, int x, int y, int z) {
             "checking all yields and an empty outcome leaves the original inventory intact");
     }
 
+    private void deploy(int lane, String work, boolean succeeds) {
+        int at = x + lane;
+        var supply = new ItemStack("Ingredient_Bar_Copper", 3);
+        test.step(5, () -> {
+            test.place(at, y, z, "Kinetic_Depot", UP);
+            test.place(at, y + 2, z, Deployer.BLOCK, UP);
+            test.place(at, y + 3, z, "Kinetic_Creative_Motor", DOWN);
+        });
+        test.step(12, () -> {
+            var arm = ItemLookup.find(world, at, y + 2, z, UP);
+            var top = Depots.at(world, at, y, z);
+            KineticSource.set(world, at, y + 3, z, 128);
+            test.expect(arm != null && arm.insert(supply, false) == 3
+                    && top != null && top.port(null).insert(new ItemStack(work), false) == 1,
+                "supply a two-part application to " + work);
+        });
+        test.step(132, () -> {
+            var arm = Deployer.at(world, at, y + 2, z);
+            var top = Depots.at(world, at, y, z);
+            test.expect(arm != null && supply.withQuantity(1).equals(arm.hand()) && top != null && ItemStack.isEmpty(top.held()),
+                "one deployer job consumes the work and two supplied parts exactly once · " + work);
+            var marked = new ItemStack(PLATE).withMetadata("WorkshopLot", Codec.INTEGER, 71);
+            test.expect(top != null && top.contents().equals(succeeds ? List.of(marked) : List.of()),
+                "deployer output follows its recipe chance without losing the lot · " + work + " · "
+                    + (top == null ? "missing" : top.contents()));
+        });
+    }
+
     int schedule() {
+        deploy(10, INPUT, false);
+        deploy(16, "SelfTest_Weak_Motor", true);
         test.step(1, this::capacity);
         test.step(5, () -> {
             test.place(x, y, z, "Kinetic_Depot", UP);

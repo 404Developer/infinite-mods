@@ -253,10 +253,11 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         if (!expected.ready(hand) || !expected.equals(SequencedAssembly.find(top.held(), hand))) {
             return false;
         }
-        if (!top.make(1, List.of(expected.product(top.held())), simulate)) {
-            return false;
-        }
+        // Contact can be many ticks after the stroke starts. Recheck the full possible yield
+        // before rolling so an edited or full worktop never chooses the outcome.
+        if (!top.make(1, expected.products(top.held(), true), true)) return false;
         if (!simulate) {
+            if (!top.make(1, expected.products(top.held(), false), false)) return false;
             if (expected.polishing()) {
                 wearCloth();
             } else if (expected.cost() == 0) {

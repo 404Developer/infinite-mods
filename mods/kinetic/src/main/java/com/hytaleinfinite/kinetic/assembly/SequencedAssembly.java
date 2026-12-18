@@ -11,6 +11,7 @@ import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
 /**
@@ -34,11 +35,12 @@ final class SequencedAssembly {
             return work.equals(stock.getItemId()) && (recipe == null || AssemblySteps.ready(recipe, stock));
         }
 
-        ItemStack product(ItemStack stock) {
+        List<ItemStack> products(ItemStack stock, boolean simulate) {
             if (recipe != null && recipe.getOutputs()[0].getMetadata() != null) {
-                return AssemblySteps.label(recipe.getOutputs()[0].toItemStack());
+                return AssemblySteps.label(simulate ? MachineRecipes.possible(recipe)
+                    : MachineRecipes.made(recipe, ThreadLocalRandom.current()));
             }
-            return DriveAssembly.apply(stock, result);
+            return List.of(DriveAssembly.apply(stock, result));
         }
 
         boolean ready(@Nullable ItemStack held) {

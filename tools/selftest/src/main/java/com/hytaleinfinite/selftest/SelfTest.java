@@ -720,7 +720,6 @@ final class SelfTest {
         steps.put(200, this::checkStillWater);
         int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
         last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24)));
-        last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());
         last = Math.max(last, Math.max(belts.schedule(30), fans.schedule(32)));
         last = Math.max(last, mixers.schedule(34));
         // Taking sails up and putting them down solves networks again: after the stretches in
@@ -836,6 +835,7 @@ final class SelfTest {
         scheduleOrigin = start;
         int last = 0;
         EquipmentMeterTests.run(this);
+        last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());
         last = Math.max(last, new LakeTests(this, world, LIFT_TESTS + 6, 258, OZ + 6).schedule());
         last = Math.max(last, new MovingLampTests(this, world, LAB + 2, 2, OZ + 2).schedule());
         last = Math.max(last, new MachineShapeTests(this, world, LAB + 2, 18, OZ + 2).schedule());
