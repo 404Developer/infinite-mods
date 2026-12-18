@@ -383,6 +383,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("BoostedRailCurveSpeed", Codec.INTEGER),
             (s, v) -> s.boostedRailCurveSpeed = Math.clamp(v, 1, 64), s -> s.boostedRailCurveSpeed)
         .documentation("Maximum fueled or boosted train speed through level bends in blocks per second.").add()
+        .append(new KeyedCodec<>("RailFuelDistance", Codec.INTEGER),
+            (s, v) -> s.railFuelDistance = Math.clamp(v, 1, 8192), s -> s.railFuelDistance)
+        .documentation("Boosted travel per charcoal in blocks. Stored fuel stays at its paid distance, up to 8192 blocks per wagon.").add()
+        .append(new KeyedCodec<>("ControllerRailRange", Codec.INTEGER),
+            (s, v) -> s.controllerRailRange = Math.clamp(v, 1, 64), s -> s.controllerRailRange)
+        .documentation("Maximum number of aligned controller rails a direct feed reaches in each direction.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -573,6 +579,9 @@ public final class KineticSettings {
     private int railCurveSpeed = 14;
     private int boostedRailCurveSpeed = 20;
 
+    private int railFuelDistance = 512;
+    private int controllerRailRange = 8;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -686,6 +695,8 @@ public final class KineticSettings {
     public int sharedBlueprintSlots() { return sharedBlueprintSlots; }
     public int railCurveSpeed() { return railCurveSpeed; }
     public int boostedRailCurveSpeed() { return boostedRailCurveSpeed; }
+    public int railFuelDistance() { return railFuelDistance; }
+    public int controllerRailRange() { return controllerRailRange; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

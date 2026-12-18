@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -42,7 +43,8 @@ public final class RailUse extends BlockInteraction {
     static void report(PlayerRef player, Rail rail, RailOrders.Result result) {
         int line = rail.occupied() ? rail.wagonLine() : rail.line();
         player.sendMessage(Message.translation("kinetic.rail." + result.name().toLowerCase(Locale.ROOT))
-            .param("line", line).param("seconds", Format.number(rail.dwell() / 30f)));
+            .param("line", line).param("seconds", Format.number(rail.dwell() / 30f))
+            .param("blocks", KineticSettings.current().railFuelDistance()));
     }
 
     static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {

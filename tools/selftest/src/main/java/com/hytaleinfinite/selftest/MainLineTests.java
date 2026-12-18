@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
@@ -120,6 +121,50 @@ final class MainLineTests {
         test.step(58, this::dispatch);
     }
 
+    int tuning() {
+        service.cap = 12;
+        express.cap = 16;
+        for (int i = 0; i < 6; i++) {
+            int chunk = i;
+            test.step(15 + 3 * i, () -> lay(chunk));
+        }
+        test.step(40, () -> {
+            use(0, START, new ItemStack(Railways.WAGON), true, PARKED);
+            use(0, START, COAL, true, FUELED);
+            var paid = use(0, START, null, true, RECOVERED);
+            use(0, START, paid, true, PARKED);
+            test.expect(ordinary.at(START).fuelDistance() == 4096, "saved frame retains the configured charcoal range");
+            use(0, START, COAL, true, FUELED);
+            test.expect(COAL.equals(use(0, START, COAL, true, FUEL_FULL)) && ordinary.at(START).fuelDistance() == 8192,
+                "overfilling a fully charged wagon leaves the last charcoal in hand");
+            use(8, START, new ItemStack(CartWorks.FURNACE), true, PARKED);
+            use(8, START, COAL.withQuantity(2), false, LOADED);
+            use(8, START, null, false, RELEASED);
+            service.start();
+            express.start();
+        });
+        test.step(72, () -> {
+            for (int i = START + 1; i < 20; i++) {
+                var engine = fast.at(i);
+                if (engine == null || !engine.occupied()) continue;
+                double paid = engine.fuelDistance() + i - START + engine.phase() / 12d;
+                test.expect(Math.abs(paid - 4096) < .0001 && COAL.equals(engine.cargo()),
+                    "a moving furnace burns one charcoal at the same configured rate, got " + paid);
+                return;
+            }
+            test.expect(false, "find the moving furnace cart");
+        });
+        for (int i = 41; i <= 731; i++) test.step(i, () -> {
+            service.observe();
+            express.observe();
+        });
+        test.step(732, () -> {
+            service.finish();
+            express.finish();
+        });
+        return 736;
+    }
+
     int schedule() {
         prepare();
         test.step(58, () -> { service.start(); express.start(); });
@@ -194,7 +239,8 @@ final class MainLineTests {
     /** Two offsets across a main line. The return bend is inside the braking zone of the station. */
     private final class Bend {
         private static final int FIRST = 141, SECOND = 173, END = 191;
-        private final int lane, cap;
+        private final int lane;
+        private int cap;
         private int pos = START;
         private double entry, tail, approach, peak;
         private String fault = "";

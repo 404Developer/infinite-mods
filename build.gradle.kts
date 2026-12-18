@@ -378,7 +378,9 @@ tasks.register("selfTest") {
                     "PrinterIntervalTicks": 20, "CreativePrintBudget": 1, "PrinterScanBudget": 2,
                     "PrinterCheckBudget": 16,
                     "SurveyReach": 12, "SurveyCellsPerTick": 64, "MirrorRange": 8,
-                    "BlueprintFileSlots": 12, "SharedBlueprintSlots": 0
+                    "BlueprintFileSlots": 12, "SharedBlueprintSlots": 0,
+                    "RailFuelDistance": 4096, "ControllerRailRange": 4,
+                    "RailCurveSpeed": 12, "BoostedRailCurveSpeed": 16
                 }
             """.trimIndent())
         }

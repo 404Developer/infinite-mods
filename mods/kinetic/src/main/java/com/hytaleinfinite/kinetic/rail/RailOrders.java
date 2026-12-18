@@ -157,9 +157,10 @@ public final class RailOrders {
         }
         if (crouching && "Ingredient_Charcoal".equals(held.getItemId())) {
             if (!lead.parked) return Result.BUSY;
-            if (rail.car.fuel > Wagon.MAX_CHARGE - Wagon.CHARGE) return Result.FUEL_FULL;
+            int charge = Wagon.charge();
+            if (rail.car.fuel > Wagon.MAX_CHARGE - charge) return Result.FUEL_FULL;
             if (!hand.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()) return Result.NO_HAND;
-            rail.car.fuel += Wagon.CHARGE;
+            rail.car.fuel += charge;
             changed(world, pos, rail);
             return Result.FUELED;
         }

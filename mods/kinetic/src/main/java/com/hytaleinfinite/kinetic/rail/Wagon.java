@@ -7,6 +7,7 @@ import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import java.util.ArrayList;
@@ -17,8 +18,10 @@ import javax.annotation.Nullable;
 public final class Wagon {
     static final int HALF = 6;
     static final int BOOST = 36;
-    static final int CHARGE = 512 * 2 * HALF;
-    static final int MAX_CHARGE = CHARGE * 16;
+    static final int MAX_CHARGE = 8192 * 2 * HALF;
+
+    static int charge() { return KineticSettings.current().railFuelDistance() * 2 * HALF; }
+
     private static final String TURN_MODE = "KineticCartRotation";
     static final int ROTATE = 0, PAUSE = 1, LOCK = 2;
     int turnMode;

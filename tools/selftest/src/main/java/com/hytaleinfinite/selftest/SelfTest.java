@@ -282,6 +282,8 @@ final class SelfTest {
             } else if ("tuning".equals(System.getProperty("infinite.test"))) {
                 var tuning = new ProcessingSettingsTests(this, world, LAB + 2, 114, OZ + 2);
                 int last = Math.max(74, tuning.schedule());
+                last = Math.max(last, new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).tuning());
+                new ControllerRailTests(this, world, ROLLING_STOCK + 2, 112, OZ + 5).tuning();
                 new LongCartTests(this, world, MAIN_LINE + 106, 278, OZ + 14).restricted();
                 step(4, () -> new LivestockTests(this, world, GROVE + 3, 190, OZ + 3).pair(false));
                 step(last + 4, () -> {

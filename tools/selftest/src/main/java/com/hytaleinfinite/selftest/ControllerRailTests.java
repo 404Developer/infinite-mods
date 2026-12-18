@@ -28,6 +28,25 @@ record ControllerRailTests(SelfTest test, World world, int x, int y, int z) {
             "flip controller arrows at " + i);
     }
 
+    void tuning() {
+        test.step(0, this::clear);
+        test.step(5, this::build);
+        test.step(12, () -> feed(9, 11));
+        test.step(22, () -> {
+            test.expect(level(4) == 0 && level(5) == 11 && level(13) == 11 && level(14) == 0,
+                "the configured controller feed reaches exactly four rails on both sides");
+            test.expect("Active".equals(Blocks.state(world, x + 13, y, z))
+                    && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 14, y, z)),
+                "controller power visuals respect the configured boundary");
+            feed(9, 0);
+        });
+        test.step(32, () -> {
+            test.expect(level(5) == 0 && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 13, y, z)),
+                "removing a feed clears all affected controller rails");
+            clear();
+        });
+    }
+
     void schedule() {
         test.step(0, this::clear);
         test.step(5, this::build);
