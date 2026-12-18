@@ -13,9 +13,7 @@ import com.hypixel.hytale.protocol.packets.interface_.BlockChange;
 import com.hypixel.hytale.protocol.packets.interface_.FluidChange;
 import com.hypixel.hytale.protocol.packets.player.HideTriggerVolumePastePrefabPreview;
 import com.hypixel.hytale.protocol.packets.player.ShowTriggerVolumePastePrefabPreview;
-import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.kinetic.KineticSettings;
-import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -41,6 +39,7 @@ final class BlueprintGhosts implements Resource<EntityStore> {
         @Nullable BlueprintPlan plan;
         @Nullable Vector3i origin;
         @Nullable BlockChange[] blocks;
+        @Nullable BlueprintPose pose;
         long nextAim;
 
         boolean refresh(World world, PlayerRef viewer, @Nullable BlueprintPreview job) {
@@ -57,20 +56,18 @@ final class BlueprintGhosts implements Resource<EntityStore> {
             if (ItemStack.isEmpty(item) || !BlueprintPlan.ITEM.equals(item.getItemId())) return false;
             boolean changed = held == null || !item.equals(held);
             if (!changed && world.getTick() < nextAim) return true;
-            nextAim = world.getTick() + 5;
-            var selected = changed ? BlueprintPlan.read(item) : plan;
-            if (selected == null) return false;
+            var selected = plan;
+            if (changed) {
+                var source = BlueprintPlan.read(item);
+                if (source == null) return false;
+                pose = BlueprintPose.read(world, item);
+                selected = pose.layout(source);
+            }
+            if (pose == null || selected == null) return false;
+            nextAim = world.getTick() + 5 + selected.cells().size() / 512;
             held = item;
-            var aim = WorkshopAim.survey(world, ref, 75);
-            if (aim == null) return false;
-            var hit = BlockHit.of(world, ref.getStore(), ref, aim);
-            if (hit == null) return false;
-            var normal = hit.face();
-            var target = new Vector3i(aim).add(normal.dx, normal.dy, normal.dz);
-            if (normal.dx < 0) target.x -= selected.width() - 1;
-            if (normal.dy < 0) target.y -= selected.height() - 1;
-            if (normal.dz < 0) target.z -= selected.depth() - 1;
-            if (!BlueprintPlan.loaded(world, target.x, target.y, target.z)) return false;
+            var target = pose.target(world, ref, selected);
+            if (target == null || !BlueprintPose.inRange(world, ref, target)) return false;
             return show(viewer, selected, target);
         }
 

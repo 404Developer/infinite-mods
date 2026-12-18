@@ -50,6 +50,14 @@
   },
   "MaxStack": 1,
   "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse"
+        }
+      ]
+    },
     "Secondary": {
       "RequireNewClick": true,
       "Interactions": [

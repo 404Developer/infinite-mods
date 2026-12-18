@@ -26,6 +26,7 @@ import com.hytaleinfinite.kinetic.blueprint.BlueprintArchive;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.blueprint.RecipeBoard;
 import com.hytaleinfinite.kinetic.ui.BlueprintPage;
+import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
 import java.util.List;
 import org.joml.Vector3i;
 
@@ -172,12 +173,55 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 && model.blocksChange[5].block == BlockType.getAssetMap().getIndex(STRIP.getLast())
                 && player.projections.get() == sent + 1 && Blocks.type(world, x + 4, y + 1, z + 7) == BlockType.EMPTY,
                 "one handheld model packet with six actual blocks, aimed at the near face, without a world edit");
+            test.expect(WorkshopUse.primary(world, player.ref()), "primary opens the held drawing");
+        });
+        test.later(21, () -> {
+            player.click("Pin");
+            player.click("Rotate");
+            player.click("Mirror");
+            player.click("XPlus");
+            player.click("YPlus");
+        });
+        test.later(26, () -> {
+            var projection = player.blueprint;
+            test.expect(projection != null && projection.position.x() == x + 5 && projection.position.y() == y + 2
+                && projection.position.z() == z + 7 && projection.blocksChange[0].z == 5
+                && player.text("Position").startsWith("Pinned"), "rotate and flip a pinned layout then shift it east and up");
+            player.type("Coords", "2147483647 0 0");
+        });
+        test.later(30, () -> player.click("Move"));
+        test.later(34, () -> {
+            test.expect(player.text("Notice").contains("256") && player.blueprint != null
+                && player.blueprint.position.x() == x + 5, "reject a distant placement without shifting the model");
+            player.type("Coords", (x + 7) + ", " + (y + 1) + ", " + (z + 3));
+        });
+        test.later(38, () -> player.click("Move"));
+        test.later(42, () -> {
+            var printer = station(4);
+            var before = printer.settings();
+            var at = new Vector3i(x + 4, y, z + 4);
+            var drawing = hotbar.getInventory().getItemStack((short) 0);
+            printer.inventory().setItemStackForSlot((short) 0, drawing);
+            test.expect(player.blueprint != null && player.blueprint.position.z() == z + 3
+                && !printer.usePin(world, at, plan) && printer.usePin(world, at, drawing)
+                && java.util.Arrays.equals(printer.settings(), new int[]{1, 1, 3, 1, -1}),
+                "the station takes the typed corner, turn and flip from its exact sheet");
+            printer.inventory().clear();
+            printer.configure(world, at, before);
+            player.click("Follow");
+        });
+        test.later(47, () -> {
+            test.expect("Following aim".equals(player.text("Position"))
+                && player.blueprint != null && player.blueprint.position.z() == z + 2, "follow resumes at the near face with turned dimensions");
+            player.click("Close");
+        });
+        test.later(51, () -> {
             hotbar.getInventory().clear();
             if (active != 0) hotbar.setActiveSlot(active, actor, store);
             head.setRotation(previous);
             Blocks.place(world, x + 4, y + 1, z + 8, "air", RotationTuple.NONE);
         });
-        test.later(24, () -> {
+        test.later(58, () -> {
             test.expect(player.blueprint == null, "stowing the scroll clears the private model");
             then.run();
         });

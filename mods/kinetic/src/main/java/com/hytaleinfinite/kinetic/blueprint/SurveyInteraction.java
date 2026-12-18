@@ -151,6 +151,9 @@ public final class SurveyInteraction extends BlockInteraction {
         copy.remove(CORNER);
         copy.remove(WORLD);
         copy.remove(BlueprintPlan.KEY);
+        copy.remove(BlueprintPose.ORIENTATION);
+        copy.remove(BlueprintPose.ANCHOR);
+        copy.remove(BlueprintPose.WORLD);
         return stack.withMetadata(copy);
     }
 }

@@ -109,7 +109,7 @@ public final class BlueprintPage extends BlockScreen {
 
     @Override
     protected boolean requiresCurrentView(@Nonnull String button) {
-        return button.equals("Save") || button.equals("Craft") || button.equals("Batch") || button.equals("Stock")
+        return button.equals("SetOrigin") || button.equals("Save") || button.equals("Craft") || button.equals("Batch") || button.equals("Stock")
             || button.equals("Import") || button.equals("Export");
     }
 
@@ -135,6 +135,10 @@ public final class BlueprintPage extends BlockScreen {
     private void setOrigin() {
         if (station.running()) {
             notice = "Stop before moving the drawing";
+            return;
+        }
+        if (origin.isEmpty() && !station.symmetry()) {
+            notice = station.usePin(world, at, plan) ? "Applied pinned drawing" : "Enter X Y Z or pin a drawing within " + BlueprintStation.OFFSET;
             return;
         }
         try {

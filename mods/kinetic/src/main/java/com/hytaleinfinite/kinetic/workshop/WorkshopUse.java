@@ -8,6 +8,7 @@ import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.WaitForDataFrom;
 import com.hypixel.hytale.server.core.Message;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.blueprint.ScrollPage;
 import com.hytaleinfinite.kinetic.blueprint.SymmetryCompass;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -154,6 +155,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             return false;
         }
         String id = held.getItemId();
+        if (ScrollPage.ITEM.equals(id)) return freehand && ScrollPage.open(player, world, context);
         boolean primaryOnly = EmberCage.ID.equals(id) || WorkshopKit.CARDBOARD_SWORD.equals(id);
         if (primaryOnly && !freehand || freehand && !primaryOnly && !WorkshopKit.CLOTH.equals(id)
                 && !WorkshopKit.GRIP.equals(id) && !WorkshopKit.CLIPBOARD.equals(id) && !SymmetryCompass.ID.equals(id)) return false;

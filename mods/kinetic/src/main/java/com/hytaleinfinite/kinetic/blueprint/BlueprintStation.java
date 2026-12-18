@@ -164,6 +164,13 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             && limit(values[2]) == values[2] && limit(values[3]) == values[3] && limit(values[4]) == values[4];
     }
 
+    public boolean usePin(World world, Vector3i at, @Nullable ItemStack expected) {
+        if (symmetry || expected == null || !expected.equals(items.getItemStack((short) 0)) || BlueprintPlan.read(expected) == null) return false;
+        var pose = BlueprintPose.read(world, expected);
+        var pin = pose.anchor();
+        return pin != null && configure(world, at, new int[]{pose.turns(), pose.mirror(), pin.x - at.x, pin.y - at.y, pin.z - at.z});
+    }
+
     public boolean configure(World world, Vector3i at, int[] values) {
         if (!world.isInThread() || at(world, at.x, at.y, at.z) != this || running || !validSettings(symmetry, values)) return false;
         turns = values[0];

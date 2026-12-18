@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** A tool editor follows its original hotbar slot and closes on a swap, death or world change. */
-abstract class HeldItemPage extends BlockScreen {
+public abstract class HeldItemPage extends BlockScreen {
     protected final ItemContainer bar;
     protected final short slot;
     protected ItemStack held;

@@ -379,7 +379,10 @@ def item(name):
         },
     }
     if hand:
-        data.update(MaxStack=1, Interactions={"Secondary": survey_action()})
+        data.update(MaxStack=1, Interactions={
+            "Primary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWorkshopUse"}]},
+            "Secondary": survey_action(),
+        })
     else:
         data["Tags"] = {"Infinite": ["ItemPort"]}
         data["BlockType"] = machine(key, name, held)
