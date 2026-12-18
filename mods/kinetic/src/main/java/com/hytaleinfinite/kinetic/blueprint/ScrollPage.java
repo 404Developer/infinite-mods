@@ -214,7 +214,7 @@ public final class ScrollPage extends HeldItemPage {
         }
         var job = new BlueprintPreview(playerRef, layout, at.x, at.y, at.z, BlueprintStation.Mode.STRICT);
         notice = job.scan(world);
-        if (notice.isEmpty()) {
+        if (notice.isEmpty() || job.checking()) {
             cursor = 0;
             paste = job;
         }
@@ -225,6 +225,11 @@ public final class ScrollPage extends HeldItemPage {
         paste = null;
         var ref = WorkshopKit.live(world, playerRef);
         if (ref == null || !creative() || !BlueprintPose.inRange(world, ref, job.targetOrigin())) return "Placement stopped";
+        if (job.checking()) {
+            String problem = job.advanceCheck(world);
+            if (job.checking()) paste = job;
+            if (!problem.isEmpty()) return problem;
+        }
         var cells = job.layout.cells();
         int limit = Math.min(cursor + 256, cells.size());
         for (; cursor < limit; cursor++) {

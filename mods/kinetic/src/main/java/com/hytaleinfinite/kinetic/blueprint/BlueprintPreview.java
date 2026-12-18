@@ -41,7 +41,11 @@ final class BlueprintPreview {
     private final BlueprintStation.Mode mode;
     @Nullable final AirPlan air;
     private record Existing(BlockType type, int rotation) {}
-    private boolean scanned, checkingAir;
+    private static final int SITE_BATCH = 1024;
+    private boolean scanned, checkingAir, checkingSite;
+    boolean confirming;
+    private int offset;
+    private String problem = "";
     private final Vector3i origin;
     private int age;
     private int lastObstruction = -4;
@@ -113,12 +117,20 @@ final class BlueprintPreview {
             && before.rotation == Blocks.rotation(world, at.x, at.y, at.z).index();
     }
 
-    boolean advanceAir(World world) {
-        if (!checkingAir || air == null) return false;
-        air.scan(world);
-        checkingAir = air.checking();
-        if (!checkingAir) age = 0;
-        return true;
+    boolean checking() { return checkingSite || checkingAir; }
+
+    String advanceCheck(World world) {
+        if (checkingSite) return checkSite(world);
+        if (checkingAir && air != null) {
+            air.scan(world);
+            checkingAir = air.checking();
+            problem = air.issue();
+            if (!checkingAir) {
+                age = 0;
+                lastObstruction = problem.isEmpty() ? -4 : 0;
+            }
+        }
+        return problem;
     }
 
     String confirmation() {
@@ -131,8 +143,14 @@ final class BlueprintPreview {
     /** Existing matching blocks cost nothing. Never promise permission until the live placement event. */
     String scan(World world) {
         present.clear();
-        String problem = "";
-        for (int i = 0; i < layout.cells().size(); i++) {
+        problem = "";
+        offset = 0;
+        return checkSite(world);
+    }
+
+    private String checkSite(World world) {
+        int end = Math.min(offset + SITE_BATCH, layout.cells().size());
+        for (int i = offset; i < end; i++) {
             var at = target(i);
             if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) {
                 problem = "Keep the full site loaded";
@@ -158,19 +176,22 @@ final class BlueprintPreview {
                 }
             }
         }
+        offset = end;
+        checkingSite = offset < layout.cells().size();
+        if (checkingSite) return "Checking site · " + offset + " / " + layout.cells().size();
         if (air != null && problem.isEmpty()) {
             if (!scanned) air.scan(world);
             checkingAir = air.checking();
             problem = air.issue();
         }
         scanned = true;
-        if (!problem.isEmpty()) lastObstruction = age;
+        if (!problem.isEmpty() && !checking()) lastObstruction = age;
         return problem;
     }
 
     /** Repeated clicks on an obstructed site cannot trigger a full scan every packet. */
     boolean canRecheck() {
-        return age - lastObstruction >= 4;
+        return !checking() && age - lastObstruction >= 4;
     }
 
     static String coordinates(Vector3i at) {
@@ -198,6 +219,6 @@ final class BlueprintPreview {
                     new Vector3d(p.x + .5, p.y + .5, p.z + .5), List.of(player), player.getStore());
             }
         }
-        return ++age < Math.max(12 * REFRESH, 2 * frames) || checkingAir;
+        return ++age < Math.max(12 * REFRESH, 2 * frames) || checking();
     }
 }

@@ -409,18 +409,12 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             }
             if (!preview.canRecheck()) return;
             String problem = preview.scan(world);
+            preview.confirming = preview.checking() && (preview.air == null || !preview.air.checking());
             if (!problem.isEmpty()) {
                 status = problem;
                 return;
             }
-            String key = mode.destructive() ? null : layoutKey(world, x, y, z);
-            order = key == null ? null : new PrintOrder(player, key, mode == Mode.FILL);
-            checkedOrder = true;
-            running = true;
-            missing = 0;
-            status = "Printing";
-            cursor = 0;
-            delay = 0;
+            beginPrint(world, x, y, z, player);
         } else {
             switch (button) {
                 case "Rotate" -> turns = (turns + 1) & 3;
@@ -436,6 +430,17 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             reset();
         }
         BlockEntities.markChanged(world, x, y, z);
+    }
+
+    private void beginPrint(World world, int x, int y, int z, PlayerRef player) {
+        String key = mode.destructive() ? null : layoutKey(world, x, y, z);
+        order = key == null ? null : new PrintOrder(player, key, mode == Mode.FILL);
+        checkedOrder = true;
+        running = true;
+        missing = 0;
+        status = "Printing";
+        cursor = 0;
+        delay = 0;
     }
 
     void tick(World world, int x, int y, int z) {
@@ -462,8 +467,18 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                 } else if (!running) {
                     if (!active.show(world, player)) stop("Preview ended · Preview again");
                     else {
-                        if (active.advanceAir(world)) status = active.confirmation();
-                        player.getStore().getResource(BlueprintGhosts.type).request(active);
+                        if (active.checking()) {
+                            String problem = active.advanceCheck(world);
+                            status = problem.isEmpty() ? active.confirmation() : problem;
+                            if (!active.checking() && active.confirming) {
+                                active.confirming = false;
+                                if (problem.isEmpty()) {
+                                    beginPrint(world, x, y, z, active.viewer);
+                                    BlockEntities.markChanged(world, x, y, z);
+                                }
+                            }
+                        }
+                        if (!running) player.getStore().getResource(BlueprintGhosts.type).request(active);
                     }
                 } else if (!paused && (delay == 0 || --delay == 0)) {
                     int before = cursor;

@@ -2,7 +2,10 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
@@ -13,13 +16,15 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintArchive;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.blueprint.SurveyInteraction;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.CRC32;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -38,6 +43,92 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 var context = InteractionContext.forInteraction(manager, ref, InteractionType.Secondary, buffer);
                 SurveyInteraction.use(world, buffer, context, context.getHeldItem(), target);
             }
+        });
+    }
+
+    /** An independent writer for extended .kplan files, including invalid records with a correct CRC. */
+    private static byte[] file(int width, int height, int depth, int cells, boolean duplicate) {
+        byte[] id = "Rock_Stone".getBytes(StandardCharsets.UTF_8);
+        var bytes = ByteBuffer.allocate(24 + id.length + 8 * cells);
+        bytes.putInt(0x4b425003).putShort((short) width).putShort((short) height).putShort((short) depth);
+        bytes.putShort((short) 1).putShort((short) id.length).put(id).putShort((short) cells);
+        for (int i = 0; i < cells; i++) {
+            int index = duplicate && i == cells - 1 ? i - 1 : i;
+            bytes.putShort((short) (index / width / depth)).putShort((short) (index / width % depth));
+            bytes.putShort((short) (index % width)).putShort((short) 0);
+        }
+        bytes.putShort((short) 0).putShort((short) 0);
+        var crc = new CRC32();
+        crc.update(bytes.array(), 0, bytes.position());
+        bytes.putInt((int) crc.getValue());
+        return bytes.array();
+    }
+
+    private static ItemStack importSheet(byte[] file) {
+        var bag = new SimpleItemContainer((short) 1);
+        bag.setItemStackForSlot((short) 0, new ItemStack(SCROLL));
+        new BlueprintArchive.Result("", file, false).copyTo(bag);
+        return bag.getItemStack((short) 0);
+    }
+
+    private void dense(PretendPlayer visitor, Runnable finish) {
+        var blank = new ItemStack(SCROLL);
+        var limit = file(32, 32, 32, 32763, false);
+        var over = file(32, 32, 32, 32764, false);
+        var reader = new BlueprintStation();
+        test.expect(limit.length == 262138 && reader.accepts(0, importSheet(limit)) && over.length == 262146
+            && blank.equals(importSheet(over)), "the file limit accepts six spare bytes and rejects two bytes over without replacing the blank");
+        test.expect(blank.equals(importSheet(file(10, 1, 1, 11, false))) && blank.equals(importSheet(file(10, 1, 1, 10, true))),
+            "reject a valid checksum on a duplicate or out-of-bounds cell");
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var mode = store.getComponent(ref, Player.getComponentType()).getGameMode();
+        Player.setGameMode(ref, GameMode.Creative, store);
+        var p = new Vector3i(x + 1, y + 25, z);
+        visitor.stand(p.x + .5, p.y + 2, p.z + .5);
+        Blocks.place(world, p.x, p.y, p.z, "Kinetic_Blueprint_Printer", UP);
+        var last = new Vector3i(p).add(19, 11, 17);
+        Blocks.place(world, last.x, last.y, last.z, "Rock_Basalt", UP);
+        test.later(4, () -> {
+            var station = BlueprintStation.at(world, p.x, p.y, p.z);
+            if (!test.expect(station != null, "set up a printer for the dense drawing")) {
+                Player.setGameMode(ref, mode, store);
+                finish.run();
+                return;
+            }
+            station.inventory().setItemStackForSlot((short) 0, importSheet(file(19, 12, 18, 4104, false)));
+            station.configure(world, p, new int[]{0, 0, 1, 0, 0});
+            java.util.function.Consumer<String> click = key -> station.click(world, p.x, p.y, p.z, visitor.ref(), key);
+            click.accept("Preview");
+            click.accept("Print");
+            test.expect(station.total() == 4104 && station.status().startsWith("Checking site") && !station.running(),
+                "a 4,104-block preview defers printing while the remaining positions are unchecked");
+            test.later(9, () -> {
+                test.expect(station.status().contains("Blocked") && station.progress() == 0
+                    && Blocks.type(world, p.x + 1, p.y, p.z) == BlockType.EMPTY, "an obstruction in the final batch prevents the first placement");
+                Blocks.place(world, last.x, last.y, last.z, "air", UP);
+                click.accept("Preview");
+            });
+            test.later(17, () -> {
+                test.expect(station.status().contains("Print to confirm") && !station.running(), "the completed site check waits for confirmation");
+                click.accept("Print");
+                click.accept("Stop");
+            });
+            test.later(24, () -> {
+                test.expect(!station.running() && station.progress() == 0 && Blocks.type(world, p.x + 1, p.y, p.z) == BlockType.EMPTY,
+                    "Stop also cancels an in-flight site recheck");
+                click.accept("Preview");
+            });
+            test.later(32, () -> click.accept("Print"));
+            test.later(39, () -> {
+                test.expect(station.running() && station.progress() > 0 && station.progress() < 4104,
+                    "one confirmation rechecks the site then starts the same drawing · " + station.status());
+                click.accept("Stop");
+                station.inventory().clear();
+                Blocks.place(world, p.x, p.y, p.z, "air", UP);
+                Player.setGameMode(ref, mode, store);
+                finish.run();
+            });
         });
     }
 
@@ -108,7 +199,7 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
                     bag.setItemStackForSlot((short) 0, new ItemStack(SCROLL));
                     test.expect(result != null && result.copyTo(bag).startsWith("Copied 3")
                         && savedSheet.equals(bag.getItemStack((short) 0)), "large drawings keep both glued faces and distant coordinates in file 9");
-                    finish.run();
+                    dense(visitor, finish);
                 });
             });
         });
