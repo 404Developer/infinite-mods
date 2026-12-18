@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBloc
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -352,6 +353,13 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldStations() {
+        for (int i : new int[] {4, 11, 18}) {
+            place(i, 0, 2, STONE);
+            place(i, 3, 2, Deployer.BLOCK);
+            test.place(x + i, y + 4, z + 2, MOTOR, DOWN);
+            if (i != 4) place(i, 1, 2, "Kinetic_Fluid_Tank");
+        }
+        for (Direction d : Direction.ALL) if (d.dy == 0) place(4 + d.dx, 1, 2 + d.dz, STONE);
         for (int j : new int[]{4, 11}) {
             for (int i : new int[]{4, 11, 18}) {
                 place(i, 0, j, STONE);
@@ -387,6 +395,13 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldFeed() {
+        test.expect(Fluids.set(world, x + 4, y + 1, z + 2, "Water_Source", 1), "set a source for a bucket");
+        var cup = FluidLookup.find(world, x + 11, y + 1, z + 2, UP);
+        test.expect(cup != null && cup.insert("Water", 370, false) == 370, "prime a tank for a single cup");
+        put(4, 3, 2, LiquidMeasure.BUCKET, 1);
+        put(11, 3, 2, LiquidMeasure.TANKARD, 1);
+        put(18, 3, 2, "*Deco_Bucket_State_Filled_Milk", 1);
+        for (int i : new int[] {4, 11, 18}) KineticSource.set(world, x + i, y + 4, z + 2, 128);
         test.expect(Fluids.set(world, x + 11, y + 1, z + 11, "Water_Source", 1), "set an enclosed source");
         var source = FluidLookup.find(world, x + 4, y + 1, z + 11, UP);
         test.expect(source != null && source.insert("Water", 1250, false) == 1250, "fill a tank with one and a quarter measures");
@@ -411,6 +426,16 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldCheck() {
+        test.expect(Fluids.fluid(world, x + 4, y + 1, z + 1) == null
+                && arm(4, 2).products().equals(List.of(new ItemStack(LiquidMeasure.WATER))),
+            "an ordinary bucket scoops one water source");
+        test.expect(FluidLookup.find(world, x + 11, y + 1, z + 2, UP).amount() == 120
+                && arm(11, 2).products().equals(List.of(new ItemStack(LiquidMeasure.MUG))),
+            "a tankard takes exactly 250 mB from a tank");
+        var milk = FluidLookup.find(world, x + 18, y + 1, z + 2, UP);
+        test.expect(milk.amount() == 1000 && milk.fluid().equals("Milk")
+                && arm(18, 2).products().equals(List.of(new ItemStack(LiquidMeasure.WOODEN_BUCKET))),
+            "a decorative milk bucket returns its original empty bucket");
         var empty = new ItemStack(FluidContainers.EMPTY, 1);
         var water = new ItemStack(FluidContainers.WATER, 1);
         var fill = arm(4, 4);

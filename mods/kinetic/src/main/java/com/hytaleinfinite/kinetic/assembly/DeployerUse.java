@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -31,13 +32,18 @@ import org.joml.Vector3i;
 import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
 /** One stroke into the world. A change of tool, support or target cancels the stroke. */
-record DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face) {
+record DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face,
+                   @Nullable LiquidMeasure measure) {
+    private DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face) {
+        this(action, supply, product, target, support, face, null);
+    }
+
     enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, PRESS, FILL, DRAIN, SCOOP, POUR }
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
         String id = stack.getItemId();
-        return FluidContainers.empty(stack) || !FluidContainers.fluid(stack).isEmpty()
+        return LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
             || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack)
             || CasingWork.FINISHES.containsKey(id) || BuilderEdits.supply(stack);
@@ -62,30 +68,35 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             return surface == null ? null : new DeployerUse(Action.FINISH, id, surface, type, floor, face);
         }
         var liquid = Fluids.fluid(world, x, y, z);
-        String carried = FluidContainers.fluid(hand);
-        boolean filling = FluidContainers.empty(hand);
-        if (filling || !carried.isEmpty()) {
+        boolean filling = LiquidMeasure.empty(hand);
+        var drain = LiquidMeasure.drain(hand);
+        if (filling || drain != null) {
             var port = FluidLookup.find(world, x, y, z, face.opposite());
             if (port != null) {
-                if (filling && FluidContainers.supported(port.fluid()) && port.extract(port.fluid(), VOLUME, true) == VOLUME) {
-                    return new DeployerUse(Action.FILL, id, port.fluid(), type, floor, face);
-                }
-                return !filling && port.insert(carried, VOLUME, true) == VOLUME
-                    ? new DeployerUse(Action.DRAIN, id, carried, type, floor, face) : null;
+                var unit = filling ? LiquidMeasure.fill(hand, port.fluid()) : drain;
+                if (unit == null) return null;
+                int amount = unit.amount();
+                int accepted = filling ? port.extract(unit.liquid(), amount, true) : port.insert(unit.liquid(), amount, true);
+                return accepted != amount ? null : new DeployerUse(filling ? Action.FILL : Action.DRAIN,
+                    id, unit.liquid(), type, floor, face, unit);
             }
-            // Only actual water and lava sources are portable. A flowing cell is never a free refill.
+            // A world source costs one full measure. Cups, bottles and flowing cells stay put.
             var config = world.getGameplayConfig().getWorldConfig();
             if (!BlockType.EMPTY_KEY.equals(type.getId()) || Bonds.group(world, pos).length > 1) return null;
             if (filling) {
                 if (!config.isBlockGatheringAllowed() || !Fluids.isSource(liquid)) return null;
-                return switch (liquid.getId()) {
-                    case "Water_Source" -> new DeployerUse(Action.SCOOP, id, "Water", type, floor, face);
-                    case "Lava_Source" -> new DeployerUse(Action.SCOOP, id, "Lava", type, floor, face);
-                    default -> null;
-                };
+                var unit = LiquidMeasure.fill(hand, switch (liquid.getId()) {
+                    case "Water_Source" -> "Water";
+                    case "Lava_Source" -> "Lava";
+                    default -> "";
+                });
+                return unit != null && unit.amount() == VOLUME
+                    ? new DeployerUse(Action.SCOOP, id, unit.liquid(), type, floor, face, unit) : null;
             }
-            return config.isBlockPlacementAllowed() && liquid == null && ("Water".equals(carried) || "Lava".equals(carried))
-                ? new DeployerUse(Action.POUR, id, carried, type, floor, face) : null;
+            String carried = drain.liquid();
+            return config.isBlockPlacementAllowed() && liquid == null && drain.amount() == VOLUME
+                    && ("Water".equals(carried) || "Lava".equals(carried))
+                ? new DeployerUse(Action.POUR, id, carried, type, floor, face, drain) : null;
         }
         if (liquid != null || Blocks.base(world, x, y, z) != pos || Bonds.group(world, pos).length > 1) return null;
 
@@ -150,31 +161,21 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             || id.startsWith("Wood_") ? support : null;
     }
 
-    @Nullable
-    private ItemStack returned(@Nullable ItemStack hand) {
-        return switch (action) {
-            case FILL, SCOOP -> FluidContainers.fill(hand, product);
-            case DRAIN, POUR -> FluidContainers.drain(hand);
-            default -> null;
-        };
-    }
-
     boolean fits(Deployer arm) {
-        var stack = returned(arm.hand());
-        return stack == null || arm.output.insert(stack, true) == 1;
+        return measure == null || arm.output.insert(measure.result(), true) == 1;
     }
 
     /** Recompute immediately before the world edit. Inventory is charged only after a successful edit. */
     boolean apply(World world, int x, int y, int z, Deployer arm) {
         var hand = arm.hand();
         if (!equals(plan(world, x, y, z, face, hand)) || !fits(arm)) return false;
-        var result = returned(hand);
         boolean applied = switch (action) {
             case PRESS -> MachineControls.at(target).press(world, x, y, z);
             case FILL, DRAIN -> {
                 var port = FluidLookup.find(world, x, y, z, face.opposite());
-                yield port != null && (action == Action.FILL ? port.extract(product, VOLUME, false)
-                    : port.insert(product, VOLUME, false)) == VOLUME;
+                int amount = measure.amount();
+                yield port != null && (action == Action.FILL ? port.extract(product, amount, false)
+                    : port.insert(product, amount, false)) == amount;
             }
             case SCOOP -> Fluids.set(world, x, y, z, null, 0);
             case POUR -> Fluids.set(world, x, y, z, product + "_Source", 1);
@@ -187,7 +188,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         if (applied && action != Action.PRESS) {
             if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
             else arm.consumeOne();
-            if (result != null) arm.output.insert(result, false);
+            if (measure != null) arm.output.insert(measure.result(), false);
         }
         return applied;
     }
@@ -195,8 +196,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
     String describe() {
         return switch (action) {
             case PRESS -> "Operate the control with an empty hand";
-            case SCOOP, FILL -> "Collect a canister of " + FluidContainers.name(product);
-            case DRAIN, POUR -> "Empty a canister of " + FluidContainers.name(product);
+            case SCOOP, FILL -> "Collect " + measure.amount() + " mB of " + FluidContainers.name(product);
+            case DRAIN, POUR -> "Pour " + measure.amount() + " mB of " + FluidContainers.name(product);
             case GROW -> FarmSupplies.TREE.equals(supply) ? "Grow a sapling to maturity" : "Advance the crop one stage";
             case FEED -> "Refill the burner";
             case FINISH -> CopperWork.WAX.equals(supply) ? "Seal the copper" : "Polish the copper";
