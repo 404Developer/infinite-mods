@@ -238,6 +238,24 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             Blocks.place(world, x + 1, y + 1, z, "air", Direction.UP);
             put(0, "air");
             put(1, "air");
+            bar.removeItemStackFromSlot(next, false);
+            head.setRotation(Rotation3f.lookAt(.001, 0, -1));
+            put(0, "Signals_Lever");
+        });
+        test.later(delay * 14, () -> {
+            test.expect(WorkshopUse.activate(world, visitor.ref()) && Blocks.state(world, x, y, z).startsWith("On")
+                    && bar.getItemStack(slot).getDurability() == 198, "reach out and throw a lever with the empty grip");
+            put(0, "air");
+            put(0, "Furniture_Crude_Trapdoor");
+        });
+        test.later(delay * 15, () -> {
+            test.expect(WorkshopUse.activate(world, visitor.ref()) && Blocks.state(world, x, y, z).startsWith("OpenDoor")
+                    && bar.getItemStack(slot).getDurability() == 197, "open a distant trapdoor with the grip");
+        });
+        test.later(delay * 16, () -> {
+            test.expect(WorkshopUse.activate(world, visitor.ref()) && Blocks.state(world, x, y, z).startsWith("CloseDoor")
+                    && bar.getItemStack(slot).getDurability() == 196, "close a distant trapdoor with the grip");
+            put(0, "air");
             restore(utility, other, shield);
             if (chosen < 0) off.setActiveSlot(chosen, ref, store);
             restore(bar, slot, original);

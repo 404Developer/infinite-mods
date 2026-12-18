@@ -269,6 +269,10 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         place(4, 1, 8, Gadgets.DOOR);
         test.place(x + 6, y + 1, z + 8, Deployer.BLOCK, EAST);
         test.place(x + 7, y + 1, z + 8, MOTOR, WEST);
+        place(11, 0, 8, STONE);
+        place(11, 1, 8, "Furniture_Crude_Door");
+        test.place(x + 13, y + 1, z + 8, Deployer.BLOCK, EAST);
+        test.place(x + 14, y + 1, z + 8, MOTOR, WEST);
         test.place(x + 21, y + 2, z + 3, SHAFT, EAST);
         test.place(x + 21, y + 2, z + 12, SHAFT, EAST);
         var plan = BeltBuilder.plan(world, new Vector3i(x + 21, y + 2, z + 3), new Vector3i(x + 21, y + 2, z + 12));
@@ -299,6 +303,10 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         KineticSource.set(world, x + 7, y + 1, z + 8, 64);
         test.when(() -> WorkshopDoor.at(world, x + 4, y + 1, z + 8).latched(), 65,
             () -> test.expect(WorkshopDoor.at(world, x + 4, y + 1, z + 8).latched(), "the empty hand opens a workshop door"));
+        KineticSource.set(world, x + 14, y + 1, z + 8, 64);
+        test.when(() -> Blocks.state(world, x + 11, y + 1, z + 8).startsWith("OpenDoor"), 65,
+            () -> test.expect(Blocks.state(world, x + 11, y + 1, z + 8).startsWith("OpenDoor"),
+                "the empty hand opens a hinged door · " + Blocks.state(world, x + 11, y + 1, z + 8)));
         put(19, 2, 8, WorkshopKit.CLOTH, 1);
         KineticSource.set(world, x + 20, y + 2, z + 3, 128);
         KineticSource.set(world, x + 18, y + 2, z + 8, 256);

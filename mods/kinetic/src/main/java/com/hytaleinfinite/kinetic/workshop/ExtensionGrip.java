@@ -16,6 +16,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.interaction.MachineControls;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -122,6 +123,12 @@ final class ExtensionGrip {
         var block = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
         if (block == null || Blocks.origin(world, at.x, at.y, at.z) != BlockPos.pack(at.x, at.y, at.z)) return false;
         if (Depots.at(world, at.x, at.y, at.z) != null) return DepotTools.grip(hand, at);
+        var control = MachineControls.at(Blocks.type(world, at.x, at.y, at.z));
+        if (control != null && !hand.crouch()) {
+            if (!control.press(world, at.x, at.y, at.z)) return hand.fail("blocked");
+            hand.feedback(at, "Grip", "Mark", .7);
+            return true;
+        }
 
         var machine = BlockModule.getBlockEntity(world, at.x, at.y, at.z);
         BlockScreen page = switch (block.getId()) {
