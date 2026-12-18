@@ -84,6 +84,18 @@ public final class RailUse extends BlockInteraction {
         ItemStack actual = hand.getItemStack(slot);
         if (ItemStack.isEmpty(held) ? !ItemStack.isEmpty(actual) : !held.equals(actual)) return false;
         boolean crouch = crouching(entities, entity);
+        if (!post && crouch && ItemStack.isEmpty(actual) && rail.kind() == Rail.ASSEMBLER
+            && rail.gauge() == Rail.COMPACT && !rail.occupied()) {
+            long clamp = pos;
+            Rail before = rail;
+            world.execute(() -> {
+                if (player.isValid() && entity.equals(player.getReference())) {
+                    boolean parked = Railways.at(world, clamp) == before && CartWorks.receive(world, clamp, player);
+                    player.sendMessage(Message.translation(parked ? "kinetic.rail.parked" : "kinetic.rail.noKart"));
+                }
+            });
+            return true;
+        }
         if (post) {
             if (rail.kind() == Rail.STOP && RailDispatch.open(world, entities, entity, at, actual, crouch)) return true;
             // A remote control may never pick up stock or put a train on the line.

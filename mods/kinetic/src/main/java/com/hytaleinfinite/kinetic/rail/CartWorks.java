@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.DispensedItems;
@@ -91,6 +92,11 @@ public final class CartWorks {
             case Rail.COMPACT, Rail.STANDARD, Rail.WIDE -> 5;
             default -> throw new IllegalArgumentException("Unknown track gauge");
         };
+    }
+
+    /** A local empty-hand interaction can transfer a stopped native cart into a compact assembly clamp. */
+    public static boolean receive(World world, long pos, PlayerRef player) {
+        return NativeRail.receive(world, pos, player);
     }
 
     public static int cartCouplingRange() {

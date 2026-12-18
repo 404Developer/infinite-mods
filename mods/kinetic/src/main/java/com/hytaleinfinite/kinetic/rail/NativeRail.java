@@ -1,6 +1,9 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.builtin.mounts.MountedByComponent;
+import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.builtin.mounts.vehicle.MinecartComponent;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.Message;
@@ -12,6 +15,9 @@ import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.entity.teleport.PendingTeleport;
+import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -24,6 +30,8 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
+import java.util.ArrayList;
+import java.util.List;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -56,16 +64,57 @@ final class NativeRail {
         return true;
     }
 
-    private static boolean free(World world, long p) {
-        boolean[] occupied = {false};
+    private static List<Ref<EntityStore>> carts(World world, long p) {
+        List<Ref<EntityStore>> found = new ArrayList<>();
         world.getEntityStore().getStore().forEachChunk(MinecartComponent.getComponentType(), (chunk, buffer) -> {
             for (int i = 0; i < chunk.size(); i++) {
                 var pose = buffer.getComponent(chunk.getReferenceTo(i), TransformComponent.getComponentType());
                 if (pose != null && pose.getPosition().distanceSquared(x(p) + .5, y(p) + .5, z(p) + .5) < 1.5)
-                    occupied[0] = true;
+                    found.add(chunk.getReferenceTo(i));
             }
         });
-        return !occupied[0];
+        return found;
+    }
+
+    private static boolean stopped(Ref<EntityStore> ref, long pos) {
+        if (!ref.isValid()) return false;
+        var store = ref.getStore();
+        var cart = store.getComponent(ref, MinecartComponent.getComponentType());
+        var passengers = store.getComponent(ref, MountedByComponent.getComponentType());
+        var pose = store.getComponent(ref, TransformComponent.getComponentType());
+        var speed = store.getComponent(ref, Velocity.getComponentType());
+        return cart != null && "Rail_Kart".equals(cart.getSourceItem()) && cart.getNumberOfHits() == 0
+            && (passengers == null || passengers.getPassengers().isEmpty())
+            && store.getComponent(ref, MountedComponent.getComponentType()) == null
+            && store.getComponent(ref, Teleport.getComponentType()) == null
+            && store.getComponent(ref, PendingTeleport.getComponentType()) == null
+            && (speed == null || speed.getSpeed() < .05) && pose != null
+            && Math.abs(pose.getPosition().x - x(pos) - .5) <= .4
+            && Math.abs(pose.getPosition().z - z(pos) - .5) <= .4
+            && Math.abs(pose.getPosition().y - y(pos) - .35) <= .45;
+    }
+
+    @SuppressWarnings("deprecation") // Only transfer ownership outside an entity update.
+    static boolean receive(World world, long pos, PlayerRef player) {
+        if (!world.isInThread() || player == null || !player.isValid()) return false;
+        var actor = player.getReference();
+        var store = world.getEntityStore().getStore();
+        if (actor == null || !actor.isValid() || actor.getStore() != store || store.isProcessing()
+            || !ItemStack.isEmpty(InventoryComponent.getItemInHand(store, actor))
+            || !WorkshopAim.visible(world, actor, new Vector3i(x(pos), y(pos), z(pos)))
+            || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
+        var rail = Railways.at(world, pos);
+        if (rail == null || rail.wreck() || rail.gauge() != Rail.COMPACT || rail.kind() != Rail.ASSEMBLER
+            || rail.occupied() || BlockMotion.occupied(world, pos)) return false;
+        var candidates = carts(world, pos);
+        if (candidates.size() != 1) return false;
+        var kart = candidates.getFirst();
+        if (!stopped(kart, pos)) return false;
+        return RailOrders.place(world, pos, rail, new ItemStack("Rail_Kart"), true, () -> {
+            if (rail.occupied() || rail != Railways.at(world, pos) || !stopped(kart, pos)) return false;
+            store.removeEntity(kart, RemoveReason.REMOVE);
+            return !kart.isValid();
+        }) == RailOrders.Result.PARKED;
     }
 
     private static boolean ready(World world, Ref<EntityStore> actor, long p, Vector3i at, BlockType type, RotationTuple rotation) {
@@ -77,7 +126,7 @@ final class NativeRail {
             && Blocks.base(world, at.x, at.y, at.z) == p && Fluids.fluid(world, at.x, at.y, at.z) == null
             && Railways.at(world, p) == null && !KineticNetworks.of(world).isSwept(at.x, at.y, at.z)
             && Bonds.group(world, p).length == 1 && !BlockMotion.occupied(world, p)
-            && TrackBeds.canPlace(world, p, CartWorks.ASSEMBLY_TRACK, rotation) && free(world, p);
+            && TrackBeds.canPlace(world, p, CartWorks.ASSEMBLY_TRACK, rotation) && carts(world, p).isEmpty();
     }
 
     private static boolean fit(World world, Ref<EntityStore> actor, long p, ItemStack item, BlockType type, RotationTuple rotation) {

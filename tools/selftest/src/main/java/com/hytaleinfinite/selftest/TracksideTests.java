@@ -1,7 +1,14 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.mounts.MountedByComponent;
+import com.hypixel.hytale.builtin.mounts.vehicle.MinecartComponent;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.component.AddReason;
+import com.hypixel.hytale.component.NonSerialized;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -11,9 +18,12 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.RailReports;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -87,6 +97,39 @@ record TracksideTests(SelfTest test, World world, long corner) {
         return source == null ? -1 : source.sample(world, x(p), y(p), z(p)).level();
     }
 
+    private void nativeKart(PretendPlayer visitor, long p) {
+        var store = world.getEntityStore().getStore();
+        var entity = EntityStore.REGISTRY.newHolder();
+        var start = new Vector3d(x(p) + .5, y(p) + .1, z(p) + .5);
+        entity.addComponent(TransformComponent.getComponentType(), new TransformComponent(start, Rotation3f.ZERO));
+        entity.addComponent(MinecartComponent.getComponentType(), new MinecartComponent("Rail_Kart"));
+        entity.addComponent(Velocity.getComponentType(), new Velocity(new Vector3d(2, 0, 0)));
+        entity.addComponent(UUIDComponent.getComponentType(), UUIDComponent.randomUUID());
+        entity.addComponent(EntityStore.REGISTRY.getNonSerializedComponentType(), NonSerialized.get());
+        var cart = store.addEntity(entity, AddReason.SPAWN);
+        if (!test.expect(cart != null && cart.isValid(), "a native minecart at the clamp")) return;
+        try {
+            test.expect(!CartWorks.receive(world, p, visitor.ref()) && cart.isValid() && !rail(p).occupied(),
+                "a rolling kart stays on its native rail");
+            store.putComponent(cart, Velocity.getComponentType(), new Velocity());
+            var health = store.getComponent(cart, MinecartComponent.getComponentType());
+            health.setNumberOfHits(1);
+            test.expect(!CartWorks.receive(world, p, visitor.ref()) && cart.isValid(), "an injured kart cannot be exchanged for a fresh one");
+            health.setNumberOfHits(0);
+            store.putComponent(cart, MountedByComponent.getComponentType(), new MountedByComponent().withPassenger(visitor.ref().getReference()));
+            test.expect(!CartWorks.receive(world, p, visitor.ref()) && cart.isValid(), "an occupied native kart is never disassembled");
+            store.removeComponent(cart, MountedByComponent.getComponentType());
+            test.expect(CartWorks.receive(world, p, visitor.ref()) && !cart.isValid() && rail(p).parked()
+                && !CartWorks.receive(world, p, visitor.ref()), "capture exactly one stationary, empty kart on a clear clamp");
+            var hand = new SimpleItemContainer((short) 1);
+            test.expect(RailOrders.use(world, x(p), y(p), z(p), hand, (short) 0, true) == RECOVERED
+                && new ItemStack("Rail_Kart").equals(hand.getItemStack((short) 0)) && !rail(p).occupied(),
+                "recover the physical cart as a single native Rail Kart");
+        } finally {
+            if (cart.isValid()) store.removeEntity(cart, RemoveReason.REMOVE);
+        }
+    }
+
     private void nativeRail(PretendPlayer visitor, Runnable then) {
         var actor = visitor.ref().getReference();
         var store = actor.getStore();
@@ -124,6 +167,8 @@ record TracksideTests(SelfTest test, World world, long corner) {
             if (rail(p) != null) {
                 use(p, "Rail_Kart", true, PARKED);
                 use(p, "", true, RECOVERED);
+                bar.getInventory().setItemStackForSlot(bar.getActiveSlot(), null, false);
+                nativeKart(visitor, p);
             }
             states.crouching = crouch;
             if (mode != GameMode.Adventure) Player.setGameMode(actor, mode, store);

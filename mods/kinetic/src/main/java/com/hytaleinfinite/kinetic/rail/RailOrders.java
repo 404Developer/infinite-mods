@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -299,6 +300,12 @@ public final class RailOrders {
 
     private static Result place(World world, long pos, Rail rail, ItemContainer hand, short slot,
                                 ItemStack held, boolean park) {
+        return place(world, pos, rail, held, park,
+            () -> hand.removeItemStackFromSlot(slot, held, 1, true, true).succeeded());
+    }
+
+    /** A physical kart and a held frame pass the same reservation and loading-gauge tests before payment. */
+    static Result place(World world, long pos, Rail rail, ItemStack held, boolean park, BooleanSupplier pay) {
         park |= rail.kind() == ASSEMBLER;
         if (TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, null)) return Result.BUSY;
         TrackPath path = TrackPath.at(world, pos);
@@ -315,7 +322,7 @@ public final class RailOrders {
         var item = CartWorks.CASING.equals(held.getItemId()) ? new ItemStack(CartWorks.bogie(rail.gauge())) : held;
         var frame = chassis(world, pos, item, from, to, line, park);
         if (!WagonClearance.fits(world, pos, rail, frame, pos)) return Result.NO_ROOM;
-        if (!hand.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()) return Result.NO_HAND;
+        if (!pay.getAsBoolean()) return Result.NO_HAND;
         rail.car = frame;
         changed(world, pos, rail);
         return park ? Result.PARKED : Result.PLACED;
