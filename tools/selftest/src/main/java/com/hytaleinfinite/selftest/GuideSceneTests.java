@@ -34,6 +34,34 @@ record GuideSceneTests(SelfTest test) {
             count++;
             for (int i = 0; i < 3; i++) sample(lesson, i);
             switch (lesson.key()) {
+                case "batches" -> {
+                    var one = GuideScene.frame(lesson, 2, .9).pieces();
+                    var two = GuideScene.frame(lesson, 2, 2.75).pieces();
+                    var sent = GuideScene.frame(lesson, 2, 4.5).pieces();
+                    test.expect(one.stream().filter(p -> p.item().equals("Kinetic_Zinc_Bar")).count() == 1
+                            && two.stream().filter(p -> p.item().equals("Kinetic_Zinc_Bar")).count() == 2
+                            && sent.stream().noneMatch(p -> p.item().equals("Kinetic_Zinc_Bar")),
+                        "the pair leaves the depot together after the second bar arrives");
+                }
+                case "deposit" -> {
+                    var end = GuideScene.frame(lesson, 2, 3.8).pieces();
+                    test.expect(end.stream().anyMatch(p -> p.item().equals("Infinite_Wrench"))
+                            && end.stream().noneMatch(p -> p.item().equals("Kinetic_Zinc_Bar")),
+                        "deposit the pack and keep the hotbar tool");
+                }
+                case "pinning" -> {
+                    test.expect(GuideScene.frame(lesson, 1, 4).pieces().stream()
+                            .filter(p -> p.item().equals("Kinetic_Riveted_Casing")).count() == 3
+                            && GuideScene.frame(lesson, 2, 4).pieces().stream()
+                            .filter(p -> p.item().equals("Kinetic_Riveted_Stairs")).count() == 4,
+                        "the plan illustrates one batch of four stairs from three casings");
+                }
+                case "shelves" -> {
+                    test.expect(GuideScene.frame(lesson, 1, 4).pieces().stream()
+                            .filter(p -> p.item().equals("Kinetic_Blueprint")).count() == 2
+                            && GuideScene.frame(lesson, 2, 4.5).pieces().getLast().center().x == 1.5,
+                        "export keeps the drawing and import brings a scroll to the printer");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

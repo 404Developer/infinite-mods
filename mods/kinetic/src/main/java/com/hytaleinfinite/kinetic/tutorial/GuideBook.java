@@ -80,6 +80,10 @@ public final class GuideBook {
             case "Kinetic_Elevator_Platform" -> "lift";
             case "Kinetic_Rail_Signal" -> "dispatch";
             case "Circuitry_Field_Detector", "Circuitry_Field_Channel" -> "laps";
+            case "Kinetic_Filtered_Funnel" -> "batches";
+            case "Kinetic_Item_Hatch" -> "deposit";
+            case "Kinetic_Crafting_Plan" -> "pinning";
+            case "Kinetic_Drafting_Table" -> "shelves";
             default -> construction(block);
         };
         Lesson first = null;
@@ -898,6 +902,42 @@ public final class GuideBook {
             step("Indicator_Lamp", "Lamp",
                 "Read the pulse with an Indicator Lamp on the other side of the solid support. Try the wrong item, then the right one.")),
 
+        lesson("batches", "Measured batches", Section.SUPPLY, Scene.BELT,
+            "filtered funnel insert depot exact size grouped stacks signal pauses settings",
+            "Empty-hand F opens settings. Choose Exactly to wait for a whole batch.",
+            step("Depot", "Landing",
+                "Put a Depot in front of a chest, one block lower. Leave the space above the Depot clear for the funnel."),
+            step("Filtered_Funnel", "Sample",
+                "Fit the funnel to the chest. Crouch and press F with two Zinc Bars to copy the item and a batch size of two."),
+            step("Item_Filter", "Choose",
+                "Crouch and press F with a filter card to accept more kinds. Stay crouched and scroll to adjust the count. A signal pauses the funnel.")),
+        lesson("deposit", "Pack to chest", Section.SUPPLY, Scene.BELT,
+            "deposit storage hotbar hatch one per slot flap crouching",
+            "Try a recipe ingredient as a filter before unloading your pack.",
+            step("Item_Hatch", "Fit",
+                "Place a hatch against a chest. Approach from the free side and press F with a stack to send it through."),
+            step("Item_Filter", "Rule",
+                "Use a prepared filter card on the hatch. A bar on the allow list can pass. A different metal stays with you."),
+            step("Zinc_Bar", "Unload",
+                "Crouch and press F with an empty hand to deposit matching items from your pack. Your hotbar stays as it was.")),
+        lesson("pinning", "A recipe wall", Section.TOOLS, Scene.BUILD,
+            "crafting plan pin recipe wall sheet bookmark supplies stairs",
+            "Use a Work Clipboard on the plan to change its recipe.",
+            step("Crafting_Plan", "Pin",
+                "Hang a sheet on the wall. Press F, search for Riveted Stairs, choose the result and press Pin."),
+            step("Riveted_Casing", "Supplies",
+                "Look at the sheet to check your supplies. One batch needs three Riveted Casings. Keep them in your bag."),
+            step("Riveted_Stairs", "Make",
+                "Press F once for four stairs. Crouch and press F for a stack. Group four or nine sheets into a square with a recipe on each.")),
+        lesson("shelves", "Sharing drawings", Section.TOOLS, Scene.BUILD,
+            "drafting table archive file pages shelf blueprint private shared export import copy duplicate",
+            "Copy duplicates a carried drawing. Both Copy and Import use one blank Blueprint.",
+            step("Drafting_Table", "Files",
+                "Carry a saved Blueprint and press F at a Drafting Table. Choose your drawing and a file on your personal shelf."),
+            step("Blueprint", "Export",
+                "Export stores the drawing in that file. Use the page buttons to browse more than ten files. A shared shelf is read-only."),
+            step("Blueprint_Printer", "Import",
+                "Choose a saved file. Import it onto a blank Blueprint, then take the new scroll to a printer to check the supplies.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",

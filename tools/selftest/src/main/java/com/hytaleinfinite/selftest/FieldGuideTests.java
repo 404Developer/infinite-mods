@@ -109,6 +109,13 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(book == RecipeIndex.read("en-US"), "readers of the same language share the immutable catalogue");
     }
 
+    private void topics(String key, String... parts) {
+        for (var part : parts) {
+            var lesson = GuideBook.topic(GuideBook.LESSONS, "Kinetic_" + part);
+            test.expect(lesson != null && lesson.key().equals(key), "point at " + part + " for " + key);
+        }
+    }
+
     private void catalogue() {
         new MilestoneTests(test).catalogue();
         new GuideSceneTests(test).check();
@@ -137,6 +144,10 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
                 && !GuideBook.LESSONS.getFirst().matches(query)
                 && String.join("", GuideBook.search("a".repeat(200))).length() == 48,
             "field guide accepts words out of order and bounds search input");
+        topics("batches", "Filtered_Funnel");
+        topics("deposit", "Item_Hatch");
+        topics("pinning", "Crafting_Plan");
+        topics("shelves", "Drafting_Table");
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null
