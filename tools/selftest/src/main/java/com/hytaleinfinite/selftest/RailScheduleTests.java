@@ -30,6 +30,8 @@ import com.hytaleinfinite.kinetic.rail.RailReports;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailGrade;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Visit;
 import com.hytaleinfinite.kinetic.rail.Railways;
@@ -769,7 +771,61 @@ final class RailScheduleTests {
             name(15, 20, "West Pier");
             use(15, 22, true, true, PARKED);
         });
-        test.later(15, () -> route(player, block, finish));
+        test.later(15, () -> inspectStation(player, block, () -> route(player, block, finish)));
+    }
+
+    private void inspectStation(PretendPlayer player, Vector3i block, Runnable finish) {
+        var page = TimetablePage.open(player.ref(), world, block, true);
+        if (!test.expect(page != null, "a parked frame opens the station assembly controls")) {
+            finish.run();
+            return;
+        }
+        player.open(page);
+        var kit = new SimpleItemContainer((short) 1);
+        kit.setItemStackForSlot((short) 0, new ItemStack(CartWorks.CASING));
+        test.later(4, () -> {
+            test.expect(RailOrders.use(world, x + 15, y, z + 21, kit, (short) 0, false, player.ref()) == NEED_STOP,
+                "an unmarked straight cannot gauge a train case");
+            player.forgetParticles();
+            player.click("Assembly");
+        });
+        test.later(9, () -> {
+            test.expect("Clear marks".equals(player.text("MarkText"))
+                && player.particles().stream().anyMatch(s -> s.startsWith("Kinetic_Blueprint_Outline ")),
+                "assembly marks the free straight beside the station for its builder");
+            var fitted = RailOrders.use(world, x + 15, y, z + 21, kit, (short) 0, false, player.ref());
+            test.expect(fitted == PARKED && kit.isEmpty(), "station fits a second bogie on the highlighted straight · " + fitted);
+            test.expect(RailOrders.use(world, x + 15, y, z + 21, kit, (short) 0, true) == RECOVERED
+                && new ItemStack(CartWorks.BOGIE).equals(kit.getItemStack((short) 0)), "recover the second bogie");
+            player.click("Mount");
+        });
+        long base = BlockPos.offset(pos(15, 22), UP);
+        test.later(15, () -> {
+            test.expect(player.text("Notice").contains("Glue") && rail(15, 22).body() == null,
+                "station explains a missing glued body · " + player.text("Notice"));
+            test.place(x + 15, y + 1, z + 22, "Wood_Hardwood_Planks", UP);
+            test.place(x + 15, y + 2, z + 22, "Rock_Stone_Brick", UP);
+            test.expect(Bonds.join(world, base, BlockPos.offset(base, UP)) == 1, "glue a mast over the platform wagon");
+            player.click("Mount");
+        });
+        test.later(21, () -> {
+            test.expect(rail(15, 22).body() != null && "Assembled 2 blocks".equals(player.text("Notice")),
+                "station assembly carries the mast while parked · " + player.text("Notice"));
+            player.click("Lower");
+        });
+        test.later(27, () -> {
+            test.expect(rail(15, 22).body() == null && Bonds.group(world, base).length == 2,
+                "station lowers the same two blocks with their glue");
+            player.click("Mark");
+        });
+        test.later(32, () -> {
+            test.expect("Mark rails".equals(player.text("MarkText")), "switch off the rail outlines");
+            player.dismiss();
+            Bonds.release(world, base);
+            for (int h = 2; h >= 1; h--) Blocks.place(world, x + 15, y + h, z + 22, "air", UP);
+            // The dismiss packet is consumed on the next tick, before opening the train editor.
+            test.later(4, finish);
+        });
     }
 
     // An initial false may be omitted from the page packet, so the client must start with this label hidden.

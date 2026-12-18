@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.Direction;
@@ -29,6 +30,11 @@ public final class RailOrders {
     private RailOrders() {}
 
     public static Result use(World world, int x, int y, int z, ItemContainer hand, short slot, boolean crouching) {
+        return use(world, x, y, z, hand, slot, crouching, null);
+    }
+
+    public static Result use(World world, int x, int y, int z, ItemContainer hand, short slot, boolean crouching,
+                             @Nullable PlayerRef builder) {
         long pos = pack(x, y, z);
         Rail rail = at(world, pos);
         if (rail == null) return Result.NO_RAIL;
@@ -38,7 +44,8 @@ public final class RailOrders {
         boolean empty = ItemStack.isEmpty(held);
         if (!empty && PackedCart.ID.equals(held.getItemId())) return PackedCart.place(world, pos, rail, hand, slot, held);
         if (!empty && CartWorks.CASING.equals(held.getItemId())) {
-            if (rail.kind() != STOP && rail.kind() != ASSEMBLER) return Result.NEED_STOP;
+            if (rail.kind() != STOP && rail.kind() != ASSEMBLER
+                    && (builder == null || !TrackBuilder.marked(world, builder, pos))) return Result.NEED_STOP;
             if (rail.occupied()) return Result.BUSY;
             return place(world, pos, rail, hand, slot, held, true);
         }

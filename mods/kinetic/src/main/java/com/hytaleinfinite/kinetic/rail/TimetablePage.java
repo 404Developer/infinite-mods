@@ -37,6 +37,9 @@ public final class TimetablePage extends BlockScreen {
     private String originalName;
     private String titleInput = "";
     private boolean tools;
+    private boolean works;
+    private Wagon inspected;
+    private WagonBody mounted;
     private Conditions conditions;
     private boolean repeat = true;
     private String notice = "";
@@ -97,7 +100,7 @@ public final class TimetablePage extends BlockScreen {
         return train != null && lead.schedule == installed && lead.trainName.equals(originalName) && cars.equals(train.cars());
     }
 
-    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save") : BUTTONS; }
+    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower") : BUTTONS; }
     @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title", "Threshold", "Match"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
@@ -305,16 +308,61 @@ public final class TimetablePage extends BlockScreen {
         return index < 0 ? -1 : index;
     }
 
+    private String assemblyHint() {
+        if (rail.car == null) return "Park a bogie on the stop with a Train Casing";
+        if (rail.spacer()) return "Move a bogie onto the stop";
+        if (rail.car.fitting != null) return "Remove the fitted seat or controls first";
+        if (rail.car.body != null || rail.car.buddy != 0) return "Lower to return the carriage to the track";
+        return "Glue at least two blocks above the parked bogie";
+    }
+
+    private void station(String key) {
+        if (key.equals("Assembly")) {
+            works = !works;
+            if (works) {
+                inspected = rail.car;
+                mounted = rail.body();
+                if (!TrackBuilder.marked(world, playerRef, pos)) TrackBuilder.markStation(world, playerRef, pos, rail);
+            }
+        } else if (!works) {
+            if (!key.equals("Save")) return;
+            if (RailDispatch.name(world, pos, draft)) {
+                current = draft;
+                notice = "Station saved · Use this name on the train";
+            } else notice = "Enter a valid station name first";
+        } else if (key.equals("Mark")) {
+            notice = TrackBuilder.markStation(world, playerRef, pos, rail)
+                ? "Straight rails marked for 90 seconds" : "Track marks off";
+        } else if (key.equals("Mount") || key.equals("Lower")) {
+            if (inspected != rail.car || mounted != rail.body()) {
+                notice = "Carriage changed · Reopen Assembly";
+                return;
+            }
+            boolean lower = key.equals("Lower");
+            if (inspected == null || lower != (mounted != null || inspected.buddy != 0)) return;
+            int changed = WagonBody.attach(world, pos, lower);
+            mounted = rail.body();
+            if (changed > 0) {
+                Railways.sound(world, pos, "Couple");
+                notice = (lower ? "Returned " : "Assembled ") + changed + " blocks";
+            } else {
+                notice = rail.bodyStatus().isEmpty() ? assemblyHint() : rail.bodyStatus();
+                // Keep coordinates readable even when the sign has room only for a short hint.
+                if (notice.length() > 54) {
+                    playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(notice));
+                    notice = "See chat for the block that needs attention";
+                }
+            }
+        }
+    }
+
     @Override protected void click(@Nonnull String key) {
         // These keys always address this viewer's draft. The animated header need not be acknowledged
         // to accept a click. isThere() checks the original schedule and the physical consist on commit.
         if (!buttons().contains(key)) return;
         notice = "";
         if (lead == null) {
-            if (RailDispatch.name(world, pos, draft)) {
-                current = draft;
-                notice = "Station saved · Use this name on the train";
-            } else notice = "Enter a valid station name first";
+            station(key);
             return;
         }
         if (key.equals("Tools")) {
@@ -391,6 +439,17 @@ public final class TimetablePage extends BlockScreen {
 
     @Override protected void show(@Nonnull View view) {
         if (lead == null) {
+            view.visible("#Entry", !works);
+            view.visible("#Save", !works);
+            view.visible("#Workshop", works);
+            view.text("#AssemblyText", works ? "Station name" : "Assembly");
+            if (works) {
+                view.text("#Current", rail.car == null ? "Empty track" : rail.body() == null
+                    ? rail.buddy() != 0 ? "Shared deck" : "Parked" : rail.body().parts().size() + " blocks");
+                view.text("#MarkText", TrackBuilder.marked(world, playerRef, pos) ? "Clear marks" : "Mark rails");
+                view.text("#Notice", notice.isEmpty() ? assemblyHint() : notice);
+                return;
+            }
             view.text("#Current", current.isEmpty() ? "Unnamed" : current);
             view.text("#Notice", notice.isEmpty() ? "Up to 18 characters · Nearby trains can select this stop" : notice);
             return;

@@ -93,7 +93,7 @@ public final class RailUse extends BlockInteraction {
             context.setHeldItem(hand.getItemStack(slot));
             return true;
         }
-        var result = RailOrders.use(world, at.x, at.y, at.z, hand, slot, crouch);
+        var result = RailOrders.use(world, at.x, at.y, at.z, hand, slot, crouch, player);
         context.setHeldItem(hand.getItemStack(slot));
         report(player, rail, result);
         return true;

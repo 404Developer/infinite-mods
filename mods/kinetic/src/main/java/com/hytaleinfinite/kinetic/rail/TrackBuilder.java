@@ -54,6 +54,23 @@ public final class TrackBuilder implements Resource<EntityStore> {
     private static final String STRAND = "Kinetic_Glue_Select_Z";
     private static final int REACH = 12;
     private static ResourceType<EntityStore, TrackBuilder> type;
+    private final Map<PlayerRef, StationAssembly> works = new HashMap<>();
+
+    static boolean markStation(World world, PlayerRef player, long pos, Rail rail) {
+        var state = world.getEntityStore().getStore().getResource(type);
+        var before = state.works.remove(player);
+        if (before != null && before.includes(world, player, pos)) return false;
+        var mark = new StationAssembly(world, pos, rail);
+        if (!mark.tick(world, player)) return false;
+        state.works.put(player, mark);
+        return true;
+    }
+
+    static boolean marked(World world, PlayerRef player, long pos) {
+        var mark = world.getEntityStore().getStore().getResource(type).works.get(player);
+        return mark != null && mark.includes(world, player, pos);
+    }
+
     private final Map<PlayerRef, Selection> choices = new HashMap<>();
     private record Sample(long pos, String id, long until) {}
     private final Map<PlayerRef, Sample> materials = new HashMap<>();
@@ -218,6 +235,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
     }
 
     private void tick(World world) {
+        if (!works.isEmpty()) works.entrySet().removeIf(entry -> !entry.getValue().tick(world, entry.getKey()));
         if (!diagonals.isEmpty()) diagonals.entrySet().removeIf(entry ->
             !entry.getKey().isValid() || world.getTick() >= entry.getValue().until);
         if (!materials.isEmpty()) materials.entrySet().removeIf(entry ->

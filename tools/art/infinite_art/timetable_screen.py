@@ -274,7 +274,18 @@ $C.@PageOverlay {{
   }}
 }}
 """
-        (ROOT / f"{title}.ui").write_text(layout, encoding="utf-8", newline="\n")
+        station = layout
+        if naming:
+            station = layout.replace(label(TEXT+"current", 214, 59, 88, 25, 15, WHITE),
+                                     key("Assembly", "Action", 203, 61))
+            works = panel("Workshop", [
+                key("Mark", "Action", 23, 91),
+                key("Mount", "Commit", 140, 91, TEXT+"mount"),
+                key("Lower", "Small", 263, 91, TEXT+"lower")
+            ])
+            station = station.replace(key("Save", "Commit", 203, 91, TEXT+"rename"),
+                                      key("Save", "Commit", 203, 91, TEXT+"rename") + "\n    " + works)
+        (ROOT / f"{title}.ui").write_text(station, encoding="utf-8", newline="\n")
         if naming:
             landing = layout.replace("\n\n    ".join(sign()), "\n\n    ".join(sign(landing=True)))
             landing = landing.replace("kinetic.customUI.timetable.", "kinetic.customUI.landing.")
