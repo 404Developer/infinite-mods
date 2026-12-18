@@ -169,7 +169,10 @@ public final class GateTransit implements Resource<ChunkStore> {
                 if (!check.trip.cars.equals(encode(train))) return "Train changed · Checking again";
                 for (var car : train.cars()) if (Railways.at(world, car.pos()) != car.rail()
                         || car.rail().car != car.wagon()) return "Train changed";
-                pending.put(from, new Delivery(check.trip));
+                // Keep the dispatch in the saved outbox while the departure view clears.
+                var delivery = new Delivery(check.trip);
+                delivery.next = now + Math.max(3, world.getTps() / 4);
+                pending.put(from, delivery);
                 for (var car : train.cars()) car.rail().car = null;
                 train.save();
                 Railways.sound(world, from, "Depart");

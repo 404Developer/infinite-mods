@@ -33,7 +33,7 @@ public final class SelfTestPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new DeployerPermissionTests.Break());
         getEntityStoreRegistry().registerSystem(new DriveFaultTests.Protection());
         getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, event -> {
-            if ("gate".equals(System.getProperty("infinite.test")) && !"default".equals(event.getWorld().getName())) return;
+            if (System.getProperty("infinite.test", "").startsWith("gate") && !"default".equals(event.getWorld().getName())) return;
             if (started.compareAndSet(false, true)) {
                 World world = event.getWorld();
                 SelfTest test = new SelfTest(world, getLogger());

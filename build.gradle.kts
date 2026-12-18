@@ -326,7 +326,7 @@ tasks.register("selfTest") {
     doLast {
         // Each run gets the same terrain and clean inventories. Keep saving enabled for the reload checks.
         val suite = providers.gradleProperty("kineticTest").getOrElse("full")
-        val suites = listOf("full", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate")
+        val suites = listOf("full", "grid", "rules", "motion", "rail", "railRestart", "print", "drive", "remote", "handling", "assembly", "hud", "guide", "chain", "stock", "fan", "steam", "fluids", "meters", "lift", "belts", "chutes", "processing", "tuning", "workshop", "direct", "tracks", "cab", "kit", "grove", "gate", "gateRestart")
         require(suite in suites) { "Unknown self-test selection: $suite" }
         // Each scenario has its own world, log and loopback port beside a running full suite.
         val testPort = 55299 + suites.indexOf(suite)
@@ -344,7 +344,7 @@ tasks.register("selfTest") {
         """.trimIndent())
         val mods = work.resolve("mods")
         mods.mkdirs()
-        if (suite == "gate") {
+        if (suite == "gate" || suite == "gateRestart") {
             config.copyTo(work.resolve("universe/worlds/farshore/config.json"))
         }
         if (suite == "grid") {
@@ -406,6 +406,9 @@ tasks.register("selfTest") {
         if (suite == "railRestart") {
             runServer("railFreeze")
             runServer("railResume")
+        } else if (suite == "gateRestart") {
+            runServer("gateFreeze")
+            runServer("gateResume")
         } else runServer(suite)
         // Remove only this run's scratch world after the server has successfully shut down.
         if (!work.deleteRecursively()) logger.warn("Could not remove temporary test world $work")

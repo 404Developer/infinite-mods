@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.rail.GateTransit;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailGates;
@@ -32,6 +33,7 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
     private long pos() { return BlockPos.pack(x, y, z); }
 
     void run(Runnable finish) {
+        boolean resume = "gateResume".equals(System.getProperty("infinite.test"));
         test.when(() -> Universe.get().getWorld(PEER) != null, 260, () -> {
             var other = Universe.get().getWorld(PEER);
             if (!test.expect(other != null && other != world && !other.isInThread()
@@ -54,15 +56,16 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                     var sleeping = ChunkStore.REGISTRY.getNonTickingComponentType();
                     if (store.getComponent(ref, sleeping) != null) store.tryRemoveComponent(ref, sleeping);
                 });
-                return build(other, Direction.SOUTH);
+                return resume || build(other, Direction.SOUTH);
             }, other);
-            test.expect(build(world, Direction.EAST), "lay the departure station and its approach");
+            test.expect(resume || build(world, Direction.EAST), "lay the departure station and its approach");
             test.when(prepared::isDone, 420, () -> {
                 if (!test.expect(prepared.getNow(false), "lay a receiving station on the other world's own thread")) {
                     finish.run();
                     return;
                 }
-                test.later(9, () -> connect(other, finish));
+                if (resume) test.later(9, () -> resume(other, finish));
+                else test.later(9, () -> connect(other, finish));
             });
         });
     }
@@ -124,20 +127,66 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                     test.when(() -> !rail(world, 0).occupied(), 150, () -> {
                         test.expect(!rail(world, 0).occupied() && !rail(world, -1).occupied() && !rail(world, -2).occupied(),
                             "the departure world releases every pivot and gap");
-                        test.later(85, () -> on(other, () -> {
-                            int occupied = 0;
-                            for (int i = -6; i <= 7; i++) if (rail(other, i).occupied()) occupied++;
-                            var head = rail(other, 4);
-                            return occupied == 3 && head.heading() == Direction.SOUTH && head.length() == 3 && head.phase() == 0
-                                && first.equals(head.cargo()) && "Ash Express".equals(head.trainName())
-                                && rail(other, 3).spacer() && rail(other, 2).index() == 2 && second.equals(rail(other, 2).cargo());
-                        }, "arrive once and run south to the brake with the exact name, cargo and gap", () -> {
+                        if ("gateFreeze".equals(System.getProperty("infinite.test"))) {
+                            freeze(other, finish);
+                            return;
+                        }
+                        test.later(85, () -> on(other, () -> arrived(other),
+                            "arrive once and run south to the brake with the exact name, cargo and gap", () -> {
                             test.expect(!rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"),
                                 "a receipt retires the saved transfer without bouncing back");
                             finish.run();
                         }));
                     });
                 });
+            });
+        });
+    }
+
+    private void freeze(World other, Runnable finish) {
+        // Intervene after the destination preview and before the reserved dispatch interval ends.
+        on(other, () -> RailGates.configure(other, pos(), owner, false) && !rail(other, 0).occupied(),
+            "close the receiver after the train leaves but before installation", () -> test.later(28, () -> {
+                test.expect(RailGates.status(world, pos()).equals("Train in transit") && !rail(world, 0).occupied()
+                    && !RailGates.configure(world, pos(), owner, false), "the outbox keeps the train while its receiving gate is closed");
+                finish.run();
+            }));
+    }
+
+    private boolean arrived(World where) {
+        int occupied = 0;
+        for (int i = -6; i <= 7; i++) if (rail(where, i).occupied()) occupied++;
+        var head = rail(where, 4);
+        return occupied == 3 && head.heading() == Direction.SOUTH && head.length() == 3 && head.phase() == 0
+            && new ItemStack("Ingredient_Bar_Iron", 11).equals(head.cargo()) && "Ash Express".equals(head.trainName())
+            && rail(where, 3).spacer() && rail(where, 2).index() == 2
+            && new ItemStack("Ingredient_Bar_Copper", 23).equals(rail(where, 2).cargo());
+    }
+
+    @SuppressWarnings("unchecked")
+    private void resume(World other, Runnable finish) {
+        var type = (com.hypixel.hytale.component.ResourceType<ChunkStore, GateTransit>)
+            ChunkStore.REGISTRY.getData().getResourceType("KineticRailTransit");
+        var store = world.getChunkStore().getStore();
+        var outstanding = store.getResource(type).clone();
+        test.expect(rail(world, 0).gate() && !rail(world, 0).occupied() && RailGates.status(world, pos()).equals("Train in transit"),
+            "restart recovers the original gate and the pending transfer without a source copy");
+        on(other, () -> !rail(other, 0).gate() && !rail(other, 0).occupied() && RailGates.configure(other, pos(), owner, true),
+            "reopen the receiving gate in the second world", () -> {
+            test.when(() -> !RailGates.status(world, pos()).equals("Train in transit"), 160, () -> {
+                test.expect(RailGates.status(world, pos()).startsWith("Gate linked"), "the recovered delivery is acknowledged");
+                test.later(90, () -> on(other, () -> arrived(other),
+                    "all saved cargo and gaps reach the other world's brake after restart", () -> {
+                        // Put the exact old unacknowledged outbox back, as after a lost reply.
+                        store.replaceResource(type, outstanding);
+                        test.expect(RailGates.status(world, pos()).equals("Train in transit"), "replay the original saved dispatch ID");
+                        test.later(45, () -> on(other, () -> arrived(other),
+                            "a retried transfer cannot make a second consist on the now empty station", () -> {
+                            test.expect(RailGates.status(world, pos()).startsWith("Gate linked"),
+                                "a repeated receipt clears the replayed outbox");
+                            finish.run();
+                        }));
+                    }));
             });
         });
     }
