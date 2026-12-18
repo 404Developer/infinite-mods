@@ -906,6 +906,34 @@ share storage, return the same live object for each position from `registerStora
 The stock ledger compares these references by identity. Returning null keeps the ordinary
 storage base. Each block ID accepts one receiver and one storage rule.
 
+### Controlling a freight station with Kinetic
+
+This extension requires the Kinetic plugin. Compile against the matching Kinetic jar as
+well as the API jar. From the world's thread, pass the server's authenticated player UUID
+to `com.hytaleinfinite.kinetic.freight.FreightAccess`. Check your own permissions and reach
+rules before allowing a player to select coordinates. A missing or private station can
+return `null`. Connections never load a chunk.
+
+```java
+var link = FreightAccess.connect(world, x, y, z, playerId);
+if (link != null) {
+    var stock = link.read().stock();
+    var order = link.order("Workshop", List.of(new ItemStack("Ingredient_Bar_Iron", 3)), false);
+    // order.count() is the number sent. Check order.problem() for a refusal.
+}
+```
+
+Only a Stock Link takes orders. Pass `true` to allow a partial shipment. A station's
+`trigger()` fires its usual request or packing action. Use `send(face, inventory, slot)`
+to move a sealed parcel from a real inventory through the chosen intake face.
+The normal filters and capacity checks apply.
+
+Keep the subscription returned by `watch(change -> ...)` and close it when you are done.
+Each callback runs on the world thread after freight updates. The first reading has a
+null `previous()`. Changes within a tick are combined and stock counts refresh roughly
+twice per second. When the station disappears or access is lost, `read()` returns null
+and the final change has a null `current()`. Reconnect to a replacement station.
+
 ### Moving items
 
 - `ItemLookup.find(world, x, y, z, side)` returns a block's port as seen through one of its faces,

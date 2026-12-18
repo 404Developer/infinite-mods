@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightAccess;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
@@ -109,18 +110,32 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         var one = List.of(new ItemStack(IRON));
         var machine = supplier();
         var port = ItemLookup.find(world, x, y, z, null);
+        var access = FreightAccess.connect(world, x - 3, y, z, player);
+        var press = FreightAccess.connect(world, x, y, z, player);
+        var events = new java.util.ArrayList<FreightAccess.Change>();
+        var listener = press.watch(events::add);
+        test.expect(access.read().stock().stream().anyMatch(entry -> IRON.equals(entry.item()) && entry.count() == 51)
+            && !access.order("", one, false).problem().isEmpty() && !press.order("D", one, false).problem().isEmpty()
+            && access.order("D", List.of(), false).count() == 0 && vault().contents().equals(List.of(new ItemStack(IRON, 51))),
+            "server plugin reads the loaded ledger and bad requests take no stock");
         boolean ok = true;
         for (int n = 0; n < 50; n++) {
             ok &= machine.acceptsOrders(Freight.Demand.PLAYER)
                 && machine.acceptsOrders(Freight.Demand.REQUESTER) == (n < 20)
                 && machine.acceptsOrders(Freight.Demand.RESTOCK) == (n < 10);
-            ok &= link.dispatch(world, x - 3, y, z, player, "Order " + n, one).isEmpty();
+            var result = access.order("Order " + n, one, false);
+            ok &= result.count() == 1 && result.problem().isEmpty();
         }
         test.expect(ok && machine.contents().size() == 50 && machine.contents().equals(reload(machine).contents()),
             "a loaded press queues fifty real orders with distinct 10, 20 and 50 box cutoffs");
         test.expect("Stock short or busy".equals(link.dispatch(world, x - 3, y, z, player, "Overflow", one))
             && vault().contents().equals(one), "an overfull press refuses before taking anything");
         test.later(29, () -> {
+            listener.close();
+            test.expect(!events.isEmpty() && events.getFirst().previous() == null && events.getFirst().current() != null
+                && events.getFirst().current().contents().size() == 50
+                && events.getFirst().current().contents().getLast().destination().equals("Order 49"),
+                "a plugin sees whole queued shipments in order in one initial event");
             test.expect(port.extract(1, item -> "Order 1".equals(Parcel.destination(item)), true) == null,
                 "a filter cannot bypass the first sealed order");
             boolean ordered = true;
@@ -148,6 +163,9 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         bar.getInventory().setItemStackForSlot(slot, new ItemStack(ShoppingListUse.ITEM));
         var playerId = player.ref().getUuid();
         var link = Freight.at(world, x - 3, y, z);
+        test.expect(FreightAccess.connect(world, x - 3, y, z, java.util.UUID.randomUUID()) == null
+            && FreightAccess.connect(world, x - 3, y, z, playerId) != null,
+            "freight access respects the existing private owner");
         test.expect(link.togglePrivate(playerId) && Freight.at(world, x, y + 1, z).togglePrivate(playerId),
             "return both test links to the public channel");
         Blocks.place(world, x - 2, y, z, "Kinetic_Stock_Requester", RotationTuple.NONE);
@@ -171,7 +189,8 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                 && reload(requester()).allowPartial() && "4".equals(player.text("Total")),
                 "writing a reusable list sets the requester mode without spending stock");
             requester().address(12);
-            test.expect(trigger(), "trigger the partial request");
+            var endpoint = FreightAccess.connect(world, x - 2, y, z, playerId);
+            test.expect(endpoint != null && endpoint.trigger(), "trigger the partial request through freight access");
             bar.getInventory().setItemStackForSlot(slot, new ItemStack("Kinetic_Stock_Requester", 2));
         });
         test.later(21, () -> player.click("Write"));
@@ -192,15 +211,20 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                 "place a saved requester directly from the ledger");
             player.click(BlockScreen.CLOSE);
         });
+        var removed = new java.util.ArrayList<FreightAccess.Change>();
         test.later(38, () -> {
             var preset = Freight.at(world, x - 4, y, z);
             test.expect(preset != null && preset.configurable(playerId) && preset.allowPartial()
                 && preset.network() == link.network() && preset.destination().equals("Sorting room")
                 && preset.orderLines().equals(requester().orderLines()) && !preset.lastSuccess(),
                 "a built requester inherits the selected address, channel, partial mode and full quantities");
+            var access = FreightAccess.connect(world, x - 4, y, z, playerId);
+            access.watch(removed::add);
             Blocks.place(world, x - 4, y, z, "air", RotationTuple.NONE);
+            test.expect(access.read() == null && !access.trigger(), "a removed station revokes held plugin access");
         });
         test.later(47, () -> {
+            test.expect(removed.size() == 1 && removed.getFirst().current() == null, "a removed station ends the watch once");
             var port = ItemLookup.find(world, x, y, z, null);
             var box = port.extract(1, Parcel::box, false);
             test.expect(signal() == 15 && List.of(new ItemStack(STICK, 4)).equals(Parcel.contents(box)),

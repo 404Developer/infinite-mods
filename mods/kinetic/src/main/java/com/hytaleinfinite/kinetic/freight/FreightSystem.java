@@ -48,6 +48,7 @@ public final class FreightSystem {
     private FreightSystem() {}
 
     public static void setup(JavaPlugin plugin) {
+        FreightAccess.setup(plugin);
         StockTuning.setup(plugin);
         PostOffice.setup(plugin);
         StockDirectory.setup(plugin);
@@ -85,6 +86,7 @@ public final class FreightSystem {
                 }
             }
             routes.advance(world, positions);
+            FreightAccess.publish(world);
         });
     }
 

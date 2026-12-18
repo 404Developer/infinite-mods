@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.circuitry.transport.ItemFilter;
 import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightAccess;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
@@ -491,7 +492,11 @@ final class FreightTests {
         test.expect(delivery.insert(fake, false) == 0 && delivery.insert(mail.withQuantity(2), false) == 0
             && port(3, 11).insert(mail, false) == 0, "nested parcels, stacked shells and the wrong address are refused");
         at(4, 4).address(3);
-        test.expect(delivery.insert(mail, false) == 0, "the optional intake filter checks the destination");
+        var access = FreightAccess.connect(world, x + 4, y + 1, z + 4, java.util.UUID.randomUUID());
+        var source = new SimpleItemContainer((short) 1);
+        source.setItemStackForSlot((short) 0, mail);
+        test.expect(delivery.insert(mail, false) == 0 && !access.send(Direction.UP, source, (short) 0)
+            && mail.equals(source.getItemStack((short) 0)), "the optional intake filter checks the destination");
         at(4, 4).address("*SHOP *");
         var stencil = com.hytaleinfinite.kinetic.handling.HandlingFilter.read(Parcel.tune(new ItemStack(Parcel.TAG), "work*"));
         test.expect(delivery.insert(mail, true) == 1 && stencil.accepts(mail) && !stencil.accepts(batch(1))
@@ -509,7 +514,7 @@ final class FreightTests {
         test.expect(Containers.move(hand, (short) 0, post, 1) == 0 && mail.equals(hand.getItemStack((short) 0)),
             "a full mailbox leaves the original package in the hand");
         test.expect(delivery.insert(mail, true) == 1 && at(4, 4).contents().isEmpty()
-            && Containers.move(hand, (short) 0, delivery, 1) == 1 && ItemStack.isEmpty(hand.getItemStack((short) 0))
+            && access.send(Direction.UP, hand, (short) 0) && ItemStack.isEmpty(hand.getItemStack((short) 0))
             && Containers.move(hand, (short) 0, delivery, 1) == 0 && delivery.insert(mail, false) == 0 && take(4, 4) == null,
             "delivery consumes one real item and keeps undelivered cargo out of extraction pipes");
         for (int i : new int[]{8, 10}) {
