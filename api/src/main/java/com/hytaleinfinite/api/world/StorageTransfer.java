@@ -21,6 +21,28 @@ import javax.annotation.Nullable;
  */
 public final class StorageTransfer {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
+    private record Moving(World world, java.util.function.LongPredicate includes) {}
+    private static final ScopedValue<Moving> MOVING = ScopedValue.newInstance();
+
+    /** Removal observers can distinguish a moving shell from a block being broken, including rollback. */
+    public static boolean moving(World world, long pos) {
+        return MOVING.isBound() && MOVING.get().world == world && MOVING.get().includes.test(pos);
+    }
+
+    public static boolean during(World world, java.util.function.LongPredicate includes, BooleanSupplier change) {
+        if (!world.isInThread()) return false;
+        return ScopedValue.where(MOVING, new Moving(world, includes)).call(change::getAsBoolean);
+    }
+
+    static boolean during(World world, ArrayList<StorageTransfer> boxes, BooleanSupplier change) {
+        if (boxes.isEmpty()) return change.getAsBoolean();
+        return during(world, pos -> {
+            for (var box : boxes) if (box.from == pos || box.to == pos) return true;
+            return false;
+        }, change);
+    }
+
+    @Nullable private final BlockMotion.Settings details;
     private final long from;
     private final long to;
     private final int setting;
@@ -30,7 +52,8 @@ public final class StorageTransfer {
     private boolean lifted;
     private boolean installed;
 
-    private StorageTransfer(long from, long to, ItemContainer source, int setting) {
+    private StorageTransfer(long from, long to, ItemContainer source, int setting, @Nullable BlockMotion.Settings details) {
+        this.details = details;
         this.setting = setting;
         this.from = from;
         this.to = to;
@@ -54,6 +77,10 @@ public final class StorageTransfer {
             if (transfer == null || !destinations.add(entry.getValue())) return false;
             boxes.add(transfer);
         }
+        return during(world, boxes, () -> exchange(world, boxes, write, undo));
+    }
+
+    private static boolean exchange(World world, ArrayList<StorageTransfer> boxes, BooleanSupplier write, Runnable undo) {
         boolean written = false, committed = false;
         try {
             for (var box : boxes) if (!box.lift(world)) return false;
@@ -103,7 +130,10 @@ public final class StorageTransfer {
     @Nullable
     static StorageTransfer plan(World world, long from, long to) {
         var source = storage(world, from);
-        return source == null ? null : new StorageTransfer(from, to, source, BlockMotion.storageSetting(world, from));
+        if (source == null) return null;
+        var special = BlockMotion.registeredStorage(Blocks.type(world, BlockPos.x(from), BlockPos.y(from), BlockPos.z(from)));
+        var details = special == null ? null : special.access().details(world, from);
+        return new StorageTransfer(from, to, source, BlockMotion.storageSetting(world, from), details);
     }
 
     private boolean matches(ItemContainer inventory) {
@@ -129,7 +159,8 @@ public final class StorageTransfer {
 
     boolean install(World world) {
         if (storage(world, to) != destination || !destination.isEmpty()
-                || !BlockMotion.restoreStorageSetting(world, to, setting)) return false;
+                || !BlockMotion.restoreStorageSetting(world, to, setting)
+                || details != null && !details.restore(world, to)) return false;
         installed = true;
         Containers.copy(contents, destination);
         BlockEntities.markChanged(world, BlockPos.x(to), BlockPos.y(to), BlockPos.z(to));
@@ -144,7 +175,8 @@ public final class StorageTransfer {
         if (!lifted) return;
         var original = storage(world, from);
         if (original != null && original.getCapacity() == contents.getCapacity() && (original == source || original.isEmpty())) {
-            if (!BlockMotion.restoreStorageSetting(world, from, setting)) {
+            if (!BlockMotion.restoreStorageSetting(world, from, setting)
+                    || details != null && !details.restore(world, from)) {
                 LOGGER.atWarning().log("Could not restore inventory settings at %s in %s", BlockPos.toString(from), world.getName());
             }
             original.clear();

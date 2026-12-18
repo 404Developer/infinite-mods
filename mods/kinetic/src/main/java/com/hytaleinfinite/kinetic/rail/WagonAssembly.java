@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -184,7 +185,9 @@ final class WagonAssembly {
             } else if (!BlockMotion.clear(world, pos)) return refuse(car, -4, pos, "Clear the return space");
         }
         if (rail.car != car || Railways.at(world, pivot) != rail) return -4;
-        if (!exchange(world, car, body, cells, positions, before, release)) {
+        var layout = body;
+        if (!StorageTransfer.during(world, footprint::contains,
+            () -> exchange(world, car, layout, cells, positions, before, release))) {
             Railways.changed(world, pivot, rail);
             return refuse(car, -4, pivot, "Check the building blocks and glued faces");
         }

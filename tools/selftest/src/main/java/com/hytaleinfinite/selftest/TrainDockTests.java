@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.Fluids;
@@ -245,23 +246,34 @@ final class TrainDockTests {
             test.expect(Instruments.configure(world, x(link), y(link), z(link), 9, Instrument.Port.RIGHT, Instrument.Mode.TEXT, 3, "FREIGHT", "")
                 && Bonds.join(world, depot, control) == 1 && Bonds.join(world, chest, bell) == 1
                 && Bonds.join(world, vault, link) == 1 && Bonds.join(world, floor, contact) == 1, "attach controls to an ordinary wagon");
+            long drawers = offset(bell, UP);
+            put(drawers, "Kinetic_Toolbox_Pink", UP);
+            var supplies = Toolbox.at(world, x(drawers), y(drawers), z(drawers));
+            test.expect(supplies != null && supplies.insert(metal, false) == 9
+                && supplies.cycle() == com.hytaleinfinite.api.side.SideMode.OFF
+                && Bonds.join(world, bell, drawers) == 1, "mount an automation-disabled pink toolbox with marked metal");
             put(cell(DOCK, 1, -2), LinearMotion.CONTACT, NORTH);
             long bed = offset(rail(DOCK), NORTH);
             put(bed, "Rock_Stone", UP);
             DroppedItems.drop(world, x(bed) + .5, y(bed) + 1.2, z(bed) + .5, grain);
             int n = WagonBody.attach(world, home, false);
-            test.expect(n == 9 && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
+            test.expect(n == 10 && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
             reload(home, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
             var cargo = RailWorkshopCargo.aboard(at(home));
             var box = carried(cargo, lastSlot + 1);
             var rack = carried(cargo, 5);
-            test.expect(cargo != null && cargo.holds().size() == 3 && box != null && box.ordinary()
+            test.expect(cargo != null && cargo.holds().size() == 4 && box != null && box.ordinary()
                 && box.contents().equals(List.of(parcel)), "wagon reload keeps the original inventory and metadata");
             test.expect(rack != null && rack.ordinary() && finished.equals(rack.boxSnapshot().getItemStack((short) 4)),
                 "wagon reload preserves all depot positions including the last output");
             var bin = carried(cargo, 20);
             test.expect(bin != null && metal.equals(bin.boxSnapshot().getItemStack((short) 19)),
                 "wagon reload preserves the marked vault load");
+            var tools = carried(cargo, Toolbox.DRAWERS * Toolbox.STACKS);
+            test.expect(tools != null && tools.contents().equals(List.of(metal))
+                && tools.port(null).insert(new ItemStack("Kinetic_Toolbox_Blue"), false) == 0
+                && tools.port(null).insert(finished, false) == 5 && finished.equals(tools.boxSnapshot().getItemStack((short) 4)),
+                "wagon reload keeps the tool drawers grouped and refuses nested boxes");
         }
 
         private void watchContact() {
@@ -297,10 +309,16 @@ final class TrainDockTests {
             put(chest, "air", UP);
             int n = WagonBody.attach(world, end, true);
             var slots = BlockMotion.storage(world, chest);
-            if (!test.expect(n == 9 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
+            if (!test.expect(n == 10 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
             test.expect(parcel.equals(slots.getItemStack(lastSlot)), "a marked stack returns to its last slot · " + slots.getItemStack(lastSlot));
             test.expect(Containers.stacks(slots).equals(List.of(parcel)), "the set-down chest holds only the original parcel");
             test.expect(!handle.canExtract(), "a set-down wagon retires the former cargo port");
+            long drawers = offset(offset(chest, UP), UP);
+            var supplies = Toolbox.at(world, x(drawers), y(drawers), z(drawers));
+            test.expect(supplies != null && supplies.mode() == com.hytaleinfinite.api.side.SideMode.OFF
+                && supplies.contents().equals(List.of(metal, finished))
+                && "Kinetic_Toolbox_Pink".equals(Blocks.withoutState(Blocks.type(world, x(drawers), y(drawers), z(drawers))).getId()),
+                "the train sets down its toolbox with both drawers and the original mode");
             slots.clear();
             var top = BlockMotion.storage(world, offset(chest, NORTH));
             test.expect(top != null && finished.equals(top.getItemStack((short) 4)) && Containers.stacks(top).equals(List.of(finished)),
@@ -328,12 +346,12 @@ final class TrainDockTests {
                 "display programme, tuned bell and contact polarity reach the end of the track");
             test.expect(sound != null && sound.count() == 1,
                 "the tuned bell rings once when the wagon stops, never at rail seams · " + (sound == null ? -1 : sound.count()));
-            test.expect(Bonds.release(world, floor) == 8, "all fittings stay attached to the wagon floor");
+            test.expect(Bonds.release(world, floor) == 9, "all nine fittings stay attached to the wagon floor");
             test.expect(frame.equals(use(end, null, true, RECOVERED)), "recover the empty chest wagon once");
         }
 
         private void clearChest() {
-            for (int i = START - 2; i <= END + 1; i++) for (int h = 3; h >= -1; h--) {
+            for (int i = START - 2; i <= END + 1; i++) for (int h = 4; h >= -1; h--) {
                 for (int j = -2; j <= 2; j++) {
                     long p = cell(i, h, j);
                     if (Blocks.type(world, x(p), y(p), z(p)) != BlockType.EMPTY) put(p, "air", UP);

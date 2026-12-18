@@ -21,6 +21,9 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hypixel.hytale.server.core.inventory.container.filter.FilterActionType;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
 import java.util.UUID;
@@ -87,6 +90,78 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
     @Nullable
     public static Toolbox at(World world, int x, int y, int z) {
         return type == null ? null : BlockEntities.get(type, world, x, y, z);
+    }
+
+    public Toolbox() {
+        protectDrawers(items);
+    }
+
+    /** Keep the four cells of a drawer homogeneous when ordinary workshop cargo ports use them directly. */
+    public static boolean protectDrawers(ItemContainer slots) {
+        if (slots.getCapacity() != DRAWERS * STACKS) return false;
+        for (short i = 0; i < slots.getCapacity(); i++) {
+            var stack = slots.getItemStack(i);
+            if (!ItemStack.isEmpty(stack) && !accepts(slots, i, stack)) return false;
+        }
+        for (short i = 0; i < slots.getCapacity(); i++) {
+            slots.setSlotFilter(FilterActionType.ADD, i,
+                (action, inventory, slot, stack) -> accepts(inventory, slot, stack));
+        }
+        return true;
+    }
+
+    private static boolean accepts(ItemContainer inventory, short slot, ItemStack stack) {
+        if (ItemStack.isEmpty(stack) || stack.getItemId().startsWith(PREFIX)) return false;
+        for (short i = 0; i < inventory.getCapacity(); i++) {
+            var other = inventory.getItemStack(i);
+            if (!ItemStack.isEmpty(other) && (i / STACKS == slot / STACKS) != same(other, stack)) return false;
+        }
+        return true;
+    }
+
+    static void registerStorage() {
+        var access = new BlockMotion.StorageAccess() {
+            @Override public ItemContainer slots(World world, int x, int y, int z) {
+                var box = at(world, x, y, z);
+                return box == null ? null : box.items;
+            }
+
+            @Override public BlockMotion.Settings details(World world, long source) {
+                var shell = shellAt(world, source);
+                return shell == null ? (w, pos) -> false : shell::restoreShell;
+            }
+        };
+        for (var id : TINTS.values()) BlockMotion.registerStorage(id, DRAWERS * STACKS, access);
+    }
+
+    /** The cargo system owns the slot contents. Only the empty, named casing travels separately. */
+    @Nullable
+    public static Toolbox shellAt(World world, long source) {
+        var box = at(world, BlockPos.x(source), BlockPos.y(source), BlockPos.z(source));
+        if (box == null) return null;
+        var shell = new Toolbox();
+        shell.item = box.item;
+        shell.label = box.label;
+        shell.mode = box.mode;
+        shell.linkId = box.linkId;
+        return shell;
+    }
+
+    public boolean shellFor(String id) {
+        return item.equals(id) && TINTS.containsValue(id) && items.isEmpty();
+    }
+
+    public boolean restoreShell(World world, long pos) {
+        var box = at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        if (box == null || !shellFor(box.item)) return false;
+        box.restore(this);
+        return true;
+    }
+
+    public List<ItemStack> loadedDrops(ItemContainer cargo) {
+        var box = clone();
+        Containers.copy(cargo, box.items);
+        return box.drops();
     }
 
     static boolean stores(ItemStack stack) {

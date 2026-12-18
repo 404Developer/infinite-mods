@@ -53,6 +53,7 @@ public final class WorkshopKit {
         PlacedParcel.type = chunks.registerComponent(PlacedParcel.class, "KineticPlacedParcel", PlacedParcel.CODEC);
         PostedClipboard.type = chunks.registerComponent(PostedClipboard.class, "KineticPostedClipboard", PostedClipboard.CODEC);
         Toolbox.type = chunks.registerComponent(Toolbox.class, Toolbox.ID, Toolbox.CODEC);
+        Toolbox.registerStorage();
         ToolboxLinks.type = plugin.getEntityStoreRegistry().registerComponent(ToolboxLinks.class, ToolboxLinks.ID, ToolboxLinks.CODEC);
         sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);

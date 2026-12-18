@@ -157,6 +157,9 @@ public final class BlockMotion {
     public interface StorageAccess {
         @Nullable ItemContainer slots(World world, int x, int y, int z);
 
+        /** Extra local data such as a player's custom name and link identity. Do not copy the slots here. */
+        default @Nullable Settings details(World world, long source) { return null; }
+
         /** Local configuration that must travel with the slots, independent of the block rotation. */
         default int setting(World world, int x, int y, int z) { return 0; }
         default boolean restore(World world, int x, int y, int z, int setting) { return setting == 0; }
@@ -463,7 +466,8 @@ public final class BlockMotion {
             }
             edits.add(cell);
         }
-        if (!apply(world, edits, after, containers, fittings, destinations)) return false;
+        if (!StorageTransfer.during(world, containers, () ->
+            apply(world, edits, after, containers, fittings, destinations))) return false;
         if (riders != null) riders.land(world);
         for (var cell : edits) {
             if (!cell.block.empty() && !destinations.containsKey(cell.pos)) cell.displaced(world);

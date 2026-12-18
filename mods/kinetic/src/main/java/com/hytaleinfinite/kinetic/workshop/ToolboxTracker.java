@@ -152,6 +152,7 @@ final class ToolboxTracker extends BlockTracker {
         var at = BlockEntities.position(ref, buffer);
         if (box == null || at == null) return;
         var world = buffer.getExternalData().getWorld();
+        if (com.hytaleinfinite.api.world.StorageTransfer.moving(world, key(at)) && box.contents().isEmpty()) return;
         var pending = changes.get(world);
         var pickup = pending == null ? null : pending.pickups.remove(key(at));
         var player = pickup != null && pickup.box == box && pickup.tick == world.getTick()

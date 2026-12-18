@@ -79,6 +79,10 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         return copy;
     }
 
+    public boolean protectDrawers() {
+        return ordinary && com.hytaleinfinite.kinetic.workshop.Toolbox.protectDrawers(items);
+    }
+
     public boolean ordinary() { return ordinary; }
     public short slots() { return items.getCapacity(); }
 

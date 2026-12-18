@@ -25,6 +25,7 @@ import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs;
 import com.hytaleinfinite.kinetic.rail.WagonBody.Part;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -55,10 +56,13 @@ public final class RailWorkshopCargo {
                 m.hold = MobileHold.carriedBox(v);
             }, m -> m.hold == null ? null : m.hold.boxSnapshot())
             .documentation("A closed storage block with its original slots.").add()
+            .append(new KeyedCodec<>("ToolboxShell", Toolbox.CODEC), (m, v) -> m.toolbox = v, m -> m.toolbox)
+            .documentation("Toolbox finish, label, automation and link identity, separate from the cargo slots.").add()
             .append(new KeyedCodec<>("StorageSetting", Codec.INTEGER), (m, v) -> m.setting = v, m -> m.setting)
             .documentation("The local configuration of a carried inventory, a vault section's axis or a door spring.").add()
             .build();
 
+        @Nullable private Toolbox toolbox;
         private int setting;
         private long offset;
         private String id = "";
@@ -79,6 +83,9 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (toolbox != null || Toolbox.TINTS.containsValue(id)) {
+                if (toolbox == null || !toolbox.shellFor(id) || hold == null || !hold.ordinary() || burner != null) return false;
+            }
             if (burner != null || BURNER.equals(id)) return burner != null && BURNER.equals(id)
                 && tool == null && hold == null && control == null && funnel == null;
             if (Gadgets.DOOR.equals(id)) return tool == null && hold == null && control == null
@@ -97,6 +104,7 @@ public final class RailWorkshopCargo {
         Mount copy() {
             var copy = new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
             copy.setting = setting;
+            copy.toolbox = toolbox == null ? null : toolbox.clone();
             copy.burner = burner == null ? null : burner.clone();
             copy.control = control == null ? null : control.copy();
             copy.funnel = funnel == null ? null : funnel.clone();
@@ -125,6 +133,7 @@ public final class RailWorkshopCargo {
             if (m == null || !m.valid() || mounts.putIfAbsent(m.offset, m) != null) {
                 throw new IllegalArgumentException("Invalid or duplicate wagon attachment");
             }
+            if (m.toolbox != null && !m.hold.protectDrawers()) throw new IllegalArgumentException("Invalid toolbox drawers");
             if (m.hold != null) cargo.add(m.hold);
             if (m.burner != null) burners.add(m.burner);
         }
@@ -203,7 +212,10 @@ public final class RailWorkshopCargo {
         var drops = new ArrayList<ItemStack>(car.body.parts().size());
         for (var part : car.body.parts()) {
             var hold = car.workshop == null ? null : car.workshop.hold(part);
-            if (hold != null && hold.tank()) {
+            var mount = car.workshop == null ? null : car.workshop.mounts.get(part.local());
+            if (hold != null && mount != null && mount.toolbox != null) {
+                drops.addAll(mount.toolbox.loadedDrops(hold.boxSnapshot()));
+            } else if (hold != null && hold.tank()) {
                 drops.add(hold.sealed());
             } else {
                 drops.add(part.item());
@@ -279,6 +291,10 @@ public final class RailWorkshopCargo {
                 if (pending.containsKey(key)) return slots.isEmpty();
                 var mount = new Mount(key, id, null, MobileHold.carriedBox(slots));
                 mount.setting = BlockMotion.storageSetting(world, pos);
+                if (Toolbox.TINTS.containsValue(id)) {
+                    mount.toolbox = Toolbox.shellAt(world, pos);
+                    if (!mount.hold.protectDrawers()) return false;
+                }
                 if (!mount.valid()) return false;
                 pending.put(key, mount);
                 slots.clear();
@@ -338,6 +354,7 @@ public final class RailWorkshopCargo {
                 var slots = BlockMotion.storage(world, pos);
                 if (slots == null || !slots.isEmpty() || slots.getCapacity() != entry.hold.slots()) return false;
                 if (!BlockMotion.restoreStorageSetting(world, pos, entry.setting)) return false;
+                if (entry.toolbox != null && !entry.toolbox.restoreShell(world, pos)) return false;
                 Containers.copy(entry.hold.boxSnapshot(), slots);
                 BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             } else if (entry.hold != null) {

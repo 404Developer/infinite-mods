@@ -28,7 +28,11 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.side.SideMode;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import com.hytaleinfinite.kinetic.workshop.ToolboxLinks;
 import com.hytaleinfinite.kinetic.workshop.ToolboxPage;
@@ -337,6 +341,36 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
         });
     }
 
+    private void move() {
+        long home = BlockPos.pack(at.x, at.y, at.z);
+        long away = BlockPos.offset(home, Direction.WEST);
+        Blocks.place(world, at.x - 1, at.y, at.z, "air", RotationTuple.NONE);
+        Blocks.place(world, at.x - 1, at.y - 1, at.z, "Rock_Stone", RotationTuple.NONE);
+        var stock = BlockMotion.storage(world, home);
+        if (!test.expect(BlockMotion.carryable(world, home) && stock != null && stock.getCapacity() == 32,
+            "the named box exposes eight four-stack drawers to a moving workshop")) return;
+        boolean[] ran = {false};
+        test.expect(!StorageTransfer.carry(world, java.util.Map.of(home, away), () -> {
+            ran[0] = stock.isEmpty();
+            return false;
+        }, () -> {}) && ran[0] && box().count(0) == 19 && box().mode() == SideMode.OFF,
+            "aborted lift puts back the slots and casing");
+        if (!test.expect(BlockMotion.carry(world, new long[]{home}, Direction.WEST) && box() == null && stock.isEmpty(),
+            "a stocked toolbox moves and empties its old slots")) return;
+        var there = Toolbox.at(world, at.x - 1, at.y, at.z);
+        var moving = BlockMotion.storage(world, away);
+        var stack = new ItemStack("Ingredient_Crystal_Pink", 8);
+        var port = ContainerPort.of(moving);
+        test.expect(there != null && there.count(0) == 19 && there.mode() == SideMode.OFF
+            && port.insert(stack, false) == 8 && stack.equals(moving.getItemStack((short) 4))
+            && port.insert(new ItemStack(ID), false) == 0
+            && !moving.canAddItemStackToSlot((short) 8, stack, false, true),
+            "shared storage keeps types separate, refuses nested boxes and reserves one drawer per item");
+        test.expect(BlockMotion.carry(world, new long[]{away}, Direction.EAST)
+            && box() != null && box().count(0) == 19 && box().count(1) == 8,
+            "return the moving storage with its new cargo");
+    }
+
     private void paint(PretendPlayer visitor, ItemContainer bar, short slot, Runnable finish) {
         test.expect(Toolbox.TINTS.size() == 17 && java.util.Set.copyOf(Toolbox.TINTS.values()).size() == 17,
             "sixteen colours and brass have separate pigments and shells");
@@ -385,8 +419,9 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
             test.expect(links.size() == 0 && box.count(0) == 19, "return stock through the repainted screen · " + box.count(0) + " / " + visitor.text("Notice"));
             visitor.click("Close");
         });
-        test.later(40, () -> take(visitor));
-        test.later(45, () -> {
+        test.later(39, this::move);
+        test.later(44, () -> take(visitor));
+        test.later(49, () -> {
             var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
             int shells = 0;
             for (short i = 0; i < bag.getCapacity(); i++) {
@@ -398,6 +433,13 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
                 shells++;
             }
             test.expect(shells == 1, "no duplicate shell on repaint");
+            int loose = 0;
+            for (var drop : DroppedItems.within(world, new Vector3d(at).sub(2, 1, 2), new Vector3d(at).add(3, 3, 3))) {
+                if (!drop.isValid()) continue;
+                var item = ref.getStore().getComponent(drop, ItemComponent.getComponentType());
+                if (item != null && item.getItemStack().getItemId().startsWith(Toolbox.PREFIX)) loose++;
+            }
+            test.expect(loose == 0, "a moving toolbox never scatters a spare shell");
             finish.run();
         });
     }
