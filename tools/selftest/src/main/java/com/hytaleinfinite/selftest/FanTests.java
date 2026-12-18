@@ -5,13 +5,16 @@ import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
 import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -19,8 +22,12 @@ import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.entity.Pushing;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -541,7 +548,42 @@ final class FanTests {
             int effect = EntityEffect.getAssetMap().getIndex("Kinetic_Haunt");
             test.expect(effect != Integer.MIN_VALUE && effects != null && effects.hasEffect(effect) != creative,
                 "haunting air applies the short movement and vision effect outside Creative");
+            player.stand(overSlab + 4.5, y + 4, z0 + 2.5);
+            creatures(then);
+        });
+    }
+
+    private void creatures(Runnable then) {
+        var store = world.getEntityStore().getStore();
+        for (int dz = 2; dz < 5; dz++) test.place(overSlab, y + 3, z0 + dz, STONE, Direction.UP);
+        var lane = new Vector3d(overSlab + .5, y + 4.01, z0 + 2.5);
+        var horse = NPCPlugin.get().spawnNPC(store, "Horse", null, new Vector3d(lane), new Rotation3f());
+        var spirit = NPCPlugin.get().spawnNPC(store, "Spirit_Ember", null, new Vector3d(washed + .5, y + .08, z0 + 2.5), new Rotation3f());
+        if (!test.expect(horse != null && spirit != null, "place a wild horse and an ember spirit in two active air streams")) {
             then.run();
+            return;
+        }
+        var original = store.getComponent(horse.first(), UUIDComponent.getComponentType()).getUuid();
+        var health = store.getComponent(spirit.first(), EntityStatMap.getComponentType()).get(DefaultEntityStatTypes.getHealth());
+        float before = health.get();
+        test.later(16, () -> {
+            // A native role change may replace the ECS reference. Look up the persistent identity.
+            var changed = world.getEntityStore().getRefFromUUID(original);
+            var npc = changed != null && changed.isValid() ? store.getComponent(changed, NPCComponent.getComponentType()) : null;
+            test.expect(npc != null && "Horse_Skeleton".equals(npc.getRoleName()),
+                "haunting changes the wild horse and keeps its identity · " + (npc == null ? "gone" : npc.getRoleName()));
+            test.expect(spirit.first().isValid() && health.get() < before,
+                "washing hurts an ember spirit · " + before + " to " + health.get());
+            if (changed != null && changed.isValid()) store.removeEntity(changed, RemoveReason.REMOVE);
+            if (spirit.first().isValid()) store.removeEntity(spirit.first(), RemoveReason.REMOVE);
+            var tame = NPCPlugin.get().spawnNPC(store, "Tamed_Horse", null, lane, new Rotation3f());
+            test.later(16, () -> {
+                var pet = tame != null && tame.first().isValid() ? store.getComponent(tame.first(), NPCComponent.getComponentType()) : null;
+                test.expect(pet != null && "Tamed_Horse".equals(pet.getRoleName()), "the same haunting lane leaves a tamed horse intact");
+                if (tame != null && tame.first().isValid()) store.removeEntity(tame.first(), RemoveReason.REMOVE);
+                for (int dz = 2; dz < 5; dz++) test.place(overSlab, y + 3, z0 + dz, "air", Direction.UP);
+                then.run();
+            });
         });
     }
 

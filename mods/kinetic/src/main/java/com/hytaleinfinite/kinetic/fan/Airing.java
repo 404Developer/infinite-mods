@@ -1,5 +1,8 @@
 package com.hytaleinfinite.kinetic.fan;
 
+import com.hypixel.hytale.builtin.mounts.MountPlugin;
+import com.hypixel.hytale.builtin.mounts.MountedByComponent;
+import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -9,8 +12,14 @@ import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
+import com.hypixel.hytale.server.core.modules.entity.component.Invulnerable;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
+import com.hypixel.hytale.server.npc.systems.RoleChangeSystem;
+import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.item.Treatment;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
@@ -231,7 +240,29 @@ public enum Airing implements Treatment {
         return Math.clamp(KineticSettings.current().fanProcessingTicks() * groups + 1, 1, Integer.MAX_VALUE);
     }
 
-    /** What it does to a player or creature standing in it: fire and lava set them burning, and water puts them out. */
+    private static final Set<String> WATER_SENSITIVE = Set.of("Spirit_Ember", "Golem_Crystal_Flame",
+        "Spirit_Frost", "Golem_Crystal_Frost");
+
+    /** Keep the same entity throughout a change. Leave claimed creatures, riders and mounts alone. */
+    private void creature(Store<EntityStore> store, Ref<EntityStore> ref) {
+        var npc = store.getComponent(ref, NPCComponent.getComponentType());
+        if (npc == null || npc.isDespawning() || npc.isReserved() || npc.getRoleName() == null
+                || store.getComponent(ref, DeathComponent.getComponentType()) != null
+                || store.getComponent(ref, Invulnerable.getComponentType()) != null
+                || MountPlugin.getInstance() != null && (store.getComponent(ref, MountedByComponent.getComponentType()) != null
+                    || store.getComponent(ref, MountedComponent.getComponentType()) != null)) return;
+        var options = KineticSettings.current();
+        if (this == WASHING && options.fanWaterDamage() > 0 && WATER_SENSITIVE.contains(npc.getRoleName())) {
+            Creatures.hurt(store.getExternalData().getWorld(), ref, "Water", options.fanWaterDamage());
+        } else if (this == HAUNTING && options.hauntWildHorses() && "Horse".equals(npc.getRoleName())) {
+            var role = npc.getRole();
+            var plugin = NPCPlugin.get();
+            if (role == null || role.isRoleChangeRequested() || plugin == null || !plugin.hasRoleName("Horse_Skeleton")) return;
+            RoleChangeSystem.requestRoleChange(ref, role, plugin.getIndex("Horse_Skeleton"), true, store);
+        }
+    }
+
+    /** Effects on first contact and at the fan's regular contact interval. */
     void affect(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref) {
         EffectControllerComponent effects = store.getComponent(ref, EffectControllerComponent.getComponentType());
         if (effects == null) {
@@ -241,6 +272,7 @@ public enum Airing implements Treatment {
             case HAUNTING -> {
                 var chill = EntityEffect.getAssetMap().getAsset("Kinetic_Haunt");
                 if (chill != null) effects.addEffect(ref, chill, store);
+                creature(store, ref);
             }
             case WASHING -> {
                 for (String burn : List.of(BURN, LAVA_BURN)) {
@@ -249,6 +281,7 @@ public enum Airing implements Treatment {
                         effects.removeEffect(ref, index, store);
                     }
                 }
+                creature(store, ref);
             }
             case SMOKING, BLASTING -> {
                 EntityEffect burn = EntityEffect.getAssetMap().getAsset(this == SMOKING ? BURN : LAVA_BURN);

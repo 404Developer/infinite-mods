@@ -256,6 +256,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("PlacementRange", Codec.INTEGER),
             (s, v) -> s.placementRange = Math.clamp(v, 0, 64), s -> s.placementRange)
         .documentation("Maximum distance to the next free position in an aligned row, in blocks. Zero disables row extension.").add()
+        .append(new KeyedCodec<>("HauntWildHorses", Codec.BOOLEAN),
+            (s, v) -> s.hauntWildHorses = v, s -> s.hauntWildHorses)
+        .documentation("Allow haunting air to change an unclaimed wild adult horse into a skeleton horse.").add()
+        .append(new KeyedCodec<>("FanWaterDamage", Codec.INTEGER),
+            (s, v) -> s.fanWaterDamage = Math.clamp(v, 0, 100), s -> s.fanWaterDamage)
+        .documentation("Water damage per washing air contact to exposed fire and frost elementals. Zero disables this effect.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -387,6 +393,9 @@ public final class KineticSettings {
     private boolean placementPreviews = true;
     private int placementRange = 16;
 
+    private boolean hauntWildHorses = true;
+    private int fanWaterDamage = 2;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -458,6 +467,8 @@ public final class KineticSettings {
     public boolean nativeTrainGrids() { return nativeTrainGrids; }
     public boolean placementPreviews() { return placementPreviews; }
     public int placementRange() { return placementRange; }
+    public boolean hauntWildHorses() { return hauntWildHorses; }
+    public int fanWaterDamage() { return fanWaterDamage; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
