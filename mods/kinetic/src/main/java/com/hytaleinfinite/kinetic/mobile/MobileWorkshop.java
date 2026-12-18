@@ -70,9 +70,14 @@ public final class MobileWorkshop {
 
     /** Finish the same visit after an indexed turn as after a straight move. */
     public static boolean rotate(World world, long[] payload, Map<Long, Long> moves, Direction axis, int step) {
+        return rotate(world, payload, moves, axis, step, Map.of());
+    }
+
+    public static boolean rotate(World world, long[] payload, Map<Long, Long> moves, Direction axis, int step,
+                                 Map<Long, Long> platforms) {
         if (moves.size() != payload.length) return false;
         for (long pos : payload) if (moves.get(pos) == null) return false;
-        if (!HoldMove.transfer(world, payload, moves::get, axis, step, true)) return false;
+        if (!HoldMove.transfer(world, payload, moves::get, axis, step, true, platforms)) return false;
         long[] arrived = new long[payload.length];
         for (int i = 0; i < arrived.length; i++) arrived[i] = moves.get(payload[i]);
         WorkshopStep.arrived(world, arrived, payload);

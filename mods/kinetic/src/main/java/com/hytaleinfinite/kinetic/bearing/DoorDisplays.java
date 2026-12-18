@@ -29,10 +29,11 @@ public final class DoorDisplays {
 
     /** Signed quarter turns from source. Only a complete frame may cover the original blocks. */
     public static boolean show(World world, long pivot, long[] cells, String[] ids, int[] rotations, double turns) {
-        return show(world, pivot, cells, ids, rotations, turns, Direction.UP);
+        return show(world, pivot, cells, ids, rotations, turns, Direction.UP, Map.of());
     }
 
-    static boolean show(World world, long pivot, long[] cells, String[] ids, int[] rotations, double turns, Direction axis) {
+    static boolean show(World world, long pivot, long[] cells, String[] ids, int[] rotations, double turns, Direction axis,
+                        Map<Long, Long> platforms) {
         if (cells.length == 0 || cells.length > BearingLoad.MAX || ids.length != cells.length
                 || rotations.length != cells.length || !Double.isFinite(turns) || Math.abs(turns) > 1) {
             clear(world, pivot);
@@ -54,11 +55,14 @@ public final class DoorDisplays {
         try {
             for (int i = 0; i < parts.length; i++) {
                 long cell = cells[i];
-                var center = new Vector3d(BlockPos.x(cell) + .5, BlockPos.y(cell) + .5, BlockPos.z(cell) + .5);
+                long axle = platforms.isEmpty() ? cell : platforms.getOrDefault(cell, cell);
+                var center = new Vector3d(BlockPos.x(axle) + .5, BlockPos.y(axle) + .5, BlockPos.z(axle) + .5);
                 center.sub(origin).rotate(rotation).add(origin);
+                if (axle != cell) center.add(BlockPos.x(cell) - BlockPos.x(axle), BlockPos.y(cell) - BlockPos.y(axle),
+                    BlockPos.z(cell) - BlockPos.z(axle));
                 if (Instruments.isBell(ids[i])) BellTravel.show(world, cell, center);
-                if (LinearMotion.CONTACT.equals(ids[i])) MovingContacts.show(world, cell, center, rotation);
-                if (ids[i] == null || !parts[i].move(world, ids[i], rotations[i], center, radians, axis)) {
+                if (LinearMotion.CONTACT.equals(ids[i])) MovingContacts.show(world, cell, center, axle == cell ? rotation : new Quaterniond());
+                if (ids[i] == null || !parts[i].move(world, ids[i], rotations[i], center, axle == cell ? radians : 0, axis)) {
                     return false;
                 }
             }

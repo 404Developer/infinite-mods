@@ -410,6 +410,18 @@ public final class BlockMotion {
     }
 
     private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns, boolean cargo) {
+        return move(world, destinations, axis, quarterTurns, cargo, Map.of());
+    }
+
+    /** A level platform moves along with a spindle but its local up direction stays fixed.
+     * Keys are source cells and values are the spindle cells they ride on. */
+    public static boolean carry(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
+                                Map<Long, Long> platforms) {
+        return move(world, destinations, axis, quarterTurns, true, platforms);
+    }
+
+    private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
+                                boolean cargo, Map<Long, Long> platforms) {
         if (!canEdit(world) || destinations.isEmpty() || destinations.size() > MAX_BLOCKS) {
             return false;
         }
@@ -429,7 +441,8 @@ public final class BlockMotion {
             if (mount == null && !source.container && !source.block().movable()) {
                 return false;
             }
-            if (axis.dy == 0 && (quarterTurns & 3) != 0 && (source.container || source.block().needsFloor())) return false;
+            int turns = platforms.containsKey(from) ? 0 : quarterTurns;
+            if (axis.dy == 0 && (turns & 3) != 0 && (source.container || source.block().needsFloor())) return false;
             if (source.container) {
                 var transfer = StorageTransfer.plan(world, from, entry.getValue());
                 if (transfer == null) return false;
@@ -442,7 +455,7 @@ public final class BlockMotion {
                     fittings.add(new Fitting(from, entry.getValue(), snapshot));
                 }
             }
-            Block turned = source.block().turn(axis, quarterTurns);
+            Block turned = source.block().turn(axis, turns);
             if (mount != null) {
                 // The original support has to follow, and still occupy the rotated backing cell.
                 Long support = destinations.get(BlockPos.offset(from, mount));

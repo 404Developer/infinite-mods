@@ -97,6 +97,11 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
     /** All sources and destinations were reserved by the carrier, including overlapping rings. */
     @SuppressWarnings("deprecation") // A hold-only move also needs a mutable section store.
     static boolean transfer(World world, long[] payload, LongUnaryOperator target, Direction axis, int turns, boolean collect) {
+        return transfer(world, payload, target, axis, turns, collect, Map.of());
+    }
+
+    static boolean transfer(World world, long[] payload, LongUnaryOperator target, Direction axis, int turns,
+                            boolean collect, Map<Long, Long> platforms) {
         if (!world.isInThread() || world.getChunkStore().getStore().isProcessing()
             || payload.length == 0 || payload.length > BlockMotion.MAX_BLOCKS) return false;
         var cells = new LongOpenHashSet(payload);
@@ -126,7 +131,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
             }
             var rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             if (rotation == null) return false;
-            holds.add(new HoldMove(pos, rotation.index(), AxialRotation.about(axis).turn(rotation, turns).index(), hold));
+            holds.add(new HoldMove(pos, rotation.index(), AxialRotation.about(axis).turn(rotation, platforms.containsKey(pos) ? 0 : turns).index(), hold));
         }
         boolean moved = false;
         try {
@@ -135,7 +140,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
                     return false;
                 }
             }
-            moved = frame.isEmpty() || BlockMotion.carry(world, frame, axis, turns);
+            moved = frame.isEmpty() || BlockMotion.carry(world, frame, axis, turns, platforms);
             return moved;
         } finally {
             // A rejected step puts each box back at its own origin, including adjacent identical boxes.

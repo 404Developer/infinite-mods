@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -12,6 +13,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.bearing.DoorDisplays;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -29,11 +31,12 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
         for (Direction axis : Direction.ALL) rig(axis);
         workshop();
         spacedClock();
+        wheel();
         landing(5, 6, 0, 30, false);
         landing(14, 6, 1, 30, true);
         landing(5, 18, 2, 30, false);
         landing(14, 18, 2, 5, true);
-        return 168;
+        return 190;
     }
 
     /** Reuse four of the released spindle positions to check stopping at and away from home. */
@@ -211,6 +214,64 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             long p = BlockPos.offset(pivot, a, b, c);
             if (!Blocks.isClear(Blocks.type(world, x(p), y(p), z(p)))) put(p, "air", Direction.UP);
         }
+    }
+
+    /** The small rear spindle takes the wheel around. The outboard platform must not pitch. */
+    private void wheel() {
+        long pivot = pack(ox + 23, oy, oz + 6);
+        var axis = Direction.EAST;
+        var frame = AxialRotation.about(axis);
+        int x = x(pivot), y = y(pivot), z = z(pivot);
+        long axle = frame.offset(pivot, 2, 1, 0), raised = frame.offset(pivot, 0, 1, -2);
+        long cabin = offset(axle, axis), floor = offset(cabin, Direction.DOWN);
+        long top = offset(raised, axis), level = offset(top, Direction.DOWN);
+        test.step(101, () -> {
+            clear(pivot);
+            put(offset(pivot, Direction.WEST), "Kinetic_Creative_Motor", axis);
+            put(pivot, Bearings.MECHANICAL, axis);
+            put(offset(pivot, axis), Bearings.CHASSIS, axis);
+            put(frame.offset(pivot, 1, 1, 0), STONE, Direction.UP);
+            put(axle, Bearings.MECHANICAL, axis);
+            put(cabin, Bearings.CHASSIS, axis);
+            put(floor, "Soil_Dirt", Direction.NORTH);
+        });
+        test.step(109, () -> {
+            test.expect(KineticSource.set(world, x - 1, y, z, 30)
+                && Bearings.toggle(world, x(axle), y(axle), z(axle))
+                && Bearing.at(world, x(axle), y(axle), z(axle)).size() == 2
+                && "Quarter turn".equals(Bearings.cycle(world, x, y, z))
+                && Bearings.toggle(world, x, y, z) && Bearing.at(world, x, y, z).size() == 3,
+                "assemble the platform before selecting the outer wheel");
+        });
+        test.step(116, () -> {
+            var hub = DoorDisplays.at(world, pivot, 3);
+            var deck = DoorDisplays.at(world, pivot, 4);
+            boolean upright = false;
+            if (hub != null && deck != null && hub.isValid() && deck.isValid()) {
+                var a = hub.getStore().getComponent(hub, TransformComponent.getComponentType()).getPosition();
+                var b = deck.getStore().getComponent(deck, TransformComponent.getComponentType()).getPosition();
+                upright = Math.abs(a.x - b.x) < .001 && Math.abs(a.z - b.z) < .001
+                    && Math.abs(a.y - b.y - 1) < .001 && a.y > y + .5 && a.y < y + 2.5;
+            }
+            test.expect(upright, "the animated platform stays vertical during the swing · "
+                + Bearing.at(world, x, y, z).state() + " · " + DoorDisplays.count(world, pivot));
+        });
+        test.step(145, () -> {
+            var child = Bearing.at(world, x(raised), y(raised), z(raised));
+            test.expect(at(raised, Bearings.MECHANICAL) && child != null && child.size() == 2
+                && at(top, Bearings.CHASSIS) && at(level, "Soil_Dirt") && !at(floor, "Soil_Dirt")
+                && Direction.of(Blocks.rotate(Blocks.rotation(world, x(level), y(level), z(level)), 0, 1, 0)) == Direction.NORTH,
+                "the real platform retains its downward offset, child selection and orientation · "
+                    + Bearing.at(world, x, y, z).state());
+            KineticSource.set(world, x - 1, y, z, -30);
+        });
+        test.step(151, () -> test.expect(Bearings.toggle(world, x, y, z), "assemble the wheel at the new height"));
+        test.step(189, () -> {
+            var child = Bearing.at(world, x(axle), y(axle), z(axle));
+            test.expect(child != null && child.size() == 2 && at(floor, "Soil_Dirt")
+                && !at(level, "Soil_Dirt") && at(cabin, Bearings.CHASSIS), "a reverse swing takes the whole platform home");
+            clear(pivot);
+        });
     }
 
     private void rig(Direction axis) {

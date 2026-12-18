@@ -39,15 +39,26 @@ final class BearingLoad {
     private final List<Piece> pieces;
     private final boolean hasControl;
     private final boolean hasSticker;
+    private final boolean hasSpindle;
     final boolean workshop;
 
     // A nonzero group identifies pieces bonded together at attachment. It is local to this selection.
-    private record Piece(int x, int y, int z, String block, int group) {
+    /** The parent turns the axle around its spindle. Each platform keeps its offset from that axle. */
+    private record Platform(long axle, int x, int z) {}
+
+    private record Piece(int x, int y, int z, String block, int group, @Nullable Platform platform) {
+        Piece(int x, int y, int z, String block, int group) { this(x, y, z, block, group, null); }
+
         long at(long pivot, int turn) {
             return at(AxialRotation.about(Direction.UP), pivot, turn);
         }
 
         long at(AxialRotation frame, long pivot, int turn) {
+            long pos = orbit(frame, pivot, turn);
+            return platform == null ? pos : frame.offset(pos, platform.x, 0, platform.z);
+        }
+
+        long orbit(AxialRotation frame, long pivot, int turn) {
             return switch (turn & 3) {
                 case 1 -> frame.offset(pivot, z, y, -x);
                 case 2 -> frame.offset(pivot, -x, y, -z);
@@ -60,6 +71,7 @@ final class BearingLoad {
     private BearingLoad(List<Piece> pieces) {
         this.pieces = List.copyOf(pieces);
         workshop = pieces.stream().anyMatch(p -> MobileWorkshop.mounted(p.block));
+        hasSpindle = pieces.stream().anyMatch(p -> CarriedBearing.spindle(p.block));
         hasSticker = pieces.stream().anyMatch(p -> LinearMotion.STICKER.equals(p.block));
         hasControl = pieces.stream().anyMatch(p -> LinearMotion.CONTROL.equals(p.block));
     }
@@ -221,6 +233,7 @@ final class BearingLoad {
             }
             for (Direction d : Direction.ALL) {
                 boolean axial = d.axis() == axis.axis();
+                if (CarriedBearing.spindle(name) && face(world, pos) == d) continue;
                 if (clock && axial || dy == 1 && d == axis.opposite()) {
                     continue;
                 }
@@ -320,12 +333,57 @@ final class BearingLoad {
     /** Keep loose cargo out of the permanently saved deck. Each arm takes a fresh grip at a
      * physical landing, with the same bounds and whole glue joints as the original assembly. */
     Turn plan(World world, long pivot, int index, int step, boolean clock) {
-        if (!hasSticker) return new Turn(world, pivot, index, step);
-        var loaded = loaded(world, pivot, index, clock);
+        var loaded = hasSticker ? loaded(world, pivot, index, clock) : this;
+        if (loaded != null && loaded.hasSpindle) loaded = loaded.platforms(world, pivot, index);
         if (loaded != null) return loaded.new Turn(world, pivot, index, step);
         var blocked = new Turn(world, pivot, index, step);
         blocked.valid = false;
         return blocked;
+    }
+
+    /** An attached parallel spindle carries its own stationary platform. Read the selection afresh
+     * at a real landing, preserving its own glue groups without merging them into the wheel. */
+    @Nullable private BearingLoad platforms(World world, long pivot, int index) {
+        var frame = AxialRotation.about(face(world, pivot));
+        var current = new ArrayList<>(pieces);
+        var members = new LongOpenHashSet();
+        int group = 0;
+        for (Piece piece : pieces) {
+            members.add(piece.at(frame, pivot, index));
+            group = Math.max(group, piece.group);
+        }
+        var settings = KineticSettings.current();
+        int radius = settings.bearingRadius();
+        for (Piece mount : pieces) {
+            if (!CarriedBearing.spindle(mount.block)) continue;
+            long axle = mount.at(frame, pivot, index);
+            var bearing = CarriedBearing.at(world, axle);
+            if (bearing == null) return null;
+            if (!bearing.attached()) continue;
+            if (face(world, axle).axis() != frame.axis().axis() || bearing.door()
+                    || current.size() + bearing.size() > settings.movingBlocks()) return null;
+            var cells = new it.unimi.dsi.fastutil.longs.LongArrayList();
+            if (!bearing.carry(world, axle, cells::add)) return null;
+            var joints = new Long2IntOpenHashMap();
+            for (long pos : cells) {
+                int x = distance(axle, pos, frame.right());
+                int y = distance(pivot, pos, frame.axis());
+                int z = distance(axle, pos, frame.forward());
+                var name = block(world, pos);
+                if (name == null || !members.add(pos) || !available(world, pos)
+                        || y > settings.bearingHeight() || y < 1 || CarriedBearing.spindle(name)
+                        || Math.hypot(mount.x, mount.z) + Math.hypot(x, z) > radius) return null;
+                if (!joints.containsKey(pos)) {
+                    long[] bond = Bonds.group(world, pos);
+                    if (bond.length == 0 || bond.length > cells.size()) return null;
+                    int joint = bond.length > 1 ? ++group : 0;
+                    if (joint > MAX) return null;
+                    for (long member : bond) joints.put(member, joint);
+                }
+                current.add(new Piece(mount.x, y, mount.z, name, joints.get(pos), new Platform(axle, x, z)));
+            }
+        }
+        return current.size() == size() ? this : new BearingLoad(current);
     }
 
     @Nullable
@@ -378,6 +436,7 @@ final class BearingLoad {
         private final int[] rotations = new int[size()];
         private final String[] ids = new String[size()];
         private final Map<Long, Long> moves = HashMap.newHashMap(size());
+        private final Map<Long, Long> platforms = hasSpindle ? new HashMap<>() : Map.of();
         private final LongOpenHashSet swept = new LongOpenHashSet();
         private final LongOpenHashSet landings = new LongOpenHashSet();
         private final LongOpenHashSet gripping = hasSticker ? new LongOpenHashSet() : null;
@@ -407,12 +466,16 @@ final class BearingLoad {
                     if (pad.gripping()) gripping.add(cell);
                     else clearance = BlockPos.offset(cell, face(world, cell));
                 }
-                moves.put(cell, to[i]);
-                landings.add(to[i]);
+                if (piece.platform != null) platforms.put(cell, piece.platform.axle);
+                if (moves.put(cell, to[i]) != null || !landings.add(to[i])) return;
                 // A negative arc traverses the positive arc from its other end.
-                long start = piece.at(0, step > 0 ? index : index + step);
+                long start = piece.orbit(AxialRotation.about(Direction.UP), 0, step > 0 ? index : index + step);
                 for (long offset : arc(BlockPos.x(start), BlockPos.z(start))) {
                     int dx = BlockPos.x(offset), dz = BlockPos.z(offset);
+                    if (piece.platform != null) {
+                        dx += piece.platform.x;
+                        dz += piece.platform.z;
+                    }
                     long at = frame.offset(pivot, dx, piece.y, dz);
                     if (distance(pivot, at, frame.right()) != dx || distance(pivot, at, frame.forward()) != dz
                         || distance(pivot, at, frame.axis()) != piece.y) {
@@ -432,7 +495,7 @@ final class BearingLoad {
         }
 
         boolean show(World world, long view, double turns) {
-            return valid && DoorDisplays.show(world, view, from, ids, rotations, turns, frame.axis());
+            return valid && DoorDisplays.show(world, view, from, ids, rotations, turns, frame.axis(), platforms);
         }
 
         int direction() {
@@ -486,9 +549,14 @@ final class BearingLoad {
                     long cargo = BlockPos.offset(cell, face(world, cell));
                     if (pad.gripping() && !moves.containsKey(cargo) && !BlockMotion.path(world, cargo)) return Result.BLOCKED;
                 }
+                if (platforms.containsKey(cell)) {
+                    long axle = platforms.get(cell);
+                    var child = CarriedBearing.at(world, axle);
+                    if (child == null || !child.attached()) return Result.EDITED;
+                }
                 if (docked(world, cell, moves) || !available(world, cell)
                     || frame.axis().dy == 0 && !moves.containsKey(above) && BlockMotion.occupied(world, above)
-                    || cell != to[i] && Bearing.at(world, BlockPos.x(behind), BlockPos.y(behind), BlockPos.z(behind)) != null) {
+                    || cell != to[i] && !moves.containsKey(behind) && Bearing.at(world, BlockPos.x(behind), BlockPos.y(behind), BlockPos.z(behind)) != null) {
                     return Result.BLOCKED;
                 }
             }
@@ -554,8 +622,8 @@ final class BearingLoad {
                 nextCheck = world.getTick() + Math.max(1, world.getTps() / 5);
             }
             if (commit) {
-                boolean moved = workshop ? MobileWorkshop.rotate(world, from, moves, frame.axis(), step)
-                    : BlockMotion.carry(world, moves, frame.axis(), step);
+                boolean moved = workshop ? MobileWorkshop.rotate(world, from, moves, frame.axis(), step, platforms)
+                    : BlockMotion.carry(world, moves, frame.axis(), step, platforms);
                 if (!moved) {
                     return Result.BLOCKED;
                 }
