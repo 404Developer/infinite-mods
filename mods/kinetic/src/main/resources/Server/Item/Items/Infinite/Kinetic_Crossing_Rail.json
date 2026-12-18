@@ -84,6 +84,19 @@
           }
         ]
       }
+    },
+    "State": {
+      "Definitions": {
+        "Junction": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Crossing_Rail_Junction.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Crossing_Rail_Junction.png",
+              "Weight": 1
+            }
+          ]
+        }
+      }
     }
   }
 }

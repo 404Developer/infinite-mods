@@ -11,7 +11,7 @@ from infinite_art.model import write_json
 from infinite_art.pixel import BRASS, COBALT, COPPER, GRAPHITE, STEEL
 
 
-def crossing(standard=False, wide=False):
+def crossing(standard=False, wide=False, junction=False):
     """Unite both running faces before tessellation. Give the gauge marks one shared tie plate."""
     import railway as rail
     import compact_rail as small
@@ -68,6 +68,14 @@ def crossing(standard=False, wide=False):
         for sign in (-1, 1):
             point = 11 if broad else 9
             parts.append(rail.part("Spike", (point * side, 2.5, point * sign), (2, 1, 2), BRASS))
+    if junction:
+        # Four brass direction marks around the blue pivot, inside the same interaction footprint.
+        collar = 8 if broad else 3
+        ring = np.maximum(ax, az)
+        marks = (ring < collar) & (ring >= collar - 2) & (np.minimum(ax, az) < (3 if broad else 1))
+        parts.extend(sh.slab("Direction", marks, 4, 5, b.metal(BRASS, 1)))
+        parts.append(rail.part("PivotCap", (0, 3.5, 0), (collar * 2, 1, collar * 2), COBALT,
+                               top=rail.chair()))
     return rail.model(parts)
 
 

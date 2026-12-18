@@ -264,6 +264,7 @@ public final class RailDispatch {
                 && RailGrade.joins(world, head.pos(), front, next)
                 && order.plan.reaches(train, order.next())) {
                 TrackPath path = TrackPath.at(world, next);
+                if (track.junction() && path.allows(track, front.opposite(), to)) return null;
                 if (to == path.exit(track, front.opposite(), true)
                     || to == path.exit(track, front.opposite(), false) && !high(world, next)) return null;
             }

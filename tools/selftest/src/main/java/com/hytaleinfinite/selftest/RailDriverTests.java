@@ -1062,7 +1062,9 @@ final class RailDriverTests {
             key(player, "Reverse", false);
             bar.setActiveSlot(before, actor, actor.getStore());
             tidy();
-            test.later(4, () -> junction(player, false, () -> junction(player, true, () -> departure(player, then))));
+            Runnable cross = () -> junction(player, false, true,
+                () -> junction(player, true, true, () -> departure(player, then)));
+            test.later(4, () -> junction(player, false, false, () -> junction(player, true, false, cross)));
         });
     }
 
@@ -1414,7 +1416,7 @@ final class RailDriverTests {
         });
     }
 
-    private void junction(PretendPlayer player, boolean left, Runnable then) {
+    private void junction(PretendPlayer player, boolean left, boolean crossing, Runnable then) {
         int turn = left ? -1 : 1;
         String side = left ? "Left" : "Right";
         var direction = left ? NORTH : SOUTH;
@@ -1424,7 +1426,7 @@ final class RailDriverTests {
             int kind = switch (i) {
                 case 5, 11 -> Rail.STOP;
                 case 7 -> Rail.SIGNAL;
-                case 9 -> Rail.SWITCH;
+                case 9 -> crossing ? Rail.CROSSING : Rail.SWITCH;
                 default -> Rail.STRAIGHT;
             };
             rail(i, LINE, kind, EAST);
@@ -1433,7 +1435,8 @@ final class RailDriverTests {
         for (int i = 4; i <= 7; i++) put(i, 0, LINE + 2, "Rock_Stone");
         platform(player, LINE, 5.5);
         test.later(5, () -> {
-            if (left) test.expect(use(9, LINE, "", true) == LEFT, "mirror the junction for the return run");
+            if (crossing) test.expect(use(9, LINE, "", true) == FREE_JUNCTION, "enable steering at the crossing");
+            else if (left) test.expect(use(9, LINE, "", true) == LEFT, "mirror the junction for the return run");
             test.expect(use(7, LINE, "", false) == HOLD, "set a manual red before the points");
             test.expect(use(9, LINE + turn, Railways.WAGON, true) == PARKED, "block the branch with a parked car");
             test.expect(use(5, LINE, Railways.WAGON, true) == PARKED && fit(5, LINE, hand(CAB, 1)),
@@ -1472,7 +1475,8 @@ final class RailDriverTests {
             var stop = at(9, end);
             test.expect(stop.parked() && stop.phase() == 0 && stop.heading() == direction && !at(11, LINE).occupied()
                 && at(7, LINE).mode() && "Quay".equals(player.cab.get("Track")),
-                side + " steers without changing the switch and parks exactly at the branch stop · " + player.cab);
+                side + " steers through the " + (crossing ? "junction" : "switch")
+                    + " and parks exactly at the branch stop · " + player.cab);
             tap(player, "Toggle");
         });
         test.later(158, () -> {

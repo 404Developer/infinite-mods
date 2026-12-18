@@ -853,6 +853,13 @@ def save_track(kind, name, states, *, wide=False, standard=False):
             variant.update(CustomModelAnimation=path + ".blockyanim", CustomModelAnimationSpeed=1,
                            Looping=not motion["holdLastKeyframe"])
         definitions[state] = variant
+    if kind == 9:
+        path = base + "_Junction"
+        body = crossing(standard, wide, junction=True)
+        check(key + "_Junction", body, palette=palette)
+        b.write_small_json(COMMON / (path + ".blockymodel"), body.to_json())
+        save_png(body.texture, COMMON / (path + ".png"))
+        definitions["Junction"] = {"CustomModel": path + ".blockymodel", "CustomModelTexture": skin(path)}
     if kind == 2:
         from rail_junctions import handed
         handed(COMMON, ITEMS, key, base, definitions)

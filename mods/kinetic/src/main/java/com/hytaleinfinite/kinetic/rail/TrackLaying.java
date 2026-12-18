@@ -143,7 +143,7 @@ public final class TrackLaying {
         var path = TrackPath.at(world, cell.pos());
         if (rail.shape() == RAMP && at(world, offset(cell.pos(), UP)) != null) return false;
         if (cell.uphill() != (rail.shape() == RAMP ? path.front() : null)) return false;
-        return path.exit(rail, cell.entry(), false) == cell.exit() || path.exit(rail, cell.entry(), true) == cell.exit();
+        return path.allows(rail, cell.entry(), cell.exit());
     }
 
     static boolean clear(World world, long pos, boolean ramp) {

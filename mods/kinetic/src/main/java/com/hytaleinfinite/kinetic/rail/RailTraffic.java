@@ -125,7 +125,8 @@ final class RailTraffic extends RefSystem<ChunkStore> {
     }
 
     private static boolean hasState(Rail rail) {
-        return rail.kind() == Rail.CONTROLLER || rail.kind() >= Rail.SWITCH && rail.kind() <= Rail.ASSEMBLER;
+        return rail.kind() == Rail.CONTROLLER || rail.kind() == Rail.CROSSING
+            || rail.kind() >= Rail.SWITCH && rail.kind() <= Rail.ASSEMBLER;
     }
 
     void reindex(World world, long pos, Rail rail) {

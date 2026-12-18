@@ -39,10 +39,15 @@ record JunctionTests(SelfTest test, World world, int left, int y, int z) {
                 test.step(tick, points::watchPoints);
             }
             test.step(281, crossing::arrived);
+            test.step(285, crossing::open);
+            test.step(291, crossing::turnSouth);
+            for (int tick = 292; tick <= 460; tick++) test.step(tick, crossing::lockJunction);
+            test.step(465, crossing::turnWest);
+            test.step(645, crossing::close);
             test.step(282, points::returnTrip);
             test.step(445, points::home);
         }
-        return 450;
+        return 650;
     }
 
     private final class Rig {
@@ -84,9 +89,9 @@ record JunctionTests(SelfTest test, World world, int left, int y, int z) {
         void crossing() {
             lay(0, 0, NORTH, CROSSING);
             for (int i = 1; i <= 5; i++) {
-                lay(-i, 0, EAST, STRAIGHT);
+                lay(-i, 0, EAST, i == 5 ? STOP : STRAIGHT);
                 lay(i, 0, EAST, i == 5 ? POWERED : STRAIGHT);
-                lay(0, i, NORTH, STRAIGHT);
+                lay(0, i, i == 5 ? SOUTH : NORTH, i == 5 ? STOP : STRAIGHT);
                 lay(0, -i, NORTH, i == 5 ? POWERED : STRAIGHT);
             }
         }
@@ -114,6 +119,47 @@ record JunctionTests(SelfTest test, World world, int left, int y, int z) {
             test.expect(copper.equals(at(5, 0).cargo()) && iron.equals(at(0, -5).cargo())
                 && at(5, 0).phase() == 0 && at(0, -5).phase() == 0,
                 label + "both separate loads reach their own brakes");
+        }
+
+        void open() {
+            var rail = at(0, 0);
+            test.expect(!rail.junction(), label + "a crossing initially permits through routes only");
+            use(0, 0, null, true, FREE_JUNCTION);
+            var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail, new ExtraInfo()), new ExtraInfo());
+            test.expect(rail.junction() && rail.clone().junction() && saved.junction(),
+                label + "save a crossing with all turns enabled");
+            test.expect(RailDispatch.name(world, p(-5, 0), "Hillside") && RailDispatch.name(world, p(0, 5), "Harbour"),
+                label + "name the two remaining approaches");
+        }
+
+        void turnSouth() {
+            test.expect("Junction".equals(Blocks.state(world, x, y, z)), label + "display the four marked exits");
+            use(-5, 0, wheel, true, PARKED);
+            use(-5, 0, iron, false, LOADED);
+            sendTo(-5, 0, "Harbour");
+        }
+
+        void lockJunction() {
+            if (!locked && at(-1, 0).phase() > 0) {
+                use(0, 0, null, true, BUSY);
+                locked = true;
+            }
+            if (at(0, 0).occupied() && at(0, 0).heading() == SOUTH) curved = true;
+        }
+
+        void turnWest() {
+            test.expect(locked && curved && at(0, 5).parked() && iron.equals(at(0, 5).cargo()),
+                label + "the reserved junction takes the scheduled right turn");
+            sendTo(0, 5, "Hillside");
+        }
+
+        void close() {
+            test.expect(at(-5, 0).parked() && at(-5, 0).heading() == WEST && iron.equals(at(-5, 0).cargo())
+                && copper.equals(at(5, 0).cargo()) && iron.equals(at(0, -5).cargo()),
+                label + "return on a left turn with both straight services intact");
+            use(0, 0, null, true, LEVEL_CROSSING);
+            test.later(3, () -> test.expect(!at(0, 0).junction() && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z)),
+                label + "restore straight-only operation after the train clears"));
         }
 
         void turnout() {

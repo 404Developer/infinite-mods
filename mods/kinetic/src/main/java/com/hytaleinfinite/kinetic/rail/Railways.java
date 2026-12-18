@@ -211,6 +211,7 @@ public final class Railways {
         String state = switch (rail.kind()) {
             case SWITCH -> rail.left() ? (diverted(world, pos, rail) ? "LeftTurn" : "Left")
                 : (diverted(world, pos, rail) ? "Turn" : Blocks.DEFAULT_STATE);
+            case CROSSING -> rail.junction() ? "Junction" : Blocks.DEFAULT_STATE;
             case DETECTOR -> rail.detects(world, pos) ? "Active" : Blocks.DEFAULT_STATE;
             case CONTROLLER -> ControllerRail.state(world, pos, rail);
             case POWERED -> on(world, pos, rail) ? "Active" : Blocks.DEFAULT_STATE;
@@ -224,7 +225,7 @@ public final class Railways {
             if (RailPost.linked(world, pos) != rail) return;
         }
         if (state == null || state.equals(Blocks.state(world, x(pos), y(pos), z(pos)))) return;
-        if (Blocks.setState(world, x(pos), y(pos), z(pos), state) && rail.kind() == SWITCH) {
+        if (Blocks.setState(world, x(pos), y(pos), z(pos), state) && (rail.kind() == SWITCH || rail.kind() == CROSSING)) {
             sound(world, pos, "Switch");
         }
     }
@@ -283,7 +284,8 @@ public final class Railways {
             case CONTROLLER -> "Controller · " + ControllerRail.level(world, pos) + "/15 · "
                 + ControllerRail.arrow(world, pos, rail) + " · Wrench to flip";
             case POWERED -> on(world, pos, rail) ? "Boost · up to " + com.hytaleinfinite.kinetic.KineticSettings.current().boostedRailSpeed() + " blocks/s" : "Brake · Apply signal or use F";
-            case CROSSING -> "Level crossing · trains continue straight · one train at a time";
+            case CROSSING -> rail.junction() ? "Junction · Steer left or right to turn · Schedules choose a route"
+                : "Level crossing · trains continue straight · one train at a time";
             case CURVE -> path.front() + " to " + path.right();
             case RAMP -> "Ramp · Uphill " + path.front() + " · Downhill " + path.front().opposite();
             default -> path.front() + " to " + path.front().opposite();
@@ -293,6 +295,8 @@ public final class Railways {
             if (rail.kind() == DETECTOR) lines.add("F with cargo, a canister or a filter card · Empty hand resets");
             lines.add("F with a wagon to place it · Crouch to park");
             if (rail.kind() == STOP) lines.add("F to swap load and unload · Crouch-F for delay · Wrench for line");
+            if (rail.kind() == CROSSING) lines.add(rail.junction() ? "Crouch-F to allow straight routes only"
+                : "Crouch-F to let trains turn from any approach");
             if (rail.kind() == SWITCH) lines.add("F to throw · Crouch-F for " + (rail.left() ? "right" : "left") + " branch · Wrench for line");
             return;
         }

@@ -266,7 +266,7 @@ final class RailSections {
             var from = direction.opposite();
             var out = plan != null ? plan.exit(next, from) : own != null ? TrackPath.manual(own, next, rail, from)
                 : TrackPath.route(world, next, rail, from, line);
-            if (out == null || out != path.exit(rail, from, false) && out != path.exit(rail, from, true)) {
+            if (!path.allows(rail, from, out)) {
                 return Aspect.EXIT_BLOCKED;
             }
             if (rail.kind() == SIGNAL) {

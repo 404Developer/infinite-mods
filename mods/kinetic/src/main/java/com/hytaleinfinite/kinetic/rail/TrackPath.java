@@ -49,6 +49,17 @@ record TrackPath(Direction front, Direction right) {
         return rail.shape() == SWITCH && divert ? branch(rail) : front;
     }
 
+    /** A junction allows two turns in addition to the normal through route. Never reverse in one cell. */
+    boolean allows(Rail rail, Direction from, @Nullable Direction to) {
+        if (to == null || to.dy != 0 || to == from) return false;
+        return rail.junction() ? exit(rail, from, false) != null
+            : to == exit(rail, from, false) || to == exit(rail, from, true);
+    }
+
+    private static Direction turn(Direction from, int steer) {
+        return steer < 0 ? Direction.of(-from.dz, 0, from.dx) : Direction.of(from.dz, 0, -from.dx);
+    }
+
     @Nullable
     static Direction route(World world, long pos, Rail rail, Direction from, int line) {
         boolean divert = rail.shape() == SWITCH && (rail.line() == line || Railways.on(world, pos, rail));
@@ -129,7 +140,10 @@ record TrackPath(Direction front, Direction right) {
                 continue;
             }
             open.add(step);
-            if (facing && !locked) open.add(new Step(entry, path.branch(rail), step.distance, previous));
+            if (rail.junction()) {
+                open.add(new Step(entry, turn(from, -1), step.distance, previous));
+                open.add(new Step(entry, turn(from, 1), step.distance, previous));
+            } else if (facing && !locked) open.add(new Step(entry, path.branch(rail), step.distance, previous));
         }
         return waiting;
     }
@@ -138,18 +152,19 @@ record TrackPath(Direction front, Direction right) {
     static Direction manual(Train train, long pos, Rail rail, Direction from) {
         World world = train.world();
         Wagon lead = train.head().wagon();
-        if (rail.shape() == SWITCH) {
+        if (rail.shape() == SWITCH || rail.junction()) {
             TrackPath path = at(world, pos);
-            if (from == path.front.opposite()) {
+            if (rail.junction() || from == path.front.opposite()) {
                 var claimed = lead.reservation;
                 if (claimed != null && claimed.length > 1 && claimed[0] == pos) {
                     // A chain signal has already cleared this route. Hold its branch until the rear clears.
-                    for (var exit : java.util.List.of(path.front, path.branch(rail))) {
-                        if (RailGrade.step(world, pos, exit) == claimed[1]) return exit;
+                    for (var exit : Direction.ALL) {
+                        if (path.allows(rail, from, exit) && RailGrade.step(world, pos, exit) == claimed[1]) return exit;
                     }
                     return null;
                 }
                 int steer = RailRiders.of(world).keys.steer(lead);
+                if (steer != 0 && rail.junction()) return turn(from, steer);
                 if (steer != 0) return path.exit(rail, from, rail.left() == (steer < 0));
             }
         }
@@ -170,8 +185,7 @@ record TrackPath(Direction front, Direction right) {
         // the wheels to the previous centre while the remote timetable destination wakes up.
         if (car.phase > 0 && car.nextExit != null) {
             var joint = at(world, pos);
-            return car.nextExit == joint.exit(rail, from, false) || car.nextExit == joint.exit(rail, from, true)
-                ? car.nextExit : null;
+            return joint.allows(rail, from, car.nextExit) ? car.nextExit : null;
         }
         if (order == null || RailRiders.driven(train)) return manual(train, pos, rail, from);
         if (order.plan != null && order.plan.gauge() != rail.gauge()) order.plan = null;
@@ -182,7 +196,7 @@ record TrackPath(Direction front, Direction right) {
         if (order.plan == null) return null;
         Direction to = order.plan.exit(pos, from);
         var path = at(world, pos);
-        if (to != null && (to == path.exit(rail, from, true) || to == path.exit(rail, from, false))) return to;
+        if (path.allows(rail, from, to)) return to;
         order.plan = null;
         return null;
     }

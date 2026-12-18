@@ -47,6 +47,8 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Optional link to a station, signal or detector beside this track.").add()
         .append(new KeyedCodec<>("Left", Codec.BOOLEAN), (r, v) -> r.left = v, r -> r.left() ? Boolean.TRUE : null)
         .documentation("The turnout branches left when viewed from the approach.").add()
+        .append(new KeyedCodec<>("Junction", Codec.BOOLEAN), (r, v) -> r.junction = v, r -> r.junction() ? Boolean.TRUE : null)
+        .documentation("A level crossing that accepts turns from all four approaches.").add()
         .append(new KeyedCodec<>("SignalMode", Codec.INTEGER), (r, v) -> r.signalMode = Math.clamp(v, 0, 3),
             r -> r.kind() == SIGNAL && r.signalMode != 0 ? r.signalMode : null)
         .documentation("Ordinary, chain, one-way or one-way chain post.").add()
@@ -110,7 +112,7 @@ public final class Rail implements Component<ChunkStore> {
     @Nullable java.util.UUID gateOwner;
     @Nullable RailSchedule automatic;
     CartWorks.Program works = CartWorks.Program.CLAMP;
-    boolean mode, left, redOutput;
+    boolean mode, left, junction, redOutput;
     int signalMode;
     int doorSide;
     int line;
@@ -142,6 +144,7 @@ public final class Rail implements Component<ChunkStore> {
         };
         gauge = source.gauge;
         left = source.left;
+        junction = source.junction;
         flex = source.flex;
         car = wagon;
     }
@@ -183,6 +186,7 @@ public final class Rail implements Component<ChunkStore> {
         return kind == CONTROLLER || kind == ASSEMBLER && !mode && works == CartWorks.Program.SPEED;
     }
     public boolean left() { return kind == SWITCH && left; }
+    public boolean junction() { return kind == CROSSING && junction; }
     public boolean chain() { return kind() == SIGNAL && (signalMode & 1) != 0; }
     public boolean oneWay() { return kind() == SIGNAL && (signalMode & 2) != 0; }
     public boolean reportsRed() { return kind() == SIGNAL && redOutput; }
@@ -263,6 +267,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.works = works;
         copy.detector = detector;
         copy.left = left;
+        copy.junction = junction;
         copy.signalMode = signalMode;
         copy.doorSide = doorSide;
         copy.redOutput = redOutput;

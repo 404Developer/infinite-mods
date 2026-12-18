@@ -20,7 +20,7 @@ public final class RailOrders {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, CONTROLLER_FLIPPED, LINE, SWITCH_LINE,
         WORKS_BOOST, WORKS_EXCHANGE, WORKS_RELEASE, WORKS_SPEED,
         DOORS_BOTH, DOORS_LEFT, DOORS_RIGHT, DOORS_CLOSED,
-        THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
+        THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, FREE_JUNCTION, LEVEL_CROSSING, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         CART_ROTATE, CART_PAUSE, CART_LOCK, PACKED, PACK_SPLIT, PACK_FULL, PACK_INVALID, PACK_DISABLED,
@@ -101,6 +101,12 @@ public final class RailOrders {
                     case 3 -> Result.ONE_WAY_CHAIN;
                     default -> Result.BLOCK_POST;
                 };
+            }
+            if (crouching && rail.kind() == CROSSING) {
+                if (TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;
+                rail.junction = !rail.junction;
+                changed(world, pos, rail);
+                return rail.junction ? Result.FREE_JUNCTION : Result.LEVEL_CROSSING;
             }
             if (crouching && rail.kind() == SWITCH) {
                 if (TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;
