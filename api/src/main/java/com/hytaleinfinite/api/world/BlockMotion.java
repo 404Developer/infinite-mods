@@ -264,6 +264,32 @@ public final class BlockMotion {
         return false;
     }
 
+    /** Check one swept path without treating its own passengers as bystanders.
+     * Keep the result only during the calling world tick. A move repeats all checks at commit. */
+    @Nullable public static Clearance clearance(World world, Map<Long, Long> moves, Direction axis, int turns,
+                                                Map<Long, Long> platforms) {
+        if (!world.isInThread() || moves.isEmpty() || moves.size() > MAX_BLOCKS) return null;
+        var riders = FloorRiders.plan(world, moves, axis, turns, platforms);
+        return riders == null ? null : new Clearance(world, riders);
+    }
+
+    public static final class Clearance {
+        private final World world;
+        private final FloorRiders riders;
+
+        private Clearance(World world, FloorRiders riders) {
+            this.world = world;
+            this.riders = riders;
+        }
+
+        public boolean occupied(long pos) { return BlockMotion.occupied(world, pos, riders); }
+
+        public boolean path(long pos) {
+            Cell cell = read(world, pos, true);
+            return cell != null && cell.passable(world) && !occupied(pos);
+        }
+    }
+
     /** Strict empty space. Plants, fluids, equipment, occupants and unloaded cells all obstruct movement. */
     public static boolean clear(@Nonnull World world, long pos) {
         Cell cell = read(world, pos);
@@ -468,7 +494,7 @@ public final class BlockMotion {
             }
         }
         for (Fitting fitting : fittings) if (!fitting.settings.canMove(destinations)) return false;
-        FloorRiders riders = cargo ? FloorRiders.plan(world, destinations, axis, quarterTurns) : null;
+        FloorRiders riders = cargo ? FloorRiders.plan(world, destinations, axis, quarterTurns, platforms) : null;
         if (cargo && riders == null) return false;
         for (long to : after.keySet()) {
             if (!before.containsKey(to)) {

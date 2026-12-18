@@ -555,7 +555,8 @@ final class BearingLoad {
                     if (child == null || !child.attached()) return Result.EDITED;
                 }
                 if (docked(world, cell, moves) || !available(world, cell)
-                    || frame.axis().dy == 0 && !moves.containsKey(above) && BlockMotion.occupied(world, above)
+                    || frame.axis().dy == 0 && !platforms.containsKey(cell)
+                        && !moves.containsKey(above) && BlockMotion.occupied(world, above)
                     || cell != to[i] && !moves.containsKey(behind) && Bearing.at(world, BlockPos.x(behind), BlockPos.y(behind), BlockPos.z(behind)) != null) {
                     return Result.BLOCKED;
                 }
@@ -576,13 +577,17 @@ final class BearingLoad {
             var networks = KineticNetworks.of(world);
             var bearing = Bearing.at(world, BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot));
             boolean through = bearing != null && bearing.throughTerrain();
+            var riders = platforms.isEmpty() ? null : BlockMotion.clearance(world, moves, frame.axis(), step, platforms);
+            if (!platforms.isEmpty() && riders == null) return Result.BLOCKED;
             for (long cell : swept) {
                 // The intermediate arc is visual. Keep real landing cells, riders, other
                 // rotors and unloaded sections protected in either clearance mode.
                 boolean transit = through && !landings.contains(cell);
                 if (networks.isSwept(BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))
                     || transit && Blocks.section(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)) == null
-                    || (moves.containsKey(cell) || transit ? BlockMotion.occupied(world, cell) : !BlockMotion.path(world, cell))) {
+                    || (moves.containsKey(cell) || transit
+                        ? riders == null ? BlockMotion.occupied(world, cell) : riders.occupied(cell)
+                        : riders == null ? !BlockMotion.path(world, cell) : !riders.path(cell))) {
                     return Result.BLOCKED;
                 }
             }

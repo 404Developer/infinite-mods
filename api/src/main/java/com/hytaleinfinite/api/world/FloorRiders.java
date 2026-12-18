@@ -44,7 +44,7 @@ final class FloorRiders {
     private FloorRiders() {}
 
     @Nullable
-    static FloorRiders plan(World world, Map<Long, Long> moves, Direction axis, int step) {
+    static FloorRiders plan(World world, Map<Long, Long> moves, Direction axis, int step, Map<Long, Long> platforms) {
         var result = new FloorRiders();
         var low = new Vector3d(Double.POSITIVE_INFINITY);
         var high = new Vector3d(Double.NEGATIVE_INFINITY);
@@ -64,19 +64,19 @@ final class FloorRiders {
             var ref = player.getReference();
             if (ref != null && ref.isValid() && ref.getStore() == store) entities.add(ref);
         }
-        int turn = (axis.dy * step) & 3;
         for (var ref : entities) {
-            if (!result.consider(world, ref, moves, turn, axis.dy == 0 && (step & 3) != 0, false)) return null;
+            if (!result.consider(world, ref, moves, axis, step, platforms, false)) return null;
         }
-        if (axis.dy != 0 || step == 0) {
-            for (var ref : DroppedItems.within(world, low, high)) result.consider(world, ref, moves, turn, false, true);
+        if (axis.dy != 0 || step == 0 || !platforms.isEmpty()) {
+            for (var ref : DroppedItems.within(world, low, high))
+                result.consider(world, ref, moves, axis, step, platforms, true);
         }
         if (result.rides.isEmpty()) return result;
         var landings = new HashSet<>(moves.values());
         for (var ride : result.rides) {
-            if (!ride.item && !result.clear(world, moves, landings, ride, turn)) return null;
+            if (!ride.item && !result.clear(world, moves, landings, ride, axis, step)) return null;
         }
-        result.rides.removeIf(r -> r.item && !result.clear(world, moves, landings, r, turn));
+        result.rides.removeIf(r -> r.item && !result.clear(world, moves, landings, r, axis, step));
         return result;
     }
 
@@ -103,7 +103,8 @@ final class FloorRiders {
         return faces != null && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.UP, faces);
     }
 
-    private boolean consider(World world, Ref<EntityStore> ref, Map<Long, Long> moves, int turn, boolean tilt, boolean item) {
+    private boolean consider(World world, Ref<EntityStore> ref, Map<Long, Long> moves,
+                             Direction axis, int step, Map<Long, Long> platforms, boolean item) {
         if (!ref.isValid()) return true;
         var store = ref.getStore();
         var pose = store.getComponent(ref, TransformComponent.getComponentType());
@@ -116,7 +117,10 @@ final class FloorRiders {
         long p = pack(floor(at.x), level - 1, floor(at.z));
         Long dest = moves.get(p);
         if (dest == null || Math.abs(feet - level) > (item ? .22 : CONTACT) || !top(world, p)) return true;
-        if (tilt || box == null && !item || !item && !standing(ref)) return false;
+        boolean levelDeck = platforms.containsKey(p);
+        if (axis.dy == 0 && (step & 3) != 0 && !levelDeck) return item;
+        if (!item && (box == null || !standing(ref))) return false;
+        int turn = levelDeck ? 0 : axis.dy * step & 3;
         var velocity = store.getComponent(ref, Velocity.getComponentType());
         if (velocity != null && Math.abs(velocity.getY()) > .75) return item;
         if (box != null && (box.max.x - box.min.x > 6 || box.max.y - box.min.y > 8 || box.max.z - box.min.z > 6)) return false;
@@ -129,23 +133,25 @@ final class FloorRiders {
     }
 
     /** Bound the entire passenger path, including the outside of a curved sweep. */
-    private boolean clear(World world, Map<Long, Long> moves, Set<Long> landings, Ride ride, int turn) {
+    private boolean clear(World world, Map<Long, Long> moves, Set<Long> landings, Ride ride,
+                          Direction axis, int step) {
         var a = ride.start;
         var b = ride.end;
         double distance = a.distance(b);
         if (!Double.isFinite(distance) || distance > 192) return false;
         int samples = Math.max(1, (int) Math.ceil(distance * 12));
+        int turn = step & 3;
         int sign = turn == 1 ? 1 : turn == 3 ? -1 : 0;
-        double cx = (a.x + b.x + sign * (b.z - a.z)) * .5;
-        double cz = (a.z + b.z - sign * (b.x - a.x)) * .5;
+        // The pivot is halfway along the chord plus half a perpendicular chord on quarter turns.
+        // A level cabin on a wall wheel follows that arc without tilting the rider.
+        var normal = new Vector3d(axis.dx, axis.dy, axis.dz);
+        var center = new Vector3d(a).add(b).fma(sign, normal.cross(new Vector3d(b).sub(a))).mul(.5);
         for (int i = 1; i <= samples; i++) {
             double f = i / (double) samples;
             var point = new Vector3d(a).lerp(b, f);
             if (turn != 0 && i != samples) {
                 double t = (turn == 3 ? -1 : turn) * f * Math.PI / 2;
-                double c = Math.cos(t), s = Math.sin(t);
-                point.x = cx + (a.x - cx) * c + (a.z - cz) * s;
-                point.z = cz + (a.z - cz) * c - (a.x - cx) * s;
+                point.set(a).sub(center).rotateAxis(t, axis.dx, axis.dy, axis.dz).add(center);
             }
             var box = ride.bounds;
             var min = box == null ? new Vector3d(point) : new Vector3d(point).add(box.min);

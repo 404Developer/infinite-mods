@@ -10,11 +10,14 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.bearing.Bearing;
+import com.hytaleinfinite.kinetic.bearing.Bearings;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -475,6 +478,41 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void wheelRide(PretendPlayer player, TransformComponent pose, Runnable then) {
+        int h = y + 2;
+        for (int i = 9; i <= 13; i++) for (int j = 10; j <= 18; j++) for (int k = h; k <= h + 6; k++) {
+            if (i == 12 && j == 11 && k == h) continue;
+            if (!Blocks.isClear(Blocks.type(world, x + i, k, z + j))) test.place(x + i, k, z + j, "air", UP);
+        }
+        test.place(x + 9, h, z + 14, "Kinetic_Creative_Motor", EAST);
+        test.place(x + 10, h, z + 14, Bearings.MECHANICAL, EAST);
+        test.place(x + 11, h, z + 14, Bearings.CHASSIS, EAST);
+        test.place(x + 11, h, z + 13, STONE, UP);
+        test.place(x + 11, h, z + 12, STONE, UP);
+        test.place(x + 11, h, z + 11, Bearings.MECHANICAL, EAST);
+        // The roof clears the starting and ending positions. Only a passenger, mid-swing, hits it.
+        test.place(x + 12, h + 4, z + 12, STONE, UP);
+        test.later(6, () -> {
+            test.expect(KineticSource.set(world, x + 9, h, z + 14, 30)
+                && Bearings.toggle(world, x + 11, h, z + 11)
+                && "Quarter turn".equals(Bearings.cycle(world, x + 10, h, z + 14))
+                && Bearings.toggle(world, x + 10, h, z + 14), "mount the passenger's platform on the wall wheel");
+        });
+        test.later(27, () -> {
+            var rotor = Bearing.at(world, x + 10, h, z + 14);
+            test.expect(rotor.state() == Bearing.State.BLOCKED && pose.getPosition().distance(x + 12.5, h + 1, z + 11.5) < .05,
+                "stop before a rider hits the middle of the vertical arc · " + rotor.state());
+            test.place(x + 12, h + 4, z + 12, "air", UP);
+        });
+        test.later(78, () -> {
+            test.expect(pose.getPosition().distance(x + 12.5, h + 4, z + 14.5) < .05
+                && STONE.equals(Blocks.type(world, x + 12, h + 3, z + 14).getId()),
+                "the standing passenger arrives on the upright floor · " + pose.getPosition()
+                    + " · " + Bearing.at(world, x + 10, h, z + 14).state());
+            new ToolContactTests(test, world, x + 8, y + 1, z + 13).use(player, then);
+        });
+    }
+
     private void ride(PretendPlayer player, Runnable then) {
         var ref = player.ref().getReference();
         var store = ref.getStore();
@@ -512,7 +550,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 test.later(6, () -> {
                     test.expect(pose.getPosition().distance(x + 12.5, y + 3, z + 11.5) < .05,
                         "the passenger remains aboard through the server position acknowledgement");
-                    new ToolContactTests(test, world, x + 8, y + 1, z + 13).use(player, then);
+                    wheelRide(player, pose, then);
                 });
             });
         });
