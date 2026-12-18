@@ -2,6 +2,8 @@ package com.hytaleinfinite.kinetic.tutorial;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
@@ -9,32 +11,42 @@ import org.joml.Vector3d;
 public final class GuideScene {
     public record Piece(String name, String item, Vector3d center, Quaterniond rotation, double size) {}
 
-    private static final double QUARTER = Math.PI * .5;
-    private static final double TURN = Math.PI * 2;
+    static final double QUARTER = Math.PI * .5;
+    static final double TURN = Math.PI * 2;
     private final List<Piece> pieces = new ArrayList<>();
     private final GuideBook.Lesson lesson;
-    private final int step;
-    private final double time;
+    final int step;
+    final double time;
     private String cue;
 
-    public static boolean supports(String key) {
-        return switch (key) {
-            case "drive", "ratio", "water", "wind", "controls", "cross" -> true;
-            default -> false;
-        };
-    }
+    private static final Map<String, Consumer<GuideScene>> LESSONS = Map.ofEntries(
+        Map.entry("drive", GuideScene::drive),
+        Map.entry("ratio", GuideScene::gears),
+        Map.entry("water", GuideScene::water),
+        Map.entry("wind", GuideScene::wind),
+        Map.entry("controls", GuideScene::controls),
+        Map.entry("cross", GuideScene::cross),
+        Map.entry("steam", ProductionScenes::steam),
+        Map.entry("plate", ProductionScenes::plate),
+        Map.entry("zinc", ProductionScenes::zinc),
+        Map.entry("brass", ProductionScenes::brass),
+        Map.entry("mill", ProductionScenes::mill),
+        Map.entry("mix", ProductionScenes::mix),
+        Map.entry("fan", ProductionScenes::fan),
+        Map.entry("craft", ProductionScenes::craft),
+        Map.entry("saw", ProductionScenes::saw),
+        Map.entry("tools", ProductionScenes::tools),
+        Map.entry("seed", ProductionScenes::seed),
+        Map.entry("lunch", ProductionScenes::lunch)
+    );
+
+    public static boolean supports(String key) { return LESSONS.containsKey(key); }
 
     public static GuideScene frame(GuideBook.Lesson lesson, int step, double seconds) {
+        var draw = LESSONS.get(lesson.key());
+        if (draw == null) throw new IllegalArgumentException(lesson.key());
         var scene = new GuideScene(lesson, step, seconds);
-        switch (lesson.key()) {
-            case "drive" -> scene.drive();
-            case "ratio" -> scene.gears();
-            case "water" -> scene.water();
-            case "wind" -> scene.wind();
-            case "controls" -> scene.controls();
-            case "cross" -> scene.cross();
-            default -> throw new IllegalArgumentException(lesson.key());
-        }
+        draw.accept(scene);
         return scene;
     }
 
@@ -47,36 +59,47 @@ public final class GuideScene {
         time = seconds;
     }
 
-    private String part(int index) { return lesson.steps().get(index).item(); }
+    String part(int index) { return lesson.steps().get(index).item(); }
 
-    private void cue(String a, String b, String c) {
+    void cue(String a, String b, String c) {
         cue = step == 0 ? a : step == 1 ? b : c;
     }
 
-    private double rpm(double speed) { return time * speed * TURN / 60; }
+    double rpm(double speed) { return time * speed * TURN / 60; }
 
-    private static double ease(double u) {
+    static double ease(double u) {
         u = Math.clamp(u, 0, 1);
         return u * u * (3 - 2 * u);
     }
 
-    private double approach() { return 1 - ease(time / .8); }
+    double approach() { return 1 - ease(time / .8); }
 
-    private void add(String key, String item, double x, double y, double z, Quaterniond turn, double size) {
+    void add(String key, String item, double x, double y, double z, Quaterniond turn, double size) {
         pieces.add(new Piece(key, item, new Vector3d(x, y, z), turn, size));
     }
 
-    private void still(String key, String item, double x, double y, double z) {
+    void still(String key, String item, double x, double y, double z) {
         add(key, item, x, y, z, new Quaterniond(), 1);
     }
 
     /** Native shafts, wheels, gears and controls have their axle on local Y. */
-    private void across(String key, String item, double x, double y, double z, double spin) {
+    void across(String key, String item, double x, double y, double z, double spin) {
         add(key, item, x, y, z, new Quaterniond().rotateZ(-QUARTER).rotateY(spin), 1);
     }
 
-    private void toward(String key, String item, double x, double y, double z, double spin) {
+    void toward(String key, String item, double x, double y, double z, double spin) {
         add(key, item, x, y, z, new Quaterniond().rotateX(QUARTER).rotateY(spin), 1);
+    }
+
+    double cycle(double seconds) { return (time % seconds) / seconds; }
+
+    /** A loose ingredient, tool or output, shown smaller than a placed block. */
+    void loose(String name, String id, double x, double y, double z) {
+        add(name, id, x, y, z, new Quaterniond().rotateY(.4), .58);
+    }
+
+    void face(String name, String id, double x, double y, double z, double yaw, double pitch) {
+        add(name, id, x, y, z, new Quaterniond().rotationYXZ(yaw, pitch, 0), 1);
     }
 
     private void drive() {
@@ -134,7 +157,7 @@ public final class GuideScene {
         double in = rpm(15);
         if (step == 2) {
             across("input", "Kinetic_Shaft", -1, -.5, 0, in);
-            across("control", part(2), 0, -.5, 0, 0);
+            still("control", part(2), 0, -.5, 0);
             toward("output", "Kinetic_Large_Cogwheel", 0, .5 + approach(), 0, rpm(-30));
         } else {
             across("input", "Kinetic_Cogwheel", -1, 0, 0, in);

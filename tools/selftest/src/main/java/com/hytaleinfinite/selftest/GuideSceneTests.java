@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import org.bson.BsonDocument;
 import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 record GuideSceneTests(SelfTest test) {
     void check() {
@@ -21,6 +22,22 @@ record GuideSceneTests(SelfTest test) {
             if (!GuideScene.supports(lesson.key())) continue;
             count++;
             for (int i = 0; i < 3; i++) sample(lesson, i);
+            switch (lesson.key()) {
+                case "tools" -> {
+                    pointsAt(lesson, 0, "tool", new Vector3d(0, 1, 0), "target");
+                    pointsAt(lesson, 1, "tool", new Vector3d(0, 1, 0), "target");
+                    pointsAt(lesson, 2, "hand", new Vector3d(0, -1, 0), "target");
+                    pointsAt(lesson, 2, "hand", new Vector3d(0, 1, 0), "drive");
+                }
+                case "saw" -> {
+                    pointsAt(lesson, 1, "entry", new Vector3d(0, 0, 1), "saw");
+                    pointsAt(lesson, 1, "saw", new Vector3d(0, 0, 1), "exit");
+                    pointsAt(lesson, 1, "saw", new Vector3d(1, 0, 0), "drive");
+                }
+                case "controls" -> pointsAt(lesson, 2, "control", new Vector3d(0, 1, 0), "output");
+                case "steam" -> pointsAt(lesson, 2, "motor", new Vector3d(0, 0, 1), "crank");
+                default -> {}
+            }
             if (lesson.key().equals("ratio")) {
                 var a = GuideScene.frame(lesson, 1, 1).pieces();
                 var b = GuideScene.frame(lesson, 1, 1.125).pieces();
@@ -31,7 +48,16 @@ record GuideSceneTests(SelfTest test) {
                     "the two wheels mesh on a diagonal and turn at +12 and -24 RPM");
             }
         }
-        test.expect(count == 6, "all six drive lessons have models · " + count);
+        test.expect(count == 18, "all drive and production lessons have models · " + count);
+    }
+
+    private void pointsAt(GuideBook.Lesson page, int step, String from, Vector3d local, String to) {
+        var pieces = GuideScene.frame(page, step, 1).pieces();
+        var source = pieces.stream().filter(p -> p.name().equals(from)).findFirst().orElseThrow();
+        var target = pieces.stream().filter(p -> p.name().equals(to)).findFirst().orElseThrow();
+        var direction = new Vector3d(target.center()).sub(source.center()).normalize();
+        test.expect(local.rotate(source.rotation()).distanceSquared(direction) < 1e-8,
+            "model connection · " + page.key() + " · " + from + " toward " + to);
     }
 
     private static double spin(List<GuideScene.Piece> a, List<GuideScene.Piece> b, int i) {
