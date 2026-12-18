@@ -1493,6 +1493,11 @@ grade. It returns zero until the machine has unfolded or if it has no graded par
   source and load, and the location of an overspeed fault. Use
   `/kinetic settings <search>` for a case-insensitive lookup of server settings.
   Maps and lists show their entry counts.
+- Use `/kinetic captions on` for workshop sounds, `/kinetic captions alerts` for
+  bells, whistles, train events, lift gates and delivery notices, or
+  `/kinetic captions off` to hide captions. The choice is saved per character.
+  `CaptionRows` sets the number of visible lines from 1 to 4 and `CaptionSeconds`
+  controls the display time from 1 to 10 seconds. Both default to 3.
 - **Creative tab.** Put items in the Infinite tab with `"Categories": ["Infinite.Power"]`, or
   `Transmission`, `Machines`, `Logistics`, `Materials` or `Tools`.
 - **Helpers for machines.**

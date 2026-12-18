@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
 import com.hytaleinfinite.kinetic.journal.Milestones;
+import com.hytaleinfinite.kinetic.workshop.WorkshopPreferences;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
@@ -32,12 +33,46 @@ final class KineticCommand extends AbstractCommandCollection {
         super("kinetic", "Review your goals or diagnose workshop machinery.");
         requireNoPermission();
         addSubCommand(new Goals());
+        addSubCommand(new Captions());
         addSubCommand(new Network());
         addSubCommand(new Settings());
     }
 
     private static void tell(CommandContext context, String text) {
         context.sendMessage(Message.raw("[Kinetic] " + text));
+    }
+
+    private static final class Captions extends AbstractWorldCommand {
+        private final RequiredArg<String> mode = withRequiredArg("mode", "on, alerts or off", ArgTypes.STRING);
+
+        Captions() {
+            super("captions", "Show workshop sounds on your screen. Choose on, alerts or off.");
+            requireNoPermission();
+        }
+
+        @Override protected void execute(@Nonnull CommandContext context, @Nonnull World world, @Nonnull Store<EntityStore> store) {
+            var ref = context.isPlayer() ? context.senderAsPlayerRef() : null;
+            if (ref == null || !ref.isValid() || ref.getStore() != store) {
+                tell(context, "Use this command on your own character in the current world.");
+                return;
+            }
+            var choice = switch (context.get(mode).toLowerCase(Locale.ROOT)) {
+                case "on" -> WorkshopPreferences.Captions.ON;
+                case "off" -> WorkshopPreferences.Captions.OFF;
+                case "alerts" -> WorkshopPreferences.Captions.ALERTS;
+                default -> null;
+            };
+            if (choice == null) {
+                tell(context, "Use /kinetic captions on, alerts or off.");
+                return;
+            }
+            WorkshopPreferences.captions(ref, choice);
+            tell(context, switch (choice) {
+                case ON -> "Workshop sound captions on.";
+                case ALERTS -> "Only workshop alerts will be shown.";
+                case OFF -> "Workshop sound captions off.";
+            });
+        }
     }
 
     private static final class Goals extends AbstractWorldCommand {

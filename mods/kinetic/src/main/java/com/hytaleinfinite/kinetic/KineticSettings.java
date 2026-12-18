@@ -314,6 +314,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("MachineControl", Codec.BOOLEAN),
             (s, v) -> s.machineControl = v, s -> s.machineControl)
         .documentation("Allow WorkshopAccess to operate machines through the normal player use checks. Disable for read-only connections.").add()
+        .append(new KeyedCodec<>("CaptionRows", Codec.INTEGER),
+            (s, v) -> s.captionRows = Math.clamp(v, 1, 4), s -> s.captionRows)
+        .documentation("Maximum number of simultaneous sound captions per listener.").add()
+        .append(new KeyedCodec<>("CaptionSeconds", Codec.INTEGER),
+            (s, v) -> s.captionSeconds = Math.clamp(v, 1, 10), s -> s.captionSeconds)
+        .documentation("How long a workshop sound caption stays visible after the last repeat.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -474,6 +480,9 @@ public final class KineticSettings {
 
     private boolean machineControl = true;
 
+    private int captionRows = 3;
+    private int captionSeconds = 3;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -564,6 +573,8 @@ public final class KineticSettings {
     public int machineWatchLimit() { return machineWatchLimit; }
     public int machineSampleTicks() { return machineSampleTicks; }
     public boolean machineControl() { return machineControl; }
+    public int captionRows() { return captionRows; }
+    public int captionSeconds() { return captionSeconds; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

@@ -301,7 +301,7 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
             equip(armor, original);
             head.setRotation(oldRotation);
             visitor.stand(oldPosition.x, oldPosition.y, oldPosition.z);
-            then.run();
+            new CaptionTests(test, world, visitor).run(then);
         });
     }
 

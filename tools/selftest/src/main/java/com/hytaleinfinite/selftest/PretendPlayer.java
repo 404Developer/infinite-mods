@@ -97,6 +97,7 @@ final class PretendPlayer {
     private final Map<String, List<String>> slots = new ConcurrentHashMap<>();
     private final Map<String, String> texts = new ConcurrentHashMap<>();
     private final AtomicInteger pages = new AtomicInteger();
+    final Map<String, String> captions = new ConcurrentHashMap<>();
     final Map<String, String> cab = new ConcurrentHashMap<>();
     final Map<String, String> instruments = new ConcurrentHashMap<>();
     final AtomicInteger instrumentUpdates = new AtomicInteger();
@@ -355,8 +356,13 @@ final class PretendPlayer {
             arrived.absolutePosition = arrival.modelTransform.position;
             game.handle(arrived);
         } else if (packet instanceof CustomHud hud && ("Infinite_Kinetic_Instruments".equals(hud.hudId)
+            || "Infinite_Kinetic_Captions".equals(hud.hudId)
             || "Infinite_Kinetic_Cab".equals(hud.hudId))) {
-            var readings = "Infinite_Kinetic_Cab".equals(hud.hudId) ? cab : instruments;
+            var readings = switch (hud.hudId) {
+                case "Infinite_Kinetic_Cab" -> cab;
+                case "Infinite_Kinetic_Captions" -> captions;
+                default -> instruments;
+            };
             if (hud.clear) readings.clear();
             if (hud.commands != null) {
                 for (var command : hud.commands) {

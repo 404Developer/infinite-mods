@@ -57,6 +57,8 @@ public final class WorkshopKit {
         Toolbox.type = chunks.registerComponent(Toolbox.class, Toolbox.ID, Toolbox.CODEC);
         Toolbox.registerStorage();
         ToolboxLinks.type = plugin.getEntityStoreRegistry().registerComponent(ToolboxLinks.class, ToolboxLinks.ID, ToolboxLinks.CODEC);
+        WorkshopPreferences.type = plugin.getEntityStoreRegistry().registerComponent(WorkshopPreferences.class,
+            "KineticWorkshopPreferences", WorkshopPreferences.CODEC);
         sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
         interactions.register("KineticBacktankUse", Backtank.Use.class, Backtank.Use.CODEC);
@@ -76,6 +78,7 @@ public final class WorkshopKit {
     }
 
     public static void start(JavaPlugin plugin) {
+        SoundCaptions.start();
         var caps = new CrewCaps();
         WorldTicks.register(caps::show);
         Backtank.start(plugin);
@@ -141,6 +144,7 @@ public final class WorkshopKit {
         long nextBreath;
         boolean jumping;
         @Nullable CardboardSuit disguise;
+        @Nullable SoundCaptions captions;
         long lastSeen;
     }
 
@@ -165,11 +169,15 @@ public final class WorkshopKit {
             }
             var links = store.getComponent(ref, ToolboxLinks.type);
             if (links != null) links.balance(world, ref);
-            if (instruments && ref.isValid()) Headgear.tick(world, ref, player, current);
+            if (instruments && ref.isValid()) {
+                Headgear.tick(world, ref, player, current);
+                SoundCaptions.refresh(world, ref, player, current);
+            }
         }
         active.entrySet().removeIf(entry -> {
             var visit = entry.getValue();
             if (visit.lastSeen == tick) return false;
+            if (visit.captions != null) visit.captions.detach(world, entry.getKey());
             if (visit.disguise != null && entry.getKey().isValid()) visit.disguise.restore(entry.getKey());
             return true;
         });

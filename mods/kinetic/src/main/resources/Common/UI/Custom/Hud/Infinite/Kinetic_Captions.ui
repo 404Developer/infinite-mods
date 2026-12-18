@@ -1,0 +1,85 @@
+// A separate corner for sound captions, outside the gauges and driving controls.
+Group {
+  HitTestVisible: false;
+  LayoutMode: Full;
+  Group {
+    Anchor: (Right: 24, Bottom: 108, Width: 308, Height: 128);
+    LayoutMode: Full;
+    Group #Cue0 {
+      Anchor: (Right: 0, Bottom: 0, Width: 308, Height: 29);
+      LayoutMode: Full;
+      Background: #0b1622(0.94);
+      Visible: false;
+      Group #Alert0 {
+        Anchor: (Left: 0, Top: 0, Width: 4, Height: 29);
+        Background: #ffbf65;
+        Visible: false;
+      }
+      Label #Sound0 {
+        Anchor: (Left: 13, Top: 1, Width: 211, Height: 27);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f5f7fa, VerticalAlignment: Center);
+      }
+      Label #Range0 {
+        Anchor: (Right: 10, Top: 1, Width: 84, Height: 27);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #75e7ef, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
+    }
+    Group #Cue1 {
+      Anchor: (Right: 0, Bottom: 32, Width: 308, Height: 29);
+      LayoutMode: Full;
+      Background: #0b1622(0.94);
+      Visible: false;
+      Group #Alert1 {
+        Anchor: (Left: 0, Top: 0, Width: 4, Height: 29);
+        Background: #ffbf65;
+        Visible: false;
+      }
+      Label #Sound1 {
+        Anchor: (Left: 13, Top: 1, Width: 211, Height: 27);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f5f7fa, VerticalAlignment: Center);
+      }
+      Label #Range1 {
+        Anchor: (Right: 10, Top: 1, Width: 84, Height: 27);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #75e7ef, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
+    }
+    Group #Cue2 {
+      Anchor: (Right: 0, Bottom: 64, Width: 308, Height: 29);
+      LayoutMode: Full;
+      Background: #0b1622(0.94);
+      Visible: false;
+      Group #Alert2 {
+        Anchor: (Left: 0, Top: 0, Width: 4, Height: 29);
+        Background: #ffbf65;
+        Visible: false;
+      }
+      Label #Sound2 {
+        Anchor: (Left: 13, Top: 1, Width: 211, Height: 27);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f5f7fa, VerticalAlignment: Center);
+      }
+      Label #Range2 {
+        Anchor: (Right: 10, Top: 1, Width: 84, Height: 27);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #75e7ef, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
+    }
+    Group #Cue3 {
+      Anchor: (Right: 0, Bottom: 96, Width: 308, Height: 29);
+      LayoutMode: Full;
+      Background: #0b1622(0.94);
+      Visible: false;
+      Group #Alert3 {
+        Anchor: (Left: 0, Top: 0, Width: 4, Height: 29);
+        Background: #ffbf65;
+        Visible: false;
+      }
+      Label #Sound3 {
+        Anchor: (Left: 13, Top: 1, Width: 211, Height: 27);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f5f7fa, VerticalAlignment: Center);
+      }
+      Label #Range3 {
+        Anchor: (Right: 10, Top: 1, Width: 84, Height: 27);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #75e7ef, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
+    }
+  }
+}

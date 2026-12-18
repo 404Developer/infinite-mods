@@ -88,10 +88,16 @@ public abstract class SteamPart implements Component<ChunkStore> {
 
         private int selected() { return length == 0 ? note : NOTES.length - length; }
 
+        /** Note names are shared by tuning controls and sound captions. */
+        public static String noteName(int band, int note) {
+            if (band < -1 || band > 1 || note < 1 || note > NOTES.length) return "";
+            return NOTES[note - 1] + (4 + band + (note == NOTES.length ? 1 : 0));
+        }
+
         String pitch() {
             int note = selected();
             String register = band < 0 ? "Low" : band > 0 ? "High" : "Middle";
-            return NOTES[note - 1] + (4 + band + (note == NOTES.length ? 1 : 0))
+            return noteName(band, note)
                 + " · " + register + " · Note " + note + " / " + NOTES.length
                 + (length > 0 ? " · " + length / 2.0 + " extensions" : "");
         }
