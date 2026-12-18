@@ -671,18 +671,40 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                     && bar.getItemStack(hand).getQuantity() == 3,
                 "preview the same diagonal gear mesh as the placement event · " + ghost + " · " + gear.getTargetBlock());
             test.place(at.x, at.y, at.z, "air", Direction.UP);
-            var ladder = "Furniture_Crude_Ladder";
-            test.place(at.x, at.y, at.z, ladder, Direction.UP);
-            test.place(at.x, at.y + 1, at.z, ladder, Direction.UP);
-            slot(bar, hand, new ItemStack(ladder, 3));
-            visitor.stand(at.x + .5, at.y - 1, at.z + 4.5);
-            head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
-                new Vector3d(at.x + .5, at.y + .86, at.z + .5)));
-            var climb = new PlaceBlockEvent(world.getChunkStore(), bar.getItemStack(hand), new Vector3i(at).add(south), side);
-            ref.getStore().invoke(ref, climb);
-            test.expect(!climb.isCancelled() && new Vector3i(at).add(0, 2, 0).equals(climb.getTargetBlock())
-                    && side.equals(climb.getRotation()), "extend the upper end of a ladder · " + climb.getTargetBlock());
-            test.place(at.x, at.y + 1, at.z, "air", Direction.UP);
+            for (var finish : List.of("Riveted", "Verdigris", "Steel", "Lacquer", "Gilt", "Porcelain")) {
+                for (String shape : List.of("Ladder", "Scaffold")) {
+                    String id = "Kinetic_" + finish + "_" + shape;
+                    var type = BlockType.getAssetMap().getAsset(id);
+                    test.expect(type != null && type.getMovementSettings() != null && type.getMovementSettings().isClimbable()
+                        && com.hytaleinfinite.kinetic.blueprint.BlueprintStation.supply(new ItemStack(id)),
+                        "climbable printable fitting · " + id);
+                }
+            }
+            for (String ladder : List.of("Furniture_Crude_Ladder", "Kinetic_Riveted_Ladder", "Kinetic_Gilt_Scaffold")) {
+                test.place(at.x, at.y, at.z, ladder, Direction.UP);
+                test.place(at.x, at.y + 1, at.z, ladder, Direction.UP);
+                slot(bar, hand, new ItemStack(ladder, 3));
+                visitor.stand(at.x + .5, at.y - 1, at.z + 4.5);
+                head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
+                    new Vector3d(at.x + .5, at.y + (ladder.endsWith("_Scaffold") ? .98 : .86), at.z + .5)));
+                var climb = new PlaceBlockEvent(world.getChunkStore(), bar.getItemStack(hand), new Vector3i(at).add(south), side);
+                ref.getStore().invoke(ref, climb);
+                test.expect(!climb.isCancelled() && new Vector3i(at).add(0, 2, 0).equals(climb.getTargetBlock())
+                        && side.equals(climb.getRotation()), "extend the upper end of a ladder or scaffold · " + climb.getTargetBlock());
+                if (ladder.endsWith("_Scaffold")) {
+                    for (double h : new double[] {.82, .17}) {
+                        head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
+                            new Vector3d(at.x + .5, at.y + h, at.z + .94)));
+                        var step = new PlaceBlockEvent(world.getChunkStore(), bar.getItemStack(hand), new Vector3i(at).add(south), side);
+                        ref.getStore().invoke(ref, step);
+                        var target = new Vector3i(at).add(h > .5 ? south : new Vector3i(0, -1, 0));
+                        test.expect(step.isCancelled() == (h > .5) && target.equals(step.getTargetBlock()),
+                            "leave an open gap alone or extend the lower rung · " + step.getTargetBlock() + " vs " + target);
+                    }
+                }
+                test.place(at.x, at.y + 1, at.z, "air", Direction.UP);
+                test.place(at.x, at.y, at.z, "air", Direction.UP);
+            }
             visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);
             slot(bar, hand, new ItemStack(WrenchInteraction.ID));
             for (int i = -1; i <= 1; i++) test.place(at.x + i, at.y, at.z, FluidPipe.BLOCK, Direction.UP);
@@ -866,7 +888,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         });
         String[] parts = {"Clutch", "Gearshift", "Chain_Drive", "Adjustable_Chain_Drive", "Speed_Gauge", "Stress_Gauge",
             "Press", "Fan", "Mechanical_Saw", "Rotation_Speed_Controller", "Drill", "Gilt_Brace", "Steel_Pillar",
-            "Porcelain_Window", "Verdigris_Grate", "Lacquer_Stairs", "Mechanical_Piston", "Sticky_Mechanical_Piston",
+            "Riveted_Ladder", "Gilt_Scaffold", "Porcelain_Window", "Verdigris_Grate", "Lacquer_Stairs", "Mechanical_Piston", "Sticky_Mechanical_Piston",
             "Gantry_Shaft", "Rope_Pulley", "Mechanical_Bearing", "Clockwork_Bearing", "Windmill_Bearing",
             "Large_Cogwheel", "Encased_Large_Cogwheel", "Water_Wheel", "Large_Water_Wheel", "Flywheel",
             "Sequenced_Gearshift", "Hand_Crank", "Valve_Handle", "Crushing_Wheel", "Elevator_Pulley"};

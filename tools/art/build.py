@@ -4202,6 +4202,7 @@ def build_mechanical_fluids():
     from basin_surface import build_basin_surface
     from architecture import build_workshop
     from worksite import build_kinetic_fittings
+    import site_access
     from instruments import build_instruments
     from kinetic_tanks import tank
     from linear_motion import build_linear_motion
@@ -4242,6 +4243,7 @@ def build_mechanical_fluids():
         build_basin_surface()
         build_workshop()
         build_kinetic_fittings()
+        site_access.build()
         build_instruments()
         build_workshop_instruments()
         signal_desk_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite")

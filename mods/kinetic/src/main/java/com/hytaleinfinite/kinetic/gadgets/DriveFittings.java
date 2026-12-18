@@ -88,7 +88,10 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     static boolean fitting(String id) { return casing(id) || brace(id) || girder(id) || bracket(id); }
     static boolean material(String id) { return extendsLine(id) || fitting(id); }
 
-    private static boolean ladder(String id) { return id.startsWith("Furniture_") && id.endsWith("_Ladder"); }
+    private static boolean ladder(String id) {
+        return id.startsWith("Furniture_") && id.endsWith("_Ladder")
+            || id.startsWith("Kinetic_") && (id.endsWith("_Ladder") || id.endsWith("_Scaffold"));
+    }
 
     private static boolean extendsLine(String id) {
         return RUNS.contains(id) || SAILS.contains(id) || ROWS.contains(id) || PANELS.contains(id)
@@ -153,6 +156,9 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         boolean contact = LinearMotion.CONTACT.equals(held);
         var front = Direction.of(panel ? Blocks.rotate(anchor.rotation(), 0, 0, 1) : Blocks.rotate(anchor.rotation(), 0, 1, 0));
         if (hit == null || placed == null) return null;
+        // Aiming through the open center of a scaffold can miss every box. A centered
+        // fallback has no preferred vertical end and must not extend down by tie order.
+        if (ladder && hit.face().dy == 0 && hit.y() == 0) return null;
         var step = contact ? front : WrenchInteraction.nearestEnd(hit, d ->
             ladder ? d.dy != 0 : floor ? d.dy == 0 : axial == (d.axis() == front.axis())
             && (!Instruments.TUBE.equals(held) || d.dy == 0));

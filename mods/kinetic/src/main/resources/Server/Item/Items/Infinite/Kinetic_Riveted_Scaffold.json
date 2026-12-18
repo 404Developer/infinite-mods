@@ -1,0 +1,72 @@
+{
+  "Model": "Items/Infinite/Kinetic/Riveted_Scaffold_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Riveted_Scaffold_Held.png",
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Riveted_Scaffold.name",
+    "Description": "kinetic.items.Kinetic_Riveted_Scaffold.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Riveted_Scaffold.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Riveted_Scaffold.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fittings/Riveted_Scaffold.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Kinetic_Riveted_Scaffold",
+    "MovementSettings": {
+      "IsClimbable": true
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Riveted_Casing",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Bar_Iron",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

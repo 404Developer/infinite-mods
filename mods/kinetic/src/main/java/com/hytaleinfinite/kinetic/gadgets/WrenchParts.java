@@ -81,7 +81,7 @@ final class WrenchParts {
     private static final Set<String> FINISHES = Set.of("Riveted", "Gilt", "Lacquer", "Porcelain", "Steel", "Verdigris");
     private static final Set<String> TRIM = Set.of("Stairs", "Pillar", "Brace", "Girder", "Pane", "Window",
         "Casing", "Vent", "Grate", "Walkway", "Slab", "Railing", "Corner_Rail", "Floor_Hatch", "Service_Shutter",
-        "Strip_Light");
+        "Strip_Light", "Ladder", "Scaffold");
 
     private WrenchParts() {}
 
