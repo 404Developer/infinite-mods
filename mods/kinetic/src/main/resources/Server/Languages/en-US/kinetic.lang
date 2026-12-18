@@ -1560,6 +1560,7 @@ rail.doors_closed = Carriage doors will stay closed at this stop.
 rail.works_speed = Speed controller. Follow the track arrow at the supplied signal strength. Zero receives the build.
 rail.through_works = Through track. Use again while empty to receive builds.
 rail.packed = Cart packed with its load. Press F on clear straight track to place it.
+rail.pack_disabled = This server disables packing loaded carts. Set down the build and empty the cart to collect its frame.
 rail.pack_split = Separate this cart from the train before packing it.
 rail.pack_full = Make space in your inventory to pick up this cart.
 items.Kinetic_Derailed_Frame.name = Derailed Carriage

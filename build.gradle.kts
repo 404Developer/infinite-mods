@@ -365,7 +365,7 @@ tasks.register("selfTest") {
                 {
                     "BulkPressing": true, "BulkCutting": true, "CreativeCrateAlwaysActive": true,
                     "FanRange": 12, "FanProcessingTicks": 45, "CrushingDamage": 0, "HerdSizeLimit": 0,
-                    "AutomaticPacking": false, "AutomaticMixing": false,
+                    "CartPickup": false, "AutomaticPacking": false, "AutomaticMixing": false,
                     "AutomaticBrewing": false, "AutomaticSawRecipes": false
                 }
             """.trimIndent())

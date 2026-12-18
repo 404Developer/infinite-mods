@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -112,6 +113,7 @@ public final class PackedCart {
         var car = rail.car;
         var item = seal(car);
         if (item == null) return PACK_INVALID;
+        if (ID.equals(item.getItemId()) && !KineticSettings.current().cartPickup()) return PACK_DISABLED;
         for (short slot = 0; slot < inventory.getCapacity(); slot++) {
             if (!inventory.canAddItemStackToSlot(slot, item, true, true)) continue;
             if (rail.car != car || rail != Railways.at(world, pos)) return BUSY;

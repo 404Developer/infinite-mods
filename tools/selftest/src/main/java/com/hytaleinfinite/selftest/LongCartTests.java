@@ -193,6 +193,46 @@ record LongCartTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    /** A world with pickup disabled must still be able to unload items saved before the setting changed. */
+    void restricted() {
+        test.step(1, this::clear);
+        test.step(6, () -> {
+            for (int i = 0; i <= 8; i++) {
+                test.place(x + i, y - 1, z, "Rock_Stone", Direction.UP);
+                test.place(x + i, y, z, Railways.TRACK.get(Rail.STRAIGHT), Direction.UP);
+            }
+        });
+        test.step(18, () -> {
+            var stock = cart(99);
+            var marked = new ItemStack("Ingredient_Bar_Copper", 13).withMetadata("CartLot", Codec.INTEGER, 106);
+            long from = BlockPos.pack(x + 3, y, z);
+            var bag = new SimpleItemContainer((short) 1);
+            use(3, stock, true, PARKED);
+            use(3, marked, false, LOADED);
+            test.expect(PackedCart.pickup(world, from, bag) == PACK_DISABLED && bag.isEmpty() && stock.equals(rail(3).frame())
+                    && marked.equals(rail(3).cargo()), "disabled pickup leaves the paid cart and marked load in place");
+            // Recreate a previously stored item using the public rail save, then remove its original before import.
+            var wagon = Rail.CODEC.encode(rail(3), new ExtraInfo()).asDocument().getDocument("Wagon");
+            var raw = new org.bson.RawBsonDocument(wagon, new org.bson.codecs.BsonDocumentCodec()).getByteBuffer();
+            var bytes = new byte[raw.remaining()];
+            raw.get(bytes);
+            var output = new java.io.ByteArrayOutputStream();
+            try (var stream = new java.util.zip.GZIPOutputStream(output)) {
+                stream.write(bytes);
+            } catch (java.io.IOException failed) {
+                throw new IllegalStateException(failed);
+            }
+            var saved = new ItemStack(PackedCart.ID).withMetadata("KineticCartV1", Codec.STRING,
+                java.util.Base64.getEncoder().encodeToString(output.toByteArray()));
+            test.expect(marked.equals(use(3, null, true, COLLECTED)) && PackedCart.pickup(world, from, bag) == RECOVERED
+                    && stock.equals(bag.getItemStack((short) 0)), "ordinary frame recovery stays available with packing off");
+            bag.setItemStackForSlot((short) 0, saved);
+            test.expect(RailOrders.use(world, x + 3, y, z, bag, (short) 0, false) == PARKED && bag.isEmpty()
+                    && stock.equals(rail(3).frame()) && marked.equals(rail(3).cargo()),
+                "a previously packed cart still unpacks with its exact load");
+        });
+    }
+
     private void packing() {
         var stock = cart(98);
         var copper = new ItemStack("Ingredient_Bar_Copper", 19).withMetadata("CartLot", Codec.INTEGER, 96);

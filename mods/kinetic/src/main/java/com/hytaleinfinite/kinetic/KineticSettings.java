@@ -268,6 +268,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("GluedBearingReach", Codec.INTEGER),
             (s, v) -> s.gluedBearingReach = Math.clamp(v, 1, 2047), s -> s.gluedBearingReach)
         .documentation("Maximum distance out from a glued spindle hub, measured separately along and across its axis. The moving block budget still applies.").add()
+        .append(new KeyedCodec<>("CartPickup", Codec.BOOLEAN),
+            (s, v) -> s.cartPickup = v, s -> s.cartPickup)
+        .documentation("Allow a wrench to pack a parked cart with its load. Empty frames and placement of existing packed carts remain available.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -406,6 +409,8 @@ public final class KineticSettings {
 
     private int gluedBearingReach = 2047;
 
+    private boolean cartPickup = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -481,6 +486,7 @@ public final class KineticSettings {
     public int fanWaterDamage() { return fanWaterDamage; }
     public int herdSizeLimit() { return herdSizeLimit; }
     public int gluedBearingReach() { return gluedBearingReach; }
+    public boolean cartPickup() { return cartPickup; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
