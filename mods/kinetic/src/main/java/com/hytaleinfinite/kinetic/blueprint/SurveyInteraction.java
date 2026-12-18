@@ -71,7 +71,7 @@ public final class SurveyInteraction extends BlockInteraction {
                     if (choice.stack == held || hand.replaceItemStackInSlot(slot, held, choice.stack).succeeded())
                         player.sendMessage(choice.feedback);
                 });
-                player.sendMessage(message(started ? "scanning" : "busy"));
+                player.sendMessage(message(started ? "scanning" : "surveyBusy"));
                 return true;
             }
         }
