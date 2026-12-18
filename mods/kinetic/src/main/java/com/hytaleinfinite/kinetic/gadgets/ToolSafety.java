@@ -4,6 +4,7 @@ import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
@@ -21,7 +22,13 @@ import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 final class ToolSafety {
     private ToolSafety() {}
 
-    static boolean buildable(String id) {
+    private static boolean loose(String id) {
+        return "Soil_Sand".equals(id) || "Soil_Gravel".equals(id);
+    }
+
+    static boolean buildable(String id) { return buildable(id, false); }
+
+    static boolean buildable(String id, boolean terrain) {
         if (id.isEmpty() || id.length() > 96 || !(id.startsWith("Rock_") || id.startsWith("Wood_")
                 || id.startsWith("Soil_") || id.startsWith("Glass_") || id.startsWith("Metal_")
                 || id.startsWith("Cloth_Block_") || WrenchParts.trim(id))) return false;
@@ -33,7 +40,9 @@ final class ToolSafety {
                 || type.getBench() != null || type.getFarming() != null || type.getSeats() != null
                 || type.getBeds() != null || type.getFallingBlockSettings() != null
                 || type.getExplosionConfig() != null || type.getDamageToEntities() > 0 || type.isTrigger()
-                || type.getTickProcedure() != null || type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
+                || type.getTickProcedure() != null
+                || type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
+                    && !(terrain && loose(id) && BlockMotion.needsFullFloor(type, RotationTuple.NONE))
                 || !BlockMotion.passiveSurface(type)
                 || type.getInteractions() != null && !type.getInteractions().isEmpty()
                 || BlockBreaking.hardness(type) < 0) return false;
@@ -59,6 +68,10 @@ final class ToolSafety {
                 || !edit.after().empty() && (!rules.isBlockPlacementAllowed() || !edit.rotate() && KineticPlacement.isInWheel(world, at))) {
             return false;
         }
+        // A terrain stroke changes at most one cell per column. Its floor must already
+        // be present and still support the final orientation when the stroke is paid.
+        var next = edit.after();
+        if (!next.empty() && loose(next.id()) && !BlockMotion.canStand(world, pos, next.type(), next.rotation())) return false;
         if (old.empty()) return BlockMotion.clear(world, pos);
         if (!rules.isBlockBreakingAllowed(old.type()) || !rules.isBlockGatheringAllowed()
                 || BlockBreaking.hardness(old.type()) < 0 || BlockMotion.occupied(world, pos)

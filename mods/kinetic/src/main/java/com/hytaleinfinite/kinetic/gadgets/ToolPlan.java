@@ -59,7 +59,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
     }
 
     static boolean material(String id, boolean terrain) {
-        return (!terrain || GroundMaterials.terrain(id)) && ToolSafety.buildable(id);
+        return (!terrain || GroundMaterials.terrain(id)) && ToolSafety.buildable(id, terrain);
     }
 
     static boolean wrenchable(String id) { return WrenchParts.matches(id); }

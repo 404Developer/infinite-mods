@@ -499,8 +499,47 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect("Rock_Lime".equals(bar.getItemStack(hand).getFromMetadataOrNull("GadgetSample", Codec.STRING)),
                     "the native lime material travels with the tool");
                 test.place(lime.x, lime.y, lime.z, "air", Direction.UP);
-                fittings(visitor, bar, hand, motion, head, click, restore);
+                beach(visitor, bar, hand, supply, motion, lime, click, "Soil_Sand",
+                    () -> beach(visitor, bar, hand, supply, motion, lime, click, "Soil_Gravel",
+                        () -> fittings(visitor, bar, hand, motion, head, click, restore)));
             });
+        });
+    }
+
+    private void beach(PretendPlayer visitor, ItemContainer bar, short hand, short supply,
+                       MovementStatesComponent motion, Vector3i at, int click, String id, Runnable then) {
+        stance(motion, true);
+        test.expect(DIRT.equals(Blocks.type(world, at.x, at.y - 1, at.z).getId()),
+            "use the existing raised ground as the beach floor");
+        test.place(at.x, at.y, at.z, id, Direction.UP);
+        slot(bar, hand, new ItemStack(Gadgets.TERRAIN).withMetadata("GadgetSize", Codec.INTEGER, 0)
+            .withMetadata("GadgetMode", Codec.INTEGER, 3));
+        var one = new ItemStack(id, 1);
+        slot(bar, supply, one);
+        click(visitor, at, true, "sample a supported beach block · " + id);
+        test.later(click, () -> {
+            test.expect(id.equals(bar.getItemStack(hand).getFromMetadataOrNull("GadgetSample", Codec.STRING)),
+                "terrain tool stores the beach material · " + id);
+            stance(motion, false);
+            test.place(at.x, at.y, at.z, STONE, Direction.UP);
+            click(visitor, at, false, "preview resurfacing with " + id);
+        });
+        test.later(2 * click, () -> {
+            test.place(at.x, at.y - 1, at.z, "air", Direction.UP);
+            click(visitor, at, false, "remove the supporting floor before confirmation");
+        });
+        test.later(3 * click, () -> {
+            test.expect(STONE.equals(Blocks.type(world, at.x, at.y, at.z).getId()) && one.equals(bar.getItemStack(supply)),
+                "a missing floor rejects loose ground without charging · " + id);
+            test.place(at.x, at.y - 1, at.z, DIRT, Direction.UP);
+            click(visitor, at, false, "preview the supported beach again");
+        });
+        test.later(4 * click, () -> click(visitor, at, false, "confirm a supported " + id + " surface"));
+        test.later(5 * click, () -> {
+            test.expect(id.equals(Blocks.type(world, at.x, at.y, at.z).getId()) && count(bar, id) == 0,
+                "resurface one cell with exactly one supported " + id);
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
+            then.run();
         });
     }
 
