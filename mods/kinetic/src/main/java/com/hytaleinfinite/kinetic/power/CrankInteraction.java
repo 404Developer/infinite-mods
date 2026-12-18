@@ -13,6 +13,9 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.cli
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
+import com.hytaleinfinite.kinetic.journal.Milestones.Action;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -43,9 +46,17 @@ public final class CrankInteraction extends BlockInteraction {
             MovementStatesComponent movement = commandBuffer.getComponent(entity, MovementStatesComponent.getComponentType());
             back = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
             var player = commandBuffer.getComponent(entity, Player.getComponentType());
-            if (player != null && player.getGameMode() != GameMode.Creative) {
-                return HandCranks.turnByHand(world, block.x, block.y, block.z, back,
-                    commandBuffer.getComponent(entity, EntityStatMap.getComponentType()));
+            if (player != null) {
+                boolean turned = player.getGameMode() == GameMode.Creative
+                    ? HandCranks.turn(world, block.x, block.y, block.z, back)
+                    : HandCranks.turnByHand(world, block.x, block.y, block.z, back,
+                        commandBuffer.getComponent(entity, EntityStatMap.getComponentType()));
+                var actor = commandBuffer.getComponent(entity, PlayerRef.getComponentType());
+                if (turned && actor != null) {
+                    MilestoneTracker.action(actor, Action.CRANK);
+                    if (back) MilestoneTracker.action(actor, Action.REVERSE);
+                }
+                return turned;
             }
         }
         return HandCranks.turn(world, block.x, block.y, block.z, back);

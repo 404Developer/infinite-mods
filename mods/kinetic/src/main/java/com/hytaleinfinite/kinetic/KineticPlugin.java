@@ -252,6 +252,7 @@ public final class KineticPlugin extends JavaPlugin {
         FarmSupplies.setup(this);
         ProductionControls.setup();
         FieldGuide.setup(this);
+        com.hytaleinfinite.kinetic.journal.MilestoneTracker.setup(this);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(ShiftInteraction.ID, ShiftInteraction.class, ShiftInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
@@ -272,6 +273,7 @@ public final class KineticPlugin extends JavaPlugin {
 
     @Override
     protected void start() {
+        com.hytaleinfinite.kinetic.journal.MilestoneTracker.start(this);
         // One subclass per system: the server registers systems by class.
         BlockTracker sequencers = new BlockTracker(sequencerType) {};
         getChunkStoreRegistry().registerSystem(sequencers);

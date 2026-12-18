@@ -14,6 +14,8 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook.Lesson;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook.Scene;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook.Section;
+import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
+import com.hytaleinfinite.kinetic.journal.Milestones.Action;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -174,7 +176,7 @@ final class GuidePage extends BlockScreen {
         if (recipes || RecipeBrowser.BUTTONS.contains(button)) {
             if (recipes) {
                 if ("Lessons".equals(button)) recipes = false;
-                else if ("RecipeList".equals(button)) browser.write(inventory, slot);
+                else if ("RecipeList".equals(button)) browser.write(inventory, slot, playerRef);
                 else browser.click(button);
             } else if ("Recipes".equals(button)) {
                 recipes = true;
@@ -203,6 +205,7 @@ final class GuidePage extends BlockScreen {
                     ItemStack next = held.withMetadata(MARK, Codec.STRING, lesson.key() + "/" + step);
                     if (!isThere() || !inventory.replaceItemStackInSlot(slot, held, next).succeeded()) return;
                     held = next;
+                    MilestoneTracker.action(playerRef, Action.BOOKMARK);
                     saved = lesson;
                     savedStep = step;
                 }

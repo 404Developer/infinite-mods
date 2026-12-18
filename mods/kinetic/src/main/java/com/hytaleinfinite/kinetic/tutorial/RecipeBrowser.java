@@ -9,6 +9,9 @@ import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Group;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Match;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Part;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
+import com.hytaleinfinite.kinetic.journal.Milestones.Action;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -123,7 +126,7 @@ final class RecipeBrowser {
         return true;
     }
 
-    void write(ItemContainer bar, short slot) {
+    void write(ItemContainer bar, short slot, PlayerRef reader) {
         if (results.isEmpty()) return;
         var entry = results.get(index);
         short next = (short) ((slot + 1) % bar.getCapacity());
@@ -169,8 +172,11 @@ final class RecipeBrowser {
         var written = ShoppingListUse.write(held, goods);
         if (written == null) hint = "Use a recipe with up to nine shippable ingredients.";
         else if (!bar.replaceItemStackInSlot(next, held, written).succeeded()) hint = "The shopping list changed.";
-        else hint = "Listed one craft. Hold the list at a Stock Link and use Load."
-            + (liquid ? " Supply fluids separately." : "");
+        else {
+            hint = "Listed one craft. Hold the list at a Stock Link and use Load."
+                + (liquid ? " Supply fluids separately." : "");
+            MilestoneTracker.action(reader, Action.LIST);
+        }
     }
 
     void click(String button) {

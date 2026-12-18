@@ -21,6 +21,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
+import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
+import com.hytaleinfinite.kinetic.journal.Milestones.Action;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -67,13 +69,14 @@ public final class FieldGuide extends SimpleInstantInteraction {
         return !ItemStack.isEmpty(item) && item.getQuantity() == 1 && ITEM.equals(item.getItemId()) ? bar : null;
     }
 
-    private static String target(World world, Ref<EntityStore> ref) {
+    private static String target(World world, Ref<EntityStore> ref, PlayerRef reader) {
         var head = ref.getStore().getComponent(ref, HeadRotation.getComponentType());
         var eye = BlockHit.eye(ref.getStore(), ref);
         if (head == null || eye == null) return "";
         var pos = WorkshopAim.trace(world, eye, new Vector3d(head.getDirection()), 6);
         if (pos == null) return "";
         var block = Blocks.withoutState(Blocks.type(world, pos.x, pos.y, pos.z));
+        if (block != null) MilestoneTracker.inspect(world, reader, pos, block.getId());
         return block == null ? "" : block.getId();
     }
 
@@ -94,8 +97,9 @@ public final class FieldGuide extends SimpleInstantInteraction {
         var ref = reader.getReference();
         var player = ref.getStore().getComponent(ref, Player.getComponentType());
         if (player == null || player.getPageManager().getCustomPage() != null) return false;
-        var page = new GuidePage(reader, world, bar, target(world, ref), recipes);
+        var page = new GuidePage(reader, world, bar, target(world, ref, reader), recipes);
         player.getPageManager().openCustomPage(ref, ref.getStore(), page);
+        MilestoneTracker.action(reader, Action.READ);
         page.turnSound();
         return true;
     }

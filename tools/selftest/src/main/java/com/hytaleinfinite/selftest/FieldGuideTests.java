@@ -33,6 +33,7 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         test.step(1, this::catalogue);
         test.step(2, () -> {
             for (int i = 2; i <= 5; i++) test.place(x + 10, y + i, z + 12, SHAFT, Direction.EAST);
+            test.place(x + 9, y + 3, z + 12, "Kinetic_Creative_Motor", Direction.EAST);
         });
         return 5;
     }
@@ -87,6 +88,7 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void catalogue() {
+        new MilestoneTests(test).catalogue();
         new GuideSceneTests(test).check();
         recipes();
         Item item = Item.getAssetMap().getAsset(FieldGuide.ITEM);
@@ -376,7 +378,8 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!reader.hasPage() && SHAFT.equals(bar.getItemStack(slot).getItemId())
                 && bar.getItemStack(slot).getFromMetadataOrNull(MARK, Codec.STRING) == null,
                 "replacing a held guide closes the page and rejects a stale save");
-            finish.run();
+            new MilestoneTests(test).trial(world, reader, bar, slot, next,
+                new org.joml.Vector3i(x + 8, y + 3, z + 13), finish);
         });
     }
 

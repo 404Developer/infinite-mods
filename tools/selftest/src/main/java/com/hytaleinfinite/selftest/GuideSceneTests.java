@@ -13,6 +13,7 @@ import org.joml.Vector3d;
 
 record GuideSceneTests(SelfTest test) {
     void standalone() {
+        new MilestoneTests(test).catalogue();
         var book = GuideBook.LESSONS.stream().filter(GuideBook.Lesson::available).toList();
         test.expect(book.size() == 56 && book.stream().allMatch(l -> GuideScene.supports(l.key())
                 && l.steps().stream().allMatch(s -> s.item().startsWith("Kinetic_"))),

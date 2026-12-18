@@ -111,6 +111,9 @@ final class PretendPlayer {
     /** How their game's been told to move them: at just so much, each time. */
     private final List<Vector3d> moves = new CopyOnWriteArrayList<>();
     /** Items they see in the world, and where each is, by the game's number for it. */
+    private final List<String> milestones = new CopyOnWriteArrayList<>();
+    List<String> milestones() { return milestones; }
+
     private final Map<Integer, ItemUpdate> items = new ConcurrentHashMap<>();
     private final Map<Integer, BlockUpdate> models = new ConcurrentHashMap<>();
 
@@ -396,6 +399,9 @@ final class PretendPlayer {
                     && y >= cancel.regionMin.y && y <= cancel.regionMax.y
                     && z >= cancel.regionMin.z && z <= cancel.regionMax.z;
             });
+        } else if (packet instanceof com.hypixel.hytale.protocol.packets.interface_.Notification note
+                && note.message != null && "Workshop milestone".equals(note.message.rawText)) {
+            milestones.add(note.secondaryMessage == null ? "" : note.secondaryMessage.rawText);
         } else if (packet instanceof EntityUpdates entities) {
             for (EntityUpdate entity : entities.updates == null ? new EntityUpdate[0] : entities.updates) {
                 if (entity.removed != null) for (var remove : entity.removed) {

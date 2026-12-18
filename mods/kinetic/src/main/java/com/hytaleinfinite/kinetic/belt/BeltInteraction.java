@@ -18,6 +18,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
+import com.hytaleinfinite.kinetic.journal.Milestones.Action;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -62,6 +64,7 @@ public final class BeltInteraction extends BlockInteraction {
         switch (click) {
             case REFUSED -> SoundUtil.playSoundEvent2dToPlayer(player, KineticPlacement.REFUSED_SOUND, SoundCategory.UI);
             case BUILT -> {
+                MilestoneTracker.action(player, Action.BELT);
                 Player body = commandBuffer.getComponent(entity, Player.getComponentType());
                 ItemContainer hand = context.getHeldItemContainer();
                 if (hand != null && (body == null || body.getGameMode() != GameMode.Creative)) {
