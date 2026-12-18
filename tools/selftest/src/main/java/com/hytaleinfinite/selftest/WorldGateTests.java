@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -242,7 +243,16 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
             test.when(() -> !RailGates.status(world, pos()).equals("Train in transit"), 160, () -> {
                 test.expect(RailGates.status(world, pos()).startsWith("Gate linked"), "the recovered delivery is acknowledged");
                 test.later(90, () -> on(other, () -> arrived(other),
-                    "all saved cargo and gaps reach the other world's brake after restart", () -> {
+                    "all saved cargo and gaps reach the other world's brake after restart", () -> on(other, () -> {
+                        var remote = other.getChunkStore().getStore();
+                        var data = GateTransit.CODEC.encode(remote.getResource(type).clone(), new ExtraInfo()).asDocument();
+                        // Simulate an unrelated stream of freight displacing the entire recent history.
+                        data.remove("Received");
+                        var copy = GateTransit.CODEC.decode(data, new ExtraInfo());
+                        if (copy == null || data.getArray("LastInbound").size() != 1) return false;
+                        remote.replaceResource(type, copy);
+                        return true;
+                    }, "the most recent receipt at this origin survives eviction of the short history", () -> {
                         // Put the exact old unacknowledged outbox back, as after a lost reply.
                         store.replaceResource(type, outstanding);
                         test.expect(RailGates.status(world, pos()).equals("Train in transit"), "replay the original saved dispatch ID");
@@ -252,7 +262,7 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                                 "a repeated receipt clears the replayed outbox");
                             finish.run();
                         }));
-                    }));
+                    })));
             });
         });
     }

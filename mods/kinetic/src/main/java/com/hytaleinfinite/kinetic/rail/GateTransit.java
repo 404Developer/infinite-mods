@@ -53,6 +53,14 @@ public final class GateTransit implements Resource<ChunkStore> {
             (q, ids) -> { for (String id : ids) q.received.add(UUID.fromString(id)); },
             q -> q.received.stream().map(UUID::toString).toArray(String[]::new))
         .documentation("Delivery receipts for trains already on this world's rails.").add()
+        .append(new KeyedCodec<>("LastInbound", Codec.STRING_ARRAY), (q, rows) -> {
+            for (String row : rows) {
+                var data = BsonDocument.parse(row);
+                var origin = new Origin(UUID.fromString(data.getString("Source").getValue()), data.getInt64("At").getValue());
+                q.inbound.put(origin, UUID.fromString(data.getString("Id").getValue()));
+            }
+        }, q -> q.inbound.entrySet().stream().map(entry -> entry.getKey().write(entry.getValue())).toArray(String[]::new))
+        .documentation("Most recent receipt per departure gate, including gates whose world is offline.").add()
         .append(new KeyedCodec<>("Gates", Codec.STRING_ARRAY), (q, rows) -> {
             for (String row : rows) {
                 End gate = address(BsonDocument.parse(row));
@@ -65,6 +73,7 @@ public final class GateTransit implements Resource<ChunkStore> {
     private boolean published;
 
     private final Map<Long, Delivery> pending = new LinkedHashMap<>();
+    private final Map<Origin, UUID> inbound = new HashMap<>();
     private final LinkedHashSet<UUID> received = new LinkedHashSet<>();
     private final Map<Wagon, GatePassengers.Arrival> boarding = new java.util.IdentityHashMap<>();
     private final Map<Long, Check> checks = new HashMap<>();
@@ -90,9 +99,22 @@ public final class GateTransit implements Resource<ChunkStore> {
             data.getInt32("Gauge").getValue(), channel);
     }
 
-    private record Trip(UUID id, long origin, End target, String cars) {
+    // Each source gate can have at most one outstanding delivery. Traffic from other gates
+    // must never evict its receipt, however long that source takes to come back online.
+    private record Origin(UUID world, long pos) {
+        String write(UUID id) {
+            return new BsonDocument("Source", new BsonString(world.toString())).append("At", new BsonInt64(pos))
+                .append("Id", new BsonString(id.toString())).toJson(JSON);
+        }
+    }
+
+    private record Trip(UUID id, long origin, End target, String cars, @Nullable UUID source) {
+        @Nullable Origin sender() { return source == null ? null : new Origin(source, origin); }
+
         String write() {
-            return address(target).append("Id", new BsonString(id.toString()))
+            var data = address(target);
+            if (source != null) data.append("Source", new BsonString(source.toString()));
+            return data.append("Id", new BsonString(id.toString()))
                 .append("Origin", new BsonInt64(origin))
                 .append("Cars", new BsonString(cars)).toJson(JSON);
         }
@@ -101,7 +123,7 @@ public final class GateTransit implements Resource<ChunkStore> {
             var data = BsonDocument.parse(row);
             var target = address(data);
             return new Trip(UUID.fromString(data.getString("Id").getValue()), data.getInt64("Origin").getValue(), target,
-                data.getString("Cars").getValue());
+                data.getString("Cars").getValue(), data.containsKey("Source") ? UUID.fromString(data.getString("Source").getValue()) : null);
         }
     }
 
@@ -126,6 +148,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         var copy = new GateTransit();
         pending.forEach((pos, d) -> copy.pending.put(pos, new Delivery(d.trip)));
         copy.received.addAll(received);
+        copy.inbound.putAll(inbound);
         copy.gates.putAll(gates);
         return copy;
     }
@@ -216,7 +239,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         }
         var cars = encode(train);
         if (cars.length() > MAX_SIZE) return "Train data exceeds gate capacity";
-        var trip = new Trip(UUID.randomUUID(), from, target, cars);
+        var trip = new Trip(UUID.randomUUID(), from, target, cars, world.getWorldConfig().getUuid());
         checks.put(from, new Check(trip, guests, ask(remote, () -> {
             var projection = preview(remote, trip);
             return projection != null && GatePassengers.prepare(projection, guests) != null;
@@ -248,7 +271,9 @@ public final class GateTransit implements Resource<ChunkStore> {
 
     @Nullable private static GatePassengers.Receipt receive(World world, Trip trip, List<GatePassengers.Rider> guests) {
         var queue = of(world);
-        if (queue.received.contains(trip.id)) return GatePassengers.Receipt.EMPTY;
+        var sender = trip.sender();
+        if (queue.received.contains(trip.id) || sender != null && trip.id.equals(queue.inbound.get(sender)))
+            return GatePassengers.Receipt.EMPTY;
         var train = preview(world, trip);
         if (train == null) return null;
         var seating = GatePassengers.prepare(train, guests);
@@ -261,6 +286,7 @@ public final class GateTransit implements Resource<ChunkStore> {
             car.rail().car = w;
         }
         if (!seating.seats().isEmpty()) queue.boarding.put(train.head().wagon(), new GatePassengers.Arrival(world, seating));
+        if (sender != null) queue.inbound.put(sender, trip.id);
         queue.received.add(trip.id);
         while (queue.received.size() > 4096) queue.received.removeFirst();
         train.save();
