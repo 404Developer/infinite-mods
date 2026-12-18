@@ -1,0 +1,59 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Zinc_Ore_Sandstone.name",
+    "Description": "kinetic.items.Kinetic_Zinc_Ore.description"
+  },
+  "Categories": [
+    "Blocks.Ores"
+  ],
+  "Tags": {
+    "Type": [
+      "Ore"
+    ],
+    "Family": [
+      "Zinc"
+    ]
+  },
+  "MaxStack": 100,
+  "Icon": "Icons/ItemsGenerated/Kinetic_Zinc_Ore_Sandstone.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "DrawType": "Cube",
+    "Textures": [
+      {
+        "All": "BlockTextures/Infinite/Kinetic/Zinc_Ore_Sandstone.png",
+        "Weight": 1
+      }
+    ],
+    "Material": "Solid",
+    "Group": "Sandstone",
+    "BlockSoundSetId": "Ore",
+    "BlockParticleSetId": "Ore",
+    "ParticleColor": "#87b6c4",
+    "PhysicalMaterialId": "Stone",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "OreCopper",
+        "DropList": {
+          "Container": {
+            "Type": "Multiple",
+            "Containers": [
+              {
+                "Type": "Single",
+                "Item": {
+                  "ItemId": "Kinetic_Raw_Zinc"
+                }
+              },
+              {
+                "Type": "Single",
+                "Item": {
+                  "ItemId": "Rock_Sandstone_Cobble"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

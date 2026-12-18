@@ -162,6 +162,7 @@ public final class KineticPlugin extends JavaPlugin {
         KineticSettings.use(settings.get());
         settings.save().join();
         SignalFittings.register("Kinetic", "Riveted", "Verdigris", "Steel", "Lacquer", "Gilt", "Porcelain");
+        com.hytaleinfinite.kinetic.worldgen.ZincVeins.setup(this);
         BeltRouting.setup(this);
         sequencerType = getChunkStoreRegistry().registerComponent(Sequencer.class, Sequencer.ID, Sequencer.CODEC);
         Sequencer.register(sequencerType);

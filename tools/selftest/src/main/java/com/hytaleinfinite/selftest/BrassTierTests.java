@@ -18,7 +18,7 @@ record BrassTierTests(SelfTest test) {
 
     private void rawZinc() {
         var raw = new ItemStack("Kinetic_Raw_Zinc");
-        for (String host : List.of("Stone", "Slate", "Basalt", "Calcite", "Shale", "Lime")) {
+        for (String host : List.of("Stone", "Slate", "Basalt", "Calcite", "Shale", "Lime", "Sandstone", "Volcanic")) {
             var ore = BlockType.getAssetMap().getAsset("Kinetic_Zinc_Ore_" + host);
             String chip = "Rock_" + host + ("Calcite".equals(host) ? "" : "_Cobble");
             var drops = ItemModule.get().getRandomItemDrops(ore.getGathering().getBreaking().getDropListId());

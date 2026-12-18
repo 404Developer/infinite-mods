@@ -278,6 +278,18 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CopperWeatherSamples", Codec.INTEGER),
             (s, v) -> s.copperWeatherSamples = Math.clamp(v, 0, 10000), s -> s.copperWeatherSamples)
         .documentation("Average random selections per stage on an exposed copper roof. Zero disables weathering.").add()
+        .append(new KeyedCodec<>("ZincVeins", Codec.INTEGER),
+            (s, v) -> s.zincVeins = Math.clamp(v, 0, 12), s -> s.zincVeins)
+        .documentation("Veins attempted per new 32-block terrain section. Set to zero to disable natural zinc.").add()
+        .append(new KeyedCodec<>("ZincClusterSize", Codec.INTEGER),
+            (s, v) -> s.zincClusterSize = Math.clamp(v, 1, 32), s -> s.zincClusterSize)
+        .documentation("Maximum number of adjacent ore blocks in a zinc vein.").add()
+        .append(new KeyedCodec<>("ZincMinHeight", Codec.INTEGER),
+            (s, v) -> s.zincMinHeight = Math.clamp(v, 0, 319), s -> s.zincMinHeight)
+        .documentation("Lowest world height where new zinc veins can form, inclusive.").add()
+        .append(new KeyedCodec<>("ZincMaxHeight", Codec.INTEGER),
+            (s, v) -> s.zincMaxHeight = Math.clamp(v, 0, 319), s -> s.zincMaxHeight)
+        .documentation("Highest world height for zinc, inclusive. Below the minimum disables generation.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -421,6 +433,11 @@ public final class KineticSettings {
 
     private int copperWeatherSamples = 16;
 
+    private int zincVeins = 1;
+    private int zincClusterSize = 8;
+    private int zincMinHeight = 8;
+    private int zincMaxHeight = 95;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -499,6 +516,10 @@ public final class KineticSettings {
     public int gluedBearingReach() { return gluedBearingReach; }
     public boolean cartPickup() { return cartPickup; }
     public int copperWeatherSamples() { return copperWeatherSamples; }
+    public int zincVeins() { return zincVeins; }
+    public int zincClusterSize() { return zincClusterSize; }
+    public int zincMinHeight() { return zincMinHeight; }
+    public int zincMaxHeight() { return zincMaxHeight; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

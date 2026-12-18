@@ -8,7 +8,7 @@ from infinite_art.model import Box, save_png, write_json, quat
 from power_colours import material
 from stonework import STONE
 
-HOSTS = ("Stone", "Basalt", "Slate", "Shale", "Calcite", "Lime")
+HOSTS = ("Stone", "Basalt", "Slate", "Shale", "Calcite", "Lime", "Sandstone", "Volcanic")
 
 
 @b.painter
@@ -72,6 +72,8 @@ def build():
         catalogue = Cuts("Zinc")
         for rock in HOSTS:
             ore(catalogue, rock)
+        # Keep the handheld crystal texture stable when the list of hosts changes.
+        b._made[0] = 1120006
         raw()
     finally:
         b._made[0] = seed

@@ -199,6 +199,16 @@ public final class GuideBook {
             step("Plate_Iron", "Iron plate",
                 "Watch the head drop. Wait for it to lift and use the Depot with an empty hand to collect your plate.")),
 
+        lesson("zinc", "Find and refine zinc", Section.PRODUCTION, Scene.HEAT,
+            "ore grit crush calcite stone limestone basalt slate shale sandstone volcanic brass billet",
+            "On explored ground, mill calcite rubble for Zinc Grit.",
+            step("Zinc_Ore_Stone", "Ore",
+                "Look for pale blue crystals in fresh underground rock. By default, deposits form between heights 8 and 95."),
+            step("Raw_Zinc", "Mine",
+                "Break the ore for Raw Zinc and a piece of rock. A furnace smelts each chunk into a Zinc Bar."),
+            step("Crushing_Wheel", "Bonus",
+                "Drop Raw Zinc between two inward-turning wheels. Each chunk yields one Zinc Grit with a 50% chance of a second. Smelt the grit.")),
+
         lesson("brass", "From calcite to brass", Section.PRODUCTION, Scene.PRESS,
             "ferrule seed wheel sleeve copper valve fitting alloy crafter deployer filter tier",
             "Smelt Zinc Grit in a furnace or blast it in a fan stream.",
