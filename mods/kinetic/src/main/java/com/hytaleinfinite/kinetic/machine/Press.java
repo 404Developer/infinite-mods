@@ -7,7 +7,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import com.hytaleinfinite.api.world.BlockConfigSync;
 import com.hytaleinfinite.kinetic.mixing.Mixes;
 import javax.annotation.Nonnull;
@@ -45,7 +45,7 @@ public final class Press implements Component<ChunkStore>, BlockConfigSync.Confi
     /** What it makes of a thing, if it does of any number; or null. */
     @Nullable
     CraftingRecipe recipe(@Nullable ItemStack stack) {
-        return MachineRecipes.find(recipes, stack);
+        return AssemblySteps.pressing(recipes, stack);
     }
 
     /** How many of a thing it presses at a time. */

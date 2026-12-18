@@ -26,6 +26,31 @@ def deploying(recipe):
                              "Metadata": {"Millibuckets": mb}})
         jobs[f"Filling/Kinetic_{name}"] = job
 
+    # One stock item carries its next recipe across the whole line. Check the same marker at
+    # the next machine so a bare unfinished part cannot go straight to the trimming saw.
+    casing = "Kinetic_Unfinished_Train_Casing"
+    series = "Kinetic_Assembly_Train_Casing"
+    for step, (folder, machine, supply) in enumerate((
+        ("Deploying", "Deployer", "Kinetic_Train_Bogie"),
+        ("Deploying", "Deployer", "Kinetic_Plate_Brass"),
+        ("Pressing", "Press", None),
+        ("Filling", "Spout", "Infinite_Canister_Water"),
+        ("Cutting", "Mechanical_Saw", None),
+    ), 1):
+        key = f"{series}_{step:02}"
+        job = recipe("Kinetic_" + machine, "Kinetic_Riveted_Casing" if step == 1 else casing, 1,
+                     [("Kinetic_Train_Casing" if step == 5 else casing, 1)], 2)
+        if step > 1:
+            job["Input"][0]["Metadata"] = {"KineticAssemblyNext": key}
+        if step < 5:
+            job["Output"][0]["Metadata"] = {"KineticAssemblyNext": f"{series}_{step+1:02}"}
+        if supply:
+            part = {"ItemId": supply, "Quantity": 1}
+            if machine == "Spout":
+                part["Metadata"] = {"Millibuckets": 250}
+            job["Input"].append(part)
+        jobs[f"{folder}/{key}"] = job
+
     pour("Assembly_Tempered_Sheet_01", "Rock_Magma_Cooled", "Lava", 500, "Kinetic_Molten_Blank")
     add("Assembly_Tempered_Sheet_02", "Kinetic_Molten_Blank", None, "Kinetic_Folded_Blank")
     add("Assembly_Tempered_Sheet_03", "Kinetic_Folded_Blank", None, "Kinetic_Tempered_Sheet")

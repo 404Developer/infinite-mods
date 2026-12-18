@@ -4,7 +4,9 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
@@ -26,7 +28,10 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
+import com.hytaleinfinite.kinetic.fluid.Spout;
+import com.hytaleinfinite.kinetic.machine.SawCuts;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
@@ -106,7 +111,73 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         int end = new DeployerStrikeTests(test, world, x, y, z).schedule(finished + 151);
         test.step(end + 5, this::clear);
         test.step(end + 12, this::sweep);
-        return end + 15;
+        test.step(end + 18, this::casingLine);
+        test.step(end + 27, this::casingStock);
+        test.step(end + 147, this::casingCool);
+        test.step(end + 277, this::casingResult);
+        test.step(end + 284, this::clear);
+        test.step(end + 290, this::sweep);
+        return end + 295;
+    }
+
+    private void casingLine() {
+        // Reuse the circuit belt with the last two machines between its press and outlet.
+        line(7, false);
+        place(7, 3, 10, "Kinetic_Spout");
+        place(7, 1, 13, "Kinetic_Mechanical_Saw");
+        test.place(x + 6, y + 1, z + 13, MOTOR, EAST);
+        place(7, 1, 14, CHEST);
+    }
+
+    private void casingStock() {
+        String unfinished = "Kinetic_Unfinished_Train_Casing";
+        String group = "Kinetic_Assembly_Train_Casing_";
+        var plain = new ItemStack(unfinished);
+        test.expect(SawCuts.matching(plain, "").isEmpty() && AssemblySteps.pressing("Kinetic_Press", plain) == null,
+            "unmarked stock cannot skip to pressing or trimming");
+        for (int i = 1; i < 5; i++) {
+            var job = CraftingRecipe.getAssetMap().getAsset(group + "0" + i);
+            if (!test.expect(job != null, "find casing step " + i)) continue;
+            var work = AssemblySteps.label(job.getOutputs()[0].toItemStack());
+            var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(work, new ExtraInfo()), new ExtraInfo());
+            var next = CraftingRecipe.getAssetMap().getAsset(group + "0" + (i + 1));
+            test.expect(work.equals(saved) && unfinished.equals(saved.getItemId()) && next != null
+                    && AssemblySteps.ready(next, saved) && !AssemblySteps.ready(job, saved)
+                    && saved.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC) != null
+                    && (AssemblySteps.pressing("Kinetic_Press", saved) != null) == (i == 2)
+                    && !SawCuts.matching(saved, "").isEmpty() == (i == 4),
+                "the same marked casing survives save and advertises only its next operation at " + i + " · " + saved);
+        }
+        KineticSource.set(world, x + 6, y + 1, z + 2, 128);
+        KineticSource.set(world, x + 6, y + 1, z + 13, -128);
+        for (int j : new int[]{4, 6, 8}) {
+            KineticSource.set(world, x + 8, y + (j == 8 ? 3 : 4), z + j, 256);
+        }
+        put(7, 3, 4, "Kinetic_Train_Bogie", 1);
+        put(7, 3, 6, "Kinetic_Plate_Brass", 1);
+        var spout = Spout.at(world, x + 7, y + 3, z + 10);
+        test.expect(spout != null && spout.insert("Water", 249, false) == 249,
+            "prime the casing cooler one millibucket short");
+        put(7, 3, 2, "Kinetic_Riveted_Casing", 1);
+    }
+
+    private void casingCool() {
+        var spout = Spout.at(world, x + 7, y + 3, z + 10);
+        var top = ItemLookup.worktop(world, x + 7, y + 1, z + 10);
+        var work = top == null ? null : top.held();
+        test.expect(!ItemStack.isEmpty(work) && "Kinetic_Unfinished_Train_Casing".equals(work.getItemId())
+                && "Kinetic_Assembly_Train_Casing_04".equals(work.getFromMetadataOrNull("KineticAssemblyNext", Codec.STRING))
+                && spout.amount() == 249 && arm(7, 4).hand() == null && arm(7, 6).hand() == null,
+            "a short spout holds one pressed workpiece after two paid assembly steps · " + work);
+        spout.insert("Water", 1, false);
+    }
+
+    private void casingResult() {
+        var box = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x + 7, y + 1, z + 14);
+        var output = Containers.stacks(box.getItemContainer());
+        test.expect(output.equals(List.of(new ItemStack("Kinetic_Train_Casing")))
+                && Spout.at(world, x + 7, y + 3, z + 10).amount() == 0,
+            "two deployers, press, measured cooling and saw finish one clean train casing · " + output);
     }
 
     private void clear() {

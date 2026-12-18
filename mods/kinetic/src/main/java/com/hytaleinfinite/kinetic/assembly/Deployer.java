@@ -222,7 +222,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         if (!expected.ready(hand) || !expected.equals(SequencedAssembly.find(top.held(), hand))) {
             return false;
         }
-        if (!top.make(1, List.of(DriveAssembly.apply(top.held(), expected.result())), simulate)) {
+        if (!top.make(1, List.of(expected.product(top.held())), simulate)) {
             return false;
         }
         if (!simulate) {

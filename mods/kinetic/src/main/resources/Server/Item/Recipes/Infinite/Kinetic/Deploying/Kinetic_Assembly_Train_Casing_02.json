@@ -1,0 +1,38 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Unfinished_Train_Casing",
+      "Quantity": 1,
+      "Metadata": {
+        "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_02"
+      }
+    },
+    {
+      "ItemId": "Kinetic_Plate_Brass",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Unfinished_Train_Casing",
+    "Quantity": 1,
+    "Metadata": {
+      "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_03"
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Unfinished_Train_Casing",
+      "Quantity": 1,
+      "Metadata": {
+        "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_03"
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Deployer"
+    }
+  ],
+  "TimeSeconds": 2
+}

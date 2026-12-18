@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.mixing.Basin;
 import com.hytaleinfinite.kinetic.mixing.BasinSurface;
@@ -135,7 +136,7 @@ public final class Presses {
     private static boolean make(Worktop top, CraftingRecipe recipe, boolean simulate) {
         if (DriveAssembly.press(recipe, top.held())) return DriveAssembly.make(top, simulate);
         int cost = Press.needed(recipe);
-        var output = CraftingManager.getOutputItemStacks(recipe);
+        var output = AssemblySteps.label(CraftingManager.getOutputItemStacks(recipe));
         if (!KineticSettings.current().bulkPressing()) return top.make(cost, output, simulate);
         int high = ProcessingBatch.jobs(recipe, top.held(), cost, 9);
         if (high < 1) return false;
@@ -204,7 +205,7 @@ public final class Presses {
         }
         if (!simulate) {
             var outputs = DriveAssembly.press(lying.recipe, lying.input) ? List.of(DriveAssembly.pressed(lying.input))
-                : ProcessingBatch.pressed(CraftingManager.getOutputItemStacks(lying.recipe), lying.jobs);
+                : ProcessingBatch.pressed(AssemblySteps.label(CraftingManager.getOutputItemStacks(lying.recipe)), lying.jobs);
             for (ItemStack made : outputs) {
                 DroppedItems.drop(world, x + 0.5, y - 0.9, z + 0.5, made);
             }

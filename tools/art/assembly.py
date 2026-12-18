@@ -317,11 +317,24 @@ def sheet_part(stage):
     return Model(parts)
 
 
+def rail_blank(stage):
+    """Untrimmed brass straps over the split steel frame of a small bogie."""
+    parts = [*case("Sole", 22, 2, 5, GRAPHITE, hole=12), *case("Bed", 20, 5, 10, STEEL, hole=12)]
+    for i, end in enumerate((-1, 1)):
+        parts.append(Box(f"Band{i}", (6 * end, 11, 0), size=(4, 2, 24), paint=b.metal(BRASS)))
+        parts.append(Box(f"Axle{i}", (0, 3, 6 * end), size=(26, 3, 3), paint=b.metal(GRAPHITE)))
+    for i, (sx, sz) in enumerate(CORNERS):
+        parts.append(Box(f"Wheel{i}", (12.5 * sx, 4, 6 * sz), size=(4, 8, 8), paint=b.metal(STEEL)))
+        parts.append(Box(f"Bolt{i}", (6 * sx, 12.5, 8 * sz), size=(2, 1, 2), paint=b.metal(GRAPHITE)))
+    return Model(parts)
+
+
 STAGES = (
     (drive_part, ("Toothed_Disc", "Drive_Core", "Precision_Drive", "Unfinished_Drive")),
     (circuit_part, ("Traced_Plate", "Crystal_Board", "Control_Circuit")),
     (frame_part, ("Braced_Plate", "Half_Frame", "Braced_Frame", "Rugged_Frame")),
     (sheet_part, ("Molten_Blank", "Folded_Blank", "Tempered_Sheet")),
+    (rail_blank, ("Unfinished_Train_Casing",)),
 )
 
 
@@ -330,9 +343,11 @@ def labels(key):
             "Icon": f"Icons/ItemsGenerated/{key}.png"}
 
 
-def materials():
+def materials(only=None):
     for series, (make, names) in enumerate(STAGES):
         for stage, name in enumerate(names):
+            if only is not None and name != only:
+                continue
             b._made[0] = 37000 + series * 200
             key = "Kinetic_" + name
             body = make(stage)

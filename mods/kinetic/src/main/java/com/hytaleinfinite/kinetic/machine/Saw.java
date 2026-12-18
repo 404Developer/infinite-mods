@@ -6,6 +6,7 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.ContainerPort;
@@ -214,7 +215,7 @@ public final class Saw implements Component<ChunkStore> {
                 processed = true;
             }
         } else if (recipe != null) {
-            List<ItemStack> result = ProcessingBatch.cut(recipe, jobs);
+            List<ItemStack> result = AssemblySteps.label(ProcessingBatch.cut(recipe, jobs));
             if (new SimpleItemContainer(load.getCapacity()).canAddItemStacks(result)) {
                 load.clear();
                 load.addItemStacks(result);

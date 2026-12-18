@@ -1,0 +1,35 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Riveted_Casing",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Train_Bogie",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Unfinished_Train_Casing",
+    "Quantity": 1,
+    "Metadata": {
+      "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_02"
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Unfinished_Train_Casing",
+      "Quantity": 1,
+      "Metadata": {
+        "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_02"
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Deployer"
+    }
+  ],
+  "TimeSeconds": 2
+}

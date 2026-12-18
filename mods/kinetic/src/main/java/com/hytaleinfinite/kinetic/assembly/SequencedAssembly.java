@@ -25,7 +25,22 @@ final class SequencedAssembly {
     private SequencedAssembly() {}
 
     /** The first ingredient lies on the worktop. The second goes in the hand. Zero cost means a tool. */
-    record Application(String work, String part, int cost, String result) {
+    record Application(String work, String part, int cost, String result, @Nullable CraftingRecipe recipe) {
+        Application(String work, String part, int cost, String result) {
+            this(work, part, cost, result, null);
+        }
+
+        boolean accepts(ItemStack stock) {
+            return work.equals(stock.getItemId()) && (recipe == null || AssemblySteps.ready(recipe, stock));
+        }
+
+        ItemStack product(ItemStack stock) {
+            if (recipe != null && recipe.getOutputs()[0].getMetadata() != null) {
+                return AssemblySteps.label(recipe.getOutputs()[0].toItemStack());
+            }
+            return DriveAssembly.apply(stock, result);
+        }
+
         boolean ready(@Nullable ItemStack held) {
             return !ItemStack.isEmpty(held) && part.equals(held.getItemId())
                 && (polishing() ? DepotTools.remaining(held) > 0 : cost == 0 ? !held.isBroken() : held.getQuantity() >= cost);
@@ -62,7 +77,7 @@ final class SequencedAssembly {
             if (in != null && in.length == 2 && in[0].getItemId() != null && in[0].getQuantity() == 1
                     && in[1].getItemId() != null && in[1].getQuantity() > 0
                     && out != null && out.length == 1 && out[0].getItemId() != null && out[0].getQuantity() == 1) {
-                jobs.add(new Application(in[0].getItemId(), in[1].getItemId(), in[1].getQuantity(), out[0].getItemId()));
+                jobs.add(new Application(in[0].getItemId(), in[1].getItemId(), in[1].getQuantity(), out[0].getItemId(), recipe));
             }
         }
         current = new Catalogue(recipes, List.copyOf(jobs));
@@ -95,7 +110,7 @@ final class SequencedAssembly {
         String id = work.getItemId();
         String part = ItemStack.isEmpty(held) ? null : held.getItemId();
         for (Application job : applications()) {
-            if (id.equals(job.work) && (part == null || part.equals(job.part))) {
+            if (job.accepts(work) && (part == null || part.equals(job.part))) {
                 return job;
             }
         }
@@ -133,7 +148,7 @@ final class SequencedAssembly {
             if (work == null && part != null && part.getItemId().equals(job.part) && job.work.startsWith("Kinetic_Stripped_")) {
                 if (!woodShown) lines.add("Set any stripped wood within reach for " + name(job.result));
                 woodShown = true;
-            } else if (work != null && work.getItemId().equals(job.work)) {
+            } else if (work != null && job.accepts(work)) {
                 lines.add("Load " + job.requirement() + " for " + name(job.result));
             } else if (work == null && part != null && part.getItemId().equals(job.part)) {
                 lines.add("Set " + name(job.work) + " within reach for " + name(job.result));
@@ -147,7 +162,7 @@ final class SequencedAssembly {
             return false;
         }
         List<CraftingRecipe> all = new ArrayList<>();
-        for (String machine : List.of(Deployer.BLOCK, PRESS)) {
+        for (String machine : List.of(Deployer.BLOCK, PRESS, SAW)) {
             for (CraftingRecipe recipe : MachineRecipes.of(machine)) {
                 var input = recipe.getInput();
                 var out = recipe.getOutputs();
@@ -165,7 +180,7 @@ final class SequencedAssembly {
             var input = step.getInput();
             boolean restart = DriveAssembly.UNFINISHED.equals(work.getItemId())
                 && step.getId().equals(DriveAssembly.GROUP + "_01");
-            if (!restart && !work.getItemId().equals(input[0].getItemId())) {
+            if (!restart && (!work.getItemId().equals(input[0].getItemId()) || !AssemblySteps.ready(step, work))) {
                 continue;
             }
             String group = group(step);
@@ -173,9 +188,12 @@ final class SequencedAssembly {
                 .sorted(Comparator.comparing(CraftingRecipe::getId)).toList();
             String goal = route.getLast().getOutputs()[0].getItemId();
             if (DriveAssembly.FINISHED.equals(goal)) lines.add(DriveAssembly.progress(work));
-            lines.add(name(goal) + " · step " + (route.indexOf(step) + 1) + " of " + route.size());
+            int done = route.indexOf(step);
+            lines.add(name(goal) + " · step " + (done + 1) + " of " + route.size());
+            if (route.size() <= 16) lines.add("[" + "=".repeat(done) + ".".repeat(route.size() - done) + "]");
             var pour = SpoutRecipes.all().stream().filter(job -> job.recipe() == step).findFirst().orElse(null);
             lines.add(pour != null ? "Next · use a Spout with " + pour.label()
+                : MachineRecipes.of(SAW).contains(step) ? "Next · trim on a Mechanical Saw"
                 : input.length == 1 ? "Next · use a Kinetic Press"
                 : "Next · load " + Format.items(new ItemStack(input[1].getItemId(), Math.max(1, input[1].getQuantity())))
                 + " into a Deployer");

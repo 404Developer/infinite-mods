@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -18,7 +19,7 @@ public final class SpoutRecipes {
         public String label() { return amount + " mB of " + FluidContainers.name(liquid); }
 
         LiquidMeasure transfer() {
-            return new LiquidMeasure(liquid, amount, recipe.getOutputs()[0].toItemStack());
+            return new LiquidMeasure(liquid, amount, AssemblySteps.label(recipe.getOutputs()[0].toItemStack()));
         }
     }
 
@@ -53,7 +54,8 @@ public final class SpoutRecipes {
     static Pour match(@Nullable ItemStack work, String liquid) {
         if (ItemStack.isEmpty(work)) return null;
         for (var job : all()) {
-            if (work.getItemId().equals(job.work) && (liquid.isEmpty() || job.liquid.equals(liquid))) return job;
+            if (work.getItemId().equals(job.work) && (liquid.isEmpty() || job.liquid.equals(liquid))
+                    && AssemblySteps.ready(job.recipe, work)) return job;
         }
         return null;
     }

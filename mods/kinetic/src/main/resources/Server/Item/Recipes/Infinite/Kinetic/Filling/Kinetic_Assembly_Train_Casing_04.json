@@ -1,0 +1,41 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Unfinished_Train_Casing",
+      "Quantity": 1,
+      "Metadata": {
+        "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_04"
+      }
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Unfinished_Train_Casing",
+    "Quantity": 1,
+    "Metadata": {
+      "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_05"
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Unfinished_Train_Casing",
+      "Quantity": 1,
+      "Metadata": {
+        "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_05"
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Spout"
+    }
+  ],
+  "TimeSeconds": 2
+}

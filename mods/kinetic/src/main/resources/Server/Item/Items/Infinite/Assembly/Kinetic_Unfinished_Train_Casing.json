@@ -1,0 +1,36 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Unfinished_Train_Casing.name",
+    "Description": "kinetic.items.Kinetic_Unfinished_Train_Casing.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Unfinished_Train_Casing.png",
+  "Categories": [
+    "Infinite.Materials"
+  ],
+  "IconProperties": {
+    "Scale": 1,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -3
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Assembly/Unfinished_Train_Casing.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Assembly/Unfinished_Train_Casing.png",
+  "PlayerAnimationsId": "Item",
+  "Tags": {
+    "Type": [
+      "Ingredient"
+    ]
+  },
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "ItemSoundSetId": "ISS_Items_Ingots",
+  "MaxStack": 100,
+  "DropOnDeath": true
+}

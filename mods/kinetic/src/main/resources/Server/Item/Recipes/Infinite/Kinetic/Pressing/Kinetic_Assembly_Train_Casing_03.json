@@ -1,0 +1,34 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Unfinished_Train_Casing",
+      "Quantity": 1,
+      "Metadata": {
+        "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_03"
+      }
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Unfinished_Train_Casing",
+    "Quantity": 1,
+    "Metadata": {
+      "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_04"
+    }
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Unfinished_Train_Casing",
+      "Quantity": 1,
+      "Metadata": {
+        "KineticAssemblyNext": "Kinetic_Assembly_Train_Casing_04"
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Press"
+    }
+  ],
+  "TimeSeconds": 2
+}

@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import java.util.ArrayList;
@@ -72,7 +73,8 @@ public final class SawCuts {
     }
 
     private static boolean accepts(CraftingRecipe recipe, ItemStack stock) {
-        return needed(recipe) <= stock.getQuantity() && CraftingManager.matches(recipe.getInput()[0], stock);
+        return needed(recipe) <= stock.getQuantity() && AssemblySteps.ready(recipe, stock)
+            && CraftingManager.matches(recipe.getInput()[0], stock);
     }
 
     /** Also used by the Probe to suggest stock for a sample, even on an empty table. */
