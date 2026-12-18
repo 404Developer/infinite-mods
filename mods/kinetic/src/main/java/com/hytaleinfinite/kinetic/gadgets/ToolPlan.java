@@ -37,6 +37,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
     record Edit(long pos, Block before, Block after) {
         Vector3i at() { return new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)); }
         boolean rotate() { return before.type == after.type; }
+        boolean door() { return Gadgets.DOOR.equals(before.id()); }
         boolean costs() { return !after.empty() && !rotate(); }
         boolean yields() { return !before.empty() && !rotate(); }
     }
@@ -73,6 +74,16 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         String label = settings.label();
         if (WrenchInteraction.ID.equals(settings.id())) {
             if (!wrenchable(target.id())) return null;
+            if (Gadgets.DOOR.equals(target.id())) {
+                if (!hand.crouch()) {
+                    hand.tell("Right-click to change door mode. Crouch and left-click to collect a closed panel.");
+                    return null;
+                }
+                // Keep the visible hit for reach checks, but remove and refund only the lower block.
+                pos = Blocks.origin(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                target = block(world, pos);
+                if (target == null || !Gadgets.DOOR.equals(target.id())) return null;
+            }
             label = (hand.crouch() ? "Dismantle " : "Rotate ") + GadgetSettings.name(target.id());
             if (aim.chosen() != null && hand.crouch()) return null;
             var rotation = hand.crouch() ? null : aim.chosen() != null
@@ -122,6 +133,10 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         for (var edit : edits) {
             boolean pickup = WrenchInteraction.ID.equals(settings.id()) && edit.after().empty() && edits.size() == 1;
             if (!ToolSafety.allowed(world, edit, pickup)) {
+                if (pickup && edit.door()) {
+                    hand.tell("Close and unpower the door row. Check both halves for attachments and obstructions.");
+                    return null;
+                }
                 if (pickup && "Kinetic_Music_Box".equals(edit.before().id())) {
                     hand.tell("Check supports and permissions. Take out the cylinder and close the Music Box before pickup.");
                     return null;

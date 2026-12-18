@@ -1013,7 +1013,8 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
                 "a selection cannot turn the part that replaced the piston");
             test.place(at.x, at.y, at.z, "air", Direction.UP);
-            musicBox(visitor, at, motion, bag, delay, () -> collectParts(visitor, at, motion, bag, delay, restore));
+            musicBox(visitor, at, motion, bag, delay, () -> doorPickup(visitor, at, motion, bag, delay,
+                () -> collectParts(visitor, at, motion, bag, delay, restore)));
         });
     }
 
@@ -1050,6 +1051,60 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                     && count(bag, tune.getItemId()) == cylinders, "recover the empty Music Box exactly once");
             if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
             then.run();
+        });
+    }
+
+    private void doorPickup(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
+                            ItemContainer bag, int delay, Runnable then) {
+        int panels = count(bag, Gadgets.DOOR);
+        var above = new Vector3i(at).add(0, 1, 0);
+        var mate = new Vector3i(at).add(1, 0, 0);
+        test.place(at.x, at.y, at.z, Gadgets.DOOR, Direction.UP);
+        test.place(mate.x, mate.y, mate.z, Gadgets.DOOR, Direction.UP);
+        stance(motion, false);
+        test.later(delay, () -> click(visitor, above, false, "cycle mode from the upper door handle"));
+        test.later(2 * delay, () -> {
+            var second = WorkshopDoor.at(world, mate.x, mate.y, mate.z);
+            test.expect(second != null && second.mode() == 1 && WorkshopDoor.toggle(world, mate.x, mate.y, mate.z),
+                "right-click still changes the whole row and either handle opens it");
+            stance(motion, true);
+            click(visitor, at, true, "request pickup while the doors are moving");
+        });
+        int swing = world.getTps() / 2 + 7;
+        int close = 2 * delay + swing;
+        test.later(close, () -> {
+            test.expect(WorkshopDoor.at(world, above.x, above.y, above.z) != null && count(bag, Gadgets.DOOR) == panels
+                    && WorkshopDoor.toggle(world, mate.x, mate.y, mate.z),
+                "an opening door stays intact and can close from the other handle");
+        });
+        test.later(close + swing, () -> {
+            var guard = BreakGuard.protect(world, above);
+            click(visitor, at, true, "try to collect a door protected only at the top");
+            test.later(delay, () -> {
+                guard.close();
+                test.expect(guard.denied() == 1 && count(bag, Gadgets.DOOR) == panels
+                        && WorkshopDoor.at(world, above.x, above.y, above.z) != null,
+                    "a denial at the upper filler keeps both cells and pays nothing");
+                click(visitor, above, true, "pick up a closed panel from the top");
+            });
+            test.later(2 * delay, () -> {
+                var second = WorkshopDoor.at(world, mate.x, mate.y, mate.z);
+                test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))
+                        && Blocks.isClear(Blocks.type(world, above.x, above.y, above.z))
+                        && Blocks.origin(world, above.x, above.y, above.z) == BlockPos.pack(above.x, above.y, above.z)
+                        && count(bag, Gadgets.DOOR) == panels + 1 && second != null && second.mode() == 1
+                        && Blocks.DEFAULT_STATE.equals(Blocks.state(world, mate.x, mate.y, mate.z)),
+                    "both cells clear for one refund and the remaining panel keeps its mode");
+                click(visitor, mate, true, "collect the last closed door from below");
+            });
+            test.later(3 * delay, () -> {
+                test.expect(Blocks.isClear(Blocks.type(world, mate.x, mate.y, mate.z))
+                        && Blocks.isClear(Blocks.type(world, mate.x, mate.y + 1, mate.z)) && count(bag, Gadgets.DOOR) == panels + 2,
+                    "two panels return exactly two doors with no leftover upper blocks");
+                for (var door : new Vector3i[]{at, mate}) if (!Blocks.isClear(Blocks.type(world, door.x, door.y, door.z)))
+                    test.place(door.x, door.y, door.z, "air", Direction.UP);
+                then.run();
+            });
         });
     }
 

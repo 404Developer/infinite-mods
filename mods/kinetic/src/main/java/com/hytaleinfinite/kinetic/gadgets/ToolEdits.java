@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.freight.Freight;
@@ -74,7 +75,7 @@ final class ToolEdits {
                 } else if (!write(world, edit, edit.after())) break;
             }
             complete = attempted == plan.edits().size()
-                && plan.edits().stream().allMatch(e -> e.after().equals(ToolPlan.block(world, e.pos())));
+                && plan.edits().stream().allMatch(e -> matches(world, e, e.after()));
         } finally {
             if (!complete) {
                 int retained = rollback(world, plan, attempted);
@@ -103,11 +104,12 @@ final class ToolEdits {
         if (!hand.valid()) return false;
         var ref = hand.ref();
         var grid = hand.world().getChunkStore();
-        if (!edit.before().empty()) {
-            var event = new BreakBlockEvent(grid, hand.tool(), edit.at(), edit.before().type());
-            ref.getStore().invoke(ref, event);
-            if (event.isCancelled() || !edit.at().equals(event.getTargetBlock()) || event.getBlockType() != edit.before().type()
-                    || !hand.tool().equals(event.getItemInHand()) || !hand.valid()) return false;
+        if (!edit.before().empty() && !canBreak(hand, edit)) return false;
+        if (edit.door()) {
+            long above = BlockPos.offset(edit.pos(), Direction.UP);
+            var top = ToolPlan.block(hand.world(), above);
+            if (top == null || !Gadgets.DOOR.equals(top.id())
+                    || !canBreak(hand, new ToolPlan.Edit(above, top, edit.after()))) return false;
         }
         if (!edit.after().empty()) {
             // A turn uses the actual wrench. Reporting a fresh shaft would trigger belt insertion handlers.
@@ -118,6 +120,13 @@ final class ToolEdits {
                     || !edit.after().rotation().equals(event.getRotation()) || !item.equals(event.getItemInHand())) return false;
         }
         return true;
+    }
+
+    private static boolean canBreak(GadgetHand hand, ToolPlan.Edit edit) {
+        var event = new BreakBlockEvent(hand.world().getChunkStore(), hand.tool(), edit.at(), edit.before().type());
+        hand.ref().getStore().invoke(hand.ref(), event);
+        return !event.isCancelled() && edit.at().equals(event.getTargetBlock()) && event.getBlockType() == edit.before().type()
+            && hand.tool().equals(event.getItemInHand()) && hand.valid();
     }
 
     /** Only exact plain stacks can pay for a block. Never consume named or configured gear. */
@@ -143,9 +152,11 @@ final class ToolEdits {
         var section = Blocks.sectionRef(world, at.x, at.y, at.z);
         if (section == null) return false;
         int id = to.empty() ? BlockType.EMPTY_ID : BlockType.getAssetMap().getIndex(to.type().getId());
+        // Let the world update the door filler from the lower cell, including on rollback.
+        int flags = edit.door() ? FLAGS & ~(SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER) : FLAGS;
         boolean changed = edit.rotate() ? Blocks.reorient(world, at.x, at.y, at.z, to.rotation())
             : BlockOperations.setBlock(world.getChunkStore(), section, at.x, at.y, at.z, id,
-                to.type(), to.rotation().index(), FillerBlockUtil.NO_FILLER, FLAGS);
+                to.type(), to.rotation().index(), FillerBlockUtil.NO_FILLER, flags);
         var part = WrenchInteraction.part(edit.before().id());
         if (changed && part != null) part.changed(world, edit.pos());
         if (changed && !edit.before().empty() && KineticBlock.of(edit.before().type()) != null) {
@@ -153,7 +164,18 @@ final class ToolEdits {
             network.markDirtyAround(at.x, at.y, at.z);
             if (edit.rotate()) network.refreshLater(at.x, at.y, at.z);
         }
-        return changed && to.equals(ToolPlan.block(world, edit.pos()));
+        return changed && matches(world, edit, to);
+    }
+
+    private static boolean matches(World world, ToolPlan.Edit edit, ToolPlan.Block to) {
+        if (!to.equals(ToolPlan.block(world, edit.pos()))) return false;
+        if (!edit.door()) return true;
+        var at = edit.at();
+        var top = ToolPlan.block(world, BlockPos.offset(edit.pos(), Direction.UP));
+        if (top == null) return false;
+        long origin = Blocks.origin(world, at.x, at.y + 1, at.z);
+        return to.empty() ? top.empty() && origin == BlockPos.offset(edit.pos(), Direction.UP)
+            : Gadgets.DOOR.equals(top.id()) && origin == edit.pos();
     }
 
     /** Undo only our own writes. Never refund material still represented by an unverified cell. */

@@ -1,11 +1,13 @@
 package com.hytaleinfinite.kinetic.gadgets;
 
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
@@ -14,6 +16,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
@@ -60,11 +63,7 @@ final class ToolSafety {
         long pos = edit.pos();
         var rules = world.getGameplayConfig().getWorldConfig();
         var old = edit.before();
-        var net = KineticNetworks.of(world);
-        if (y <= 0 || !old.equals(ToolPlan.block(world, pos))
-                || net.isCarried(x, y, z) || net.carrying(x, y, z) != null || net.isSwept(x, y, z)
-                || Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
-                || GantryDisplays.sceneryMoving(world, pos) || GantryDisplays.mounted(world, pos)
+        if (y <= 0 || !old.equals(ToolPlan.block(world, pos)) || moving(world, pos)
                 || !edit.after().empty() && (!rules.isBlockPlacementAllowed() || !edit.rotate() && KineticPlacement.isInWheel(world, at))) {
             return false;
         }
@@ -81,6 +80,35 @@ final class ToolSafety {
             return WrenchParts.allowed(world, edit, pickup);
         }
         return BlockMotion.movable(world, pos);
+    }
+
+    private static boolean moving(World world, long pos) {
+        var net = KineticNetworks.of(world);
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        return net.isCarried(x, y, z) || net.carrying(x, y, z) != null || net.isSwept(x, y, z)
+            || Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
+            || GantryDisplays.sceneryMoving(world, pos) || GantryDisplays.mounted(world, pos);
+    }
+
+    /** The top of a door is a filler, so a normal single-cell intact check would reject it. */
+    static boolean door(World world, ToolPlan.Edit edit) {
+        long root = edit.pos(), above = BlockPos.offset(root, Direction.UP);
+        var at = edit.at();
+        var spaces = Blocks.spaces(world, at.x, at.y, at.z);
+        if (spaces.length != 2 || spaces[0] != root || spaces[1] != above) return false;
+        var top = ToolPlan.block(world, above);
+        int x = at.x, y = at.y + 1, z = at.z;
+        if (top == null || !Gadgets.DOOR.equals(top.id()) || Blocks.origin(world, x, y, z) != root
+                || moving(world, above) || Fluids.fluid(world, x, y, z) != null || Bonds.group(world, above).length != 1
+                || !world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed(top.type())
+                || BlockBreaking.hardness(top.type()) < 0 || supportsSomething(world, above, top.type())
+                || BlockMotion.occupied(world, BlockPos.offset(above, Direction.UP))) return false;
+        var section = Blocks.sectionRef(world, x, y, z);
+        if (section == null) return false;
+        var health = world.getChunkStore().getStore().getComponent(section, BlockHealthModule.get().getBlockHealthSectionComponentType());
+        int index = ChunkUtil.indexBlock(x & ChunkUtil.SIZE_MASK, y & ChunkUtil.SIZE_MASK, z & ChunkUtil.SIZE_MASK);
+        return (health == null || !health.isDamaged(index) && !health.isFragile(index))
+            && WorkshopDoor.canCollect(world, root);
     }
 
     private static boolean supportsSomething(World world, long pos, BlockType moving) {

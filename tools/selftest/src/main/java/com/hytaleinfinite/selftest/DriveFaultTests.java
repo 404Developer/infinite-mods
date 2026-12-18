@@ -1,18 +1,10 @@
 package com.hytaleinfinite.selftest;
 
-import com.hypixel.hytale.component.ArchetypeChunk;
-import com.hypixel.hytale.component.CommandBuffer;
-import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.component.query.Query;
-import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
-import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
-import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
@@ -21,7 +13,6 @@ import com.hytaleinfinite.api.kinetic.KineticSounds;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import javax.annotation.Nonnull;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -31,23 +22,6 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
     private static final String SHAFT = "Kinetic_Shaft";
     private static final String COG = "Kinetic_Cogwheel";
     private static final String LARGE = "Kinetic_Large_Cogwheel";
-    private static volatile DriveFaultTests active;
-    private static volatile int denials;
-
-    static final class Protection extends EntityEventSystem<EntityStore, BreakBlockEvent> {
-        Protection() { super(BreakBlockEvent.class); }
-        @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
-        @Override
-        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
-                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull BreakBlockEvent event) {
-            var trial = active;
-            if (trial != null && store.getExternalData().getWorld() == trial.world
-                    && event.getTargetBlock().equals(trial.x + 1, trial.y, trial.z + 4)) {
-                denials++;
-                event.setCancelled(true);
-            }
-        }
-    }
 
     void tuning(PretendPlayer visitor, Runnable done) {
         visitor.stand(x + 5.5, y, z + 2.5);
@@ -94,8 +68,7 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     void use(PretendPlayer visitor, Runnable done) {
-        denials = 0;
-        active = this;
+        var guard = BreakGuard.protect(world, new Vector3i(x + 1, y, z + 4));
         visitor.stand(x + 7.5, y, z + 6.5);
         for (int row : new int[]{0, 4, 8, 12, 16, 20}) {
             for (int i = 0; i <= 3; i++) {
@@ -127,7 +100,7 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
                     test.expect(open(1, 0, 0) && count(0, SHAFT) == 1 && networks.speed(x, y, z) == 16
                         && networks.speed(x + 2, y, z) == 16, "the opposing motors recover and drop only their new connector");
                     var blocked = networks.node(x + 1, y, z + 4);
-                    test.expect(denials == 1 && blocked != null && blocked.network().status() == KineticNetworks.Status.JAMMED
+                    test.expect(guard.denied() == 1 && blocked != null && blocked.network().status() == KineticNetworks.Status.JAMMED
                         && count(4, SHAFT) == 0, "a cancelled break leaves a jam intact without a drop");
                     test.expect(open(1, 1, 9) && count(8, COG) == 1 && networks.speed(x + 1, y, z + 8) == 192,
                         "an overspeed small cog drops and leaves its large driver running");
@@ -137,7 +110,7 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
                     test.expect(cancelled != null && cancelled.network().status() == KineticNetworks.Status.JAMMED
                         && count(16, SHAFT) == 0, "cancelled placement never authorizes a fault drop");
                 } finally {
-                    active = null;
+                    guard.close();
                     flicker(0, done);
                 }
             });

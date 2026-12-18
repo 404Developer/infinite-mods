@@ -229,6 +229,16 @@ public final class WorkshopDoor implements Component<ChunkStore> {
         return Blocks.DEFAULT_STATE.equals(phase(state)) ? d.mode : -1;
     }
 
+    /** Check the whole linked row, including train requests that have not yet opened the panels. */
+    static boolean canCollect(World world, long pos) {
+        var panels = row(world, pos);
+        if (panels.isEmpty() || powered(world, panels)) return false;
+        for (var panel : panels) {
+            if (travelMode(world, panel.pos) < 0 || panel.occupied(world)) return false;
+        }
+        return true;
+    }
+
     public static boolean lower(World world, long pos, int mode) {
         var d = root(world, pos);
         if (d == null || mode < 0 || mode >= MODES.length) return false;

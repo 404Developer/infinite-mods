@@ -93,7 +93,7 @@ final class WrenchParts {
     private WrenchParts() {}
 
     static boolean matches(String id) {
-        return secondary(id) || WrenchInteraction.part(id) != null || RailRiders.passengerSeat(id)
+        return secondary(id) || Gadgets.DOOR.equals(id) || WrenchInteraction.part(id) != null || RailRiders.passengerSeat(id)
             || id != null && id.startsWith("Kinetic_")
                 && (MACHINES.contains(id.substring(8)) || Toolbox.TINTS.containsValue(id) || Cladding.frame(id));
     }
@@ -127,7 +127,7 @@ final class WrenchParts {
     /** Local +Y is the working end of axial parts. Level machines keep their base down. */
     @Nullable
     static RotationTuple orient(ToolPlan.Block block, Direction chosen) {
-        if (!matches(block.id()) || WrenchInteraction.part(block.id()) != null) return null;
+        if (!matches(block.id()) || Gadgets.DOOR.equals(block.id()) || WrenchInteraction.part(block.id()) != null) return null;
         if (FreightFacing.press(block.id()) || "Kinetic_Factory_Gauge".equals(block.id())) return FreightFacing.outward(chosen);
         if (!level(block)) return RotationTuple.get(Blocks.rotationFacing(chosen));
         if (chosen.dy != 0) return null;
@@ -142,6 +142,7 @@ final class WrenchParts {
      * that case tip the axis over. Machines with a level base turn in their mounting plane. */
     @Nullable
     static RotationTuple turn(ToolPlan.Block block, Direction face) {
+        if (Gadgets.DOOR.equals(block.id())) return null;
         var part = WrenchInteraction.part(block.id());
         if (part != null) return part.turn(block.type(), block.rotation());
         var old = block.rotation();
@@ -167,7 +168,9 @@ final class WrenchParts {
         int x = at.x, y = at.y, z = at.z;
         var type = edit.before().type();
         var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
-        if (bounds == null || bounds.protrudesUnitBox() || !BlockMotion.intact(world, edit.pos())) return false;
+        if (bounds == null || !BlockMotion.intact(world, edit.pos())) return false;
+        if (edit.door()) return pickup && edit.after().empty() && ToolSafety.door(world, edit);
+        if (bounds.protrudesUnitBox()) return false;
         var registered = WrenchInteraction.part(edit.before().id());
         if (registered != null) return edit.rotate() || registered.canRemove(world, edit.pos(), pickup);
         if (edit.rotate() && (KineticPlacement.decide(world, type, at, edit.after().rotation(), null, null, true).refusal() != null
