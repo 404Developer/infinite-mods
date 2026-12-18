@@ -381,7 +381,7 @@ tasks.register("selfTest") {
                     "BlueprintFileSlots": 12, "SharedBlueprintSlots": 0,
                     "RailFuelDistance": 4096, "ControllerRailRange": 4,
                     "MinimumSails": 12, "SailsPerRpm": 4, "WindmillMaxRpm": 22, "ChainCapacity": 27,
-                    "WirelessRange": 40, "DeliveryRange": 41, "PumpRange": 1, "PistonPoles": 17,
+                    "WirelessRange": 40, "DeliveryRange": 41, "PumpRange": 1, "PistonPoles": 17, "ClockBlockDamage": true,
                     "RopeLength": 82, "ChassisReach": 9, "CartCouplingRange": 15, "ElevatorRange": 93,
                     "TankCapacity": 64000, "TankHeight": 1, "BoilerNeedsFlow": true,
                     "PrecisionPasses": 1, "PrecisionYieldPercent": 100, "PlacementRange": 0, "ZincVeins": 0,

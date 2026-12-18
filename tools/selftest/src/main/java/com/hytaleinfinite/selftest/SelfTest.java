@@ -292,6 +292,7 @@ final class SelfTest {
                 last = Math.max(last, new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).tuning());
                 new ControllerRailTests(this, world, ROLLING_STOCK + 2, 112, OZ + 5).tuning();
                 new LongCartTests(this, world, MAIN_LINE + 106, 278, OZ + 14).restricted();
+                last = new ClockTests(this, world, YARD + 8, 153, OZ + 9).schedule(last + 1);
                 step(4, () -> new LivestockTests(this, world, GROVE + 3, 190, OZ + 3).pair(false));
                 step(last + 4, () -> {
                     var visitor = new PretendPlayer();
