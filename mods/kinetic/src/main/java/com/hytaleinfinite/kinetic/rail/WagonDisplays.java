@@ -1,6 +1,9 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.component.Resource;
+import com.hypixel.hytale.component.ResourceType;
+import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -13,10 +16,7 @@ import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -52,8 +52,20 @@ public final class WagonDisplays {
 
     private static final ItemDisplays PARTS = new ItemDisplays();
     private static final AtomicLong IDS = new AtomicLong();
-    private static final Map<World, Long2ObjectOpenHashMap<WagonBodyView>> BODIES =
-        Collections.synchronizedMap(new WeakHashMap<>());
+    // A native grid holds its world. Keep these views on the world's store so unloading it releases them.
+    private static ResourceType<EntityStore, Bodies> bodyType;
+    public static final class Bodies implements Resource<EntityStore> {
+        private final Long2ObjectOpenHashMap<WagonBodyView> views = new Long2ObjectOpenHashMap<>();
+        @Override public Bodies clone() { return new Bodies(); }
+    }
+
+    static void setup(JavaPlugin plugin) {
+        bodyType = plugin.getEntityStoreRegistry().registerResource(Bodies.class, Bodies::new);
+    }
+
+    private static Long2ObjectOpenHashMap<WagonBodyView> bodies(World world) {
+        return world.getEntityStore().getStore().getResource(bodyType).views;
+    }
 
     private WagonDisplays() {}
 
@@ -65,10 +77,9 @@ public final class WagonDisplays {
         return PARTS.shown(world, x(key), y(key), z(key)).stream().filter(s -> !ItemStack.isEmpty(s)).toList();
     }
 
-    /** Live block displays in carried-part order. The wagon owns the only recoverable items. */
+    /** Displays in part order. Several tiles may share a native carrier. Only the wagon owns recoverable items. */
     public static List<Ref<EntityStore>> bodyEntities(World world, int x, int y, int z) {
-        var bodies = BODIES.get(world);
-        if (bodies == null) return List.of();
+        var bodies = bodies(world);
         Rail rail = Rail.at(world, x, y, z);
         if (rail == null || rail.car == null || rail.car.spacer || rail.car.body == null) return List.of();
         var view = bodies.get(rail.car.display);
@@ -86,8 +97,8 @@ public final class WagonDisplays {
     @SuppressWarnings("deprecation") // An interaction during ECS processing must leave removal to the rail tick.
     static void clearBody(World world, Wagon wagon) {
         RailPlatforms.clear(world, wagon);
-        var bodies = BODIES.get(world);
-        if (bodies == null || world.getEntityStore().getStore().isProcessing()) return;
+        if (world.getEntityStore().getStore().isProcessing()) return;
+        var bodies = bodies(world);
         var view = bodies.remove(wagon.display);
         if (view != null) view.remove(world);
     }
@@ -103,7 +114,7 @@ public final class WagonDisplays {
     }
 
     static void show(World world, long[] cars) {
-        var bodies = BODIES.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
+        var bodies = bodies(world);
         var sections = new Long2ByteOpenHashMap();
         RailPlatforms.begin(world);
         // Reset at the start so even an interrupted pass cannot keep a retired wagon alive.

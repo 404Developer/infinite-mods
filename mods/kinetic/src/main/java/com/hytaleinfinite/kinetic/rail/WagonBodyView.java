@@ -26,7 +26,7 @@ import java.util.Arrays;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
-/** One prop per carried block, kept in assembly order across changes of rail cell or direction. */
+/** Keep part order stable while a wagon changes rail cells, including during a native grid handoff. */
 final class WagonBodyView {
     private final BlockProp[] parts;
     private final WagonToolView[] tools;
@@ -38,6 +38,7 @@ final class WagonBodyView {
     private final Vector3d center = new Vector3d();
     WagonBody body;
     private WagonPose pose;
+    @Nullable private CarriageGrid grid;
     boolean seen;
 
     WagonBodyView(int size) {
@@ -55,6 +56,7 @@ final class WagonBodyView {
 
     @Nullable
     Ref<EntityStore> live(World world, int i) {
+        if (grid != null && grid.part(i) != null) return grid.part(i);
         return tools[i] == null ? parts[i].live(world) : tools[i].live(world);
     }
 
@@ -114,12 +116,22 @@ final class WagonBodyView {
         if (rebuilt || pose == null || pose.dx() != at.dx() || pose.dz() != at.dz() || pose.pitch() != at.pitch()) {
             layout(world, wagon.body, at);
         }
+        if (rebuilt) {
+            if (grid != null) grid.remove();
+            grid = CarriageGrid.begin(world, body, at);
+        }
+        if (grid != null && !grid.update(world, body, at)) grid = null;
         // An interrupted update must retry all transforms even if the train has since stopped.
         pose = null;
         var blocks = body.parts();
         boolean visible = false;
         for (int i = 0; i < parts.length; i++) {
             var prop = parts[i];
+            if (grid != null && grid.part(i) != null) {
+                if (prop.live(world) != null) prop.remove(world);
+                visible = true;
+                continue;
+            }
             center.set(offsets[i]).add(at.x(), at.y(), at.z());
             if (!WagonDisplays.loaded(world, center, sections)) {
                 // Only the part beyond a loaded edge goes away. The rest keep their entity IDs.
@@ -225,6 +237,10 @@ final class WagonBodyView {
     }
 
     void remove(World world) {
+        if (grid != null) {
+            grid.remove();
+            grid = null;
+        }
         for (int i = 0; i < parts.length; i++) remove(world, i);
     }
 }

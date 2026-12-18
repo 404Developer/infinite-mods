@@ -56,6 +56,7 @@ public final class Railways {
 
     public static void setup(JavaPlugin plugin) {
         Rail.type = plugin.getChunkStoreRegistry().registerComponent(Rail.class, "KineticRail", Rail.CODEC);
+        WagonDisplays.setup(plugin);
         RailPost.setup(plugin);
         RailTickets.setup(plugin);
         RailRiders.setup(plugin);
@@ -92,6 +93,7 @@ public final class Railways {
     }
 
     public static void start(JavaPlugin plugin) {
+        CarriageGrid.start(plugin);
         traffic = new RailTraffic();
         plugin.getChunkStoreRegistry().registerSystem(traffic);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Rail.type, RailWorkshopCargo::breakDrops) {});

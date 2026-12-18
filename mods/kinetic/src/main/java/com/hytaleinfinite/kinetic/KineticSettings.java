@@ -247,6 +247,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("BlueprintGhosts", Codec.BOOLEAN),
             (s, v) -> s.blueprintGhosts = v, s -> s.blueprintGhosts)
         .documentation("Show the player a block-model preview at a printer or while holding a completed Blueprint.").add()
+        .append(new KeyedCodec<>("NativeTrainGrids", Codec.BOOLEAN),
+            (s, v) -> s.nativeTrainGrids = v, s -> s.nativeTrainGrids)
+        .documentation("Experimental. Group plain carriage blocks on a transient native grid. Requires a compatible server and client.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -373,6 +376,8 @@ public final class KineticSettings {
 
     private boolean blueprintGhosts = true;
 
+    private boolean nativeTrainGrids;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -441,6 +446,7 @@ public final class KineticSettings {
     public boolean requireTrainConductor() { return requireTrainConductor; }
     public int printerPlacementsPerPowder() { return printerPlacementsPerPowder; }
     public boolean blueprintGhosts() { return blueprintGhosts; }
+    public boolean nativeTrainGrids() { return nativeTrainGrids; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

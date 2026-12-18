@@ -175,7 +175,8 @@ final class SelfTest {
                 column.addKeepLoaded();
                 ref.getStore().getComponent(ref, ChunkSection.getComponentType()).addKeepLoaded();
                 if (direct) later(4, () -> new DirectSignalTests(this, world, OX + 4, DY + 2, OZ + 4).run(this::finish));
-                else later(4, () -> new GridTrial(this, world).run(this::finish));
+                else later(4, () -> new GridTrial(this, world).run(() ->
+                    new GridWagonTests(this, world, OX + 6, DY, OZ + 14).run(this::finish)));
             }));
             step(1200, () -> {
                 fail(direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
