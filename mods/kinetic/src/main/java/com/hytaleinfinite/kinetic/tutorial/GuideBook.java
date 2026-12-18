@@ -100,6 +100,9 @@ public final class GuideBook {
             case "Kinetic_Unfinished_Train_Casing" -> "trainkits";
             case "Kinetic_Workshop_Cart", "Kinetic_Chest_Cart", "Kinetic_Furnace_Cart" -> "carttypes";
             case "Kinetic_Detector_Rail" -> "freighteye";
+            case "Kinetic_Elevator_Post", "Kinetic_Elevator_Girder", "Kinetic_Elevator_Anchor" -> "roofing";
+            case "Kinetic_Elevator_Contact", "Kinetic_Elevator_Indicator", "Kinetic_Elevator_Gate" -> "landings";
+            case "Kinetic_Adhesive_Block", "Kinetic_Sticker", "Kinetic_Contact" -> "gripping";
             default -> construction(block);
         };
         Lesson first = null;
@@ -1062,6 +1065,33 @@ public final class GuideBook {
                 "Press F with an item or prepared card on a free Detector Rail. A match anywhere on the train counts, even if that car is behind the detector."),
             step("Mobile_Tank", "Liquid",
                 "Use a filled canister to select a liquid. Send a train carrying that liquid past the detector and check the signal.")),
+        lesson("roofing", "Frame a lift", Section.MOTION, Scene.HOIST,
+            "elevator controls platform cabin floor post girder anchor roof cable extra pulley",
+            "For extra cables, add anchors to the roof with pulleys at the same height. The slowest sets the pace.",
+            step("Elevator_Post", "Corner",
+                "Surround the controls with eight platforms. Stack two posts on a corner panel. Keep the two spaces directly over the controls clear."),
+            step("Elevator_Girder", "Roof",
+                "Cap the posts with a girder. Extend the roof one block toward the centre along the edge. Leave the centre for an anchor."),
+            step("Elevator_Anchor", "Anchor",
+                "Place the anchor three blocks above the controls. Join the stopped cabin with Assembly Glue at the controls. Keep the cable clear to the pulley.")),
+        lesson("landings", "Lift landings", Section.MOTION, Scene.HOIST,
+            "elevator contact level floor lamp indicator gate doors opening sides rail timetable",
+            "Use a Rail Timetable on a contact to name its floor, enter a short code and select the opening sides.",
+            step("Elevator_Contact", "Call",
+                "Put a contact just outside the cabin, in line with the controls and one block above the floor panels. Press F or send a signal to call the lift."),
+            step("Elevator_Indicator", "Direction",
+                "Stack an indicator directly on the contact. It shows which way the car travels. When the car docks, the front sends a full signal."),
+            step("Elevator_Gate", "Doors",
+                "Put a gate on an edge panel in line with the controls. Add a second gate just outside on the landing. Only the gate on the panel travels.")),
+        lesson("gripping", "Carry and release", Section.MOTION, Scene.TRAVEL,
+            "adhesive block frame sticker green toggle contact pair pulse invert signal moving builds",
+            "A gripping Sticker on a fixed block can hold the load in place. Release it before moving.",
+            step("Adhesive_Block", "Bind",
+                "Put an Adhesive Block on a moving frame. It joins the blocks touching its six faces. Leave clearance between the adhesive and the wall."),
+            step("Sticker", "Grip",
+                "Mount the back of a Sticker on the frame with its green face toward the load. Use a wrench or a pulse to toggle its grip."),
+            step("Contact", "Sense",
+                "Aim at one Contact while holding a second to fit a facing pair. A match powers the other five sides. Wrench to invert, or crouch and wrench to sense solids.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",

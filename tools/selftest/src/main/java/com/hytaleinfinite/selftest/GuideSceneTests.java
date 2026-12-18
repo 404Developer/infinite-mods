@@ -136,6 +136,34 @@ record GuideSceneTests(SelfTest test) {
                     test.expect(cars.getLast().center().x < -.9 && cars.stream().anyMatch(p -> p.state().equals("Active")),
                         "the train trips the detector before its load reaches the sensor");
                 }
+                case "lift" -> {
+                    var stages = GuideScene.frame(lesson, 2, 0).pieces();
+                    var panel = stages.stream().filter(p -> p.name().equals("board")).findFirst().orElseThrow();
+                    var call = stages.stream().filter(p -> p.name().equals("stop0")).findFirst().orElseThrow();
+                    test.expect(Math.abs(call.center().y - panel.center().y - panel.size()) < 1e-6,
+                        "the call contact sits a block above the bottom floor panels");
+                }
+                case "roofing" -> {
+                    var roof = GuideScene.frame(lesson, 2, 1).pieces();
+                    var anchor = roof.stream().filter(p -> p.name().equals("anchor")).findFirst().orElseThrow().center();
+                    test.expect(anchor.y == roof.getFirst().center().y + 3
+                            && roof.stream().noneMatch(p -> p.center().x == 0 && p.center().z == 0 && Math.abs(p.center().y) < 1.5),
+                        "leave two clear spaces between the anchor and the controls");
+                }
+                case "landings" -> {
+                    var moving = GuideScene.frame(lesson, 2, 1).pieces();
+                    var arrived = GuideScene.frame(lesson, 2, 5).pieces();
+                    test.expect(moving.getLast().center().equals(arrived.getLast().center())
+                            && moving.stream().noneMatch(p -> p.state().equals("Open"))
+                            && arrived.stream().filter(p -> p.state().equals("Open")).count() == 2,
+                        "both gates open at arrival and the landing gate never travels");
+                }
+                case "gripping" -> {
+                    var back = GuideScene.frame(lesson, 1, 5.75).pieces();
+                    test.expect(back.getFirst().center().x < -1.9 && back.getLast().center().x == 2
+                            && GuideScene.frame(lesson, 2, 3).pieces().getLast().state().equals("Green"),
+                        "a sticker releases the load and facing contacts light the lamp");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

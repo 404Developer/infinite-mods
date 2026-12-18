@@ -201,7 +201,7 @@ final class MotionScenes {
             s.add("floor" + i + j, "Kinetic_Elevator_Platform", i * (.6 + gap), height, .6 * j, new Quaterniond(), .6);
         }
         if (s.step == 2) for (int i = 0; i < 2; i++)
-            s.add("stop" + i, s.part(2), 1.2, -1.8 + i * 1.8, 0, new Quaterniond().rotateY(-QUARTER), .6);
+            s.add("stop" + i, s.part(2), 1.2, -1.2 + i * 1.8, 0, new Quaterniond().rotateY(-QUARTER), .6);
     }
 
     static void bearing(GuideScene s) {
