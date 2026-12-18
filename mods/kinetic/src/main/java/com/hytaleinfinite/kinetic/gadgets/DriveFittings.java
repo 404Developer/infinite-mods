@@ -27,6 +27,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.PlacementSupport;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintGhosts;
@@ -50,6 +51,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     private static final Set<String> RUNS = Set.of(SHAFT, LinearMotion.GANTRY, LinearMotion.POLE);
     private static final Set<String> SAILS = Set.of("Kinetic_Sail", "Kinetic_Sail_Frame");
     private static final Set<String> PANELS = Set.of(Instruments.BOARD, Instruments.TUBE);
+    private static final Set<String> FLOORS = Set.of("Kinetic_Market_Cloth", "Kinetic_Seat", "Kinetic_Harvester");
     private static final Set<String> ROWS = Set.of("Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer",
         "Kinetic_Mobile_Drill", "Kinetic_Mobile_Saw", "Kinetic_Mobile_Deployer", "Kinetic_Mobile_Roller",
         "Kinetic_Mobile_Plough", "Kinetic_Mobile_Harvester");
@@ -82,8 +84,11 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     static boolean fitting(String id) { return casing(id) || brace(id) || girder(id) || bracket(id); }
     static boolean material(String id) { return extendsLine(id) || fitting(id); }
 
+    private static boolean ladder(String id) { return id.startsWith("Furniture_") && id.endsWith("_Ladder"); }
+
     private static boolean extendsLine(String id) {
-        return RUNS.contains(id) || SAILS.contains(id) || ROWS.contains(id) || PANELS.contains(id) || LinearMotion.CONTACT.equals(id);
+        return RUNS.contains(id) || SAILS.contains(id) || ROWS.contains(id) || PANELS.contains(id)
+            || FLOORS.contains(id) || ladder(id) || LinearMotion.CONTACT.equals(id);
     }
 
     private static boolean joins(String held, String id) {
@@ -138,11 +143,14 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         String held = hand.tool().getItemId();
         var placed = BlockType.getAssetMap().getAsset(held);
         boolean axial = RUNS.contains(held);
+        boolean ladder = ladder(held);
+        boolean floor = FLOORS.contains(held);
         boolean panel = PANELS.contains(held);
         boolean contact = LinearMotion.CONTACT.equals(held);
         var front = Direction.of(panel ? Blocks.rotate(anchor.rotation(), 0, 0, 1) : Blocks.rotate(anchor.rotation(), 0, 1, 0));
         if (hit == null || placed == null) return null;
-        var step = contact ? front : WrenchInteraction.nearestEnd(hit, d -> axial == (d.axis() == front.axis())
+        var step = contact ? front : WrenchInteraction.nearestEnd(hit, d ->
+            ladder ? d.dy != 0 : floor ? d.dy == 0 : axial == (d.axis() == front.axis())
             && (!Instruments.TUBE.equals(held) || d.dy == 0));
         var turn = contact ? RotationTuple.get(Blocks.rotationFacing(front.opposite())) : anchor.rotation();
         if (step == null) return null;
@@ -155,12 +163,13 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
             var next = ToolPlan.block(world, pos);
             if (next == null) return null;
             if (next.empty()) {
-                if (!BlockMotion.clear(world, pos)
+                if (!BlockMotion.clear(world, pos) || !PlacementSupport.valid(world, pos, placed, turn)
                         || KineticPlacement.decide(world, placed, cursor,
                             turn, null, null, true).refusal() != null) return null;
                 return new End(cursor, turn, step, hit.face());
             }
             if (contact || !joins(held, next.id())) return null;
+            if ((floor || ladder) && !next.rotation().equals(turn)) return null;
             var nextFront = Direction.of(panel ? Blocks.rotate(next.rotation(), 0, 0, 1) : Blocks.rotate(next.rotation(), 0, 1, 0));
             if (front.axis() != nextFront.axis() || (panel || ROWS.contains(held)) && front != nextFront) return null;
         }

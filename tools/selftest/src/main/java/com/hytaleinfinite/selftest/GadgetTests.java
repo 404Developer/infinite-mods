@@ -627,19 +627,49 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = -1; i < 6; i++) test.place(at.x + i, at.y, at.z, "air", Direction.UP);
             visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);
             for (var id : new String[]{"Kinetic_Extension_Pole", "Kinetic_Gantry_Shaft", "Kinetic_Sail",
-                    "Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer", "Kinetic_Mobile_Roller"}) {
-                var normal = id.equals("Kinetic_Extension_Pole") || id.equals("Kinetic_Gantry_Shaft")
-                    ? Direction.EAST : Direction.SOUTH;
+                    "Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer", "Kinetic_Mobile_Roller",
+                    "Kinetic_Harvester", "Kinetic_Seat", "Kinetic_Market_Cloth", "Kinetic_Display_Board",
+                    "Kinetic_Number_Tube"}) {
+                var normal = switch (id) {
+                    case "Kinetic_Extension_Pole", "Kinetic_Gantry_Shaft" -> Direction.EAST;
+                    case "Kinetic_Sail", "Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer",
+                        "Kinetic_Mobile_Roller" -> Direction.SOUTH;
+                    default -> Direction.UP;
+                };
                 test.place(at.x, at.y, at.z, id, normal);
                 test.place(at.x + 1, at.y, at.z, id.equals("Kinetic_Sail") ? "Kinetic_Sail_Frame" : id, normal);
                 slot(bar, hand, new ItemStack(id, 2));
-                var line = place.apply(at, .86);
+                PlaceBlockEvent line;
+                if (id.equals("Kinetic_Market_Cloth") || id.equals("Kinetic_Harvester") || id.equals("Kinetic_Seat")) {
+                    // Aim down at the right edge of the actual top face, including the thin cloth.
+                    visitor.stand(at.x + .5, at.y + 2, at.z + .5);
+                    head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
+                        new Vector3d(at.x + .88, at.y + .04, at.z + .5)));
+                    line = new PlaceBlockEvent(world.getChunkStore(), bar.getItemStack(hand), new Vector3i(at).add(0, 1, 0), side);
+                    ref.getStore().invoke(ref, line);
+                    visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);
+                } else {
+                    line = place.apply(at, .86);
+                }
                 test.expect(!line.isCancelled() && new Vector3i(at).add(2, 0, 0).equals(line.getTargetBlock())
                         && Direction.of(Blocks.rotate(line.getRotation(), 0, 1, 0)) == normal,
                     "extend the aligned row of " + id + " · " + line.getTargetBlock() + " · " + line.getRotation());
                 test.place(at.x, at.y, at.z, "air", Direction.UP);
                 test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
             }
+            var ladder = "Furniture_Crude_Ladder";
+            test.place(at.x, at.y, at.z, ladder, Direction.UP);
+            test.place(at.x, at.y + 1, at.z, ladder, Direction.UP);
+            slot(bar, hand, new ItemStack(ladder, 3));
+            visitor.stand(at.x + .5, at.y - 1, at.z + 4.5);
+            head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
+                new Vector3d(at.x + .5, at.y + .86, at.z + .5)));
+            var climb = new PlaceBlockEvent(world.getChunkStore(), bar.getItemStack(hand), new Vector3i(at).add(south), side);
+            ref.getStore().invoke(ref, climb);
+            test.expect(!climb.isCancelled() && new Vector3i(at).add(0, 2, 0).equals(climb.getTargetBlock())
+                    && side.equals(climb.getRotation()), "extend the upper end of a ladder · " + climb.getTargetBlock());
+            test.place(at.x, at.y + 1, at.z, "air", Direction.UP);
+            visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);
             slot(bar, hand, new ItemStack(WrenchInteraction.ID));
             for (int i = -1; i <= 1; i++) test.place(at.x + i, at.y, at.z, FluidPipe.BLOCK, Direction.UP);
         });
