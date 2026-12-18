@@ -14,10 +14,12 @@ import com.hytaleinfinite.kinetic.mobile.RollerBed;
 import com.hytaleinfinite.kinetic.mobile.TrainDock;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs.Head;
+import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
@@ -38,9 +40,11 @@ final class TrainWorkshop {
     }
 
     private final double speed;
+    private final boolean rolling;
 
     private TrainWorkshop(Train train) {
         this.world = train.world();
+        this.rolling = train.head().wagon().phase != 0;
         this.speed = Math.abs(train.head().wagon().drive.speed());
     }
 
@@ -53,7 +57,7 @@ final class TrainWorkshop {
         long tick = world.getTick();
         if (tick < order.dockWake) return;
         for (var car : train.cars()) {
-            if (!equipped(car.wagon())) continue;
+            if (!equipped(car.wagon(), false)) continue;
             var visit = new TrainWorkshop(train);
             visit.platform = true;
             visit.retry = order.dockWake != 0;
@@ -64,10 +68,11 @@ final class TrainWorkshop {
         order.dockWake = tick + world.getTps();
     }
 
-    static boolean ready(Train train, Direction exit) {
+    static boolean ready(Train train, @Nullable Direction exit) {
+        boolean moving = train.head().wagon().phase != 0;
         for (var car : train.cars()) {
-            if (!equipped(car.wagon())) continue;
-            if (!train.world().isInThread() || train.head().wagon().phase != 0 || train.head().wagon().parked) return false;
+            if (!equipped(car.wagon(), moving)) continue;
+            if (!train.world().isInThread() || train.head().wagon().parked) return false;
             var visit = new TrainWorkshop(train);
             if (WagonClearance.clear(train, exit, visit)) return true;
             for (var part : train.cars()) part.wagon().status = visit.reason;
@@ -77,10 +82,20 @@ final class TrainWorkshop {
     }
 
     /** Freight-only wagons need the ordinary clearance pass, with no workshop preflight. */
-    private static boolean equipped(Wagon wagon) {
+    private static boolean equipped(Wagon wagon, boolean moving) {
         if (RailWorkshopCargo.aboard(wagon) == null) return false;
-        for (var part : wagon.body.parts()) if (MobileWorkshop.head(part.id())) return true;
+        for (var part : wagon.body.parts()) if (eligible(part.id(), moving)) return true;
         return false;
+    }
+
+    /** Cutters follow the advancing blade. Metered placement and docking stay tied to a single rail visit. */
+    private static boolean eligible(String id, boolean moving) {
+        if (!MobileWorkshop.head(id)) return false;
+        if (!moving) return true;
+        return switch (MountedMachines.operation(id)) {
+            case MobileWorkshop.DRILL, MobileWorkshop.SAW, MobileWorkshop.HARVESTER, MobileWorkshop.PLOUGH -> true;
+            default -> false;
+        };
     }
 
     /** Called after the final, unmodified clearance test. The travel commit saves every car. */
@@ -120,11 +135,11 @@ final class TrainWorkshop {
     /** The carried body follows the chord between paired pivots, which can differ from the lead rail. */
     boolean project(Train.Car car, List<WagonClearance.Frame> path, WagonBody body, int count) {
         var pose = path.getFirst().body();
-        if (!WagonClearance.sweep(frame, body, count, pose, pose)) return false;
         var cargo = RailWorkshopCargo.aboard(car.wagon());
-        if (cargo == null) return true;
+        if (cargo == null || car.wagon().turnMode == Wagon.PAUSE && turning(path))
+            return WagonClearance.sweep(frame, body, count, pose, pose);
+        var edges = rolling ? new Int2LongOpenHashMap() : null;
         var end = path.getLast().body();
-        if (car.wagon().turnMode == Wagon.PAUSE && turning(path)) return true;
         var way = heading(car.wagon().turnMode == Wagon.LOCK ? path.getFirst().chassis() : pose);
         int turns = body.turns(heading(pose));
         var jobs = TrainJobs.begin(world, way, frame, claimed, car.wagon().holds(), speed,
@@ -132,7 +147,7 @@ final class TrainWorkshop {
                 && car.wagon().body == body && RailWorkshopCargo.aboard(car.wagon()) == cargo);
         for (int i = 0; i < count; i++) {
             var part = body.parts().get(i);
-            if (!MobileWorkshop.head(part.id())) continue;
+            if (!eligible(part.id(), rolling)) continue;
             var tool = cargo.tool(part);
             if (tool == null) {
                 reason = "Missing tool settings · Set down the carriage";
@@ -142,7 +157,6 @@ final class TrainWorkshop {
             var face = MobileWorkshop.face(part.id(), RotationTuple.get(part.turned(turns)));
             if (face == null) return false;
             long cell = pack((int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z));
-            if (!frame.contains(cell)) return false;
             if (MobileWorkshop.socket(part.id())) {
                 if (!aligned(pose, from)) continue;
             }
@@ -152,9 +166,11 @@ final class TrainWorkshop {
                 var to = end.center(part.dx(), part.dy(), part.dz(), body.forward());
                 if (!approaches(from, to, way, face)) continue;
             }
+            if (edges != null && face == way) edges.put(i, offset(cell, way));
             mounts.add(new Mount(car, new Head(cell, MountedMachines.operation(part.id()), face, tool, track), way, jobs));
         }
-        return true;
+        return edges == null ? WagonClearance.sweep(frame, body, count, pose, pose)
+            : WagonClearance.toolFrame(frame, body, count, pose, edges);
     }
 
     /** Read the actual rail height, independent of the pitch and overhang of the carried roller. */
@@ -235,7 +251,7 @@ final class TrainWorkshop {
             }
         }
         if (!RailSpace.open(world, own, sweep)) return false;
-        if (dock()) return false;
+        if (!rolling && dock()) return false;
 
         boolean winding = false;
         for (var mount : mounts) {
@@ -249,7 +265,11 @@ final class TrainWorkshop {
                 if ((!MobileWorkshop.PLOUGH.equals(head.name()) && !reaches) || occupied(mount.next())) continue;
             }
             boolean wait = mount.jobs.waiting(head);
-            if (head.tool().done() || head.tool().workedAt(world.getTick())) mount.car.save(world);
+            if (head.tool().done() || head.tool().workedAt(world.getTick())) {
+                // A successful cut may expose another cell before the wheels reach the next centre.
+                if (rolling) head.tool().reset();
+                mount.car.save(world);
+            }
             if (wait) {
                 reason = "Working · " + label(head.name());
                 winding = true;

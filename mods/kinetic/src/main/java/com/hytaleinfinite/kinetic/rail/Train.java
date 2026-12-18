@@ -345,8 +345,6 @@ record Train(World world, List<Car> cars) {
                 return null;
             }
         }
-        // Give the leading tools one chance to clear the next cell after the route is safe.
-        if (w.phase == 0 && !TrainWorkshop.ready(this, to)) return null;
         if (!clear(to)) return null;
         if (w.phase == 0) {
             RailSections.commit(this);
@@ -394,6 +392,8 @@ record Train(World world, List<Car> cars) {
     }
 
     private boolean clear(@Nullable Direction nextExit) {
+        // Recheck cutting heads at the current pose, including after a change in the path mid-step.
+        if (!TrainWorkshop.ready(this, nextExit)) return false;
         if (WagonClearance.clear(this, nextExit)) return true;
         status("Wagon body blocked · Clear the space around the track");
         return false;

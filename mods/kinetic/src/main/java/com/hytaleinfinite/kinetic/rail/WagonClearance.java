@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
@@ -136,7 +137,7 @@ final class WagonClearance {
                 int count = w.body == null ? 1 : w.body.parts().size();
                 if (workshop != null && !workshop.project(car, frames, sweep, count)) return false;
                 for (int j = 1; j < frames.size(); j++) {
-                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body, riders)) return false;
+                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body, riders, null)) return false;
                 }
             }
             if (riders != null) cells.addAll(riders);
@@ -272,11 +273,17 @@ final class WagonClearance {
 
     /** First count entries are carried blocks. The remainder are upright passengers' headroom. */
     static boolean sweep(LongSet cells, WagonBody body, int count, WagonPose a, WagonPose b) {
-        return sweep(cells, body, count, a, b, null);
+        return sweep(cells, body, count, a, b, null, null);
+    }
+
+    /** Only a moving blade's own cutting edge may overlap its target. Keep every neighbouring
+     * part and passenger in this frame. The final clearance pass always checks the full volume. */
+    static boolean toolFrame(LongSet cells, WagonBody body, int count, WagonPose pose, Int2LongMap edges) {
+        return sweep(cells, body, count, pose, pose, null, edges);
     }
 
     private static boolean sweep(LongSet cells, WagonBody body, int count, WagonPose a, WagonPose b,
-                                 @Nullable LongSet riders) {
+                                 @Nullable LongSet riders, @Nullable Int2LongMap edges) {
         Basis start = Basis.at(a), end = Basis.at(b);
         Axis right = Axis.of(start.right, end), up = Axis.of(start.up, end), front = Axis.of(start.front, end);
         double turn = bend(a, b);
@@ -312,7 +319,8 @@ final class WagonClearance {
                     if (!cardinal && (right.apart(x + .5, y + .5, z + .5, from, to, margin)
                         || up.apart(x + .5, y + .5, z + .5, from, to, margin)
                         || front.apart(x + .5, y + .5, z + .5, from, to, margin))) continue;
-                    cells.add(pack(x, y, z));
+                    long cell = pack(x, y, z);
+                    if (edges == null || !edges.containsKey(index - 1) || edges.get(index - 1) != cell) cells.add(cell);
                 }
             }
         }

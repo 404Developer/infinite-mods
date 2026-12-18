@@ -65,7 +65,7 @@ final class TrainWorkshopTests {
     private final long home, farm, full, mineStop, farmStop, bonded, safe, ripe, young, oak, paved;
     private ItemPort oldBox;
     private FluidPort oldTank;
-    private boolean working, reloaded;
+    private boolean working, reloaded, rollingCut;
 
     TrainWorkshopTests(SelfTest test, World world, int x, int y, int z) {
         this(test, world, x, y, z, false);
@@ -335,7 +335,14 @@ final class TrainWorkshopTests {
     }
 
     private void observe() {
-        if (reloaded) return;
+        if (reloaded) {
+            var current = rail(home);
+            if (current != null && current.phase() > 0 && is(deck(6, MINE), STONE)) {
+                var cutter = head(current, bit);
+                rollingCut |= cutter != null && "Working".equals(cutter.action(world.getTick()));
+            }
+            return;
+        }
         var car = rail(home);
         var drill = head(car, bit);
         if (drill == null) return;
@@ -352,6 +359,8 @@ final class TrainWorkshopTests {
             return model != null && "Kinetic_Rail_Contact".equals(model.getModel().getModelAssetId());
         }), "moving drill and deck collisions use only invisible contacts");
         reload(car, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
+        // A new obstruction after the departure check must stop this stroke in flight, then clear exactly once.
+        put(deck(6, MINE), STONE);
     }
 
     /** Replace the moving component in place so the next cut runs on the decoded cargo. */
@@ -408,13 +417,14 @@ final class TrainWorkshopTests {
 
     private boolean mined(MobileHold chest) {
         return chest != null && chest.loading() && chest.contents().size() == 4 && chest.contents().contains(copper)
-            && count(chest, COBBLE) == 1 && count(chest, "Ore_Iron") == 1 && count(chest, "Rock_Slate_Cobble") == 1;
+            && count(chest, COBBLE) == 2 && count(chest, "Ore_Iron") == 1 && count(chest, "Rock_Slate_Cobble") == 1;
     }
 
     private void arrivals() {
         var car = rail(mineStop);
+        test.expect(rollingCut, "an in-flight drill winds up on a new obstruction between rail centres");
         test.expect(reloaded && stopped(mineStop, MINE) && payload(car) && mined(aboard(car, false))
-            && air(deck(6, MINE)) && air(deck(7, MINE)), "mine stone and ore once each across the moving reload");
+            && air(deck(6, MINE)) && air(deck(7, MINE)), "mine both stones and the ore once each across the moving reload");
         test.expect(is(paved, STONE) && air(offset(paved, SOUTH)) && air(offset(paved, EAST)),
             "an extended side deployer spends its only stone on the first supported cell");
         var protectedBox = hold(safe);
@@ -513,7 +523,7 @@ final class TrainWorkshopTests {
         var drops = ContainerPort.of(new SimpleItemContainer((short) 32));
         int actual = collect(MINE, drops);
         var expected = new java.util.ArrayList<>(List.of(frame(MINE), new ItemStack(CHEST), new ItemStack(bit), new ItemStack(hand),
-            copper, new ItemStack(COBBLE), new ItemStack("Ore_Iron"), new ItemStack("Rock_Slate_Cobble")));
+            copper, new ItemStack(COBBLE, 2), new ItemStack("Ore_Iron"), new ItemStack("Rock_Slate_Cobble")));
         if (standard) expected.add(new ItemStack(STONE));
         int total = 1; // One sealed tank in addition to the paid blocks and their cargo.
         boolean complete = true;
@@ -524,7 +534,7 @@ final class TrainWorkshopTests {
         var water = MobileHold.stored(drops.extract(1, s -> TANK.equals(s.getItemId()), false));
         test.expect(complete && water != null && water.amount() == WATER && "Water".equals(water.fluid())
             && actual == total && drops.extract(99, s -> true, false) == null,
-            "rail break returns the exact frame, tools, sealed water, marked load and all three drops once, got " + actual);
+            "rail break returns the exact frame, tools, sealed water, marked load and all four drops once, got " + actual);
         long chest = offset(mineStop, UP);
         test.expect(air(chest) && air(offset(chest, UP)) && air(offset(chest, NORTH)) && air(offset(chest, EAST)),
             "breaking the frame cannot also rebuild its machine");
