@@ -73,6 +73,10 @@ record GuideSceneTests(SelfTest test) {
         test.expect(tips.get("precision").contains("single pass") && tips.get("precision").contains("always gives")
                 && !tips.get("precision").contains("Unfinished"),
             "a guaranteed single pass needs no return loop");
+        var tank = GuideBook.topic(book, "Kinetic_Fluid_Tank");
+        test.expect(tips.get("vessel").contains("64000 mB") && tips.get("vessel").contains("single layer")
+                && GuideScene.frame(tank, 0, 3).pieces().size() == 4 && tips.get("replenish").contains("Every boiler"),
+            "the single-layer tank and server-wide water requirement have matching instructions and geometry");
     }
 
     void check() {
@@ -408,6 +412,34 @@ record GuideSceneTests(SelfTest test) {
                 case "routing" -> test.expect(GuideScene.frame(lesson, 2, 7.5).pieces().stream()
                         .filter(p -> p.state().equals("Loaded") && p.center().z >= 0).count() == 2,
                     "send Dock 2 to the group and Yard to the fallback");
+                case "vessel" -> {
+                    int height = Math.min(2, KineticSettings.current().tankHeight());
+                    test.expect(GuideScene.frame(lesson, 0, 2).pieces().size() == height * 4
+                            && GuideScene.frame(lesson, 1, 4).pieces().getFirst().state().equals("Covered"),
+                        "a square end adds a layer if height permits and can hide the glass");
+                }
+                case "passive" -> test.expect(GuideScene.frame(lesson, 2, 2).pieces().getFirst().state().isEmpty()
+                        && GuideScene.frame(lesson, 2, 4).pieces().getFirst().state().equals("Lit"),
+                    "warm the boiler with an unlit burner before adding fuel");
+                case "replenish" -> {
+                    var empty = GuideScene.frame(lesson, 2, 4).pieces();
+                    var fresh = GuideScene.frame(lesson, 2, 7).pieces();
+                    test.expect(empty.getLast().state().isEmpty() && empty.getFirst().state().equals("Fill4")
+                            && fresh.getLast().state().equals("Level8"),
+                        "the fresh feed needs new water even with water left in the tank");
+                }
+                case "tandem" -> {
+                    var shafts = GuideScene.frame(lesson, 2, 1).pieces().stream().filter(p -> p.name().endsWith("Shaft")).toList();
+                    test.expect(shafts.size() == 2 && shafts.getFirst().rotation().equals(shafts.getLast().rotation())
+                            && shafts.getFirst().center().distance(shafts.getLast().center()) == 1,
+                        "the two engines drive one aligned crankshaft");
+                }
+                case "admission" -> {
+                    var stopped = GuideScene.frame(lesson, 2, 3).pieces().getLast();
+                    test.expect(stopped.rotation().equals(GuideScene.frame(lesson, 2, 5).pieces().getLast().rotation())
+                            && !stopped.rotation().equals(GuideScene.frame(lesson, 2, 7).pieces().getLast().rotation()),
+                        "signal 15 stops the shaft until the lever returns to zero");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

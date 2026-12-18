@@ -77,7 +77,6 @@ public final class GuideBook {
             case "Kinetic_Mounted_Copper_Backtank" -> "dive";
             case "Kinetic_Mounted_Adamantite_Backtank" -> "reinforced";
             case "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel" -> "wrench";
-            case "Kinetic_Fluid_Tank" -> "pump";
             case "Kinetic_Pulse_Repeater" -> "sequence";
             case "Kinetic_Chain_Junction" -> "chain";
             case "Kinetic_Mobile_Deployer" -> "tend";
@@ -136,6 +135,7 @@ public final class GuideBook {
             case "Kinetic_Symmetry_Compass" -> "reflections";
             case "Kinetic_Landscape_Staff" -> "brushes";
             case "Kinetic_Factory_Gauge" -> "restock";
+            case "Kinetic_Fluid_Tank" -> "vessel";
             default -> construction(block);
         };
         Lesson first = null;
@@ -1558,6 +1558,55 @@ public final class GuideBook {
                 "Press F at the Delivery Port with a package addressed to Dock 1. Check the box with the exact name."),
             step("Postbox", "Fallback",
                 "Send a parcel for Dock 2. The Dock * box receives it. Try Yard to send the next parcel to the box marked *.")),
+        lesson("vessel", "Extend a tank", Section.SUPPLY, Scene.PIPE,
+            "storage liquid tank capacity window covered square layer join sections wall lava",
+            "Each tank holds " + SETTINGS.tankCapacity() + " mB. Use a square base up to 3 across. Height limit · " + blocks(SETTINGS.tankHeight()) + ".",
+            step("Fluid_Tank", "Group",
+                SETTINGS.tankHeight() == 1
+                    ? "Place four Fluid Tanks in a square. This server allows only a single layer. Use a three by three base to hold more."
+                    : "Start with four Fluid Tanks in a square. Add a new layer by placing a tank on top with enough sections in hand. Crouch to place just one."),
+            step("Infinite_Wrench", "Window",
+                "Use the Wrench to cover or reveal the glass. An uncovered tank holding lava gives off light."),
+            step("Glass_Fluid_Pipe", "Feed",
+                "Pipe in water with a pump aimed toward the tank. Watch the glass. Leave space in the store before adding more.")),
+        lesson("passive", "Steam without fuel", Section.POWER, Scene.HEAT,
+            "steam boiler passive unlit warmth hot magma low output pump",
+            "An unlit Burner provides passive heat. More passive sources give no extra output.",
+            step("Burner", "Warm",
+                "Place the Burner below a square of four connected Fluid Tanks. Leave it unlit. Add a steady water supply to the tanks."),
+            step("Steam_Engine", "Fit",
+                "Attach the engine to a tank wall. Fit a Shaft in front of the crank. At full pressure, passive heat gives up to 2,048 SU at 16 RPM."),
+            step("Shaft", "Upgrade",
+                "Press F with fuel at the Burner. A lit Burner and four tank sections can supply one full level. Watch the crank speed up.")),
+        lesson("replenish", "Keep steam flowing", Section.POWER, Scene.PIPE,
+            "heat boiler fresh feed water pressure stored continuous engine flow rate stall gauge",
+            "A full tank can block a fresh feed. Drain some water to give the next delivery room.",
+            step("Mechanical_Pump", "Supply",
+                "Keep a pump turning toward the tank. Allow 200 mB of water per second for each full boiler level."),
+            step("Steam_Engine", "Set flow",
+                SETTINGS.boilerNeedsFlow()
+                    ? "Every boiler on this server needs fresh water. Stored water alone cannot keep the engine running."
+                    : "Crouch and right-click the engine with a wrench to require fresh water. A single engine set this way makes the whole boiler use fresh water."),
+            step("Boiler_Gauge", "Diagnose",
+                "Check pressure, heat and water. Stop the pump. On a fresh feed, the engines coast briefly and stop even if water remains. Restart the pump.")),
+        lesson("tandem", "Share a crankshaft", Section.POWER, Scene.DRIVE,
+            "steam parallel engines boiler speed torque engine crank matched shaft alignment shared heat",
+            "Match the speed and direction of both engines. Wrench one engine to reverse it.",
+            step("Fluid_Tank", "Size",
+                "Allow four joined tank sections per level. Try nine in a square for two full levels. Supply 400 mB of water per second."),
+            step("Burner", "Heat",
+                "Light two Burners under the square. Each supplies one level of heat. One Burner fed with an Ember Cake can supply both levels."),
+            step("Steam_Engine", "Join",
+                "Place two engines side by side. Lay a shaft in front of each crank, parallel to the tank wall. At full pressure both can run at 64 RPM.")),
+        lesson("admission", "Throttle an engine", Section.POWER, Scene.PULSE,
+            "boiler pressure throttle signal limit power control analog steam stop cutoff lever wrench gauge",
+            "A closed engine can have a full pressure gauge. Check nearby signal sources when a crank stops.",
+            step("Steam_Engine", "Start",
+                "Run a fuelled engine at full pressure with its crank free. Leave a side of the engine open."),
+            step("Analog_Lever", "Slow",
+                "Send a signal to the engine with an Analog Lever. Press F to change strength. Try 5, then 10. Greater strength limits the speed further."),
+            step("Speed_Gauge", "Test",
+                "Connect a Speed Gauge to the crankshaft. At 15 the valve closes. Return to 0 to let the engine accelerate again.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",

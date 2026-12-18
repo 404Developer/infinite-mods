@@ -218,6 +218,7 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         topics("reflections", "Symmetry_Compass");
         topics("brushes", "Landscape_Staff");
         topics("restock", "Factory_Gauge");
+        topics("vessel", "Fluid_Tank");
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null
