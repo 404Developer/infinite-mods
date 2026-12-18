@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.random.RandomGenerator;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -30,7 +32,9 @@ public final class Mixes {
     /** As long as mixing takes, at its quickest, at 1 for a recipe that doesn't say how long it takes. */
     static final float TIME_BASE = 15;
 
-    public record Liquid(String id, int amount) {
+    public record Liquid(String id, int amount, float chance) {
+        public Liquid(String id, int amount) { this(id, amount, 1); }
+
         String describe() {
             return amount + " mB " + FluidContainers.name(id);
         }
@@ -39,14 +43,50 @@ public final class Mixes {
     /** Item quantities are separate from the loose liquids that feed or leave the basin. */
     public record Mix(CraftingRecipe recipe, List<MaterialQuantity> ingredients, MachineRecipes.Heat heat,
                       float pace, int size, List<Liquid> take, List<Liquid> give, List<ItemStack> made,
-                      boolean automatic) {
+                      boolean automatic, List<Float> chances) {
+        public Mix {
+            chances = List.copyOf(chances);
+            if (!chances.isEmpty() && chances.size() != made.size()) throw new IllegalArgumentException("Mismatched basin yields");
+        }
+
+        public Mix(CraftingRecipe recipe, List<MaterialQuantity> ingredients, MachineRecipes.Heat heat,
+                   float pace, int size, List<Liquid> take, List<Liquid> give, List<ItemStack> made, boolean automatic) {
+            this(recipe, ingredients, heat, pace, size, take, give, made, automatic, List.of());
+        }
+
         public Mix(CraftingRecipe recipe, List<MaterialQuantity> ingredients, MachineRecipes.Heat heat,
                    float pace, int size, List<Liquid> take, List<Liquid> give, List<ItemStack> made) {
             this(recipe, ingredients, heat, pace, size, take, give, made, false);
         }
 
         public Mix(CraftingRecipe recipe, List<MaterialQuantity> ingredients, MachineRecipes.Heat heat, float pace, int size) {
-            this(recipe, ingredients, heat, pace, size, List.of(), List.of(), List.copyOf(CraftingManager.getOutputItemStacks(recipe)));
+            this(recipe, ingredients, heat, pace, size, List.of(), List.of(), List.copyOf(MachineRecipes.possible(recipe)),
+                false, itemChances(recipe.getOutputs()));
+        }
+
+        private static List<Float> itemChances(MaterialQuantity[] outputs) {
+            if (outputs == null) return List.of();
+            var chances = new ArrayList<Float>();
+            boolean variable = false;
+            for (var output : outputs) {
+                float chance = MachineRecipes.chance(output);
+                if (chance <= 0 || output.getItemId() == null || output.getQuantity() <= 0) continue;
+                chances.add(chance);
+                if (chance < 1) variable = true;
+            }
+            return variable ? chances : List.of();
+        }
+
+        public float itemChance(int index) { return chances.isEmpty() ? 1 : chances.get(index); }
+
+        private List<ItemStack> roll(RandomGenerator random) {
+            if (chances.isEmpty()) return made;
+            var results = new ArrayList<ItemStack>(made.size());
+            for (int i = 0; i < made.size(); i++) {
+                float chance = chances.get(i);
+                if (chance >= 1 || random.nextFloat() < chance) results.add(made.get(i));
+            }
+            return results;
         }
 
         public boolean brewing() {
@@ -55,9 +95,13 @@ public final class Mixes {
 
         public String describe() {
             List<String> products = new ArrayList<>();
-            made.forEach(stack -> products.add(Format.items(stack)));
-            give.forEach(liquid -> products.add(liquid.describe()));
+            for (int i = 0; i < made.size(); i++) products.add(Format.items(made.get(i)) + odds(itemChance(i)));
+            for (var liquid : give) if (liquid.chance() > 0) products.add(liquid.describe() + odds(liquid.chance()));
             return String.join(", ", products);
+        }
+
+        private static String odds(float chance) {
+            return chance >= 1 ? "" : " (" + Format.number(100 * chance) + "%)";
         }
     }
 
@@ -213,25 +257,26 @@ public final class Mixes {
         for (CraftingRecipe recipe : recipes) {
             List<MaterialQuantity> items = new ArrayList<>(), products = new ArrayList<>();
             List<Liquid> take = new ArrayList<>(), give = new ArrayList<>();
-            if (!split(recipe.getInput(), items, take) || !split(recipe.getOutputs(), products, give)
-                    || products.stream().anyMatch(product -> product.getItemId() == null)) {
+            if (!split(recipe.getInput(), items, take, false) || !split(recipe.getOutputs(), products, give, true)
+                    || products.stream().anyMatch(product -> product.getItemId() == null || product.getQuantity() <= 0)) {
                 continue;
             }
             float time = recipe.getTimeSeconds();
             mixes.add(new Mix(recipe, List.copyOf(items), MachineRecipes.heat(recipe), time > 0 ? time / 5 : 1,
                 size(items) + take.size(), List.copyOf(take), List.copyOf(give),
-                products.stream().map(MaterialQuantity::toItemStack).toList()));
+                products.stream().map(MachineRecipes::product).toList(), false,
+                Mix.itemChances(products.toArray(MaterialQuantity[]::new))));
         }
     }
 
-    private static boolean split(MaterialQuantity[] amounts, List<MaterialQuantity> items, List<Liquid> liquids) {
+    private static boolean split(MaterialQuantity[] amounts, List<MaterialQuantity> items, List<Liquid> liquids, boolean output) {
         if (amounts == null || amounts.length == 0) {
             return false;
         }
         for (MaterialQuantity amount : amounts) {
             var metadata = amount.getMetadata();
             if (metadata == null || !metadata.containsKey(VOLUME)) {
-                items.add(amount);
+                if (!output || MachineRecipes.chance(amount) > 0) items.add(amount);
                 continue;
             }
             var value = metadata.get(VOLUME);
@@ -244,7 +289,7 @@ public final class Mixes {
                     || !liquids.isEmpty() && id.equals(liquids.getFirst().id())) {
                 return false;
             }
-            liquids.add(new Liquid(id, (int) mb));
+            liquids.add(new Liquid(id, (int) mb, output ? MachineRecipes.chance(amount) : 1));
         }
         return true;
     }
@@ -322,13 +367,20 @@ public final class Mixes {
 
     /** Recheck the entire batch at the instant of impact or completion. */
     public static boolean make(@Nonnull Mix mix, @Nonnull Basin basin, @Nonnull MachineRecipes.Heat heat) {
+        return make(mix, basin, heat, ThreadLocalRandom.current());
+    }
+
+    /** A caller may supply a seeded generator. No roll is made until the whole batch fits. */
+    public static boolean make(@Nonnull Mix mix, @Nonnull Basin basin, @Nonnull MachineRecipes.Heat heat,
+                               @Nonnull RandomGenerator random) {
         int[] taken = heat.suffices(mix.heat()) ? plan(mix, basin, basin.batch()) : null;
         if (taken == null) {
             return false;
         }
+        var products = mix.roll(random);
         basin.use(taken);
-        basin.fluids.process(mix.take(), mix.give());
-        basin.made(mix.made());
+        basin.fluids.process(mix.take(), mix.give(), random);
+        basin.made(products);
         return true;
     }
 

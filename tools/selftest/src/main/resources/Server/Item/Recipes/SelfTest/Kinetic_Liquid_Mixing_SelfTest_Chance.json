@@ -1,0 +1,59 @@
+{
+  "Input": [
+    {
+      "ItemId": "SelfTest_Large_Load",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Plate_Iron",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Plate_Iron",
+      "Quantity": 1,
+      "Metadata": {
+        "WorkshopLot": 57,
+        "Chance": 1
+      }
+    },
+    {
+      "ItemId": "Ingredient_Stick",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0
+      }
+    },
+    {
+      "ItemId": "Infinite_Canister_Water",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 125,
+        "Chance": 0.25
+      }
+    },
+    {
+      "ItemId": "Ingredient_Salt",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    },
+    {
+      "ItemId": "Infinite_Canister_Honey",
+      "Quantity": 1,
+      "Metadata": {
+        "Millibuckets": 250,
+        "Chance": 1
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Type": "Processing",
+      "Id": "Kinetic_Liquid_Mixing"
+    }
+  ],
+  "TimeSeconds": 2
+}

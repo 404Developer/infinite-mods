@@ -269,7 +269,8 @@ final class BasinWorkTests {
         if (mix.heat() != MachineRecipes.Heat.NONE && Mixes.make(mix, basin, MachineRecipes.Heat.NONE)) {
             return false;
         }
-        if (Mixes.find(List.of(mix), basin, mix.heat()) == null || !Mixes.make(mix, basin, mix.heat())
+        // Exercise every possible output here. RecipeYieldTests also forces misses.
+        if (Mixes.find(List.of(mix), basin, mix.heat()) == null || !Mixes.make(mix, basin, mix.heat(), () -> 0L)
                 || Mixes.make(mix, basin, mix.heat()) || basin.fluidPort(WEST).amount() + basin.fluidPort(NORTH).amount() != 0
                 || basin.inputs().stream().anyMatch(stack -> !ItemStack.isEmpty(stack))) {
             return false;

@@ -281,8 +281,13 @@ public final class RecipeIndex {
         var out = new ArrayList<Part>();
         for (var ingredient : mix.ingredients()) in.add(part(ingredient, false));
         for (var fluid : mix.take()) in.add(liquid(fluid.id(), fluid.amount()));
-        for (var made : mix.made()) out.add(item(made.getItemId(), made.getQuantity(), 1));
-        for (var fluid : mix.give()) out.add(liquid(fluid.id(), fluid.amount()));
+        for (int i = 0; i < mix.made().size(); i++) {
+            var made = mix.made().get(i);
+            out.add(item(made.getItemId(), made.getQuantity(), mix.itemChance(i)));
+        }
+        for (var fluid : mix.give()) {
+            if (fluid.chance() > 0) out.add(liquid(fluid.id(), fluid.amount(), fluid.chance()));
+        }
         String heat = switch (mix.heat()) {
             case HEATED -> "Heated Burner";
             case SUPERHEATED -> "Superheated Burner";
@@ -340,8 +345,12 @@ public final class RecipeIndex {
     }
 
     private Part liquid(String id, int amount) {
+        return liquid(id, amount, 1);
+    }
+
+    private Part liquid(String id, int amount, float chance) {
         String icon = FluidContainers.EMPTY + "_" + FluidContainers.skin(id);
-        return new Part("~" + id, icon, FluidContainers.name(id), amount, 1, true, null);
+        return new Part("~" + id, icon, FluidContainers.name(id), amount, chance, true, null);
     }
 
     private Part item(String id, int count, float chance) {

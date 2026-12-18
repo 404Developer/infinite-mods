@@ -1189,8 +1189,18 @@ times in four, another:
 }
 ```
 
-A machine of your own rolls a recipe's outputs with `MachineRecipes.made(recipe, random)`, and
-`MachineRecipes.chance(output)` says how often one comes.
+New in 0.6. The Mechanical Press, Deployer and Basin respect `Metadata.Chance` on recipe
+outputs. A chance of 0 skips the product. A chance of 1 always gives it. Machines reserve
+room for every possible product together before rolling. A completed job consumes its
+ingredients even when all its rolls miss. Bulk pressing rolls once per output per job.
+A missed liquid leaves the other liquid on its assigned Basin outlet. The Field Guide
+shows each possible product and its odds.
+
+For a machine of your own, `MachineRecipes.possible(recipe)` returns the largest possible
+item yield. Use `Containers.fits(buffer, products)` for an unfiltered output inventory.
+Call `MachineRecipes.made(recipe, random)` once at completion. The returned stacks keep
+their item data with the `Chance` key removed. `MachineRecipes.chance(output)` reads
+the probability without rolling.
 
 ### Assembling
 

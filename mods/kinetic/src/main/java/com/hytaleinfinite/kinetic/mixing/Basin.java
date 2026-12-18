@@ -148,6 +148,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
             if (filter.isEmpty()) return true;
             for (var stack : mix.made()) if (filter.equals(stack.getItemId())) return true;
             for (var liquid : mix.give()) {
+                if (liquid.chance() <= 0) continue;
                 if (liquid.id().equals(liquidFilter) || liquidFilter.isEmpty()
                         && filter.equals(FluidContainers.EMPTY + "_" + liquid.id())) return true;
             }
@@ -157,6 +158,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         boolean deny = rule.denies();
         for (var stack : mix.made()) if (rule.accepts(stack) != deny) return !deny;
         for (var liquid : mix.give()) {
+            if (liquid.chance() <= 0) continue;
             var container = FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), liquid.id());
             if (container != null && rule.accepts(container) != deny) return !deny;
         }

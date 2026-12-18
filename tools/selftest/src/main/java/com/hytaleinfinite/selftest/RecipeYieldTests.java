@@ -12,6 +12,10 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.mixing.Basin;
+import com.hytaleinfinite.kinetic.mixing.Mixer;
+import com.hytaleinfinite.kinetic.mixing.Mixes;
+import com.hytaleinfinite.kinetic.tutorial.RecipeIndex;
 import java.util.List;
 import org.joml.Vector3d;
 
@@ -67,7 +71,44 @@ record RecipeYieldTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void mix() {
+        String id = "Kinetic_Liquid_Mixing_SelfTest_Chance";
+        var batch = Mixes.of(new Mixer()).stream().filter(m -> id.equals(m.recipe().getId())).findFirst().orElse(null);
+        if (!test.expect(batch != null && batch.made().size() == 2 && batch.itemChance(1) == .5f
+                && batch.give().size() == 2 && batch.give().getFirst().chance() == .25f,
+                "a mixed recipe keeps separate solid and liquid odds")) return;
+        for (boolean win : List.of(false, true)) {
+            var basin = new Basin();
+            int[] rolls = {0};
+            java.util.random.RandomGenerator random = () -> {
+                rolls[0]++;
+                return win ? 0L : -1L;
+            };
+            test.expect(!Mixes.make(batch, basin, batch.heat(), random) && rolls[0] == 0,
+                "a missing ingredient spends no basin rolls");
+            basin.insert(new ItemStack("SelfTest_Large_Load"), false);
+            test.expect(Mixes.make(batch, basin, batch.heat(), random) && rolls[0] == 2
+                    && !Mixes.make(batch, basin, batch.heat(), random) && rolls[0] == 2,
+                "one successful batch spends exactly two rolls for two uncertain products");
+            var items = basin.contents();
+            test.expect(products(items, 1) && items.size() == (win ? 2 : 1),
+                "the solid outcome retains the lot and omits the never-produced stick · " + items);
+            var first = basin.fluidPort(EAST);
+            var second = basin.fluidPort(SOUTH);
+            test.expect(first.amount() == (win ? 125 : 0) && (!win || "Water".equals(first.fluid()))
+                    && second.amount() == 250 && "Honey".equals(second.fluid()),
+                "a missed first liquid leaves the second in its assigned outlet · " + win);
+        }
+        var entry = RecipeIndex.read("en-US").entries().stream().filter(r -> id.equals(r.id())).findFirst().orElse(null);
+        test.expect(entry != null && entry.outputs().size() == 4
+                && entry.outputs().stream().anyMatch(p -> p.key().equals("~Water") && p.chance() == .25f)
+                && entry.outputs().stream().anyMatch(p -> p.key().equals(SALT) && p.chance() == .5f)
+                && entry.outputs().stream().noneMatch(p -> p.key().equals("Ingredient_Stick")),
+            "the field guide shows both chances and omits the impossible byproduct");
+    }
+
     int schedule() {
+        test.step(4, this::mix);
         deploy(10, INPUT, false);
         deploy(16, "SelfTest_Weak_Motor", true);
         test.step(1, this::capacity);

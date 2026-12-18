@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
+import java.util.random.RandomGenerator;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
@@ -142,6 +143,7 @@ final class BasinFluids {
     private boolean room(List<Mixes.Liquid> made) {
         for (int i = 0; i < made.size(); i++) {
             var liquid = made.get(i);
+            if (liquid.chance() <= 0) continue;
             if (products.get(i).insert(liquid.id(), liquid.amount(), true) != liquid.amount()) {
                 return false;
             }
@@ -161,10 +163,12 @@ final class BasinFluids {
     }
 
     /** The caller checks both sides together with all the item slots on the world thread. */
-    void process(List<Mixes.Liquid> ingredients, List<Mixes.Liquid> made) {
+    void process(List<Mixes.Liquid> ingredients, List<Mixes.Liquid> made, RandomGenerator random) {
         consume(ingredients);
         for (int i = 0; i < made.size(); i++) {
             var liquid = made.get(i);
+            // A missed first output must never send the second to a different pipe.
+            if (liquid.chance() <= 0 || liquid.chance() < 1 && random.nextFloat() >= liquid.chance()) continue;
             products.get(i).insert(liquid.id(), liquid.amount(), false);
         }
     }
