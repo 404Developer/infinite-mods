@@ -67,6 +67,14 @@ public final class Gadgets {
         Inspector.register((world, x, y, z, lines) -> {
             var block = Blocks.withoutState(Blocks.type(world, x, y, z));
             if (block == null || !wrenchable(block.getId())) return;
+            if (DOOR.equals(block.getId())) {
+                lines.add("Wrench · Right-click for mode · Crouch and left-click to pick up a closed panel");
+                return;
+            }
+            if ("Kinetic_Music_Box".equals(block.getId())) {
+                lines.add("Wrench · Left-click to turn · Remove the cylinder before crouch pickup");
+                return;
+            }
             var part = WrenchInteraction.part(block.getId());
             lines.add(part != null && part.turn(block, Blocks.rotation(world, x, y, z)) == null
                 ? "Wrench · Crouch and left-click to pick up"

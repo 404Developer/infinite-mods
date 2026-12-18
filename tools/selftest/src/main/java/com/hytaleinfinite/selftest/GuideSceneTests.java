@@ -68,6 +68,8 @@ record GuideSceneTests(SelfTest test) {
             "the pump, delivery, radio and display ranges come from this world");
         test.expect(tips.get("carttypes").contains("4096 blocks") && tips.get("grades").contains("4 blocks."),
             "the fuel and controller distances reflect train settings");
+        test.expect(tips.get("piston").contains("17 blocks."),
+            "the piston lesson shows the configured pole limit");
         test.expect(tips.get("wrench").contains("extension is off") && tips.get("zinc").contains("deposits are disabled"),
             "recommend hand placement and an alternate ore supply when features are disabled");
         test.expect(tips.get("precision").contains("single pass") && tips.get("precision").contains("always gives")
