@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -16,6 +17,7 @@ import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.bearing.DoorDisplays;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
@@ -143,12 +145,19 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
     }
 
     /** A paid stroke stays paid while a diagonal obstruction holds a rotary workshop at its first stop. */
+    private boolean configuredHand(long pos) {
+        var hand = MobileTool.at(world, pos);
+        return hand != null && hand.extended() && STONE.equals(hand.sample())
+            && "BUILD".equals(hand.operation(MobileWorkshop.DEPLOYER));
+    }
+
     private void workshop() {
         int x = ox + 8, y = oy, z = oz + 26;
         long pivot = pack(x, y, z);
         long hub = offset(pivot, Direction.UP);
         long drill = offset(hub, Direction.EAST), target = offset(drill, Direction.EAST);
         long box = offset(drill, Direction.UP), tank = offset(hub, Direction.WEST);
+        long hand = offset(tank, Direction.UP);
         long corner = offset(drill, Direction.NORTH), tip = offset(hub, Direction.NORTH);
         test.step(9, () -> {
             clear(pivot);
@@ -158,17 +167,21 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             put(drill, MobileWorkshop.DRILL, Direction.EAST);
             put(box, MobileWorkshop.CHEST, Direction.UP);
             put(tank, MobileWorkshop.TANK, Direction.UP);
+            put(hand, MobileWorkshop.DEPLOYER, Direction.WEST);
             put(target, STONE, Direction.UP);
             put(corner, STONE, Direction.UP);
         });
         test.step(15, () -> {
             var fill = FluidLookup.find(world, x(tank), y(tank), z(tank), Direction.UP);
             test.expect(fill != null && fill.insert("Water", 1327, false) == 1327, "prime the tank on the rotary workshop");
-            test.expect(Bonds.join(world, tank, box) == 3 && KineticSource.set(world, x, y - 1, z, 30),
+            MobileWorkshop.configure(world, x(hand), y(hand), z(hand), new ItemStack(STONE), false);
+            MobileWorkshop.configure(world, x(hand), y(hand), z(hand), null, true);
+            test.expect(configuredHand(hand), "set an extended mobile hand to build with stone");
+            test.expect(Bonds.join(world, tank, box) == 4 && KineticSource.set(world, x, y - 1, z, 30),
                 "glue a drill, chest and tank to the moving hub");
         });
         test.step(23, () -> test.expect("Quarter turn".equals(Bearings.cycle(world, x, y, z))
-            && Bearings.toggle(world, x, y, z) && Bearing.at(world, x, y, z).size() == 4, "mount a powered rotary workshop"));
+            && Bearings.toggle(world, x, y, z) && Bearing.at(world, x, y, z).size() == 5, "mount a powered rotary workshop"));
         test.step(63, () -> {
             test.expect(Bearing.at(world, x, y, z).state() == Bearing.State.BLOCKED && at(corner, STONE)
                 && !at(target, STONE) && cobble(box) == 1, "the rotary drill works once before the obstructed turn");
@@ -176,6 +189,7 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
         });
         test.step(104, () -> {
             test.expect(at(target, STONE) && cobble(box) == 1, "the jammed bearing does not repeat a completed stroke");
+            test.expect(configuredHand(hand), "the jam leaves the reach, mode and sample on the original mobile hand");
             put(target, "air", Direction.UP);
             put(corner, "air", Direction.UP);
         });
@@ -184,10 +198,12 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             var fluid = MobileHold.at(world, x(after), y(after), z(after));
             var facing = Blocks.rotation(world, x(tip), y(tip), z(tip));
             test.expect(fluid != null && fluid.amount() == 1327 && "Water".equals(fluid.fluid())
-                && cobble(offset(tip, Direction.UP)) == 1 && cobble(box) == -1 && Bonds.group(world, hub).length == 4
+                && cobble(offset(tip, Direction.UP)) == 1 && cobble(box) == -1 && Bonds.group(world, hub).length == 5
                 && !Bearing.at(world, x, y, z).attached() && facing != null
                 && Direction.of(Blocks.rotate(facing, 0, 1, 0)) == Direction.NORTH,
                 "one rotary step lands the glued workshop with its cargo, orientation and exact tank level");
+            test.expect(configuredHand(offset(after, Direction.UP)) && MobileTool.at(world, hand) == null,
+                "the quarter turn moves the custom reach, mode and sample exactly once to the far side of the spindle");
             Bonds.release(world, hub);
         });
         test.step(165, () -> clear(pivot));
