@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -242,7 +243,7 @@ public final class WagonBody {
             var parts = new ArrayList<Part>(cells.length / 4);
             for (int i = 0; i < cells.length; i += 4) {
                 parts.add(new Part(cells[i], cells[i + 1], cells[i + 2], names[i / 2], cells[i + 3],
-                    new ItemStack(names[i / 2 + 1], 1)));
+                    new ItemStack(names[i / 2 + 1], WagonAssembly.quantity(BlockType.getAssetMap().getAsset(names[i / 2])))));
             }
             var body = new WagonBody(Direction.ALL[forward], parts, edges, placed);
             if (!body.complete()) throw new IllegalArgumentException("Invalid wagon body layout");

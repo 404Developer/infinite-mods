@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -45,8 +46,10 @@ public final class PackedCart {
         if (car.body == null) return car.workshop == null;
         if (car.body.standing != 0 || !car.body.complete()) return false;
         for (var part : car.body.parts()) {
-            if (!part.item().isValid() || part.item().getItem() == null
-                || !part.id().equals(part.item().getItem().getBlockId())) return false;
+            var type = BlockType.getAssetMap().getAsset(part.id());
+            var item = WagonAssembly.material(type);
+            if (!part.item().isValid() || item == null || !item.getId().equals(part.item().getItemId())
+                || part.item().getQuantity() != WagonAssembly.quantity(type)) return false;
         }
         return true;
     }

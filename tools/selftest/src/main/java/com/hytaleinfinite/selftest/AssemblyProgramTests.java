@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hytaleinfinite.kinetic.rail.PackedCart;
 import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -149,14 +150,22 @@ final class AssemblyProgramTests {
             test.place(x + i + dx, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
             test.place(x + i + dx, y + 1, z + 1, "Wood_Hardwood_Planks", Direction.UP);
         }
-        for (var id : new String[]{"Furniture_Crude_Bed", "Furniture_Crude_Table", "Bench_WorkBench",
-                "Furniture_Village_Chair", "Furniture_Crude_Stool"}) {
+        for (var material : new String[]{"Furniture_Crude_Bed", "Furniture_Crude_Table", "Bench_WorkBench",
+                "Furniture_Village_Chair", "Furniture_Crude_Stool", "Furniture_Crude_Window", "Kinetic_Riveted_Pane",
+                "Wood_Softwood_Fence", "Wood_Softwood_Fence#T", "Wood_Hardwood_Fence#Corner",
+                "Rock_Stone_Brick_Stairs#Corner_Right", "Wood_Hardwood_Stairs#Inverted_Corner_Left",
+                "Rock_Stone_Brick_Half#Block"}) {
+            var pieces = material.split("#");
+            var id = pieces[0];
             for (int dx = -1; dx <= 1; dx++) {
                 if (dx != -1) Bonds.join(world, floor(i + dx - 1), floor(i + dx));
                 Bonds.join(world, floor(i + dx), BlockPos.offset(floor(i + dx), Direction.SOUTH));
             }
             if (!test.expect(Blocks.place(world, x + i, y + 2, z, id, RotationTuple.NONE)
                 && Bonds.join(world, floor(i), top) == 1, "glue the origin of " + id)) return;
+            if (pieces.length == 2 && !test.expect(Blocks.setState(world, x + i, y + 2, z, pieces[1]),
+                "set the construction shape " + material)) return;
+            String model = Blocks.type(world, x + i, y + 2, z).getId();
             var occupied = Blocks.spaces(world, x + i, y + 2, z);
             if (id.endsWith("_Bed")) {
                 var bed = com.hytaleinfinite.api.world.BlockEntities.get(
@@ -175,8 +184,16 @@ final class AssemblyProgramTests {
                 "lift every cell of " + id + " as one paid item · " + n + " " + rail(i).bodyStatus())) return;
             var data = Rail.CODEC.encode(rail(i), new ExtraInfo());
             var copy = Rail.CODEC.decode(data, new ExtraInfo());
-            test.expect(copy.body().parts().stream().filter(p -> p.id().equals(id)).count() == 1
-                && data.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())), "save a single paid " + id);
+            int paidCount = material.endsWith("#Block") ? 2 : 1;
+            test.expect(copy.body().parts().stream().filter(p -> p.id().equals(model)
+                && new ItemStack(id, paidCount).equals(p.item())).count() == 1
+                && data.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())), "save paid material for " + material);
+            if (pieces.length == 2) {
+                var pocket = new SimpleItemContainer((short) 1);
+                if (!test.expect(PackedCart.pickup(world, base, pocket) == PACKED
+                    && RailOrders.use(world, x + i, y, z, pocket, (short) 0, true) == PARKED
+                    && ItemStack.isEmpty(pocket.getItemStack((short) 0)), "pack and replace " + material)) return;
+            }
             if (occupied.length > 1) {
                 long edge = occupied[occupied.length - 1];
                 test.place(BlockPos.x(edge), BlockPos.y(edge), BlockPos.z(edge), "Rock_Stone", Direction.UP);
@@ -186,7 +203,8 @@ final class AssemblyProgramTests {
                 test.place(BlockPos.x(edge), BlockPos.y(edge), BlockPos.z(edge), "air", Direction.UP);
             }
             int lowered = WagonBody.attach(world, base, true);
-            if (!test.expect(lowered == 7 && Bonds.linked(world, floor(i), top)
+            if (!test.expect(lowered == 7 && model.equals(Blocks.type(world, x + i, y + 2, z).getId())
+                && Bonds.linked(world, floor(i), top)
                 && java.util.Arrays.stream(occupied).allMatch(p -> Blocks.origin(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)) == top),
                 "restore all cells and glue for " + id + " · " + lowered + " " + rail(i).bodyStatus())) return;
             Bonds.release(world, top);

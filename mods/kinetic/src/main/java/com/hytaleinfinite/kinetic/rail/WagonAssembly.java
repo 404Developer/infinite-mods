@@ -113,7 +113,7 @@ final class WagonAssembly {
                 var item = material(type);
                 if (item == null) return refuse(car, -3, pos, "Use a building block or mobile attachment");
                 int rotation = Blocks.rotation(world, x(pos), y(pos), z(pos)).index();
-                parts.add(new WagonBody.Part(dx, dy, dz, type.getId(), rotation, new ItemStack(item.getId(), 1)));
+                parts.add(new WagonBody.Part(dx, dy, dz, type.getId(), rotation, new ItemStack(item.getId(), quantity(type))));
             }
             body = new WagonBody(car.out, parts, Bonds.capture(world, sources), 0);
             if (!body.complete()) return refuse(car, -3, pivot, "Reconnect the wagon body with glue");
@@ -128,7 +128,8 @@ final class WagonAssembly {
             var type = BlockType.getAssetMap().getAsset(part.id());
             int index = BlockType.getAssetMap().getIndex(part.id());
             var item = material(type);
-            if (index < 0 || item == null || !part.id().equals(type.getId()) || !part.item().getItemId().equals(item.getId())) {
+            if (index < 0 || item == null || !part.id().equals(type.getId()) || !part.item().getItemId().equals(item.getId())
+                    || part.item().getQuantity() != quantity(type)) {
                 return refuse(car, -3, pos, "Building material unavailable");
             }
             if (!inBounds(world, x(pos), y(pos), z(pos))) {
@@ -232,13 +233,19 @@ final class WagonAssembly {
         return result;
     }
 
-    /** Require a one-to-one building item for emergency recovery when the track is broken. */
+    /** Two joined half blocks have one model and still recover as two paid items. */
+    static int quantity(@Nullable BlockType type) {
+        return type != null && type.isState() && "Block".equals(type.getCurrentInteractionState())
+            && BlockMotion.buildingShape(type) && Blocks.withoutState(type).getId().endsWith("_Half") ? 2 : 1;
+    }
+
+    /** Resolve the base item without losing the block's exact build state. */
     @Nullable
-    private static Item material(@Nullable BlockType type) {
+    static Item material(@Nullable BlockType type) {
         if (type == null || type.isUnknown()) return null;
         // Keep the actual lamp or brazier state for the model and landing. Recover only its base item.
         boolean fixture = BlockMotion.fixture(type) && type.getBlockEntity() == null;
-        if (fixture) type = Blocks.withoutState(type);
+        if (fixture || type.isState() && BlockMotion.buildingShape(type)) type = Blocks.withoutState(type);
         if (type.isState() || !WagonFurniture.accepts(type)
                 && (type.getBlockEntity() != null && !RailWorkshopCargo.attachment(type.getId())
                 || !fixture && type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()

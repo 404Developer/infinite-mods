@@ -143,6 +143,21 @@ public final class BlockMotion {
         return cell != null && (cell.container || cell.block().movable() || cell.block().mount() != null);
     }
 
+    /** Construction states are paid as their base material. Exclude machines and operational states. */
+    public static boolean buildingShape(@Nullable BlockType type) {
+        if (type == null || type.isUnknown() || type.getBlockEntity() != null) return false;
+        var base = Blocks.withoutState(type);
+        if (base == null || base.getBlockEntity() != null) return false;
+        String id = base.getId();
+        var rule = type.getConnectedBlockRuleSet();
+        if (rule != null && !(rule instanceof StairLikeConnectedBlockRuleSet)
+            && !id.endsWith("_Fence") && !id.endsWith("_Pane") && !id.endsWith("_Wall")) return false;
+        var states = base.getState();
+        if (states == null || states.getStateNames().isEmpty()) return !type.isState();
+        return SHAPES.containsAll(states.getStateNames())
+            && (!type.isState() || type.getCurrentInteractionState() != null && SHAPES.contains(type.getCurrentInteractionState()));
+    }
+
     /** The one face holding a small decoration, including its current wall rotation. */
     @Nullable
     public static Direction mount(BlockType type, RotationTuple rotation) {
@@ -924,21 +939,8 @@ public final class BlockMotion {
                 && down[0].getTagId() == null && down[0].getBlockTypeId() == null && down[0].getBlockSetId() == null;
         }
 
-        /** A stair corner or a double slab is just a shape. Control settings and storage are not. */
         boolean simpleShape() {
-            if (type.getConnectedBlockRuleSet() != null
-                    && !(type.getConnectedBlockRuleSet() instanceof StairLikeConnectedBlockRuleSet)) {
-                return false;
-            }
-            var base = Blocks.withoutState(type);
-            if (type.getBlockEntity() != null || base.getBlockEntity() != null) {
-                return false;
-            }
-            var shapes = base.getState();
-            if (shapes == null || shapes.getStateNames().isEmpty()) {
-                return !type.isState();
-            }
-            return SHAPES.containsAll(shapes.getStateNames()) || trunk();
+            return buildingShape(type) || trunk();
         }
 
         boolean movable() {
