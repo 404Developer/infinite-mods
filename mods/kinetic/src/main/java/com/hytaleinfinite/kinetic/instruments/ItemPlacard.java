@@ -34,6 +34,15 @@ public final class ItemPlacard {
         return s == null ? null : transfer(world, pos, crouch, items, slot, s);
     }
 
+    /** Install a separately supplied blank handset on an empty control stand. */
+    public static boolean handset(World world, Vector3i pos, ItemContainer items, short slot) {
+        if (slot < 0 || slot >= items.getCapacity() || !RemoteControl.isHandset(items.getItemStack(slot))
+            || !Instruments.STAND.equals(Instruments.block(world, pos.x, pos.y, pos.z))) return false;
+        var target = Instrument.at(world, pos.x, pos.y, pos.z);
+        return target != null && target.displayItem() == null
+            && transfer(world, pos, false, items, slot, target) == Action.MOUNTED;
+    }
+
     @Nullable
     static Action transfer(World world, Vector3i pos, boolean crouch, ItemContainer items, short slot, Instrument s) {
         int x = pos.x, y = pos.y, z = pos.z;

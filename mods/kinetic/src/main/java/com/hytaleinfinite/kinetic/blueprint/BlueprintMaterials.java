@@ -17,7 +17,7 @@ import java.util.Set;
 final class BlueprintMaterials {
     private BlueprintMaterials() {}
 
-    // Explicit opt-in. In particular, never capture piston extensions, hidden parts, rolling stock or
+    // Explicit opt-in. In particular, never capture piston extensions, hidden parts, moving trains or
     // a machine whose item requires a separate placement interaction to build its entire assembly.
     private static final Set<String> MACHINES = Set.of(
         "Adjustable_Chain_Drive", "Analog_Lever", "Apiary", "Cauldron", "Basin", "Belt_Side_Table",
@@ -43,6 +43,7 @@ final class BlueprintMaterials {
         "Steam_Whistle", "Whistle_Extension", "Sticker", "Stress_Gauge", "Symmetry_Mirror",
         "Threshold_Switch", "Timer", "Toggle_Latch", "Turntable",
         "Valve_Handle", "Weighted_Ejector", "Windmill_Bearing", "Wireless_Link",
+        "Rail", "Standard_Rail", "Wide_Rail", "Control_Stand",
         "Workshop_Bell", "Crafting_Plan", "Item_Placard", "Cladding_Block", "Cladding_Bars", "Cladding_Panel", "Cladding_Step");
 
     static boolean machine(String id) {

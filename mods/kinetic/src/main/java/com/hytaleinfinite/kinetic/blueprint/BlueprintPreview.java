@@ -162,7 +162,9 @@ final class BlueprintPreview {
             } else if (layout.cells().get(i).mount()) {
                 if (!PlanDisplays.clear(world, layout.cells().get(i), at, true) && problem.isEmpty())
                     problem = (com.hytaleinfinite.kinetic.building.Cladding.frame(layout.cells().get(i).settings())
-                        ? "Occupied frame at " : "Occupied placard at ") + coordinates(at);
+                        ? "Occupied frame at " : com.hytaleinfinite.kinetic.rail.RailDrawing.track(layout.cells().get(i).settings())
+                        ? "Occupied rail at " : com.hytaleinfinite.kinetic.instruments.Instruments.STAND.equals(layout.cells().get(i).settings())
+                        ? "Occupied stand at " : "Occupied placard at ") + coordinates(at);
             } else if (layout.cells().get(i).connector()) {
                 if (!layout.cells().get(i).belt().clear(world, at, true) && problem.isEmpty())
                     problem = "Blocked belt at " + coordinates(at);

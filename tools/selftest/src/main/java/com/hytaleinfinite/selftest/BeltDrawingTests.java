@@ -26,6 +26,11 @@ import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.instruments.ItemPlacard;
+import com.hytaleinfinite.kinetic.instruments.RemoteControl;
+import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.Belts;
@@ -179,6 +184,69 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void parked(PretendPlayer visitor, BlueprintStation printer, Runnable then) {
+        var origin = new Vector3i(x + 2, y + 7, z + 4);
+        var end = new Vector3i(origin).add(0, 0, 1);
+        var dest = new Vector3i(x + 5, y + 7, z + 4);
+        String track = Railways.TRACK.get(Rail.STRAIGHT);
+        var hand = new SimpleItemContainer((short) 1);
+        var cargo = new ItemStack("Ingredient_Bar_Iron", 6).withMetadata("Lot", Codec.INTEGER, 83);
+        var remote = new ItemStack(RemoteControl.ITEM).withMetadata("Lot", Codec.INTEGER, 19);
+        test.place(origin.x, origin.y, origin.z, track, UP);
+        test.place(end.x, end.y, end.z, Instruments.STAND, UP);
+        test.later(7, () -> {
+            hand.setItemStackForSlot((short) 0, new ItemStack(CartWorks.CHEST));
+            test.expect(RailOrders.use(world, origin.x, origin.y, origin.z, hand, (short) 0, true) == RailOrders.Result.PARKED,
+                "park a cart on the survey rail");
+            hand.setItemStackForSlot((short) 0, cargo);
+            test.expect(RailOrders.use(world, origin.x, origin.y, origin.z, hand, (short) 0, false) == RailOrders.Result.LOADED,
+                "stock the original chest cart");
+            hand.setItemStackForSlot((short) 0, remote);
+            test.expect(ItemPlacard.handset(world, end, hand, (short) 0), "install the original remote on a stand");
+            var sheet = BlueprintStation.survey(world, origin, end);
+            if (!test.expect(sheet != null && printer.accepts(0, sheet), "save the frame and control stand · "
+                + BlueprintStation.supply(new ItemStack(track)) + " " + BlueprintStation.supply(new ItemStack(Instruments.STAND))
+                + " " + BlueprintStation.billable(new ItemStack(CartWorks.CHEST)))) {
+                then.run();
+                return;
+            }
+            var stock = printer.inventory();
+            stock.setItemStackForSlot((short) 0, sheet);
+            stock.setItemStackForSlot((short) 1, new ItemStack(track));
+            stock.setItemStackForSlot((short) 2, new ItemStack(Instruments.STAND));
+            printer.configure(world, new Vector3i(x, y, z), new int[]{0, 0, 5, 7, 4});
+            var port = printer.port(UP);
+            int shots = printer.shots();
+            test.expect(printer.total() == 4 && printer.materials().size() == 4 && port.insert(remote, true) == 0,
+                "charge each backing and each plain attachment separately");
+            java.util.function.Consumer<String> click = key -> printer.click(world, x, y, z, visitor.ref(), key);
+            click.accept("Preview");
+            click.accept("Print");
+            test.later(53, () -> {
+                var rail = Rail.at(world, dest.x, dest.y, dest.z);
+                test.expect(rail != null && !rail.occupied() && printer.running() && printer.progress() == 2,
+                    "do not issue a cart without a paid frame · " + printer.status());
+                test.expect(port.insert(new ItemStack(CartWorks.CHEST), false) == 1
+                    && port.insert(new ItemStack(RemoteControl.ITEM), false) == 1, "supply a blank handset and bare frame");
+            });
+            test.later(109, () -> {
+                var a = Rail.at(world, origin.x, origin.y, origin.z);
+                var b = Rail.at(world, dest.x, dest.y, dest.z);
+                var stand = Instrument.at(world, dest.x, dest.y, dest.z + 1);
+                test.expect(a != null && b != null && a.cartSupplies().equals(List.of(cargo)) && b.cartSupplies().isEmpty()
+                    && b.parked() && new ItemStack(CartWorks.CHEST).equals(b.frame())
+                    && stand != null && new ItemStack(RemoteControl.ITEM).equals(stand.displayItem())
+                    && remote.equals(Instrument.at(world, end.x, end.y, end.z).displayItem())
+                    && !printer.running() && printer.shots() == shots - 4 && printer.contents().size() == 1,
+                    "print a parked empty cart and a blank handset without copying stock or metadata · " + printer.status());
+                click.accept("Preview");
+                test.expect(printer.materials().stream().allMatch(row -> row.needed() == 0), "a matching parked frame is already paid");
+                click.accept("Stop");
+                then.run();
+            });
+        });
+    }
+
     private void frame(PretendPlayer visitor, BlueprintStation printer, Runnable then) {
         var original = new Vector3i(x + 2, y + 7, z + 2);
         long from = com.hytaleinfinite.api.world.BlockPos.pack(original.x, original.y, original.z);
@@ -311,10 +379,10 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 click.accept("Preview");
                 test.expect(printer.materials().stream().allMatch(row -> row.needed() == 0), "a finished belt costs nothing on a repeat preview");
                 click.accept("Stop");
-                routing(visitor, printer, () -> placard(visitor, printer, () -> frame(visitor, printer, () -> {
+                routing(visitor, printer, () -> placard(visitor, printer, () -> frame(visitor, printer, () -> parked(visitor, printer, () -> {
                     Player.setGameMode(actor, mode, store);
                     then.run();
-                })));
+                }))));
             });
         });
     }

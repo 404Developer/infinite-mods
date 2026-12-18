@@ -14,6 +14,9 @@ import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.instruments.ItemPlacard;
+import com.hytaleinfinite.kinetic.instruments.RemoteControl;
+import com.hytaleinfinite.kinetic.rail.RailDrawing;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
 import java.util.List;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
@@ -32,9 +35,15 @@ final class PlanDisplays {
         return !Containers.holdsItems(stack) && !RoutingTools.card(stack);
     }
 
-    static boolean backing(String id) { return Instruments.PLACARD.equals(id) || Cladding.frame(id); }
+    static boolean backing(String id) { return Instruments.PLACARD.equals(id) || Instruments.STAND.equals(id)
+        || RailDrawing.track(id) || Cladding.frame(id); }
 
     @Nullable static String capture(World world, int x, int y, int z, String id) {
+        if (RailDrawing.track(id)) {
+            var frame = RailDrawing.capture(world, x, y, z);
+            if (frame == null || frame.isEmpty()) return frame;
+            return accepts(id, PREFIX + frame) ? PREFIX + frame : null;
+        }
         if (Cladding.frame(id)) {
             var frame = Cladding.at(world, BlockPos.pack(x, y, z));
             if (frame == null) return null;
@@ -46,12 +55,15 @@ final class PlanDisplays {
         if (placard == null) return null;
         var item = placard.displayItem();
         if (ItemStack.isEmpty(item)) return "";
+        if (Instruments.STAND.equals(id)) return RemoteControl.ITEM.equals(item.getItemId()) ? PREFIX + RemoteControl.ITEM : null;
         return material(item.getItemId()) && item.equals(new ItemStack(item.getItemId())) ? PREFIX + item.getItemId() : null;
     }
 
     static boolean accepts(String id, String note) {
         if (!backing(id) || !note.startsWith(PREFIX)) return false;
         String shown = note.substring(PREFIX.length());
+        if (RailDrawing.track(id)) return RailDrawing.frame(id, shown) && material(shown);
+        if (Instruments.STAND.equals(id)) return RemoteControl.ITEM.equals(shown);
         return material(shown) && (Instruments.PLACARD.equals(id) || Cladding.accepts(id, shown));
     }
 
@@ -82,6 +94,7 @@ final class PlanDisplays {
 
     static boolean matches(World world, Cell cell, Vector3i at) {
         if (!installed(world, cell, at)) return false;
+        if (RailDrawing.track(cell.settings())) return RailDrawing.matches(world, at.x, at.y, at.z, cell.item());
         if (Cladding.frame(cell.settings())) {
             var part = Cladding.at(world, BlockPos.pack(at.x, at.y, at.z));
             return part != null && cell.item().equals(part.material());
@@ -95,6 +108,8 @@ final class PlanDisplays {
             == com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY;
         long pos = BlockPos.pack(at.x, at.y, at.z);
         if (!BlockMotion.intact(world, pos)) return false;
+        if (RailDrawing.track(cell.settings())) return RailDrawing.frame(cell.settings(), cell.item())
+            && RailDrawing.clear(world, at.x, at.y, at.z);
         if (Cladding.frame(cell.settings())) {
             var frame = Cladding.at(world, pos);
             return frame != null && frame.material().isEmpty() && Cladding.accepts(cell.settings(), cell.item());
@@ -107,6 +122,9 @@ final class PlanDisplays {
         if (!clear(world, cell, at, false)) return false;
         var hand = new SimpleItemContainer((short) 1);
         hand.setItemStackForSlot((short) 0, new ItemStack(cell.item()));
+        if (RailDrawing.track(cell.settings())) return RailOrders.use(world, at.x, at.y, at.z, hand, (short) 0, true)
+            == RailOrders.Result.PARKED;
+        if (Instruments.STAND.equals(cell.settings())) return ItemPlacard.handset(world, at, hand, (short) 0);
         if (Cladding.frame(cell.settings())) {
             Cladding.use(world, BlockPos.pack(at.x, at.y, at.z), false, hand, (short) 0);
             return ItemStack.isEmpty(hand.getItemStack((short) 0)) && matches(world, cell, at);
