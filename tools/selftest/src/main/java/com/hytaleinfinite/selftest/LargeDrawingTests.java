@@ -76,7 +76,16 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
         var limit = file(32, 32, 32, 32763, false);
         var over = file(32, 32, 32, 32764, false);
         var reader = new BlueprintStation();
-        test.expect(limit.length == 262138 && reader.accepts(0, importSheet(limit)) && over.length == 262146
+        var nearLimit = importSheet(limit);
+        boolean valid = false;
+        try {
+            com.hypixel.hytale.server.core.inventory.ItemMetadataValidation.requireValid(nearLimit.getMetadata());
+            valid = true;
+        } catch (RuntimeException invalid) {
+            test.log("Invalid near-limit drawing · " + invalid.getClass().getSimpleName());
+        }
+        test.expect(valid, "a maximum-size portable drawing also passes native item metadata validation");
+        test.expect(limit.length == 262138 && reader.accepts(0, nearLimit) && over.length == 262146
             && blank.equals(importSheet(over)), "the file limit accepts six spare bytes and rejects two bytes over without replacing the blank");
         test.expect(blank.equals(importSheet(file(10, 1, 1, 11, false))) && blank.equals(importSheet(file(10, 1, 1, 10, true))),
             "reject a valid checksum on a duplicate or out-of-bounds cell");

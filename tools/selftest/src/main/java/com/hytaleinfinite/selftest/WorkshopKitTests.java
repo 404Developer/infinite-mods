@@ -459,7 +459,7 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 0; i < ClipboardBook.limit(true); i++) full.add(new ClipboardBook.Line("x".repeat(ClipboardBook.LENGTH), i % 2 == 0));
         var packed = saved(ClipboardBook.write(written, true, full));
         test.expect(ClipboardBook.lines(packed, true).equals(full) && ClipboardBook.lines(packed, false).equals(notes),
-            "two clipboard lists remain independent with all 64 supply rows filled");
+            "two clipboard lists remain independent with every supply row filled");
         full.add(notes.getFirst());
         test.expect(ClipboardBook.write(packed, true, full).equals(packed), "an extra row never truncates a full supply page");
         var other = ClipboardBook.share(written, new ItemStack(WorkshopKit.CLIPBOARD));
@@ -469,8 +469,9 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         var pages = new ArrayList<ClipboardBook.Line>();
         for (int i = 0; i < 51 * 4; i++) pages.add(new ClipboardBook.Line("a".repeat(70) + "𐐀", i % 2 == 0));
         var journal = saved(ClipboardBook.write(packed, false, pages));
-        test.expect(ClipboardBook.lines(journal, false).equals(pages) && ClipboardBook.lines(journal, true).equals(full.subList(0, 64)),
-            "save 51 pages of long notes alongside all 64 supply lines");
+        test.expect(ClipboardBook.limit(true) == 256 && ClipboardBook.lines(journal, false).equals(pages)
+            && ClipboardBook.lines(journal, true).equals(full.subList(0, 256)),
+            "save 51 pages of long notes alongside all 256 supply lines");
         pages.add(notes.getFirst());
         test.expect(ClipboardBook.write(journal, false, pages).equals(journal)
             && ClipboardBook.write(journal, true, pages.subList(0, 1)).equals(journal),

@@ -15,6 +15,9 @@ import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.machine.Crushers;
 import com.hytaleinfinite.kinetic.machine.SawCuts;
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -117,6 +120,76 @@ public final class HandlingFilter {
         } catch (RuntimeException damaged) {
             return new HandlingFilter(List.of(), attribute ? Trait.STACKABLE : Trait.ITEMS, false, 0, 0, false, -1);
         }
+    }
+
+    /** A drawing may describe a filter. Never serialize arbitrary item metadata into a shared file. */
+    public static void writeSample(DataOutput out, ItemStack sample) throws IOException {
+        writeSample(out, sample, LEVELS, new int[]{MAX_ENTRIES + 1}, false);
+    }
+
+    private static void writeSample(DataOutput out, ItemStack sample, int depth, int[] remaining, boolean exact)
+            throws IOException {
+        if (ItemStack.isEmpty(sample)) {
+            out.writeByte(0);
+            return;
+        }
+        if (--remaining[0] < 0 || !sample.isValid()) throw new IOException("Invalid sample");
+        if (!RoutingTools.card(sample)) {
+            String id = sample.getItemId();
+            if (id.length() > 192 || exact && !sample.equals(new ItemStack(id))) throw new IOException("Custom sample data");
+            out.writeByte(1);
+            out.writeUTF(id);
+            return;
+        }
+        var filter = read(sample);
+        if (depth <= 0 || !filter.ready() || filter.examples.size() > LIMIT) throw new IOException("Invalid filter");
+        out.writeByte(2);
+        out.writeByte(filter.trait.ordinal());
+        out.writeByte((filter.deny ? 1 : 0) | (filter.all ? 2 : 0) | (filter.exact ? 4 : 0));
+        out.writeInt(filter.bits());
+        out.writeInt(filter.inverted);
+        out.writeUTF(filter.mailName);
+        out.writeByte(filter.examples.size());
+        for (var example : filter.examples)
+            writeSample(out, example, depth - 1, remaining, filter.exact || filter.attribute());
+    }
+
+    public static ItemStack readSample(DataInput in) throws IOException {
+        return readSample(in, LEVELS, new int[]{MAX_ENTRIES + 1});
+    }
+
+    private static ItemStack readSample(DataInput in, int depth, int[] remaining) throws IOException {
+        int code = in.readUnsignedByte();
+        if (code == 0) return null;
+        if (--remaining[0] < 0) throw new IOException("Too many samples");
+        if (code == 1) {
+            String id = in.readUTF();
+            if (id.isBlank() || id.length() > 192 || Item.getAssetMap().getAsset(id) == null) throw new IOException("Unknown sample");
+            var sample = new ItemStack(id);
+            if (!sample.isValid() || RoutingTools.card(sample)) throw new IOException("Invalid sample");
+            return sample;
+        }
+        if (code != 2 || depth <= 0) throw new IOException("Invalid filter depth");
+        int kind = in.readUnsignedByte(), flags = in.readUnsignedByte();
+        int enabled = in.readInt(), inverted = in.readInt();
+        String address = in.readUTF();
+        int count = in.readUnsignedByte();
+        if (kind >= Trait.values().length || flags > 7 || ((enabled | inverted) & ~MASK) != 0
+                || (kind == 0) != (enabled == 0) || count > (kind == 0 ? LIMIT : 1)
+                || !Parcel.clean(address).equals(address) || !address.isEmpty() && (count != 0 || kind != 0))
+            throw new IOException("Invalid filter settings");
+        var examples = new ArrayList<ItemStack>();
+        for (int i = 0; i < count; i++) {
+            var sample = readSample(in, depth - 1, remaining);
+            if (ItemStack.isEmpty(sample)) throw new IOException("Missing sample");
+            examples.add(sample);
+        }
+        var filter = new HandlingFilter(List.copyOf(examples), Trait.values()[kind], (flags & 1) != 0,
+            enabled, inverted, (flags & 2) != 0, kind == 0 || count == 0 ? -1 : examples.getFirst().getQualityIndex());
+        filter.mailName = address;
+        filter.exact = (flags & 4) != 0;
+        if (!filter.ready()) throw new IOException("Incomplete filter");
+        return RoutingTools.write(new ItemStack(filter.attribute() ? Handling.ATTRIBUTE : Handling.FILTER), filter);
     }
 
     private int bits() { return enabled < 0 ? trait.bit() : enabled; }

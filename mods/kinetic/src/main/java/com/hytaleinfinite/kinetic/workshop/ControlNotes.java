@@ -223,9 +223,9 @@ public enum ControlNotes implements ClipboardBook.Profile {
     }
 
     /** Only the same bounded, editable fields as the clipboard can travel on a drawing. */
-    public static String drawing(World world, Vector3i pos) {
+    @Nullable public static String drawing(World world, Vector3i pos) {
         var type = at(world, pos);
-        if (type == null) return "";
+        if (type == null) return RoutingNotes.drawing(world, pos);
         int[] settings = type.capture(world, pos);
         if (!type.valid(settings)) return "";
         if (type == WIRELESS) return new String(settings, 0, settings.length);
@@ -244,13 +244,18 @@ public enum ControlNotes implements ClipboardBook.Profile {
 
     public static boolean accepts(String id, String data) {
         for (var kind : values()) if (kind.block.equals(id)) return kind.valid(kind.parse(data));
-        return false;
+        return RoutingNotes.accepts(id, data);
+    }
+
+    public static String orient(String id, String settings, int turns, int axis) {
+        return RoutingNotes.orient(id, settings, turns, axis);
     }
 
     /** A plan can only configure a freshly paid block of the matching type. */
     public static boolean restore(World world, Vector3i pos, String id, String data) {
         var kind = at(world, pos);
-        if (kind == null || !kind.block.equals(id)) return false;
+        if (kind == null) return RoutingNotes.restore(world, pos, id, data);
+        if (!kind.block.equals(id)) return false;
         var values = kind.parse(data);
         return kind.valid(values) && (java.util.Arrays.equals(kind.capture(world, pos), values) || kind.apply(world, pos, values));
     }

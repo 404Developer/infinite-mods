@@ -46,7 +46,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
 
         Cell quarter(int size) {
             return new Cell(z, y, size - 1 - x, item, RotationTuple.of(
-                rotation.yaw().add(Rotation.ofDegrees(90)), rotation.pitch(), rotation.roll()), settings);
+                rotation.yaw().add(Rotation.ofDegrees(90)), rotation.pitch(), rotation.roll()),
+                ControlNotes.orient(item, settings, 1, 0));
         }
 
         /** Reflect the local right axis, keeping a stair's front and top pointing the right way. */
@@ -54,7 +55,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             var yaw = (axis == 1 ? Rotation.None : Rotation.OneEighty).subtract(rotation.yaw());
             var turned = RotationTuple.of(yaw, rotation.pitch(), rotation.roll().toInverse());
             return Footprint.reflect(this, new Cell(axis == 1 ? width - 1 - x : x, y,
-                axis == 2 ? depth - 1 - z : z, item, turned, settings), axis);
+                axis == 2 ? depth - 1 - z : z, item, turned, ControlNotes.orient(item, settings, 0, axis)), axis);
         }
     }
 
@@ -75,10 +76,11 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             }
             var r = cell.rotation;
             var yaw = r.yaw().add(Rotation.ofDegrees(90 * turns));
-            Cell turned = new Cell(x, cell.y, z, cell.item, RotationTuple.of(yaw, r.pitch(), r.roll()), cell.settings);
+            Cell turned = new Cell(x, cell.y, z, cell.item, RotationTuple.of(yaw, r.pitch(), r.roll()),
+                ControlNotes.orient(cell.item, cell.settings, turns, 0));
             if (mirror == 4) {
                 // Even rectangular motifs touch both centre lines in their own quadrant.
-                result.add(new Cell(x + square - w, cell.y, z + square - d, cell.item, turned.rotation, cell.settings));
+                result.add(new Cell(x + square - w, cell.y, z + square - d, cell.item, turned.rotation, turned.settings));
                 for (int i = 1; i < 4; i++) result.add(result.getLast().quarter(fullWidth));
             } else {
                 if (pair || mirror == 0) result.add(turned);

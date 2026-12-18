@@ -13,7 +13,16 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.belt.Belt;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.HandlingUnit;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
@@ -40,6 +49,70 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 blocked = true;
             }
         }
+    }
+
+    private void routing(PretendPlayer visitor, BlueprintStation printer, Runnable then) {
+        var p = new Vector3i(x + 1, y + 4, z);
+        var materials = List.of("Kinetic_Filtered_Funnel", "Kinetic_Sorting_Tunnel", Handling.ARM, Deployer.BLOCK);
+        for (int i = 0; i < materials.size(); i++) test.place(p.x, p.y, p.z + i, materials.get(i), UP);
+        var gate = BeltGate.at(world, p.x, p.y, p.z);
+        var sorter = BeltGate.at(world, p.x, p.y, p.z + 1);
+        var arm = HandlingUnit.at(world, p.x, p.y, p.z + 2);
+        if (!test.expect(gate != null && sorter != null && arm != null, "set up routing examples on a production drawing")) {
+            then.run();
+            return;
+        }
+        var iron = new ItemStack("Ingredient_Bar_Iron");
+        var shaft = new ItemStack(SHAFT);
+        var exact = new HandlingFilter().matchData(true).sample(iron.withMetadata("Lot", Codec.INTEGER, 23));
+        gate.sample(0, RoutingTools.write(new ItemStack(Handling.FILTER), exact));
+        test.expect(BlueprintStation.survey(world, p, p) == null, "never silently erase the custom data needed by an exact sample");
+        var inner = RoutingTools.write(new ItemStack(Handling.FILTER), new HandlingFilter().sample(iron));
+        var rule = new HandlingFilter().sample(inner).sample(shaft);
+        var card = RoutingTools.write(new ItemStack(Handling.FILTER), rule);
+        gate.sample(0, card);
+        gate.amount(12);
+        gate.flow(BeltGate.Flow.COLLECT);
+        if (!gate.exact()) gate.toggleExact();
+        sorter.mode(BeltGate.Mode.FORCED_SPLIT);
+        for (int i = 0; i < 4; i++) if (((sorter.windows() ^ 1) & (1 << i)) != 0) sorter.toggleWindow(BeltGate.SIDES.get(i));
+        sorter.sample(0, card);
+        sorter.sample(3, iron);
+        arm.configureFilter(rule);
+        Deployers.filter(world, p.x, p.y, p.z + 3, card);
+        var sheet = BlueprintStation.survey(world, p, new Vector3i(p).add(0, 0, 3));
+        if (!test.expect(sheet != null && printer.accepts(0, sheet), "save a funnel, sorting tunnel, arm and deployer on one drawing · "
+                + materials.stream().map(id -> id + "=" + BlueprintStation.supply(new ItemStack(id))).toList())) {
+            then.run();
+            return;
+        }
+        var supply = printer.inventory();
+        supply.setItemStackForSlot((short) 0, ItemStack.CODEC.decode(ItemStack.CODEC.encode(sheet, new ExtraInfo()), new ExtraInfo()));
+        for (short i = 0; i < 4; i++) supply.setItemStackForSlot((short) (i + 1), new ItemStack(materials.get(i)));
+        printer.configure(world, new Vector3i(x, y, z), new int[]{1, 1, 3, 4, 5});
+        test.later(7, () -> {
+            for (var button : List.of("Preview", "Print")) printer.click(world, x, y, z, visitor.ref(), button);
+        });
+        test.later(85, () -> {
+            int h = y + 4, line = z + 5;
+            var a = BeltGate.at(world, x + 6, h, line);
+            var b = BeltGate.at(world, x + 5, h, line);
+            var c = HandlingUnit.at(world, x + 4, h, line);
+            var d = Deployer.at(world, x + 3, h, line);
+            test.expect(printer.progress() == 4 && !printer.running() && printer.contents().size() == 1,
+                "four configured parts cost four ordinary items · " + printer.status());
+            test.expect(a != null && a.flow() == BeltGate.Flow.COLLECT && a.exact() && a.amount() == 12
+                && HandlingFilter.read(a.samples().getItemStack((short) 0)).accepts(iron), "restore exact batches of twelve and a nested filter");
+            test.expect(b != null && b.mode() == BeltGate.Mode.FORCED_SPLIT && b.windows() == 2
+                && ItemStack.isEmpty(b.samples().getItemStack((short) 0)) && iron.equals(b.samples().getItemStack((short) 2))
+                && HandlingFilter.read(b.samples().getItemStack((short) 1)).accepts(shaft),
+                "turn and reflect each window and rule from north to east and west to south");
+            test.expect(c != null && c.cargo() == null && c.filter() != null && c.filter().accepts(iron)
+                && !c.filter().accepts(new ItemStack("Rock_Stone")), "the arm starts with its filter and no cargo");
+            test.expect(d != null && ItemStack.isEmpty(d.hand()) && d.supplyRule() != null && d.supplyRule().accepts(shaft)
+                && d.supplyRule().accepts(iron), "the deployer starts with its nested rule and an empty hand");
+            then.run();
+        });
     }
 
     void run(PretendPlayer visitor, Runnable then) {
@@ -118,8 +191,10 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 click.accept("Preview");
                 test.expect(printer.materials().stream().allMatch(row -> row.needed() == 0), "a finished belt costs nothing on a repeat preview");
                 click.accept("Stop");
-                Player.setGameMode(actor, mode, store);
-                then.run();
+                routing(visitor, printer, () -> {
+                    Player.setGameMode(actor, mode, store);
+                    then.run();
+                });
             });
         });
     }

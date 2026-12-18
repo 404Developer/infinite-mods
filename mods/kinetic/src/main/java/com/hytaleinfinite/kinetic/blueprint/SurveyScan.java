@@ -82,8 +82,8 @@ final class SurveyScan {
             if (CraftingPlan.ID.equals(id)) {
                 var sheet = CraftingPlan.at(world, x, y, z);
                 settings = sheet == null ? null : sheet.drawing();
-                if (settings == null) return new Survey(null, "unsupported", pos);
             } else settings = BlueprintMaterials.machine(id) ? ControlNotes.drawing(world, new Vector3i(x, y, z)) : "";
+            if (settings == null) return new Survey(null, "unsupported", pos);
             settingsBytes += settings.length();
             if (settingsBytes > BlueprintPlan.NOTES) return new Survey("bounds");
             cells.add(new Cell(dx, dy, dz, id, Blocks.rotation(world, x, y, z), settings));

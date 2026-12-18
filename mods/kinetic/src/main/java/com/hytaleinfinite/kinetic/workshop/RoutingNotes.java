@@ -15,6 +15,12 @@ import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.util.Base64;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
@@ -82,6 +88,89 @@ enum RoutingNotes implements ClipboardBook.Profile {
         };
     }
 
+    private static final String PREFIX = "R1:";
+
+    @Nullable private static RoutingNotes forItem(String id) {
+        return switch (id) {
+            case "Kinetic_Filtered_Funnel", "Kinetic_Deployer", Handling.HATCH, Handling.ARM, Handling.EJECTOR -> FILTER;
+            case "Kinetic_Funnel" -> FUNNEL;
+            case "Kinetic_Sorting_Tunnel" -> SORTER;
+            case "Kinetic_Belt_Tunnel" -> TUNNEL;
+            default -> null;
+        };
+    }
+
+    @Nullable static String drawing(World world, Vector3i pos) {
+        var route = at(world, pos);
+        if (route == null) return "";
+        var note = route.capture(world, pos);
+        if (note == null) return null;
+        if (note.options.length == 1 && note.samples.isEmpty()) return "";
+        return encode(note);
+    }
+
+    @Nullable private static String encode(Rule note) {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new DataOutputStream(bytes)) {
+            out.writeByte(note.options.length);
+            for (int value : note.options) out.writeByte(value);
+            for (short i = 0; i < 4; i++) HandlingFilter.writeSample(out, note.samples.getItemStack(i));
+            var encoded = PREFIX + Base64.getEncoder().encodeToString(bytes.toByteArray());
+            return encoded.length() <= 16384 ? encoded : null;
+        } catch (IOException | RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    @Nullable private static Rule parse(String id, String data) {
+        var route = forItem(id);
+        if (route == null || !data.startsWith(PREFIX) || data.length() > 16384) return null;
+        try (var in = new DataInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(data.substring(PREFIX.length()))))) {
+            int n = in.readUnsignedByte();
+            if (n != (route == SORTER || route == TUNNEL ? 2 : id.endsWith("_Funnel") ? 3 : 1)) return null;
+            var rule = new Rule();
+            rule.options = new int[n];
+            for (int i = 0; i < n; i++) rule.options[i] = in.readByte();
+            for (short i = 0; i < 4; i++) {
+                var sample = HandlingFilter.readSample(in);
+                if (sample != null) rule.samples.setItemStackForSlot(i, sample, false);
+            }
+            return in.read() == -1 && route.valid(rule) ? rule : null;
+        } catch (IOException | RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    static boolean accepts(String id, String data) { return parse(id, data) != null; }
+
+    static boolean restore(World world, Vector3i pos, String id, String data) {
+        var rule = parse(id, data);
+        var route = forItem(id);
+        return rule != null && route != null && route.apply(world, pos, rule);
+    }
+
+    /** Windows and examples follow their physical face through a turn or reflection. */
+    static String orient(String id, String data, int turns, int reflection) {
+        if (turns == 0 && reflection == 0 || !data.startsWith(PREFIX)) return data;
+        var route = forItem(id);
+        if (route != TUNNEL && route != SORTER) return data;
+        var rule = parse(id, data);
+        if (rule == null) return data;
+        var result = new Rule();
+        int mask = 0;
+        for (short i = 0; i < 4; i++) {
+            int face = (i - turns) & 3;
+            if (reflection == 1) face = -face & 3;
+            if (reflection == 2) face = (2 - face) & 3;
+            if ((rule.options[1] & (1 << i)) != 0) mask |= 1 << face;
+            var sample = rule.samples.getItemStack(i);
+            if (!ItemStack.isEmpty(sample)) result.samples.setItemStackForSlot((short) face, sample, false);
+        }
+        result.options = new int[]{rule.options[0], mask};
+        String encoded = encode(result);
+        return encoded == null ? data : encoded;
+    }
+
     @Nullable Rule saved(ItemStack board) {
         try {
             var note = board.getFromMetadataOrNull(key);
@@ -91,7 +180,7 @@ enum RoutingNotes implements ClipboardBook.Profile {
         }
     }
 
-    @Nullable ItemStack copy(World world, Vector3i pos, ItemStack board) {
+    @Nullable private Rule capture(World world, Vector3i pos) {
         int x = pos.x, y = pos.y, z = pos.z;
         var note = new Rule();
         var gate = BeltGate.at(world, x, y, z);
@@ -110,7 +199,12 @@ enum RoutingNotes implements ClipboardBook.Profile {
             else if (deployer != null && !deployer.supply().isEmpty())
                 sample(note, (short) 0, new ItemStack(deployer.supply()));
         }
-        if (!valid(note)) return null;
+        return valid(note) ? note : null;
+    }
+
+    @Nullable ItemStack copy(World world, Vector3i pos, ItemStack board) {
+        var note = capture(world, pos);
+        if (note == null) return null;
         try {
             var written = ClipboardBook.describe(board.withMetadata(key, note));
             ItemMetadataValidation.requireValid(written.getMetadata());
@@ -122,7 +216,11 @@ enum RoutingNotes implements ClipboardBook.Profile {
 
     boolean apply(World world, Vector3i pos, ItemStack board) {
         var note = saved(board);
-        if (note == null || this != at(world, pos)) return false;
+        return note != null && apply(world, pos, note);
+    }
+
+    private boolean apply(World world, Vector3i pos, Rule note) {
+        if (this != at(world, pos)) return false;
         int x = pos.x, y = pos.y, z = pos.z;
         var gate = BeltGate.at(world, x, y, z);
         var first = note.samples.getItemStack((short) 0);
