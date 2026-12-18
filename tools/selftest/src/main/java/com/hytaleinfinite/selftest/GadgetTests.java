@@ -598,6 +598,11 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         test.later(click * 10, () -> {
             test.expect(visitor.particles().stream().anyMatch(s -> s.startsWith("Kinetic_Blueprint_Outline " + (end.x + .5))),
                 "the player receives a private outline at the end of the shaft run");
+            var model = visitor.blueprint;
+            test.expect(model != null && model.position.x() == end.x && model.position.y() == end.y && model.position.z() == end.z
+                    && model.blocksChange.length == 1 && model.blocksChange[0].rotation == drive.index()
+                    && Blocks.isClear(Blocks.type(world, end.x, end.y, end.z)) && bar.getItemStack(hand).getQuantity() == 4,
+                "the held shaft previews the actual aligned rotation without building it or spending stock");
             test.place(end.x, end.y, end.z, STONE, Direction.UP);
             test.expect(place.apply(shaft, .72).isCancelled(), "the helper never skips a wall");
             stance(motion, true);
@@ -608,6 +613,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             click(visitor, shaft, false, "strip the cover from a turning shaft");
         });
         test.later(click * 11, () -> {
+            test.expect(visitor.blueprint == null, "changing tools clears the private placement model");
             test.expect("Reverse".equals(Blocks.state(world, shaft.x, shaft.y, shaft.z)),
                 "the wrench leaves the original shaft, still reversed");
             click(visitor, at, false, "strip the cover from the large cog");

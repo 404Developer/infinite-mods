@@ -28,6 +28,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
+import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintGhosts;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
@@ -54,7 +56,6 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     private static final Set<String> BARE = Set.of(SHAFT, "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel");
     private static final Set<String> CASINGS = Set.of("Kinetic_Riveted_Casing", "Kinetic_Steel_Casing",
         "Kinetic_Verdigris_Casing", "Kinetic_Porcelain_Casing", "Kinetic_Gilt_Casing", "Kinetic_Lacquer_Casing");
-    private static final int MAX_RUN = 16;
 
     DriveFittings() { super(PlaceBlockEvent.class); }
 
@@ -107,6 +108,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
         if (anchor == null || anchor.empty()) return;
         if (extendsLine(stack.getItemId())) {
+            if (KineticSettings.current().placementRange() == 0) return;
             if (!joins(stack.getItemId(), anchor.id())) return;
             var end = extension(hand, at, anchor);
             if (end == null) event.setCancelled(true);
@@ -145,7 +147,8 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         var turn = contact ? RotationTuple.get(Blocks.rotationFacing(front.opposite())) : anchor.rotation();
         if (step == null) return null;
         var cursor = new Vector3i(at);
-        for (int n = 1; n <= MAX_RUN; n++) {
+        int range = KineticSettings.current().placementRange();
+        for (int n = 1; n <= range; n++) {
             cursor.add(step.dx, step.dy, step.dz);
             if (!ToolPlan.loaded(world, cursor.x, cursor.y, cursor.z)) return null;
             long pos = BlockPos.pack(cursor.x, cursor.y, cursor.z);
@@ -164,21 +167,23 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         return null;
     }
 
-    static void preview(World world) {
-        if (world.getTick() % Math.max(1, world.getTps() / 3) != 0) return;
-        for (var player : world.getPlayerRefs()) {
-            var hand = GadgetHand.read(world, player);
-            if (hand == null || hand.crouch() || !extendsLine(hand.tool().getItemId())) continue;
-            var at = WorkshopAim.find(world, hand.ref(), 8);
-            if (at == null) continue;
-            var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
-            if (anchor == null || anchor.empty() || !joins(hand.tool().getItemId(), anchor.id())) continue;
-            var end = extension(hand, at, anchor);
-            if (end == null) continue;
-            var p = end.at();
+    /** The same endpoint and rotation used by the placement event. Never reserve or charge a preview. */
+    @Nullable
+    public static BlueprintGhosts.Preview preview(World world, PlayerRef player, boolean mark) {
+        var hand = GadgetHand.read(world, player);
+        if (hand == null || hand.crouch() || !extendsLine(hand.tool().getItemId())) return null;
+        var at = WorkshopAim.find(world, hand.ref(), 8);
+        if (at == null || !GadgetHand.visible(world, hand.ref(), at)) return null;
+        var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
+        if (anchor == null || anchor.empty() || !joins(hand.tool().getItemId(), anchor.id())) return null;
+        var end = extension(hand, at, anchor);
+        if (end == null) return null;
+        var p = end.at();
+        if (mark) {
             ParticleUtil.spawnParticleEffect("Kinetic_Blueprint_Outline", new Vector3d(p.x + .5, p.y + .5, p.z + .5),
                 List.of(hand.ref()), hand.ref().getStore());
         }
+        return new BlueprintGhosts.Preview(p.x, p.y, p.z, hand.tool().getItemId(), end.rotation());
     }
 
     /** A direction change can switch the animation between the click and the deferred action. */

@@ -246,7 +246,6 @@ public final class Gadgets {
 
     // Inventory changes and cancellable block events run outside ECS command processing.
     private static void tick(World world) {
-        DriveFittings.preview(world);
         var store = world.getEntityStore().getStore();
         var players = store.getResource(sessions).players;
         if (players.isEmpty()) return;

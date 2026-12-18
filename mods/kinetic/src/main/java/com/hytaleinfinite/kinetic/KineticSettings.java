@@ -250,6 +250,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("NativeTrainGrids", Codec.BOOLEAN),
             (s, v) -> s.nativeTrainGrids = v, s -> s.nativeTrainGrids)
         .documentation("Experimental. Group plain carriage blocks on a transient native grid. Requires a compatible server and client.").add()
+        .append(new KeyedCodec<>("PlacementPreviews", Codec.BOOLEAN),
+            (s, v) -> s.placementPreviews = v, s -> s.placementPreviews)
+        .documentation("Show the next aligned block and its direction to the player extending a row.").add()
+        .append(new KeyedCodec<>("PlacementRange", Codec.INTEGER),
+            (s, v) -> s.placementRange = Math.clamp(v, 0, 64), s -> s.placementRange)
+        .documentation("Maximum distance to the next free position in an aligned row, in blocks. Zero disables row extension.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -378,6 +384,9 @@ public final class KineticSettings {
 
     private boolean nativeTrainGrids;
 
+    private boolean placementPreviews = true;
+    private int placementRange = 16;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -447,6 +456,8 @@ public final class KineticSettings {
     public int printerPlacementsPerPowder() { return printerPlacementsPerPowder; }
     public boolean blueprintGhosts() { return blueprintGhosts; }
     public boolean nativeTrainGrids() { return nativeTrainGrids; }
+    public boolean placementPreviews() { return placementPreviews; }
+    public int placementRange() { return placementRange; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

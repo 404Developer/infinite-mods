@@ -16,6 +16,7 @@ import com.hypixel.hytale.protocol.packets.interface_.FluidChange;
 import com.hypixel.hytale.protocol.packets.player.HideTriggerVolumePastePrefabPreview;
 import com.hypixel.hytale.protocol.packets.player.ShowTriggerVolumePastePrefabPreview;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.gadgets.DriveFittings;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,31 +53,46 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
         @Nullable BlueprintPose pose;
         @Nullable Preview tool;
         long nextAim;
+        long nextMark;
+
+        private boolean part(PlayerRef viewer, @Nullable Preview current) {
+            if (current == null) return false;
+            if (current.equals(tool)) return true;
+            var cell = new BlueprintPlan.Cell(0, 0, 0, current.item, current.rotation);
+            held = null;
+            tool = current;
+            return show(viewer, new BlueprintPlan(1, 1, 1, List.of(cell), List.of()),
+                new Vector3i(current.x, current.y, current.z));
+        }
 
         boolean refresh(World world, PlayerRef viewer, @Nullable BlueprintPreview job) {
             var ref = BlueprintPreview.owner(world, viewer);
             if (ref == null) return false;
             var body = ref.getStore().getComponent(ref, Player.getComponentType());
-            if (body != null && body.getPageManager().getCustomPage() instanceof Tool menu) {
-                var current = menu.preview();
-                if (current == null) return false;
-                if (current.equals(tool)) return true;
-                var cell = new BlueprintPlan.Cell(0, 0, 0, current.item, current.rotation);
-                held = null;
-                tool = current;
-                return show(viewer, new BlueprintPlan(1, 1, 1, List.of(cell), List.of()),
-                    new Vector3i(current.x, current.y, current.z));
-            }
-            tool = null;
+            var options = KineticSettings.current();
+            var page = body == null ? null : body.getPageManager().getCustomPage();
+            if (page instanceof Tool menu) return options.blueprintGhosts() && part(viewer, menu.preview());
             if (job != null) {
                 held = null;
-                return show(viewer, job.layout, job.targetOrigin());
+                tool = null;
+                return options.blueprintGhosts() && show(viewer, job.layout, job.targetOrigin());
             }
             var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
             int slot = bar == null ? -1 : bar.getActiveSlot();
             if (slot < 0 || slot >= bar.getInventory().getCapacity()) return false;
             var item = bar.getInventory().getItemStack((short) slot);
-            if (ItemStack.isEmpty(item) || !BlueprintPlan.ITEM.equals(item.getItemId())) return false;
+            if (ItemStack.isEmpty(item)) return false;
+            if (!BlueprintPlan.ITEM.equals(item.getItemId())) {
+                if (!options.placementPreviews() || page != null || options.placementRange() == 0) return false;
+                long now = world.getTick();
+                if (tool != null && tool.item.equals(item.getItemId()) && now < nextAim) return true;
+                nextAim = now + Math.max(1, world.getTps() / 10);
+                boolean mark = now >= nextMark;
+                if (mark) nextMark = now + Math.max(1, world.getTps() / 3);
+                return part(viewer, DriveFittings.preview(world, viewer, mark));
+            }
+            if (!options.blueprintGhosts()) return false;
+            tool = null;
             boolean changed = held == null || !item.equals(held);
             if (!changed && world.getTick() < nextAim) return true;
             var selected = plan;
@@ -129,7 +145,7 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
     }
 
     void finish(World world) {
-        boolean enabled = KineticSettings.current().blueprintGhosts();
+        boolean enabled = KineticSettings.current().blueprintGhosts() || KineticSettings.current().placementPreviews();
         for (var viewer : world.getPlayerRefs()) {
             if (!viewer.isValid()) continue;
             var job = requests.get(viewer);
