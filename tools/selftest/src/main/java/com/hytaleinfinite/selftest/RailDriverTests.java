@@ -1353,7 +1353,68 @@ final class RailDriverTests {
                     "the bird is free and cannot be recaptured immediately");
                 if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
                 prepare();
-                coachChair(player, () -> coachCargo(player, () -> conductor(player, then)));
+                leadPassenger(player, () -> coachChair(player, () -> coachCargo(player, () -> conductor(player, then))));
+            });
+        });
+    }
+
+    private void leadPassenger(PretendPlayer player, Runnable then) {
+        platform(player, LINE, 5.5);
+        var actor = player.ref().getReference();
+        var store = actor.getStore();
+        var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        byte active = bar.getActiveSlot();
+        if (active < 0) bar.setActiveSlot((byte) 0, actor, store);
+        short slot = bar.getActiveSlot();
+        var before = bar.getInventory().getItemStack(slot);
+        var rope = new ItemStack("Deco_Rope");
+        bar.getInventory().setItemStackForSlot(slot, rope, false);
+        for (int i = 3; i <= 7; i++) {
+            for (int j = -2; j <= 1; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, Rail.STRAIGHT, EAST);
+        }
+        put(5, 0, LINE - 1, "Rock_Stone");
+        put(5, 1, LINE - 1, "Rock_Stone");
+        Runnable finish = () -> {
+            bar.getInventory().setItemStackForSlot(slot, before, false);
+            if (active < 0) bar.setActiveSlot(active, actor, store);
+            prepare();
+            then.run();
+        };
+        test.later(5, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED && fit(5, LINE, hand(SEAT, 1)),
+                "park a second chair for an animal on the platform");
+            var origin = new Vector3d(x + 5.5, y + .01, z + LINE - 1.5);
+            var spawned = NPCPlugin.get().spawnNPC(store, "Chicken", null, origin, new Rotation3f());
+            if (!test.expect(spawned != null, "a small passenger two blocks from the chair")) {
+                finish.run();
+                return;
+            }
+            var bird = spawned.first();
+            test.later(5, () -> {
+                test.expect(hit(actor, LINE, SEAT, new Vector3d(0, -4, 0), false, 5.5).used,
+                    "use the rope on a stopped seat");
+            });
+            test.later(9, () -> {
+                test.expect(!RailRiders.riding(world, bird) && !RailRiders.riding(world, actor),
+                    "a wall stops the rope without seating the handler");
+                put(5, 0, LINE - 1, "air");
+                put(5, 1, LINE - 1, "air");
+                store.getComponent(bird, TransformComponent.getComponentType()).teleportPosition(origin);
+                test.expect(hit(actor, LINE, SEAT, new Vector3d(0, -4, 0), false, 5.5).used, "guide a bird to the same seat");
+            });
+            test.later(14, () -> {
+                pivot = null;
+                test.expect(mounted(bird) && at(5, LINE).parked() && !RailRiders.riding(world, actor)
+                    && rope.equals(bar.getInventory().getItemStack(slot)),
+                    "a clear rope route seats only the bird and keeps the rope and brake");
+                test.expect(hit(actor, LINE, SEAT, new Vector3d(0, -4, 0), false, 5.5).used,
+                    "the occupied seat still lets its passenger off");
+            });
+            test.later(25, () -> {
+                test.expect(clear(bird), "the roped passenger can walk again");
+                if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
+                finish.run();
             });
         });
     }

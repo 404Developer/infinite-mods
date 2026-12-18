@@ -574,6 +574,10 @@ public final class RailRiders implements Resource<EntityStore> {
             else message(player, empty ? "fitOff" : "fitOn");
             return true;
         }
+        if (!empty && SeatVisitors.ROPE.equals(held.getItemId()) && wagon.fitting != null && isChair(wagon.fitting.getItemId())) {
+            request(world, actor, pos, wagon, null);
+            return true;
+        }
         if (!empty || crouching) return false;
         if (wagon.manual || wagon.parked && wagon.phase != 0) {
             // The ordinary track brake is also reachable from the platform. Repeated Use while
@@ -628,6 +632,7 @@ public final class RailRiders implements Resource<EntityStore> {
 
     private static void request(World world, Ref<EntityStore> actor, long pos, @Nullable Wagon expected,
                                 @Nullable RailSeat seat) {
+        boolean rope = SeatVisitors.rope(actor);
         var fitting = expected == null ? null : expected.fitting;
         long coupling = expected == null ? 0 : Math.abs(expected.link);
         // Mount after the interaction buffer flushes. A rail joint can pass underneath the
@@ -646,8 +651,28 @@ public final class RailRiders implements Resource<EntityStore> {
                 && expected.fitting == fitting && Math.abs(expected.link) == coupling;
             if (same && of(world).letOff(world, actor, current, expected, seat)) {
                 message(player, "letOff");
+            } else if (rope) {
+                boolean led = same && SeatVisitors.rope(actor) && guide(world, actor, current, expected, seat);
+                message(player, led ? "led" : "leadBusy");
             } else if (!same || !boardSeat(world, actor, current, seat)) message(player, "seatBusy");
         });
+    }
+
+    private static boolean guide(World world, Ref<EntityStore> actor, long pos, @Nullable Wagon wagon,
+                                 @Nullable RailSeat selected) {
+        if (riding(world, actor)) return false;
+        var seat = selected;
+        if (wagon == null) seat = RailSeat.stationary(world, pos);
+        else {
+            if (wagon.phase != 0 || wagon.drive.speed() > 0) return false;
+            if (seat == null && wagon.fitting != null) seat = new RailSeat(wagon.fitting.getItemId(), null);
+            if (seat == null || !installed(wagon, seat)) return false;
+        }
+        if (seat == null || !isChair(seat.id())) return false;
+        var pose = seat.at(world, pos, wagon);
+        if (!reachable(actor, pose.center(), selected != null)) return false;
+        var passenger = SeatVisitors.nearest(world, pose, pos);
+        return passenger != null && boardSeat(world, passenger, pos, wagon == null ? null : seat, false, true);
     }
 
     private boolean letOff(World world, Ref<EntityStore> actor, long pos, @Nullable Wagon wagon,
@@ -736,6 +761,11 @@ public final class RailRiders implements Resource<EntityStore> {
     }
 
     static boolean boardSeat(World world, Ref<EntityStore> actor, long pos, @Nullable RailSeat selected, boolean returning) {
+        return boardSeat(world, actor, pos, selected, returning, false);
+    }
+
+    private static boolean boardSeat(World world, Ref<EntityStore> actor, long pos, @Nullable RailSeat selected,
+                                     boolean returning, boolean guided) {
         if (!world.isInThread() || actor == null || selected != null && !isChair(selected.id())
             || !RailRide.available(world, actor) || actor.getStore().isProcessing() || riding(world, actor)) return false;
         var store = actor.getStore();
@@ -752,7 +782,7 @@ public final class RailRiders implements Resource<EntityStore> {
             if (seat == null || !isChair(seat.id()) || seats.stationary.containsKey(pos)
                 || !RailSpace.clear(world, offset(pos, Direction.UP), null, actor)) return false;
             var pose = seat.at(world, pos, null);
-            if (player == null ? !SeatVisitors.touches(actor, pose, false) : !reachable(actor, pose.center(), false)) return false;
+            if (player == null ? !guided && !SeatVisitors.touches(actor, pose, false) : !reachable(actor, pose.center(), false)) return false;
             var ride = RailRide.attach(world, actor, pos, null, seat, pose);
             if (ride == null) return false;
             seats.people.put(actor, ride);
@@ -774,7 +804,7 @@ public final class RailRiders implements Resource<EntityStore> {
         for (var seat : options) {
             if (!isChair(seat.id()) || seats.taken(car, seat.part())) continue;
             var pose = seat.on(car, frame);
-            if (player == null ? !SeatVisitors.touches(actor, pose, seat.part() == null)
+            if (player == null ? !guided && !SeatVisitors.touches(actor, pose, seat.part() == null)
                     : !reachable(actor, pose.center(), selected != null)) continue;
             var part = seat.part() == null ? RailSeat.fitting(car.fitting) : seat.part();
             if (!RailSpace.fits(train, pos, car, part, true, actor)) continue;
