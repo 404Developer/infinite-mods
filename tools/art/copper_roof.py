@@ -77,6 +77,8 @@ def build():
                             piece, block = catalogue.slab(name, paint, ramps, surface["Textures"])
                         else:
                             piece, block = model, surface
+                        if stage != "Green" and not wax:
+                            block["RandomTickProcedure"] = {"Type": "KineticRoofPatina"}
                         plate = {"ItemId": "Kinetic_Plate_Copper", "Quantity": 2} if not age and not wax else None
                         catalogue.write(name, title + desc, note, "Roof", plate, 8 if suffix == "_Half" else 4, piece,
                                         block, "Copper", oxidation if age >= 4 else base, metal=True)

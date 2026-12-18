@@ -26,7 +26,10 @@
         "All": "BlockTextures/Infinite/Kinetic/Copperwork_Flecked_Shingle.png",
         "Weight": 1
       }
-    ]
+    ],
+    "RandomTickProcedure": {
+      "Type": "KineticRoofPatina"
+    }
   },
   "Tags": {
     "Type": [

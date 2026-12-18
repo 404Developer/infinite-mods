@@ -135,6 +135,9 @@
           }
         }
       }
+    },
+    "RandomTickProcedure": {
+      "Type": "KineticRoofPatina"
     }
   },
   "Tags": {

@@ -1,6 +1,5 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
-import com.hypixel.hytale.builtin.randomtick.procedures.SpreadToProcedure;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
@@ -69,7 +68,7 @@ final class BlueprintMaterials {
                 || block.getFarming() != null || block.getSeats() != null || block.getBeds() != null
                 || block.getFallingBlockSettings() != null || block.getExplosionConfig() != null
                 || block.getDamageToEntities() > 0 || block.isTrigger() || block.getTickProcedure() != null
-                || block.getRandomTickProcedure() != null && !(block.getRandomTickProcedure() instanceof SpreadToProcedure)
+                || !BlockMotion.passiveSurface(block)
                 || BlockBreaking.hardness(block) < 0) return false;
         var footprint = Footprint.of(block, RotationTuple.NONE);
         if (footprint == null || !footprint.single() && machine(id)) return false;

@@ -163,6 +163,14 @@ public final class BlockMotion {
         return cell != null && (cell.container || cell.block().movable() || cell.block().mount() != null);
     }
 
+    /** A stateless environmental change that leaves no outstanding work when the block moves. */
+    public interface SurfaceWeathering extends com.hypixel.hytale.server.core.asset.type.blocktick.config.RandomTickProcedure {}
+
+    public static boolean passiveSurface(BlockType type) {
+        var tick = type.getRandomTickProcedure();
+        return tick == null || tick instanceof SpreadToProcedure || tick instanceof SurfaceWeathering;
+    }
+
     /** Construction states are paid as their base material. Exclude machines and operational states. */
     public static boolean buildingShape(@Nullable BlockType type) {
         if (type == null || type.isUnknown() || type.getBlockEntity() != null) return false;
@@ -1038,8 +1046,7 @@ public final class BlockMotion {
                     || type.getFallingBlockSettings() != null || type.getExplosionConfig() != null
                     || type.getDamageToEntities() > 0
                     || type.isTrigger() || type.getTickProcedure() != null
-                    // Grass and leaf-covered soil spread from the current cell without owning a timer or inventory.
-                    || (type.getRandomTickProcedure() != null && !(type.getRandomTickProcedure() instanceof SpreadToProcedure))
+                    || !passiveSurface(type)
                     || (type.getInteractions() != null && !type.getInteractions().isEmpty() && !rebuildable() && fitting() == null)
                     || (!simpleShape() && !rebuildable() && fitting() == null)) {
                 return false;

@@ -1,5 +1,10 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.randomtick.RandomTickSystem;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.workshop.RoofPatina;
+import org.bson.BsonDocument;
 import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.modules.item.ItemModule;
@@ -48,7 +53,61 @@ record BuildingTests(SelfTest test, World world, int x, int y, int z) {
         }
         stone();
         roofing();
+        weather();
         return 75;
+    }
+
+    private void weather() {
+        String bright = "Kinetic_Copperwork_Bright_Tile";
+        String wax = "Kinetic_Copperwork_WaxedBright_Tile";
+        var p = new Vector3i(x + 19, y, z + 5);
+        test.step(5, () -> {
+            var off = KineticSettings.CODEC.decode(BsonDocument.parse("{\"CopperWeatherSamples\":-1}"), new ExtraInfo());
+            test.expect(off.copperWeatherSamples() == 0, "zero disables passive weathering");
+            print(bright, p);
+            var before = Blocks.type(world, p.x, p.y, p.z);
+            test.place(p.x, p.y + 1, p.z, "Rock_Stone", Direction.UP);
+            test.expect(!RoofPatina.expose(world, p.x, p.y, p.z, before), "a covered roof keeps its finish");
+            test.place(p.x, p.y + 1, p.z, "air", Direction.UP);
+            test.expect(RoofPatina.expose(world, p.x, p.y, p.z, before)
+                && !RoofPatina.expose(world, p.x, p.y, p.z, before), "a sample only changes the original surface");
+            test.place(p.x, p.y, p.z, wax, Direction.UP);
+            test.expect(!RoofPatina.expose(world, p.x, p.y, p.z, before)
+                && !RoofPatina.expose(world, p.x, p.y, p.z, Blocks.type(world, p.x, p.y, p.z)),
+                "wax also blocks a pending weather sample");
+        });
+        if (!"building".equals(System.getProperty("infinite.test"))) return;
+        // Exercise the real random tick system in the isolated building world. Sample a large
+        // patch at the most frequent setting so this does not depend on one particular coordinate.
+        int h = y + 3;
+        test.step(10, () -> {
+            for (int u = x; u < x + 20; u++) for (int v = z; v < z + 20; v++)
+                test.place(u, h, v, u < x + 16 ? bright : wax, Direction.UP);
+        });
+        test.step(13, () -> {
+            var ref = Blocks.sectionRef(world, x, h, z);
+            var store = world.getChunkStore().getStore();
+            var system = new RandomTickSystem();
+            int[] visited = {0};
+            store.forEachChunk(system.getQuery(), (chunk, buffer) -> {
+                for (int i = 0; i < chunk.size(); i++) {
+                    if (!chunk.getReferenceTo(i).equals(ref)) continue;
+                    visited[0]++;
+                    for (int n = 0; n < 2048; n++) system.tick(.05f, i, chunk, store, buffer);
+                }
+            });
+            test.expect(visited[0] == 1, "random ticks sample the loaded roof section · " + visited[0]);
+        });
+        test.step(25, () -> {
+            int aged = 0, sealed = 0;
+            for (int u = x; u < x + 20; u++) for (int v = z; v < z + 20; v++) {
+                String id = Blocks.type(world, u, h, v).getId();
+                if ("Kinetic_Copperwork_Dull_Tile".equals(id) || "Kinetic_Copperwork_Flecked_Tile".equals(id)
+                    || "Kinetic_Copperwork_Green_Tile".equals(id)) aged++;
+                if (wax.equals(id)) sealed++;
+            }
+            test.expect(aged > 0 && sealed == 80, "natural patina · aged " + aged + " · sealed " + sealed);
+        });
     }
 
     private void roofing() {

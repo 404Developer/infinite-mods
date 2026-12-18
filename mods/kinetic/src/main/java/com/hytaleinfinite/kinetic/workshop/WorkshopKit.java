@@ -48,6 +48,7 @@ public final class WorkshopKit {
 
     public static void setup(JavaPlugin plugin) {
         Backtank.setup(plugin);
+        RoofPatina.setup(plugin);
         PotatoCannon.setup(plugin);
         ToolboxShortcuts.setup(plugin);
         var chunks = plugin.getChunkStoreRegistry();

@@ -1,6 +1,5 @@
 package com.hytaleinfinite.kinetic.gadgets;
 
-import com.hypixel.hytale.builtin.randomtick.procedures.SpreadToProcedure;
 import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
@@ -35,7 +34,7 @@ final class ToolSafety {
                 || type.getBeds() != null || type.getFallingBlockSettings() != null
                 || type.getExplosionConfig() != null || type.getDamageToEntities() > 0 || type.isTrigger()
                 || type.getTickProcedure() != null || type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
-                || type.getRandomTickProcedure() != null && !(type.getRandomTickProcedure() instanceof SpreadToProcedure)
+                || !BlockMotion.passiveSurface(type)
                 || type.getInteractions() != null && !type.getInteractions().isEmpty()
                 || BlockBreaking.hardness(type) < 0) return false;
         var box = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());

@@ -347,6 +347,11 @@ tasks.register("selfTest") {
         if (suite.startsWith("gate") || suite == "stockWorld") {
             config.copyTo(work.resolve("universe/worlds/farshore/config.json"))
         }
+        if (suite == "building") {
+            val kinetic = mods.resolve("Infinite_Kinetic/Kinetic.json")
+            kinetic.parentFile.mkdirs()
+            kinetic.writeText("""{"CopperWeatherSamples":1}""")
+        }
         if (suite == "grid") {
             val kinetic = mods.resolve("Infinite_Kinetic/Kinetic.json")
             kinetic.parentFile.mkdirs()

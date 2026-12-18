@@ -70,6 +70,9 @@
           }
         }
       }
+    },
+    "RandomTickProcedure": {
+      "Type": "KineticRoofPatina"
     }
   },
   "Tags": {

@@ -275,6 +275,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CartPickup", Codec.BOOLEAN),
             (s, v) -> s.cartPickup = v, s -> s.cartPickup)
         .documentation("Allow a wrench to pack a parked cart with its load. Empty frames and placement of existing packed carts remain available.").add()
+        .append(new KeyedCodec<>("CopperWeatherSamples", Codec.INTEGER),
+            (s, v) -> s.copperWeatherSamples = Math.clamp(v, 0, 10000), s -> s.copperWeatherSamples)
+        .documentation("Average random selections per stage on an exposed copper roof. Zero disables weathering.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -416,6 +419,8 @@ public final class KineticSettings {
 
     private boolean cartPickup = true;
 
+    private int copperWeatherSamples = 16;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -493,6 +498,7 @@ public final class KineticSettings {
     public int herdSizeLimit() { return herdSizeLimit; }
     public int gluedBearingReach() { return gluedBearingReach; }
     public boolean cartPickup() { return cartPickup; }
+    public int copperWeatherSamples() { return copperWeatherSamples; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
