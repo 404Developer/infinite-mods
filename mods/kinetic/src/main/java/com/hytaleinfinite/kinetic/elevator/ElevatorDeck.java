@@ -146,7 +146,7 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 long from = BlockPos.offset(pos, 0, h, 0);
                 String block = id(world, from);
                 if (h == 1 && BlockMotion.storageCapacity(type(world, from)) > 0) {
-                    if (!ElevatorCabin.storage(world, from)) return "Close the chest and set it on an elevator platform";
+                    if (!ElevatorCabin.storage(world, from)) return "Close the chest and set it directly on the cabin floor";
                 } else if (GATE.equals(block)) {
                     ElevatorStop door = ElevatorStop.at(world, from);
                     if (door == null || door.link != pulley || !ElevatorCabin.movable(world, from)) {

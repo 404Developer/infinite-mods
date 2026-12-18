@@ -204,11 +204,12 @@ final class ElevatorCabin {
             && Math.abs(b.max.x - 1) < 1e-7 && Math.abs(b.max.y - 1) < 1e-7 && Math.abs(b.max.z - 1) < 1e-7;
     }
 
-    /** Only a closed, single-cell store sitting directly on a platform can travel. */
+    /** A closed single-cell store needs a real panel or a full tile of the selected floor. */
     static boolean storage(World world, long pos) {
         var block = Elevators.type(world, pos);
+        long floor = BlockPos.offset(pos, Direction.DOWN);
         return BlockMotion.storageCapacity(block) > 0
-            && Elevators.PLATFORM.equals(Elevators.id(world, BlockPos.offset(pos, 0, -1, 0)))
+            && (Elevators.PLATFORM.equals(Elevators.id(world, floor)) || full(world, floor))
             && BlockMotion.storage(world, pos) != null;
     }
 
