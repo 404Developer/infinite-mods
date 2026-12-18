@@ -261,6 +261,12 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             if (hub != null && deck != null && hub.isValid() && deck.isValid()) {
                 var a = hub.getStore().getComponent(hub, TransformComponent.getComponentType()).getPosition();
                 var b = deck.getStore().getComponent(deck, TransformComponent.getComponentType()).getPosition();
+                var surfaces = DoorDisplays.contacts(world, pivot);
+                test.expect(MovingSurfaceChecks.check(surfaces) == null
+                    && MovingSurfaceChecks.solid(surfaces, new org.joml.Vector3d(b).add(0, -.48, -.48))
+                    && MovingSurfaceChecks.solid(surfaces, new org.joml.Vector3d(b).add(0, -.48, .48))
+                    && !MovingSurfaceChecks.solid(surfaces, new org.joml.Vector3d(b).add(0, -.52, 0)),
+                    "the cabin floor stays horizontal all the way to its moving edges");
                 upright = Math.abs(a.x - b.x) < .001 && Math.abs(a.z - b.z) < .001
                     && Math.abs(a.y - b.y - 1) < .001 && a.y > y + .5 && a.y < y + 2.5;
             }

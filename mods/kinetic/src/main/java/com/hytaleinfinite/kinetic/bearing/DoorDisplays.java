@@ -12,6 +12,8 @@ import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
+import com.hytaleinfinite.kinetic.glue.MovingHull;
+import java.util.List;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Arrays;
@@ -24,7 +26,19 @@ import org.joml.Vector3d;
 
 /** World-thread views of swinging doors. The bearing alone owns the mask and the real blocks. */
 public final class DoorDisplays {
-    private static final Map<World, Long2ObjectOpenHashMap<BlockProp[]>> WORLDS =
+    private record View(BlockProp[] parts, MovingHull hull) {
+        View(int size) {
+            this(new BlockProp[size], new MovingHull());
+            Arrays.setAll(parts, i -> new BlockProp());
+        }
+
+        void remove(World world) {
+            for (var part : parts) part.remove(world);
+            hull.remove(world);
+        }
+    }
+
+    private static final Map<World, Long2ObjectOpenHashMap<View>> WORLDS =
         Collections.synchronizedMap(new WeakHashMap<>());
 
     private DoorDisplays() {}
@@ -42,13 +56,13 @@ public final class DoorDisplays {
             return false;
         }
         var doors = WORLDS.computeIfAbsent(world, ignored -> new Long2ObjectOpenHashMap<>());
-        var parts = doors.get(pivot);
-        if (parts == null || parts.length != cells.length) {
-            if (parts != null) remove(world, parts);
-            parts = new BlockProp[cells.length];
-            Arrays.setAll(parts, i -> new BlockProp());
-            doors.put(pivot, parts);
+        var view = doors.get(pivot);
+        if (view == null || view.parts.length != cells.length) {
+            if (view != null) view.remove(world);
+            view = new View(cells.length);
+            doors.put(pivot, view);
         }
+        var parts = view.parts;
 
         double radians = turns * Math.PI / 2;
         var rotation = new Quaterniond().rotationAxis(radians, axis.dx, axis.dy, axis.dz);
@@ -70,7 +84,8 @@ public final class DoorDisplays {
                     return false;
                 }
             }
-            complete = true;
+            complete = view.hull.show(world, pivot, cells, ids, rotations, origin, rotation, platforms);
+            if (!complete) return false;
             return true;
         } finally {
             if (!complete) clear(world, pivot);
@@ -82,14 +97,14 @@ public final class DoorDisplays {
     public static void clear(World world, long pivot) {
         var doors = WORLDS.get(world);
         if (doors == null) return;
-        var parts = doors.remove(pivot);
+        var view = doors.remove(pivot);
         if (doors.isEmpty()) WORLDS.remove(world);
-        if (parts == null) return;
+        if (view == null) return;
         if (world.getEntityStore().getStore().isProcessing()) {
             // Capture only the detached props. A new swing at the same pivot owns different ones.
-            world.execute(() -> remove(world, parts));
+            world.execute(() -> view.remove(world));
         } else {
-            remove(world, parts);
+            view.remove(world);
         }
     }
 
@@ -102,21 +117,24 @@ public final class DoorDisplays {
         while (it.hasNext()) {
             var entry = it.next();
             if (!active.contains(entry.getLongKey())) {
-                remove(world, entry.getValue());
+                entry.getValue().remove(world);
                 it.remove();
             }
         }
         if (doors.isEmpty()) WORLDS.remove(world);
     }
 
-    private static void remove(World world, BlockProp[] parts) {
-        for (var part : parts) part.remove(world);
+    public static List<Ref<EntityStore>> contacts(World world, long pivot) {
+        var doors = WORLDS.get(world);
+        var view = doors == null ? null : doors.get(pivot);
+        return view == null ? List.of() : view.hull.entities(world);
     }
 
     /** Live props in this door only. A parked door has none. */
     public static int count(World world, long pivot) {
         var doors = WORLDS.get(world);
-        var parts = doors == null ? null : doors.get(pivot);
+        var view = doors == null ? null : doors.get(pivot);
+        var parts = view == null ? null : view.parts;
         if (parts == null) return 0;
         int count = 0;
         for (var part : parts) {
@@ -129,7 +147,8 @@ public final class DoorDisplays {
     @Nullable
     public static Ref<EntityStore> at(World world, long pivot, int index) {
         var doors = WORLDS.get(world);
-        var parts = doors == null ? null : doors.get(pivot);
+        var view = doors == null ? null : doors.get(pivot);
+        var parts = view == null ? null : view.parts;
         return parts == null || index < 0 || index >= parts.length ? null : parts[index].live(world);
     }
 }

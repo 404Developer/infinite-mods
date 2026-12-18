@@ -10,11 +10,11 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
+import com.hytaleinfinite.kinetic.glue.MovingHull;
+import com.hytaleinfinite.kinetic.glue.MovingHull.Cell;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeSet;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,7 +31,6 @@ final class RailPlatformShape {
     private static final Frame WIDE_LONG = new Frame(36.0 / 32, 46.0 / 32);
     private static final double FOOT_CLEARANCE = .25;
     // Bound each contact's reach from its tracking origin on the longest trains.
-    private static final int SPAN = 16;
     private static final Map<WagonBody, RailPlatformShape> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<Fitting, RailPlatformShape> FITTINGS = new ConcurrentHashMap<>();
 
@@ -81,11 +80,6 @@ final class RailPlatformShape {
         }
     }
 
-    record Cell(int x, int y, int z) {
-        static final Comparator<Cell> ORDER = Comparator.comparingInt(Cell::y)
-            .thenComparingInt(Cell::z).thenComparingInt(Cell::x);
-    }
-
     private RailPlatformShape(List<WagonBody.Part> parts, int turns) {
         var boxes = new ArrayList<Box>();
         var feet = new HashSet<Cell>();
@@ -123,7 +117,7 @@ final class RailPlatformShape {
                 add(boxes, part, outer, underSeat);
             }
         }
-        rectangles(boxes, cubes);
+        MovingHull.rectangles(boxes, cubes);
         deckCount = boxes.size();
         var groups = new ArrayList<Fixture>(fittings.size());
         for (var part : fittings) {
@@ -237,27 +231,6 @@ final class RailPlatformShape {
             clipped.max.y = top;
             out.add(clipped.offset(part.dx() - .5, part.dy(), part.dz() - .5));
         }
-    }
-
-    /** Sweep only occupied cells. A long sparse body never allocates its entire enclosing volume. */
-    static void rectangles(List<Box> out, TreeSet<Cell> cubes) {
-        while (!cubes.isEmpty()) {
-            var first = cubes.pollFirst();
-            int x = first.x, y = first.y, z = first.z;
-            int width = 1;
-            while (width < SPAN && cubes.remove(new Cell(x + width, y, z))) width++;
-            int depth = 1;
-            while (depth < SPAN && fullRow(cubes, x, y, z + depth, width)) {
-                for (int i = 0; i < width; i++) cubes.remove(new Cell(x + i, y, z + depth));
-                depth++;
-            }
-            out.add(new Box(x - .5, y, z - .5, x - .5 + width, y + 1, z - .5 + depth));
-        }
-    }
-
-    private static boolean fullRow(Set<Cell> cells, int x, int y, int z, int width) {
-        for (int i = 0; i < width; i++) if (!cells.contains(new Cell(x + i, y, z))) return false;
-        return true;
     }
 
     static Box turn(Box box, int turns) {

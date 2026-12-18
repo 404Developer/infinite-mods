@@ -17,7 +17,7 @@ import java.util.WeakHashMap;
 
 /**
  * Show the moving models in place of the stationary originals. Only the appearance sent to viewers
- * changes. The blocks, support, collision, drops and bonds remain in the world until a turn commits.
+ * changes. The blocks, support, drops and bonds remain in the world until a turn commits.
  */
 public final class BlockMasks {
     private final Map<World, Long2ObjectOpenHashMap<Frame>> worlds =
@@ -31,7 +31,7 @@ public final class BlockMasks {
             if (current != null) {
                 current.restore(world);
             }
-            current = new Frame(cells);
+            current = new Frame(cells, true);
             current.refreshAt = world.getTick() + 1;
             active.put(pivot, current);
         }
@@ -84,8 +84,15 @@ public final class BlockMasks {
         private final int mask;
         private final Map<PlayerRef, BitSet> viewers = new WeakHashMap<>();
 
-        public Frame(long[] cells) {
+        public Frame(long[] cells) { this(cells, false); }
+
+        public Frame(long[] cells, boolean movingSurface) {
             this.cells = cells.clone();
+            // A complete moving surface owns client collision until the real cells are restored.
+            if (movingSurface) {
+                mask = BlockType.EMPTY_ID;
+                return;
+            }
             // The existing sliding adhesive is an invisible solid with a full unit collision box.
             var types = BlockType.getAssetMap();
             var base = types.getAsset("Kinetic_Adhesive_Block");

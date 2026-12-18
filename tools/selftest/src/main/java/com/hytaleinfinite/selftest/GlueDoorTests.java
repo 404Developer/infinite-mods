@@ -229,7 +229,7 @@ record GlueDoorTests(SelfTest test, World world, int x, int y, int z) {
                 && part != null && part.attached() && part.door() && part.open() == open
                 && part.index() == (side & 3) && part.size() == SIZE
                 && part.state() == (blocked ? Bearing.State.BLOCKED : Bearing.State.ALIGNED)
-                && DoorDisplays.count(world, pivot()) == 0, label);
+                && DoorDisplays.count(world, pivot()) == 0 && DoorDisplays.contacts(world, pivot()).isEmpty(), label);
         test.expect(intact(side, blocker) && glued(side), label + " with every block, facing and bond in place");
     }
 
@@ -309,6 +309,19 @@ record GlueDoorTests(SelfTest test, World world, int x, int y, int z) {
                     return "wrong yaw at radius " + r + ", height " + h;
                 }
             }
+            var surfaces = DoorDisplays.contacts(world, pivot());
+            String issue = MovingSurfaceChecks.check(surfaces);
+            if (issue != null) return issue;
+            for (int h = 1; h <= LEAF.length; h++) for (int r = 0; r < 4; r++) {
+                if (r == 3 && h == 5) continue; // Partial stairs at the pointed tip.
+                var center = new Vector3d(x + .5 + r * sin, y + h + .5, z + .5 + r * cos);
+                boolean expected = material(r, h) != null;
+                if (MovingSurfaceChecks.solid(surfaces, center) != expected) return "incorrect contact at " + r + ", " + h;
+                if (expected && (!MovingSurfaceChecks.solid(surfaces, new Vector3d(center).add(.48 * cos, 0, -.48 * sin))
+                    || MovingSurfaceChecks.solid(surfaces, new Vector3d(center).add(.52 * cos, 0, -.52 * sin))))
+                    return "side face drift at " + r + ", " + h;
+            }
+            props.addAll(surfaces);
             props.addAll(frame);
             return null;
         }

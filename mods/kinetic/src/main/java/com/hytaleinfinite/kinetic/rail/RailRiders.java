@@ -430,6 +430,11 @@ public final class RailRiders implements Resource<EntityStore> {
     }
 
     /** Follow the displayed chair within a step. The position index only changes when the real blocks land. */
+    public static boolean seated(World world, long pos) {
+        var ride = of(world).stationary.get(pos);
+        return ride != null && ride.valid() && !ride.leaving;
+    }
+
     public static void carried(World world, String id, long pos, Vector3d center, double yaw) {
         if (id == null || !id.contains(RailSeat.SEAT)) return;
         var ride = of(world).stationary.get(pos);
