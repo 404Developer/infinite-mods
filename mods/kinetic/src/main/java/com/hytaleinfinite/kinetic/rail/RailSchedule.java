@@ -228,7 +228,7 @@ public final class RailSchedule {
         var stops = new ArrayList<Visit>();
         int budget = ROUTE_BYTES;
         for (String row : rows) {
-            if (row == null || row.length() > 768 || (budget -= size(row)) < 0) return;
+            if (row == null || row.length() > ROUTE_BYTES || (budget -= size(row)) < 0) return;
             String[] fields = row.split(":", 5 + RailWait.LIMIT);
             if (fields.length < 3 || fields.length > 4 + RailWait.LIMIT) return;
             try {

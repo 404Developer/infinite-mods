@@ -11,9 +11,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import javax.annotation.Nullable;
 
 /** One extra departure check. Adjacent checks form an AND group, an alternative starts a new group. */
-public record RailWait(Kind kind, Comparison comparison, int amount, String filter, boolean alternative) {
+public record RailWait(Kind kind, Comparison comparison, int amount, String filter, boolean alternative,
+                       @Nullable DepartureFilter sample) {
+    public RailWait(Kind kind, Comparison comparison, int amount, String filter, boolean alternative) {
+        this(kind, comparison, amount, filter, alternative, null);
+    }
+
+    public static RailWait sampled(Kind kind, Comparison comparison, int amount, ItemStack source, boolean alternative) {
+        return new RailWait(kind, comparison, amount, "", alternative, DepartureFilter.sample(source, kind == Kind.FLUID));
+    }
+
     public static final int LIMIT = 8;
     private static final Pattern FILTER = Pattern.compile("[\\p{L}\\p{N}_.*' /-]{0,48}");
 
@@ -52,6 +62,8 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     public RailWait {
         if (kind == null || comparison == null || amount < 0 || amount > kind.max
                 || filter == null || !FILTER.matcher(filter).matches()) throw new IllegalArgumentException("Invalid departure check");
+        if (sample != null && (!kind.freight() || sample.fluid() != (kind == Kind.FLUID) || !filter.isEmpty()))
+            throw new IllegalArgumentException("Wrong departure sample");
         filter = kind.filtered() ? filter.strip() : "";
         if (kind == Kind.UNWATCHED) comparison = Comparison.EXACT;
         if (kind == Kind.IDLE) comparison = Comparison.AT_LEAST;
@@ -59,7 +71,8 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     }
 
     String encode() {
-        return kind.name() + "," + comparison.name() + "," + amount + "," + (alternative ? "1" : "0") + "," + filter;
+        return kind.name() + "," + comparison.name() + "," + amount + "," + (alternative ? "1" : "0") + ","
+            + (sample == null ? filter : "@" + sample.encoded());
     }
 
     static RailWait decode(String text) {
@@ -67,8 +80,11 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
         if (fields.length != 5 || !("1".equals(fields[3]) || "0".equals(fields[3]))) {
             throw new IllegalArgumentException("Invalid departure check");
         }
-        return new RailWait(Kind.valueOf(fields[0]), Comparison.valueOf(fields[1]), Integer.parseInt(fields[2]),
-            fields[4], fields[3].equals("1"));
+        var kind = Kind.valueOf(fields[0]);
+        boolean card = fields[4].startsWith("@");
+        return new RailWait(kind, Comparison.valueOf(fields[1]), Integer.parseInt(fields[2]),
+            card ? "" : fields[4], fields[3].equals("1"),
+            card ? DepartureFilter.decode(fields[4].substring(1), kind == Kind.FLUID) : null);
     }
 
     String label() {
@@ -79,11 +95,17 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             case IDLE -> amount + " s";
             default -> Integer.toString(amount);
         };
-        return kind.label + " " + comparison.label + " " + number + (filter.isEmpty() ? "" : " · " + filter);
+        String match = sample == null ? filter : sample.label();
+        return kind.label + " " + comparison.label + " " + number + (match.isEmpty() ? "" : " · " + match);
     }
 
     private boolean matches(String value) {
+        if (sample != null) return sample.matches(value);
         return filter.isEmpty() || NamePattern.matches(filter, value);
+    }
+
+    private boolean matches(ItemStack stack) {
+        return sample == null ? matches(stack.getItemId()) : sample.matches(stack);
     }
 
     private record Liquid(String id, int amount) {}
@@ -118,7 +140,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             if (check.kind == Kind.FLUID) {
                 for (var liquid : fluids) if (check.matches(liquid.id)) total += liquid.amount;
             } else {
-                for (var stack : stacks) if (check.matches(stack.getItemId())) {
+                for (var stack : stacks) if (check.matches(stack)) {
                     total += check.kind == Kind.ITEMS ? stack.getQuantity() : 1;
                 }
             }

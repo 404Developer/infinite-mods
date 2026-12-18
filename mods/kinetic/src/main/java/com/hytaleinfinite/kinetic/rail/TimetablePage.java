@@ -250,6 +250,17 @@ public final class TimetablePage extends BlockScreen {
         private String threshold = "";
         private String filter = "";
 
+        private RailWait rule(int amount, boolean or) {
+            if (!kind.freight() || !filter.startsWith("#"))
+                return new RailWait(kind, comparison, amount, kind.filtered() ? filter : "", or);
+            if (!filter.matches("#[1-9][0-9]?")) throw new IllegalArgumentException();
+            var viewer = playerRef.getReference();
+            var bar = viewer.getStore().getComponent(viewer, InventoryComponent.Hotbar.getComponentType());
+            short index = (short) (Integer.parseInt(filter.substring(1)) - 1);
+            if (index >= bar.getInventory().getCapacity() || bar.getActiveSlot() == index) throw new IllegalArgumentException();
+            return RailWait.sampled(kind, comparison, amount, bar.getInventory().getItemStack(index), or);
+        }
+
         private void click(String key) {
             Visit visit = calls.get(row);
             var checks = new ArrayList<>(visit.checks());
@@ -274,18 +285,26 @@ public final class TimetablePage extends BlockScreen {
                     if (checks.size() == RailWait.LIMIT) return;
                     try {
                         boolean empty = kind == RailWait.Kind.UNWATCHED;
-                        if (!empty && !threshold.matches("[0-9]{1,9}")) throw new IllegalArgumentException();
-                        int n = empty ? 0 : Integer.parseInt(threshold);
+                        boolean buckets = kind == RailWait.Kind.FLUID && threshold.matches("[0-9]{1,6}[Bb]");
+                        if (!empty && !buckets && !threshold.matches("[0-9]{1,9}")) throw new IllegalArgumentException();
+                        int n = empty ? 0 : buckets ? 1000 * Integer.parseInt(threshold.substring(0, threshold.length() - 1))
+                            : Integer.parseInt(threshold);
                         if (kind == RailWait.Kind.TIME) {
                             if (n / 100 >= 24 || n % 100 >= 60) throw new IllegalArgumentException();
                             n = n / 100 * 60 + n % 100;
                         }
-                        checks.add(new RailWait(kind, comparison, n, kind.filtered() ? filter : "",
-                            !checks.isEmpty() && alternative));
-                        selection = checks.size() - 1;
+                        checks.add(rule(n, !checks.isEmpty() && alternative));
                         calls.set(row, visit.conditions(checks));
+                        if (!fitsCard()) {
+                            calls.set(row, visit);
+                            return;
+                        }
+                        selection = checks.size() - 1;
                     } catch (IllegalArgumentException invalid) {
-                        notice = kind == RailWait.Kind.WIRELESS ? "Level 0–15 above · Channel 1–16 below"
+                        notice = kind.freight() && filter.startsWith("#") ? kind == RailWait.Kind.FLUID
+                            ? "Use a filled container or liquid filter in that slot"
+                            : "Choose a hotbar item or a completed filter up to 12 KiB"
+                            : kind == RailWait.Kind.WIRELESS ? "Level 0–15 above · Channel 1–16 below"
                             : kind == RailWait.Kind.TIME ? "Use a 24-hour time, e.g. 0730"
                             : "Enter 0 to " + kind.max + (kind.filtered() ? " and an optional ID or pattern" : "");
                     }
@@ -327,7 +346,8 @@ public final class TimetablePage extends BlockScreen {
             view.visible("#AddCheck", checks.size() < RailWait.LIMIT);
             view.visible("#RemoveCheck", !checks.isEmpty());
             String tip = switch (kind) {
-                case ITEMS, STACKS, FLUID -> "Leave ID blank for all · Use * for matching IDs";
+                case ITEMS, STACKS -> "Blank for all · * patterns or #2 for hotbar slot 2";
+                case FLUID -> "mB or 2b for buckets · #2 samples slot 2";
                 case UNWATCHED -> "Wait until every player unloads this station area";
                 case RIDERS -> "Count riders seated anywhere on the train";
                 case TIME -> "Enter the game clock as HHMM · 0000 to 2359";

@@ -791,36 +791,75 @@ final class RailScheduleTests {
                 && sheet != null && sheet.visits().get(1).waitTicks(30) == 17 && sheet.visits().get(1).waitTicks(60) == 17
                 && sheet.next().waitTicks(30) == 216000 && "17 t".equals(player.text("Delay1")),
                 "reset parks at stop one and preserves ticks and minutes when the timetable is reloaded");
+            player.click("Tools");
+        });
+        var actor = player.ref().getReference();
+        var hotbar = actor.getStore().getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        short sample = (short) (hotbar.getActiveSlot() == 1 ? 2 : 1);
+        var slots = hotbar.getInventory();
+        var original = slots.getItemStack(sample);
+        var water = new ItemStack(com.hytaleinfinite.api.fluid.LiquidMeasure.WATER);
+        var liquidRule = new com.hytaleinfinite.kinetic.handling.HandlingFilter().sample(water);
+        var cardSample = com.hytaleinfinite.kinetic.handling.RoutingTools.write(
+            new ItemStack(com.hytaleinfinite.kinetic.handling.Handling.FILTER), liquidRule);
+        test.later(252, () -> {
+            slots.setItemStackForSlot(sample, new ItemStack("Ingredient_Bar_Copper"));
+            player.click("Checks");
+        });
+        test.later(256, () -> player.click("Kind"));
+        test.later(260, () -> player.click("Kind"));
+        test.later(264, () -> player.type("Threshold", "2b"));
+        test.later(268, () -> player.type("Match", "#" + (sample + 1)));
+        test.later(272, () -> player.click("AddCheck"));
+        test.later(276, () -> {
+            test.expect(player.text("Notice").contains("filled container"), "an invalid fluid sample stays out of the timetable");
+            slots.setItemStackForSlot(sample, cardSample);
+            player.click("AddCheck");
+        });
+        test.later(280, () -> {
+            test.expect(cardSample.equals(slots.getItemStack(sample)), "sampling a hotbar filter leaves its item in place");
+            slots.setItemStackForSlot(sample, original);
+            player.click("Tools");
+        });
+        test.later(284, () -> player.click("Tools"));
+        test.later(288, () -> player.click("Save"));
+        test.later(292, () -> {
+            var order = RailDispatch.order(world, pos);
+            var saved = order == null ? null : RailSchedule.readCard(order.write(blank));
+            var checks = saved == null ? List.<com.hytaleinfinite.kinetic.rail.RailWait>of() : saved.next().checks();
+            test.expect(checks.size() == 3 && checks.getLast().amount() == 2000 && checks.getLast().sample() != null
+                && checks.getLast().sample().matches("Water") && !checks.getLast().sample().matches("Milk")
+                && order.visits().equals(saved.visits()), "two buckets and the copied liquid list survive changing slots and saving the route");
             player.dismiss();
         });
-        test.later(253, () -> {
+        test.later(297, () -> {
             var station = TimetablePage.open(player.ref(), world, new Vector3i(x + 15, y, z + 20), true);
             if (test.expect(station != null, "open the neighbouring station's dispatch page")) player.open(station);
         });
-        test.later(257, () -> player.click("Assembly"));
-        test.later(261, () -> player.click("Assembly"));
-        test.later(265, () -> player.click("Install"));
-        test.later(270, () -> {
+        test.later(301, () -> player.click("Assembly"));
+        test.later(305, () -> player.click("Assembly"));
+        test.later(309, () -> player.click("Install"));
+        test.later(314, () -> {
             var template = rail(15, 20).stationRoute();
             test.expect(template != null && template.index() == 0 && "Copper Local".equals(template.title())
                 && template.visits().size() == 9 && "9 stops".equals(player.text("Current"))
                 && rail(15, 22).stationRoute() == null, "a copied timetable programs only this station");
             player.click("Uninstall");
         });
-        test.later(275, () -> {
+        test.later(319, () -> {
             test.expect(rail(15, 20).stationRoute() == null && "No automatic route".equals(player.text("Current")),
                 "clear the station template without consuming the route card");
             player.dismiss();
         });
-        test.later(280, () -> {
+        test.later(324, () -> {
             var schedule = TimetablePage.open(player.ref(), world, new Vector3i(x + 15, y, z + 22), false);
             if (test.expect(schedule != null, "open the train to test operator notifications")) player.open(schedule);
         });
-        test.later(284, () -> player.click("Tools"));
-        test.later(288, () -> player.type("Target", "Missing Depot"));
-        test.later(292, () -> player.click("SetTarget"));
-        test.later(296, () -> player.click("Save"));
-        test.later(300, () -> {
+        test.later(328, () -> player.click("Tools"));
+        test.later(332, () -> player.type("Target", "Missing Depot"));
+        test.later(336, () -> player.click("SetTarget"));
+        test.later(340, () -> player.click("Save"));
+        test.later(344, () -> {
             var order = RailDispatch.order(world, pos);
             test.expect(order != null && order.next().station().equals("Missing Depot")
                     && !ItemStack.CODEC.encode(order.write(blank), new ExtraInfo()).toString().contains("Dispatcher"),
@@ -828,10 +867,10 @@ final class RailScheduleTests {
             player.dismiss();
             player.forgetMessages();
         });
-        test.later(305, () -> use(15, 22, false, false, RELEASED));
-        test.later(305 + 2 * world.getTps(), () -> test.expect(player.messages().stream()
+        test.later(349, () -> use(15, 22, false, false, RELEASED));
+        test.later(349 + 2 * world.getTps(), () -> test.expect(player.messages().stream()
             .noneMatch(message -> message.contains("dispatchFault")), "a brief path search does not alert the dispatcher"));
-        test.later(305 + 5 * world.getTps(), () -> {
+        test.later(349 + 5 * world.getTps(), () -> {
             var notices = player.messages().stream().filter(message -> message.contains("dispatchFault")).toList();
             test.expect(notices.size() == 1 && notices.getFirst().contains("Missing Depot")
                 && notices.getFirst().contains("Marigold Express No. 4") && notices.getFirst().contains(BlockPos.toString(pos)),

@@ -14,6 +14,10 @@ import com.hypixel.hytale.server.core.modules.entity.component.ActiveAnimationCo
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
@@ -367,11 +371,21 @@ final class TrainDockTests {
             test.expect(n == 4 && RailWorkshopCargo.aboard(at(home)) != null && store(chest) == null && store(tank) == null,
                 "capture all four dock attachments on lane " + lane + ", got " + n);
             if (loading) {
+                var items = new HandlingFilter().matchData(true).sample(parcel);
+                var filter = RoutingTools.write(new ItemStack(Handling.FILTER), items);
+                var stackRule = RailWait.sampled(STACKS, EXACT, 1, filter, false);
+                test.expect(stackRule.sample().matches(parcel) && !stackRule.sample().matches(new ItemStack(parcel.getItemId())),
+                    "a sampled timetable filter tests exact shipment metadata");
+                var liquid = new HandlingFilter().sample(new ItemStack(LiquidMeasure.MILK)).change(false);
+                var blacklist = RoutingTools.write(new ItemStack(Handling.FILTER), liquid);
+                var volume = RailWait.sampled(RailWait.Kind.FLUID, EXACT, WATER, blacklist, false);
+                test.expect(volume.sample().matches("Water") && !volume.sample().matches("Milk"),
+                    "the station uses the pipe filter's excluded liquids");
                 var checks = List.of(
                     new RailWait(RailWait.Kind.ITEMS, AT_LEAST, 1, "*Gold", false),
                     new RailWait(RailWait.Kind.ITEMS, EXACT, parcel.getQuantity(), "*Bar_Copp*r", true),
-                    new RailWait(STACKS, EXACT, 1, "", false),
-                    new RailWait(RailWait.Kind.FLUID, EXACT, WATER, "Wa*er", false),
+                    lane % 2 == 0 ? stackRule : new RailWait(STACKS, EXACT, 1, "", false),
+                    lane % 2 == 0 ? volume : new RailWait(RailWait.Kind.FLUID, EXACT, WATER, "Wa*er", false),
                     new RailWait(RIDERS, AT_MOST, 0, "", false),
                     new RailWait(TIME, AT_LEAST, 0, "", false),
                     new RailWait(IDLE, AT_LEAST, 1, "", false),
@@ -379,8 +393,10 @@ final class TrainDockTests {
                 var schedule = new RailSchedule(List.of(
                     new RailSchedule.Visit("D*ck", RailSchedule.Action.VISIT, 0, 5, checks),
                     new RailSchedule.Visit("Terminus", RailSchedule.Action.VISIT, 0)), false);
-                test.expect(RailDispatch.name(world, rail(DOCK), "Dock") && RailDispatch.name(world, rail(END), "Terminus")
-                    && RailDispatch.program(world, home, schedule), "route the dock train with grouped freight requirements");
+                var copied = RailSchedule.readCard(schedule.write(new ItemStack(RailDispatch.TIMETABLE)));
+                test.expect(copied != null && copied.visits().equals(schedule.visits())
+                    && RailDispatch.name(world, rail(DOCK), "Dock") && RailDispatch.name(world, rail(END), "Terminus")
+                    && RailDispatch.program(world, home, copied), "route the dock train with grouped freight requirements");
             }
         }
 

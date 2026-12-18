@@ -12,7 +12,8 @@ import javax.annotation.Nullable;
  * unrestricted detour past a filter, so the second path must be able to exclude the first sample.
  * Immutable values are shared between cached paths and only change when the pipe graph changes.
  */
-record FluidSet(boolean except, Set<String> names) {
+public record FluidSet(boolean except, Set<String> names) {
+    public FluidSet { names = Set.copyOf(names); }
     static final FluidSet NONE = new FluidSet(false, Set.of());
     static final FluidSet ALL = new FluidSet(true, Set.of());
 
@@ -21,7 +22,7 @@ record FluidSet(boolean except, Set<String> names) {
     }
 
     /** Project only the filled containers of a validated list onto a pipe. */
-    @Nullable static FluidSet from(HandlingFilter rule) {
+    @Nullable public static FluidSet from(HandlingFilter rule) {
         if (rule.attribute() || !rule.ready()) return null;
         FluidSet combined = null;
         for (var example : rule.examples()) {
@@ -37,7 +38,7 @@ record FluidSet(boolean except, Set<String> names) {
         return combined == null || !rule.denies() ? combined : combined.inverse();
     }
 
-    boolean allows(String liquid) {
+    public boolean allows(String liquid) {
         return except != names.contains(liquid);
     }
 
