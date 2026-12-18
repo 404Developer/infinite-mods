@@ -1,0 +1,148 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Copperwork_WaxedBright_Shingle_Stairs.name",
+    "Description": "kinetic.items.Kinetic_Copperwork_WaxedBright_Shingle_Stairs.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Copperwork_WaxedBright_Shingle_Stairs.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "Group": "Copper",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#cb7744",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Copperwork_Stair.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Stonework/Copperwork_WaxedBright_Shingle_Stairs.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Stairs",
+    "VariantRotation": "UpDownNESW",
+    "Supporting": {
+      "Down": [
+        {}
+      ],
+      "North": [
+        {}
+      ]
+    },
+    "PlacementSettings": {
+      "RotationMode": "StairFacingPlayer"
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "Stair",
+      "Straight": {
+        "State": "default"
+      },
+      "Corner_Left": {
+        "State": "Corner_Left"
+      },
+      "Corner_Right": {
+        "State": "Corner_Right"
+      },
+      "Inverted_Corner_Left": {
+        "State": "Inverted_Corner_Left"
+      },
+      "Inverted_Corner_Right": {
+        "State": "Inverted_Corner_Right"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Corner_Left": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Copperwork_Stair_Corner_Left.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Copperwork_WaxedBright_Shingle_Stairs_Corner_Left.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs_Corner_Left",
+          "Supporting": {
+            "Down": [
+              {}
+            ]
+          }
+        },
+        "Corner_Right": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Copperwork_Stair_Corner_Right.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Copperwork_WaxedBright_Shingle_Stairs_Corner_Right.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs_Corner_Right",
+          "Supporting": {
+            "Down": [
+              {}
+            ]
+          }
+        },
+        "Inverted_Corner_Left": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Copperwork_Stair_Inverted_Corner_Left.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Copperwork_WaxedBright_Shingle_Stairs_Inverted_Corner_Left.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs_Inverted_Corner_Left",
+          "Supporting": {
+            "Down": [
+              {}
+            ],
+            "North": [
+              {}
+            ],
+            "West": [
+              {}
+            ]
+          }
+        },
+        "Inverted_Corner_Right": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Copperwork_Stair_Inverted_Corner_Right.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Copperwork_WaxedBright_Shingle_Stairs_Inverted_Corner_Right.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs_Inverted_Corner_Right",
+          "Supporting": {
+            "Down": [
+              {}
+            ],
+            "North": [
+              {}
+            ],
+            "East": [
+              {}
+            ]
+          }
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Metal"
+    ],
+    "Family": [
+      "Copper"
+    ]
+  }
+}

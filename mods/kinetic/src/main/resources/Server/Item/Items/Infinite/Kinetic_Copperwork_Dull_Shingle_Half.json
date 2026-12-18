@@ -1,0 +1,107 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Copperwork_Dull_Shingle_Half.name",
+    "Description": "kinetic.items.Kinetic_Copperwork_Dull_Shingle_Half.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Copperwork_Dull_Shingle_Half.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "Group": "Copper",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#a56047",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Copperwork_Half.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Stonework/Copperwork_Dull_Shingle_Half.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Block_Half",
+    "VariantRotation": "DoublePipe",
+    "Supporting": {
+      "Down": [
+        {}
+      ]
+    },
+    "State": {
+      "Definitions": {
+        "Block": {
+          "DrawType": "Cube",
+          "Opacity": "Solid",
+          "HitboxType": "Full",
+          "Textures": [
+            {
+              "All": "BlockTextures/Infinite/Kinetic/Copperwork_Dull_Shingle.png",
+              "Weight": 1
+            }
+          ],
+          "Supporting": {
+            "BlockSides": [
+              {}
+            ]
+          },
+          "Gathering": {
+            "Breaking": {
+              "GatherType": "Rocks",
+              "DropList": {
+                "Container": {
+                  "Type": "Single",
+                  "Item": {
+                    "ItemId": "Kinetic_Copperwork_Dull_Shingle_Half",
+                    "QuantityMin": 2,
+                    "QuantityMax": 2
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Metal"
+    ],
+    "Family": [
+      "Copper"
+    ]
+  },
+  "Interactions": {
+    "Secondary": {
+      "Interactions": [
+        {
+          "Parent": "Half_Block",
+          "Matchers": [
+            {
+              "Block": {
+                "Id": "Kinetic_Copperwork_Dull_Shingle_Half",
+                "State": "default"
+              },
+              "Face": "Up",
+              "StaticFace": false
+            }
+          ]
+        }
+      ],
+      "Cooldown": {
+        "Id": "BlockInteraction",
+        "Cooldown": 0.3,
+        "ClickBypass": true
+      }
+    }
+  }
+}

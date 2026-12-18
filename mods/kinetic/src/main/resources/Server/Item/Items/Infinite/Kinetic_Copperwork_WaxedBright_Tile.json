@@ -1,0 +1,39 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Copperwork_WaxedBright_Tile.name",
+    "Description": "kinetic.items.Kinetic_Copperwork_WaxedBright_Tile.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Copperwork_WaxedBright_Tile.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Group": "Copper",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#cb7744",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "Textures": [
+      {
+        "All": "BlockTextures/Infinite/Kinetic/Copperwork_WaxedBright_Tile.png",
+        "Weight": 1
+      }
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Metal"
+    ],
+    "Family": [
+      "Copper"
+    ]
+  }
+}

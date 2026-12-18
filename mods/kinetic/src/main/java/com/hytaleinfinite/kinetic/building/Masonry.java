@@ -9,7 +9,7 @@ public final class Masonry {
     private Masonry() {}
 
     public static boolean cut(String id) {
-        return id != null && id.startsWith("Kinetic_Masonry_");
+        return id != null && (id.startsWith("Kinetic_Masonry_") || id.startsWith("Kinetic_Copperwork_"));
     }
 
     public static boolean pair(@Nullable BlockType type) {

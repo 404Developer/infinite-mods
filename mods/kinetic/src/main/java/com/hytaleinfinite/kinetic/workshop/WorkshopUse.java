@@ -207,7 +207,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             case WorkshopKit.HELMET, DivingSuit.HELMET -> Headgear.fill(hand, target);
             case WorkshopKit.GRIP -> ExtensionGrip.use(hand, target);
             case CopperWork.WAX -> CopperWork.use(hand, target);
-            case WorkshopKit.CLOTH -> CopperWork.casing(Blocks.type(world, target.x, target.y, target.z))
+            case WorkshopKit.CLOTH -> CopperWork.surface(Blocks.type(world, target.x, target.y, target.z))
                 ? CopperWork.use(hand, target) : DepotTools.polish(hand, target);
             case WorkshopKit.CLIPBOARD -> ControlNotes.use(hand, target, freehand);
             default -> CasingWork.use(hand, target);

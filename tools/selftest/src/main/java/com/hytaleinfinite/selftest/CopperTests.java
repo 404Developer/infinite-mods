@@ -20,18 +20,23 @@ import static com.hytaleinfinite.api.world.Direction.UP;
 
 record CopperTests(SelfTest test, World world, int x, int y, int z) {
     void build() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 7; i++) {
             int u = x + 3 * i;
             test.place(u, y, z, "Soil_Dirt", UP);
-            test.place(u, y + 1, z, CopperWork.BLOCK, UP);
+            test.place(u, y + 1, z, switch (i) {
+                case 4 -> "Kinetic_Copperwork_Bright_Shingle";
+                case 5 -> "Kinetic_Copperwork_Flecked_Tile_Stairs";
+                case 6 -> "Kinetic_Copperwork_WaxedGreen_Shingle_Half";
+                default -> CopperWork.BLOCK;
+            }, UP);
             String stage = switch (i) {
                 case 0 -> "WaxedGreen";
                 case 1 -> "Dull";
                 case 2 -> "Bright";
                 default -> "WaxedFlecked";
             };
-            test.expect(Blocks.setState(world, u, y + 1, z, stage), "start the copper at " + stage);
-            if (i >= 2) {
+            if (i < 4) test.expect(Blocks.setState(world, u, y + 1, z, stage), "start the copper at " + stage);
+            if (i >= 2 && i <= 4) {
                 test.place(u, y + 3, z, "Kinetic_Spout", UP);
             } else {
                 test.place(u, y + 3, z, Deployer.BLOCK, UP);
@@ -42,14 +47,14 @@ record CopperTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     void start() {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 7; i++) {
             int u = x + 3 * i;
-            if (i >= 2) {
+            if (i >= 2 && i <= 4) {
                 var spout = Spout.at(world, u, y + 3, z);
                 test.expect(spout != null && spout.insert("Water", 1000, false) == 1000, "water over casing " + i);
             } else {
                 var hand = Deployer.at(world, u, y + 3, z);
-                var item = i == 0 ? new ItemStack(WorkshopKit.CLOTH) : new ItemStack(CopperWork.WAX, 2);
+                var item = i == 0 || i == 6 ? new ItemStack(WorkshopKit.CLOTH) : new ItemStack(CopperWork.WAX, 2);
                 test.expect(hand != null && hand.insert(item, false) == item.getQuantity(), "load a copper tool " + i);
                 KineticSource.set(world, u, y + 4, z, 128);
             }
@@ -57,6 +62,14 @@ record CopperTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     void check() {
+        test.expect("Kinetic_Copperwork_Green_Shingle".equals(Blocks.type(world, x + 12, y + 1, z).getId())
+            && Spout.at(world, x + 12, y + 3, z).amount() == 250, "age a shingle with three spout measures");
+        test.expect("Kinetic_Copperwork_WaxedFlecked_Tile_Stairs".equals(Blocks.type(world, x + 15, y + 1, z).getId())
+            && new ItemStack(CopperWork.WAX).equals(Deployer.at(world, x + 15, y + 3, z).hand()),
+            "seal tile steps once with the deployer");
+        test.expect("Kinetic_Copperwork_Bright_Shingle_Half".equals(Blocks.type(world, x + 18, y + 1, z).getId())
+            && DepotTools.remaining(Deployer.at(world, x + 18, y + 3, z).hand()) == 4,
+            "strip the seal and three layers from a shingle slab");
         String bare = Blocks.state(world, x, y + 1, z);
         String sealed = Blocks.state(world, x + 3, y + 1, z);
         int left = DepotTools.remaining(Deployer.at(world, x, y + 3, z).hand());

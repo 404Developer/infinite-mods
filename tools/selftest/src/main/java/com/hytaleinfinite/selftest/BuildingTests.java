@@ -4,6 +4,9 @@ import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.modules.item.ItemModule;
 import com.hytaleinfinite.kinetic.building.Masonry;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.workshop.CopperWork;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
@@ -44,7 +47,53 @@ record BuildingTests(SelfTest test, World world, int x, int y, int z) {
             test.step(i + 4, () -> frame(mask, new Vector3i(x + 4, y, z + 5)));
         }
         stone();
+        roofing();
         return 75;
+    }
+
+    private void roofing() {
+        int tick = 4;
+        for (String name : List.of("Shingle", "Tile")) {
+            for (String cut : List.of("", "_Half", "_Stairs")) {
+                for (String stage : List.of("Bright", "Dull", "Flecked", "Green")) {
+                    String part = stage + "_" + name + cut;
+                    test.step(tick++, () -> roof(part, new Vector3i(x + 16, y, z + 5)));
+                }
+            }
+        }
+    }
+
+    private void roof(String part, Vector3i p) {
+        String prefix = "Kinetic_Copperwork_";
+        String bare = prefix + part;
+        String sealed = prefix + "Waxed" + part;
+        var turn = RotationTuple.of(Rotation.ofDegrees(90), Rotation.None, Rotation.None);
+        test.expect(Blocks.place(world, p.x, p.y, p.z, bare, turn) && BlueprintStation.supply(new ItemStack(bare))
+            && BlueprintStation.supply(new ItemStack(sealed)), "supply either roof finish · " + part);
+        String shape = part.endsWith("_Half") ? "Block" : part.endsWith("_Stairs") ? "Corner_Left" : Blocks.DEFAULT_STATE;
+        if (!shape.equals(Blocks.DEFAULT_STATE)) Blocks.setState(world, p.x, p.y, p.z, shape);
+        test.place(p.x + 1, p.y, p.z, "Rock_Stone", Direction.UP);
+        long at = BlockPos.pack(p.x, p.y, p.z);
+        long side = BlockPos.offset(at, Direction.EAST);
+        test.expect(Bonds.join(world, at, side) == 1, "glue the copper · " + part);
+        test.expect(CopperWork.apply(world, p.x, p.y, p.z, CopperWork.WAX, sealed)
+            && shape.equals(Blocks.state(world, p.x, p.y, p.z)) && turn.equals(Blocks.rotation(world, p.x, p.y, p.z))
+            && Bonds.linked(world, at, side), "wax preserves orientation, shape and adhesive · " + part);
+        test.expect(CopperWork.next(world, p.x, p.y, p.z, "Water") == null
+            && !CopperWork.apply(world, p.x, p.y, p.z, CopperWork.WAX, sealed),
+            "refuse water and more wax · " + part);
+        var packed = BlueprintStation.survey(world, p, p);
+        var station = new BlueprintStation();
+        if (packed != null) station.inventory().setItemStackForSlot((short) 0, packed);
+        String bill = sealed.endsWith("_Half") ? sealed.substring(0, sealed.length() - 5) : sealed;
+        test.expect(station.materials().equals(List.of(new BlueprintStation.Material(bill, 1, 0, 1))),
+            "survey a sealed roof · " + part + " · " + station.materials());
+        test.expect(CopperWork.apply(world, p.x, p.y, p.z, WorkshopKit.CLOTH, bare)
+            && shape.equals(Blocks.state(world, p.x, p.y, p.z)) && Bonds.linked(world, at, side),
+            "strip just the seal · " + part);
+        Bonds.release(world, at);
+        test.place(p.x, p.y, p.z, "air", Direction.UP);
+        test.place(p.x + 1, p.y, p.z, "air", Direction.UP);
     }
 
     private void stone() {

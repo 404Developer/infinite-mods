@@ -159,6 +159,11 @@ class Cuts:
             "Recipe": {"Input": [resource], "OutputQuantity": count, "TimeSeconds": 0,
                        "BenchRequirement": [{"Id": "Builders", "Type": "StructuralCrafting", "Categories": [category]}]},
         }
+        if resource is None:
+            del item["Recipe"]
+        elif metal:
+            item["Recipe"]["BenchRequirement"] = [
+                {"Id": "Workbench", "Type": "Crafting", "Categories": ["Workbench_Tinkering"]}]
         if name.endswith("_Wall"):
             item["Tags"]["Infinite"] = ["Masonry"]
         if name.endswith("_Half"):
