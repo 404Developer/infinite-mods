@@ -162,7 +162,8 @@ final class SelfTest {
             return;
         }
         boolean direct = "direct".equals(System.getProperty("infinite.test"));
-        if (direct || "grid".equals(System.getProperty("infinite.test"))) {
+        boolean gate = "gate".equals(System.getProperty("infinite.test"));
+        if (direct || gate || "grid".equals(System.getProperty("infinite.test"))) {
             var center = world.getChunkStore().getChunkSectionReferenceAtBlockAsync(OX, DY, OZ);
             step(0, () -> when(center::isDone, 600, () -> {
                 var ref = center.getNow(null);
@@ -174,12 +175,13 @@ final class SelfTest {
                 var column = world.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(OX, OZ), WorldChunk.getComponentType());
                 column.addKeepLoaded();
                 ref.getStore().getComponent(ref, ChunkSection.getComponentType()).addKeepLoaded();
-                if (direct) later(4, () -> new DirectSignalTests(this, world, OX + 4, DY + 2, OZ + 4).run(this::finish));
+                if (gate) later(4, () -> new WorldGateTests(this, world, OX + 12, DY + 5, OZ + 12, java.util.UUID.randomUUID()).run(this::finish));
+                else if (direct) later(4, () -> new DirectSignalTests(this, world, OX + 4, DY + 2, OZ + 4).run(this::finish));
                 else later(4, () -> new GridTrial(this, world).run(() ->
                     new GridWagonTests(this, world, OX + 6, DY, OZ + 14).run(this::finish)));
             }));
             step(1200, () -> {
-                fail(direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
+                fail(gate ? "world gate test timed out" : direct ? "direct signal trial did not complete" : "moving grid trial did not complete");
                 finish();
             });
             tick = 0;
@@ -599,7 +601,7 @@ final class SelfTest {
             return;
         }
         boolean woke = switch (System.getProperty("infinite.test", "full")) {
-            case "grid", "direct" -> wake(OX, new int[]{DY});
+            case "grid", "direct", "gate" -> wake(OX, new int[]{DY});
             case "railResume" -> false;
             default -> wake();
         };
