@@ -2,9 +2,12 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
 import java.util.Map;
 import org.joml.Vector3d;
@@ -14,6 +17,42 @@ import static com.hytaleinfinite.api.world.Direction.*;
 /** Exercise the same seat registration as a player, including collision and rollback. */
 record MovingSeatTests(SelfTest test, World world, int x, int y, int z) {
     private static final String SEAT = "Kinetic_Seat";
+
+    private void gantry(PretendPlayer player, TransformComponent pose, Runnable then) {
+        var ref = player.ref().getReference();
+        test.place(x + 1, y, z, "air", UP);
+        test.place(x + 2, y, z, "air", UP);
+        test.place(x, y, z + 1, "air", UP);
+        player.stand(x + .5, y + 2, z + 1.5);
+        test.place(x - 1, y, z, "Kinetic_Creative_Motor", EAST);
+        test.expect(KineticSource.set(world, x - 1, y, z, 0), "pause the passenger screw");
+        for (int i = 0; i <= 4; i++) test.place(x + i, y, z, LinearMotion.GANTRY, EAST);
+        test.place(x, y + 1, z, MobileWorkshop.CAR, UP);
+        test.place(x, y + 2, z, SEAT, UP);
+        test.later(7, () -> test.expect(RailRiders.board(world, ref, x, y + 2, z), "board a seat mounted on the gantry"));
+        test.later(11, () -> test.expect(KineticSource.set(world, x - 1, y, z, 128), "power the occupied gantry"));
+        boolean[] smooth = {false};
+        for (int i = 13; i <= 53; i++) test.later(i, () -> {
+            double along = pose.getPosition().x - x - .5;
+            if (RailRiders.riding(world, ref) && along > .05 && along < 3.95 && Math.abs(along - Math.round(along)) > .05)
+                smooth[0] = true;
+        });
+        test.later(65, () -> {
+            test.expect(RailRiders.riding(world, ref) && pose.getPosition().distance(x + 4.5, y + 2, z + .5) < .01
+                && "Occupied".equals(Blocks.state(world, x + 4, y + 2, z)),
+                "the gantry arrives with the passenger still seated · " + pose.getPosition());
+            test.expect(smooth[0], "the seated rider also follows the display between block steps");
+            test.expect(RailRiders.leave(world, ref), "release the rider at the gantry stop");
+        });
+        test.later(78, () -> {
+            test.expect(!RailRiders.riding(world, ref) && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 4, y + 2, z)),
+                "the passenger can leave a powered carriage");
+            KineticSource.set(world, x - 1, y, z, 0);
+            for (int i = -1; i <= 4; i++) for (int h = 2; h >= 0; h--)
+                if (!Blocks.isClear(Blocks.type(world, x + i, y + h, z))) test.place(x + i, y + h, z, "air", UP);
+            then.run();
+        });
+    }
 
     void use(PretendPlayer player, Runnable then) {
         for (int i = -1; i <= 4; i++) for (int j = -1; j <= 2; j++) {
@@ -55,7 +94,7 @@ record MovingSeatTests(SelfTest test, World world, int x, int y, int z) {
             test.later(4, () -> {
                 test.expect(!RailRiders.riding(world, ref) && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 2, y, z)),
                     "release the rotated seat latch after the passenger steps off");
-                then.run();
+                gantry(player, pose, then);
             });
         });
     }
