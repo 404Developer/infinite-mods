@@ -14,6 +14,7 @@ import com.hytaleinfinite.kinetic.workshop.SoundCaptions;
 import com.hytaleinfinite.kinetic.workshop.WorkshopPreferences;
 import com.hytaleinfinite.kinetic.workshop.WorkshopPreferences.Captions;
 import org.bson.BsonDocument;
+import org.joml.Vector3d;
 
 record CaptionTests(SelfTest test, World world, PretendPlayer visitor) {
     private void option(String mode) {
@@ -41,6 +42,9 @@ record CaptionTests(SelfTest test, World world, PretendPlayer visitor) {
     }
 
     void run(Runnable then) {
+        var listener = visitor.ref().getReference();
+        var start = new Vector3d(listener.getStore().getComponent(listener, TransformComponent.getComponentType()).getPosition());
+        test.listeningRoom(visitor);
         var keys = SoundEvent.getAssetMap().getAssetMap().keySet().stream()
             .filter(k -> k.startsWith("SFX_Kinetic_")).sorted().toList();
         var missing = keys.stream().filter(k -> SoundCaptions.describe(k, I18nModule.DEFAULT_LANGUAGE) == null).toList();
@@ -101,6 +105,7 @@ record CaptionTests(SelfTest test, World world, PretendPlayer visitor) {
         });
         test.later(after + 3 * wait, () -> {
             test.expect(!showing(), "sounds sent after opting out stay off screen");
+            visitor.stand(start.x, start.y, start.z);
             then.run();
         });
     }

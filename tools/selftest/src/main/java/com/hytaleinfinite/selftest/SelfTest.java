@@ -99,7 +99,7 @@ final class SelfTest {
         new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
         new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(MAIN_LINE + 224, new int[]{168, 200, 232, 264}),
         new Yard(MAIN_LINE + 256, new int[]{168, 200, 232, 264}), new Yard(MAIN_LINE + 288, new int[]{168, 200, 232, 264}),
-        new Yard(MAIN_LINE + 320, new int[]{264}), new Yard(MAIN_LINE + 352, new int[]{264}),
+        new Yard(MAIN_LINE + 320, new int[]{264}), new Yard(MAIN_LINE + 352, new int[]{40, 264}),
         new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}));
 
     private final World world;
@@ -193,6 +193,12 @@ final class SelfTest {
             return;
         }
         loadSection(0, 0);
+    }
+
+    // The full suite has real motors running in the other workshops. Keep caption tests
+    // out of their hearing radius without changing the sound packets or the player's settings.
+    void listeningRoom(PretendPlayer visitor) {
+        visitor.stand(MAIN_LINE + 368.5, 40, OZ + 16.5);
     }
 
     /** Keep every test section loaded before running the first step. */
