@@ -110,7 +110,7 @@ final class RailSections {
             && Math.abs(x(pos) - x(station)) + Math.abs(z(pos) - z(station)) <= TrackPath.PLAN_LIMIT;
     }
 
-    private static boolean boundary(Rail rail) { return rail.kind() == SIGNAL || rail.kind() == STOP; }
+    static boolean boundary(Rail rail) { return rail.kind() == SIGNAL || rail.kind() == STOP; }
 
     private static boolean other(@Nullable Train own, long pos) {
         return own == null || !own.contains(pos);

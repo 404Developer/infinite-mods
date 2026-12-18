@@ -21,6 +21,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
+import com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem;
 import com.hypixel.hytale.server.core.entity.entities.BlockEntity;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
@@ -1159,7 +1160,46 @@ final class RailDriverTests {
             Bonds.release(world, top);
             use(6, LINE, "", true);
             prepare();
-            then.run();
+            sections(player, then);
+        });
+    }
+
+    private void sections(PretendPlayer player, Runnable then) {
+        for (int i = 4; i <= 8; i++) rail(i, LINE, i == 6 ? Rail.SIGNAL : Rail.STRAIGHT, EAST);
+        rail(5, LINE - 1, Railways.WIDE_TRACK.get(Rail.STRAIGHT), EAST);
+        var actor = player.ref().getReference();
+        var bar = actor.getStore().getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        byte active = bar.getActiveSlot();
+        if (active < 0) bar.setActiveSlot((byte) 0, actor, actor.getStore());
+        short slot = bar.getActiveSlot();
+        var before = bar.getInventory().getItemStack(slot);
+        var uuid = player.ref().getUuid();
+        var marks = new java.util.concurrent.ConcurrentHashMap<Integer, Integer>();
+        var watcher = PacketAdapters.registerOutbound((PlayerPacketWatcher) (who, packet) -> {
+            if (uuid.equals(who.getUuid()) && packet instanceof SpawnParticleSystem effect
+                && "Kinetic_Rail_Section".equals(effect.particleSystemId) && effect.color != null) {
+                var point = effect.position;
+                var key = (int) Math.floor(point.x) - x + 100 * ((int) Math.floor(point.z) - z - LINE);
+                var c = effect.color;
+                marks.put(key, (c.red & 255) << 16 | (c.green & 255) << 8 | c.blue & 255);
+            }
+        });
+        bar.getInventory().setItemStackForSlot(slot, new ItemStack(Railways.TRACK.get(Rail.SIGNAL)));
+        test.later(16, () -> {
+            Integer a = marks.get(4), b = marks.get(8);
+            test.expect(a != null && b != null && a.equals(marks.get(5)) && b.equals(marks.get(7)) && !a.equals(b),
+                "a held signal colours both sides according to their section · " + marks);
+            test.expect(Integer.valueOf(0xffffff).equals(marks.get(6)) && !marks.containsKey(-95),
+                "a white boundary separates the sections and the other gauge stays hidden");
+            bar.getInventory().setItemStackForSlot(slot, before);
+            if (active < 0) bar.setActiveSlot(active, actor, actor.getStore());
+            marks.clear();
+            test.later(12, () -> {
+                PacketAdapters.deregisterOutbound(watcher);
+                test.expect(marks.isEmpty(), "putting the signal away ends the private track view");
+                prepare();
+                then.run();
+            });
         });
     }
 

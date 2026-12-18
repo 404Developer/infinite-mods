@@ -22,13 +22,14 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nonnull;
 
-/** Index only the cars and pieces needing a new lamp or switch state. Empty track costs no ticks. */
+/** Track is indexed on load. Only the cars and active controls need individual ticks. */
 final class RailTraffic extends RefSystem<ChunkStore> {
     private final Query<ChunkStore> query = Query.and(BlockModule.BlockStateInfo.getComponentType(), Rail.type);
     private final Map<World, Yard> yards = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static final class Yard {
         // Gaps are real reservations and participate in broken-link recovery, but have no display.
+        final TrackIndex tracks = new TrackIndex();
         final LongOpenHashSet cars = new LongOpenHashSet();
         final Long2IntOpenHashMap frames = new Long2IntOpenHashMap();
         final LongOpenHashSet controllers = new LongOpenHashSet();
@@ -82,6 +83,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         World world = buffer.getExternalData().getWorld();
         long key = BlockPos.pack(pos.x, pos.y, pos.z);
         RailBends.changed(world, key);
+        yard(world).tracks.add(key);
         if (rail.occupied() || hasState(rail)) changed(world, key, rail);
     }
 
@@ -95,6 +97,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             RailBends.changed(world, key);
             Yard yard = yards.get(world);
             if (yard == null) return;
+            yard.tracks.remove(key);
             RailSections.remove(world, key);
             var removed = buffer.getComponent(ref, Rail.type);
             if (removed != null && removed.controller()) yard.controllers.add(key);
@@ -160,6 +163,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         RailBends.refresh(world);
         CouplerTakeup.tick(world);
         Yard yard = yard(world);
+        yard.tracks.showSections(world);
         RailSections.rebuild(world, yard.cars);
         if (!yard.cars.isEmpty()) {
             long[] cars = yard.cars.toLongArray();
