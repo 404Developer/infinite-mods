@@ -54,6 +54,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
     int schedule() {
         test.step(0, this::clear);
         test.step(4, this::build);
+        new HearthTests(test, world, x + 21, y + 8, z + 6).schedule();
         test.step(9, this::push);
         test.step(10, this::mixed);
         test.step(12, this::obstructions);

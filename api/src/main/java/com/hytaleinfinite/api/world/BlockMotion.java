@@ -57,6 +57,7 @@ public final class BlockMotion {
     private static final Block AIR = new Block(BlockType.EMPTY_ID, BlockType.EMPTY, RotationTuple.NONE);
     private static final Map<String, MobileStorage> STORAGES = new HashMap<>();
     private static final Map<String, Capture> FITTINGS = new HashMap<>();
+    private static final Set<String> MOUNTED_FITTINGS = new HashSet<>();
     private static final Set<String> REBUILDABLE = new HashSet<>();
     private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
@@ -82,6 +83,12 @@ public final class BlockMotion {
     public interface Settings {
         boolean restore(World world, long position);
 
+        /** Detach any native slots that would otherwise drop when the block is removed. */
+        default boolean lift(World world, long position) { return true; }
+
+        /** A failed exchange can also remove a freshly restored fitting. */
+        default void withdraw(World world, long position) {}
+
         /** Refuse a partial assembly before any source cell changes. */
         default boolean canMove(Map<Long, Long> destinations) { return true; }
 
@@ -98,6 +105,12 @@ public final class BlockMotion {
         if (FITTINGS.putIfAbsent(block, capture) != null) {
             throw new IllegalArgumentException("Fitting already registered for " + block);
         }
+    }
+
+    /** A fitting that also needs a single moving support, such as a cooking fire. */
+    public static void registerMountedFitting(String block, Capture capture) {
+        registerFitting(block, capture);
+        MOUNTED_FITTINGS.add(block);
     }
 
     /** Whether this source can be included in a move. Attachment and destination checks follow in move. */
@@ -137,11 +150,12 @@ public final class BlockMotion {
         if (type == null || type == BlockType.EMPTY) return false;
         var base = Blocks.withoutState(type);
         String id = base.getId();
-        if (!(id.equals("Deco_Campfire_Off") || id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
+        boolean mounted = MOUNTED_FITTINGS.contains(id);
+        if (!(mounted || id.equals("Deco_Campfire_Off") || id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
             || id.startsWith("Plant_Moss_Rug_") || id.equals("Plant_Vine_Rug")
             || id.startsWith("Furniture_") && (id.endsWith("_Torch") || id.endsWith("_Candle") || id.endsWith("_Ladder")
                 || id.endsWith("_Brazier") || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return false;
-        if (type.getBlockEntity() != null || base.getBlockEntity() != null || type.getFarming() != null
+        if (!mounted && (type.getBlockEntity() != null || base.getBlockEntity() != null) || type.getFarming() != null
                 || type.getTickProcedure() != null || type.getDamageToEntities() > 0) return false;
         var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
         return bounds != null && !bounds.protrudesUnitBox();
@@ -705,8 +719,10 @@ public final class BlockMotion {
                                  Map<Long, Long> destinations) {
         int written = 0;
         boolean committed = false;
+        int installed = 0;
         try {
             for (var cargo : containers) if (!cargo.lift(world)) return false;
+            for (Fitting fitting : fittings) if (!fitting.settings.lift(world, fitting.from)) return false;
             for (Cell cell : edits) {
                 if (!cell.matches(cell.block())) {
                     return false;
@@ -722,7 +738,10 @@ public final class BlockMotion {
                     return false;
                 }
             }
-            for (Fitting fitting : fittings) if (!fitting.settings.restoreMoved(world, fitting.to, destinations)) return false;
+            for (Fitting fitting : fittings) {
+                installed++;
+                if (!fitting.settings.restoreMoved(world, fitting.to, destinations)) return false;
+            }
             for (var cargo : containers) if (!cargo.reserve(world)) return false;
             for (var cargo : containers) if (!cargo.install(world)) return false;
             committed = true;
@@ -733,6 +752,10 @@ public final class BlockMotion {
         } finally {
             if (!committed) {
                 for (var cargo : containers) cargo.withdraw();
+                for (int i = installed - 1; i >= 0; i--) {
+                    Fitting fitting = fittings.get(i);
+                    fitting.settings.withdraw(world, fitting.to);
+                }
                 rollback(world, edits, written);
                 for (var cargo : containers) cargo.restore(world);
                 for (Fitting fitting : fittings) {

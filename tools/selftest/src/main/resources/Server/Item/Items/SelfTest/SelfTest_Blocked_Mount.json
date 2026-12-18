@@ -1,0 +1,28 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Riveted_Casing.name",
+    "Description": "kinetic.items.Kinetic_Riveted_Casing.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Riveted_Casing.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Riveted_Casing.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fittings/Riveted_Casing.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    }
+  }
+}
