@@ -1,6 +1,10 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import org.joml.Vector3d;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -45,6 +49,10 @@ record PlanTests(SelfTest test, World world, int x, int y, int z) {
                 then.run();
                 return;
             }
+            var actor = player.ref().getReference();
+            var head = actor.getStore().getComponent(actor, HeadRotation.getComponentType());
+            var old = new Rotation3f(head.getRotation());
+            head.setRotation(Rotation3f.lookAt(BlockHit.eye(actor.getStore(), actor), new Vector3d(x + .5, y + .5, z + .5)));
             grid(2);
             test.later(4, () -> {
                 test.expect(sheet.side(world, at) == 2, "a two by two square holds four bookmarks");
@@ -72,18 +80,25 @@ record PlanTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(sheet.use(world, player.ref(), at, false, false) && count(STAIRS, bag, bar) == 4
                     && count(CASING, bag, bar) == 10 && !player.hasPage(), "use directly for one batch");
             });
+            test.later(53, () -> test.expect(player.instruments.getOrDefault("Line0", "").contains("10 / 3")
+                && player.instruments.getOrDefault("Mode", "").contains("3 × 3"), "look at a sheet for supplies without goggles · " + player.instruments));
             test.later(68, () -> {
                 test.expect(sheet.use(world, player.ref(), at, false, true) && count(STAIRS, bag, bar) == 16
                     && count(CASING, bag, bar) == 1 && !player.hasPage(), "crouch and use buys the remaining three batches");
+            });
+            test.later(91, () -> {
+                test.expect(player.instruments.getOrDefault("Line0", "").contains("Missing   1 / 3"),
+                    "the overlay updates a short ingredient after crafting · " + player.instruments);
+                head.setRotation(old);
                 test.expect(sheet.use(world, player.ref(), at, true, false) && player.hasPage(), "edit a pinned plan");
             });
-            test.later(73, () -> player.click("Clear"));
-            test.later(78, () -> {
+            test.later(96, () -> player.click("Clear"));
+            test.later(101, () -> {
                 test.expect(sheet.recipe().isEmpty(), "clear the bookmark without changing another sheet");
                 player.click(BlockScreen.CLOSE);
                 grid(0);
             });
-            test.later(83, () -> {
+            test.later(106, () -> {
                 test.expect(!sheet.use(world, player.ref(), at, true, false), "removed plans ignore queued actions");
                 then.run();
             });

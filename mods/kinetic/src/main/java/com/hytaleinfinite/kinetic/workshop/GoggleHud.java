@@ -32,12 +32,16 @@ final class GoggleHud extends CustomUIHud {
         if (player.getPageManager().getCustomPage() == null) {
             if (air >= 0) {
                 next = LensReading.air(air, capacity, tank);
-            } else if (goggles || config.hoverWarnings()) {
+            } else {
                 var aim = WorkshopAim.find(world, ref, config.gogglesRange());
                 if (aim != null) {
                     var pose = store.getComponent(ref, MovementStatesComponent.getComponentType());
                     var states = pose == null ? null : pose.getMovementStates();
-                    next = LensReading.read(world, aim, viewer.getLanguage(), goggles, states != null && states.crouching);
+                    boolean crouching = states != null && states.crouching;
+                    next = LensReading.plan(world, aim, viewer, crouching);
+                    if (next == null && (goggles || config.hoverWarnings())) {
+                        next = LensReading.read(world, aim, viewer.getLanguage(), goggles, crouching);
+                    }
                 }
             }
         }

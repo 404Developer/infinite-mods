@@ -2,6 +2,9 @@ package com.hytaleinfinite.kinetic.workshop;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hytaleinfinite.kinetic.blueprint.CraftingPlan;
+import com.hytaleinfinite.kinetic.blueprint.RecipeBoard;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
@@ -42,6 +45,41 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
 
     String line(int index) { return index < lines.size() ? lines.get(index) : ""; }
     int height() { return lines.size() <= 1 ? 1 : lines.size() <= 3 ? 2 : 3; }
+
+    @Nullable
+    static LensReading plan(World world, Vector3i pos, PlayerRef reader, boolean crouching) {
+        var type = Blocks.type(world, pos.x, pos.y, pos.z);
+        if (type == null || !CraftingPlan.ID.equals(type.getId())) return null;
+        var sheet = CraftingPlan.at(world, pos.x, pos.y, pos.z);
+        if (sheet == null) return null;
+        int side = sheet.side(world, pos);
+        String board = side + " × " + side;
+        var entry = RecipeBoard.find(sheet.recipe());
+        if (entry == null) return new LensReading("Crafting Plan", board + "   ·   BLANK SHEET",
+            List.of("Use to choose a recipe"), -1, false);
+        var language = reader.getLanguage();
+        var bill = entry.materials(world, pos, reader);
+        var lines = new ArrayList<String>();
+        int missing = 0;
+        int first = crouching && bill.size() > LINES ? LINES - 1 : 0;
+        for (int i = 0; i < bill.size(); i++) {
+            var row = bill.get(i);
+            boolean shortfall = row.available() < row.needed();
+            if (shortfall) missing++;
+            if (i < first || first == 0 && bill.size() > LINES && i >= LINES - 1) continue;
+            String family = entry.family(i);
+            var item = Item.getAssetMap().getAsset(row.item());
+            String name = family.isEmpty() ? (item == null ? row.item() : Format.name(item, language))
+                : "Any " + family.replace('_', ' ');
+            lines.add(fit((shortfall ? "Missing   " : "") + row.available() + " / " + row.needed() + "   " + name, 41));
+        }
+        if (first == 0 && bill.size() > LINES) lines.add("Crouch for " + (bill.size() - LINES + 1) + " more");
+        else if (lines.size() < LINES) lines.add(crouching ? "Use for a stack" : "Use to craft  ·  Crouch for a stack");
+        var product = entry.product();
+        String name = fit(product.getQuantity() + " × " + Format.name(product.getItem(), language), 30);
+        return new LensReading(name, board + "   ·   HAVE / NEED", List.copyOf(lines),
+            segments(bill.size() - missing, bill.size()), missing > 0);
+    }
 
     static LensReading air(int seconds, int capacity, boolean tank) {
         int remaining = Math.clamp(seconds, 0, capacity);
