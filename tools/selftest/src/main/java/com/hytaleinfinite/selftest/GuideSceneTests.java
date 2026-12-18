@@ -34,6 +34,19 @@ record GuideSceneTests(SelfTest test) {
             count++;
             for (int i = 0; i < 3; i++) sample(lesson, i);
             switch (lesson.key()) {
+                case "spring" -> {
+                    var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
+                    var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();
+                    test.expect(Math.abs(path.x) < .001 && path.y > 1.5 && finish.x == 2 && finish.y < .2,
+                        "the cargo lands four blocks away after the real 0.73 second flight");
+                }
+                case "sensing" -> {
+                    test.expect(GuideScene.frame(lesson, 2, 2.99).pieces().getLast().state().isEmpty()
+                            && GuideScene.frame(lesson, 2, 3).pieces().getLast().state().equals("Green")
+                            && GuideScene.frame(lesson, 2, 6.99).pieces().getLast().state().equals("Green")
+                            && GuideScene.frame(lesson, 2, 7).pieces().getLast().state().isEmpty(),
+                        "the lamp stays on from 75 percent on the way up to 25 on the way down");
+                }
                 case "precision" -> {
                     test.expect(GuideScene.frame(lesson, 2, 2.5).pieces().stream()
                         .anyMatch(p -> p.item().equals("Kinetic_Unfinished_Drive"))

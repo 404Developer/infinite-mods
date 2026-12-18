@@ -68,6 +68,7 @@ public final class GuideBook {
         String preferred = switch (block) {
             case "Kinetic_Belt", "Kinetic_Funnel" -> "belt";
             case "Kinetic_Chute" -> "chutes";
+            case "Kinetic_Smart_Observer", "Kinetic_Threshold_Switch" -> "sensing";
             case "Kinetic_Boiler_Gauge" -> "whistles";
             case "Kinetic_Mounted_Copper_Backtank", "Kinetic_Mounted_Adamantite_Backtank" -> "dive";
             case "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel" -> "wrench";
@@ -342,6 +343,46 @@ public final class GuideBook {
                 "Wrench a Chute to join its neighbour. Press F on a Smart Chute to set a batch size. Exactly waits for the whole batch."),
             step("Attribute_Filter", "Attributes",
                 "Right-click an Attribute Filter. Set a property and choose All or Any. Select the card in the Smart Chute.")),
+
+        lesson("tunnels", "Split a belt", Section.SUPPLY, Scene.BELT,
+            "tunnel split share divert filter brass branch sorting parallel",
+            "Use a Wrench on one side for a window. Use it on top to open all four sides.",
+            step("Belt", "Through",
+                "Build a level belt and run it under the line of tunnels. Set any side branch at belt height."),
+            step("Belt_Tunnel", "Branch",
+                "Place a Belt Tunnel on top. It keeps one item moving forward and sends one to each available side branch while there is enough."),
+            step("Sorting_Tunnel", "Sort",
+                "Crouch and press F with an item to sample one side. Use F for filters and sharing. Neighbouring tunnels over parallel belts can work together.")),
+
+        lesson("spring", "Aim a weighted ejector", Section.SUPPLY, Scene.TRAVEL,
+            "launch jump arc spring weighted ejector catapult landing depot storage height destination throw",
+            "Hold a Wrench to see the arc. Make sure cargo clears the ceiling and any wall on its way.",
+            step("Depot", "Landing",
+                "Crouch and try to place an ejector at the landing point first. Mark a Depot or another receiver. Keep the launch position in line."),
+            step("Weighted_Ejector", "Launch",
+                "Place the Weighted Ejector facing the landing within 32 blocks. Power the side shaft and feed the spring from above or behind."),
+            step("Shaft", "Reload",
+                "Keep the axle turning to reset the spring. Crouch and press F empty-handed to recover cargo, or adjust the empty spring.")),
+
+        lesson("vaults", "Expand a vault", Section.SUPPLY, Scene.BELT,
+            "item vault stock storage capacity row layer sections bulk width stack",
+            "Stand at the square end with enough matching vault sections. Crouch to add only one.",
+            step("Item_Vault", "Storage",
+                "Each section holds 20 slots. Start with a line of up to three. A two by two end allows six in length. A three by three end allows nine."),
+            step("Funnel", "Transfer",
+                "Feed the end with a Funnel and a belt. A connected vault shares its available space. Each section keeps its own cargo when moved."),
+            step("Threshold_Switch", "Measure",
+                "Point a Threshold Switch at a vault section. Use F to choose when a loading line should start or stop.")),
+
+        lesson("sensing", "Read a supply", Section.SIGNAL, Scene.PULSE,
+            "observer filter watch sample threshold switch limit percent capacity level sensor lamp",
+            "A Threshold Switch keeps its last output between its lower and upper limits.",
+            step("Smart_Observer", "Watch",
+                "Aim a Smart Observer at a neighbour. Press F with a sample to listen for that item, or with an empty hand to clear it."),
+            step("Threshold_Switch", "Limits",
+                "Attach a Threshold Switch to storage. By default the signal starts at 75% and ends at 25%. Press F to change the limits and units."),
+            step("Indicator_Lamp", "Show",
+                "Set an Indicator Lamp at the output. Fill the store, then drain it below halfway. The lamp stays lit until the low mark.")),
 
         lesson("parcel", "Packing and forwarding", Section.SUPPLY, Scene.BELT,
             "freight postbox shipping redirect address",

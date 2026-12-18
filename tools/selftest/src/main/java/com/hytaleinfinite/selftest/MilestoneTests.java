@@ -38,6 +38,10 @@ record MilestoneTests(SelfTest test) {
         for (var goal : Milestones.ALL) {
             if (!ids.add(goal.key()) || goal.title().isBlank() || !lessons.contains(goal.lesson())
                     || goal.needs().isEmpty() || goal.needs().size() > 4) invalid.add(goal.key());
+            boolean equipment = goal.needs().stream().anyMatch(n -> n.kind() != Kind.ACTION);
+            if (equipment && GuideBook.LESSONS.stream().filter(l -> l.key().equals(goal.lesson())).flatMap(l -> l.steps().stream())
+                    .noneMatch(s -> goal.needs().stream().anyMatch(n -> n.item().equals(s.item()))))
+                invalid.add("missing step for " + goal.key());
             chapters.add(goal.chapter());
             for (var need : goal.needs()) {
                 String id = need.item();

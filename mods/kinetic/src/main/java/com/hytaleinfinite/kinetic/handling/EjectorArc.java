@@ -19,8 +19,7 @@ record EjectorArc(World world, int x, int y, int z, Direction front, int distanc
     long landing() { return BlockPos.pack(x + distance * front.dx, y + rise, z + distance * front.dz); }
 
     private double height(double t) {
-        double arch = .75 + .21 * distance + .55 * Math.abs(rise);
-        return y + PAD + (1 + rise - PAD) * t + 4 * arch * t * (1 - t);
+        return y + Handling.flightHeight(distance, rise, t);
     }
 
     Vector3d point(double t) {

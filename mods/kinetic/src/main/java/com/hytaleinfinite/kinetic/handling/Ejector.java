@@ -132,7 +132,7 @@ final class Ejector {
 
     private static boolean fly(Station at, EjectorFlight flight) {
         var h = at.unit();
-        double seconds = .45 + .07 * Math.hypot(flight.distance, flight.rise);
+        double seconds = Handling.flightSeconds(flight.distance, flight.rise);
         double next = Math.min(1, flight.progress + 1 / (seconds * at.world().getTps()));
         var arc = new EjectorArc(at, flight.distance, flight.rise);
         var hit = arc.trace(flight.progress, next);

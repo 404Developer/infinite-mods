@@ -51,6 +51,16 @@ public final class Handling extends BlockTracker {
 
     private Handling() { super(HandlingUnit.type); }
 
+    /** Height above the launch block's base, shared by collision, sight line and Field Guide. */
+    public static double flightHeight(int distance, int rise, double t) {
+        double arch = .75 + .21 * distance + .55 * Math.abs(rise);
+        return EjectorArc.PAD + (1 + rise - EjectorArc.PAD) * t + 4 * arch * t * (1 - t);
+    }
+
+    public static double flightSeconds(int distance, int rise) {
+        return .45 + .07 * Math.hypot(distance, rise);
+    }
+
     public static void setup(JavaPlugin plugin) {
         HandlingUnit.type = plugin.getChunkStoreRegistry().registerComponent(
             HandlingUnit.class, HandlingUnit.ID, HandlingUnit.CODEC);
