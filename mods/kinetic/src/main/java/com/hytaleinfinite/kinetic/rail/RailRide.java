@@ -19,6 +19,7 @@ final class RailRide {
     @Nullable private Vector3d landing;
     long pos;
     RailSeat.Pose pose;
+    long movingAt = Long.MIN_VALUE;
     boolean seen;
     boolean leaving;
 

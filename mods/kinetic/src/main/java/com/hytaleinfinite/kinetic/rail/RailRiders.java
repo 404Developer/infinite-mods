@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
@@ -80,10 +81,36 @@ public final class RailRiders implements Resource<EntityStore> {
         type = plugin.getEntityStoreRegistry().registerResource(RailRiders.class, RailRiders::new);
         plugin.getEntityStoreRegistry().registerSystem(new SeatVisitors());
         CabKeys.setup(plugin);
+        BlockMotion.registerSeats(new CarriedSeats());
     }
 
     @Override
     public RailRiders clone() { return new RailRiders(); }
+
+    private static final class CarriedSeats implements BlockMotion.Seats {
+        @Override @Nullable public Map<Long, Ref<EntityStore>> riders(World world, Set<Long> selected) {
+            var fixed = of(world).stationary;
+            if (fixed.isEmpty()) return Map.of();
+            var result = new HashMap<Long, Ref<EntityStore>>();
+            for (var ride : fixed.values()) {
+                if (!selected.contains(ride.pos)) continue;
+                if (ride.leaving || !ride.valid() || !ride.seat.equals(RailSeat.stationary(world, ride.pos))) return null;
+                result.put(ride.pos, ride.rider);
+            }
+            return result;
+        }
+
+        @Override public void land(World world, Map<Long, Long> seats) {
+            var fixed = of(world).stationary;
+            var moved = new HashMap<Long, RailRide>();
+            seats.forEach((from, to) -> moved.put(to, fixed.remove(from)));
+            moved.forEach((to, ride) -> {
+                if (ride == null) return;
+                fixed.put(to, ride);
+                ride.follow(to, ride.seat.at(world, to, null));
+            });
+        }
+    }
 
     static RailRiders of(World world) {
         return world.getEntityStore().getStore().getResource(type);
@@ -402,6 +429,16 @@ public final class RailRiders implements Resource<EntityStore> {
         return true;
     }
 
+    /** Follow the displayed chair within a step. The position index only changes when the real blocks land. */
+    public static void carried(World world, String id, long pos, Vector3d center, double yaw) {
+        if (id == null || !id.contains(RailSeat.SEAT)) return;
+        var ride = of(world).stationary.get(pos);
+        if (ride == null || !ride.valid() || ride.leaving) return;
+        var rest = ride.seat.at(world, pos, null);
+        ride.movingAt = world.getTick();
+        ride.follow(pos, new RailSeat.Pose(new Vector3d(center), (float) (rest.yaw() + yaw), 0));
+    }
+
     static void begin(World world) {
         var registry = of(world);
         for (var fitting : registry.fittings.values()) fitting.seen = false;
@@ -413,7 +450,8 @@ public final class RailRiders implements Resource<EntityStore> {
                 if (ride.wagon != null) continue;
                 if (ride.seat.equals(RailSeat.stationary(world, ride.pos))
                         && RailSpace.clear(world, offset(ride.pos, Direction.UP), null, ride.rider)) {
-                    ride.follow(ride.pos, ride.seat.at(world, ride.pos, null));
+                    if (ride.movingAt >= world.getTick() - 1) ride.seen = true;
+                    else ride.follow(ride.pos, ride.seat.at(world, ride.pos, null));
                     continue;
                 }
             }

@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
 import com.hytaleinfinite.kinetic.mobile.MovingFire;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.api.world.Blocks;
@@ -98,6 +99,7 @@ public final class CabinFrames {
         var tiles = TILES.computeIfAbsent(world, ignored -> new HashMap<>());
         var prop = tiles.computeIfAbsent(slot, ignored -> new BlockProp());
         var center = new Vector3d(BlockPos.x(pos) + .5, centerY, BlockPos.z(pos) + .5);
+        RailRiders.carried(world, model, pos, center, 0);
         MovingFire.show(world, model, pos, center);
         if (Instruments.isBell(model)) BellTravel.show(world, pos, center);
         if (LinearMotion.CONTACT.equals(model)) MovingContacts.show(world, pos, center, null);

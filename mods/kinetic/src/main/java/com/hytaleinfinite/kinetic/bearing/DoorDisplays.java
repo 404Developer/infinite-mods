@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
 import com.hytaleinfinite.kinetic.mobile.MovingFire;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
@@ -61,6 +62,7 @@ public final class DoorDisplays {
                 center.sub(origin).rotate(rotation).add(origin);
                 if (axle != cell) center.add(BlockPos.x(cell) - BlockPos.x(axle), BlockPos.y(cell) - BlockPos.y(axle),
                     BlockPos.z(cell) - BlockPos.z(axle));
+                RailRiders.carried(world, ids[i], cell, center, axle == cell ? radians * axis.dy : 0);
                 MovingFire.show(world, ids[i], cell, center);
                 if (Instruments.isBell(ids[i])) BellTravel.show(world, cell, center);
                 if (LinearMotion.CONTACT.equals(ids[i])) MovingContacts.show(world, cell, center, axle == cell ? rotation : new Quaterniond());

@@ -572,7 +572,10 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 test.later(6, () -> {
                     test.expect(pose.getPosition().distance(x + 12.5, y + 3, z + 11.5) < .05,
                         "the passenger remains aboard through the server position acknowledgement");
-                    wheelRide(player, pose, then);
+                    new MovingSeatTests(test, world, x + 20, y + 3, z + 22).use(player, () -> {
+                        player.stand(x + 12.5, y + 3, z + 11.5);
+                        test.later(4, () -> wheelRide(player, pose, then));
+                    });
                 });
             });
         });

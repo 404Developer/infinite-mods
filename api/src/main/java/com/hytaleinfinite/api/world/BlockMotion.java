@@ -25,6 +25,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponen
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.FluidSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.entity.Creatures;
@@ -63,6 +64,22 @@ public final class BlockMotion {
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
 
     private BlockMotion() {}
+
+    /** Mounted actors cannot be moved as standing passengers. Their provider follows a successful exchange. */
+    public interface Seats {
+        /** Occupied seats in this selection. Return null if a rider has started dismounting. */
+        @Nullable Map<Long, Ref<EntityStore>> riders(World world, Set<Long> selected);
+
+        /** Apply the permutation together, so swapping seats never evicts one of the passengers. */
+        void land(World world, Map<Long, Long> seats);
+    }
+
+    @Nullable static Seats seats;
+
+    public static void registerSeats(Seats provider) {
+        if (seats != null) throw new IllegalStateException("Seat provider already installed");
+        seats = provider;
+    }
 
     /**
      * Opt in at setup only for a block whose entire component data can be rebuilt from its type and
