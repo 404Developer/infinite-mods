@@ -213,6 +213,11 @@ final class ElevatorShift {
             () -> rollback(world, edits, edits.size()))) return false;
         if (dy != 0) {
             Bonds.relocate(world, fromCells, toCells);
+            for (long pos : cargo.values()) {
+                var type = Blocks.withoutState(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
+                var device = type == null ? null : BlockMotion.activeStorage(type.getId());
+                if (device != null) device.arrived(world, pos);
+            }
         } else if (boarding) {
             rebind(world, edits);
         }

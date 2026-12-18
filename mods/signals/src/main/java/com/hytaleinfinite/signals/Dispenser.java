@@ -4,6 +4,7 @@ import com.hypixel.hytale.builtin.adventure.farming.states.TilledSoilBlock;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.entity.Creatures;
@@ -16,6 +17,7 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
@@ -140,16 +142,48 @@ final class Dispenser {
         return stack.isStackableWith(new ItemStack(stack.getItemId(), 1));
     }
 
+    /** The low three bits store the program. Keep the input latch and all queued edges, too. */
+    static final class Carriage implements BlockMotion.ActiveStorage {
+        @Override public ItemContainer slots(World world, int x, int y, int z) {
+            var d = Controls.at(world, pack(x, y, z));
+            return d == null || d.dispensing || d.supply().getCapacity() != 6 || d.returns().getCapacity() != 3
+                ? null : d.carriage();
+        }
+
+        @Override public int setting(World world, int x, int y, int z) {
+            var d = Controls.at(world, pack(x, y, z));
+            return d == null ? -1 : d.setting | (d.powered ? 8 : 0) | d.pending << 4;
+        }
+
+        @Override public boolean restore(World world, int x, int y, int z, int setting) {
+            var d = Controls.at(world, pack(x, y, z));
+            if (d == null || d.dispensing || setting < 0 || setting > 255 || (setting & 7) >= MODES.length) return false;
+            d.setting = setting & 7;
+            d.powered = (setting & 8) != 0;
+            d.pending = setting >> 4;
+            return true;
+        }
+
+        @Override public void arrived(World world, long pos) {
+            var device = Controls.at(world, pos);
+            if (device != null && !device.dispensing && Controls.DISPENSER.equals(Controls.id(world, pos))) {
+                pulse(pos, device).activate(world);
+            }
+        }
+    }
+
+    private static Pulse pulse(long pos, ControlDevice d) {
+        int slots = 0;
+        for (short i = 0; i < d.supply().getCapacity(); i++) {
+            if (accepts(mode(d), d.supply().getItemStack(i))) slots |= 1 << i;
+        }
+        return new Pulse(pos, d, slots);
+    }
+
     static void prepare(World world, long pos, ControlDevice d, double dt, List<Pulse> pulses) {
         if (d.pending > 0) {
             // Snapshot the available slots before any other dispenser moves an item this tick.
-            int slots = 0;
-            for (short i = 0; i < d.supply().getCapacity(); i++) {
-                if (accepts(mode(d), d.supply().getItemStack(i))) {
-                    slots |= 1 << i;
-                }
-            }
-            pulses.add(new Pulse(pos, d, slots));
+            pulses.add(pulse(pos, d));
             return;
         }
         if (d.remaining > 0) {
@@ -181,6 +215,10 @@ final class Dispenser {
                 return;
             }
             device.pending--;
+            activate(world);
+        }
+
+        private void activate(World world) {
             Direction front = Controls.front(world, pos);
             long dest = offset(pos, front);
             device.dispensing = true;

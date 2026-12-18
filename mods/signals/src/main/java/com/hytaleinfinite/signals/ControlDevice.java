@@ -6,6 +6,7 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.CombinedItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.Containers;
@@ -51,6 +52,7 @@ public final class ControlDevice implements Component<ChunkStore> {
     int pending;
     private SimpleItemContainer supply;
     private SimpleItemContainer returns;
+    private CombinedItemContainer carriage;
 
     // Live feedback and local drop tracks are reconstructed from the loaded scene.
     int motion;
@@ -85,6 +87,12 @@ public final class ControlDevice implements Component<ChunkStore> {
             returns = new SimpleItemContainer((short) 3);
         }
         return returns;
+    }
+
+    /** Keep one view per component so a transfer can verify ownership before lifting the slots. */
+    CombinedItemContainer carriage() {
+        if (carriage == null) carriage = new CombinedItemContainer(supply(), returns());
+        return carriage;
     }
 
     public List<ItemStack> contents() {

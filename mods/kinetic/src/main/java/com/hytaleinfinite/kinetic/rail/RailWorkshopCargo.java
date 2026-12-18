@@ -134,7 +134,7 @@ public final class RailWorkshopCargo {
                 throw new IllegalArgumentException("Invalid or duplicate wagon attachment");
             }
             if (m.toolbox != null && !m.hold.protectDrawers()) throw new IllegalArgumentException("Invalid toolbox drawers");
-            if (m.hold != null) cargo.add(m.hold);
+            if (m.hold != null && BlockMotion.activeStorage(m.id) == null) cargo.add(m.hold);
             if (m.burner != null) burners.add(m.burner);
         }
         holds = List.copyOf(cargo);

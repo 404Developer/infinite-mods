@@ -165,6 +165,17 @@ public final class BlockMotion {
         default boolean restore(World world, int x, int y, int z, int setting) { return setting == 0; }
     }
 
+    /** A machine's private feed and returns travel as closed storage, separate from shared cargo. */
+    public interface ActiveStorage extends StorageAccess {
+        /** Fired only after the entire carrier has committed a new cell. */
+        void arrived(World world, long position);
+    }
+
+    @Nullable public static ActiveStorage activeStorage(String block) {
+        var entry = STORAGES.get(block);
+        return entry != null && entry.access instanceof ActiveStorage device ? device : null;
+    }
+
     record MobileStorage(int capacity, StorageAccess access) {}
 
     /** Opt in single-cell inventories that are safe to lift and recreate without a native chest window. */

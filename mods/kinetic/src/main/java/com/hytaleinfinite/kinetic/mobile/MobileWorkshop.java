@@ -60,7 +60,7 @@ public final class MobileWorkshop {
 
     /** Block-based carriers retain shaft machines in their original form, including their settings. */
     public static boolean head(String name) { return tool(MountedMachines.operation(name)); }
-    public static boolean worker(String name) { return head(name) || FunnelTransit.funnel(name); }
+    public static boolean worker(String name) { return head(name) || FunnelTransit.funnel(name) || BlockMotion.activeStorage(name) != null; }
     public static boolean mounted(String name) { return worker(name) || cargo(name); }
 
     /** Translate a preflighted load. The carrier finalizes the visit only after fitting its head. */
@@ -75,7 +75,7 @@ public final class MobileWorkshop {
         if (!HoldMove.transfer(world, payload, moves::get, axis, step, true)) return false;
         long[] arrived = new long[payload.length];
         for (int i = 0; i < arrived.length; i++) arrived[i] = moves.get(payload[i]);
-        WorkshopStep.arrived(world, arrived);
+        WorkshopStep.arrived(world, arrived, payload);
         return true;
     }
 

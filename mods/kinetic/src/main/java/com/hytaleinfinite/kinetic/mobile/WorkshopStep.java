@@ -114,6 +114,8 @@ public final class WorkshopStep {
             if (LinearMotion.CONTROL.equals(name)) {
                 String filter = MotionControl.disabledTool(world, pos);
                 if (filter != null) disabled.add(filter);
+            } else if (BlockMotion.activeStorage(block) != null) {
+                if (BlockMotion.storage(world, pos) == null) return BLOCKED;
             } else if (cargo(name) || BlockMotion.storageCapacity(BlockType.getAssetMap().getAsset(block)) > 0) {
                 var hold = MobileHold.onBuild(world, pos);
                 if (hold == null || hold.inTransit || hold.retired) {
@@ -217,10 +219,18 @@ public final class WorkshopStep {
 
     /** Only a successful carrier commit starts a fresh visit. A failed cap leaves paid work completed. */
     public static void arrived(World world, long[] payload) {
+        arrived(world, payload, null);
+    }
+
+    static void arrived(World world, long[] payload, long[] before) {
         List<Long> funnels = null;
-        for (long pos : payload) {
+        for (int i = 0; i < payload.length; i++) {
+            long pos = payload[i];
             String name = id(world, pos);
-            if (FunnelTransit.funnel(name)) {
+            var device = BlockMotion.activeStorage(name);
+            if (device != null) {
+                if (before == null || before[i] != pos) device.arrived(world, pos);
+            } else if (FunnelTransit.funnel(name)) {
                 if (funnels == null) funnels = new ArrayList<>();
                 funnels.add(pos);
             } else arrived(world, pos, name);
@@ -229,6 +239,7 @@ public final class WorkshopStep {
         var boxes = new ArrayList<ItemContainer>();
         var locations = new ArrayList<Long>();
         for (long pos : payload) {
+            if (BlockMotion.activeStorage(id(world, pos)) != null) continue;
             var hold = MobileHold.onBuild(world, pos);
             if (hold == null || hold.tank || hold.retired || hold.inTransit) continue;
             boxes.add(hold.items);

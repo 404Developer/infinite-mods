@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockFrames;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ public final class Controls {
         WrenchInteraction.register(ControlInteraction::wrench);
         Inspector.register(ControlInteraction::inspect);
         ItemLookup.registerProvider(Dispenser::port);
+        BlockMotion.registerStorage(DISPENSER, 9, new Dispenser.Carriage());
         SignalInputs.register(DOOR);
         SignalInputs.register(GATE);
         SignalInputs.register(DISPENSER, Dispenser::input);
