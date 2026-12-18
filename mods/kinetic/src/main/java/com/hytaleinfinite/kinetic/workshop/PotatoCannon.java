@@ -142,7 +142,7 @@ public final class PotatoCannon extends SimpleInstantInteraction {
         var look = new Vector3d(head.getDirection()).normalize();
         if (!look.isFinite()) return false;
         var runes = CannonRunes.read(cannon);
-        boolean fired = AirTools.run(hand, 45, paid -> {
+        boolean fired = AirTools.run(hand, paid -> {
             if (!paid.creative() && !load.take()) return false;
             int launched = 0;
             try {

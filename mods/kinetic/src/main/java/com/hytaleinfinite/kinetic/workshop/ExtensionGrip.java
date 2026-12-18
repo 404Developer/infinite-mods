@@ -115,7 +115,7 @@ final class ExtensionGrip {
     }
 
     private static boolean apply(WorkshopUse.Hand hand, Vector3i at) {
-        return AirTools.run(hand, AirTools.GRIP, paid -> reach(paid, at));
+        return AirTools.run(hand, paid -> reach(paid, at));
     }
 
     private static boolean reach(WorkshopUse.Hand hand, Vector3i at) {

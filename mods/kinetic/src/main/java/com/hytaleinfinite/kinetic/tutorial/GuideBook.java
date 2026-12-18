@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.tutorial;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -786,11 +787,13 @@ public final class GuideBook {
 
         lesson("dive", "Store air for a dive", Section.TOOLS, Scene.HOIST,
             "copper helmet pressure diving boots air capacity backtank recharge oxygen weighted suit",
-            "Fit up to three Capacity Runes to a placed tank. Each adds five minutes to its capacity.",
+            "Base tank · " + KineticSettings.current().backtankMinutes() + " min. Fit up to three Capacity Runes to a placed tank for "
+                + KineticSettings.current().capacityRuneMinutes() + " min each.",
             step("Copper_Backtank", "Tank",
                 "Right-click to set down a Backtank. Drive it from above to store air. Break it to take the charge with you. Left-click to wear it."),
             step("Diving_Helmet", "Helmet",
-                "Right-click a turning drive with the helmet for a 15-minute reserve. Wear the helmet and a filled Backtank to use the tank first."),
+                "Right-click a turning drive with the helmet for a " + KineticSettings.current().helmetMinutes()
+                    + "-minute reserve. Wear the helmet and a filled Backtank to use the tank first."),
             step("Diving_Boots", "Boots",
                 "Equip weighted boots to walk along the bottom and jump higher underwater. On a moving belt the boots help you stand still.")),
 

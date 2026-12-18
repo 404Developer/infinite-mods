@@ -22,11 +22,13 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Air travels with a wearable tank or the helmet reserve. The instrument readout is private to its wearer. */
 public final class Headgear {
+    /** Default reserve in seconds. Use capacity(supply) for live readings. */
     public static final int CAPACITY = 900;
     public static final short HEAD = (short) ItemArmorSlot.Head.getValue();
     private static final String AIR = "KineticAirSeconds";
@@ -40,7 +42,10 @@ public final class Headgear {
     }
 
     public static int capacity(ItemStack supply) {
-        return CAPACITY + 300 * Backtank.rank(supply);
+        var settings = KineticSettings.current();
+        return 60 * (Backtank.valid(supply)
+            ? settings.backtankMinutes() + settings.capacityRuneMinutes() * Backtank.rank(supply)
+            : settings.helmetMinutes());
     }
 
     public static int air(@Nullable ItemStack helmet) {
@@ -75,14 +80,15 @@ public final class Headgear {
     static boolean fill(WorkshopUse.Hand hand, Vector3i at) {
         var reading = read(hand.world(), at);
         int before = air(hand.item());
-        if (before == CAPACITY) {
+        int maximum = capacity(hand.item());
+        if (before == maximum) {
             return hand.fail("fullAir");
         }
         if (reading == null || reading.status() != KineticNetworks.Status.RUNNING || reading.rpm() == 0) {
             hand.player().sendMessage(meter(before));
             return hand.fail("turn");
         }
-        int next = Math.min(CAPACITY, before + Math.clamp(Math.round(Math.abs(reading.rpm()) * 4), 30, 300));
+        int next = Math.min(maximum, before + Math.clamp(Math.round(Math.abs(reading.rpm()) * 4), 30, 300));
         if (!hand.replace(charged(hand.item(), next))) {
             return false;
         }
@@ -121,7 +127,7 @@ public final class Headgear {
         boolean connected = Backtank.valid(tank) && !tank.isBroken() && air(tank) > 0;
         ItemStack supply = connected ? tank : hat;
         GoggleHud.refresh(world, ref, player, WorkshopKit.GOGGLES.equals(id), diving ? air(supply) : -1,
-            diving ? capacity(supply) : CAPACITY, connected);
+            diving ? capacity(supply) : 0, connected);
         if (diving && session.nextBreath <= world.getTick()) {
             int rate = Math.max(1, world.getTps());
             // Preserve one-second spacing even when the sample interval doesn't divide the tick rate.

@@ -38,13 +38,13 @@ final class GripStrike {
         var target = WorkshopAim.living(world, ref, reach);
         if (target != null) {
             boolean weapon = melee(tool);
-            boolean hit = AirTools.run(hand, AirTools.GRIP, paid -> attack(paid, ref, target, weapon ? tool : null, reach, false));
+            boolean hit = AirTools.run(hand, paid -> attack(paid, ref, target, weapon ? tool : null, reach, false));
             if (hit && weapon) wear(hand, material, tool);
             return hit;
         }
         var at = WorkshopAim.find(world, ref, reach);
         if (at == null || ItemStack.isEmpty(tool)) return hand.fail("strike");
-        boolean hit = AirTools.run(hand, AirTools.GRIP, paid -> material.equals(ExtensionGrip.material(paid))
+        boolean hit = AirTools.run(hand, paid -> material.equals(ExtensionGrip.material(paid))
             && tool.equals(material.get()) && at.equals(WorkshopAim.find(world, ref, reach))
             && BlockBreaking.strike(world, at.x, at.y, at.z, tool, ref));
         if (!hit) return hand.fail("strike");

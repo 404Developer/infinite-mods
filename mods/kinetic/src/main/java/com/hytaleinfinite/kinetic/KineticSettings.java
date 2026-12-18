@@ -320,6 +320,24 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CaptionSeconds", Codec.INTEGER),
             (s, v) -> s.captionSeconds = Math.clamp(v, 1, 10), s -> s.captionSeconds)
         .documentation("How long a workshop sound caption stays visible after the last repeat.").add()
+        .append(new KeyedCodec<>("BacktankMinutes", Codec.INTEGER),
+            (s, v) -> s.backtankMinutes = Math.clamp(v, 1, 120), s -> s.backtankMinutes)
+        .documentation("Base air capacity of an unmodified backtank, in minutes.").add()
+        .append(new KeyedCodec<>("HelmetMinutes", Codec.INTEGER),
+            (s, v) -> s.helmetMinutes = Math.clamp(v, 1, 120), s -> s.helmetMinutes)
+        .documentation("Reserve air stored in each diving helmet, in minutes.").add()
+        .append(new KeyedCodec<>("CapacityRuneMinutes", Codec.INTEGER),
+            (s, v) -> s.capacityRuneMinutes = Math.clamp(v, 1, 60), s -> s.capacityRuneMinutes)
+        .documentation("Extra air per Capacity Rune, in minutes. A tank accepts up to three.").add()
+        .append(new KeyedCodec<>("CompressorPercent", Codec.INTEGER),
+            (s, v) -> s.compressorPercent = Math.clamp(v, 1, 1000), s -> s.compressorPercent)
+        .documentation("Percent of normal backtank refill speed at the same shaft RPM.").add()
+        .append(new KeyedCodec<>("GripAirTenths", Codec.INTEGER),
+            (s, v) -> s.gripAirTenths = Math.clamp(v, 1, 600), s -> s.gripAirTenths)
+        .documentation("Tenths of a second of backtank air spent per successful Extension Grip action.").add()
+        .append(new KeyedCodec<>("CannonAirTenths", Codec.INTEGER),
+            (s, v) -> s.cannonAirTenths = Math.clamp(v, 1, 600), s -> s.cannonAirTenths)
+        .documentation("Tenths of a second of backtank air spent per successful Potato Cannon shot.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -483,6 +501,13 @@ public final class KineticSettings {
     private int captionRows = 3;
     private int captionSeconds = 3;
 
+    private int backtankMinutes = 15;
+    private int helmetMinutes = 15;
+    private int capacityRuneMinutes = 5;
+    private int compressorPercent = 100;
+    private int gripAirTenths = 9;
+    private int cannonAirTenths = 45;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -575,6 +600,12 @@ public final class KineticSettings {
     public boolean machineControl() { return machineControl; }
     public int captionRows() { return captionRows; }
     public int captionSeconds() { return captionSeconds; }
+    public int backtankMinutes() { return backtankMinutes; }
+    public int helmetMinutes() { return helmetMinutes; }
+    public int capacityRuneMinutes() { return capacityRuneMinutes; }
+    public int compressorPercent() { return compressorPercent; }
+    public int gripAirTenths() { return gripAirTenths; }
+    public int cannonAirTenths() { return cannonAirTenths; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

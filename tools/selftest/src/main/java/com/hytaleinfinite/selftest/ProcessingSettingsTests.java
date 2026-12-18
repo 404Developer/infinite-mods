@@ -26,6 +26,9 @@ import com.hytaleinfinite.kinetic.machine.Saws;
 import com.hytaleinfinite.kinetic.machine.SawCuts;
 import com.hytaleinfinite.kinetic.mixing.Mixer;
 import com.hytaleinfinite.kinetic.mixing.Mixes;
+import com.hytaleinfinite.kinetic.workshop.Backtank;
+import com.hytaleinfinite.kinetic.workshop.Headgear;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.List;
 import org.bson.BsonDocument;
 import org.joml.Vector3d;
@@ -132,6 +135,19 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
             """), new ExtraInfo());
         test.expect(limits.fanRange() == 3 && limits.fanProcessingTicks() == 1 && limits.crushingDamage() == 1000,
             "range, duration and damage settings have finite limits");
+        var helmet = Headgear.charged(new ItemStack("Kinetic_Diving_Helmet"), Integer.MAX_VALUE);
+        var tank = Headgear.charged(new ItemStack(Backtank.COPPER), Integer.MAX_VALUE);
+        var runed = Headgear.charged(new ItemStack(Backtank.ADAMANTITE)
+            .withMetadata("KineticCapacity", com.hypixel.hytale.codec.Codec.INTEGER, 3), Integer.MAX_VALUE);
+        test.expect(Headgear.air(helmet) == 360 && Headgear.air(tank) == 1200 && Headgear.air(runed) == 1920,
+            "helmet reserve, ordinary tank and upgraded tank have separate configured limits");
+        test.expect(Backtank.rate(100) == 10 && Backtank.rate(-100) == 10 && Backtank.rate(0) == 0,
+            "compressor tuning scales both rotation directions");
+        var afterGrip = Backtank.spendFor(tank, WorkshopKit.GRIP);
+        var afterShot = Backtank.spendFor(afterGrip, "Kinetic_Potato_Cannon");
+        test.expect(Backtank.tenths(afterGrip) == 11997 && Backtank.tenths(afterShot) == 11980
+            && Backtank.spendFor(Headgear.charged(tank, 1), "Kinetic_Potato_Cannon") == null,
+            "tool prices preserve tenths across alternating actions and reject a partial shot");
         var lines = Inspector.inspect(world, x, y, z);
         test.expect(lines.stream().anyMatch(l -> l.contains("12 blocks out")), "the live fan uses the 12 block ceiling · " + lines);
         var sticks = new ItemStack("Ingredient_Stick", 16);

@@ -5,11 +5,9 @@ import java.util.function.Predicate;
 
 /** Reserve one use before touching the world. Refund a rejected action only to the unchanged paying slot. */
 final class AirTools {
-    static final int GRIP = 9;
-
     private AirTools() {}
 
-    static boolean run(WorkshopUse.Hand hand, int tenths, Predicate<WorkshopUse.Hand> action) {
+    static boolean run(WorkshopUse.Hand hand, Predicate<WorkshopUse.Hand> action) {
         var ref = WorkshopKit.live(hand.world(), hand.player());
         if (ref == null || !hand.holding()) return false;
         if (hand.creative()) return action.test(hand);
@@ -18,7 +16,7 @@ final class AirTools {
         var armor = ref.getStore().getComponent(ref, InventoryComponent.Armor.getComponentType());
         var worn = armor == null ? null : armor.getInventory();
         var tank = worn == null || worn.getCapacity() <= Backtank.CHEST ? null : worn.getItemStack(Backtank.CHEST);
-        var spent = Backtank.spend(tank, tenths);
+        var spent = Backtank.spendFor(tank, tool.getItemId());
         var items = spent == null ? hand.bar() : worn;
         short slot = spent == null ? hand.slot() : Backtank.CHEST;
         var before = spent == null ? tool : tank;

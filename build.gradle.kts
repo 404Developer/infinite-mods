@@ -371,7 +371,9 @@ tasks.register("selfTest") {
                     "BulkPressing": true, "BulkCutting": true, "CreativeCrateAlwaysActive": true,
                     "FanRange": 12, "FanProcessingTicks": 45, "CrushingDamage": 0, "HerdSizeLimit": 0,
                     "CartPickup": false, "AutomaticPacking": false, "AutomaticMixing": false,
-                    "AutomaticBrewing": false, "AutomaticSawRecipes": false
+                    "AutomaticBrewing": false, "AutomaticSawRecipes": false,
+                    "BacktankMinutes": 20, "HelmetMinutes": 6, "CapacityRuneMinutes": 4,
+                    "CompressorPercent": 50, "GripAirTenths": 3, "CannonAirTenths": 17
                 }
             """.trimIndent())
         }

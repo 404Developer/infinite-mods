@@ -79,7 +79,7 @@ final class GripUse {
             var at = event.getTargetBlock();
             var eye = BlockHit.eye(store, actor);
             if (at == null || eye == null || eye.distanceSquared(at.x + .5, at.y + .5, at.z + .5) <= 36) return;
-            AirTools.run(hand, AirTools.GRIP, paid -> true);
+            AirTools.run(hand, paid -> true);
         }
     }
 
@@ -118,7 +118,7 @@ final class GripUse {
             var pose = store.getComponent(target, TransformComponent.getComponentType());
             var eye = BlockHit.eye(store, actor);
             if (pose == null || eye == null || eye.distanceSquared(pose.getPosition()) <= 36) return;
-            AirTools.run(hand, AirTools.GRIP, paid -> true);
+            AirTools.run(hand, paid -> true);
         }
     }
 }

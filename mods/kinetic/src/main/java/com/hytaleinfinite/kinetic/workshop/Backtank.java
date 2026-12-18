@@ -30,6 +30,7 @@ import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -72,6 +73,17 @@ public final class Backtank implements Component<ChunkStore> {
         var part = tank.getFromMetadataOrNull(FRACTION, Codec.INTEGER);
         int seconds = Headgear.air(tank);
         return seconds * 10 + (seconds == Headgear.capacity(tank) || part == null ? 0 : Math.clamp(part, 0, 9));
+    }
+
+    /** Reserve a complete action or leave the tank alone so the tool can pay with durability. */
+    @Nullable public static ItemStack spendFor(@Nullable ItemStack tank, String tool) {
+        var settings = KineticSettings.current();
+        int cost = switch (tool) {
+            case WorkshopKit.GRIP -> settings.gripAirTenths();
+            case PotatoCannon.ID -> settings.cannonAirTenths();
+            default -> 0;
+        };
+        return spend(tank, cost);
     }
 
     @Nullable public static ItemStack spend(@Nullable ItemStack tank, int tenths) {
@@ -191,7 +203,7 @@ public final class Backtank implements Component<ChunkStore> {
     public static double rate(float rpm) {
         if (!Float.isFinite(rpm)) return 0;
         double speed = Math.abs(rpm);
-        return speed * (.2 + Math.max(0, speed - 100) * .00122);
+        return speed * (.2 + Math.max(0, speed - 100) * .00122) * (KineticSettings.current().compressorPercent() / 100.0);
     }
 
     private void pump(World world, int x, int y, int z, float rpm, double elapsed) {
