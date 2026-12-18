@@ -86,6 +86,7 @@ record WorkshopAccessTests(SelfTest test, World world, int x, int y, int z) {
             CanisterTests.FORBID.remove();
         }
         var dial = access.get(Device.SPEED);
+        WorkshopCommandTests.run(test, reader, at(Device.SPEED));
         var lever = access.get(Device.LEVER);
         var speed = dial.read().drive();
         test.expect(speed != null && Math.abs(speed.rpm()) == 16 && speed.networkSize() == 2 && speed.networkCapacity() > 0,
@@ -167,8 +168,7 @@ record WorkshopAccessTests(SelfTest test, World world, int x, int y, int z) {
             if ("ports".equals(System.getProperty("infinite.test"))) {
                 test.expect(link.publish(17, "LAST", 60), "offer a long-lived value before leaving");
                 disconnect(reader, dial, then);
-            }
-            else then.run();
+            } else then.run();
         });
     }
 

@@ -1487,6 +1487,12 @@ grade. It returns zero until the machine has unfolded or if it has no graded par
   does (see Sides).
 - **Commands.** `/infinite inspect <x> <y> <z>` prints the same lines. `/infinite place <block>
   <x> <y> <z> [facing]` places a block facing a direction, which is handy for testing builds.
+- With **Kinetic**, `/kinetic goals` shows the caller's next unfinished goal.
+  The `kinetic.inspect` permission allows two read-only commands. Use
+  `/kinetic network <x> <y> <z>` for a loaded drive's speed, stress, largest
+  source and load, and the location of an overspeed fault. Use
+  `/kinetic settings <search>` for a case-insensitive lookup of server settings.
+  Maps and lists show their entry counts.
 - **Creative tab.** Put items in the Infinite tab with `"Categories": ["Infinite.Power"]`, or
   `Transmission`, `Machines`, `Logistics`, `Materials` or `Tools`.
 - **Helpers for machines.**

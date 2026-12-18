@@ -438,7 +438,8 @@ final class PretendPlayer {
             if (told.message.params != null) {
                 told.message.params.forEach((name, value) -> filledIn.put(name, value instanceof StringParamValue text ? text.value : String.valueOf(value)));
             }
-            messages.add(told.message.messageId + (filledIn.isEmpty() ? "" : " " + filledIn));
+            messages.add(told.message.rawText != null ? told.message.rawText
+                : told.message.messageId + (filledIn.isEmpty() ? "" : " " + filledIn));
         }
     }
 

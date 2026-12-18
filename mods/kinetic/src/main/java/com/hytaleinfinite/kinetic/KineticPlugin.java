@@ -161,6 +161,7 @@ public final class KineticPlugin extends JavaPlugin {
     protected void setup() {
         KineticSettings.use(settings.get());
         settings.save().join();
+        getCommandRegistry().registerCommand(new KineticCommand());
         SignalFittings.register("Kinetic", "Riveted", "Verdigris", "Steel", "Lacquer", "Gilt", "Porcelain");
         com.hytaleinfinite.kinetic.worldgen.ZincVeins.setup(this);
         BeltRouting.setup(this);
