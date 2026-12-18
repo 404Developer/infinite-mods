@@ -67,28 +67,42 @@ public final class RailWrench {
         return true;
     }
 
-    /** Primary pickup targets the actual rail. Secondary still edits a joint or reverses the train. */
-    static boolean pickup(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> actor, Vector3i at) {
+    private static boolean permitted(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> actor,
+                                     PlayerRef player, long pos) {
+        var at = new Vector3i(x(pos), y(pos), z(pos));
+        var block = Blocks.type(world, at.x, at.y, at.z);
+        var manager = entities.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
+        if (manager == null || block == null || block.isUnknown()) return false;
+        var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, entities);
+        var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(at), block);
+        entities.invoke(actor, event);
+        return !event.isCancelled() && at.equals(event.getTargetBlock()) && holding(world, entities, actor)
+            && actor.equals(player.getReference()) && block == Blocks.type(world, at.x, at.y, at.z);
+    }
+
+    /** Standing primary selects and relocates a parked train. Crouch-primary packs a cart. */
+    public static boolean pickup(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> actor, Vector3i at) {
         if (!world.isInThread() || !holding(world, entities, actor)) return false;
         var state = entities.getComponent(actor, MovementStatesComponent.getComponentType());
-        if (state == null || state.getMovementStates() == null || !state.getMovementStates().crouching) return false;
+        if (state == null || state.getMovementStates() == null) return false;
         var rail = Rail.at(world, at.x, at.y, at.z);
-        if (rail == null) return false;
+        var player = RailUse.nearby(entities, actor, at);
+        if (rail == null || player == null || !actor.equals(player.getReference())) return false;
+        long pos = pack(at.x, at.y, at.z);
+        if (!state.getMovementStates().crouching) {
+            var result = RailRiders.of(world).transfer.click(world, actor, pos, rail,
+                cell -> permitted(world, entities, actor, player, cell));
+            if (result == null) return false;
+            RailUse.report(player, rail, result);
+            return true;
+        }
         if (!rail.occupied()) {
             if (rail.flex() == null) return false;
             CurveRecovery.request(world, actor, pack(at.x, at.y, at.z), rail);
             return true;
         }
-        var player = entities.getComponent(actor, PlayerRef.getComponentType());
-        var block = Blocks.type(world, at.x, at.y, at.z);
-        var manager = entities.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
-        if (player == null || manager == null || block == null || block.isUnknown()) return true;
         var before = rail.car;
-        var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, entities);
-        var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(at), block);
-        entities.invoke(actor, event);
-        if (event.isCancelled() || !at.equals(event.getTargetBlock()) || !holding(world, entities, actor)
-            || !actor.equals(player.getReference()) || rail != Rail.at(world, at.x, at.y, at.z) || rail.car != before) return true;
+        if (!permitted(world, entities, actor, player, pos) || rail != Railways.at(world, pos) || rail.car != before) return true;
         var inventory = InventoryComponent.getCombined(actor.getStore(), actor, InventoryComponent.HOTBAR_STORAGE_BACKPACK);
         var result = PackedCart.pickup(world, pack(at.x, at.y, at.z), inventory);
         RailUse.report(player, rail, result);

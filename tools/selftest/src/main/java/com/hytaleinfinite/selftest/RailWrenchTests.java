@@ -35,6 +35,7 @@ import com.hytaleinfinite.kinetic.rail.CouplerTakeup;
 import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailCouplers;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.kinetic.rail.RailWrench;
 import com.hytaleinfinite.kinetic.rail.Railways;
@@ -252,6 +253,55 @@ final class RailWrenchTests {
                 + ", permission checks " + click.checks + " at " + click.at);
     }
 
+    private void select(PretendPlayer player, long p, boolean deny, int checks) {
+        var actor = player.ref().getReference();
+        var store = actor.getStore();
+        var motion = new MovementStates();
+        motion.onGround = true;
+        store.getComponent(actor, MovementStatesComponent.getComponentType()).setMovementStates(motion);
+        player.stand(x(p) - 2.5, y, z(p) + .5);
+        var click = new Click(actor, deny);
+        store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) if (actor.equals(chunk.getReferenceTo(i))) {
+                Protection.ACTIVE.set(click);
+                try {
+                    click.consumed = RailWrench.pickup(world, buffer, actor, new Vector3i(x(p), y, z(p)));
+                } finally {
+                    Protection.ACTIVE.remove();
+                }
+            }
+        });
+        test.expect(click.consumed && click.checks == checks && (checks == 0 || click.use),
+            "primary transfer checks both sidings · " + checks + " / " + click.checks + " at " + z(p));
+    }
+
+    private void relocate(PretendPlayer player) {
+        var hand = new SimpleItemContainer((short) 1);
+        var stack = new ItemStack(STONE, 7).withMetadata("Freight", Codec.INTEGER, 61);
+        hand.setItemStackForSlot((short) 0, stack);
+        test.expect(RailOrders.use(world, x(back), y, z(back), hand, (short) 0, false) == LOADED
+            && hand.isEmpty() && RailDispatch.renameTrain(world, front, "South Yard"),
+            "load the second car and name a coupled train before relocation");
+        select(player, front, false, 1);
+        select(player, offset(standard, NORTH), false, 0);
+        test.expect(joined(front) && !rail(offset(standard, NORTH)).occupied(), "a mismatched gauge keeps the train parked");
+        select(player, reachable, true, 1);
+        test.expect(joined(front) && !rail(reachable).occupied(), "a denied move leaves both sidings intact");
+        select(player, front, false, 1);
+        select(player, reachable, false, 4);
+        test.expect(!rail(front).occupied() && !rail(back).occupied() && rail(reachable).index() == 0
+            && rail(remote).index() == 1 && frame(front).equals(rail(reachable).frame())
+            && frame(back).equals(rail(remote).frame()) && rail(remote).parked()
+            && stack.equals(rail(remote).cargo()) && "South Yard".equals(rail(remote).trainName()),
+            "the complete train moves with both marked frames, freight, brakes, name and coupling");
+        select(player, remote, false, 1);
+        select(player, back, false, 4);
+        test.expect(joined(front) && !rail(reachable).occupied() && !rail(remote).occupied()
+            && RailOrders.use(world, x(back), y, z(back), hand, (short) 0, true) == COLLECTED
+            && stack.equals(hand.getItemStack((short) 0)) && rail(back).cargo() == null,
+            "the rear anchor can return the pair and recover its freight exactly once");
+    }
+
     private boolean separate(long rear) {
         for (int row = 11; row <= 16; row++) {
             long p = pos(12, row);
@@ -405,6 +455,7 @@ final class RailWrenchTests {
             test.expect(joined(front) && CouplerTakeup.progress(world, front) == 1,
                 "adjacent reconnection holds both original frames in place without a pull");
         });
+        test.later(132, () -> relocate(visitor));
         test.later(150, () -> click(visitor, front, Action.CROUCH, "release the frame at the free end"));
         test.later(153, () -> click(visitor, back, Action.STANDING, "a standing click targets the rear cart"));
         test.later(156, () -> {

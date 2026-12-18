@@ -80,12 +80,18 @@ final class WagonClearance {
 
     /** A workshop can consider the same sweep before work. The final pass always checks every cell. */
     static boolean clear(Train train, @Nullable Direction nextExit, @Nullable TrainWorkshop workshop) {
+        return check(train, nextExit, workshop, false);
+    }
+
+    static boolean placement(Train train) { return check(train, null, null, true); }
+
+    private static boolean check(Train train, @Nullable Direction nextExit, @Nullable TrainWorkshop workshop, boolean placing) {
         var cars = train.cars();
         var head = train.head();
         var world = train.world();
         int phase = head.wagon().phase;
         int end = phase < 0 ? Math.min(0, phase + train.pace()) : phase == 0 ? HALF : Math.min(HALF, phase + train.pace());
-        if (workshop != null && workshop.stationary()) end = phase;
+        if (placing || workshop != null && workshop.stationary()) end = phase;
         Track next = null;
         if (end == HALF && nextExit != null) {
             Direction out = head.wagon().out;
@@ -101,9 +107,9 @@ final class WagonClearance {
         var frames = new ArrayList<Frame>(26);
         // An operating tool gets its normal obstruction checks before its stroke. Shunting,
         // placing, taking up couplers and lowering always need real space for the whole load.
-        boolean crossing = workshop == null && KineticSettings.current().trainPassThroughBlocks()
+        boolean crossing = !placing && workshop == null && KineticSettings.current().trainPassThroughBlocks()
             && (head.wagon().schedule != null || RailRiders.driven(train));
-        var impact = workshop == null ? TrainImpact.moving(train) : null;
+        var impact = !placing && workshop == null ? TrainImpact.moving(train) : null;
         var protectedCells = crossing ? new LongOpenHashSet() : null;
         var riders = crossing ? new LongOpenHashSet() : null;
         for (int i = 0; i < cars.size(); i++) {
@@ -140,7 +146,7 @@ final class WagonClearance {
                 boolean panel = w.fitting != null && RailSeat.CAB.equals(w.fitting.getItemId());
                 protectedCells.addAll(panel ? cells : riders);
             }
-            if (car.rail().broad()) {
+            if (placing || car.rail().broad()) {
                 footprint.clear();
                 var chassis = RailPlatformShape.chassis(w, car.rail().gauge());
                 for (int j = 1; j < frames.size(); j++) {
