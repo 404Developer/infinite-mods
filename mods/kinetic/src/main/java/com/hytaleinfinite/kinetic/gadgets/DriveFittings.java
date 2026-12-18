@@ -10,6 +10,7 @@ import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -20,6 +21,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.GearAxles;
 import com.hytaleinfinite.api.kinetic.KineticAnimation;
+import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.side.WrenchInteraction;
@@ -133,7 +135,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         Blocks.resend(world, target.x, target.y, target.z);
     }
 
-    private record End(Vector3i at, RotationTuple rotation, Direction step, Direction face) {}
+    private record End(Vector3i at, RotationTuple rotation, @Nullable Direction step, Direction face) {}
 
     @Nullable
     private static End extension(GadgetHand hand, Vector3i at, ToolPlan.Block anchor) {
@@ -176,31 +178,65 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         return null;
     }
 
+    /** Show automatic shaft and gear alignments only where the server chooses the orientation. */
+    @Nullable
+    private static End guided(GadgetHand hand, Vector3i at, BlockType held) {
+        var ref = hand.ref();
+        var world = hand.world();
+        var head = ref.getStore().getComponent(ref, HeadRotation.getComponentType());
+        var eye = BlockHit.eye(ref.getStore(), ref);
+        if (head == null || eye == null) return null;
+        var look = new Vector3d(head.getDirection());
+        var hit = BlockHit.of(world, at, eye, look);
+        if (hit == null) return null;
+        var face = hit.face();
+        var to = new Vector3i(at).add(face.dx, face.dy, face.dz);
+        var fit = KineticPlacement.decide(world, held, to, null, eye, look, false);
+        if (fit.refusal() != null || fit.rotation() == null) return null;
+        var p = fit.target() == null ? to : fit.target();
+        var pos = BlockPos.pack(p.x, p.y, p.z);
+        if (!ToolPlan.loaded(world, p.x, p.y, p.z) || !BlockMotion.clear(world, pos)
+                || !PlacementSupport.valid(world, pos, held, fit.rotation())) return null;
+        // Diagonal meshes do not have a single cardinal arrow. Their model marks the exact spot.
+        return new End(p, fit.rotation(), Direction.of(new Vector3i(p).sub(at)), face);
+    }
+
     /** The same endpoint and rotation used by the placement event. Never reserve or charge a preview. */
     @Nullable
     public static BlueprintGhosts.Preview preview(World world, PlayerRef player, boolean mark) {
-        var hand = GadgetHand.read(world, player);
-        if (hand == null || hand.crouch() || !extendsLine(hand.tool().getItemId())) return null;
+        var hand = GadgetHand.read(world, player, true);
+        if (hand == null || hand.crouch()) return null;
+        var id = hand.tool().getItemId();
+        boolean line = extendsLine(id);
+        var type = id.startsWith("Kinetic_") && hand.tool().getItem().hasBlockType()
+            ? BlockType.getAssetMap().getAsset(id) : null;
+        boolean guided = type != null && KineticBlock.of(type) != null;
+        if (!line && !guided) return null;
         var at = WorkshopAim.find(world, hand.ref(), 8);
         if (at == null || !GadgetHand.visible(world, hand.ref(), at)) return null;
         var anchor = ToolPlan.block(world, BlockPos.pack(at.x, at.y, at.z));
-        if (anchor == null || anchor.empty() || !joins(hand.tool().getItemId(), anchor.id())) return null;
-        var end = extension(hand, at, anchor);
+        if (anchor == null || anchor.empty()) return null;
+        var end = line && joins(id, anchor.id()) ? extension(hand, at, anchor)
+            : guided ? guided(hand, at, type) : null;
         if (end == null) return null;
         var p = end.at();
         if (mark) {
             var centre = new Vector3d(p.x + .5, p.y + .5, p.z + .5);
             var audience = List.of(hand.ref());
             ParticleUtil.spawnParticleEffect("Kinetic_Blueprint_Outline", centre, audience, hand.ref().getStore());
-            // Keep the arrow on the visible side of the joint between old and new parts.
-            var step = end.step();
-            var face = end.face().axis() != step.axis() ? end.face() : step.dy == 0 ? Direction.UP : Direction.SOUTH;
-            var joint = new Vector3d(centre).add(.58 * face.dx - .5 * step.dx, .58 * face.dy - .5 * step.dy,
-                .58 * face.dz - .5 * step.dz);
-            String way = step.name().charAt(0) + step.name().substring(1).toLowerCase(java.util.Locale.ROOT);
-            ParticleUtil.spawnParticleEffect("Kinetic_Placement_" + way, joint, audience, hand.ref().getStore());
+            if (end.step() != null) arrow(hand, end, centre);
         }
-        return new BlueprintGhosts.Preview(p.x, p.y, p.z, hand.tool().getItemId(), end.rotation());
+        return new BlueprintGhosts.Preview(p.x, p.y, p.z, id, end.rotation());
+    }
+
+    private static void arrow(GadgetHand hand, End end, Vector3d centre) {
+        // Keep the arrow on the visible side of the joint between old and new parts.
+        var step = end.step();
+        var face = end.face().axis() != step.axis() ? end.face() : step.dy == 0 ? Direction.UP : Direction.SOUTH;
+        var joint = new Vector3d(centre).add(.58 * face.dx - .5 * step.dx, .58 * face.dy - .5 * step.dy,
+            .58 * face.dz - .5 * step.dz);
+        String way = step.name().charAt(0) + step.name().substring(1).toLowerCase(java.util.Locale.ROOT);
+        ParticleUtil.spawnParticleEffect("Kinetic_Placement_" + way, joint, List.of(hand.ref()), hand.ref().getStore());
     }
 
     /** A direction change can switch the animation between the click and the deferred action. */

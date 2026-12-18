@@ -29,6 +29,11 @@ record GadgetHand(World world, PlayerRef player, Ref<EntityStore> ref, ItemConta
 
     @Nullable
     static GadgetHand read(World world, PlayerRef player) {
+        return read(world, player, false);
+    }
+
+    @Nullable
+    static GadgetHand read(World world, PlayerRef player, boolean forPreview) {
         if (!world.isInThread() || !player.isValid()) return null;
         var ref = player.getReference();
         var store = world.getEntityStore().getStore();
@@ -42,7 +47,7 @@ record GadgetHand(World world, PlayerRef player, Ref<EntityStore> ref, ItemConta
         short slot = hotbar.getActiveSlot();
         var bar = hotbar.getInventory();
         var tool = bar.getItemStack(slot);
-        if (ItemStack.isEmpty(tool) || tool.getQuantity() != 1 && !DriveFittings.material(tool.getItemId())
+        if (ItemStack.isEmpty(tool) || !forPreview && tool.getQuantity() != 1 && !DriveFittings.material(tool.getItemId())
                 && !com.hytaleinfinite.kinetic.belt.BeltBuilder.ITEM.equals(tool.getItemId()) && !PowerPaint.sample(tool.getItemId())
                 && !BeltTools.swatch(tool)) return null;
         var movement = store.getComponent(ref, MovementStatesComponent.getComponentType());

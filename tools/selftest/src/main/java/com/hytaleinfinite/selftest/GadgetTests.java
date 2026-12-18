@@ -50,6 +50,7 @@ import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.gadgets.DriveFittings;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WrenchPage;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
@@ -657,6 +658,16 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 test.place(at.x, at.y, at.z, "air", Direction.UP);
                 test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
             }
+            test.place(at.x, at.y, at.z, "Kinetic_Cogwheel", Direction.SOUTH);
+            slot(bar, hand, new ItemStack("Kinetic_Large_Cogwheel", 3));
+            var gear = place.apply(at, .86);
+            var ghost = DriveFittings.preview(world, visitor.ref(), true);
+            test.expect(!gear.isCancelled() && ghost != null && ghost.rotation().equals(gear.getRotation())
+                    && gear.getTargetBlock().equals(ghost.x(), ghost.y(), ghost.z())
+                    && ghost.x() == at.x + 1 && Math.abs(ghost.y() - at.y) == 1 && ghost.z() == at.z
+                    && bar.getItemStack(hand).getQuantity() == 3,
+                "preview the same diagonal gear mesh as the placement event · " + ghost + " · " + gear.getTargetBlock());
+            test.place(at.x, at.y, at.z, "air", Direction.UP);
             var ladder = "Furniture_Crude_Ladder";
             test.place(at.x, at.y, at.z, ladder, Direction.UP);
             test.place(at.x, at.y + 1, at.z, ladder, Direction.UP);
