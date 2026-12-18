@@ -637,6 +637,8 @@ final class SelfTest {
             } catch (RuntimeException e) {
                 fail("step at tick " + (tick - 1) + " threw " + e);
                 logger.atSevere().withCause(e).log("[SelfTest] step failed");
+                // An interrupted callback may have been responsible for scheduling the rest of the suite.
+                finish();
             }
         }
     }

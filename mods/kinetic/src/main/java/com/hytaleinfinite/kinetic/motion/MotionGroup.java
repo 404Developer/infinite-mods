@@ -351,11 +351,12 @@ public final class MotionGroup {
 
     static boolean canMove(World world, long[] payload, Direction way, long tip, LongSet claimed, LongSet retreating) {
         LongOpenHashSet sources = new LongOpenHashSet(payload);
+        var passage = new BlockMotion.Passage(world, payload, way);
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
             if (claimed.contains(pos)) return AssemblyIssue.fail(world, pos, "Already moving");
             if (claimed.contains(next) || swept(world, next)) return AssemblyIssue.fail(world, next, "Another moving load");
-            if (next == tip || retreating.contains(next) || sources.contains(next) ? BlockMotion.occupied(world, next) : !BlockMotion.landing(world, pos, next)) {
+            if (next == tip || retreating.contains(next) || sources.contains(next) ? passage.occupied(next) : !passage.landing(pos, next)) {
                 return AssemblyIssue.fail(world, next, BlockMotion.occupied(world, next) ? "Someone in the way" : "Path blocked");
             }
         }

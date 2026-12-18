@@ -36,6 +36,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.LongUnaryOperator;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -318,6 +319,42 @@ public final class BlockMotion {
         public boolean path(long pos) {
             Cell cell = read(world, pos, true);
             return cell != null && cell.passable(world) && !occupied(pos);
+        }
+    }
+
+    /** Preflight a single mounted step. Only build the passenger plan when a destination has an occupant. */
+    public static final class Passage {
+        private final World world;
+        private final long[] cells;
+        private final LongUnaryOperator target;
+        private boolean planned;
+        private Clearance clearance;
+
+        public Passage(World world, long[] cells, Direction way) {
+            this(world, cells, p -> BlockPos.offset(p, way));
+        }
+
+        public Passage(World world, long[] cells, LongUnaryOperator target) {
+            this.world = world;
+            this.cells = cells;
+            this.target = target;
+        }
+
+        public boolean occupied(long to) {
+            if (!BlockMotion.occupied(world, to)) return false;
+            if (!planned) {
+                planned = true;
+                Map<Long, Long> moves = HashMap.newHashMap(cells.length);
+                for (long p : cells) moves.put(p, target.applyAsLong(p));
+                clearance = BlockMotion.clearance(world, moves, Direction.UP, 0, Map.of());
+            }
+            return clearance == null || clearance.occupied(to);
+        }
+
+        public boolean landing(long from, long to) {
+            Cell cell = read(world, to, true);
+            return cell != null && cell.passable(world)
+                && (BlockPos.offset(from, Direction.UP) == to || !occupied(to));
         }
     }
 

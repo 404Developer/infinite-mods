@@ -24,10 +24,14 @@ final class ToolContact {
 
     private ToolContact() {}
 
+    static boolean active(String name) {
+        return PLOUGH.equals(name) || DRILL.equals(name) || SAW.equals(name) || HARVESTER.equals(name);
+    }
+
     static void apply(WorkshopJobs jobs, long head, String name, Direction face) {
         if (!KineticSettings.current().movingToolContact() || face == jobs.way().opposite()) return;
         boolean plough = name.equals(PLOUGH);
-        if (!(plough || name.equals(DRILL) || name.equals(SAW) || name.equals(HARVESTER))) return;
+        if (!active(name)) return;
         var world = jobs.world();
         long pos = BlockPos.offset(head, face);
         if (jobs.frame().contains(pos) || !Blocks.isClear(jobs.block(pos))) return;

@@ -1,6 +1,9 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -50,6 +53,29 @@ record MovingSeatTests(SelfTest test, World world, int x, int y, int z) {
             KineticSource.set(world, x - 1, y, z, 0);
             for (int i = -1; i <= 4; i++) for (int h = 2; h >= 0; h--)
                 if (!Blocks.isClear(Blocks.type(world, x + i, y + h, z))) test.place(x + i, y + h, z, "air", UP);
+            player.stand(x - .5, y, z + 2.5);
+            creature(then);
+        });
+    }
+
+    private void creature(Runnable then) {
+        var store = world.getEntityStore().getStore();
+        var start = new Vector3d(x + 2.5, y, z + 1.5);
+        var chicken = NPCPlugin.get().spawnNPC(store, "Chicken", null, start, new Rotation3f());
+        if (!test.expect(chicken != null, "a small animal beside the frame")) {
+            then.run();
+            return;
+        }
+        var actor = chicken.first();
+        test.place(x + 1, y, z + 1, "Rock_Stone", UP);
+        test.later(4, () -> {
+            var pose = store.getComponent(actor, TransformComponent.getComponentType());
+            pose.teleportPosition(start);
+            var load = new long[]{BlockPos.pack(x + 1, y, z + 1)};
+            test.expect(MobileWorkshop.translate(world, load, EAST) && pose.getPosition().x > x + 3
+                && pose.getPosition().x < x + 4 && !BlockMotion.occupied(world, BlockPos.offset(load[0], EAST)),
+                "the frame clears a nearby creature without mounting it · " + pose.getPosition());
+            if (actor.isValid()) store.removeEntity(actor, RemoveReason.REMOVE);
             then.run();
         });
     }

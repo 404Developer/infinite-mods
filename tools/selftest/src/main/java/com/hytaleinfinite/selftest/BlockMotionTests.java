@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.MovingFire;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -460,12 +461,26 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
 
     private void loose() {
         put(22, 12, STONE);
+        put(22, 13, STONE);
+        put(21, 13, STONE);
+        test.place(x + 23, y + 2, z + 13, STONE, UP);
+        var side = DroppedItems.spawn(world, new Vector3d(x + 22.5, y + 2.04, z + 13.5), new Vector3d(), new ItemStack(DIRT, 1));
         var item = DroppedItems.spawn(world, new Vector3d(x + 22.5, y + 2.04, z + 12.5), new Vector3d(), new ItemStack(PLANKS, 1));
         test.later(5, () -> {
             if (!test.expect(item != null && item.isValid(), "a loose stack is resting on a moving floor")) return;
             var pose = item.getStore().getComponent(item, TransformComponent.getComponentType());
             test.expect(BlockMotion.carry(world, new long[]{at(22, 12)}, EAST) && pose != null
                 && Math.abs(pose.getPosition().x - x - 23.5) < .15, "a loose stack travels with its floor");
+            if (test.expect(side != null && side.isValid(), "a dropped item at the front of the load")) {
+                var stack = side.getStore().getComponent(side, TransformComponent.getComponentType());
+                test.place(x + 21, y + 2, z + 13, STONE, UP);
+                test.expect(!MobileWorkshop.translate(world, new long[]{BlockPos.pack(x + 23, y + 2, z + 13)}, WEST)
+                    && stack.getPosition().x > x + 22, "a pinned loose stack stops a side push");
+                test.place(x + 21, y + 2, z + 13, "air", UP);
+                test.expect(MobileWorkshop.translate(world, new long[]{BlockPos.pack(x + 23, y + 2, z + 13)}, WEST)
+                    && stack.getPosition().x < x + 22 && stack.getPosition().x > x + 21,
+                    "the leading face pushes a loose stack clear · " + stack.getPosition());
+            }
             DroppedItems.collect(world, new Vector3d(x + 21, y, z + 11), new Vector3d(x + 25, y + 5, z + 14),
                 com.hytaleinfinite.api.item.ContainerPort.of(
                     new com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer((short) 2)));
@@ -491,9 +506,25 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.later(2, () -> {
             test.expect(!BlockMotion.translate(world, source, EAST) && is(8, 13, STONE),
                 "a stationary player obstructs motion without being displaced");
-            player.stand(x + 11.5, y + 1, z + 13.5);
-            test.later(2, () -> {
-                test.expect(BlockMotion.translate(world, source, EAST) && is(9, 13, STONE),
+            var ref = player.ref().getReference();
+            var pos = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+            var state = com.hytaleinfinite.api.entity.Pushing.states(ref.getStore(), ref);
+            if (state != null) {
+                state.flying = state.falling = state.fallingFar = state.jumping = false;
+                state.onGround = true;
+            }
+            put(10, 13, STONE);
+            test.expect(!MobileWorkshop.translate(world, source, EAST) && is(8, 13, STONE)
+                && pos.getPosition().distance(x + 9.5, y + 1, z + 13.5) < .01, "a wall stops the load without squeezing the player");
+            test.place(x + 10, y + 1, z + 13, "air", UP);
+            test.expect(new BlockMotion.Passage(world, source, EAST).landing(source[0], at(9, 13))
+                && MobileWorkshop.translate(world, source, EAST) && is(9, 13, STONE)
+                && !BlockMotion.occupied(world, at(9, 13)) && BlockMotion.occupied(world, at(10, 13)),
+                "a clear exit lets the mounted load push the player just beyond its leading face · " + pos.getPosition());
+            test.later(5, () -> {
+                player.stand(x + 11.5, y + 1, z + 13.5);
+                test.expect(BlockMotion.translate(world, new long[]{at(9, 13)}, WEST)
+                    && BlockMotion.translate(world, source, EAST) && is(9, 13, STONE),
                     "the same movement succeeds after the player steps clear");
                 ride(player, then);
             });

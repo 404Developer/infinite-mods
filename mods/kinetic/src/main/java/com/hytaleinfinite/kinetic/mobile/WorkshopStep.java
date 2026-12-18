@@ -162,14 +162,18 @@ public final class WorkshopStep {
             var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks, waitForSpace, blocksPerSecond);
             ToolContact.apply(local, pos, MountedMachines.operation(id(world, pos)), face);
         }
+        var passage = new BlockMotion.Passage(world, payload, way);
         if (spin == null && !end) {
             for (long pos : payload) {
                 long next = BlockPos.offset(pos, way);
-                if (claimed.contains(next) || way != Direction.UP && BlockMotion.occupied(world, next)
+                // Contact tools handle their own impacts. Never also push the target with the moving frame.
+                boolean contact = heads.contains(pos) && face(world, pos) == way
+                    && ToolContact.active(MountedMachines.operation(id(world, pos)));
+                if (claimed.contains(next) || way != Direction.UP && (contact ? BlockMotion.occupied(world, next) : passage.occupied(next))
                     || KineticNetworks.of(world).isSwept(BlockPos.x(next), BlockPos.y(next), BlockPos.z(next))) {
                     return BLOCKED;
                 }
-                if (next != tip && !retreating.contains(next) && !frame.contains(next) && !BlockMotion.landing(world, pos, next)
+                if (next != tip && !retreating.contains(next) && !frame.contains(next) && !passage.landing(pos, next)
                     && (disabled.contains(MountedMachines.operation(id(world, pos))) || !jobs.canClear(pos, next))
                     && (disabled.contains(ROLLER) || !tunnelBelow(jobs, pos, next))) {
                     return BLOCKED;
@@ -201,9 +205,10 @@ public final class WorkshopStep {
         // Only the bearing knows the complete arc. It rechecks that arc before committing the turn.
         if (spin != null) return READY;
         // A refused or partial cut must not allow any part to overwrite what is still there.
+        passage = new BlockMotion.Passage(world, payload, way);
         for (long pos : payload) {
             long next = BlockPos.offset(pos, way);
-            if (next != tip && !retreating.contains(next) && !frame.contains(next) && !BlockMotion.landing(world, pos, next)) {
+            if (next != tip && !retreating.contains(next) && !frame.contains(next) && !passage.landing(pos, next)) {
                 return BLOCKED;
             }
         }

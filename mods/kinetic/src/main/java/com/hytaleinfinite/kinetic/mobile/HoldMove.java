@@ -107,6 +107,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
         var cells = new LongOpenHashSet(payload);
         if (cells.size() != payload.length) return false;
         var landings = new LongOpenHashSet(payload.length);
+        var passage = turns == 0 ? new BlockMotion.Passage(world, payload, target) : null;
         Map<Long, Long> frame = HashMap.newHashMap(payload.length);
         List<HoldMove> holds = new ArrayList<>();
         List<Head> heads = new ArrayList<>();
@@ -114,7 +115,7 @@ record HoldMove(long from, int rotation, int turned, MobileHold source) {
             long next = target.applyAsLong(pos);
             String name = id(world, pos);
             if (!landings.add(next) || !cells.contains(next) && !(cargo(name)
-                    ? BlockMotion.clear(world, next) : BlockMotion.landing(world, pos, next))) return false;
+                    ? BlockMotion.clear(world, next) : passage == null ? BlockMotion.landing(world, pos, next) : passage.landing(pos, next))) return false;
             if (!cargo(name)) {
                 frame.put(pos, next);
                 if (tool(name)) {
