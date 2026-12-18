@@ -277,7 +277,7 @@ public final class TrackLaying {
         return paid;
     }
 
-    private static void refund(World world, ItemContainer stock, String id, int amount, long near) {
+    static void refund(World world, ItemContainer stock, String id, int amount, long near) {
         var unit = new ItemStack(id, 1);
         while (amount > 0) {
             int count = Math.min(amount, unit.getItem().getMaxStack());

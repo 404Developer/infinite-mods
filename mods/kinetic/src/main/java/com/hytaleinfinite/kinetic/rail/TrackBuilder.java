@@ -75,6 +75,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
     public static void start(JavaPlugin plugin) {
         type = plugin.getEntityStoreRegistry().registerResource(TrackBuilder.class, TrackBuilder::new);
         plugin.getEntityStoreRegistry().registerSystem(new Placement());
+        plugin.getEntityStoreRegistry().registerSystem(new CurveRecovery());
         WorldTicks.register(world -> world.getEntityStore().getStore().getResource(type).tick(world));
     }
 

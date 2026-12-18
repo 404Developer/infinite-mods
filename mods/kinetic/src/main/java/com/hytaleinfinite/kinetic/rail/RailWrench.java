@@ -73,7 +73,12 @@ public final class RailWrench {
         var state = entities.getComponent(actor, MovementStatesComponent.getComponentType());
         if (state == null || state.getMovementStates() == null || !state.getMovementStates().crouching) return false;
         var rail = Rail.at(world, at.x, at.y, at.z);
-        if (rail == null || !rail.occupied()) return false;
+        if (rail == null) return false;
+        if (!rail.occupied()) {
+            if (rail.flex() == null) return false;
+            CurveRecovery.request(world, actor, pack(at.x, at.y, at.z), rail);
+            return true;
+        }
         var player = entities.getComponent(actor, PlayerRef.getComponentType());
         var block = Blocks.type(world, at.x, at.y, at.z);
         var manager = entities.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());

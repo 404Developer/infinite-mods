@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
+import com.hytaleinfinite.kinetic.rail.CurveRecovery;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hytaleinfinite.api.world.Direction;
@@ -65,8 +66,34 @@ final class TrackBuilderTests {
         });
         test.step(343, this::bridges);
         test.step(358, this::pave);
+        test.step(368, this::recoverBend);
         test.step(372, this::clearBridges);
         return 373;
+    }
+
+    private void recoverBend() {
+        long first = p(17, 4, 7), last = p(24, 4, 14);
+        var wrench = new ItemStack("Infinite_Wrench");
+        var bag = new SimpleItemContainer((short) 3);
+        int[] calls = {0};
+        int count = CurveRecovery.remove(world, first, wrench, bag, e -> {
+            if (++calls[0] == 14) e.setCancelled(true);
+        });
+        test.expect(count == 0 && calls[0] == 14 && bag.isEmpty() && rail(first) != null && rail(last) != null,
+            "a late protection veto preserves the entire bend and pays nothing · " + calls[0]);
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, new ItemStack(CartWorks.CART));
+        test.expect(RailOrders.use(world, x(last), y(last), z(last), hand, (short) 0, true) == RailOrders.Result.PARKED
+            && CurveRecovery.remove(world, first, wrench, bag, e -> test.fail("occupied removal asked permission")) == 0
+            && rail(first) != null && bag.isEmpty(), "a parked frame at the far joint protects the bend");
+        RailOrders.use(world, x(last), y(last), z(last), hand, (short) 0, true);
+        count = CurveRecovery.remove(world, last, wrench, bag, e -> {});
+        test.expect(count == 15 && rail(first) == null && rail(last) == null
+            && rail(p(16, 4, 7)) != null && rail(p(24, 4, 15)) != null
+            && is(p(17, 3, 7), "Rock_Stone_Brick") && new ItemStack(TRACK.getFirst(), 15).equals(bag.getItemStack((short) 0)),
+            "recover fifteen straight rail items from the far end, leaving anchors and roadbed · " + count);
+        test.expect(CurveRecovery.remove(world, first, wrench, bag, e -> {}) == 0
+            && new ItemStack(TRACK.getFirst(), 15).equals(bag.getItemStack((short) 0)), "a stale end cannot repay a curve");
     }
 
     private void clearBridges() {
