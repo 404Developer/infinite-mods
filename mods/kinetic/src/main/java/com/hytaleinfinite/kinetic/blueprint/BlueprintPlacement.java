@@ -188,16 +188,21 @@ final class BlueprintPlacement {
     static Step direct(World world, BlueprintPreview job, int index, Vector3i at, BooleanSupplier active) {
         if (!creative(world, job) || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         var player = BlueprintPreview.owner(world, job.viewer);
-        if (player == null || !BlueprintPlan.loaded(world, at.x, at.y, at.z)) return Step.CHANGED;
-        var cell = job.layout.cells().get(index);
+        if (player == null) return Step.CHANGED;
+        return placeNew(world, player, job.layout.cells().get(index), at, () -> active.getAsBoolean()
+            && player.equals(BlueprintPreview.owner(world, job.viewer)) && creative(world, job));
+    }
+
+    static Step placeNew(World world, Ref<EntityStore> player, BlueprintPlan.Cell cell, Vector3i at, BooleanSupplier active) {
+        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
+        if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) return Step.CHANGED;
         var pos = BlockPos.pack(at.x, at.y, at.z);
         if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
         var edit = PrinterEdit.prepare(world, pos, cell.item(), cell.rotation(), false);
         if (edit == null || !edit.allowed(world)
             || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.BLOCKED;
         if (!permit(world, player, new ItemStack(cell.item()), at, cell)) return Step.DENIED;
-        if (!active.getAsBoolean() || !player.equals(BlueprintPreview.owner(world, job.viewer))
-            || !creative(world, job) || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
+        if (!active.getAsBoolean() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
             || BlockMotion.occupied(world, pos) || !edit.allowed(world)
             || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.CHANGED;
         return edit.write(world, at.x, at.y, at.z, true) ? restore(world, cell, at) : Step.BLOCKED;

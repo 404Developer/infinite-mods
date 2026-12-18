@@ -29,6 +29,9 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
             t -> t.settings.sample()).documentation("Exact item to draw from cargo, or empty for any.").add()
         .append(new KeyedCodec<>("Extended", Codec.BOOLEAN), (t, v) -> t.settings = t.settings.withReach(v),
             t -> t.settings.extended()).documentation("Reach a second cell through clear air.").add()
+        .append(new KeyedCodec<>("Drawing", Codec.STRING), (t, v) -> t.settings = t.settings.withDrawing(v),
+            t -> t.settings.drawing() == null ? "" : t.settings.drawing().save())
+        .documentation("Operator and pinned layout for this deployer’s cargo drawing.").add()
         .append(new KeyedCodec<>("Worked", Codec.BOOLEAN), (t, v) -> t.done = v, t -> t.done)
         .documentation("This head has already completed a stroke at this stop.").add()
         .build();

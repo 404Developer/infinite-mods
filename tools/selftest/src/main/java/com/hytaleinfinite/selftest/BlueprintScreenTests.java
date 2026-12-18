@@ -169,6 +169,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         if (active != 0) hotbar.setActiveSlot((byte) 0, actor, store);
         var mode = store.getComponent(actor, Player.getComponentType()).getGameMode();
         if (mode == GameMode.Creative) Player.setGameMode(actor, GameMode.Adventure, store);
+        var pinned = new ItemStack[1];
         int sent = player.projections.get();
         test.later(17, () -> {
             var model = player.blueprint;
@@ -205,6 +206,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             var before = printer.settings();
             var at = new Vector3i(x + 4, y, z + 4);
             var drawing = hotbar.getInventory().getItemStack((short) 0);
+            pinned[0] = drawing;
             printer.inventory().setItemStackForSlot((short) 0, drawing);
             test.expect(player.blueprint != null && player.blueprint.position.z() == z + 3
                 && !printer.usePin(world, at, plan) && printer.usePin(world, at, drawing)
@@ -304,7 +306,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         });
         test.later(128, () -> {
             test.expect(player.blueprint == null, "stowing the scroll clears the private model");
-            then.run();
+            new MobilePrintTests(test, world, x + 7, y + 1, z + 3).run(player, pinned[0], plan, then);
         });
     }
 

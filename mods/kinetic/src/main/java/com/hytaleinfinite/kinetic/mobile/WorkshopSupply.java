@@ -13,6 +13,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.farm.FarmSupplies;
 import com.hytaleinfinite.kinetic.farm.FieldMaterials;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.blueprint.ScrollPage;
 import com.hytaleinfinite.kinetic.mobile.ToolSettings.Mode;
 import com.hytaleinfinite.kinetic.mobile.WorkshopJobs.Stroke;
 import java.util.List;
@@ -98,6 +100,7 @@ final class WorkshopSupply {
                 () -> spend(jobs, pos, offer, paid -> into.insert(paid, false) == 1));
         }
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return null;
+        if (mode == Mode.PRINT) return print(jobs, pos, tool);
         if (mode == Mode.WATER) return water(jobs, pos, tool);
         if (mode == Mode.DRESS) {
             if (!FarmSupplies.canFertilize(world, x, y, z)) return null;
@@ -129,6 +132,29 @@ final class WorkshopSupply {
         String target = crop != null ? crop : offer.getItemId();
         return new Stroke(pos + "/place/" + target, .15,
             () -> spend(jobs, pos, offer, paid -> put(jobs, pos, target)));
+    }
+
+    @Nullable
+    private static Stroke print(WorkshopJobs jobs, long pos, MobileTool tool) {
+        var drawing = tool.settings.drawing();
+        if (drawing == null || !jobs.clear(pos)) return null;
+        var world = jobs.world();
+        var cargo = jobs.freight();
+        var sheet = cargo.extract(1, s -> ScrollPage.ITEM.equals(s.getItemId()) && s.getQuantity() == 1
+            && drawing.material(world, s, pos) != null, true);
+        if (ItemStack.isEmpty(sheet)) {
+            tool.status = "Check the pinned drawing and the head's path";
+            return null;
+        }
+        var id = drawing.material(world, sheet, pos);
+        var material = cargo.extract(1, s -> s.getItemId().equals(id) && BlueprintStation.supply(s), true);
+        if (ItemStack.isEmpty(material)) {
+            tool.status = "Supply " + id.replace('_', ' ');
+            return null;
+        }
+        return new Stroke(pos + "/print/" + drawing.save(), .15, () -> spend(jobs, pos, material,
+            paid -> drawing.place(world, sheet, pos, paid, () -> tool.settings.drawing() == drawing
+                && jobs.clear(pos) && sheet.equals(cargo.extract(1, sheet::equals, true)))));
     }
 
     @Nullable

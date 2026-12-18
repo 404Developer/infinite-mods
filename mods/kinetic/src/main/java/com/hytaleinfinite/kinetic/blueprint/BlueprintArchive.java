@@ -92,7 +92,7 @@ public final class BlueprintArchive {
         }
     }
 
-    private static byte[] pack(BlueprintPlan.Drawing drawing) throws IOException {
+    static byte[] pack(BlueprintPlan.Drawing drawing) throws IOException {
         var bytes = new ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) {
             out.writeInt(drawing.format == 2 ? GLUED : MAGIC);

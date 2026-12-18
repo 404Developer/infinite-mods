@@ -7,6 +7,8 @@ import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hytaleinfinite.kinetic.blueprint.MobileDrawing;
+import com.hytaleinfinite.kinetic.blueprint.ScrollPage;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
@@ -197,6 +199,12 @@ public final class MobileWorkshop {
     /** Change an idle tool. Holding a sample copies its id only. An empty hand advances the mode. */
     @Nullable
     public static Message configure(World world, int x, int y, int z, @Nullable ItemStack held, boolean crouch) {
+        return configure(world, x, y, z, held, crouch, null);
+    }
+
+    @Nullable
+    public static Message configure(World world, int x, int y, int z, @Nullable ItemStack held, boolean crouch,
+                                    @Nullable PlayerRef player) {
         long pos = BlockPos.pack(x, y, z);
         String name = id(world, pos);
         if (!ToolSettings.configurable(name)) return null;
@@ -208,7 +216,11 @@ public final class MobileWorkshop {
             settings = settings.withReach(!settings.extended());
         } else if (!ItemStack.isEmpty(held) && (ROLLER.equals(name) || DEPLOYER.equals(name))) {
             String wanted = held.getItemId();
-            if (settings.sample().equals(wanted)) {
+            if (DEPLOYER.equals(name) && ScrollPage.ITEM.equals(wanted)) {
+                var drawing = player == null ? null : MobileDrawing.bind(world, player, held);
+                if (drawing == null) return Message.translation("kinetic.mobile.pin");
+                settings = new ToolSettings(ToolSettings.Mode.PRINT.name(), wanted, settings.extended(), drawing);
+            } else if (settings.sample().equals(wanted)) {
                 settings = settings.withSample("");
             } else {
                 var picked = WorkshopSupply.sample(name, settings, held);

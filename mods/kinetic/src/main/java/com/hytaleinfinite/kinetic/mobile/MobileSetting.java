@@ -46,7 +46,7 @@ public final class MobileSetting extends BlockInteraction {
         }
         var state = buffer.getComponent(entity, MovementStatesComponent.getComponentType());
         boolean crouch = state != null && state.getMovementStates() != null && state.getMovementStates().crouching;
-        Message result = MobileWorkshop.configure(world, block.x, block.y, block.z, held, crouch);
+        Message result = MobileWorkshop.configure(world, block.x, block.y, block.z, held, crouch, player);
         if (result == null) return false;
         player.sendMessage(result);
         return true;

@@ -1,0 +1,90 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+
+/** Move below a real pinned, quarter-turned strip. The material and selected scroll must travel too. */
+record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
+    private long head(int step) { return BlockPos.pack(x, y + 1, z + step); }
+    private MobileHold chest(int step) { return MobileHold.at(world, x + 1, y + 1, z + step); }
+
+    private WorkshopStep.Result step(int index, boolean end) {
+        long[] load = {head(index), BlockPos.offset(head(index), Direction.EAST)};
+        return WorkshopStep.run(world, load, Direction.SOUTH, new LongOpenHashSet(), end, true);
+    }
+
+    private void finish(Runnable then) {
+        for (int i = 0; i <= 3; i++) {
+            var hold = chest(i);
+            if (hold != null) {
+                var port = hold.port(null);
+                if (port != null) for (var stack : hold.contents()) port.extract(stack.getQuantity(), s -> true, false);
+            }
+            test.place(x, y + 1, z + i, "air", Direction.UP);
+            test.place(x + 1, y + 1, z + i, "air", Direction.UP);
+            test.place(x, y, z + i, "air", Direction.UP);
+        }
+        then.run();
+    }
+
+    void run(PretendPlayer player, ItemStack sheet, ItemStack other, Runnable then) {
+        test.place(x, y + 1, z, MobileWorkshop.DEPLOYER, Direction.DOWN);
+        test.place(x + 1, y + 1, z, MobileWorkshop.CHEST, Direction.UP);
+        test.later(4, () -> {
+            var tool = MobileTool.at(world, head(0));
+            if (!test.expect(tool != null && chest(0) != null && sheet != null, "set up an overhead drawing carriage")) {
+                finish(then);
+                return;
+            }
+            MobileWorkshop.configure(world, x, y + 1, z, other, false, player.ref());
+            test.expect(!"PRINT".equals(tool.operation(MobileWorkshop.DEPLOYER)), "an unpinned drawing cannot program the head");
+            MobileWorkshop.configure(world, x, y + 1, z, sheet, false, player.ref());
+            var cargo = chest(0).port(null);
+            test.expect("PRINT".equals(tool.operation(MobileWorkshop.DEPLOYER))
+                && MobileWorkshop.face(world, head(0)) == Direction.DOWN
+                && cargo.insert(new ItemStack("Rock_Sandstone_Brick", 2), false) == 2 && cargo.insert(other, false) == 1,
+                "the operator binds the exact pin and loads cargo");
+            test.expect(step(0, true).finished() && Blocks.type(world, x, y, z) == BlockType.EMPTY,
+                "a different drawing in the hold cannot redirect a print");
+            test.expect(cargo.insert(sheet, false) == 1 && !step(0, false).moved()
+                && Blocks.type(world, x, y, z) == BlockType.EMPTY, "an eligible cell starts one paid stroke");
+            test.later(10, () -> {
+                var visit = step(0, false);
+                if (!test.expect(visit.moved() && chest(1) != null, "the deployer and chest move together · " + visit.status())) {
+                    finish(then);
+                    return;
+                }
+                var moved = chest(1).port(null);
+                test.expect("Rock_Sandstone_Brick".equals(Blocks.type(world, x, y, z).getId())
+                    && chest(1).contents().contains(new ItemStack("Rock_Sandstone_Brick"))
+                    && chest(1).contents().contains(sheet), "placed the last drawn block first, paying once and keeping the drawing");
+                test.expect(step(1, true).finished() && Blocks.type(world, x, y, z + 1) == BlockType.EMPTY,
+                    "a different material never substitutes for missing basalt");
+                moved.insert(new ItemStack("Rock_Basalt"), false);
+                test.expect(!step(1, true).finished() && sheet.equals(moved.extract(1, sheet::equals, false)),
+                    "withdraw the pinned drawing during the next stroke");
+                test.later(10, () -> {
+                    test.expect(step(1, true).finished() && Blocks.type(world, x, y, z + 1) == BlockType.EMPTY
+                        && chest(1).contents().contains(new ItemStack("Rock_Basalt")), "an interrupted visit spends no basalt");
+                    moved.insert(sheet, false);
+                    step(1, true);
+                    test.later(10, () -> {
+                        test.expect(step(1, true).finished() && "Rock_Basalt".equals(Blocks.type(world, x, y, z + 1).getId())
+                            && !chest(1).contents().contains(new ItemStack("Rock_Basalt"))
+                            && chest(1).contents().contains(sheet), "resupply the same drawing and finish the next cell");
+                        finish(then);
+                    });
+                });
+            });
+        });
+    }
+}

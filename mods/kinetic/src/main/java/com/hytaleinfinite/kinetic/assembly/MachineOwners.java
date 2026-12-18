@@ -104,7 +104,7 @@ public final class MachineOwners implements Resource<EntityStore> {
     }
 
     @Nullable
-    private static Ref<EntityStore> player(World world, UUID owner) {
+    public static Ref<EntityStore> player(World world, UUID owner) {
         var store = world.getEntityStore().getStore();
         for (var player : world.getPlayerRefs()) {
             if (!owner.equals(player.getUuid())) continue;

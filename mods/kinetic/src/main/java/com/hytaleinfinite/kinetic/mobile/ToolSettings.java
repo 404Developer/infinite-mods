@@ -1,11 +1,15 @@
 package com.hytaleinfinite.kinetic.mobile;
 
+import com.hytaleinfinite.kinetic.blueprint.MobileDrawing;
 import java.util.List;
+import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** A mounted head keeps its own immutable selection. A filter sample is never a supply of items. */
-record ToolSettings(String operation, String sample, boolean extended) {
+record ToolSettings(String operation, String sample, boolean extended, @Nullable MobileDrawing drawing) {
+    ToolSettings(String operation, String sample, boolean extended) { this(operation, sample, extended, null); }
+
     static final ToolSettings DEFAULT = new ToolSettings("", "", false);
 
     enum Mode {
@@ -20,6 +24,7 @@ record ToolSettings(String operation, String sample, boolean extended) {
         TREE("Fell trees", "Face a rooted trunk · allow space for the whole tree"),
         REPLANT("Replant trees", "Fell a tree and use a matching sapling from cargo"),
         PRUNE("Prune", "Trim individual leaf blocks without cutting trunks"),
+        PRINT("Print", "Load the pinned Blueprint and matching blocks in cargo"),
         AUTO("Automatic", "Plant seed packets on farmland or place simple blocks on solid ground"),
         BUILD("Build", "Set one supported building block from a Mobile Chest"),
         PLANT("Plant", "Sow seed packets or plant saplings in suitable soil"),
@@ -56,6 +61,7 @@ record ToolSettings(String operation, String sample, boolean extended) {
     }
 
     Mode mode(String name) {
+        if (DEPLOYER.equals(name) && Mode.PRINT.name().equals(operation)) return Mode.PRINT;
         var options = modes(name);
         for (Mode choice : options) {
             if (choice.name().equals(operation)) return choice;
@@ -69,9 +75,10 @@ record ToolSettings(String operation, String sample, boolean extended) {
         return new ToolSettings(choice.name(), "", extended);
     }
 
-    ToolSettings withMode(String value) { return new ToolSettings(value, sample, extended); }
-    ToolSettings withSample(String value) { return new ToolSettings(operation, value, extended); }
-    ToolSettings withReach(boolean value) { return new ToolSettings(operation, sample, value); }
+    ToolSettings withMode(String value) { return new ToolSettings(value, sample, extended, drawing); }
+    ToolSettings withSample(String value) { return new ToolSettings(operation, value, extended, drawing); }
+    ToolSettings withReach(boolean value) { return new ToolSettings(operation, sample, value, drawing); }
+    ToolSettings withDrawing(String value) { return new ToolSettings(operation, sample, extended, MobileDrawing.load(value)); }
 
     boolean accepts(String id) { return sample.isEmpty() || id.equals(sample); }
 
