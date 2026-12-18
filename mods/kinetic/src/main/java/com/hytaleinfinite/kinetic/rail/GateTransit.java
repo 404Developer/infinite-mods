@@ -56,6 +56,7 @@ public final class GateTransit implements Resource<ChunkStore> {
 
     private final Map<Long, Delivery> pending = new LinkedHashMap<>();
     private final LinkedHashSet<UUID> received = new LinkedHashSet<>();
+    private final Map<Wagon, GatePassengers.Arrival> boarding = new java.util.IdentityHashMap<>();
     private final Map<Long, Check> checks = new HashMap<>();
 
     static void setup(JavaPlugin plugin) {
@@ -89,7 +90,8 @@ public final class GateTransit implements Resource<ChunkStore> {
 
     private static final class Delivery {
         final Trip trip;
-        CompletableFuture<Boolean> receipt;
+        CompletableFuture<GatePassengers.Receipt> receipt;
+        GatePassengers.Departure guests;
         long next;
         Delivery(Trip trip) { this.trip = trip; }
     }
@@ -110,7 +112,8 @@ public final class GateTransit implements Resource<ChunkStore> {
         return copy;
     }
 
-    private record Check(Trip trip, CompletableFuture<Boolean> ready, long retry, long expires) {}
+    private record Check(Trip trip, List<GatePassengers.Rider> guests, CompletableFuture<Boolean> ready,
+                         long retry, long expires) {}
 
     private static String encode(Train train) {
         var cars = new BsonArray();
@@ -136,12 +139,25 @@ public final class GateTransit implements Resource<ChunkStore> {
         return train.head().rail().gate() && !train.head().wagon().fromGate;
     }
 
+    static boolean waiting(Train train) {
+        var head = train.head().wagon();
+        if (!head.fromGate) return false;
+        var arrivals = of(train.world()).boarding;
+        var wait = arrivals.get(head);
+        if (wait == null) return false;
+        if (wait.waiting(train)) return true;
+        arrivals.remove(head);
+        return false;
+    }
+
     static String depart(Train train) {
         var head = train.head();
         var world = train.world();
         var source = RailGates.end(world, head.pos(), head.rail());
         if (source == null || !crossing(train)) return "Gate disabled";
-        if (RailDispatch.aboard(train) || RailRiders.driven(train)) return "Dismount before crossing";
+        if (RailRiders.driven(train)) return "Release the controls before crossing";
+        var guests = GatePassengers.riders(train);
+        if (guests == null) return "Clear the seats before crossing";
         for (var car : train.cars()) {
             var w = car.wagon();
             if (w.manual || w.phase != 0 || w.body != null && w.body.standing != 0) return "Clear the train before crossing";
@@ -153,15 +169,15 @@ public final class GateTransit implements Resource<ChunkStore> {
         if (target == null) return link.status();
         var remote = Universe.get().getWorld(target.world());
         if (remote == null || remote == world) return OFFLINE;
-        return queue.send(train, target, remote);
+        return queue.send(train, target, remote, guests);
     }
 
-    private String send(Train train, End target, World remote) {
+    private String send(Train train, End target, World remote, List<GatePassengers.Rider> guests) {
         var world = train.world();
         long from = train.head().pos();
         long now = world.getTick();
         var check = checks.get(from);
-        if (check != null && check.trip.target.equals(target)) {
+        if (check != null && check.trip.target.equals(target) && check.guests.equals(guests)) {
             if (!check.ready.isDone()) return WAIT;
             if (check.ready.getNow(false)) {
                 checks.remove(from);
@@ -172,6 +188,7 @@ public final class GateTransit implements Resource<ChunkStore> {
                 // Keep the dispatch in the saved outbox while the departure view clears.
                 var delivery = new Delivery(check.trip);
                 delivery.next = now + Math.max(3, world.getTps() / 4);
+                if (!guests.isEmpty()) delivery.guests = new GatePassengers.Departure(train, guests);
                 pending.put(from, delivery);
                 for (var car : train.cars()) car.rail().car = null;
                 train.save();
@@ -183,20 +200,23 @@ public final class GateTransit implements Resource<ChunkStore> {
         var cars = encode(train);
         if (cars.length() > MAX_SIZE) return "Train data exceeds gate capacity";
         var trip = new Trip(UUID.randomUUID(), from, target, cars);
-        checks.put(from, new Check(trip, ask(remote, () -> preview(remote, trip) != null),
+        checks.put(from, new Check(trip, guests, ask(remote, () -> {
+            var projection = preview(remote, trip);
+            return projection != null && GatePassengers.prepare(projection, guests) != null;
+        }, false),
             now + Math.max(5, world.getTps() / 2), now + 10L * world.getTps()));
         return WAIT;
     }
 
-    private static CompletableFuture<Boolean> ask(World target, Supplier<Boolean> call) {
+    private static <T> CompletableFuture<T> ask(World target, Supplier<T> call, T unavailable) {
         try {
             return CompletableFuture.supplyAsync(call, target).orTimeout(10, TimeUnit.SECONDS)
                 .exceptionally(error -> {
                     LOG.atWarning().withCause(error).log("Gate unavailable, will retry");
-                    return false;
+                    return unavailable;
                 });
         } catch (RuntimeException stopped) {
-            return CompletableFuture.completedFuture(false);
+            return CompletableFuture.completedFuture(unavailable);
         }
     }
 
@@ -208,11 +228,13 @@ public final class GateTransit implements Resource<ChunkStore> {
         return cars == null ? null : RailTransfer.receive(world, end.pos(), end.gauge(), cars);
     }
 
-    private static boolean receive(World world, Trip trip) {
+    @Nullable private static GatePassengers.Receipt receive(World world, Trip trip, List<GatePassengers.Rider> guests) {
         var queue = of(world);
-        if (queue.received.contains(trip.id)) return true;
+        if (queue.received.contains(trip.id)) return GatePassengers.Receipt.EMPTY;
         var train = preview(world, trip);
-        if (train == null) return false;
+        if (train == null) return null;
+        var seating = GatePassengers.prepare(train, guests);
+        if (seating == null) return null;
         for (var car : train.cars()) {
             var w = car.wagon();
             w.parked = false;
@@ -221,25 +243,30 @@ public final class GateTransit implements Resource<ChunkStore> {
             w.lastTick = world.getTick();
             car.rail().car = w;
         }
+        if (!seating.seats().isEmpty()) queue.boarding.put(train.head().wagon(), new GatePassengers.Arrival(world, seating));
         queue.received.add(trip.id);
         while (queue.received.size() > 4096) queue.received.removeFirst();
         train.save();
         Railways.sound(world, trip.target.pos(), "Arrive");
-        return true;
+        return seating;
     }
 
     static void tick(World world) {
         var queue = of(world);
         long tick = world.getTick();
         if (!queue.checks.isEmpty()) queue.checks.values().removeIf(check -> tick >= check.expires);
+        if (!queue.boarding.isEmpty()) queue.boarding.values().removeIf(wait -> tick >= wait.deadline);
         if (queue.pending.isEmpty()) return;
         var deliveries = queue.pending.values().iterator();
         while (deliveries.hasNext()) {
             var delivery = deliveries.next();
+            if (delivery.guests != null) delivery.guests.expire(world);
             if (delivery.receipt != null) {
                 if (!delivery.receipt.isDone()) continue;
-                if (delivery.receipt.getNow(false)) {
+                var receipt = delivery.receipt.getNow(null);
+                if (receipt != null) {
                     deliveries.remove();
+                    if (delivery.guests != null) delivery.guests.leave(world, delivery.trip.target.world(), receipt);
                     continue;
                 }
                 delivery.receipt = null;
@@ -248,7 +275,10 @@ public final class GateTransit implements Resource<ChunkStore> {
             delivery.next = tick + Math.max(1, world.getTps());
             var trip = delivery.trip;
             var remote = Universe.get().getWorld(trip.target.world());
-            if (remote != null && remote != world) delivery.receipt = ask(remote, () -> receive(remote, trip));
+            if (remote != null && remote != world) {
+                List<GatePassengers.Rider> guests = delivery.guests == null ? List.of() : delivery.guests.waiting();
+                delivery.receipt = ask(remote, () -> receive(remote, trip, guests), null);
+            }
         }
     }
 }

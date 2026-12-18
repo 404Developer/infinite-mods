@@ -144,7 +144,18 @@ public final class RailRiders implements Resource<EntityStore> {
         return ride != null && ride.wagon == wagon;
     }
 
-    private List<RailRide> riders(Wagon wagon) {
+    void take(Train train, List<RailRide> seats) {
+        for (var car : train.cars()) {
+            var leaving = cars.remove(car.wagon());
+            if (leaving == null) continue;
+            for (var ride : leaving) {
+                people.remove(ride.rider);
+                seats.add(ride);
+            }
+        }
+    }
+
+    List<RailRide> riders(Wagon wagon) {
         return cars.getOrDefault(wagon, List.of());
     }
 

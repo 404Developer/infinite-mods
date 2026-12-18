@@ -101,6 +101,11 @@ record Train(World world, List<Car> cars) {
             lead.drive.stop();
             return;
         }
+        if (GateTransit.waiting(train)) {
+            lead.drive.stop();
+            train.status("Boarding at gate");
+            return;
+        }
         lead.drive.start(train);
         // Even a slow service with less than one movement unit this tick still keeps platform time.
         // A train waiting for its conductor must report zero speed even between fractional steps.

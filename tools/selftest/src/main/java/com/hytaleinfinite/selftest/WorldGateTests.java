@@ -19,6 +19,7 @@ import com.hytaleinfinite.kinetic.rail.Rail;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailGates;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import java.util.Arrays;
 import java.util.UUID;
@@ -102,6 +103,35 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
         var hand = new SimpleItemContainer((short) 1);
         if (held != null) hand.setItemStackForSlot((short) 0, held);
         return RailOrders.use(where, x + (where == world ? offset : 0), y, z + (where == world ? 0 : offset), hand, (short) 0, crouch);
+    }
+
+    private void passenger(World other, Runnable finish) {
+        var visitor = new PretendPlayer();
+        visitor.join();
+        test.when(visitor::hasJoined, 350, () -> {
+            if (!test.expect(visitor.hasJoined(), "connect a passenger at the first gate")) {
+                finish.run();
+                return;
+            }
+            test.later(15, () -> {
+                var hand = new SimpleItemContainer((short) 1);
+                hand.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Seat"));
+                test.expect(use(world, 0, new ItemStack(Railways.WAGON), true) == RailOrders.Result.PARKED
+                    && RailRiders.fitting(world, x, y, z, hand, (short) 0), "equip a passenger wagon at the gate");
+                visitor.stand(x + .5, y + 1, z + 1.5);
+                visitor.nextWorld();
+                var id = other.getWorldConfig().getUuid();
+                test.expect(RailRiders.board(world, visitor.ref().getReference(), x, y, z), "board and release the wagon");
+                test.when(() -> visitor.arrived(id), 260, () -> {
+                    test.expect(visitor.arrived(id) && !rail(world, 0).occupied(), "transfer the live passenger with the train");
+                    test.later(105, () -> on(other, () -> {
+                        var player = visitor.ref();
+                        return player != null && id.equals(player.getWorldUuid()) && player.getReference() != null
+                            && RailRiders.riding(other, player.getReference()) && rail(other, 4).occupied();
+                    }, "reboard the same seat and ride down the receiving track", finish));
+                });
+            });
+        });
     }
 
     private void freight(World other, Runnable finish) {
@@ -211,7 +241,8 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                     "an ambiguous third station closes the link");
                 test.expect(RailGates.configure(world, second, owner, false)
                     && RailGates.status(world, pos()).startsWith("Gate linked"), "removing the extra gate restores the pair");
-                freight(other, finish);
+                if ("gateRide".equals(System.getProperty("infinite.test"))) passenger(other, finish);
+                else freight(other, finish);
             });
         });
     }

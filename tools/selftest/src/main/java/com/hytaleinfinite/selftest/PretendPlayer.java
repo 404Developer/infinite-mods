@@ -149,6 +149,24 @@ final class PretendPlayer {
         return joined;
     }
 
+    void nextWorld() {
+        invited = readyToJoin = readyToPlay = false;
+    }
+
+    boolean arrived(UUID world) {
+        if (invited && !readyToJoin) {
+            readyToJoin = true;
+            game.handle(new ClientReady(true, false));
+        }
+        var player = ref();
+        if (player == null || !world.equals(player.getWorldUuid()) || player.getReference() == null) return false;
+        if (!readyToPlay) {
+            readyToPlay = true;
+            game.handle(new ClientReady(true, true));
+        }
+        return true;
+    }
+
     /** Stands them somewhere. */
     void stand(double x, double y, double z) {
         Ref<EntityStore> entity = ref().getReference();
