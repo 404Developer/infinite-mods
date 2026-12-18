@@ -3,6 +3,9 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.builtin.mounts.MountedByComponent;
 import com.hypixel.hytale.builtin.mounts.MountedComponent;
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
+import com.hytaleinfinite.api.entity.Creatures;
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
@@ -1213,8 +1216,51 @@ final class RailDriverTests {
                 RailMapTests.signal(test, world, player, x, z + LINE, false);
                 test.expect(marks.isEmpty(), "putting the signal away ends the private track view");
                 prepare();
-                then.run();
+                crossing(player, then);
             });
+        });
+    }
+
+    private void crossing(PretendPlayer player, Runnable then) {
+        var ref = player.ref().getReference();
+        var stats = ref.getStore().getComponent(ref, EntityStatMap.getComponentType());
+        int health = DefaultEntityStatTypes.getHealth();
+        boolean creative = Creatures.isCreative(ref.getStore(), ref);
+        stats.maximizeStatValue(health);
+        float before = stats.get(health).get();
+        for (int i = 2; i <= 22; i++) {
+            put(i, -1, LINE, "Rock_Stone");
+            rail(i, LINE, i == 2 || i == 22 ? Rail.STOP : Rail.STRAIGHT, EAST);
+        }
+        player.stand(x + 4.5, y, z + LINE + .5);
+        player.forgetPushes();
+        test.later(5, () -> {
+            var route = new RailSchedule(List.of(new RailSchedule.Visit("Reach", RailSchedule.Action.VISIT, 0)), false);
+            test.expect(use(2, LINE, Railways.WAGON, true) == PARKED
+                && RailDispatch.name(world, BlockPos.pack(x + 22, y, z + LINE), "Reach")
+                && RailDispatch.program(world, BlockPos.pack(x + 2, y, z + LINE), route)
+                && use(2, LINE, "", false) == RELEASED, "start a train toward a level crossing");
+        });
+        test.later(53, () -> {
+            test.expect(at(3, LINE).occupied() && stats.get(health).get() == before && player.pushes().isEmpty(),
+                "a train at yard speed waits for someone to step off the track");
+            player.stand(x + 11.5, y, z + LINE + .5);
+        });
+        test.later(152, () -> {
+            float loss = before - stats.get(health).get();
+            long kicks = player.pushes().stream().filter(v -> v.x > 1 && v.y > 1).count();
+            test.expect(creative ? loss == 0 && kicks == 0 : loss > 5 && loss <= 16 && kicks == 1,
+                "a passing train deals one speed-based hit and a forward lift, exempting creative · "
+                    + loss + " / " + player.pushes());
+            stats.maximizeStatValue(health);
+            player.forgetPushes();
+            platform(player, LINE, 11.5);
+        });
+        test.later(233, () -> {
+            test.expect(at(22, LINE).parked() && use(22, LINE, "", true) == RECOVERED,
+                "the express clears a person on the line and completes its trip");
+            prepare();
+            then.run();
         });
     }
 

@@ -34,6 +34,7 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 public final class RailRiders implements Resource<EntityStore> {
     private static ResourceType<EntityStore, RailRiders> type;
     final CabKeys keys = new CabKeys();
+    final TrainImpact.Cooldown impacts = new TrainImpact.Cooldown();
     @Nullable RailRide riding(Ref<EntityStore> actor) { return people.get(actor); }
 
     private final Map<Ref<EntityStore>, RailRide> people = new HashMap<>();

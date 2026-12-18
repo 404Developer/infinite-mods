@@ -32,10 +32,11 @@ final class RailContacts {
     /** One spatial query over the actual swept bounds, including overhanging walkers
      * and the chassis. A long coach can extend well past either of its wheel sets. */
     static boolean clear(Train train, Train.Car car, List<Frame> frames, LongSet cells) {
-        return clear(train, car, frames, cells, null);
+        return clear(train, car, frames, cells, null, null);
     }
 
-    static boolean clear(Train train, Train.Car car, List<Frame> frames, LongSet cells, @Nullable LongSet riders) {
+    static boolean clear(Train train, Train.Car car, List<Frame> frames, LongSet cells,
+                         @Nullable LongSet riders, @Nullable TrainImpact impact) {
         var first = frames.getFirst();
         var low = new Vector3d(Double.POSITIVE_INFINITY);
         var high = new Vector3d(Double.NEGATIVE_INFINITY);
@@ -64,9 +65,23 @@ final class RailContacts {
             var person = Person.at(ref);
             var support = person.support(first, boxes);
             if (support == Support.NONE || sharesSeat(train, wagon, near, person)) {
-                outside.add(person);
+                if (impact == null) outside.add(person);
+                else {
+                    // Swept grid cells also contain empty corners. Only actual contact with
+                    // the running gear or body counts, even next to a seated passenger.
+                    boolean body = boxes.size() > 1 && person.in(cells);
+                    for (int j = 1; j < frames.size(); j++) {
+                        var a = frames.get(j - 1);
+                        var b = frames.get(j);
+                        if (person.struck(boxes, a, b, body)) {
+                            impact.hit(ref, b.chassis());
+                            break;
+                        }
+                    }
+                }
                 continue;
             }
+            if (impact != null) impact.rider(ref);
             // Only the floor beneath this person carries them. The paired truck
             // and the body can differ in both angle and elevation on the same tick.
             boolean deck = support == Support.BODY;
@@ -340,6 +355,18 @@ final class RailContacts {
                 for (int i = fixture.first(); i < fixture.end(); i++) {
                     if (intersects(shape.travel.get(i), a, b, margin)) return true;
                 }
+            }
+            return false;
+        }
+
+        private boolean struck(List<Box> boxes, Frame a, Frame b, boolean body) {
+            double chassisTurn = WagonClearance.bend(a.chassis(), b.chassis());
+            if (intersects(boxes.getFirst(), a.chassis(), b.chassis(), chassisTurn == 0 ? -FLUSH : 3 * chassisTurn)) return true;
+            if (!body) return false;
+            double turn = WagonClearance.bend(a.body(), b.body());
+            double margin = turn == 0 ? -FLUSH : turn * (2 + Math.hypot(x - a.body().x(), z - a.body().z()));
+            for (int i = 1; i < boxes.size(); i++) {
+                if (intersects(boxes.get(i), a.body(), b.body(), margin)) return true;
             }
             return false;
         }

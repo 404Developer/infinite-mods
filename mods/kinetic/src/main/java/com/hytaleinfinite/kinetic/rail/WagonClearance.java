@@ -103,6 +103,7 @@ final class WagonClearance {
         // placing, taking up couplers and lowering always need real space for the whole load.
         boolean crossing = workshop == null && KineticSettings.current().trainPassThroughBlocks()
             && (head.wagon().schedule != null || RailRiders.driven(train));
+        var impact = workshop == null ? TrainImpact.moving(train) : null;
         var protectedCells = crossing ? new LongOpenHashSet() : null;
         var riders = crossing ? new LongOpenHashSet() : null;
         for (int i = 0; i < cars.size(); i++) {
@@ -133,7 +134,7 @@ final class WagonClearance {
                 }
             }
             if (riders != null) cells.addAll(riders);
-            if (!RailContacts.clear(train, car, frames, cells, riders)) return false;
+            if (!RailContacts.clear(train, car, frames, cells, riders, impact)) return false;
             // Keep a free-standing driver's panel accessible from the trackside.
             if (protectedCells != null) {
                 boolean panel = w.fitting != null && RailSeat.CAB.equals(w.fitting.getItemId());
@@ -152,9 +153,12 @@ final class WagonClearance {
             all.addAll(cells);
         }
         if (workshop != null) return workshop.work(own(train), all);
-        if (all.isEmpty()) return true;
-        var own = own(train);
-        return RailSpace.open(world, own, all, protectedCells) && !Railways.intersects(world, own, all);
+        if (!all.isEmpty()) {
+            var own = own(train);
+            if (!RailSpace.open(world, own, all, protectedCells) || Railways.intersects(world, own, all)) return false;
+        }
+        if (impact != null) impact.apply(train);
+        return true;
     }
 
     /**
