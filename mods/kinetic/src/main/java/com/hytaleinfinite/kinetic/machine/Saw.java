@@ -85,6 +85,14 @@ public final class Saw implements Component<ChunkStore> {
         return copy;
     }
 
+    void restoreSettings(Saw saved) {
+        drive.reset();
+        drive.head = saved.drive.head.clone();
+        sample = saved.sample;
+        rule = saved.rule;
+        selection = saved.selection;
+    }
+
     public List<ItemStack> contents() {
         return Containers.stacks(load);
     }

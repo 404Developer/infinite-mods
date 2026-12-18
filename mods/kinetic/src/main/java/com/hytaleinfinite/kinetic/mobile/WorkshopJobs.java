@@ -34,7 +34,17 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** One visit by a working assembly. Plans exist only for this tick and reserve no inventory. */
 record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, ContainerPort freight,
-                    List<MobileHold> tanks, boolean waitForSpace, double blocksPerSecond) {
+                    List<MobileHold> tanks, boolean waitForSpace, double blocksPerSecond,
+                    @Nullable BooleanSupplier aboard) {
+    WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, ContainerPort freight,
+                 List<MobileHold> tanks, boolean waitForSpace, double blocksPerSecond) {
+        this(world, way, frame, claimed, freight, tanks, waitForSpace, blocksPerSecond, null);
+    }
+
+    boolean current(long head, MobileTool tool, Direction forward) {
+        return aboard == null ? MobileTool.at(world, head) == tool && face(world, head) == forward : aboard.getAsBoolean();
+    }
+
     private static final ContainerPort GROUND = new ContainerPort(List.of(), List.of());
 
     // Always validate the drop table. Only a chest set to wait reserves the maximum
@@ -102,8 +112,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     boolean canClear(long head, long next) {
         var tool = MobileTool.at(world, head);
         String name = id(world, head);
-        return tool != null && (!MountedMachines.DRILL.equals(name) || MountedMachines.accepts(world, head, next))
-            && canClear(MountedMachines.operation(name), face(world, head), tool, next);
+        return tool != null && canClear(MountedMachines.operation(name), face(world, head), tool, next);
     }
 
     boolean canClear(String name, Direction forward, MobileTool tool, long next) {
@@ -114,7 +123,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         return forward == way && switch (name) {
             case DEPLOYER -> !tool.settings.extended() && tool.settings.mode(name) == ToolSettings.Mode.STRIKE
                 && WorkshopSupply.plan(this, next, forward, tool) != null;
-            case DRILL -> drillable(next);
+            case DRILL -> tool.accepts(block(next)) && drillable(next);
             case HARVESTER -> ripe(next, block(next)) || wild(next);
             case SAW -> tool.settings.mode(name) == ToolSettings.Mode.PRUNE
                 ? leaves(next) : TreeFelling.trunk(block(next)) || SawPlants.accepts(block(next));
@@ -260,7 +269,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         if (end && forward.axis() == way.axis() || forward == way.opposite() || !available(pos, SAW.equals(name))) return null;
         return switch (name) {
-            case DRILL -> drillable(pos) && MountedMachines.accepts(world, head, pos) ? drill(pos, tool) : null;
+            case DRILL -> tool.accepts(block(pos)) && drillable(pos) ? drill(pos, tool) : null;
             case SAW -> saw(pos, tool);
             case HARVESTER -> ripe(pos, block(pos)) ? gather(pos, tool, true)
                 : wild(pos) ? gather(pos, tool, false) : null;

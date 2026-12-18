@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.RollerBed;
 import com.hytaleinfinite.kinetic.mobile.TrainDock;
@@ -78,7 +79,7 @@ final class TrainWorkshop {
     /** Freight-only wagons need the ordinary clearance pass, with no workshop preflight. */
     private static boolean equipped(Wagon wagon) {
         if (RailWorkshopCargo.aboard(wagon) == null) return false;
-        for (var part : wagon.body.parts()) if (MobileWorkshop.tool(part.id())) return true;
+        for (var part : wagon.body.parts()) if (MobileWorkshop.head(part.id())) return true;
         return false;
     }
 
@@ -109,7 +110,7 @@ final class TrainWorkshop {
                     }
                     continue;
                 }
-                if (!MobileWorkshop.tool(part.id())) continue;
+                if (!MobileWorkshop.head(part.id())) continue;
                 var tool = cargo.tool(part);
                 if (tool != null) tool.reset();
             }
@@ -126,17 +127,19 @@ final class TrainWorkshop {
         if (car.wagon().turnMode == Wagon.PAUSE && turning(path)) return true;
         var way = heading(car.wagon().turnMode == Wagon.LOCK ? path.getFirst().chassis() : pose);
         int turns = body.turns(heading(pose));
-        var jobs = TrainJobs.begin(world, way, frame, claimed, car.wagon().holds(), speed);
+        var jobs = TrainJobs.begin(world, way, frame, claimed, car.wagon().holds(), speed,
+            () -> Railways.at(world, car.pos()) == car.rail() && car.rail().car == car.wagon()
+                && car.wagon().body == body && RailWorkshopCargo.aboard(car.wagon()) == cargo);
         for (int i = 0; i < count; i++) {
             var part = body.parts().get(i);
-            if (!MobileWorkshop.tool(part.id())) continue;
+            if (!MobileWorkshop.head(part.id())) continue;
             var tool = cargo.tool(part);
             if (tool == null) {
                 reason = "Missing tool settings · Set down the carriage";
                 return false;
             }
             var from = pose.center(part.dx(), part.dy(), part.dz(), body.forward());
-            var face = Direction.of(Blocks.rotate(RotationTuple.get(part.turned(turns)), 0, 1, 0));
+            var face = MobileWorkshop.face(part.id(), RotationTuple.get(part.turned(turns)));
             if (face == null) return false;
             long cell = pack((int) Math.floor(from.x), (int) Math.floor(from.y), (int) Math.floor(from.z));
             if (!frame.contains(cell)) return false;
@@ -146,7 +149,7 @@ final class TrainWorkshop {
                 var to = end.center(part.dx(), part.dy(), part.dz(), body.forward());
                 if (!approaches(from, to, way, face)) continue;
             }
-            mounts.add(new Mount(car, new Head(cell, part.id(), face, tool), way, jobs));
+            mounts.add(new Mount(car, new Head(cell, MountedMachines.operation(part.id()), face, tool), way, jobs));
         }
         return true;
     }

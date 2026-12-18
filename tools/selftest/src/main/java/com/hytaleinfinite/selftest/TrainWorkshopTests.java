@@ -22,6 +22,10 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.assembly.Deployers;
+import com.hytaleinfinite.kinetic.machine.Drills;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -53,6 +57,8 @@ final class TrainWorkshopTests {
     private final SelfTest test;
     private final World world;
     private final int x, y, z;
+    private final boolean standard;
+    private final String bit, hand;
     private final ItemStack copper = new ItemStack("Ingredient_Bar_Copper", 4).withMetadata("Lot", Codec.INTEGER, 73);
     private final ItemStack reserve = new ItemStack("Ingredient_Bar_Copper", 2).withMetadata("Lot", Codec.INTEGER, 74);
     private final ItemStack freight = new ItemStack("Ingredient_Bar_Copper", 5).withMetadata("Lot", Codec.INTEGER, 75);
@@ -62,6 +68,13 @@ final class TrainWorkshopTests {
     private boolean working, reloaded;
 
     TrainWorkshopTests(SelfTest test, World world, int x, int y, int z) {
+        this(test, world, x, y, z, false);
+    }
+
+    TrainWorkshopTests(SelfTest test, World world, int x, int y, int z, boolean standard) {
+        this.standard = standard;
+        bit = standard ? MountedMachines.DRILL : DRILL;
+        hand = standard ? Deployer.BLOCK : DEPLOYER;
         this.test = test;
         this.world = world;
         this.x = x;
@@ -201,12 +214,18 @@ final class TrainWorkshopTests {
         test.expect(rail(farm).cargo() == null && rail(farm).detects(world, farm),
             "an empty leading car still reports the matching cargo in its coupled trailer");
         for (int lane : List.of(MINE, FARM, FULL)) put(deck(START, lane), CHEST);
-        place(deck(5, MINE), DRILL, EAST);
-        place(deck(4, MINE - 1), DEPLOYER, NORTH);
+        place(deck(5, MINE), bit, EAST);
+        place(deck(4, MINE - 1), hand, standard ? SOUTH : NORTH);
         put(offset(home, 0, 2, 0), TANK);
-        place(deck(4, FARM + 1), SAW, SOUTH);
-        place(deck(4, FARM - 1), HARVESTER, NORTH);
-        place(deck(5, FULL), DRILL, EAST);
+        place(deck(4, FARM + 1), standard ? MountedMachines.SAW : SAW, SOUTH);
+        if (standard) {
+            long reel = deck(4, FARM - 1);
+            var north = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
+                && Direction.of(Blocks.rotate(r, 0, 0, 1)) == NORTH).findFirst().orElseThrow();
+            test.expect(Blocks.place(world, x(reel), y(reel), z(reel), MountedMachines.HARVESTER, north),
+                "mount an ordinary shaft harvester facing the crop");
+        } else place(deck(4, FARM - 1), HARVESTER, NORTH);
+        place(deck(5, FULL), bit, EAST);
         test.expect(Bonds.join(world, bonded, offset(bonded, SOUTH)) == 1, "protect a glued rock beyond the first cut");
         test.expect(Blocks.setState(world, x(ripe), y(ripe), z(ripe), "StageFinal"), "ripen one perennial");
     }
@@ -216,14 +235,21 @@ final class TrainWorkshopTests {
         return chest == null ? null : chest.port(null);
     }
 
-    private static boolean configured(MobileTool tool) {
-        return tool != null && STONE.equals(tool.sample()) && tool.extended() && "BUILD".equals(tool.operation(DEPLOYER));
+    private boolean configured(MobileTool tool) {
+        return tool != null && STONE.equals(tool.sample()) && tool.extended() && (standard ? "USE" : "BUILD").equals(tool.operation(DEPLOYER));
     }
 
     private void load() {
         long chest = offset(home, UP), head = offset(chest, NORTH);
-        MobileWorkshop.configure(world, x(head), y(head), z(head), new ItemStack(STONE), false);
-        MobileWorkshop.configure(world, x(head), y(head), z(head), null, true);
+        if (standard) {
+            var drill = deck(5, FULL);
+            test.expect(Drills.sample(world, x(drill), y(drill), z(drill))
+                    && Deployers.filter(world, x(head), y(head), z(head), new ItemStack(STONE)),
+                "configure a regular shaft drill and a filtered Deployer before boarding");
+        } else {
+            MobileWorkshop.configure(world, x(head), y(head), z(head), new ItemStack(STONE), false);
+            MobileWorkshop.configure(world, x(head), y(head), z(head), null, true);
+        }
         MobileWorkshop.adjust(world, x(chest), y(chest), z(chest));
         var tank = hold(offset(chest, UP));
         oldBox = box(chest);
@@ -286,7 +312,7 @@ final class TrainWorkshopTests {
     private boolean payload(Rail car) {
         var chest = aboard(car, false);
         return chest != null && chest.loading() && chest.contents().contains(copper) && water(aboard(car, true))
-            && configured(head(car, DEPLOYER)) && head(car, DRILL) != null && frame(MINE).equals(car.frame());
+            && configured(head(car, hand)) && head(car, bit) != null && frame(MINE).equals(car.frame());
     }
 
     private void assemble() {
@@ -311,7 +337,7 @@ final class TrainWorkshopTests {
     private void observe() {
         if (reloaded) return;
         var car = rail(home);
-        var drill = head(car, DRILL);
+        var drill = head(car, bit);
         if (drill == null) return;
         if (car.phase() == 0 && "Working".equals(drill.action(world.getTick())) && is(deck(6, MINE), STONE)) {
             working = true;
@@ -338,7 +364,7 @@ final class TrainWorkshopTests {
         var clone = before.clone();
         test.expect(data.equals(codec.encode(copy, new ExtraInfo())) && data.equals(Rail.CODEC.encode(clone, new ExtraInfo()))
             && payload(clone) && aboard(clone, false) != aboard(before, false) && aboard(clone, true) != aboard(before, true)
-            && head(clone, DEPLOYER) != head(before, DEPLOYER), "clone and save retain independent mobile settings and holds");
+            && head(clone, hand) != head(before, hand), "clone and save retain independent mobile settings and holds");
         entity.getStore().replaceComponent(entity, type, copy);
         var after = rail(home);
         test.expect(after == copy && after != before && payload(after) && after.phase() == before.phase()
@@ -360,7 +386,7 @@ final class TrainWorkshopTests {
 
     private void checkFull() {
         var chest = aboard(rail(full), false);
-        var drill = head(rail(full), DRILL);
+        var drill = head(rail(full), bit);
         test.expect(stopped(full, FULL) && drill != null && !drill.done() && !drill.status().isBlank()
             && count(chest, TANK) == MobileHold.SLOTS && is(deck(6, FULL), STONE)
             && count(chest, COBBLE) == 0, "a full wagon waits through repeated impacts without removing the rock");
@@ -369,6 +395,11 @@ final class TrainWorkshopTests {
     }
 
     private void makeRoom() {
+        if (standard) {
+            long bitCell = deck(5, FULL);
+            var saved = Drills.at(world, x(bitCell), y(bitCell), z(bitCell));
+            test.expect(saved != null && STONE.equals(saved.material()), "set-down restores the shaft drill's material filter");
+        }
         var chest = box(offset(full, UP));
         test.expect(chest != null && new ItemStack(TANK).equals(chest.extract(1, s -> true, false))
             && count(hold(offset(full, UP)), TANK) == MobileHold.SLOTS - 1, "unload exactly one of the full wagon's tanks");
@@ -436,7 +467,7 @@ final class TrainWorkshopTests {
     }
 
     private boolean facing(long p, String id, Direction face) {
-        return is(p, id) && Direction.of(Blocks.rotate(Blocks.rotation(world, x(p), y(p), z(p)), 0, 1, 0)) == face;
+        return is(p, id) && MobileWorkshop.face(world, p) == face;
     }
 
     private void take(long p, RailOrders.Result expected, ItemStack paid) {
@@ -451,10 +482,15 @@ final class TrainWorkshopTests {
         var car = rail(mineStop);
         test.expect(car != null && car.contents().equals(List.of(frame(MINE))) && RailWorkshopCargo.aboard(car) == null
             && mined(hold(chest)) && water(hold(tank)), "the bare chassis retains no second inventory");
-        test.expect(facing(offset(chest, EAST), DRILL, EAST) && facing(deployer, DEPLOYER, NORTH)
+        test.expect(facing(offset(chest, EAST), bit, EAST) && facing(deployer, hand, NORTH)
             && configured(MobileTool.at(world, deployer)) && Bonds.group(world, chest).length == 4
             && Bonds.linked(world, chest, deployer) && Bonds.linked(world, chest, tank)
             && Bonds.linked(world, chest, offset(chest, EAST)), "restore every seam, head direction and builder setting");
+        if (standard) {
+            var arm = Deployer.at(world, x(deployer), y(deployer), z(deployer));
+            test.expect(arm != null && arm.hand() == null && arm.insert(new ItemStack(STONE), false) == 1,
+                "put a paid stone in the recovered hand before the emergency lift");
+        }
         if (exchange(mineStop, false, 4)) {
             test.expect(payload(rail(mineStop)) && mined(aboard(rail(mineStop), false)),
                 "lift the recovered workshop without consuming a second load");
@@ -476,8 +512,9 @@ final class TrainWorkshopTests {
     private void recover() {
         var drops = ContainerPort.of(new SimpleItemContainer((short) 32));
         int actual = collect(MINE, drops);
-        var expected = List.of(frame(MINE), new ItemStack(CHEST), new ItemStack(DRILL), new ItemStack(DEPLOYER),
-            copper, new ItemStack(COBBLE), new ItemStack("Ore_Iron"), new ItemStack("Rock_Slate_Cobble"));
+        var expected = new java.util.ArrayList<>(List.of(frame(MINE), new ItemStack(CHEST), new ItemStack(bit), new ItemStack(hand),
+            copper, new ItemStack(COBBLE), new ItemStack("Ore_Iron"), new ItemStack("Rock_Slate_Cobble")));
+        if (standard) expected.add(new ItemStack(STONE));
         int total = 1; // One sealed tank in addition to the paid blocks and their cargo.
         boolean complete = true;
         for (var stack : expected) {

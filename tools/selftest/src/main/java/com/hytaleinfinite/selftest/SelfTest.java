@@ -93,7 +93,7 @@ final class SelfTest {
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
         new Yard(FREIGHT_LOOP, new int[]{136, 264}), new Yard(LIFT_TESTS, new int[]{136, 264}),
         new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}),
-        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168}),
+        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168, 200}),
         new Yard(MAIN_LINE, new int[]{264}), new Yard(MAIN_LINE + 32, new int[]{264}),
         new Yard(MAIN_LINE + 64, new int[]{264}), new Yard(MAIN_LINE + 96, new int[]{264}),
         new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
@@ -236,6 +236,7 @@ final class SelfTest {
                 last = Math.max(last, timetable.schedule());
                 last = Math.max(last, new StandardTrainTests(this, world, ROUTE_TESTS, 34, OZ).schedule());
                 last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
+                last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 194, OZ, true).schedule());
                 last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
                 last = Math.max(last, new RailGradeTests(this, world, BOARDING_TESTS, 274, OZ).schedule());
                 last = Math.max(last, new CouplerTests(this, world, ROUTE_TESTS, 98, OZ).schedule());
@@ -1013,6 +1014,7 @@ final class SelfTest {
         last = Math.max(last, flex.schedule());
         screens.visit(flex::use);
         last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
+        last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 194, OZ, true).schedule());
         last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
         last = Math.max(last, new AdjacentCouplingTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
         last = Math.max(last, new BogieSizeTests(this, world, ROLLING_STOCK, 162, OZ).schedule());

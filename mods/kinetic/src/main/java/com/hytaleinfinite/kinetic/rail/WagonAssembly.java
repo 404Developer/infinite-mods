@@ -28,6 +28,8 @@ import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
+import com.hytaleinfinite.kinetic.machine.ShaftTool;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -229,6 +231,12 @@ final class WagonAssembly {
         if (RailWorkshopCargo.ordinary(id))
             return BlockMotion.storage(world, pos) != null ? null : "Kinetic_Depot".equals(id)
                 ? "Wait for the machine to finish using the depot" : "Close the chest and collect any pending loot";
+        if (MountedMachines.standard(id)) {
+            if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
+            if (MountedMachines.SAW.equals(id) && !MountedMachines.emptySaw(world, pos)) return "Empty the saw table first";
+            return BlockMotion.carryable(world, pos) && ShaftTool.capture(world, pos, id) != null
+                ? null : "Check the shaft machine and its mounting";
+        }
         if (!MobileWorkshop.attachment(id) && !RailWorkshopCargo.BURNER.equals(id))
             return BlockMotion.movable(world, pos) ? null : "Block cannot move";
         if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";

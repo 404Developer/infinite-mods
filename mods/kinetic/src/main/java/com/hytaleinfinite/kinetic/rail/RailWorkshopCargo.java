@@ -20,6 +20,8 @@ import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.mixing.Burner;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
+import com.hytaleinfinite.kinetic.machine.ShaftTool;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -41,6 +43,8 @@ public final class RailWorkshopCargo {
             .documentation("Local position of the attachment above the chassis.").add()
             .append(new KeyedCodec<>("Block", Codec.STRING), (m, v) -> m.id = v, m -> m.id)
             .documentation("Stationary block belonging to this attachment.").add()
+            .append(new KeyedCodec<>("ShaftTool", ShaftTool.CODEC), (m, v) -> m.shaft = v, m -> m.shaft)
+            .documentation("A standard shaft machine, including settings and any contents.").add()
             .append(new KeyedCodec<>("Tool", MobileTool.CODEC), (m, v) -> m.tool = v, m -> m.tool)
             .documentation("Work head settings and completed visit.").add()
             .append(new KeyedCodec<>("Burner", Burner.CODEC), (m, v) -> m.burner = v, m -> m.burner)
@@ -71,6 +75,7 @@ public final class RailWorkshopCargo {
         @Nullable private MountedControl control;
         @Nullable private BeltGate funnel;
         @Nullable private MobileTool tool;
+        @Nullable private ShaftTool shaft;
         @Nullable private MobileHold hold;
 
         private Mount() {}
@@ -87,6 +92,8 @@ public final class RailWorkshopCargo {
             if (toolbox != null || Toolbox.TINTS.containsValue(id)) {
                 if (toolbox == null || !toolbox.shellFor(id) || hold == null || !hold.ordinary() || burner != null) return false;
             }
+            if (shaft != null || MountedMachines.standard(id)) return shaft != null && shaft.matches(id)
+                && tool == null && hold == null && control == null && funnel == null && burner == null;
             if (burner != null || BURNER.equals(id)) return burner != null && BURNER.equals(id)
                 && tool == null && hold == null && control == null && funnel == null;
             if (Gadgets.DOOR.equals(id)) return tool == null && hold == null && control == null
@@ -109,6 +116,7 @@ public final class RailWorkshopCargo {
             copy.toolbox = toolbox == null ? null : toolbox.clone();
             copy.burner = burner == null ? null : burner.clone();
             copy.control = control == null ? null : control.copy();
+            copy.shaft = shaft == null ? null : shaft.copy();
             copy.funnel = funnel == null ? null : funnel.clone();
             return copy;
         }
@@ -198,7 +206,8 @@ public final class RailWorkshopCargo {
 
     @Nullable public MobileTool tool(Part part) {
         var m = mounts.get(part.local());
-        return m != null && m.id.equals(part.id()) ? m.tool : null;
+        if (m == null || !m.id.equals(part.id())) return null;
+        return m.shaft == null ? m.tool : m.shaft.head();
     }
 
     /** Retire cached valves only on the real break. Inspection of rail contents is side-effect free. */
@@ -230,6 +239,7 @@ public final class RailWorkshopCargo {
             } else {
                 drops.add(part.item());
                 if (hold != null) drops.addAll(hold.contents());
+                if (mount != null && mount.shaft != null) drops.addAll(mount.shaft.contents());
             }
         }
         return drops;
@@ -240,7 +250,7 @@ public final class RailWorkshopCargo {
     }
 
     static boolean attachment(String id) {
-        return MobileWorkshop.attachment(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
+        return MobileWorkshop.attachment(id) || MountedMachines.standard(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
             || Gadgets.DOOR.equals(id) || BURNER.equals(id) || ordinary(id);
     }
 
@@ -329,6 +339,15 @@ public final class RailWorkshopCargo {
                 pending.put(key, mount);
                 return true;
             }
+            if (MountedMachines.standard(id)) {
+                if (pending.containsKey(key)) return true;
+                var source = ShaftTool.capture(world, pos, id);
+                if (source == null) return false;
+                var mount = new Mount(key, id, null, null);
+                mount.shaft = source;
+                pending.put(key, mount);
+                return true;
+            }
             if (MobileWorkshop.tool(id)) {
                 if (pending.containsKey(key)) return true;
                 var source = MobileTool.at(world, pos);
@@ -378,6 +397,8 @@ public final class RailWorkshopCargo {
                 if ((!kept || !lease.loaded) && !TrainJobs.restoreHold(world, pos, entry.hold)) {
                     return false;
                 }
+            } else if (entry.shaft != null) {
+                if (!entry.shaft.restore(world, pos)) return false;
             } else if (entry.burner != null) {
                 var burner = Burners.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
                 if (burner == null) return false;

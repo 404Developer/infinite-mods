@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.mobile;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -292,7 +293,10 @@ public final class MobileWorkshop {
 
     public static Direction face(World world, long pos) {
         var rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        String block = id(world, pos);
+        return face(id(world, pos), rotation);
+    }
+
+    public static Direction face(String block, RotationTuple rotation) {
         if (com.hytaleinfinite.kinetic.assembly.Deployer.BLOCK.equals(block))
             return Direction.of(Blocks.rotate(rotation, 0, -1, 0));
         return Direction.of(MountedMachines.HARVESTER.equals(block)

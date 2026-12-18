@@ -76,6 +76,17 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         return head != null ? head : MountedMachines.head(world, pos);
     }
 
+    private String material = "";
+
+    public MobileTool bit(String filter) {
+        material = filter;
+        return this;
+    }
+
+    boolean accepts(com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType block) {
+        return material.isEmpty() || block != null && material.equals(Blocks.withoutState(block).getId());
+    }
+
     // A stationary head travelling with its own inventory always works through a one-cell gap.
     @Nullable Deployer arm;
 
