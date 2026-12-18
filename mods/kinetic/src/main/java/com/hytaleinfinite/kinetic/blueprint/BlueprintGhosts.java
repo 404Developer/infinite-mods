@@ -15,6 +15,7 @@ import com.hypixel.hytale.protocol.packets.interface_.BlockChange;
 import com.hypixel.hytale.protocol.packets.interface_.FluidChange;
 import com.hypixel.hytale.protocol.packets.player.HideTriggerVolumePastePrefabPreview;
 import com.hypixel.hytale.protocol.packets.player.ShowTriggerVolumePastePrefabPreview;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.gadgets.DriveFittings;
 import java.util.HashMap;
@@ -116,6 +117,10 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
                 var cells = drawing.cells();
                 var changes = new java.util.ArrayList<BlockChange>(cells.size());
                 var palette = new HashMap<String, Integer>();
+                var pairs = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+                for (var cell : cells) if (PlanDisplays.secondHalf(cell)) {
+                    pairs.add(BlockPos.pack(cell.x(), cell.y(), cell.z()));
+                }
                 for (var cell : cells) {
                     if (cell.mount()) continue;
                     var part = cell.belt();
@@ -123,6 +128,9 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
                     int n = part == null ? 1 : part.path().length();
                     for (int i = 0; i < n; i++) {
                         var item = part == null ? cell.item() : part.model(i);
+                        if (!pairs.isEmpty() && pairs.contains(BlockPos.pack(cell.x(), cell.y(), cell.z()))) {
+                            item = BlockType.getAssetMap().getAsset(item).getBlockForState("Block").getId();
+                        }
                         int block = palette.computeIfAbsent(item, id -> BlockType.getAssetMap().getIndex(id));
                         if (block <= 0) return false;
                         int x = cell.x(), y = cell.y(), z = cell.z();

@@ -1,10 +1,11 @@
 package com.hytaleinfinite.kinetic.building;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import javax.annotation.Nullable;
 
-/** Two matching slabs are one full cut on a drawing and two paid items when recovered. */
+/** Matching workshop slabs use the equivalent full cut on a drawing. Native pairs use two halves. */
 public final class Masonry {
     private Masonry() {}
 
@@ -14,13 +15,12 @@ public final class Masonry {
 
     public static boolean pair(@Nullable BlockType type) {
         if (type == null || !type.isState() || !"Block".equals(type.getCurrentInteractionState())) return false;
-        var base = Blocks.withoutState(type);
-        return base != null && cut(base.getId()) && base.getId().endsWith("_Half");
+        return BlockMotion.buildingShape(type) && Blocks.withoutState(type).getId().endsWith("_Half");
     }
 
     @Nullable public static BlockType stock(@Nullable BlockType type) {
         var base = Blocks.buildingBase(type);
-        if (base == null || !pair(type)) return base;
+        if (base == null || !cut(base.getId()) || !pair(type)) return base;
         String id = base.getId();
         return BlockType.getAssetMap().getAsset(id.substring(0, id.length() - "_Half".length()));
     }

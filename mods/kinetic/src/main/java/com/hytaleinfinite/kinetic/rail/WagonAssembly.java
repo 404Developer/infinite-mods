@@ -305,8 +305,7 @@ final class WagonAssembly {
 
     /** Two joined half blocks have one model and still recover as two paid items. */
     static int quantity(@Nullable BlockType type) {
-        return type != null && type.isState() && "Block".equals(type.getCurrentInteractionState())
-            && BlockMotion.buildingShape(type) && Blocks.withoutState(type).getId().endsWith("_Half") ? 2 : 1;
+        return com.hytaleinfinite.kinetic.building.Masonry.pair(type) ? 2 : 1;
     }
 
     /** Resolve the base item without losing the block's exact build state. */

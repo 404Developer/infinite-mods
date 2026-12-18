@@ -189,7 +189,7 @@ final class WorkshopSupply {
     @Nullable
     private static Stroke print(WorkshopJobs jobs, long pos, MobileTool tool) {
         var drawing = tool.settings.drawing();
-        if (drawing == null || !jobs.clear(pos)) return null;
+        if (drawing == null || !jobs.available(pos)) return null;
         var world = jobs.world();
         var cargo = jobs.freight();
         var sheet = cargo.extract(1, s -> ScrollPage.ITEM.equals(s.getItemId()) && s.getQuantity() == 1
@@ -206,7 +206,7 @@ final class WorkshopSupply {
         }
         return new Stroke(pos + "/print/" + drawing.save(), .15, () -> spend(jobs, pos, material,
             paid -> drawing.place(world, sheet, pos, paid, () -> tool.settings.drawing() == drawing
-                && jobs.clear(pos) && sheet.equals(cargo.extract(1, sheet::equals, true)))));
+                && jobs.available(pos) && sheet.equals(cargo.extract(1, sheet::equals, true)))));
     }
 
     @Nullable

@@ -37,6 +37,7 @@ import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintArchive;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.blueprint.MobileDrawing;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.blueprint.SurveyInteraction;
@@ -666,8 +667,69 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                     "mirror and rotate exactly one interior bond, preserving the original external bond · " + station.status());
                 for (int i = 0; i < 4; i++) Blocks.place(world, source.x + i, source.y, source.z, "air", UP);
                 for (int i = 0; i < 3; i++) Blocks.place(world, dx, dy, dz + i, "air", UP);
-                then.run();
+                slabs(visitor, station, at, then);
             });
+        });
+    }
+
+    private void slabs(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
+        String half = "Rock_Stone_Brick_Half";
+        var source = new Vector3i(x + 4, y + 6, z + 17);
+        var target = new Vector3i(at).add(1, 5, -3);
+        for (int i = 0; i < 2; i++) {
+            test.expect(Blocks.place(world, source.x + i, source.y, source.z, half, RotationTuple.NONE), "lay half " + i);
+        }
+        test.expect(Blocks.setState(world, source.x, source.y, source.z, "Block"), "combine two stone slabs in the survey");
+        var sheet = BlueprintStation.survey(world, source, new Vector3i(source).add(1, 0, 0));
+        if (!test.expect(sheet != null && station.accepts(0, save(sheet)), "save a native double slab next to a single")) {
+            then.run();
+            return;
+        }
+        station.inventory().clear();
+        station.inventory().setItemStackForSlot((short) 0, save(sheet));
+        station.inventory().setItemStackForSlot((short) 1, new ItemStack(half, 2));
+        test.expect(station.configure(world, at, new int[]{0, 0, 1, 5, -3}) && station.total() == 3
+                && station.materials().equals(List.of(new BlueprintStation.Material(half, 3, 2, 3))),
+            "one pair and one single cost three halves · " + station.materials());
+        test.expect(Blocks.place(world, target.x, target.y, target.z, half, RotationTuple.NONE),
+            "start with one paid slab at the destination");
+        int shots = station.shots();
+        click(visitor, GUARD, "Preview");
+        test.expect(station.materials().equals(List.of(new BlueprintStation.Material(half, 2, 2, 3))),
+            "credit the first installed half before printing · " + station.materials());
+        click(visitor, GUARD, "Print");
+        test.later(55, () -> {
+            test.expect(station.progress() == 3 && !station.running() && stock(station, half) == 0 && station.shots() == shots - 2
+                    && "Block".equals(Blocks.state(world, target.x, target.y, target.z))
+                    && half.equals(Blocks.type(world, target.x + 1, target.y, target.z).getId()),
+                "finish the pair and the neighbouring single for two shots · " + station.status());
+            click(visitor, GUARD, "Preview");
+            test.expect(station.materials().equals(List.of(new BlueprintStation.Material(half, 0, 0, 3))),
+                "recognize both installed halves on the next preview · " + station.materials());
+            for (int i = 0; i < 2; i++) {
+                Blocks.place(world, source.x + i, source.y, source.z, "air", UP);
+                Blocks.place(world, target.x + i, target.y, target.z, "air", UP);
+            }
+            long pos = BlockPos.pack(target.x, target.y, target.z);
+            var pinned = sheet.withMetadata("KineticAnchor", Codec.LONG, pos)
+                .withMetadata("KineticAnchorWorld", Codec.STRING, world.getWorldConfig().getUuid().toString());
+            var mobile = MobileDrawing.bind(world, visitor.ref(), pinned);
+            if (test.expect(mobile != null, "pin the slab drawing to a moving deployer")) {
+                var paid = new ItemStack(half);
+                test.expect(mobile.place(world, pinned, pos, paid, () -> true)
+                    && half.equals(Blocks.type(world, target.x, target.y, target.z).getId()),
+                    "one moving print stroke lays only one half");
+                test.expect(!mobile.place(world, pinned, pos, paid, () -> false)
+                    && half.equals(Blocks.type(world, target.x, target.y, target.z).getId()),
+                    "a cancelled second stroke leaves the paid half in place");
+                test.expect(mobile.place(world, pinned, pos, paid, () -> true)
+                    && "Block".equals(Blocks.state(world, target.x, target.y, target.z))
+                    && mobile.material(world, pinned, pos) == null
+                    && !mobile.place(world, pinned, pos, paid, () -> true),
+                    "a moving head completes the pair once and cannot charge a third half");
+                Blocks.place(world, target.x, target.y, target.z, "air", UP);
+            }
+            then.run();
         });
     }
 

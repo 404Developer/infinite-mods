@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -59,7 +60,7 @@ public final class MobileDrawing {
         if (id == null) return null;
         var cells = new Long2ObjectOpenHashMap<BlueprintPlan.Cell>();
         for (var cell : pose.layout(plan).cells()) {
-            if (cell.connector() || cell.mount()) continue;
+            if (cell.connector() || cell.mount() && !PlanDisplays.secondHalf(cell)) continue;
             var shape = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
             // A moving hand only owns its contact cell. Never extend a fixture into the carrier's path.
             if (shape == null || !shape.single()) continue;
@@ -78,7 +79,17 @@ public final class MobileDrawing {
             if (index == null) return null;
             recent = index;
         }
-        return key.equals(index.key) ? index.cells.get(pos) : null;
+        if (!key.equals(index.key)) return null;
+        var cell = index.cells.get(pos);
+        if (cell == null) return null;
+        if (BlockMotion.clear(world, pos)) {
+            // A pair is indexed by the last operation at this address. The first visit still
+            // lays a single half and consumes one item. A later pass can complete it.
+            return cell.mount() ? new BlueprintPlan.Cell(cell.x(), cell.y(), cell.z(), cell.item(), cell.rotation()) : cell;
+        }
+        if (!cell.mount()) return null;
+        var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return PlanDisplays.clear(world, cell, at, false) ? cell : null;
     }
 
     @Nullable

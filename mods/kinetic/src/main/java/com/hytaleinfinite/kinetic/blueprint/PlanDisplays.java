@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -10,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Cell;
 import com.hytaleinfinite.kinetic.building.Cladding;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
@@ -22,7 +24,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** The backing plate and its displayed object are separate paid placements. */
+/** A base and a second item on the same cell are separate paid placements. */
 final class PlanDisplays {
     private PlanDisplays() {}
     private static final String PREFIX = "P:";
@@ -36,10 +38,24 @@ final class PlanDisplays {
         return !Containers.holdsItems(stack) && !RoutingTools.card(stack);
     }
 
+    /** Only a plain half block with an actual full-block state may take a second identical item. */
+    private static boolean slab(String id) {
+        if (!id.endsWith("_Half") || Masonry.cut(id)) return false;
+        var base = BlockType.getAssetMap().getAsset(id);
+        if (base == null || base.isState() || !BlockMotion.buildingShape(base)) return false;
+        var pair = base.getBlockForState("Block");
+        return Masonry.pair(pair) && Blocks.withoutState(pair) == base;
+    }
+
+    static boolean secondHalf(Cell cell) {
+        return cell.mount() && cell.item().equals(cell.settings()) && slab(cell.item());
+    }
+
     static boolean backing(String id) { return Instruments.PLACARD.equals(id) || Instruments.STAND.equals(id)
-        || Instruments.OUTFIT.equals(id) || RailDrawing.track(id) || Cladding.frame(id); }
+        || Instruments.OUTFIT.equals(id) || RailDrawing.track(id) || Cladding.frame(id) || slab(id); }
 
     @Nullable static String capture(World world, int x, int y, int z, String id, PlanCarriages carriages) {
+        if (slab(id)) return Masonry.pair(Blocks.type(world, x, y, z)) ? PREFIX + id : "";
         if (RailDrawing.track(id)) {
             var drawing = RailDrawing.capture(world, x, y, z);
             if (drawing == null || !carriages.add(drawing)) return null;
@@ -75,6 +91,7 @@ final class PlanDisplays {
     static boolean accepts(String id, String note) {
         if (!backing(id) || !note.startsWith(PREFIX)) return false;
         String shown = note.substring(PREFIX.length());
+        if (slab(id)) return id.equals(shown);
         if (RailDrawing.track(id)) {
             String frame = PlanCarriages.id(shown);
             return RailDrawing.frame(id, frame) && material(frame) && PlanCarriages.size(shown) >= 0;
@@ -130,6 +147,7 @@ final class PlanDisplays {
 
     static boolean matches(World world, Cell cell, Vector3i at) {
         if (!installed(world, cell, at)) return false;
+        if (secondHalf(cell)) return Masonry.pair(Blocks.type(world, at.x, at.y, at.z));
         if (RailDrawing.track(PlanCarriages.id(cell.settings()))) return RailDrawing.matches(world, at.x, at.y, at.z, cell.item());
         if (Cladding.frame(cell.settings())) {
             var part = Cladding.at(world, BlockPos.pack(at.x, at.y, at.z));
@@ -144,6 +162,7 @@ final class PlanDisplays {
 
     static String occupied(Cell cell) {
         String id = PlanCarriages.id(cell.settings());
+        if (secondHalf(cell)) return "Blocked slab at ";
         if (Cladding.frame(id)) return "Occupied frame at ";
         if (RailDrawing.track(id)) return "Occupied rail at ";
         if (Instruments.STAND.equals(id) || Instruments.OUTFIT.equals(id)) return "Occupied stand at ";
@@ -152,9 +171,11 @@ final class PlanDisplays {
 
     static boolean clear(World world, Cell cell, Vector3i at, boolean preview) {
         if (!installed(world, cell, at)) return preview && Blocks.type(world, at.x, at.y, at.z)
-            == com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY;
+            == BlockType.EMPTY;
         long pos = BlockPos.pack(at.x, at.y, at.z);
         if (!BlockMotion.intact(world, pos)) return false;
+        if (secondHalf(cell)) return !Blocks.type(world, at.x, at.y, at.z).isState()
+            && !BlockMotion.occupied(world, pos);
         if (RailDrawing.track(PlanCarriages.id(cell.settings()))) return RailDrawing.frame(PlanCarriages.id(cell.settings()), cell.item())
             && RailDrawing.clear(world, at.x, at.y, at.z);
         if (Cladding.frame(cell.settings())) {
@@ -172,6 +193,7 @@ final class PlanDisplays {
 
     static boolean mount(World world, Cell cell, Vector3i at) {
         if (!clear(world, cell, at, false)) return false;
+        if (secondHalf(cell)) return Blocks.setState(world, at.x, at.y, at.z, "Block") && matches(world, cell, at);
         var hand = new SimpleItemContainer((short) 1);
         hand.setItemStackForSlot((short) 0, new ItemStack(cell.item()));
         if (RailDrawing.track(PlanCarriages.id(cell.settings()))) return RailOrders.use(world, at.x, at.y, at.z, hand, (short) 0, true)
