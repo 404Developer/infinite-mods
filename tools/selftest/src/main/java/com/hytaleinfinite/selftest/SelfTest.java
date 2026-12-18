@@ -601,7 +601,7 @@ final class SelfTest {
             return;
         }
         boolean woke = switch (System.getProperty("infinite.test", "full")) {
-            case "grid", "direct", "gate", "gateRide", "gateCab", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
+            case "grid", "direct", "gate", "gateRide", "gateCab", "gatePark", "gateWake", "gateFreeze", "gateResume" -> wake(OX, new int[]{DY});
             case "railResume" -> false;
             default -> wake();
         };

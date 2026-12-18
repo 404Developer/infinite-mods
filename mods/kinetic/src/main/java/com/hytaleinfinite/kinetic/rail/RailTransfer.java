@@ -90,6 +90,7 @@ final class RailTransfer {
         for (int i = 0; i < payload.size(); i++) {
             long pos = offset(target, (anchor - i) * heading.dx, 0, (anchor - i) * heading.dz);
             var rail = Railways.at(world, pos);
+            if (train == null && rail == null && !Railways.loaded(world, pos)) RailTickets.approach(world, pos);
             if (rail == null || rail.wreck() || rail.occupied() || rail.gauge() != gauge || rail.flex() != null
                 || rail.shape() == Rail.RAMP || rail.shape() == Rail.CURVE || rail.kind() == Rail.SWITCH
                 || TrackPath.at(world, pos).exit(rail, heading.opposite(), false) != heading

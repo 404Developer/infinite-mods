@@ -40,7 +40,7 @@ public final class RailTickets implements Resource<ChunkStore> {
     private final LongLinkedOpenHashSet wanted = new LongLinkedOpenHashSet();
     private final Long2ObjectLinkedOpenHashMap<Lease> leases = new Long2ObjectLinkedOpenHashMap<>();
     private final Long2LongLinkedOpenHashMap searches = new Long2LongLinkedOpenHashMap();
-    private long restoreUntil = -1;
+    private long restoreUntil = -1, incomingUntil = -1;
 
     static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerResource(RailTickets.class, "KineticTrains", CODEC);
@@ -80,8 +80,13 @@ public final class RailTickets implements Resource<ChunkStore> {
     }
 
     /** A timetable or occupied signal can meet a cold section well beyond the braking distance. */
+    static void search(World world, long pos) { request(world, pos, false); }
+
+    /** A waiting train may still be in another world. Give its receiving section a short lease. */
+    static void approach(World world, long pos) { request(world, pos, true); }
+
     @SuppressWarnings("deprecation")
-    static void search(World world, long pos) {
+    private static void request(World world, long pos, boolean inbound) {
         int cap = KineticSettings.current().trainSections();
         if (type == null || cap == 0 || !world.isInThread()) return;
         var store = world.getChunkStore().getStore();
@@ -89,7 +94,9 @@ public final class RailTickets implements Resource<ChunkStore> {
         var tickets = store.getResource(type);
         long key = section(x(pos), y(pos), z(pos));
         if (tickets.searches.size() < cap || tickets.searches.containsKey(key)) {
-            tickets.searches.put(key, world.getTick() + 10L * world.getTps());
+            long until = world.getTick() + 10L * world.getTps();
+            tickets.searches.put(key, until);
+            if (inbound) tickets.incomingUntil = until;
         }
     }
 
@@ -101,9 +108,9 @@ public final class RailTickets implements Resource<ChunkStore> {
     }
 
     private void refresh(World world, LongSet cars, int cap) {
-        if (cars.isEmpty()) searches.clear();
-        if (cars.isEmpty() && leases.isEmpty() && resume.isEmpty() && active.isEmpty()) return;
         long now = world.getTick();
+        if (cars.isEmpty() && now >= incomingUntil) searches.clear();
+        if (cars.isEmpty() && leases.isEmpty() && resume.isEmpty() && active.isEmpty() && searches.isEmpty()) return;
         if (restoreUntil < 0) restoreUntil = now + 30L * world.getTps();
         active.clear();
         wanted.clear();
@@ -151,7 +158,7 @@ public final class RailTickets implements Resource<ChunkStore> {
             }
         } else resume.clear();
 
-        if (active.isEmpty()) searches.clear();
+        if (cap == 0 || active.isEmpty() && now >= incomingUntil) searches.clear();
         else if (!searches.isEmpty()) {
             var scan = searches.long2LongEntrySet().fastIterator();
             while (scan.hasNext()) {

@@ -52,7 +52,17 @@ public final class GateTransit implements Resource<ChunkStore> {
         .append(new KeyedCodec<>("Received", Codec.STRING_ARRAY),
             (q, ids) -> { for (String id : ids) q.received.add(UUID.fromString(id)); },
             q -> q.received.stream().map(UUID::toString).toArray(String[]::new))
-        .documentation("Delivery receipts for trains already on this world's rails.").add().build();
+        .documentation("Delivery receipts for trains already on this world's rails.").add()
+        .append(new KeyedCodec<>("Gates", Codec.STRING_ARRAY), (q, rows) -> {
+            for (String row : rows) {
+                End gate = address(BsonDocument.parse(row));
+                q.gates.put(gate.pos(), gate);
+            }
+        }, q -> q.gates.values().stream().map(end -> address(end).toJson(JSON)).toArray(String[]::new))
+        .documentation("Named gate addresses. Every visit rechecks the station and its owner.").add().build();
+
+    private final Map<Long, End> gates = new HashMap<>();
+    private boolean published;
 
     private final Map<Long, Delivery> pending = new LinkedHashMap<>();
     private final LinkedHashSet<UUID> received = new LinkedHashSet<>();
@@ -66,23 +76,30 @@ public final class GateTransit implements Resource<ChunkStore> {
     private static GateTransit of(World world) { return world.getChunkStore().getStore().getResource(type); }
     static boolean busy(World world, long pos) { return of(world).pending.containsKey(pos); }
 
+    private static BsonDocument address(End target) {
+        return new BsonDocument("World", new BsonString(target.world().toString()))
+            .append("At", new BsonInt64(target.pos()))
+            .append("Gauge", new BsonInt32(target.gauge()))
+            .append("Operator", new BsonString(target.channel().owner().toString()))
+            .append("Name", new BsonString(target.channel().name()));
+    }
+
+    private static End address(BsonDocument data) {
+        var channel = new Channel(UUID.fromString(data.getString("Operator").getValue()), data.getString("Name").getValue());
+        return new End(UUID.fromString(data.getString("World").getValue()), data.getInt64("At").getValue(),
+            data.getInt32("Gauge").getValue(), channel);
+    }
+
     private record Trip(UUID id, long origin, End target, String cars) {
         String write() {
-            return new BsonDocument("Id", new BsonString(id.toString()))
+            return address(target).append("Id", new BsonString(id.toString()))
                 .append("Origin", new BsonInt64(origin))
-                .append("World", new BsonString(target.world().toString()))
-                .append("At", new BsonInt64(target.pos()))
-                .append("Gauge", new BsonInt32(target.gauge()))
-                .append("Operator", new BsonString(target.channel().owner().toString()))
-                .append("Name", new BsonString(target.channel().name()))
                 .append("Cars", new BsonString(cars)).toJson(JSON);
         }
 
         static Trip read(String row) {
             var data = BsonDocument.parse(row);
-            var channel = new Channel(UUID.fromString(data.getString("Operator").getValue()), data.getString("Name").getValue());
-            var target = new End(UUID.fromString(data.getString("World").getValue()), data.getInt64("At").getValue(),
-                data.getInt32("Gauge").getValue(), channel);
+            var target = address(data);
             return new Trip(UUID.fromString(data.getString("Id").getValue()), data.getInt64("Origin").getValue(), target,
                 data.getString("Cars").getValue());
         }
@@ -109,6 +126,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         var copy = new GateTransit();
         pending.forEach((pos, d) -> copy.pending.put(pos, new Delivery(d.trip)));
         copy.received.addAll(received);
+        copy.gates.putAll(gates);
         return copy;
     }
 
@@ -221,6 +239,7 @@ public final class GateTransit implements Resource<ChunkStore> {
 
     @Nullable private static Train preview(World world, Trip trip) {
         var end = trip.target;
+        RailTickets.approach(world, end.pos());
         var rail = Railways.at(world, end.pos());
         if (rail == null || !end.equals(RailGates.end(world, end.pos(), rail)) || Railways.high(world, end.pos())) return null;
         var cars = decode(trip.cars);
@@ -251,6 +270,10 @@ public final class GateTransit implements Resource<ChunkStore> {
 
     static void tick(World world) {
         var queue = of(world);
+        if (!queue.published) {
+            RailGates.publish(world, queue.gates);
+            queue.published = true;
+        }
         long tick = world.getTick();
         if (!queue.checks.isEmpty()) queue.checks.values().removeIf(check -> tick >= check.expires);
         if (!queue.boarding.isEmpty()) queue.boarding.values().removeIf(wait -> tick >= wait.deadline);

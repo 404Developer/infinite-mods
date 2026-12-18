@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.rail;
 
+import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import java.util.HashMap;
 import java.util.Locale;
@@ -26,6 +27,15 @@ public final class RailGates {
         return new End(world.getWorldConfig().getUuid(), pos, rail.gauge(), channel);
     }
 
+    /** Bind this world's saved addresses once, retaining stations already seen during startup. */
+    static void publish(World world, Map<Long, End> saved) {
+        synchronized (GATES) {
+            saved.values().removeIf(end -> !end.world.equals(world.getWorldConfig().getUuid()));
+            var early = GATES.put(world, saved);
+            if (early != null) saved.putAll(early);
+        }
+    }
+
     static void index(World world, long pos, Rail rail) {
         var end = end(world, pos, rail);
         if (end == null) {
@@ -40,7 +50,7 @@ public final class RailGates {
     static void remove(World world, long pos) {
         synchronized (GATES) {
             var map = GATES.get(world);
-            if (map != null && map.remove(pos) != null && map.isEmpty()) GATES.remove(world);
+            if (map != null) map.remove(pos);
         }
     }
 
@@ -48,14 +58,18 @@ public final class RailGates {
         End other = null;
         boolean found = false;
         synchronized (GATES) {
-            for (var map : GATES.values()) for (var candidate : map.values()) {
-                if (!candidate.channel.equals(source.channel)) continue;
-                if (source.equals(candidate)) {
-                    found = true;
-                    continue;
+            for (var pair : GATES.entrySet()) {
+                var world = pair.getKey();
+                if (world == null || Universe.get().getWorld(world.getWorldConfig().getUuid()) != world) continue;
+                for (var candidate : pair.getValue().values()) {
+                    if (!candidate.channel.equals(source.channel)) continue;
+                    if (source.equals(candidate)) {
+                        found = true;
+                        continue;
+                    }
+                    if (other != null) return new Match(null, "More than two gates share this name");
+                    other = candidate;
                 }
-                if (other != null) return new Match(null, "More than two gates share this name");
-                other = candidate;
             }
         }
         if (!found || other == null) return new Match(null, "Waiting for a matching gate in another world");

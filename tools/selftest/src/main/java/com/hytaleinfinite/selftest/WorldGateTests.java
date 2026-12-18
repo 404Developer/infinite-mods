@@ -43,6 +43,10 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                 finish.run();
                 return;
             }
+            if ("gateWake".equals(System.getProperty("infinite.test"))) {
+                test.later(16, () -> cold(other, finish));
+                return;
+            }
             var loaded = other.getChunkStore().getChunkSectionReferenceAtBlockAsync(x, y, z);
             var prepared = loaded.thenApplyAsync(ref -> {
                 if (ref == null) return false;
@@ -160,6 +164,11 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
         SavedTrain.spaced(world, pos(), Direction.EAST, 3);
         test.expect(rail(world, -1).spacer() && RailDispatch.renameTrain(world, pos(), "Ash Express"),
             "keep a reserved gap in the named train");
+        if ("gatePark".equals(System.getProperty("infinite.test"))) {
+            test.expect(rail(world, 0).parked(), "park the loaded train until the next server boot");
+            finish.run();
+            return;
+        }
         on(other, () -> use(other, -2, wagon, true) == RailOrders.Result.PARKED,
             "block just the rear landing in the receiving world", () -> {
             test.expect(use(world, 0, null, false) == RailOrders.Result.RELEASED, "release the interworld service");
@@ -184,6 +193,18 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                         }));
                     });
                 });
+            });
+        });
+    }
+
+    private void cold(World other, Runnable finish) {
+        on(other, () -> Blocks.sectionRef(other, x, y, z) == null, "no player or test code loads the receiving section", () -> {
+            test.expect(RailGates.status(world, pos()).startsWith("Gate linked"), "discover a saved gate on sleeping track");
+            test.expect(use(world, 0, null, false) == RailOrders.Result.RELEASED, "start the parked train after a cold restart");
+            test.when(() -> !rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"), 360, () -> {
+                test.expect(!rail(world, 0).occupied(), "release the train once the destination gate wakes");
+                test.later(85, () -> on(other, () -> rail(other, 0) != null && arrived(other),
+                    "reach the brake at an unattended station with every item", finish));
             });
         });
     }
