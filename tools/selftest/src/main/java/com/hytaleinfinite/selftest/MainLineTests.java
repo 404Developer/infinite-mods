@@ -23,7 +23,7 @@ import static com.hytaleinfinite.api.world.BlockPos.pack;
 import static com.hytaleinfinite.api.world.Direction.*;
 import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 
-/** Measure real displacement, train ownership, stops and fuel on straight lines across seven chunks. */
+/** Measure real displacement, train ownership, stops and fuel on straight and curved main lines across twelve chunks. */
 final class MainLineTests {
     // A 40 b/s run at 3 b/s² needs 263 blocks to accelerate, 40 at speed and room to brake.
     private static final int START = 4, BRAKE = 371;
@@ -34,6 +34,9 @@ final class MainLineTests {
     private final int x, y, z;
     private boolean scheduled;
     private final Run ordinary = new Run(0, 28), fast = new Run(8, 40);
+
+    // Keep the new tracks clear of the lift shaft on row eight of the third chunk.
+    private final Bend service = new Bend(-3, 14), express = new Bend(11, 20);
 
     MainLineTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -119,13 +122,18 @@ final class MainLineTests {
 
     int schedule() {
         prepare();
+        test.step(58, () -> { service.start(); express.start(); });
         for (int i = 59; i <= 731; i++) test.step(i, () -> {
             ordinary.observe();
             fast.observe();
+            service.observe();
+            express.observe();
         });
         test.step(732, () -> {
             ordinary.finish();
             fast.finish();
+            service.finish();
+            express.finish();
         });
         return 736;
     }
@@ -143,7 +151,8 @@ final class MainLineTests {
                 placed &= Blocks.place(world, x + i, y, z + lane, Railways.TRACK.get(kind), rotation);
             }
         }
-        test.expect(placed, "lay both main lines across chunk " + chunk);
+        if (!scheduled) placed &= service.lay(chunk) && express.lay(chunk);
+        test.expect(placed, "lay all main lines across chunk " + chunk);
     }
 
     private ItemStack use(int lane, int i, ItemStack item, boolean crouch, RailOrders.Result expected) {
@@ -180,6 +189,85 @@ final class MainLineTests {
         }
         use(0, START, null, false, RELEASED);
         use(8, START, null, false, RELEASED);
+    }
+
+    /** Two offsets across a main line. The return bend is inside the braking zone of the station. */
+    private final class Bend {
+        private static final int FIRST = 141, SECOND = 173, END = 191;
+        private final int lane, cap;
+        private int pos = START;
+        private double entry, tail, approach, peak;
+        private String fault = "";
+
+        Bend(int lane, int cap) { this.lane = lane; this.cap = cap; }
+
+        private int column(int i) { return i - (i > FIRST ? 1 : 0) - (i > SECOND ? 1 : 0); }
+        private int row(int i) { return lane + (i > FIRST && i <= SECOND ? 1 : 0); }
+        private Rail at(int i) { return Rail.at(world, x + column(i), y, z + row(i)); }
+
+        boolean lay(int chunk) {
+            boolean placed = true;
+            for (int i = 1; i <= END + 3; i++) {
+                if (column(i) / 32 != chunk) continue;
+                int px = x + column(i), pz = z + row(i);
+                int kind = i == END ? (this == service ? Rail.STOP : Rail.POWERED)
+                    : i == FIRST || i == FIRST + 1 || i == SECOND || i == SECOND + 1 ? Rail.CURVE : Rail.STRAIGHT;
+                Direction front = i == FIRST ? SOUTH : i == FIRST + 1 ? NORTH : i == SECOND ? WEST : EAST;
+                var rotation = Arrays.stream(RotationTuple.VALUES)
+                    .filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == UP
+                        && Direction.of(Blocks.rotate(r, 0, 0, -1)) == front).findFirst().orElseThrow();
+                test.place(px, y - 1, pz, "Rock_Stone", UP);
+                placed &= Blocks.place(world, px, y, pz, Railways.TRACK.get(kind), rotation);
+            }
+            return placed;
+        }
+
+        void start() {
+            var wagon = new ItemStack(Railways.WAGON, 1);
+            use(lane, START, wagon, true, PARKED);
+            if (this == express) use(lane, START, COAL, true, FUELED);
+            use(lane, START, wagon, false, COUPLED);
+            use(lane, START - 1, BOX, false, LOADED);
+            if (this == service) {
+                var order = new RailSchedule(List.of(new RailSchedule.Visit("Quay", RailSchedule.Action.SIGNAL, 0)), false);
+                test.expect(RailDispatch.name(world, pack(x + column(END), y, z + lane), "Quay")
+                    && RailDispatch.program(world, pack(x + START, y, z + lane), order),
+                    "dispatch a two-car train to a station past the return bend");
+            }
+            use(lane, START, null, false, RELEASED);
+        }
+
+        void observe() {
+            if (!fault.isEmpty()) return;
+            int before = pos;
+            while (pos <= before + 4 && (at(pos) == null || !at(pos).occupied() || at(pos).index() != 0)) pos++;
+            if (pos > before + 4) {
+                fault = "lost lead after " + before;
+                return;
+            }
+            Rail head = at(pos), follower = at(pos - 1);
+            if (follower == null || follower.index() != 1 || !BOX.equals(follower.cargo()) || follower.phase() != head.phase()) {
+                fault = "lost the coupled wagon or its cargo at " + pos;
+            }
+            double speed = head.speed();
+            if (pos < FIRST) peak = Math.max(peak, speed);
+            if (pos == FIRST) entry = Math.max(entry, speed);
+            if (pos == FIRST + 2) tail = Math.max(tail, speed);
+            if (pos == SECOND) approach = Math.max(approach, speed);
+            if ((pos >= FIRST && pos <= FIRST + 2 || pos >= SECOND && pos <= SECOND + 2) && speed > cap + .0001) {
+                fault = "exceeded " + cap + " at " + pos + " going " + speed;
+            }
+        }
+
+        void finish() {
+            if (!test.expect(fault.isEmpty(), "hold the curve limit for the whole consist " + cap + " " + fault)) return;
+            test.expect(peak > cap && entry == cap && tail == cap,
+                "brake from " + peak + " to " + cap + " through both cars, got " + entry + " and " + tail);
+            if (this == service) test.expect(approach > 0 && approach < cap,
+                "brake for the station before the second offset, approach " + approach);
+            test.expect(pos == END && at(pos).phase() == 0 && at(pos).speed() == 0 && !at(pos + 1).occupied(),
+                "centre the train after both bends on line " + lane + ", reached " + pos);
+        }
     }
 
     private final class Run {

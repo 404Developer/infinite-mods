@@ -377,6 +377,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("SharedBlueprintSlots", Codec.INTEGER),
             (s, v) -> s.sharedBlueprintSlots = Math.clamp(v, 0, 100), s -> s.sharedBlueprintSlots)
         .documentation("Read-only drawing files on the shared shelf. Set to zero to hide the shelf.").add()
+        .append(new KeyedCodec<>("RailCurveSpeed", Codec.INTEGER),
+            (s, v) -> s.railCurveSpeed = Math.clamp(v, 1, 64), s -> s.railCurveSpeed)
+        .documentation("Maximum ordinary train speed through level bends in blocks per second.").add()
+        .append(new KeyedCodec<>("BoostedRailCurveSpeed", Codec.INTEGER),
+            (s, v) -> s.boostedRailCurveSpeed = Math.clamp(v, 1, 64), s -> s.boostedRailCurveSpeed)
+        .documentation("Maximum fueled or boosted train speed through level bends in blocks per second.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -564,6 +570,9 @@ public final class KineticSettings {
     private int blueprintFileSlots = 10;
     private int sharedBlueprintSlots = 10;
 
+    private int railCurveSpeed = 14;
+    private int boostedRailCurveSpeed = 20;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -675,6 +684,8 @@ public final class KineticSettings {
     public int mirrorRange() { return mirrorRange; }
     public int blueprintFileSlots() { return blueprintFileSlots; }
     public int sharedBlueprintSlots() { return sharedBlueprintSlots; }
+    public int railCurveSpeed() { return railCurveSpeed; }
+    public int boostedRailCurveSpeed() { return boostedRailCurveSpeed; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
