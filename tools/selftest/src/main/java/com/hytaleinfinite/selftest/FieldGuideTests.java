@@ -354,6 +354,12 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         }, () -> {
             test.expect(reader.text("Stage").startsWith("STEP 2") && !reader.seen().contains("#Veil1")
                 && reader.seen().contains("#Veil2"), "next reveals just the second part of the machine");
+            search(reader, "light gray toolbox");
+        }, () -> {
+            test.expect(reader.text("RowName0").equals("Keep supplies close"), "look up a dyed toolbox by its name");
+            search(reader, "GILT Strip Light");
+        }, () -> {
+            test.expect(reader.text("RowName0").equals("Signal fittings"), "prefer the working lesson for a light finish");
             search(reader, "gantry SHAFT");
             reader.click("Read0");
         }, () -> {

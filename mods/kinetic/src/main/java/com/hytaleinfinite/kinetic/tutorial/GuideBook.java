@@ -56,7 +56,7 @@ public final class GuideBook {
     }
 
     static String normalize(String text) {
-        return text.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim();
+        return text.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+", " ").trim();
     }
 
     public static String[] search(String query) {

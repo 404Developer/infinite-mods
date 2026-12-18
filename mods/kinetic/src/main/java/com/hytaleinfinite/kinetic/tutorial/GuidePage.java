@@ -35,6 +35,7 @@ final class GuidePage extends BlockScreen {
 
     private final ItemContainer inventory;
     private final short slot;
+    private final GuideIndex guide;
     private final List<Lesson> book;
     private final List<Section> sections;
     private final List<Lesson> results = new ArrayList<>();
@@ -56,7 +57,8 @@ final class GuidePage extends BlockScreen {
         inventory = bar.getInventory();
         slot = bar.getActiveSlot();
         held = inventory.getItemStack(slot);
-        book = GuideBook.LESSONS.stream().filter(Lesson::available).toList();
+        guide = GuideIndex.read(player.getLanguage());
+        book = guide.lessons();
         sections = new ArrayList<>(List.of(Section.ALL));
         for (Lesson page : book) if (!sections.contains(page.section())) sections.add(page.section());
         results.addAll(book);
@@ -118,8 +120,10 @@ final class GuidePage extends BlockScreen {
     private void filter(Section group) {
         section = group;
         results.clear();
+        Lesson direct = guide.exact(words);
+        if (direct != null && (group == Section.ALL || group == direct.section())) results.add(direct);
         for (Lesson page : book) {
-            if ((group == Section.ALL || group == page.section()) && page.matches(words)) results.add(page);
+            if (page != direct && (group == Section.ALL || group == page.section()) && page.matches(words)) results.add(page);
         }
         index = 0;
         changing = true;

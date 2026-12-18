@@ -2,8 +2,10 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook;
+import com.hytaleinfinite.kinetic.tutorial.GuideIndex;
 import com.hytaleinfinite.kinetic.tutorial.GuideScene;
 import java.util.HashSet;
 import java.util.List;
@@ -14,7 +16,7 @@ import org.joml.Vector3d;
 record GuideSceneTests(SelfTest test) {
     void standalone() {
         new MilestoneTests(test).catalogue();
-        var book = GuideBook.LESSONS.stream().filter(GuideBook.Lesson::available).toList();
+        var book = coverage();
         long core = GuideBook.LESSONS.stream().filter(l -> l.steps().stream()
             .allMatch(s -> s.item().startsWith("Kinetic_") || s.item().equals("Infinite_Wrench"))).count();
         test.expect(core >= 62 && book.size() == core && book.stream().allMatch(l -> GuideScene.supports(l.key())
@@ -23,7 +25,32 @@ record GuideSceneTests(SelfTest test) {
         for (var lesson : book) for (int i = 0; i < 3; i++) sample(lesson, i);
     }
 
+    private List<GuideBook.Lesson> coverage() {
+        var index = GuideIndex.read("en-US");
+        var book = index.lessons();
+        test.expect(GuideIndex.read("en-US") == index && index.exact(GuideBook.search("")) == null
+            && GuideBook.search("  ÉTUI  铜 ").length == 2, "index available lessons once and preserve translated names");
+        var problems = new java.util.TreeSet<String>();
+        int total = 0;
+        for (var entry : Item.getAssetMap().getAssetMap().entrySet()) {
+            String id = entry.getKey();
+            Item item = entry.getValue();
+            if (!id.startsWith("Kinetic_") || !id.equals(item.getId()) || item.isState()
+                || item.getCategories() == null || item.getCategories().length == 0) continue;
+            total++;
+            var page = GuideBook.topic(book, id);
+            String[] name = GuideBook.search(Format.name(item, "en-US"));
+            if (page == null || !page.matches(GuideBook.search(id)) || !page.matches(name) || index.exact(name) != page) {
+                problems.add(id);
+            }
+        }
+        test.expect(total >= 848 && problems.isEmpty(), "all " + total + " visible Kinetic items have a working lesson"
+            + " by ID and inventory name · " + problems.size() + " misses " + problems.stream().limit(10).toList());
+        return book;
+    }
+
     void check() {
+        coverage();
         var options = KineticSettings.CODEC.decode(BsonDocument.parse("""
             {"GuideFrameRate":-1,"GuideStepSeconds":200}
             """), new ExtraInfo());
