@@ -598,6 +598,8 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         test.later(click * 10, () -> {
             test.expect(visitor.particles().stream().anyMatch(s -> s.startsWith("Kinetic_Blueprint_Outline " + (end.x + .5))),
                 "the player receives a private outline at the end of the shaft run");
+            test.expect(visitor.particles().stream().anyMatch(s -> s.startsWith("Kinetic_Placement_East ")),
+                "a private arrow points along the extension into the next open cell");
             var model = visitor.blueprint;
             test.expect(model != null && model.position.x() == end.x && model.position.y() == end.y && model.position.z() == end.z
                     && model.blocksChange.length == 1 && model.blocksChange[0].rotation == drive.index()

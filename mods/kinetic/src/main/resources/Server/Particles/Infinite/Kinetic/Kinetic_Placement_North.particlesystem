@@ -1,0 +1,236 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.35
+      },
+      "StartDelay": 0.0
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.28
+      },
+      "StartDelay": 0.0084
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.21
+      },
+      "StartDelay": 0.0168
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.14
+      },
+      "StartDelay": 0.0252
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.07
+      },
+      "StartDelay": 0.0336
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": -0.0
+      },
+      "StartDelay": 0.042
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": -0.07
+      },
+      "StartDelay": 0.0504
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": -0.14
+      },
+      "StartDelay": 0.0588
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": -0.21
+      },
+      "StartDelay": 0.0672
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": -0.28
+      },
+      "StartDelay": 0.0756
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": -0.35
+      },
+      "StartDelay": 0.084
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.055,
+        "Y": 0.0,
+        "Z": -0.295
+      },
+      "StartDelay": 0.0774
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.11,
+        "Y": 0.0,
+        "Z": -0.24
+      },
+      "StartDelay": 0.0708
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.165,
+        "Y": 0.0,
+        "Z": -0.185
+      },
+      "StartDelay": 0.0642
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.055,
+        "Y": 0.0,
+        "Z": -0.295
+      },
+      "StartDelay": 0.0774
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.11,
+        "Y": 0.0,
+        "Z": -0.24
+      },
+      "StartDelay": 0.0708
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": -0.165,
+        "Y": 0.0,
+        "Z": -0.185
+      },
+      "StartDelay": 0.0642
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.055,
+        "Z": -0.295
+      },
+      "StartDelay": 0.0774
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.11,
+        "Z": -0.24
+      },
+      "StartDelay": 0.0708
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": 0.165,
+        "Z": -0.185
+      },
+      "StartDelay": 0.0642
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.055,
+        "Z": -0.295
+      },
+      "StartDelay": 0.0774
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.11,
+        "Z": -0.24
+      },
+      "StartDelay": 0.0708
+    },
+    {
+      "SpawnerId": "Kinetic_Placement",
+      "FixedRotation": true,
+      "PositionOffset": {
+        "X": 0.0,
+        "Y": -0.165,
+        "Z": -0.185
+      },
+      "StartDelay": 0.0642
+    }
+  ],
+  "CullDistance": 80,
+  "BoundingRadius": 0.8
+}

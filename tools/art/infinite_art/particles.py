@@ -173,9 +173,40 @@ PUFFS = {
 }
 
 
+def write_placement_arrows(resources: Path) -> None:
+    """A small amber arrow that advances toward the next part. Keep the points in world space."""
+    folder = resources / FOLDER
+    name = "Kinetic_Placement"
+    dot = spawner("Kinetic_Sparks.png", 0, (.29, .29), (1, 1), (0, 0),
+                  start={"Scale": {"X": span(.43, .43)}, "Opacity": 1},
+                  animation={"0": {"Opacity": .68}, "15": {"Opacity": 1},
+                             "76": {"Opacity": 1}, "100": {"Opacity": 0}},
+                  attractor={"LinearAcceleration": vector((0, 0, 0), 0)}, spread=0)
+    write_json(folder / "Spawners" / f"{name}.particlespawner", dot)
+    for way, direction in WAYS.items():
+        points = []
+
+        def point(along, across, radius):
+            offset = {axis: round(a * along + b * radius, 4)
+                      for axis, a, b in zip("XYZ", direction, across)}
+            points.append({"SpawnerId": name, "FixedRotation": True, "PositionOffset": offset,
+                           "StartDelay": round((along + .35) * .12, 4)})
+
+        for i in range(11):
+            point(-.35 + .07 * i, (0, 0, 0), 0)
+        # Two perpendicular chevrons read from either side of a shaft or a vertical pole.
+        for side in WAYS.values():
+            if sum(a * b for a, b in zip(direction, side)) == 0:
+                for i in range(1, 4):
+                    point(.35 - i * .055, side, i * .055)
+        write_json(folder / f"{name}_{way}.particlesystem",
+                   {"Spawners": points, "CullDistance": 80, "BoundingRadius": .8})
+
+
 def write_drive_particles(resources: Path) -> None:
     """Two fading trails around a positive rotation axis, in a single packet per part."""
     from math import cos, sin, tau
+    write_placement_arrows(resources)
     folder = resources / FOLDER
 
     for name, colour in (("Kinetic_Overload", "#6B3A32"), ("Kinetic_Recovery", "#F6F7EC")):

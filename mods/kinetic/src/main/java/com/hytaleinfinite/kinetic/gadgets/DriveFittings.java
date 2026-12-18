@@ -128,7 +128,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         Blocks.resend(world, target.x, target.y, target.z);
     }
 
-    private record End(Vector3i at, RotationTuple rotation) {}
+    private record End(Vector3i at, RotationTuple rotation, Direction step, Direction face) {}
 
     @Nullable
     private static End extension(GadgetHand hand, Vector3i at, ToolPlan.Block anchor) {
@@ -158,7 +158,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
                 if (!BlockMotion.clear(world, pos)
                         || KineticPlacement.decide(world, placed, cursor,
                             turn, null, null, true).refusal() != null) return null;
-                return new End(cursor, turn);
+                return new End(cursor, turn, step, hit.face());
             }
             if (contact || !joins(held, next.id())) return null;
             var nextFront = Direction.of(panel ? Blocks.rotate(next.rotation(), 0, 0, 1) : Blocks.rotate(next.rotation(), 0, 1, 0));
@@ -180,8 +180,16 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         if (end == null) return null;
         var p = end.at();
         if (mark) {
-            ParticleUtil.spawnParticleEffect("Kinetic_Blueprint_Outline", new Vector3d(p.x + .5, p.y + .5, p.z + .5),
-                List.of(hand.ref()), hand.ref().getStore());
+            var centre = new Vector3d(p.x + .5, p.y + .5, p.z + .5);
+            var audience = List.of(hand.ref());
+            ParticleUtil.spawnParticleEffect("Kinetic_Blueprint_Outline", centre, audience, hand.ref().getStore());
+            // Keep the arrow on the visible side of the joint between old and new parts.
+            var step = end.step();
+            var face = end.face().axis() != step.axis() ? end.face() : step.dy == 0 ? Direction.UP : Direction.SOUTH;
+            var joint = new Vector3d(centre).add(.58 * face.dx - .5 * step.dx, .58 * face.dy - .5 * step.dy,
+                .58 * face.dz - .5 * step.dz);
+            String way = step.name().charAt(0) + step.name().substring(1).toLowerCase(java.util.Locale.ROOT);
+            ParticleUtil.spawnParticleEffect("Kinetic_Placement_" + way, joint, audience, hand.ref().getStore());
         }
         return new BlueprintGhosts.Preview(p.x, p.y, p.z, hand.tool().getItemId(), end.rotation());
     }
