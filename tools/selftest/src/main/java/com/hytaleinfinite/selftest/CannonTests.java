@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.asset.type.entityeffect.config.OverlapBeha
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -26,6 +27,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.workshop.Backtank;
+import com.hytaleinfinite.kinetic.instruments.ArcanePower;
 import com.hytaleinfinite.kinetic.workshop.CannonRunes;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.PotatoCannon;
@@ -206,6 +208,45 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(saved.equals(gun) && runes.power() == 5 && runes.punch() == 2 && runes.looting() == 3
                 && runes.recovery() == 3 && runes.returns(2) && !runes.returns(3),
                 "all four rune choices persist with an exact three-in-four recovery chance");
+            visitor.stand(x + .5, y + 2.5, z + .5);
+            head.setRotation(Rotation3f.lookAt(.001, -1, 0));
+            var states = store.getComponent(actor, MovementStatesComponent.getComponentType()).getMovementStates();
+            boolean crouched = states.crouching;
+            try {
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                    Blocks.place(world, x + dx, y - 1, z + dz, "Rock_Stone", Direction.UP);
+                Blocks.place(world, x, y, z, "Bench_Arcane", Direction.UP);
+                for (int dx : new int[]{-1, 1}) for (int dz : new int[]{-2, 2})
+                    Blocks.place(world, x + dx, y, z + dz, "Furniture_Bookshelf_Single", Direction.UP);
+                int power = ArcanePower.read(world, x, y, z);
+                test.expect(power == 4 && ArcanePower.batch(power) == 2 && ArcanePower.batch(7) == 2
+                    && ArcanePower.batch(8) == 3 && ArcanePower.batch(12) == 4 && ArcanePower.batch(15) == 5,
+                    "the arcane reading determines the fitting limit · " + power);
+                bar.setItemStackForSlot(slot, cannon, false);
+                bar.setItemStackForSlot(next, new ItemStack(CannonRunes.POWER.id(), 6), false);
+                states.crouching = false;
+                test.expect(trigger(visitor, true) && CannonRunes.POWER.level(bar.getItemStack(slot)) == 1,
+                    "ordinary fitting still uses a single rune near the bench");
+                states.crouching = true;
+                test.expect(trigger(visitor, true) && CannonRunes.POWER.level(bar.getItemStack(slot)) == 3
+                    && bar.getItemStack(next).getQuantity() == 3, "batch fitting consumes two matching runes");
+                Blocks.place(world, x, y, z + 1, "Rock_Stone", Direction.UP);
+                test.expect(ArcanePower.read(world, x, y, z) == 2 && trigger(visitor, true)
+                    && CannonRunes.POWER.level(bar.getItemStack(slot)) == 4, "blocked shelves immediately reduce batch size");
+                Blocks.place(world, x, y, z + 1, "air", Direction.UP);
+                test.expect(trigger(visitor, true) && CannonRunes.POWER.level(bar.getItemStack(slot)) == 5
+                    && bar.getItemStack(next).getQuantity() == 1, "a batch never charges for levels beyond the cap");
+                bar.setItemStackForSlot(slot, cannon, false);
+                test.expect(trigger(visitor, true) && CannonRunes.POWER.level(bar.getItemStack(slot)) == 1
+                    && ItemStack.isEmpty(bar.getItemStack(next)), "one remaining rune grants only one level");
+            } finally {
+                states.crouching = crouched;
+                Blocks.place(world, x, y, z, "air", Direction.UP);
+                for (int dx : new int[]{-1, 1}) for (int dz : new int[]{-2, 2})
+                    Blocks.place(world, x + dx, y, z + dz, "air", Direction.UP);
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                    Blocks.place(world, x + dx, y - 1, z + dz, "air", Direction.UP);
+            }
             restore(bar, slot, tool);
             restore(bar, next, food);
             restore(armor, Backtank.CHEST, chest);

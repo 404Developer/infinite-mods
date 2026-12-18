@@ -123,26 +123,10 @@ final class DisplaySources {
         };
     }
 
-    /** The arcane reading measures open library space, independently of the bench's crafting recipes. */
     @Nullable
     private static Reading arcane(World world, int x, int y, int z) {
-        long bench = Blocks.base(world, x, y, z);
-        x = BlockPos.x(bench);
-        y = BlockPos.y(bench);
-        z = BlockPos.z(bench);
-        if (!"Bench_Arcane".equals(Instruments.block(world, x, y, z))) return null;
-        var shelves = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
-        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
-            if (Math.max(Math.abs(dx), Math.abs(dz)) != 2) continue;
-            for (int h = y; h <= y + 1; h++) {
-                int bx = x + dx / 2, bz = z + dz / 2;
-                if (!Blocks.isClear(Blocks.type(world, bx, h, bz)) && Blocks.base(world, bx, h, bz) != bench) continue;
-                long pos = Blocks.base(world, x + dx, h, z + dz);
-                String id = Instruments.block(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-                if (id.startsWith("Furniture_") && (id.contains("Bookshelf") || id.contains("Bookcase"))) shelves.add(pos);
-            }
-        }
-        return new Reading(Math.min(15, shelves.size()), "arcane power");
+        int level = ArcanePower.read(world, x, y, z);
+        return level < 0 ? null : new Reading(level, "arcane power");
     }
 
     private static String name(ItemStack stack) {

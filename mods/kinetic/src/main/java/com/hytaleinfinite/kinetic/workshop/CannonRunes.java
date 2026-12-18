@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.kinetic.instruments.ArcanePower;
 import java.util.ArrayList;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
@@ -56,6 +57,13 @@ public enum CannonRunes {
             Message.join(lines.toArray(Message[]::new))));
     }
 
+    private static int capacity(WorkshopUse.Hand hand) {
+        if (!hand.crouch()) return 1;
+        var actor = WorkshopKit.live(hand.world(), hand.player());
+        var bench = actor == null ? null : WorkshopAim.find(hand.world(), actor, 6);
+        return bench == null ? 1 : ArcanePower.batch(ArcanePower.read(hand.world(), bench.x, bench.y, bench.z));
+    }
+
     static boolean fit(WorkshopUse.Hand hand) {
         if (!hand.holding() || !PotatoCannon.ID.equals(hand.item().getItemId())) return false;
         short slot = (short) ((hand.slot() + 1) % hand.bar().getCapacity());
@@ -64,14 +72,15 @@ public enum CannonRunes {
             if (!kind.id().equals(rune.getItemId())) continue;
             int before = kind.level(hand.item());
             if (before >= kind.max) return hand.fail("maxRune");
-            var upgraded = label(hand.item().withMetadata(kind.key, Codec.INTEGER, before + 1));
+            int count = Math.min(Math.min(rune.getQuantity(), kind.max - before), capacity(hand));
+            var upgraded = label(hand.item().withMetadata(kind.key, Codec.INTEGER, before + count));
             if (!hand.replace(upgraded)) return false;
-            if (!hand.creative() && !hand.bar().removeItemStackFromSlot(slot, rune, 1, true, true).succeeded()) {
+            if (!hand.creative() && !hand.bar().removeItemStackFromSlot(slot, rune, count, true, true).succeeded()) {
                 WorkshopKit.replace(hand.bar(), hand.slot(), upgraded, hand.item());
                 hand.sync();
                 return false;
             }
-            hand.player().sendMessage(Message.raw(kind.label + " " + roman(before + 1)));
+            hand.player().sendMessage(Message.raw(kind.label + " " + roman(before + count)));
             return true;
         }
         return hand.fail("fitRune");
