@@ -43,7 +43,7 @@ public final class TreeFelling {
         if (ground == null) return false;
         String id = ground.getId();
         return id.startsWith("Soil_") || id.equals("Rock_Stone") || id.equals("Rock_Basalt")
-            || id.equals("Rock_Granite") || id.equals("Rock_Limestone");
+            || id.equals("Rock_Calcite") || id.equals("Rock_Lime");
     }
 
     private static boolean leaves(String id) {

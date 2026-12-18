@@ -11,9 +11,9 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.GroundMaterials;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
@@ -21,9 +21,6 @@ import org.joml.Vector3i;
 /** Immutable per-click proposal. Equality includes the original blocks, orientation, payment and exact coordinates. */
 record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
     private static final Block AIR = new Block(BlockType.EMPTY, RotationTuple.NONE);
-    private static final Set<String> EARTH = Set.of("Soil_Dirt", "Soil_Grass", "Soil_Clay", "Soil_Gravel", "Soil_Sand",
-        "Rock_Stone", "Rock_Granite", "Rock_Basalt", "Rock_Marble", "Rock_Slate", "Rock_Sandstone",
-        "Rock_Quartzite", "Rock_Shale", "Rock_Volcanic", "Rock_Limestone", "Rock_Stone_Cobble");
 
     record Block(BlockType type, RotationTuple rotation) {
         boolean empty() { return type == BlockType.EMPTY; }
@@ -61,7 +58,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
     }
 
     static boolean material(String id, boolean terrain) {
-        return (!terrain || EARTH.contains(id)) && ToolSafety.buildable(id);
+        return (!terrain || GroundMaterials.terrain(id)) && ToolSafety.buildable(id);
     }
 
     static boolean wrenchable(String id) { return WrenchParts.matches(id); }
@@ -98,7 +95,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
             var next = new Block(BlockType.getAssetMap().getAsset(material),
                 settings.sample().isEmpty() ? target.rotation : settings.rotation());
             if (terrain) {
-                if (!EARTH.contains(target.id())) {
+                if (!GroundMaterials.terrain(target.id())) {
                     hand.tell("Point at open ground. Ores, plants and buildings are protected.");
                     return null;
                 }
@@ -164,11 +161,11 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
                 if (settings.mode() == 2 && current.empty() && above.empty()) {
                     var below = block(world, BlockPos.offset(at, Direction.DOWN));
                     if (below == null) return false;
-                    if (EARTH.contains(below.id())) edits.add(new Edit(at, current, next));
+                    if (GroundMaterials.terrain(below.id())) edits.add(new Edit(at, current, next));
                     continue;
                 }
-                if (!EARTH.contains(current.id())) continue;
-                if (settings.mode() == 2 && EARTH.contains(above.id())) {
+                if (!GroundMaterials.terrain(current.id())) continue;
+                if (settings.mode() == 2 && GroundMaterials.terrain(above.id())) {
                     var top = block(world, BlockPos.offset(up, Direction.UP));
                     if (top == null) return false;
                     if (top.empty()) edits.add(new Edit(up, above, AIR));

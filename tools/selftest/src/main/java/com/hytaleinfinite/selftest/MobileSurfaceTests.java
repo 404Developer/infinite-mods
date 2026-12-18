@@ -152,7 +152,7 @@ final class MobileSurfaceTests {
         station(3, 21, ROLLER, DOWN);
         put(3, 3, 22, DIRT, UP);
         put(4, 3, 22, DIRT, UP);
-        put(4, 4, 22, ROCK, UP);
+        put(4, 4, 22, "Rock_Calcite", UP);
         station(9, 21, PLOUGH, WEST);
         put(9, 3, 22, DIRT, UP);
         station(15, 21, DEPLOYER, SOUTH);
@@ -304,7 +304,7 @@ final class MobileSurfaceTests {
             "extended placement cannot reach through an obstruction");
         test.expect(count(21, 15, FarmSupplies.DRESSING) == 1 && !young.equals(Blocks.state(world, x + 21, y + 4, z + 17)),
             "one field dressing advances a growing crop");
-        test.expect(graded && is(4, 4, 22, ROLLER) && is(4, 3, 22, DIRT), "levelling drum cuts a raised step to grade");
+        test.expect(graded && is(4, 4, 22, ROLLER) && is(4, 3, 22, DIRT), "levelling drum cuts a raised calcite step to grade");
         test.expect(is(9, 3, 22, DIRT), "trailing plough leaves soil undisturbed");
         test.expect(count(15, 21, ROCK) == 2 && count(15, 21, BRICK) == 1 && is(15, 4, 23, BRICK),
             "deployer places the selected block from the second stack");

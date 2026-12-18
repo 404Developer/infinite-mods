@@ -69,6 +69,11 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         test.step(2, this::build);
         mixedDoors(span);
         test.step(10, () -> {
+            for (String id : com.hytaleinfinite.kinetic.GroundMaterials.NATURAL) {
+                var block = Item.getAssetMap().getAsset(id);
+                test.expect(block != null && block.hasBlockType() && id.equals(block.getBlockId()),
+                    "the natural terrain palette has a native placeable item for " + id);
+            }
             for (String id : List.of(Gadgets.TERRAIN, Gadgets.PICKUP, Gadgets.GUIDE)) {
                 var tool = Item.getAssetMap().getAsset(id);
                 test.expect(tool != null && tool.getMaxStack() == 1, id + " loads as a single tool");
@@ -479,7 +484,18 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(open + 18 + world.getTps() / 2, () -> {
             test.expect(paired(Blocks.DEFAULT_STATE) && solid(), "door seals after the last occupant leaves");
-            fittings(visitor, bar, hand, motion, head, click, restore);
+            var lime = new Vector3i(x + 5, y + 3, z + 13);
+            test.place(lime.x, lime.y, lime.z, "Rock_Lime", Direction.UP);
+            visitor.stand(lime.x + .5, lime.y - 1, lime.z + 4.5);
+            stance(motion, true);
+            slot(bar, hand, new ItemStack(Gadgets.TERRAIN));
+            click(visitor, lime, true, "sample natural lime with the terrain tool");
+            test.later(click, () -> {
+                test.expect("Rock_Lime".equals(bar.getItemStack(hand).getFromMetadataOrNull("GadgetSample", Codec.STRING)),
+                    "the native lime material travels with the tool");
+                test.place(lime.x, lime.y, lime.z, "air", Direction.UP);
+                fittings(visitor, bar, hand, motion, head, click, restore);
+            });
         });
     }
 

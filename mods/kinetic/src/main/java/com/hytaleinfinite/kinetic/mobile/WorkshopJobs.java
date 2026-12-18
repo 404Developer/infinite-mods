@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.GroundMaterials;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -40,9 +41,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     // possible yield. Actual drops still try every chest before falling to the ground.
     ContainerPort capacity() { return waitForSpace ? freight : GROUND; }
 
-    static final Set<String> STONE = Set.of("Rock_Stone", "Rock_Basalt", "Rock_Marble", "Rock_Slate",
-        "Rock_Sandstone", "Rock_Granite", "Rock_Quartzite", "Rock_Shale", "Rock_Volcanic", "Rock_Limestone",
-        "Soil_Dirt", "Soil_Grass", "Soil_Clay", "Soil_Gravel", "Soil_Sand");
+    static final Set<String> STONE = GroundMaterials.NATURAL;
 
     record Stroke(String key, double seconds, BooleanSupplier action) {}
 
@@ -131,8 +130,8 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         boolean natural = STONE.contains(name) || name.startsWith("Ore_")
             || name.startsWith("Rock_") && name.endsWith("_Cobble")
             || switch (name) {
-                case "Rock_Aqua", "Rock_Calcite", "Rock_Chalk", "Rock_Dawnstone", "Rock_Ice",
-                    "Rock_Kenolite", "Rock_Lime", "Rock_Salt", "Rock_Sandstone_Red", "Rock_Sandstone_White",
+                case "Rock_Aqua", "Rock_Chalk", "Rock_Dawnstone", "Rock_Ice",
+                    "Rock_Kenolite", "Rock_Salt", "Rock_Sandstone_Red", "Rock_Sandstone_White",
                     "Soil_Mud", "Soil_Snow", "Soil_Snow_Block", "Soil_Sand_Red", "Soil_Sand_White" -> true;
                 default -> false;
             };
