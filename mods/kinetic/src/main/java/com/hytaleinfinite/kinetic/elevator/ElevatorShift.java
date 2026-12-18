@@ -9,6 +9,8 @@ import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -84,7 +86,7 @@ final class ElevatorShift {
         }
     }
 
-    private record Block(BlockType type, int rotation, @Nullable Panel panel, @Nullable MountedControl control) {
+    private record Block(BlockType type, int rotation, @Nullable Panel panel, @Nullable BlockMotion.Settings fitting) {
         Block(BlockType type, int rotation, @Nullable Panel panel) { this(type, rotation, panel, null); }
 
         @Nullable
@@ -106,6 +108,10 @@ final class ElevatorShift {
                 panel = Panel.read(stop);
             }
             int rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
+            if (MobileWorkshop.head(name)) {
+                var snapshot = CabinWorkshop.capture(world, pos, name);
+                return snapshot == null ? null : new Block(type, rotation, null, snapshot);
+            }
             if (MountedControl.handles(name)) {
                 var snapshot = MountedControl.capture(world, pos);
                 return snapshot == null ? null : new Block(type, rotation, null, snapshot);
@@ -125,7 +131,7 @@ final class ElevatorShift {
             if (before == null) {
                 return false;
             }
-            if (control != null && matches(world, pos)) return true;
+            if (fitting != null && matches(world, pos)) return true;
             if (panel != null && Blocks.withoutState(before) == Blocks.withoutState(type)
                 && rotation == Blocks.rotation(world, x, y, z).index()) {
                 if (!supportState(world, pos, type.isState() ? type.getCurrentInteractionState() : Blocks.DEFAULT_STATE)) {
@@ -208,11 +214,20 @@ final class ElevatorShift {
             }
         }
         edits.addAll(clear);
-        if (!StorageTransfer.carry(world, cargo, () -> commit(world, edits),
-            () -> rollback(world, edits, edits.size()))) return false;
+        var fittings = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (Edit edit : edits) if (edit.before.fitting != null || edit.after.fitting != null) fittings.add(edit.pos);
+        if (!fittings.isEmpty()) {
+            fittings.addAll(cargo.keySet());
+            fittings.addAll(cargo.values());
+        }
+        if (!StorageTransfer.carry(world, cargo,
+            () -> exchange(world, edits, fittings, true),
+            () -> exchange(world, edits, fittings, false))) return false;
         if (dy != 0) {
             Bonds.relocate(world, fromCells, toCells);
-            for (long pos : cargo.values()) {
+            if (!fittings.isEmpty()) {
+                WorkshopStep.arrived(world, toCells);
+            } else for (long pos : cargo.values()) {
                 var type = Blocks.withoutState(Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)));
                 var device = type == null ? null : BlockMotion.activeStorage(type.getId());
                 if (device != null) device.arrived(world, pos);
@@ -335,6 +350,13 @@ final class ElevatorShift {
         }
     }
 
+    private static boolean exchange(World world, ArrayList<Edit> edits, it.unimi.dsi.fastutil.longs.LongSet fittings,
+                                    boolean forward) {
+        if (fittings.isEmpty()) return forward ? commit(world, edits) : rollback(world, edits, edits.size());
+        return StorageTransfer.during(world, fittings::contains,
+            () -> forward ? commit(world, edits) : rollback(world, edits, edits.size()));
+    }
+
     private static boolean commit(World world, ArrayList<Edit> edits) {
         int touched = 0;
         try {
@@ -349,14 +371,14 @@ final class ElevatorShift {
             }
             // Move component data after every support and its final orientation are in place.
             // Two adjacent identical controls may trade cells without any visible block change.
-            java.util.Map<Long, Long> targets = null;
-            for (Edit edit : edits) if (edit.after.control != null) {
-                if (targets == null) targets = new java.util.HashMap<>();
-                targets.put(edit.after.control.origin(), edit.pos);
+            java.util.Map<Long, Long> targets = java.util.Map.of();
+            for (Edit edit : edits) if (edit.after.fitting instanceof MountedControl control) {
+                if (targets.isEmpty()) targets = new java.util.HashMap<>();
+                targets.put(control.origin(), edit.pos);
             }
             for (Edit edit : edits) {
                 if (!edit.after.matches(world, edit.pos)
-                    || edit.after.control != null && !edit.after.control.restoreMoved(world, edit.pos, targets)) {
+                    || edit.after.fitting != null && !edit.after.fitting.restoreMoved(world, edit.pos, targets)) {
                     return rollback(world, edits, touched);
                 }
             }
@@ -372,7 +394,7 @@ final class ElevatorShift {
             Edit edit = edits.get(--touched);
             try {
                 if (!edit.before.matches(world, edit.pos) && !edit.before.write(world, edit.pos)
-                    || edit.before.control != null && !edit.before.control.restore(world, edit.pos)) {
+                    || edit.before.fitting != null && !edit.before.fitting.restore(world, edit.pos)) {
                     LOGGER.atSevere().log("Could not restore cabin at %s", BlockPos.toString(edit.pos));
                 }
             } catch (RuntimeException failure) {

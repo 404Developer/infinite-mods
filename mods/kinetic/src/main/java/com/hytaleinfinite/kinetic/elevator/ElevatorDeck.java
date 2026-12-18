@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponen
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -104,13 +105,14 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
         // previous support shape. Reserve headroom for the actual stance as well.
         int high = Math.max((int) Math.ceil(feet), Math.ceilDiv(Math.max(step, next), STEPS)) + 1 - y;
         var custom = new BitSet();
+        boolean workshop = false;
         var columns = floor.columns();
         for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long pos = panel(center, bit);
             String name = id(world, pos);
             if (bit == 4 && !CONTROLS.equals(name)) return "Check the elevator controls";
             if (bit != 4 && !PLATFORM.equals(name)) {
-                if (!joined.get(CabinCells.slot(bit, 0)) || MountedControl.handles(name)
+                if (!joined.get(CabinCells.slot(bit, 0)) || MountedControl.handles(name) || MobileWorkshop.head(name)
                     || !ElevatorCabin.movable(world, pos) || !ElevatorCabin.full(world, pos)) {
                     return "Use intact full building blocks for the glued floor";
                 }
@@ -157,6 +159,8 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                     custom.set(CabinCells.slot(bit, h));
                 } else if (!ElevatorCabin.movable(world, from)) {
                     return "Use intact building blocks for the cabin and remove attachments";
+                } else if (MobileWorkshop.head(block)) {
+                    workshop = true;
                 } else if ((!joined.isEmpty() || controls.glue != 0) && !CabinFrames.parts().contains(block)
                         && !GATE.equals(block) && !MountedControl.handles(block) && ElevatorCabin.full(world, from)) {
                     custom.set(CabinCells.slot(bit, h));
@@ -190,6 +194,10 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
             return "Restore the original cabin blocks before travelling";
         }
         if (commit) {
+            if (dy != 0 && workshop) {
+                String busy = CabinWorkshop.visit(this, load, dy);
+                if (busy != null) return busy;
+            }
             if (!ElevatorShift.apply(this, load, dy, next, controls.glue & bonded, custom)) {
                 return "Could not move the whole cabin";
             }

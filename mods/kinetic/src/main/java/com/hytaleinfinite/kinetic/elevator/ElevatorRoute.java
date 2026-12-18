@@ -311,6 +311,7 @@ final class ElevatorRoute {
             stop("Waiting for the landing to load");
             return;
         }
+        if (rpm * dt > 12.8 && CabinWorkshop.equipped(deck)) rpm = 12.8 / dt;
         var move = lift.plan(target, rpm, dt);
         int direction = target > lift.height() ? 1 : -1;
         boolean moving = !lift.here(target);

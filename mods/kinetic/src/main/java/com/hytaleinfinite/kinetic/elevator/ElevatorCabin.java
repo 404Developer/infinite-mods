@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -220,6 +221,8 @@ final class ElevatorCabin {
             && !KineticNetworks.of(world).isSwept(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos))
             && (Elevators.GATE.equals(Blocks.withoutState(type).getId())
                 ? ElevatorStop.at(world, pos) != null
+                : MobileWorkshop.head(Blocks.withoutState(type).getId())
+                ? BlockMotion.carryable(world, pos) && CabinWorkshop.capture(world, pos, Blocks.withoutState(type).getId()) != null
                 : MountedControl.handles(Blocks.withoutState(type).getId())
                 ? BlockMotion.carryable(world, pos) && MountedControl.capture(world, pos) != null
                 : type.getBlockEntity() == null && Blocks.withoutState(type).getBlockEntity() == null

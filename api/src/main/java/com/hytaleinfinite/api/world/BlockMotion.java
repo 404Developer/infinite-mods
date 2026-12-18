@@ -93,7 +93,7 @@ public final class BlockMotion {
 
     private record Fitting(long from, long to, Settings settings) {}
 
-    /** For non-inventory components only. These require a transaction and cannot be cut as scenery. */
+    /** For components with explicit snapshots, including any private slots. These cannot be cut as scenery. */
     public static void registerFitting(String block, Capture capture) {
         if (FITTINGS.putIfAbsent(block, capture) != null) {
             throw new IllegalArgumentException("Fitting already registered for " + block);

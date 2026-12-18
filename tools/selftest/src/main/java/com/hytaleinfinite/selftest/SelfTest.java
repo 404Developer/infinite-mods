@@ -436,6 +436,7 @@ final class SelfTest {
                 var lift = new ElevatorTests(this, world, WORKS + 2, 2, OZ + 2);
                 int last = Math.max(lift.schedule(), new CabinGlueTests(this, world, YARD + 12, 226, OZ + 12).schedule());
                 last = Math.max(last, new CustomCabinTests(this, world, MOVING + 2, 226, OZ + 2).schedule());
+                last = Math.max(last, new LiftWorkshopTests(this, world, YARD + 23, 226, OZ + 22).schedule());
                 step(last + 5, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();
@@ -893,6 +894,7 @@ final class SelfTest {
         screens.visit(glue::use);
         // Give the shaft and the track dry cells above any generated pools.
         last = Math.max(last, new CustomCabinTests(this, world, MOVING + 2, 226, OZ + 2).schedule());
+        last = Math.max(last, new LiftWorkshopTests(this, world, YARD + 23, 226, OZ + 22).schedule());
         last = Math.max(last, new GlueTrainTests(this, world, MOVING + 2, 258, OZ + 2).schedule());
         last = Math.max(last, new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).schedule());
         last = Math.max(last, new JunctionTests(this, world, MAIN_LINE + 16, 264, OZ + 23).schedule());

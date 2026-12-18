@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
@@ -77,8 +78,9 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     public boolean install(World world, long pos) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var next = at(world, x, y, z);
-        if (next == null || !next.contents().isEmpty() && (!java.util.Objects.equals(hand, next.hand)
-                || !products().equals(next.products()))) return false;
+        if (next == null || !next.contents().isEmpty() && !StorageTransfer.moving(world, pos)) return false;
+        // Consecutive identical blocks can exchange cells without a block write.
+        next.returns.clear();
         copyInto(next);
         next.retired = false;
         next.cancel();
