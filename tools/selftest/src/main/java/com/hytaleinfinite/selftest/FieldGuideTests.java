@@ -152,6 +152,20 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         topics("outlets", "Basin_Sponge", "Soaked_Sponge");
         topics("screens", "Mist_Screen", "Ember_Screen", "Kiln_Screen");
         topics("haunting", "Ember_Cage", "Veil_Brazier", "Veil_Bell");
+        topics("junctions", "Curved_Rail", "Switch_Rail", "Crossing_Rail");
+        topics("grades", "Ramp_Rail", "Powered_Rail", "Controller_Rail");
+        topics("lineside", "Station_Post", "Signal_Post", "Detector_Post");
+        topics("wagon", "Rail_Stop");
+        topics("cart", "Cart_Assembler");
+        topics("sections", "Rail_Signal");
+        for (String gauge : List.of("Standard_", "Wide_")) {
+            topics("freeform", gauge + "Rail");
+            topics("junctions", gauge + "Curved_Rail", gauge + "Switch_Rail", gauge + "Crossing_Rail");
+            topics("grades", gauge + "Ramp_Rail", gauge + "Powered_Rail", gauge + "Controller_Rail");
+            topics("sections", gauge + "Rail_Signal");
+            topics("wagon", gauge + "Rail_Stop");
+            topics("cart", gauge + "Cart_Assembler");
+        }
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null

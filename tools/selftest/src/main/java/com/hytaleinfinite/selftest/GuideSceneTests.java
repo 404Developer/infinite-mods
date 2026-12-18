@@ -88,6 +88,33 @@ record GuideSceneTests(SelfTest test) {
                             && GuideScene.frame(lesson, 1, 4).pieces().getLast().item().equals("Kinetic_Veil_Bell"),
                         "the blue flame changes the bell after switching fuels");
                 }
+                case "junctions" -> {
+                    var forward = GuideScene.frame(lesson, 1, 3.75).pieces().getLast().center();
+                    var left = GuideScene.frame(lesson, 1, 7.75).pieces().getLast().center();
+                    var right = GuideScene.frame(lesson, 2, 7.75).pieces().getLast().center();
+                    test.expect(forward.x > 1.9 && left.z < -1.9 && right.z > 1.9,
+                        "the points change from straight to left while the open crossing permits a right turn");
+                }
+                case "grades" -> {
+                    var bottom = GuideScene.frame(lesson, 0, 0).pieces().getLast().center();
+                    var top = GuideScene.frame(lesson, 0, 5.5).pieces().getLast().center();
+                    test.expect(Math.abs(top.y - bottom.y - 1) < 1e-6
+                            && GuideScene.frame(lesson, 1, 2.9).pieces().getLast().center().x == 0,
+                        "a one-block ramp and a powered rail waiting for a signal");
+                }
+                case "lineside" -> {
+                    test.expect(GuideScene.frame(lesson, 2, 3).pieces().stream().anyMatch(p -> p.state().equals("Active"))
+                            && GuideScene.frame(lesson, 2, 4.5).pieces().stream().noneMatch(p -> p.state().equals("Active")),
+                        "the detector post follows the load across its linked rail");
+                }
+                case "sections" -> {
+                    var held = GuideScene.frame(lesson, 1, 3).pieces();
+                    var released = GuideScene.frame(lesson, 1, 6.75).pieces();
+                    test.expect(held.stream().noneMatch(p -> p.state().equals("Clear")) && held.getLast().center().x == -2
+                            && released.stream().filter(p -> p.state().equals("Clear")).count() == 2
+                            && released.getLast().center().x > 2,
+                        "a chain signal holds before the switch until the selected exit clears");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

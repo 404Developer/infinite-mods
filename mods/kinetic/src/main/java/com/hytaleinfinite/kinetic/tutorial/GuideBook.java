@@ -66,7 +66,10 @@ public final class GuideBook {
     /** Prefer a part's working lesson over a passing appearance in another build. */
     public static Lesson topic(List<Lesson> book, String block) {
         if (block.isEmpty()) return null;
-        String preferred = switch (block) {
+        // Gauge variants share the same controls. Keep the exact ID for the illustrated step below.
+        String part = block.startsWith("Kinetic_Standard_") ? "Kinetic_" + block.substring("Kinetic_Standard_".length())
+            : block.startsWith("Kinetic_Wide_") ? "Kinetic_" + block.substring("Kinetic_Wide_".length()) : block;
+        String preferred = switch (part) {
             case "Kinetic_Belt", "Kinetic_Funnel" -> "belt";
             case "Kinetic_Chute" -> "chutes";
             case "Kinetic_Smart_Observer", "Kinetic_Threshold_Switch" -> "sensing";
@@ -78,7 +81,6 @@ public final class GuideBook {
             case "Kinetic_Chain_Junction" -> "chain";
             case "Kinetic_Mobile_Deployer" -> "tend";
             case "Kinetic_Elevator_Platform" -> "lift";
-            case "Kinetic_Rail_Signal" -> "dispatch";
             case "Circuitry_Field_Detector", "Circuitry_Field_Channel" -> "laps";
             case "Kinetic_Filtered_Funnel" -> "batches";
             case "Kinetic_Item_Hatch" -> "deposit";
@@ -88,6 +90,12 @@ public final class GuideBook {
             case "Kinetic_Basin_Sponge", "Kinetic_Soaked_Sponge" -> "outlets";
             case "Kinetic_Mist_Screen", "Kinetic_Ember_Screen", "Kinetic_Kiln_Screen" -> "screens";
             case "Kinetic_Ember_Cage", "Kinetic_Veil_Brazier", "Kinetic_Veil_Bell" -> "haunting";
+            case "Kinetic_Curved_Rail", "Kinetic_Switch_Rail", "Kinetic_Crossing_Rail" -> "junctions";
+            case "Kinetic_Ramp_Rail", "Kinetic_Powered_Rail", "Kinetic_Controller_Rail" -> "grades";
+            case "Kinetic_Station_Post", "Kinetic_Signal_Post", "Kinetic_Detector_Post" -> "lineside";
+            case "Kinetic_Rail_Stop" -> "wagon";
+            case "Kinetic_Cart_Assembler" -> "cart";
+            case "Kinetic_Rail_Signal" -> "sections";
             default -> construction(block);
         };
         Lesson first = null;
@@ -978,6 +986,42 @@ public final class GuideBook {
                 "A Veil Brazier also gives the stream a cold flame. Leave a Workshop Bell on the Depot beyond it. Collect the Veil Bell."),
             step("Veil_Bell", "Ring",
                 "Place and ring the Veil Bell to mark dim spawning grounds. Check the floor around each mark. The bell recharges in 3.25 seconds.")),
+        lesson("junctions", "Choosing a route", Section.RAIL, Scene.TRAIN,
+            "rail switch points crossing curves line bend fork branch standard wide compact left right",
+            "Leave two matching plain rails on each side of a sweeping Standard or Wide bend.",
+            step("Curved_Rail", "Bend",
+                "Turn a Curved Rail to meet both tracks at a right angle. Use the same gauge on both sides."),
+            step("Switch_Rail", "Branch",
+                "Crouch and press F on a free switch to choose left or right. Press F to throw it. A signal or a matching line also selects the branch."),
+            step("Crossing_Rail", "Cross",
+                "Run two tracks through the crossing at one level. Trains run straight. Crouch and press F empty-handed to allow turns. Only one train can enter.")),
+        lesson("grades", "Climb and brake", Section.RAIL, Scene.TRAIN,
+            "standard wide compact freight rail ramp arrow direction uphill power speed controller strength",
+            "With inputs at both ends, the Controller Rails between them blend the two strengths.",
+            step("Ramp_Rail", "Grade",
+                "Place the ramp at the lower level with its brass arrows pointing uphill. Continue the track one block higher. Trains can return downhill."),
+            step("Powered_Rail", "Brake",
+                "An unpowered rail of this kind holds a wagon. Send power to boost it. On an empty Powered Rail, press F to switch manual power."),
+            step("Controller_Rail", "Speed",
+                "A signal from 0 to 15 sets speed along a run of Controller Rails. Wrench one to reverse its arrows. By default, an input reaches eight rails each way.")),
+        lesson("lineside", "Trackside posts", Section.RAIL, Scene.TRAIN,
+            "rail trackside detector signal station post turn curve crossing ramp occupancy freight item filter canister",
+            "Hold the post and press F on a free rail. Place it within 16 blocks. Each post needs its own rail.",
+            step("Station_Post", "Station",
+                "Select a plain rail, bend, crossing or ramp. Place the post beside the line and use a Rail Timetable on it to name the stop."),
+            step("Signal_Post", "Signal",
+                "Press F at the signal to hold or release a train. Crouch and press F to change mode. Crouch and wrench for a red output on the right."),
+            step("Detector_Post", "Freight",
+                "Press F with an item, filled canister or filter card. The post sends a signal when a train with matching freight reaches its linked rail.")),
+        lesson("sections", "Protect a junction", Section.RAIL, Scene.TRAIN,
+            "signal standard wide compact block chain one way exit free amber red section stop switch",
+            "Red holds the train. Amber allows travel toward a stop, signal or track end.",
+            step("Rail_Signal", "Block",
+                "Face an arrow along the route. Place a second signal beyond the junction. The first protects the track between them. Power holds a signal red."),
+            step("Standard_Rail_Signal", "Chain",
+                "Crouch and press F to choose chain mode on the entry signal. It checks the exit as well. Keep an ordinary block signal after the junction."),
+            step("Wide_Rail_Signal", "One way",
+                "Cycle again for one-way mode or one-way chain. A train cannot pass against that arrow. Provide a second route for its return.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",
