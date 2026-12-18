@@ -288,6 +288,9 @@ final class WagonAssembly {
     private static String movementIssue(World world, long pos, String id) {
         if (WagonFurniture.accepts(BlockType.getAssetMap().getAsset(id)))
             return WagonFurniture.issue(world, pos, id);
+        if (CoachFittings.handles(id))
+            return BlockMotion.carryable(world, pos) && CoachFittings.capture(world, pos, id) >= 0
+                ? null : "Check the fitting and switch state";
         if (Gadgets.DOOR.equals(id))
             return WorkshopDoor.travelMode(world, pos) >= 0 ? null : "Close the workshop door first";
         if (MountedControl.handles(id))

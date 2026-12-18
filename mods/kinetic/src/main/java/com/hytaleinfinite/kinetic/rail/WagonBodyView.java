@@ -34,7 +34,7 @@ final class WagonBodyView {
     private final String[] filled;
     private final Vector3d[] offsets;
     private final boolean[] seats;
-    private final boolean[] cargo;
+    private final boolean[] interactive;
     private final int[] rotations;
     private final Rotation3f[] orientations = new Rotation3f[RotationTuple.VALUES.length];
     private final Vector3d center = new Vector3d();
@@ -51,7 +51,7 @@ final class WagonBodyView {
         offsets = new Vector3d[size];
         Arrays.setAll(offsets, i -> new Vector3d());
         seats = new boolean[size];
-        cargo = new boolean[size];
+        interactive = new boolean[size];
         rotations = new int[size];
     }
 
@@ -73,7 +73,7 @@ final class WagonBodyView {
     private void bind(World world, int i, WagonBody.Part block) {
         String id = block.id();
         seats[i] = RailRiders.coachSeat(id);
-        cargo[i] = RailCargo.accessible(id);
+        interactive[i] = RailCargo.accessible(id) || CoachFittings.handles(id);
         if (tools[i] != null && !tools[i].id.equals(id)) {
             tools[i].remove(world);
             tools[i] = null;
@@ -161,7 +161,7 @@ final class WagonBodyView {
                 }
             }
             boolean door = TrainDoors.panel(blocks.get(i).id());
-            if (!moved && !seats[i] && !cargo[i] && !door && tools[i] == null && filled[i] == null && prop.live(world) != null) {
+            if (!moved && !seats[i] && !interactive[i] && !door && tools[i] == null && filled[i] == null && prop.live(world) != null) {
                 visible = true;
                 continue;
             }
@@ -174,6 +174,7 @@ final class WagonBodyView {
             }
             String id = seats[i] ? RailRiders.visual(world, wagon, block) : block.id();
             if (door) id = TrainDoors.model(wagon, block);
+            else if (interactive[i] && CoachFittings.handles(id)) id = CoachFittings.model(wagon, block);
             if (RailWorkshopCargo.BURNER.equals(id) && wagon.workshop != null) {
                 var burner = wagon.workshop.burner(block);
                 var base = BlockType.getAssetMap().getAsset(id);
@@ -185,7 +186,7 @@ final class WagonBodyView {
                 if (hold != null && hold.filled()) id = filled[i];
             }
             if (!move(world, prop, id, center, turn)) continue;
-            if (seats[i] || cargo[i]) RailSeatTargets.attach(world, wagon, block, prop);
+            if (seats[i] || interactive[i]) RailSeatTargets.attach(world, wagon, block, prop);
             visible = true;
         }
         pose = at;

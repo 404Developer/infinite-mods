@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
@@ -96,6 +97,8 @@ public final class RailWorkshopCargo {
                 && tool == null && hold == null && control == null && funnel == null && burner == null;
             if (burner != null || BURNER.equals(id)) return burner != null && BURNER.equals(id)
                 && tool == null && hold == null && control == null && funnel == null;
+            if (CoachFittings.handles(id)) return tool == null && hold == null && control == null && funnel == null
+                && CoachFittings.valid(id, setting);
             if (Gadgets.DOOR.equals(id)) return tool == null && hold == null && control == null
                 && funnel == null && setting >= 0 && setting <= 2;
             if (control != null) return tool == null && hold == null && funnel == null && control.matches(id);
@@ -134,6 +137,8 @@ public final class RailWorkshopCargo {
     private final Long2ObjectLinkedOpenHashMap<Mount> mounts = new Long2ObjectLinkedOpenHashMap<>();
     private List<MobileHold> holds = List.of();
     private final List<Burner> burners = new ArrayList<>();
+    private final List<Mount> buttons = new ArrayList<>();
+    private int signalTime;
 
     private RailWorkshopCargo() {}
 
@@ -146,12 +151,15 @@ public final class RailWorkshopCargo {
             if (m.toolbox != null && !m.hold.protectDrawers()) throw new IllegalArgumentException("Invalid toolbox drawers");
             if (m.hold != null && BlockMotion.activeStorage(m.id) == null) cargo.add(m.hold);
             if (m.burner != null) burners.add(m.burner);
+            var control = SignalFittings.control(m.id);
+            if (control != null && control.pulse() > 0) buttons.add(m);
         }
         holds = List.copyOf(cargo);
     }
 
     RailWorkshopCargo copy() {
         var copy = new RailWorkshopCargo();
+        copy.signalTime = signalTime;
         copy.read(mounts.values().stream().map(Mount::copy).toArray(Mount[]::new));
         return copy;
     }
@@ -177,9 +185,49 @@ public final class RailWorkshopCargo {
         return m != null && m.id.equals(part.id()) ? m.burner : null;
     }
 
-    boolean burn(World world) {
-        if (burners.isEmpty()) return false;
+    /** Onboard lamps use the six face neighbours of their glued body, independent of train heading. */
+    private boolean supplied(Mount target) {
+        if (!target.id.endsWith("_Strip_Light")) return false;
+        for (var face : Direction.ALL) {
+            var m = mounts.get(BlockPos.offset(target.offset, face));
+            if (m != null && m.setting > 0 && SignalFittings.control(m.id) != null) return true;
+        }
+        return false;
+    }
+
+    public boolean active(Part part) {
+        var m = mounts.get(part.local());
+        return m != null && m.id.equals(part.id()) && CoachFittings.handles(m.id) && (m.setting > 0 || supplied(m));
+    }
+
+    boolean operate(Part part) {
+        var m = mounts.get(part.local());
+        if (m == null || !m.id.equals(part.id()) || !CoachFittings.handles(m.id) || supplied(m)) return false;
+        var control = SignalFittings.control(m.id);
+        if (control != null && control.pulse() > 0) {
+            if (m.setting > 0) return false;
+            m.setting = control.pulse();
+        } else m.setting = 1 - m.setting;
+        return true;
+    }
+
+    private boolean pulse(World world) {
+        if (buttons.isEmpty()) return false;
+        int tps = Math.max(1, world.getTps());
+        signalTime += 20;
+        int elapsed = signalTime / tps;
+        signalTime %= tps;
+        if (elapsed == 0) return false;
         boolean changed = false;
+        for (var button : buttons) if (button.setting > 0) {
+            button.setting = Math.max(0, button.setting - elapsed);
+            changed = true;
+        }
+        return changed;
+    }
+
+    boolean advance(World world) {
+        boolean changed = pulse(world);
         for (var burner : burners) {
             if (burner.fixed() || burner.left() <= 0) continue;
             burner.burn(1f / Math.max(1, world.getTps()));
@@ -251,7 +299,7 @@ public final class RailWorkshopCargo {
 
     static boolean attachment(String id) {
         return MobileWorkshop.attachment(id) || MountedMachines.standard(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
-            || Gadgets.DOOR.equals(id) || BURNER.equals(id) || ordinary(id);
+            || CoachFittings.handles(id) || Gadgets.DOOR.equals(id) || BURNER.equals(id) || ordinary(id);
     }
 
     /** Refuse a mismatched manifest before changing a single cell. */
@@ -294,6 +342,14 @@ public final class RailWorkshopCargo {
                 if (burner == null) return false;
                 var mount = new Mount(key, id, null, null);
                 mount.burner = burner.clone();
+                pending.put(key, mount);
+                return true;
+            }
+            if (CoachFittings.handles(id)) {
+                if (pending.containsKey(key)) return true;
+                var mount = new Mount(key, id, null, null);
+                mount.setting = CoachFittings.capture(world, pos, id);
+                if (!mount.valid()) return false;
                 pending.put(key, mount);
                 return true;
             }
@@ -404,6 +460,8 @@ public final class RailWorkshopCargo {
                 if (burner == null) return false;
                 burner.restore(entry.burner);
                 BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            } else if (CoachFittings.handles(entry.id)) {
+                if (!CoachFittings.restore(world, pos, entry.id, entry.setting)) return false;
             } else if (Gadgets.DOOR.equals(entry.id)) {
                 if (!WorkshopDoor.lower(world, pos, entry.setting)) return false;
             } else if (entry.control != null) {

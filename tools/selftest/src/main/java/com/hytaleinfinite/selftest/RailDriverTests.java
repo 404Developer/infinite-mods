@@ -66,6 +66,8 @@ import com.hytaleinfinite.kinetic.rail.RailWait;
 import com.hytaleinfinite.kinetic.rail.RailSeatTargets;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
+import com.hytaleinfinite.kinetic.rail.RailWorkshopCargo;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -408,7 +410,8 @@ final class RailDriverTests {
         var model = store.getComponent(actor, ModelComponent.getComponentType());
         var eye = new Vector3d(store.getComponent(actor, TransformComponent.getComponentType()).getPosition());
         eye.y += model == null || model.getModel() == null ? 1.6 : model.getModel().getEyeHeight(actor, store);
-        double height = y + (row == SHUTTLE || id.startsWith("Furniture_") || MobileWorkshop.CHEST.equals(id) ? 2.5 : 1.5);
+        double height = y + (row == SHUTTLE || id.startsWith("Furniture_") || MobileWorkshop.CHEST.equals(id)
+            || id.equals("Signals_Lever") || id.equals("Signals_Button") || id.equals("Kinetic_Riveted_Floor_Hatch") ? 2.5 : 1.5);
         var fitting = BlockType.getAssetMap().getAsset(id);
         var head = store.getComponent(actor, HeadRotation.getComponentType());
         store.forEachChunk(BlockEntity.getComponentType(), (chunk, entities) -> {
@@ -416,7 +419,7 @@ final class RailDriverTests {
                 var ref = chunk.getReferenceTo(i);
                 var block = entities.getComponent(ref, BlockEntity.getComponentType());
                 var at = entities.getComponent(ref, TransformComponent.getComponentType());
-                if (at == null || at.getPosition().distanceSquared(x + column, height, z + row + .5) > .0001) continue;
+                if (at == null || at.getPosition().distanceSquared(column == -1 ? at.getPosition().x : x + column, height, z + row + .5) > .0001) continue;
                 var type = BlockType.getAssetMap().getAsset(block.getBlockTypeKey());
                 if (Blocks.withoutState(type) != fitting || ++attempt.props != 1) continue;
                 var target = at.getRotation().transform(point.div(32)).add(at.getPosition());
@@ -1353,7 +1356,7 @@ final class RailDriverTests {
                     "the bird is free and cannot be recaptured immediately");
                 if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
                 prepare();
-                leadPassenger(player, () -> coachChair(player, () -> coachCargo(player, () -> conductor(player, then))));
+                leadPassenger(player, () -> coachChair(player, () -> coachCargo(player, () -> coachSwitches(player, () -> conductor(player, then)))));
             });
         });
     }
@@ -1461,6 +1464,85 @@ final class RailDriverTests {
             test.expect(!RailRiders.riding(world, actor) && WagonBody.attach(world, BlockPos.pack(x + 10, y, z + LINE), true) == 2
                 && chair.equals(Blocks.type(world, x + 10, y + 2, z + LINE).getId()),
                 "return an ordinary chair after the passenger steps off · " + at(10, LINE).bodyStatus());
+            prepare();
+            then.run();
+        });
+    }
+
+    private static boolean switched(Rail rail, String id) {
+        var cargo = RailWorkshopCargo.aboard(rail);
+        return cargo != null && rail.body() != null && rail.body().parts().stream()
+            .anyMatch(part -> part.id().equals(id) && cargo.active(part));
+    }
+
+    private void coachSwitches(PretendPlayer player, Runnable then) {
+        String lever = "Signals_Lever", button = "Signals_Button", light = "Kinetic_Riveted_Strip_Light";
+        String hatch = "Kinetic_Riveted_Floor_Hatch";
+        platform(player, LINE, 5.5);
+        var actor = player.ref().getReference();
+        long car = BlockPos.pack(x + 5, y, z + LINE);
+        long floor = BlockPos.offset(car, UP);
+        for (int i = 3; i <= 13; i++) {
+            for (int j = -1; j <= 1; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, i == 10 ? Rail.POWERED : Rail.STRAIGHT, EAST);
+        }
+        test.later(4, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED, "park a wagon with a light circuit");
+            for (int i = 5; i <= 8; i++) put(i, 1, LINE, "Wood_Hardwood_Planks");
+            put(5, 2, LINE, lever);
+            put(6, 2, LINE, light);
+            put(7, 2, LINE, button);
+            put(8, 2, LINE, hatch);
+        });
+        test.later(9, () -> {
+            long lamp = BlockPos.offset(floor, EAST), lid = BlockPos.offset(floor, 3, 0, 0);
+            test.expect(Bonds.join(world, floor, lid) == 3 && Bonds.join(world, lamp, BlockPos.offset(lamp, UP)) == 1
+                && Bonds.join(world, lid, BlockPos.offset(lid, UP)) == 1 && WagonBody.attach(world, car, false) == 8
+                && !switched(at(5, LINE), light), "lift the deck with both switches · " + at(5, LINE).bodyStatus());
+        });
+        test.later(15, () -> {
+            var result = hit(actor, LINE, lever, new Vector3d(0, -10, 0), true, 5.5);
+            test.expect(!result.used && result.events == 1 && !switched(at(5, LINE), lever),
+                "check permission before switching · " + result.props + " props");
+        });
+        test.later(19, () -> {
+            var result = hit(actor, LINE, lever, new Vector3d(0, -10, 0), false, 5.5);
+            var saved = Rail.CODEC.decode(Rail.CODEC.encode(at(5, LINE), new ExtraInfo()), new ExtraInfo());
+            test.expect(result.used && switched(at(5, LINE), lever) && switched(saved, light),
+                "a lever lights an adjacent strip across a save · " + result.events + " events");
+        });
+        test.later(25, () -> {
+            var result = hit(actor, LINE, lever, new Vector3d(0, -10, 0), false, 5.5);
+            test.expect(result.used && !switched(at(5, LINE), light), "switch off the carriage lamp");
+            platform(player, LINE, 7.5);
+        });
+        test.later(31, () -> {
+            var result = hit(actor, LINE, button, new Vector3d(0, -14, 0), false, 7.5);
+            test.expect(result.used && switched(at(5, LINE), button) && switched(at(5, LINE), light),
+                "pulse a carriage light with F · " + result.props + " props");
+        });
+        test.later(40, () -> {
+            var result = hit(actor, LINE, hatch, new Vector3d(0, 12, 0), false, 8.5);
+            test.expect(result.used && switched(at(5, LINE), hatch), "open the carriage hatch · " + result.props + " props");
+            platform(player, LINE, 6.5);
+        });
+        test.later(71, () -> {
+            test.expect(!switched(at(5, LINE), button) && !switched(at(5, LINE), light), "release the button while parked");
+            test.expect(use(5, LINE, "", false) == RELEASED, "release the carriage with working switches");
+        });
+        test.later(93, () -> {
+            var result = hit(actor, LINE, lever, new Vector3d(0, -10, 0), false, -1);
+            test.expect(result.used, "operate a moving lever · " + result.props + " props · " + result.events + " events");
+        });
+        test.later(168, () -> {
+            test.expect(switched(at(10, LINE), light) && switched(at(10, LINE), hatch)
+                && use(10, LINE, "", false) == POWER && use(10, LINE, "", false) == PARKED
+                && WagonBody.attach(world, BlockPos.pack(x + 10, y, z + LINE), true) == 8,
+                "land the lit carriage and open hatch");
+        });
+        test.later(173, () -> {
+            test.expect(SignalFittings.control(lever).read(world, BlockPos.pack(x + 10, y + 2, z + LINE)) > 0
+                && Blocks.state(world, x + 13, y + 2, z + LINE).equals("Manual"), "return the operated controls");
             prepare();
             then.run();
         });

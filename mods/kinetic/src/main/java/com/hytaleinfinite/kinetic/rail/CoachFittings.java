@@ -1,0 +1,72 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.signal.SignalFittings;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.Blocks;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** The mounted control changes the same local setting that will be returned to the workshop. */
+final class CoachFittings {
+    private CoachFittings() {}
+
+    static boolean handles(String id) {
+        return SignalFittings.control(id) != null || SignalFittings.fitting(id)
+            || BlockMotion.hinge(id) && id.endsWith("_Trapdoor");
+    }
+
+    static int capture(World world, long pos, String id) {
+        var control = SignalFittings.control(id);
+        if (control != null) return control.read(world, pos);
+        String state = Blocks.state(world, x(pos), y(pos), z(pos));
+        return state.equals("Manual") || state.equals("OpenDoorOut") ? 1 : 0;
+    }
+
+    static boolean valid(String id, int setting) {
+        var control = SignalFittings.control(id);
+        int max = control == null ? 1 : Math.max(1, control.pulse());
+        return setting >= 0 && setting <= max;
+    }
+
+    static boolean restore(World world, long pos, String id, int setting) {
+        var control = SignalFittings.control(id);
+        if (control != null) return control.restore(world, pos, setting);
+        if (setting == 0) return true;
+        return Blocks.setState(world, x(pos), y(pos), z(pos), state(id));
+    }
+
+    static String state(String id) {
+        if (BlockMotion.hinge(id)) return "OpenDoorOut";
+        return SignalFittings.control(id) == null ? "Manual" : "On";
+    }
+
+    static boolean active(Wagon wagon, WagonBody.Part part) {
+        return wagon.workshop != null && wagon.workshop.active(part);
+    }
+
+    static String model(Wagon wagon, WagonBody.Part part) {
+        if (!active(wagon, part)) return part.id();
+        var base = BlockType.getAssetMap().getAsset(part.id());
+        var type = base == null ? null : base.getBlockForState(state(part.id()));
+        return type == null ? part.id() : type.getId();
+    }
+
+    static boolean use(World world, long pos, Rail rail, @Nullable WagonBody.Part part) {
+        var car = rail.car;
+        if (car == null || car.body == null || car.body.standing != 0 || car.workshop == null
+            || part == null || !handles(part.id())) return false;
+        if (SignalFittings.control(part.id()) == null && !part.id().endsWith("_Strip_Light") && active(car, part)) {
+            var pose = WagonPose.loadedBody(world, pos, car);
+            if (pose == null) return false;
+            var point = pose.center(part.dx(), part.dy(), part.dz(), car.body.forward());
+            long cell = pack((int) Math.floor(point.x), (int) Math.floor(point.y), (int) Math.floor(point.z));
+            if (BlockMotion.occupied(world, cell)) return false;
+        }
+        if (!car.workshop.operate(part)) return false;
+        Railways.changed(world, pos, rail);
+        return true;
+    }
+}

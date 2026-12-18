@@ -1686,6 +1686,7 @@ customUI.guide.next = Next
 
 interactionHints.board = Board
 interactionHints.onboardCargo = Open carriage cargo
+interactionHints.onboardSwitch = Operate on board
 mobile.trainTitle = Carriage Cargo
 rail.block_post = Block signal. Check the section ahead.
 rail.chain_post = Chain signal. Enter the junction only when the selected exit is clear.

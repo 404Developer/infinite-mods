@@ -56,14 +56,14 @@ public final class RailSeatTargets implements Resource<EntityStore> {
     private enum Result { MISS, BLOCKED, USED }
 
     /** The link dies with its prop. A copied entity cannot impersonate the original. */
-    private record Target(Wagon wagon, RailSeat seat, BlockProp prop, RailSeatMotion motion) implements Component<EntityStore> {
-        @Override public Target clone() { return new Target(wagon, seat, prop, motion.copy()); }
+    private record Target(Wagon wagon, RailSeat seat, BlockProp prop, RailSeatMotion motion, String visual) implements Component<EntityStore> {
+        @Override public Target clone() { return new Target(wagon, seat, prop, motion.copy(), visual); }
     }
 
     public static void setup(JavaPlugin plugin) {
         registry = plugin.getEntityStoreRegistry().registerResource(RailSeatTargets.class, RailSeatTargets::new);
         type = plugin.getEntityStoreRegistry().registerComponent(Target.class,
-            () -> new Target(null, null, null, new RailSeatMotion()));
+            () -> new Target(null, null, null, new RailSeatMotion(), ""));
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticRailBoard", Board.class, Board.CODEC);
         RailControlInput.start();
     }
@@ -80,14 +80,19 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         var existing = store.getComponent(ref, type);
         String id = part == null ? wagon.fitting.getItemId() : part.id();
         boolean controls = RailSeat.CAB.equals(id);
+        boolean fitting = part != null && CoachFittings.handles(id);
+        String visual = fitting ? CoachFittings.model(wagon, part) : id;
         if (existing != null && existing.wagon == wagon && existing.prop == prop
             && existing.seat.part() == part && existing.seat.id().equals(id)) {
             boolean rotated = !existing.motion.current().turn.equals(turn);
             existing.motion.move(world.getTick(), transform.getPosition(), turn);
-            if (!rotated) return;
+            if (!rotated && existing.visual.equals(visual)) return;
+            if (!existing.visual.equals(visual)) {
+                store.putComponent(ref, type, new Target(wagon, existing.seat, prop, existing.motion, visual));
+            }
             var bounds = store.getComponent(ref, BoundingBox.getComponentType());
             if (bounds != null) {
-                bounds.setBoundingBox(RailSeatSight.bounds(turn, id));
+                bounds.setBoundingBox(RailSeatSight.bounds(turn, visual));
                 return;
             }
         }
@@ -96,16 +101,17 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         var interactions = new Interactions();
         interactions.setInteractionId(InteractionType.Use, ROOT);
         interactions.setInteractionHint(controls ? "kinetic.interactionHints.controls"
+            : fitting ? "kinetic.interactionHints.onboardSwitch"
             : RailCargo.accessible(id) ? "kinetic.interactionHints.onboardCargo" : "kinetic.interactionHints.board");
         if (store.getComponent(ref, NetworkId.getComponentType()) == null) {
             store.addComponent(ref, NetworkId.getComponentType(), new NetworkId(world.getEntityStore().takeNextNetworkId()));
         }
         store.tryRemoveComponent(ref, Intangible.getComponentType());
-        store.putComponent(ref, BoundingBox.getComponentType(), new BoundingBox(RailSeatSight.bounds(turn, id)));
+        store.putComponent(ref, BoundingBox.getComponentType(), new BoundingBox(RailSeatSight.bounds(turn, visual)));
         store.putComponent(ref, Interactions.getComponentType(), interactions);
         store.putComponent(ref, Interactable.getComponentType(), Interactable.INSTANCE);
         var motion = new RailSeatMotion(world.getTick(), transform.getPosition(), turn);
-        store.putComponent(ref, type, new Target(wagon, new RailSeat(id, part), prop, motion));
+        store.putComponent(ref, type, new Target(wagon, new RailSeat(id, part), prop, motion, visual));
         store.getResource(registry).props.add(prop);
     }
 
@@ -137,7 +143,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         if (prop == null || !prop.getPosition().isFinite() || !pose.turn.equals(prop.getRotation())
             || !pose.center.equals(prop.getPosition(), .001)
             || sight.eye().distanceSquared(prop.getPosition()) > 49) return null;
-        var aim = sight.aim(target.motion, world.getTick(), target.seat.id());
+        var aim = sight.aim(target.motion, world.getTick(), target.visual);
         return aim == null ? null : new Pick(ref, target, prop.getPosition(), aim.sight(), aim.hit());
     }
 
@@ -204,6 +210,9 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         boolean used;
         if (key != null) {
             used = RailRiders.press(world, actor, pos, car, seat, key.command(input.fast()));
+        } else if (CoachFittings.handles(seat.id())) {
+            used = seat.part() != null && target.visual.equals(CoachFittings.model(car, seat.part()))
+                && CoachFittings.use(world, pos, rail, seat.part());
         } else if (RailCargo.accessible(seat.id())) {
             used = RailCargo.open(world, actor, car, seat);
         } else {
