@@ -96,6 +96,10 @@ public final class GuideBook {
             case "Kinetic_Rail_Stop" -> "wagon";
             case "Kinetic_Cart_Assembler" -> "cart";
             case "Kinetic_Rail_Signal" -> "sections";
+            case "Kinetic_Train_Casing", "Kinetic_Train_Bogie", "Kinetic_Long_Bogie" -> "bogies";
+            case "Kinetic_Unfinished_Train_Casing" -> "trainkits";
+            case "Kinetic_Workshop_Cart", "Kinetic_Chest_Cart", "Kinetic_Furnace_Cart" -> "carttypes";
+            case "Kinetic_Detector_Rail" -> "freighteye";
             default -> construction(block);
         };
         Lesson first = null;
@@ -1022,6 +1026,42 @@ public final class GuideBook {
                 "Crouch and press F to choose chain mode on the entry signal. It checks the exit as well. Keep an ordinary block signal after the junction."),
             step("Wide_Rail_Signal", "One way",
                 "Cycle again for one-way mode or one-way chain. A train cannot pass against that arrow. Provide a second route for its return.")),
+        lesson("bogies", "Fit the wheelbase", Section.RAIL, Scene.TRAIN,
+            "standard wide long train bogie rail train casing compact gauge stop carriage frame park length",
+            "Press F with a matching bogie to depart. Crouch and press F to park it.",
+            step("Train_Casing", "Short",
+                "Use a Train Casing on an empty Rail Stop or Cart Assembler. It fits a parked short bogie in that track gauge. One short bogie uses one rail."),
+            step("Standard_Long_Bogie", "Long",
+                "Lay three level Standard Freight Rails in line. Aim the Standard Long Bogie at the middle rail. The two ends must be free."),
+            step("Wide_Long_Bogie", "Match",
+                "Switch to Wide Freight Rail and a Wide Long Bogie. Allow room at both ends and beside the track before you add the deck.")),
+        lesson("trainkits", "Box a bogie", Section.PRODUCTION, Scene.PRESS,
+            "unfinished train casing assembly line train bogie brass plate press saw water cooler spout",
+            "Check the next operation on the workpiece if the line stops.",
+            step("Riveted_Casing", "Fit",
+                "Put a Riveted Casing on the line. Use a Deployer to fit a Train Bogie and another to add a Brass Plate."),
+            step("Unfinished_Train_Casing", "Cool",
+                "Run the workpiece under a Press. Cool it under a Spout with 250 mB of water. Both machines go two blocks above the line."),
+            step("Train_Casing", "Trim",
+                "Feed the cooled workpiece to a Mechanical Saw. Use the finished Train Casing at an empty stop to fit the bogie to the track gauge.")),
+        lesson("carttypes", "Working carts", Section.RAIL, Scene.TRAIN,
+            "workshop cart assembler chest furnace charcoal fuel station slot cargo pack up",
+            "Crouch and left-click the rail with a wrench to pack a parked cart. Uncouple it first.",
+            step("Workshop_Cart", "Carry",
+                "Park a Workshop Cart on a Cart Assembler. Glue the deck above it. Use the rail empty-handed. At the receiving assembler, the build sets down."),
+            step("Chest_Cart", "Supply",
+                "Press F with supplies to fill the cart for onboard tools. It holds 27 stacks. Crouch and press F to load the separate station slot."),
+            step("Furnace_Cart", "Fuel",
+                "Use burnable freight for the train. One Charcoal gives 512 blocks of boost by default. An empty Furnace Cart can draw fuel from onboard chests.")),
+        lesson("freighteye", "Detect a load", Section.RAIL, Scene.TRAIN,
+            "wide standard compact detector rail sensor train filter liquid freight carriage load signal",
+            "Set the detector while the rail is free. Press F empty-handed to clear or change its mode.",
+            step("Detector_Rail", "Occupancy",
+                "A Detector Rail can signal when a wagon passes. Use an empty hand to switch between any wagon and a loaded one."),
+            step("Item_Filter", "Match",
+                "Press F with an item or prepared card on a free Detector Rail. A match anywhere on the train counts, even if that car is behind the detector."),
+            step("Mobile_Tank", "Liquid",
+                "Use a filled canister to select a liquid. Send a train carrying that liquid past the detector and check the signal.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",

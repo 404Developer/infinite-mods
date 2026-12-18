@@ -115,6 +115,27 @@ record GuideSceneTests(SelfTest test) {
                             && released.getLast().center().x > 2,
                         "a chain signal holds before the switch until the selected exit clears");
                 }
+                case "bogies" -> {
+                    test.expect(GuideScene.frame(lesson, 0, 3).pieces().getLast().item().equals("Kinetic_Train_Bogie")
+                            && GuideScene.frame(lesson, 2, 3).pieces().stream()
+                            .allMatch(p -> p.item().startsWith("Kinetic_Wide_")),
+                        "a casing fits a short bogie and a wide bogie sits on matching track");
+                }
+                case "trainkits" -> {
+                    test.expect(GuideScene.frame(lesson, 1, 4).pieces().stream().anyMatch(p -> p.state().equals("FillingWater"))
+                            && GuideScene.frame(lesson, 2, 4).pieces().getLast().item().equals("Kinetic_Train_Casing"),
+                        "cool the unfinished train casing before the final cut");
+                }
+                case "carttypes" -> {
+                    var end = GuideScene.frame(lesson, 0, 5.75).pieces();
+                    test.expect(end.getLast().center().x == 2 && end.get(end.size() - 2).center().x == 2,
+                        "the cart and its deck both reach the far assembler");
+                }
+                case "freighteye" -> {
+                    var cars = GuideScene.frame(lesson, 1, 2.6).pieces();
+                    test.expect(cars.getLast().center().x < -.9 && cars.stream().anyMatch(p -> p.state().equals("Active")),
+                        "the train trips the detector before its load reaches the sensor");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();
