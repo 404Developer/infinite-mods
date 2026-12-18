@@ -369,6 +369,12 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
             for (Direction d : Direction.ALL) if (d.dy == 0) place(11 + d.dx, 1, j + d.dz, STONE);
             place(4, 1, j, "Kinetic_Fluid_Tank");
         }
+        for (int i : new int[] {4, 11}) {
+            place(i, 0, 13, STONE);
+            place(i, 1, 13, i == 4 ? "Furniture_Goblin_Brazier" : "Deco_Lantern");
+            place(i, 3, 13, Deployer.BLOCK);
+            test.place(x + i, y + 4, z + 13, MOTOR, DOWN);
+        }
         place(18, 1, 4, "Signals_Lever");
         place(18, 1, 11, "Signals_Button");
         place(4, 0, 8, STONE);
@@ -395,6 +401,14 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldFeed() {
+        test.expect(Blocks.setState(world, x + 4, y + 1, z + 13, "Off"), "start with an unlit brazier");
+        put(4, 3, 13, "Furniture_Crude_Torch", 1);
+        KineticSource.set(world, x + 4, y + 4, z + 13, 128);
+        KineticSource.set(world, x + 11, y + 4, z + 13, 64);
+        test.when(() -> "Off".equals(Blocks.state(world, x + 11, y + 1, z + 13)), 65, () -> {
+            test.expect("Off".equals(Blocks.state(world, x + 11, y + 1, z + 13)), "an empty hand can switch off a lantern");
+            KineticSource.set(world, x + 11, y + 4, z + 13, 0);
+        });
         test.expect(Fluids.set(world, x + 4, y + 1, z + 2, "Water_Source", 1), "set a source for a bucket");
         var cup = FluidLookup.find(world, x + 11, y + 1, z + 2, UP);
         test.expect(cup != null && cup.insert("Water", 370, false) == 370, "prime a tank for a single cup");
@@ -426,6 +440,9 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void worldCheck() {
+        test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 4, y + 1, z + 13))
+                && new ItemStack("Furniture_Crude_Torch").equals(arm(4, 13).hand()),
+            "a torch relights the brazier and leaves it burning through later strokes");
         test.expect(Fluids.fluid(world, x + 4, y + 1, z + 1) == null
                 && arm(4, 2).products().equals(List.of(new ItemStack(LiquidMeasure.WATER))),
             "an ordinary bucket scoops one water source");

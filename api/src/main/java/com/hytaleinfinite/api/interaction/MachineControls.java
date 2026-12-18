@@ -1,8 +1,11 @@
 package com.hytaleinfinite.api.interaction;
 
+import com.hypixel.hytale.protocol.ChangeStateInteraction;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.modules.interaction.DoorBlockUtils;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
+import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -35,9 +38,39 @@ public final class MachineControls {
         if (base == null) return null;
         var explicit = CONTROLS.get(base.getId());
         if (explicit != null) return explicit;
+        if (lightChange(block) != null) return MachineControls::light;
         // Only the game's ordinary door interactions are safe on an empty hand. Keep locks,
         // scripted doors and access-controlled variants under their own interaction chain.
         return ordinaryDoor(base) && ordinaryDoor(block) ? MachineControls::door : null;
+    }
+
+    /** Read only the simple on/off transition of an ordinary fixture. No scripted follow-up actions. */
+    @Nullable
+    public static String lightChange(@Nullable BlockType block) {
+        if (block == null || block.getInteractions() == null || block.getBlockEntity() != null) return null;
+        String id = Blocks.withoutState(block).getId();
+        if (!(id.equals("Wood_Torch_Wall") || id.startsWith("Deco_Lantern")
+                || id.startsWith("Furniture_") && (id.endsWith("_Torch") || id.endsWith("_Candle")
+                    || id.endsWith("_Brazier") || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return null;
+        String use = block.getInteractions().get(InteractionType.Use);
+        var root = use == null ? null : RootInteraction.getAssetMap().getAsset(use);
+        if (root == null || root.getInteractionIds() == null || root.getInteractionIds().length != 1) return null;
+        var interaction = Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]);
+        if (interaction == null || !(interaction.toPacket() instanceof ChangeStateInteraction change)
+                || change.next >= 0 || change.failed >= 0 || change.stateChanges == null) return null;
+        String state = block.isState() ? block.getCurrentInteractionState() : Blocks.DEFAULT_STATE;
+        if (state == null) return null;
+        String next = change.stateChanges.get(state);
+        boolean turningOn = "Off".equals(state) && ("On".equals(next) || Blocks.DEFAULT_STATE.equals(next));
+        boolean turningOff = (Blocks.DEFAULT_STATE.equals(state) || "On".equals(state)) && "Off".equals(next);
+        return (turningOn || turningOff) && block.getBlockForState(next) != null ? next : null;
+    }
+
+    private static boolean light(World world, int x, int y, int z) {
+        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
+                || Blocks.origin(world, x, y, z) != BlockPos.pack(x, y, z)) return false;
+        String next = lightChange(Blocks.type(world, x, y, z));
+        return next != null && Blocks.setState(world, x, y, z, next);
     }
 
     private static boolean ordinaryDoor(BlockType type) {
