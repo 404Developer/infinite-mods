@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.protocol.Color;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -75,7 +76,7 @@ final class TrackIndex {
                 if (Railways.TRACKS.get(i).get(Rail.SIGNAL).equals(stack.getItemId())) gauge = i;
             }
             if (gauge < 0) continue;
-            map.view(player.getUuid(), gauge);
+            map.view(store.getComponent(ref, Player.getComponentType()), gauge);
             var transform = store.getComponent(ref, TransformComponent.getComponentType());
             if (transform == null) continue;
             var marks = sections(world, nearby(transform.getPosition()), gauge);

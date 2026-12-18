@@ -42,6 +42,7 @@ public final class WagonBody {
 
     private final Direction forward;
     private final List<Part> carried;
+    final List<Part> doors;
     final List<Part> layout;
     private final int[] edges;
     private final BitSet inWorld;
@@ -70,6 +71,7 @@ public final class WagonBody {
             }
             carried = List.copyOf(stored);
         }
+        doors = carried.stream().filter(p -> TrainDoors.panel(p.id())).toList();
     }
 
     /** Use glue on the rail under a parked wagon. Returns a count, zero for no wagon, or a refusal code. */

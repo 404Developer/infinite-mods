@@ -11,10 +11,8 @@ import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.lang.ref.WeakReference;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 
@@ -30,13 +28,14 @@ final class RailMap implements WorldMapManager.MarkerProvider {
             return true;
         }
     }
-    private record Frame(List<Pin> trains, List<Pin> stations, List<Pin> track, Map<UUID, Integer> viewers) {}
-    private static final Frame EMPTY = new Frame(List.of(), List.of(), List.of(), Map.of());
+    private record Viewer(WeakReference<Player> player, int gauge) {}
+    private record Frame(List<Pin> trains, List<Pin> stations, List<Pin> track, List<Viewer> viewers) {}
+    private static final Frame EMPTY = new Frame(List.of(), List.of(), List.of(), List.of());
 
     private volatile Frame frame = EMPTY;
     private final Long2ObjectOpenHashMap<Pin> stops = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Pin> route = new Long2ObjectOpenHashMap<>();
-    private final Map<UUID, Integer> viewers = new HashMap<>();
+    private final List<Viewer> viewers = new ArrayList<>();
     private boolean installed;
     private boolean stationsChanged;
     private boolean trackChanged;
@@ -44,7 +43,9 @@ final class RailMap implements WorldMapManager.MarkerProvider {
 
     void beginView() { viewers.clear(); }
 
-    void view(UUID viewer, int gauge) { viewers.put(viewer, gauge); }
+    void view(Player player, int gauge) {
+        if (player != null) viewers.add(new Viewer(new WeakReference<>(player), gauge));
+    }
 
     void station(long pos, Rail rail) {
         var previous = stops.get(pos);
@@ -92,7 +93,13 @@ final class RailMap implements WorldMapManager.MarkerProvider {
             world.getWorldMapManager().addMarkerProvider(PROVIDER, this);
             installed = true;
         }
-        if (world.getPlayerRefs().isEmpty()) return;
+        if (world.getPlayerRefs().isEmpty() || cars.isEmpty() && stops.isEmpty() && viewers.isEmpty()) {
+            if (frame != EMPTY) {
+                frame = EMPTY;
+                stationsChanged = trackChanged = true;
+            }
+            return;
+        }
         var live = new ArrayList<Pin>();
         var iterator = cars.iterator();
         while (iterator.hasNext()) {
@@ -108,7 +115,7 @@ final class RailMap implements WorldMapManager.MarkerProvider {
         var previous = frame;
         var stations = stationsChanged ? List.copyOf(stops.values()) : previous.stations;
         var tracks = trackChanged ? List.copyOf(route.values()) : previous.track;
-        frame = new Frame(List.copyOf(live), stations, tracks, Map.copyOf(viewers));
+        frame = new Frame(List.copyOf(live), stations, tracks, List.copyOf(viewers));
         stationsChanged = trackChanged = false;
     }
 
@@ -118,10 +125,12 @@ final class RailMap implements WorldMapManager.MarkerProvider {
         for (var pin : visible.trains) if (pin.add(collector) && ++count == LIMIT) return;
         for (var pin : visible.stations) if (pin.add(collector) && ++count == LIMIT) return;
         if (visible.viewers.isEmpty()) return;
-        var viewer = player.getPlayerRef();
-        if (viewer == null) return;
-        Integer gauge = visible.viewers.get(viewer.getUuid());
-        if (gauge == null) return;
+        int gauge = -1;
+        for (var viewer : visible.viewers) if (viewer.player.get() == player) {
+            gauge = viewer.gauge;
+            break;
+        }
+        if (gauge < 0) return;
         for (var pin : visible.track) if (pin.gauge == gauge && pin.add(collector) && ++count == LIMIT) return;
     }
 }

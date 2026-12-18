@@ -180,14 +180,19 @@ record Train(World world, List<Car> cars) {
         if (w.phase == 0) {
             if (w.parked) {
                 for (var car : cars) if (UNLOADED.equals(car.wagon.status)) car.wagon.status = "";
+                TrainDoors.stopped(this);
                 return null;
             }
             if (head.rail.kind() == ASSEMBLER && CartWorks.arrive(this)) return null;
-            if (head.rail.kind() == STOP && RailRiders.of(world).keys.dock(this)) return null;
+            if (head.rail.kind() == STOP && RailRiders.of(world).keys.dock(this)) {
+                TrainDoors.stopped(this);
+                return null;
+            }
             if (head.rail.kind() == STOP) RailDispatch.assign(this);
             if (head.rail.kind() == STOP && high(world, head.pos)) {
                 if (!RailRiders.driven(this)) RailDispatch.pulse(this);
                 status("Held by signal");
+                TrainDoors.stopped(this);
                 return null;
             }
             if (!RailRiders.driven(this)) {
@@ -195,9 +200,17 @@ record Train(World world, List<Car> cars) {
                     String wait = RailDispatch.service(this);
                     if (wait != null) {
                         status(wait);
+                        TrainDoors.stopped(this);
                         return null;
                     }
-                } else if (head.rail.kind() == STOP && head.rail.line() == w.line && !serve()) return null;
+                } else if (head.rail.kind() == STOP && head.rail.line() == w.line && !serve()) {
+                    TrainDoors.stopped(this);
+                    return null;
+                }
+            }
+            if (!TrainDoors.ready(this)) {
+                status("Closing doors · Keep the doorway clear");
+                return null;
             }
             if (head.rail.controller()) {
                 if (ControllerRail.level(world, head.pos) == 0) {

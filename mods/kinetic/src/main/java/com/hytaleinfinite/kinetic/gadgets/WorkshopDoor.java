@@ -44,6 +44,17 @@ public final class WorkshopDoor implements Component<ChunkStore> {
     private int hold;
     private int travel;
     private boolean obstructed;
+    private long platformUntil = Long.MIN_VALUE;
+
+    /** A stopping train renews this short request while the carriage doors are open. */
+    public static void platform(World world, long pos) {
+        var gate = root(world, pos);
+        if (gate != null) gate.platformUntil = world.getTick() + 2;
+    }
+
+    public static void slide(World world, long pos, boolean open) {
+        Gadgets.sound(world, pos, open ? "Workshop_Door_Open" : "Workshop_Door_Close");
+    }
 
     /** In the panel's own coordinates the outer post is at one of the four edges. */
     enum Frame {
@@ -236,7 +247,8 @@ public final class WorkshopDoor implements Component<ChunkStore> {
 
     private static boolean powered(World world, List<Panel> row) {
         for (Panel panel : row) {
-            if (SignalInputs.level(world, panel.x(), panel.y(), panel.z()) > 0
+            if (panel.door.platformUntil >= world.getTick()
+                    || SignalInputs.level(world, panel.x(), panel.y(), panel.z()) > 0
                     || SignalInputs.level(world, panel.x(), panel.y() + 1, panel.z()) > 0) return true;
         }
         return false;

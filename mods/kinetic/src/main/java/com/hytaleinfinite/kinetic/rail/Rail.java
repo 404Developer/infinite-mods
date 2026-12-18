@@ -57,6 +57,9 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Standard track. Track without either gauge flag is compact.").add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (r, v) -> r.name = v == null ? "" : v, r -> r.name)
         .documentation("Station name shown on timetables.").add()
+        .append(new KeyedCodec<>("DoorSide", Codec.INTEGER), (r, v) -> r.doorSide = Math.clamp(v, 0, 3),
+            r -> r.kind == STOP && r.doorSide != 0 ? r.doorSide : null)
+        .documentation("Platform sides relative to the stop arrow. Both, left, right or neither.").add()
         .append(new KeyedCodec<>("StationRoute", RailSchedule.CODEC),
             (r, v) -> r.automatic = v == null || v.next() == null ? null : v.startingAt(0),
             r -> r.kind == STOP ? r.automatic : null)
@@ -100,6 +103,7 @@ public final class Rail implements Component<ChunkStore> {
     CartWorks.Program works = CartWorks.Program.CLAMP;
     boolean mode, left, redOutput;
     int signalMode;
+    int doorSide;
     int line;
     int delay;
     // Display state belongs to the loaded track. It is deliberately not persistent.
@@ -144,6 +148,8 @@ public final class Rail implements Component<ChunkStore> {
     /** Standard and wide share large running gear. Track joints require exactly matching gauges. */
     public boolean broad() { return gauge != COMPACT; }
     public String name() { return name; }
+    public int doorSide() { return doorSide; }
+    public int openDoors() { return car == null || car.doors == null ? 0 : car.doors.openCount(); }
     @Nullable public RailSchedule stationRoute() { return automatic == null ? null : automatic.startingAt(0); }
     public boolean mode() { return mode; }
     public CartWorks.Program program() { return works; }
@@ -228,6 +234,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.detector = detector;
         copy.left = left;
         copy.signalMode = signalMode;
+        copy.doorSide = doorSide;
         copy.redOutput = redOutput;
         copy.line = line;
         copy.delay = delay;

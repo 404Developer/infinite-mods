@@ -7,6 +7,8 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hytaleinfinite.kinetic.rail.RailPlatforms;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -15,6 +17,8 @@ import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
+import com.hytaleinfinite.kinetic.rail.RailSchedule;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.ControllerRail;
 import com.hytaleinfinite.kinetic.rail.Rail;
@@ -165,6 +169,58 @@ final class AssemblyProgramTests {
         if (lowered == 2) use(4, null, true, RECOVERED);
     }
 
+    private void station() {
+        var east = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
+            && Direction.of(Blocks.rotate(r, 0, 0, -1)) == Direction.EAST).findFirst().orElseThrow();
+        for (int i = 7; i <= 13; i++) {
+            int kind = i == 7 || i == 13 ? Rail.STOP : Rail.STRAIGHT;
+            test.expect(Blocks.place(world, x + i, y, z, Railways.TRACK.get(kind), east), "lay the door shuttle line");
+        }
+        use(7, new ItemStack(Railways.WAGON), true, PARKED);
+        var deck = floor(7);
+        test.place(x + 7, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+        for (Direction side : new Direction[]{Direction.NORTH, Direction.SOUTH}) {
+            long step = BlockPos.offset(deck, side);
+            test.place(x + 7, y + 1, z + side.dz, "Wood_Hardwood_Planks", Direction.UP);
+            test.place(x + 7, y + 2, z + side.dz, Gadgets.DOOR, Direction.UP);
+            test.expect(Bonds.join(world, deck, step) == 1 && Bonds.join(world, step, BlockPos.offset(step, Direction.UP)) == 1,
+                "glue the " + side + " sliding panel");
+        }
+        var tool = new ItemStack(Gadgets.DOOR);
+        test.expect(tool.equals(use(7, tool, true, DOORS_LEFT)), "keep the door used to set the platform side");
+        var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(7).clone(), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.doorSide() == 1, "the platform side survives reload");
+        test.expect(WagonBody.attach(world, BlockPos.offset(deck, Direction.DOWN), false) == 5,
+            "assemble two sliding doors and a short deck · " + rail(7).bodyStatus());
+        for (int dz : new int[]{-2, 2}) test.place(x + 7, y + 2, z + dz, Gadgets.DOOR, Direction.UP);
+    }
+
+    private boolean panelSolid(int dx, int dz) {
+        for (var ref : RailPlatforms.entities(world, x + dx, y, z)) {
+            var at = ref.getStore().getComponent(ref, TransformComponent.getComponentType()).getPosition();
+            if (at.distanceSquared(x + dx + .5, y + 2, z + dz + .5) < .01) return true;
+        }
+        return false;
+    }
+
+    private boolean platform(int dz, String phase) {
+        return Blocks.state(world, x + 7, y + 2, z + dz).endsWith(phase);
+    }
+
+    private void clearStation() {
+        for (int dz : new int[]{-2, 2}) test.place(x + 7, y + 2, z + dz, "air", Direction.UP);
+        if (rail(13).parked()) {
+            test.expect(WagonBody.attach(world, BlockPos.offset(floor(13), Direction.DOWN), true) == 5,
+                "lower the doors at the destination");
+            Bonds.release(world, floor(13));
+            use(13, null, true, RECOVERED);
+        }
+        clean();
+        for (int i : new int[]{7, 13}) for (int dy = 3; dy > 0; dy--)
+            if (Blocks.type(world, x + i, y + dy, z - 1) != BlockType.EMPTY)
+                test.place(x + i, y + dy, z - 1, "air", Direction.UP);
+    }
+
     int schedule() {
         test.step(1, this::clean);
         test.step(6, this::build);
@@ -195,6 +251,30 @@ final class AssemblyProgramTests {
         test.step(316, this::fitCasings);
         test.step(321, this::door);
         test.step(325, this::clean);
-        return 326;
+        test.step(330, this::station);
+        test.step(355, () -> {
+            test.expect(rail(7).openDoors() == 1 && platform(-2, "Open") && !platform(2, "Open"),
+                "left doors open in step with the left platform and leave the right side shut");
+            test.expect(!panelSolid(7, -1) && panelSolid(7, 1), "the left panel releases its hard contact and the right keeps one");
+            use(7, new ItemStack(Gadgets.DOOR), true, DOORS_RIGHT);
+        });
+        test.step(380, () -> {
+            test.expect(rail(7).openDoors() == 1 && !platform(-2, "Open") && platform(2, "Open"),
+                "change the platform side on a parked carriage");
+            test.expect(panelSolid(7, -1) && !panelSolid(7, 1), "the live collision aperture follows the platform selection");
+            long first = BlockPos.offset(floor(7), Direction.DOWN), last = BlockPos.offset(floor(13), Direction.DOWN);
+            var trip = new RailSchedule(java.util.List.of(new RailSchedule.Visit("Pier", RailSchedule.Action.VISIT, 0)), false);
+            test.expect(RailDispatch.name(world, last, "Pier") && RailDispatch.program(world, first, trip),
+                "order the door shuttle to the pier");
+            use(7, null, false, RELEASED);
+        });
+        test.step(386, () -> test.expect(rail(7).phase() == 0 && rail(7).occupied() && !rail(7).parked(),
+            "the train waits for the sliding panels before moving"));
+        test.step(410, () -> test.expect(!platform(2, "Open") && !platform(-2, "Open") && !rail(7).occupied(),
+            "the platform closes before departure"));
+        test.step(520, () -> test.expect(rail(13).parked() && rail(13).openDoors() == 2,
+            "both sides open at the destination by default"));
+        test.step(525, this::clearStation);
+        return 526;
     }
 }

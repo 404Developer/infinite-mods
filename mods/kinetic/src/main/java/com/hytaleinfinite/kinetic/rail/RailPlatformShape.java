@@ -72,6 +72,7 @@ final class RailPlatformShape {
 
         boolean linked(World world, Wagon wagon) {
             if (socket == null || wagon.workshop == null) return false;
+            if (TrainDoors.panel(part.id())) return TrainDoors.open(wagon, part);
             var tool = wagon.workshop.tool(part);
             if (tool == null) return false;
             String action = tool.action(world.getTick());
@@ -134,8 +135,9 @@ final class RailPlatformShape {
             details(boxes, block, part, clipped);
             if (boxes.size() == first) continue;
             Socket socket = null;
-            if (MobileWorkshop.socket(part.id())) {
-                var linked = block.getBlockForState("Linked");
+            boolean door = TrainDoors.panel(part.id());
+            if (door || MobileWorkshop.socket(part.id())) {
+                var linked = block.getBlockForState(door ? "Open" : "Linked");
                 if (linked != null) {
                     var sleeve = new ArrayList<Box>();
                     details(sleeve, linked, part, clipped);
@@ -153,7 +155,7 @@ final class RailPlatformShape {
     }
 
     private static boolean fixture(WagonBody.Part part) {
-        return RailRiders.isSeat(part.id()) || MobileWorkshop.attachment(part.id());
+        return RailRiders.isSeat(part.id()) || MobileWorkshop.attachment(part.id()) || TrainDoors.panel(part.id());
     }
 
     private static void details(List<Box> out, BlockType block, WagonBody.Part part, boolean clipped) {

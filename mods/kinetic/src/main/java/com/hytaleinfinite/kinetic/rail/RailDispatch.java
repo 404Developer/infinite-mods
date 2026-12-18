@@ -310,6 +310,12 @@ public final class RailDispatch {
         }
         if (rail.kind() == STOP) {
             lines.add((rail.name.isEmpty() ? "Unnamed stop" : rail.name) + " · Crouch-F with timetable to edit");
+            lines.add("Doors · " + switch (rail.doorSide) {
+                case 1 -> "Left";
+                case 2 -> "Right";
+                case 3 -> "Closed";
+                default -> "Both";
+            } + " · Crouch-F with a Workshop Door to change");
             if (rail.automatic != null) lines.add("Automatic route · " + rail.automatic.visits().size()
                 + " stops · " + rail.automatic.next().station());
         }

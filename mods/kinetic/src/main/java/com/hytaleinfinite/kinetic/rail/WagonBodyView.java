@@ -142,7 +142,8 @@ final class WagonBodyView {
                     if (track != null && track.car == wagon) Railways.changed(world, wagon.displayPos, track);
                 }
             }
-            if (!moved && !seats[i] && tools[i] == null && filled[i] == null && prop.live(world) != null) {
+            boolean door = TrainDoors.panel(blocks.get(i).id());
+            if (!moved && !seats[i] && !door && tools[i] == null && filled[i] == null && prop.live(world) != null) {
                 visible = true;
                 continue;
             }
@@ -154,6 +155,7 @@ final class WagonBodyView {
                 continue;
             }
             String id = seats[i] ? RailRiders.visual(world, wagon, block) : block.id();
+            if (door) id = TrainDoors.model(wagon, block);
             if (filled[i] != null && wagon.workshop != null) {
                 var hold = wagon.workshop.hold(block);
                 if (hold != null && hold.filled()) id = filled[i];

@@ -19,6 +19,7 @@ public final class RailOrders {
     public enum Result {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, CONTROLLER_FLIPPED, LINE, SWITCH_LINE,
         WORKS_BOOST, WORKS_EXCHANGE, WORKS_RELEASE, WORKS_SPEED,
+        DOORS_BOTH, DOORS_LEFT, DOORS_RIGHT, DOORS_CLOSED,
         THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
@@ -42,6 +43,16 @@ public final class RailOrders {
         if (rail.car != null && rail.car.spacer) return Result.NO_WAGON;
         ItemStack held = hand.getItemStack(slot);
         boolean empty = ItemStack.isEmpty(held);
+        if (crouching && !empty && rail.kind() == STOP && TrainDoors.panel(held.getItemId())) {
+            rail.doorSide = (rail.doorSide + 1) % 4;
+            changed(world, pos, rail);
+            return switch (rail.doorSide) {
+                case 1 -> Result.DOORS_LEFT;
+                case 2 -> Result.DOORS_RIGHT;
+                case 3 -> Result.DOORS_CLOSED;
+                default -> Result.DOORS_BOTH;
+            };
+        }
         if (!empty && PackedCart.ID.equals(held.getItemId())) return PackedCart.place(world, pos, rail, hand, slot, held);
         if (!empty && CartWorks.CASING.equals(held.getItemId())) {
             if (rail.kind() != STOP && rail.kind() != ASSEMBLER

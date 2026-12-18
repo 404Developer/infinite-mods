@@ -22,6 +22,7 @@ final class RailMapTests implements MarkersCollector {
 
     @Override public void add(MapMarker marker) { marks.add(marker); }
     @Override public void addIgnoreViewDistance(MapMarker marker) { throw new AssertionError("bypassed marker range"); }
+    @SuppressWarnings("deprecation") // Required by the server's MarkersCollector interface.
     @Override public Predicate<PlayerRef> getPlayerMapFilter() { return p -> true; }
     @Override public boolean isInViewDistance(double mx, double mz) {
         return mx >= x + 4 && mx <= x + max && Math.abs(mz - z - .5) < .6;
