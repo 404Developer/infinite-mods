@@ -91,7 +91,7 @@ public final class BuilderEdits {
         if (!world.isInThread() || !authorised.getAsBoolean()) return false;
         if (free == null ? slot < 0 || slot >= bag.getCapacity() : grip || !creative(world, player)) return false;
         var stack = free == null ? bag.getItemStack(slot) : free;
-        int reach = grip ? 12 : 2 * LiveMirror.RADIUS + 1;
+        int reach = grip ? 12 : 2 * LiveMirror.range() + 1;
         var ref = BlueprintPreview.nearby(world, player, target.x, target.y, target.z, reach);
         if (ref == null || !supply(stack) || !allowed(world, target, stack.getItemId(), rotation)) return false;
 

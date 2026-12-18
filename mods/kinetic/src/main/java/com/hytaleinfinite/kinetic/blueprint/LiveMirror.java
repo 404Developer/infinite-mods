@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -37,7 +38,7 @@ import org.joml.Vector3i;
 /** Opt-in building, scoped to the current player, world and unchanged mirror. Never persists on disk. */
 public final class LiveMirror implements Resource<EntityStore> {
     static ResourceType<EntityStore, LiveMirror> type;
-    static final int RADIUS = 50;
+    public static int range() { return KineticSettings.current().mirrorRange(); }
     private final Map<PlayerRef, Link> links = new HashMap<>();
     private final List<Edit> pending = new ArrayList<>();
     private final List<Removal> removals = new ArrayList<>();
@@ -58,7 +59,7 @@ public final class LiveMirror implements Resource<EntityStore> {
             if (compass != null) return compass.equals(SymmetryCompass.find(world, player));
             return station == BlueprintStation.at(world, at.x, at.y, at.z) && !station.running()
                 && Arrays.equals(settings, station.settings())
-                && BlueprintPreview.nearby(world, player, pivot.x, pivot.y, pivot.z, RADIUS) != null;
+                && BlueprintPreview.nearby(world, player, pivot.x, pivot.y, pivot.z, range()) != null;
         }
 
         boolean enabled(World world, PlayerRef player) {
@@ -78,7 +79,7 @@ public final class LiveMirror implements Resource<EntityStore> {
         }
 
         boolean within(Vector3i p) {
-            return p.distanceSquared(pivot) <= RADIUS * RADIUS;
+            return p.distanceSquared(pivot) <= range() * range();
         }
 
         void mark(World world, PlayerRef player) {
@@ -123,16 +124,16 @@ public final class LiveMirror implements Resource<EntityStore> {
         }
         var settings = station.settings();
         var pivot = new Vector3i(at).add(settings[2], settings[3], settings[4]);
-        if (pivot.distanceSquared(at) > RADIUS * RADIUS || !BlueprintPlan.loaded(world, pivot.x, pivot.y, pivot.z)
-                || BlueprintPreview.nearby(world, player, pivot.x, pivot.y, pivot.z, RADIUS) == null) {
-            player.sendMessage(Message.translation("kinetic.blueprint.pivot"));
+        if (pivot.distanceSquared(at) > range() * range() || !BlueprintPlan.loaded(world, pivot.x, pivot.y, pivot.z)
+                || BlueprintPreview.nearby(world, player, pivot.x, pivot.y, pivot.z, range()) == null) {
+            player.sendMessage(Message.translation("kinetic.blueprint.pivot").param("range", range()));
             return;
         }
         var link = new Link(station, at, settings, diagonal, pivot, null);
         sessions.links.put(player, link);
         link.mark(world, player);
         player.sendMessage(Message.translation("kinetic.blueprint.link")
-            .param("pos", BlueprintPreview.coordinates(pivot)).param("range", RADIUS));
+            .param("pos", BlueprintPreview.coordinates(pivot)).param("range", range()));
     }
 
     /** Generated placements are permission checks, never a physical use of the held item. */

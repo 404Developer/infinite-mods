@@ -270,7 +270,7 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
                     test.expect(!station.running() && station.progress() == 2 && stock.equals(station.contents())
                         && "Rock_Basalt".equals(Blocks.type(world, at.x + 2, at.y + 1, at.z).getId()),
                         "the second Creative block needs no supply and leaves the drawing alone");
-                    then.run();
+                    new SurveySettingsTests(test, world, x, y, z).run(player, then);
                 });
             });
         });

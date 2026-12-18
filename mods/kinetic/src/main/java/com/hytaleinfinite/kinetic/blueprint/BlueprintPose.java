@@ -56,7 +56,7 @@ record BlueprintPose(int turns, int mirror, @Nullable Vector3i anchor) {
     @Nullable
     Vector3i target(World world, Ref<EntityStore> ref, BlueprintPlan layout) {
         if (anchor != null) return anchor;
-        var aim = WorkshopAim.survey(world, ref, 75);
+        var aim = WorkshopAim.survey(world, ref, SurveyBox.reach());
         if (aim == null) return null;
         var hit = BlockHit.of(world, ref.getStore(), ref, aim);
         if (hit == null) return null;

@@ -175,7 +175,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         boolean creative = store.getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative;
         var hand = new Hand(world, player, bar, slot, held, creative, WorkshopKit.crouching(store, ref), context);
         if (SymmetryCompass.ID.equals(id)) {
-            var aim = freehand || hand.crouch() ? null : WorkshopAim.survey(world, ref, 50);
+            var aim = freehand || hand.crouch() ? null : WorkshopAim.survey(world, ref, LiveMirror.range());
             var change = SymmetryCompass.adjust(world, held, aim, freehand, hand.crouch());
             if (change.item() != held) {
                 if (!hand.replace(change.item())) return false;

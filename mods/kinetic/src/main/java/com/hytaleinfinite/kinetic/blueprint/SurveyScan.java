@@ -4,8 +4,9 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Cell;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Survey;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
@@ -17,7 +18,7 @@ import org.joml.Vector3i;
 
 /** Walk loaded terrain in drawing order. Empty space consumes time but no per-cell memory. */
 final class SurveyScan {
-    private static final int BUDGET = 4096;
+    private final int budget = KineticSettings.current().surveyCellsPerTick();
     private final int x0, y0, z0, w, h, d;
     private final List<Cell> cells = new ArrayList<>();
     private final HashSet<String> palette = new HashSet<>();
@@ -42,7 +43,7 @@ final class SurveyScan {
         return n <= BlueprintPlan.SIDE ? (int) n : 0;
     }
 
-    boolean large() { return volume > BUDGET; }
+    boolean large() { return volume > budget; }
     int percent() { return volume == 0 ? 0 : (int) (100 * next / volume); }
 
     /** Null while scanning. Only a complete, validated drawing is written back to an item. */
@@ -51,7 +52,7 @@ final class SurveyScan {
         if (volume == 0) return new Survey("bounds");
         if (!world.isInThread() || !BlueprintPlan.loaded(world, x0, y0, z0)
                 || !BlueprintPlan.loaded(world, x0 + (w - 1), y0 + (h - 1), z0 + (d - 1))) return new Survey("unloaded");
-        long end = Math.min(next + BUDGET, volume);
+        long end = Math.min(next + budget, volume);
         for (; next < end; next++) {
             int dx = (int) (next % w), dy = (int) (next / w / d), dz = (int) (next / w % d);
             int x = x0 + dx, y = y0 + dy, z = z0 + dz;

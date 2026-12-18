@@ -362,6 +362,15 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("PrinterCheckBudget", Codec.INTEGER),
             (s, v) -> s.printerCheckBudget = Math.clamp(v, 16, 4096), s -> s.printerCheckBudget)
         .documentation("Maximum planned cells checked per pass when previewing or confirming a print site.").add()
+        .append(new KeyedCodec<>("SurveyReach", Codec.INTEGER),
+            (s, v) -> s.surveyReach = Math.clamp(v, 8, 128), s -> s.surveyReach)
+        .documentation("Distance in blocks to mark a survey corner, resize a face or aim a scroll.").add()
+        .append(new KeyedCodec<>("SurveyCellsPerTick", Codec.INTEGER),
+            (s, v) -> s.surveyCellsPerTick = Math.clamp(v, 64, 16384), s -> s.surveyCellsPerTick)
+        .documentation("Cells to check per pass of a blueprint survey. Large selections take turns in the world queue.").add()
+        .append(new KeyedCodec<>("MirrorRange", Codec.INTEGER),
+            (s, v) -> s.mirrorRange = Math.clamp(v, 6, 128), s -> s.mirrorRange)
+        .documentation("Radius of a live Symmetry Compass or Mirror in blocks.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -542,6 +551,10 @@ public final class KineticSettings {
     private int creativePrintBudget = 256;
     private int printerCheckBudget = 1024;
 
+    private int surveyReach = 75;
+    private int surveyCellsPerTick = 4096;
+    private int mirrorRange = 50;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -648,6 +661,9 @@ public final class KineticSettings {
     public int printerScanBudget() { return printerScanBudget; }
     public int creativePrintBudget() { return creativePrintBudget; }
     public int printerCheckBudget() { return printerCheckBudget; }
+    public int surveyReach() { return surveyReach; }
+    public int surveyCellsPerTick() { return surveyCellsPerTick; }
+    public int mirrorRange() { return mirrorRange; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

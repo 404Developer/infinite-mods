@@ -20,6 +20,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -28,6 +29,13 @@ import org.joml.Vector3i;
 
 /** An editable pair of corners before a survey is committed to a scroll. */
 record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
+    static int reach() { return KineticSettings.current().surveyReach(); }
+
+    static boolean within(double distanceSquared) {
+        int range = reach();
+        return distanceSquared >= 0 && distanceSquared <= range * range;
+    }
+
     static final String END = "KineticOppositeCorner";
     static final String FACE = "KineticSurveyFace";
     static final List<String> FACES = List.of("X+", "Y+", "Z+", "X−", "Y−", "Z−");
@@ -79,10 +87,10 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
             Vector3i at;
             if (parts.length == 3) {
                 at = new Vector3i(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
-                if (eye.distanceSquared(at.x + .5, at.y + .5, at.z + .5) > 75 * 75) return null;
+                if (!within(eye.distanceSquared(at.x + .5, at.y + .5, at.z + .5))) return null;
             } else {
                 int distance = input.isBlank() ? 8 : Integer.parseInt(input);
-                if (distance < 1 || distance > 75) return null;
+                if (distance < 1 || distance > reach()) return null;
                 var target = new Vector3d(head.getDirection()).mul(distance).add(eye).floor();
                 if (!target.isFinite()) return null;
                 at = new Vector3i((int) target.x, (int) target.y, (int) target.z);
@@ -103,7 +111,7 @@ record SurveyBox(Vector3i first, @Nullable Vector3i last, int face) {
         if (change < 0 && a.get(axis) == b.get(axis)) return null;
         move.setComponent(axis, move.get(axis) + sign * change);
         var eye = BlockHit.eye(actor.getStore(), actor);
-        return eye != null && eye.distanceSquared(move.x + .5, move.y + .5, move.z + .5) <= 75 * 75
+        return eye != null && within(eye.distanceSquared(move.x + .5, move.y + .5, move.z + .5))
             && BlueprintPlan.loaded(world, move.x, move.y, move.z) ? new SurveyBox(a, b, face) : null;
     }
 

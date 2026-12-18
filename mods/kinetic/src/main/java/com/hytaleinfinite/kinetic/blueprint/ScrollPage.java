@@ -70,7 +70,7 @@ public final class ScrollPage extends HeldItemPage {
         if (button.equals("First") || button.equals("Last")) {
             var at = SurveyBox.point(world, ref, point);
             if (at == null) {
-                notice = "Use a distance of 1–75 or a nearby loaded X Y Z";
+                notice = "Use a distance of 1–" + SurveyBox.reach() + " or a nearby loaded X Y Z";
                 return;
             }
             next = button.equals("First") ? new SurveyBox(at, box == null ? null : box.last(), box == null ? 0 : box.face())

@@ -54,7 +54,7 @@ public final class SurveyInteraction extends BlockInteraction {
         PlayerRef player = buffer.getComponent(ref, PlayerRef.getComponentType());
         var transform = buffer.getComponent(ref, TransformComponent.getComponentType());
         var center = new Vector3d(block.x + .5, block.y + .5, block.z + .5);
-        if (player == null || transform == null || !(transform.getPosition().distanceSquared(center) <= 75 * 75)) return false;
+        if (player == null || transform == null || !SurveyBox.within(transform.getPosition().distanceSquared(center))) return false;
         var motion = buffer.getComponent(ref, MovementStatesComponent.getComponentType());
         boolean clear = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
         var selection = clear ? null : SurveyBox.read(world, held);

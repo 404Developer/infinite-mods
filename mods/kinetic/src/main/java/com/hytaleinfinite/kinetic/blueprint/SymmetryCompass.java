@@ -80,7 +80,7 @@ public final class SymmetryCompass {
             var mark = read(world, slots.getItemStack(i));
             if (mark == null) continue;
             var p = mark.pivot;
-            if (BlueprintPreview.nearby(world, player, p.x, p.y, p.z, LiveMirror.RADIUS) != null
+            if (BlueprintPreview.nearby(world, player, p.x, p.y, p.z, LiveMirror.range()) != null
                 && BlueprintPlan.loaded(world, p.x, p.y, p.z)) return mark;
         }
         return null;
@@ -98,7 +98,7 @@ public final class SymmetryCompass {
         } else if (aim != null && BlueprintPlan.loaded(world, aim.x, aim.y, aim.z)) {
             held = held.withMetadata(CENTRE, Codec.LONG, BlockPos.pack(aim.x, aim.y, aim.z))
                 .withMetadata(WORLD, Codec.STRING, world.getWorldConfig().getUuid().toString());
-        } else return new Setting(held, "Aim at a loaded block within 50 blocks to set the centre");
+        } else return new Setting(held, "Aim at a loaded block within " + LiveMirror.range() + " blocks to set the centre");
         return describe(world, held, mode);
     }
 
