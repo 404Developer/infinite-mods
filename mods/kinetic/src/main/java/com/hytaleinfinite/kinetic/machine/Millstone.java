@@ -130,7 +130,7 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
             if (!job.isEmpty() && !job.equals(recipe.getId())) progress = 0;
             job = recipe.getId();
             // Reserve the largest possible yield. Only roll once, after the mill has finished.
-            full = !output.canAddItemStacks(MachineRecipes.made(recipe, () -> 0L));
+            full = !Containers.fits(output, MachineRecipes.possible(recipe));
             if (full) {
                 return false;
             }
@@ -141,7 +141,7 @@ public final class Millstone implements Component<ChunkStore>, ItemPorts, BlockC
         if (progress < time) {
             return true;
         }
-        full = !output.canAddItemStacks(MachineRecipes.made(recipe, () -> 0L));
+        full = !Containers.fits(output, MachineRecipes.possible(recipe));
         if (full) {
             progress = time;
             return false;

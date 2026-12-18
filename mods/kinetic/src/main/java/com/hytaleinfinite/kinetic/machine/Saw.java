@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
@@ -150,7 +151,7 @@ public final class Saw implements Component<ChunkStore> {
     public ItemStack planned() {
         CraftingRecipe recipe = cut ? null : SawCuts.resume(first(), job, jobs);
         if (recipe == null) return null;
-        var output = SawCuts.product(recipe).toItemStack();
+        var output = MachineRecipes.product(SawCuts.product(recipe));
         return output.withQuantity(Math.multiplyExact(output.getQuantity(), jobs));
     }
 
@@ -224,9 +225,9 @@ public final class Saw implements Component<ChunkStore> {
             }
         } else if (recipe != null) {
             List<ItemStack> result = AssemblySteps.label(ProcessingBatch.cut(recipe, jobs));
-            if (new SimpleItemContainer(load.getCapacity()).canAddItemStacks(result)) {
+            if (Containers.fits(new SimpleItemContainer(load.getCapacity()), result)) {
                 load.clear();
-                load.addItemStacks(result);
+                if (!result.isEmpty()) load.addItemStacks(result);
                 processed = true;
             }
         }

@@ -243,8 +243,8 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
 
     boolean hasRoomFor(@Nonnull List<ItemStack> made, int[] counts) {
         if (made.isEmpty()) return true;
-        if (spout != null) return pouring.canAddItemStacks(made);
-        if (output.canAddItemStacks(made)) return true;
+        if (spout != null) return Containers.fits(pouring, made);
+        if (Containers.fits(output, made)) return true;
         SimpleItemContainer trial = null;
         for (short slot = 0; slot + SLOTS < counts.length; slot++) {
             if (counts[slot + SLOTS] == 0) continue;
@@ -254,7 +254,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
             }
             trial.removeItemStackFromSlot(slot, counts[slot + SLOTS]);
         }
-        return trial != null && trial.canAddItemStacks(made);
+        return trial != null && Containers.fits(trial, made);
     }
 
     /** Takes in what's been made: to keep, or to pour out. */

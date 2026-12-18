@@ -38,11 +38,11 @@ public final class Containers {
 
     /** Reserve the complete batch against one copy of an unfiltered machine buffer. Independent
      * capacity checks can count the last empty slot more than once for different products. */
-    public static boolean fits(@Nonnull SimpleItemContainer target, @Nonnull List<ItemStack> products) {
+    public static boolean fits(@Nonnull ItemContainer target, @Nonnull List<ItemStack> products) {
         if (products.isEmpty()) return true;
         if (products.size() == 1) {
             var stack = products.getFirst();
-            return !ItemStack.isEmpty(stack) && target.canAddItemStack(stack, false, true);
+            return !ItemStack.isEmpty(stack) && target.canAddItemStack(stack, false, false);
         }
         var trial = new SimpleItemContainer(target.getCapacity());
         copy(target, trial);

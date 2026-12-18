@@ -117,7 +117,7 @@ public final class Benches implements Resource<ChunkStore> {
     /** Whether a bench with work has somewhere to put what it makes. */
     private static boolean hasRoom(ProcessingBenchBlock bench) {
         ItemContainer output = bench.getOutputContainer();
-        return output == null || output.canAddItemStacks(CraftingManager.getOutputItemStacks(bench.getRecipe()), false, false);
+        return output == null || Containers.fits(output, CraftingManager.getOutputItemStacks(bench.getRecipe()));
     }
 
     private static boolean setActive(ProcessingBenchBlock bench, boolean active, World world, int x, int y, int z) {

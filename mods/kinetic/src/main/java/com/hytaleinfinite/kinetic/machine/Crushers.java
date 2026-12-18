@@ -500,7 +500,7 @@ public final class Crushers {
         }
         // A pack can supply a recipe whose yield exceeds the entire discharge buffer.
         // Return the original load intact, without awarding a partial set of products.
-        if (!made.isEmpty() && !gap.output.canAddItemStacks(made)) {
+        if (!Containers.fits(gap.output, made)) {
             gap.output.addItemStack(input);
         } else if (!made.isEmpty()) {
             gap.output.addItemStacks(made);

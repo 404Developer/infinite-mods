@@ -2,8 +2,10 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
@@ -19,7 +21,24 @@ record RecipeYieldTests(SelfTest test, World world, int x, int y, int z) {
     private static final String PLATE = "Kinetic_Plate_Iron";
     private static final String SALT = "Ingredient_Salt";
 
+    private void capacity() {
+        var buffer = new SimpleItemContainer((short) 2);
+        var plate = new ItemStack(PLATE);
+        int limit = plate.getItem().getMaxStack();
+        var existing = plate.withQuantity(limit - 1);
+        buffer.setItemStackForSlot((short) 0, existing);
+        var salt = new ItemStack(SALT);
+        test.expect(Containers.fits(buffer, List.of(plate, salt)) && Containers.fits(buffer, List.of(salt, plate)),
+            "a partial stack and a spare slot accept both products in either order");
+        test.expect(!Containers.fits(buffer, List.of(plate, salt, plate))
+                && !Containers.fits(buffer, List.of(plate.withMetadata("Batch", Codec.INTEGER, 8), salt)),
+            "repeated and independently marked stacks compete for the same remaining capacity");
+        test.expect(Containers.stacks(buffer).equals(List.of(existing)) && Containers.fits(buffer, List.of()),
+            "checking all yields and an empty outcome leaves the original inventory intact");
+    }
+
     int schedule() {
+        test.step(1, this::capacity);
         test.step(5, () -> {
             test.place(x, y, z, "Kinetic_Depot", UP);
             test.place(x + 5, y, z, "Rock_Stone", UP);

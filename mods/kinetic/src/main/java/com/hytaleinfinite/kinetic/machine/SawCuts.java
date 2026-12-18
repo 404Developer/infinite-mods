@@ -64,7 +64,7 @@ public final class SawCuts {
     private static boolean valid(CraftingRecipe recipe) {
         var input = recipe.getInput();
         if (input == null || input.length != 1 || input[0].getQuantity() < 1 || product(recipe) == null) return false;
-        var output = product(recipe).toItemStack();
+        var output = MachineRecipes.product(product(recipe));
         return output != null && output.isValid() && output.getItem() != null;
     }
 
@@ -100,7 +100,7 @@ public final class SawCuts {
             MaterialQuantity output = product(recipe);
             if (!filter.isEmpty() && !filter.equals(output.getItemId())) continue;
             if (offered != null && !accepts(recipe, offered)) continue;
-            if (rule != null && !rule.accepts(output.toItemStack())) continue;
+            if (rule != null && !rule.accepts(MachineRecipes.product(output))) continue;
             if (stack != null && !seen.add(output.getItemId())) continue;
             choices.add(recipe);
         }
