@@ -55,6 +55,10 @@ final class ElevatorView {
             FRAMES.show(world, pulley, CabinFrames.placed(PLATE, pulley, seat + .5), prop(sling, pulley, feet + 1));
             frames.add(pulley);
         }
+        cable(world, pulley, drive, seat);
+    }
+
+    void cable(World world, long pulley, Elevator drive, double seat) {
         cables.add(pulley);
         // Long stationary cables only need the periodic entity validity check.
         if (seat != drive.cableHeight || --drive.cableRefresh <= 0) {

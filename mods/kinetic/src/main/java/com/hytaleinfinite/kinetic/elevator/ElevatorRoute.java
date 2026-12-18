@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 
 import static com.hytaleinfinite.kinetic.elevator.Elevators.*;
@@ -24,6 +25,9 @@ final class ElevatorRoute {
     private final List<Long> indicators = new ArrayList<>();
     private long cabin = ElevatorStop.NONE;
     private ElevatorDeck deck;
+    private final List<ElevatorRoute> helpers = new ArrayList<>();
+    private ElevatorRoute assisting;
+    private boolean missingPulley;
     private boolean multiple;
     private boolean changed;
 
@@ -31,6 +35,7 @@ final class ElevatorRoute {
         this.world = world;
         this.pulley = pulley;
         this.lift = lift;
+        lift.primary = ElevatorStop.NONE;
     }
 
     void add(long pos, String name) {
@@ -134,7 +139,30 @@ final class ElevatorRoute {
         return deck == null ? 2 : deck.floor().radius() + 1;
     }
 
+    /** A second anchor is an explicit request for a winder directly above it. Never
+     * attach a nearby pulley by distance alone or let two sets of controls move one cabin. */
+    void linkPulleys(Map<Long, ElevatorRoute> shafts) {
+        if (deck == null) return;
+        var columns = deck.floor().columns();
+        for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
+            if (bit == 4) continue;
+            long socket = BlockPos.offset(CabinCells.floor(cabin, bit), 0, 3, 0);
+            if (!ElevatorDeck.ANCHOR.equals(id(world, socket))) continue;
+            var other = shafts.get(CabinCells.floor(pulley, bit));
+            if (other == null || other.cabin != ElevatorStop.NONE || other.lift.locked != 0 || other.assisting != null) {
+                missingPulley = true;
+                if (other != null && other.assisting != null) other.assisting.missingPulley = true;
+                continue;
+            }
+            other.assisting = this;
+            other.lift.primary = pulley;
+            other.lift.connected = false;
+            helpers.add(other);
+        }
+    }
+
     boolean reaches(Direction toward, int distance, boolean gate) {
+        if (assisting != null) return false;
         if (distance <= 2) return true;
         if (deck == null) return false;
         int x = -toward.dx, z = -toward.dz;
@@ -144,6 +172,7 @@ final class ElevatorRoute {
     }
 
     void tick(ElevatorView view, Passengers passengers) {
+        if (assisting != null) return;
         lift.connected = deck != null;
         if (deck != null) {
             int actual = BlockPos.y(cabin) * Elevator.STEPS + ElevatorDeck.height(state(world, cabin));
@@ -164,7 +193,10 @@ final class ElevatorRoute {
             boolean clear = cableClear();
             var expected = lift.locked == 0 ? deck.floor() : CabinFloor.locked(lift.locked, lift.extension);
             boolean complete = deck.floor().equals(expected);
-            if (!clear || !complete) {
+            if (missingPulley) {
+                stop("Fit a pulley at the same height above each extra roof anchor");
+                doors(false);
+            } else if (!clear || !complete) {
                 stop(clear ? "Restore the missing floor panels or reset with a crouching wrench" : "Clear the cable above the cabin");
                 doors(false);
             } else {
@@ -176,6 +208,11 @@ final class ElevatorRoute {
             long center = BlockPos.pack(BlockPos.x(cabin), ElevatorDeck.cell(lift.step), BlockPos.z(cabin));
             var visible = deck.floor().intersect(expected);
             view.show(new ElevatorDeck(world, pulley, center, visible, deck.joined()), lift, clear);
+            for (var other : helpers) {
+                other.lift.status = "Auxiliary pulley · " + lift.status;
+                if (clear) view.cable(world, other.pulley, other.lift, lift.height() + 2);
+                else other.lift.cableHeight = Double.NaN;
+            }
         }
         lights();
         if (changed) {
@@ -184,6 +221,11 @@ final class ElevatorRoute {
     }
 
     private boolean cableClear() {
+        for (var other : helpers) {
+            for (int h = BlockPos.y(cabin) + 4; h < BlockPos.y(pulley); h++) {
+                if (!air(world, BlockPos.x(other.pulley), h, BlockPos.z(other.pulley))) return false;
+            }
+        }
         int x = BlockPos.x(pulley), z = BlockPos.z(pulley);
         for (int y = BlockPos.y(cabin) + 1; y < BlockPos.y(pulley); y++) {
             if (y == BlockPos.y(cabin) + 3 && ElevatorDeck.ANCHOR.equals(id(world, BlockPos.pack(x, y, z)))) {
@@ -219,7 +261,22 @@ final class ElevatorRoute {
         int x = BlockPos.x(pulley), y = BlockPos.y(pulley), z = BlockPos.z(pulley);
         double dt = 1.0 / Math.max(1, world.getTps());
         boolean brake = lift.brake || SignalInputs.level(world, x, y, z) > 0;
-        float rpm = KineticNetworks.of(world).speed(x, y, z);
+        double rpm = Math.abs(KineticNetworks.of(world).speed(x, y, z));
+        for (var other : helpers) {
+            int bx = BlockPos.x(other.pulley), bz = BlockPos.z(other.pulley);
+            if (other.lift.brake || SignalInputs.level(world, bx, y, bz) > 0) {
+                doors(false);
+                stop("Auxiliary pulley braked");
+                return;
+            }
+            double speed = Math.abs(KineticNetworks.of(world).speed(bx, y, bz));
+            if (!Double.isFinite(speed) || speed == 0) {
+                doors(false);
+                stop("Power every auxiliary pulley");
+                return;
+            }
+            rpm = Math.min(rpm, Math.min(speed, 12.8 * other.lift.speedLimit()));
+        }
         while (!lift.requests.isEmpty() && lift.destination() == 0) {
             int floor = lift.requests.getFirst();
             if (floor <= y - 3 && floor >= y - com.hytaleinfinite.kinetic.KineticSettings.current().elevatorRange() && !loaded(floor)) {
@@ -239,7 +296,7 @@ final class ElevatorRoute {
             lift.dwell = Math.max(0, lift.dwell - dt);
             changed = true;
         }
-        if (brake || lift.requests.isEmpty() || lift.dwell > 0 || !Float.isFinite(rpm) || rpm == 0) {
+        if (brake || lift.requests.isEmpty() || lift.dwell > 0 || !Double.isFinite(rpm) || rpm == 0) {
             doors(false);
             stop(brake ? (lift.brake ? "Emergency brake · use pulley to release" : "Signal brake")
                 : lift.stops() == 0 ? "Fit call contacts one block above the floor panels"

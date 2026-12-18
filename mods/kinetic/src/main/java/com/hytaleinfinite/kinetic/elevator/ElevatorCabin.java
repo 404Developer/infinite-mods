@@ -120,6 +120,7 @@ final class ElevatorCabin {
         var columns = deck.floor().columns();
         var occupied = new BitSet();
         var adhesive = new BitSet();
+        var anchors = new BitSet();
         var quick = new BitSet();
         CabinCells.readCore(quick, (long) glue << 9);
         load.or(deck.joined());
@@ -139,7 +140,9 @@ final class ElevatorCabin {
                     String source = ElevatorStop.original(world, pos);
                     if (!source.isEmpty()) name = source;
                 }
-                if (bit == 4 && h < 3 || ElevatorDeck.ANCHOR.equals(name) != (bit == 4 && h == 3)) return DISCONNECTED;
+                boolean anchor = ElevatorDeck.ANCHOR.equals(name);
+                if (bit == 4 && !anchor || anchor && h != 3) return DISCONNECTED;
+                if (anchor) anchors.set(slot);
                 if (Elevators.GATE.equals(name)) {
                     if (CabinCells.x(bit) != 0 && CabinCells.z(bit) != 0 || h > 2
                             || h == 2 && !Elevators.GATE.equals(Elevators.id(world, BlockPos.offset(pos, Direction.DOWN))))
@@ -186,8 +189,8 @@ final class ElevatorCabin {
         }
         quick.and(occupied);
         quick.andNot(load);
-        int socket = CabinCells.slot(4, 3);
-        if (!quick.isEmpty() || occupied.get(socket) && !load.get(socket)) return DISCONNECTED;
+        anchors.andNot(load);
+        if (!quick.isEmpty() || !anchors.isEmpty()) return DISCONNECTED;
         if (load.cardinality() > KineticSettings.current().movingBlocks()) return "Cabin exceeds the moving block limit";
         return null;
     }

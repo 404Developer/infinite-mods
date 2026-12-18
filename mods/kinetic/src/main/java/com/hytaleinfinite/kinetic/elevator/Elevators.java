@@ -61,7 +61,7 @@ public final class Elevators {
             return new SignalOutputs.Output("On".equals(Blocks.state(world, x, y, z)) ? 15 : 0, front);
         });
         SignalReadings.register(PULLEY, (world, x, y, z, kind) -> {
-            Elevator lift = Elevator.at(world, x, y, z);
+            Elevator lift = serving(world, BlockPos.pack(x, y, z));
             if (kind != SignalReadings.Kind.ACTIVITY || lift == null || !lift.connected || lift.stops() == 0) {
                 return null;
             }
@@ -154,7 +154,12 @@ public final class Elevators {
             else if (!state(world, pos).startsWith("Sliding")) showState(world, pos, Blocks.DEFAULT_STATE);
         }
         int reach = 2;
-        for (var route : routes) reach = Math.max(reach, route.findCabin());
+        Map<Long, ElevatorRoute> shafts = new HashMap<>();
+        for (var route : routes) {
+            reach = Math.max(reach, route.findCabin());
+            shafts.put(route.pulley, route);
+        }
+        for (var route : routes) route.linkPulleys(shafts);
         for (long pos : parts) {
             ElevatorStop stop = ElevatorStop.at(world, pos);
             if (stop == null) {
@@ -245,7 +250,8 @@ public final class Elevators {
 
     @Nullable
     public static Elevator serving(World world, long pos) {
-        return at(world, base(world, pos));
+        var lift = at(world, base(world, pos));
+        return lift != null && lift.primary != ElevatorStop.NONE ? at(world, lift.primary) : lift;
     }
 
     public static int displays(World world, int x, int y, int z) {

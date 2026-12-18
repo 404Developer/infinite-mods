@@ -75,6 +75,8 @@ public final class Elevator implements Component<ChunkStore> {
     private Trip trip;
     private double elapsed;
     double closing = DOOR_TIME;
+    // Rebuilt from the loaded anchors each tick. Only the controls' pulley saves the itinerary.
+    long primary = ElevatorStop.NONE;
     double cableHeight = Double.NaN;
     int cableRefresh;
     String status = "Looking for cabin controls";

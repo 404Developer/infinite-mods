@@ -67,7 +67,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         for (int dx = -3; dx < -1; dx++)
             for (int dz = -1; dz <= 1; dz++) parts.add(new Part(dx, 0, dz, STONE, EAST));
         parts.add(new Part(-3, 0, 2, BASALT, WEST));
-        for (int h = 1; h <= 3; h++) parts.add(new Part(-3, h, -1, BASALT, SOUTH));
+        for (int h = 1; h <= 3; h++) parts.add(new Part(-3, h, -1, h == 3 ? ANCHOR : BASALT, h == 3 ? UP : SOUTH));
         return List.copyOf(parts);
     }
 
@@ -108,10 +108,18 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void roundTrip(Shaft car) {
-        test.step(at(18), () -> car.clearObstacle(LOW, "roof obstruction holds the complete build"));
+        test.step(at(18), () -> {
+            car.clearObstacle(LOW, "roof obstruction holds the complete build");
+            if (car.outer()) car.helper(true);
+        });
+        if (car.outer()) test.step(at(24), () -> car.helper(false));
         car.watch(19, 150, true);
         test.step(at(55), car::save);
         test.step(at(70), car::resume);
+        if (car.outer()) {
+            test.step(at(76), car::cutCable);
+            test.step(at(82), car::repair);
+        }
         test.step(at(150), () -> {
             car.arrived(HIGH);
             car.place(car.outer() ? -3 : -1, HIGH - 1, car.outer() ? 2 : 1, STONE);
@@ -188,6 +196,10 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             }
             place(0, DRUM, 0, PULLEY);
             test.place(cx - 1, y + DRUM, cz, "Kinetic_Creative_Motor", EAST);
+            if (outer()) {
+                place(-3, DRUM, -1, PULLEY);
+                test.place(cx - 4, y + DRUM, cz - 1, "Kinetic_Creative_Motor", EAST);
+            }
             if (parts == CORNER) place(1, LOW, 0, STONE); // Unselected pavement touches the controls.
             else place(outer() ? -3 : 0, LOW + 4, -1, STONE);
         }
@@ -205,7 +217,17 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                     "join the post and cable anchor around two air cells using only Assembly Glue, result " + post);
             }
             test.expect(bonded(LOW), "exact selected faces are connected to the control at " + cx);
+            if (outer()) test.expect(KineticSource.set(world, cx - 4, y + DRUM, cz - 1, 64), "drive the outer pulley");
             test.expect(KineticSource.set(world, cx - 1, y + DRUM, cz, 64), "power the custom cabin at " + cx);
+        }
+
+        void helper(boolean brake) {
+            if (!brake) {
+                test.expect(Elevators.serving(world, pos(-3, DRUM, -1)) == lift() && lift().floor() == 1
+                    && lift().destination() == 2 && lift().status().equals("Auxiliary pulley braked"),
+                    "a second pulley holds both ends and preserves the pending call");
+            }
+            Elevators.use(world, cx - 3, y + DRUM, cz - 1, false);
         }
 
         boolean bonded(int h) {
@@ -333,6 +355,11 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 && copy.has(pos(0, h + 3, -1), pos(0, h + 3, 0))
                 && !copy.has(pos(0, LOW, 0), pos(0, LOW, -1)),
                 "the glue save records the current moving floor and roof without their old faces");
+            if (outer()) {
+                test.expect(new ElevatorDisplayTests(world, cx - 3, y, cz - 1).roof(drive.height(), true)
+                    && new ElevatorDisplayTests(world, cx, y, cz).roof(drive.height(), true),
+                    "both cables meet their own anchors at the same height");
+            }
             var registry = ChunkStore.REGISTRY.getData();
             var type = registry.getComponentType("KineticElevatorStop");
             boolean loaded = CabinGlueTests.reload(world, pulley, registry.getComponentType("KineticElevator"), null);
@@ -346,7 +373,22 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             var drive = lift();
             test.expect(drive != null && drive.braked() && drive.height() == brake && drive.destination() == 2
                 && bonded(floor(drive)) && nativeCount() == custom, "saved brake, queued call and complete custom cabin survive together");
+            if (outer()) test.expect(KineticSource.set(world, cx - 4, y + DRUM, cz - 1, 0), "stop the second winding drum");
             if (drive != null && drive.braked()) Elevators.use(world, cx, y + DRUM, cz, false);
+        }
+
+        void cutCable() {
+            test.expect(lift().height() == brake && lift().destination() == 2 && lift().status().equals("Power every auxiliary pulley"),
+                "losing power at a single drum preserves the full cabin between floors");
+            place(-3, DRUM, -1, "air");
+        }
+
+        void repair() {
+            test.expect(lift().height() == brake && lift().destination() == 2 && lift().status().startsWith("Fit a pulley"),
+                "a missing auxiliary pulley holds the cabin until repaired");
+            place(-3, DRUM, -1, PULLEY);
+            test.expect(KineticSource.set(world, cx - 4, y + DRUM, cz - 1, -64),
+                "restart the second pulley on a reversed axle");
         }
 
         void arrived(int h) {
