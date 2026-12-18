@@ -105,9 +105,7 @@ public final class AddressBook {
         if (!world.isInThread() || Parcel.clean(address).isEmpty()) return false;
         var station = Freight.at(world, x, y, z);
         if (station == null) return com.hytaleinfinite.kinetic.conveyor.ChainUse.address(world, BlockPos.pack(x, y, z), address);
-        if (!station.accessible(player) || station.kind() == Freight.LINK
-                || station.kind() == Freight.REQUESTER && !station.configurable(player)) return false;
-        station.address(address);
+        if (!station.setDestination(player, address)) return false;
         FreightSystem.changed(world, BlockPos.pack(x, y, z));
         return true;
     }

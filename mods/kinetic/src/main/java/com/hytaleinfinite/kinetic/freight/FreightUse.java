@@ -124,7 +124,10 @@ public final class FreightUse extends BlockInteraction {
                     }
                     player.sendMessage(text(station.locked() ? "locked" : "shared"));
                 } else {
-                    station.address(Parcel.destination(held));
+                    if (!station.setDestination(player.getUuid(), Parcel.destination(held))) {
+                        player.sendMessage(text("private"));
+                        return true;
+                    }
                     player.sendMessage(setting(station));
                 }
             } else if (station.kind() == REQUESTER && station.order(held)) {

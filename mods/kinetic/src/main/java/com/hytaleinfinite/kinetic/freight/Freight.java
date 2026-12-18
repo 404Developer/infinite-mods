@@ -165,6 +165,17 @@ public final class Freight implements Component<ChunkStore> {
     public int address() { return mailName.isEmpty() ? address : 0; }
     public String destination() { return mailName.isEmpty() ? Integer.toString(address) : mailName; }
 
+    /** Tags and clipboards edit the same field as the wrench. Public service does not
+     * grant another player permission to redirect the builder's outgoing stock. */
+    boolean setDestination(@Nullable UUID player, String name) {
+        if (reserving || kind == LINK || Parcel.clean(name).isEmpty()) return false;
+        if (kind == PACKAGER || kind == REQUESTER) {
+            if (!configurable(player)) return false;
+        } else if (!accessible(player)) return false;
+        address(name);
+        return true;
+    }
+
     public void address(String name) {
         if (reserving) return;
         name = Parcel.clean(name);

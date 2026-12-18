@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.AddressBook;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.FreightFacing;
 import com.hytaleinfinite.kinetic.freight.FreightSystem;
@@ -390,6 +391,13 @@ final class StockTuningTests {
             var user = actor.getStore().getComponent(actor, PlayerRef.getComponentType()).getUuid();
             test.expect(press.configurable(user) && !press.togglePrivate(new UUID(42, 72)),
                 "the real packager placement reserves its lock to the placer · " + face);
+            var guest = new UUID(42, 72);
+            test.expect(AddressBook.apply(world, at.x, at.y, at.z, user, "West quay")
+                    && press.accessible(guest) && !press.configurable(guest)
+                    && !AddressBook.apply(world, at.x, at.y, at.z, null, "Unknown dock")
+                    && !AddressBook.apply(world, at.x, at.y, at.z, guest, "Other dock")
+                    && "West quay".equals(press.destination()) && press.clone().configurable(user)
+                    && !press.clone().configurable(guest), "sharing press use keeps its address builder-only · " + face);
             var inlet = ItemLookup.find(world, at.x, at.y, at.z, face.opposite());
             var outlet = ItemLookup.find(world, at.x, at.y, at.z, face);
             var box = outlet == null ? null : outlet.extract(1, Parcel::box, false);
@@ -424,6 +432,11 @@ final class StockTuningTests {
             test.expect(gauge != null && requester != null && gauge.locked() && gauge.network() == 7 && gauge.editable(owner) && !gauge.editable(other)
                 && requester.locked() && requester.network() == 7 && requester.accessible(owner) && !requester.accessible(other),
                 "private placements pair with the builder's own channel and deny other users");
+            test.expect(!AddressBook.apply(world, x, y, z + 10, owner, "Depot")
+                    && !AddressBook.apply(world, x + 5, y, z + 10, other, "Wrong way")
+                    && AddressBook.apply(world, x + 5, y, z + 10, owner, "Foundry")
+                    && requester.destination().equals("Foundry"),
+                "a stock link has no address field and only the builder can redirect a requester");
             multi(visitor, gauge);
             test.later(10, () -> networks(visitor));
             test.later(17, () -> {
