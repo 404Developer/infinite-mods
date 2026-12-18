@@ -54,6 +54,25 @@ record GuideSceneTests(SelfTest test) {
                             && sticky.stream().anyMatch(p -> p.name().equals("cargo") && p.center().x < 1.51),
                         "only the sticky piston brings the load back");
                 }
+                case "train_dock" -> {
+                    pointsAt(lesson, 1, "car", new Vector3d(0, 1, 0), "station", 4);
+                    pointsAt(lesson, 2, "station", new Vector3d(0, 1, 0), "car", 4);
+                    var parts = GuideScene.frame(lesson, 1, 4).pieces();
+                    var a = parts.stream().filter(p -> p.name().equals("car")).findFirst().orElseThrow();
+                    var b = parts.stream().filter(p -> p.name().equals("station")).findFirst().orElseThrow();
+                    test.expect(a.center().distance(b.center()) == 2, "train dock leaves one free block");
+                }
+                case "freeform" -> {
+                    for (int i = 0; i < 3; i++) {
+                        var parts = GuideScene.frame(lesson, i, 4).pieces();
+                        var first = parts.getFirst();
+                        var last = parts.getLast();
+                        test.expect(Math.abs(first.rotation().dot(last.rotation())) > .999
+                                && new Vector3d(last.center()).sub(first.center()).equals(8, 0, 3)
+                                && parts.stream().allMatch(p -> p.item().equals(first.item())),
+                            "a parallel pair eight ahead and three aside keeps its gauge · " + first.item());
+                    }
+                }
                 case "belt" -> {
                     pointsAt(lesson, 1, "belt0", new Vector3d(0, 0, 1), "belt3");
                     pointsAt(lesson, 1, "belt0", new Vector3d(1, 0, 0), "drive");
@@ -77,7 +96,7 @@ record GuideSceneTests(SelfTest test) {
                     "the two wheels mesh on a diagonal and turn at +12 and -24 RPM");
             }
         }
-        test.expect(count == 41, "interactive topics in the Field Guide · " + count);
+        test.expect(count == 49, "interactive topics in the Field Guide · " + count);
     }
 
     private void pointsAt(GuideBook.Lesson page, int step, String from, Vector3d local, String to) {

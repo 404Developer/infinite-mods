@@ -60,7 +60,15 @@ public final class GuideScene {
         Map.entry("lift", MotionScenes::lift),
         Map.entry("bearing", MotionScenes::bearing),
         Map.entry("ride", MotionScenes::ride),
-        Map.entry("sequence", MotionScenes::sequence)
+        Map.entry("sequence", MotionScenes::sequence),
+        Map.entry("wagon", RailScenes::wagon),
+        Map.entry("freeform", RailScenes::freeform),
+        Map.entry("drawbar", RailScenes::drawbar),
+        Map.entry("drive_train", RailScenes::drive),
+        Map.entry("dispatch", RailScenes::dispatch),
+        Map.entry("cart", RailScenes::cart),
+        Map.entry("work_train", RailScenes::workshop),
+        Map.entry("train_dock", RailScenes::dock)
     );
 
     public static boolean supports(String key) { return LESSONS.containsKey(key); }

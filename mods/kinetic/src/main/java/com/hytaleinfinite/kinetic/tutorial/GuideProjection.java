@@ -178,6 +178,7 @@ final class GuideProjection {
         var orientation = new Quaterniond().setFromNormalized(basis)
             .rotateX(Math.toRadians(PITCH[tilt])).rotateY(Math.toRadians(-25 + 30 * turn));
         double unit = distance * ZOOM[zoom] * switch (lesson.key()) {
+            case "freeform" -> .072;
             case "wind", "lift", "piston", "rope", "pause", "bearing" -> .08;
             case "gantry", "garden", "road", "tend", "sequence", "bond" -> .1;
             default -> .12;
