@@ -311,6 +311,11 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             if (Elevators.displays(world, cx, y + DRUM, cz) != tiles || CabinFrames.customCount(world, pulley) != custom) {
                 return "wrong number of floor or cabin displays at " + drive.height();
             }
+            var walls = CabinFrames.contacts(world, pulley);
+            if (parts.stream().anyMatch(p -> p.layer > 0 && p.custom())) {
+                String issue = MovingSurfaceChecks.check(walls);
+                if (issue != null) return issue;
+            }
             for (Part p : parts) {
                 if (!p.custom()) continue;
                 long cell = pos(h, p);
@@ -339,6 +344,10 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 var model = store.getComponent(ref, BlockEntity.getComponentType());
                 var pose = store.getComponent(ref, TransformComponent.getComponentType());
                 var center = new Vector3d(cx + p.dx + .5, drive.height() + p.layer - .5, cz + p.dz + .5);
+                if (p.layer > 0 && (!MovingSurfaceChecks.solid(walls, new Vector3d(center).add(.49, .49, 0))
+                        || !MovingSurfaceChecks.solid(walls, new Vector3d(center).add(-.49, -.49, 0))
+                        || MovingSurfaceChecks.solid(walls, new Vector3d(center).add(-.51, 0, 0))))
+                    return "cabin collision slipped away from " + p + " at " + center;
                 var facing = Blocks.rotate(RotationTuple.get(Blocks.rotationFacing(p.face)), 1, 2, 3);
                 if (model == null || !p.id.equals(model.getBlockTypeKey()) || pose == null || !pose.getPosition().equals(center, EPS)
                     || !pose.getRotation().transform(new Vector3d(1, 2, 3)).equals(new Vector3d(facing.x, facing.y, facing.z), EPS)) {
@@ -462,7 +471,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 if (store == null || !GOODS.equals(store.getItemStack((short) 4))) errors.add("missing goods in slot four");
             }
             if (!bonded(h)) errors.add("broken bonds");
-            if (CabinFrames.customCount(world, pulley) != 0 || nativeCount() != 0 || Elevators.displays(world, cx, y + DRUM, cz) != 0
+            if (!CabinFrames.contacts(world, pulley).isEmpty() || CabinFrames.customCount(world, pulley) != 0 || nativeCount() != 0 || Elevators.displays(world, cx, y + DRUM, cz) != 0
                 || props.values().stream().anyMatch(d -> d.ref.isValid())) errors.add("stale displays");
             test.expect(errors.isEmpty(), why + " restores all materials, rotations and bonds"
                 + (errors.isEmpty() ? "" : " · " + errors));

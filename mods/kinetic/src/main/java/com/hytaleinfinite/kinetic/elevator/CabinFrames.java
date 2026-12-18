@@ -20,13 +20,14 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
-/** In transit the physical frame keeps its collision while its model travels with the floor. */
+/** The models and hard surfaces travel at the same height as the passenger floor. */
 public final class CabinFrames {
     private static final Map<String, ItemStack> MODELS = Map.of(
         ElevatorDeck.ANCHOR, new ItemStack("Kinetic_Sliding_Elevator_Anchor"),
@@ -39,6 +40,7 @@ public final class CabinFrames {
     // support instead owns a single slot at its physical position until it can recover.
     private record Slot(long owner, int bit) {}
     private static final Map<World, Map<Slot, BlockProp>> TILES = Collections.synchronizedMap(new WeakHashMap<>());
+    private final LongOpenHashSet walls = new LongOpenHashSet();
     private final Set<Slot> shown = new HashSet<>();
     private final LongOpenHashSet hidden = new LongOpenHashSet();
     private final LongOpenHashSet moving = new LongOpenHashSet();
@@ -71,6 +73,10 @@ public final class CabinFrames {
     @Nullable public static Ref<EntityStore> custom(World world, long pulley, int x, int h, int z) {
         int column = CabinCells.column(x, z);
         return column < 0 || h < 0 || h > 3 ? null : custom(world, pulley, CabinCells.slot(column, h));
+    }
+
+    public static List<Ref<EntityStore>> contacts(World world, long pulley) {
+        return CabinWalls.contacts(world, pulley);
     }
 
     public static int customCount(World world, long pulley) {
@@ -111,6 +117,7 @@ public final class CabinFrames {
     void show(ElevatorDeck deck, Elevator lift, LongOpenHashSet masked) {
         if (lift.bonded < 0 || lift.bonded == 0 && lift.extension.isEmpty()) return;
         World world = deck.world();
+        var body = new CabinWalls();
         ItemDisplays.Shown[] pieces = null;
         var cells = (java.util.BitSet) lift.extension.clone();
         CabinCells.readCore(cells, (long) lift.bonded << 9);
@@ -127,20 +134,26 @@ public final class CabinFrames {
                     && !stop.original.isEmpty() && "Sliding".equals(Elevators.state(world, pos))
                     && tile(world, deck.pulley(), slot, pos, y, stop)) {
                     masked.add(pos);
+                    body.add(pos, stop.original, stop.rotation);
                 }
                 continue;
             }
             if (MountedControl.handles(name)) {
                 int rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
-                if (tile(world, deck.pulley(), slot, pos, y, name, rotation)) masked.add(pos);
+                if (tile(world, deck.pulley(), slot, pos, y, name, rotation)) {
+                    masked.add(pos);
+                    body.add(pos, name, rotation);
+                }
                 continue;
             }
             ItemStack model = MODELS.get(name);
             if (model == null || !Elevators.showState(world, pos, "Sliding")) continue;
             hidden.add(pos);
+            body.add(pos, name, Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index());
             if (pieces == null) pieces = new ItemDisplays.Shown[Math.max(27, cells.length() - 9)];
             pieces[slot - 9] = placed(model, pos, y);
         }
+        body.show(deck, lift.height(), walls);
         if (pieces != null) {
             moving.add(deck.pulley());
             FRAMES.show(world, deck.pulley(), pieces);
@@ -148,6 +161,7 @@ public final class CabinFrames {
     }
 
     void finish(World world) {
+        CabinWalls.finish(world, walls);
         var last = PREVIOUS.put(world, hidden);
         if (last != null) {
             for (long pos : last) {
