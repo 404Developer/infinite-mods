@@ -1658,6 +1658,7 @@ rail.controlsOn = Controls fitted. Aim at a switch and press F. Red reverses, go
 rail.controlsOff = Train Controls removed.
 rail.controlsOffTrain = Use Train Controls on the rail under a parked wagon or glue them to a carriage.
 rail.scheduleBrake = Press the gold brake and let the train stop before taking over its timetable.
+rail.dispatchFault = {train} at {location} · {reason}
 rail.keysReady = Press K within 15 seconds to drive with the keyboard.
 rail.keysOn = Driving · W and S to run, release to brake. Wheel or Page Up and Page Down adjust throttle. A and D steer. Space docks at the next stop. Hold X to pass a held signal on clear track. H sounds the horn. K to leave.
 rail.keysOff = Cab driving ended. Brake applied.

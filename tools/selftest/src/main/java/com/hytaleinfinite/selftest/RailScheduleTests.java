@@ -795,6 +795,33 @@ final class RailScheduleTests {
         test.later(275, () -> {
             test.expect(rail(15, 20).stationRoute() == null && "No automatic route".equals(player.text("Current")),
                 "clear the station template without consuming the route card");
+            player.dismiss();
+        });
+        test.later(280, () -> {
+            var schedule = TimetablePage.open(player.ref(), world, new Vector3i(x + 15, y, z + 22), false);
+            if (test.expect(schedule != null, "open the train to test operator notifications")) player.open(schedule);
+        });
+        test.later(284, () -> player.click("Tools"));
+        test.later(288, () -> player.type("Target", "Missing Depot"));
+        test.later(292, () -> player.click("SetTarget"));
+        test.later(296, () -> player.click("Save"));
+        test.later(300, () -> {
+            var order = RailDispatch.order(world, pos);
+            test.expect(order != null && order.next().station().equals("Missing Depot")
+                    && !ItemStack.CODEC.encode(order.write(blank), new ExtraInfo()).toString().contains("Dispatcher"),
+                "a portable timetable excludes the assigning operator's identity");
+            player.dismiss();
+            player.forgetMessages();
+        });
+        test.later(305, () -> use(15, 22, false, false, RELEASED));
+        test.later(305 + 2 * world.getTps(), () -> test.expect(player.messages().stream()
+            .noneMatch(message -> message.contains("dispatchFault")), "a brief path search does not alert the dispatcher"));
+        test.later(305 + 5 * world.getTps(), () -> {
+            var notices = player.messages().stream().filter(message -> message.contains("dispatchFault")).toList();
+            test.expect(notices.size() == 1 && notices.getFirst().contains("Missing Depot")
+                && notices.getFirst().contains("Marigold Express No. 4") && notices.getFirst().contains(BlockPos.toString(pos)),
+                "one sustained fault reports the named train, destination and location · " + notices);
+            use(15, 22, false, false, PARKED);
             finish.run();
         });
     }

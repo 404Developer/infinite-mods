@@ -159,7 +159,7 @@ public final class TimetablePage extends BlockScreen {
     }
 
     private void commit(int start) {
-        var order = calls.isEmpty() ? null : new RailSchedule(calls, repeat, title);
+        var order = calls.isEmpty() ? null : new RailSchedule(calls, repeat, title).dispatchBy(playerRef.getUuid());
         if (RailDispatch.program(world, pos, order, start)) {
             installed = lead.schedule;
             row = start;
@@ -366,6 +366,7 @@ public final class TimetablePage extends BlockScreen {
                     return;
                 }
             }
+            if (sheet != null) sheet.dispatchBy(playerRef.getUuid());
             if (RailDispatch.automatic(world, pos, sheet)) {
                 automatic = rail.automatic;
                 notice = automatic == null ? "Automatic route cleared" : "Saved for trains without a route";

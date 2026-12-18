@@ -148,6 +148,8 @@ record Train(World world, List<Car> cars) {
     }
 
     private void status(String text) {
+        var schedule = head().wagon.schedule;
+        if (schedule != null) schedule.status(this, text);
         for (var car : cars) car.wagon.status = text;
     }
 
@@ -319,6 +321,7 @@ record Train(World world, List<Car> cars) {
 
     private void roll(int amount) {
         if (head().wagon.phase == 0 && fuel() == 0) FurnaceCart.stoke(this);
+        if (head().wagon.schedule != null) head().wagon.schedule.moving();
         head().wagon.drive.spend(amount);
         int cost = amount;
         for (var car : cars) {

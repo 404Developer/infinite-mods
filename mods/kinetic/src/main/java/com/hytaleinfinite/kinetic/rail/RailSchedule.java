@@ -3,7 +3,11 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.Universe;
+import com.hytaleinfinite.api.world.BlockPos;
+import java.util.UUID;
 import com.hytaleinfinite.kinetic.NamePattern;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,6 +79,8 @@ public final class RailSchedule {
         .append(new KeyedCodec<>("Calls", Codec.STRING_ARRAY), RailSchedule::read,
             s -> s.visits.stream().map(Visit::encode).toArray(String[]::new))
         .documentation("Action, delay in seconds or ticks, destination, speed and optional departure checks.").add()
+        .append(new KeyedCodec<>("Dispatcher", Codec.UUID_STRING), (s, v) -> s.dispatcher = v, s -> s.dispatcher)
+        .documentation("Online operator to notify about persistent faults. Omitted from portable timetables.").add()
         .append(new KeyedCodec<>("Title", Codec.STRING), (s, name) -> s.title = clean(name), s -> s.title)
         .documentation("Optional service name for the route.").add()
         .append(new KeyedCodec<>("Repeat", Codec.BOOLEAN), (s, b) -> s.repeat = b, s -> s.repeat)
@@ -90,6 +96,10 @@ public final class RailSchedule {
     private List<Visit> visits = List.of();
     private boolean repeat;
     private String title = "";
+    private UUID dispatcher;
+    private String fault = "";
+    private long since, nextNotice;
+    private boolean reported;
     private int index;
     int remaining = -1;
     boolean pulsed;
@@ -138,6 +148,41 @@ public final class RailSchedule {
         return pattern.matcher(value).matches() ? value : "";
     }
 
+    RailSchedule dispatchBy(UUID operator) {
+        dispatcher = operator;
+        return this;
+    }
+
+    void moving() {
+        fault = "";
+        reported = false;
+    }
+
+    /** Ordinary station dwell stays quiet. Send one notice for a sustained interruption, with a cooldown. */
+    void status(Train train, String reason) {
+        if (dispatcher == null || RailRiders.driven(train)) return;
+        if (reason.isEmpty() || reason.startsWith("Waiting ") && !reason.equals(Train.UNLOADED)
+                || reason.startsWith("Timetable complete")) {
+            moving();
+            return;
+        }
+        long now = train.world().getTick(), rate = train.world().getTps();
+        if (!fault.equals(reason)) {
+            fault = reason;
+            since = now;
+            reported = false;
+        }
+        if (reported || now < since + 3 * rate || now < nextNotice) return;
+        var viewer = Universe.get().getPlayer(dispatcher);
+        nextNotice = now + 30 * rate;
+        if (viewer == null || !viewer.isValid()) return;
+        String trainName = train.head().wagon().trainName;
+        if (trainName.isEmpty()) trainName = title.isEmpty() ? "Line " + train.head().wagon().line : title;
+        viewer.sendMessage(Message.translation("kinetic.rail.dispatchFault").param("train", trainName)
+            .param("location", BlockPos.toString(train.head().pos())).param("reason", reason));
+        reported = true;
+    }
+
     /** A card carries the route, never a live train, its progress, cargo or reservations. */
     public ItemStack write(ItemStack item) {
         if (!RailDispatch.TIMETABLE.equals(item.getItemId()) || item.getQuantity() != 1) {
@@ -159,6 +204,7 @@ public final class RailSchedule {
 
     RailSchedule startingAt(int row) {
         var order = new RailSchedule(visits, repeat, title);
+        order.dispatcher = dispatcher;
         order.index = Math.clamp(row, 0, visits.size() - 1);
         return order;
     }
@@ -189,6 +235,7 @@ public final class RailSchedule {
         copy.visits = visits;
         copy.repeat = repeat;
         copy.title = title;
+        copy.dispatcher = dispatcher;
         copy.index = index;
         copy.remaining = remaining;
         copy.pulsed = pulsed;
