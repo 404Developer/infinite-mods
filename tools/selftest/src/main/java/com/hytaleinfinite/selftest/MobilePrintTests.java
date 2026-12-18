@@ -3,6 +3,8 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -36,6 +38,49 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
         then.run();
     }
 
+    private void operate(PretendPlayer player, Runnable then) {
+        test.place(x, y + 1, z, MobileWorkshop.DEPLOYER, Direction.DOWN);
+        test.place(x + 1, y + 1, z, MobileWorkshop.CHEST, Direction.UP);
+        test.place(x, y, z, "Kinetic_Fluid_Tank", Direction.UP);
+        test.place(x, y - 1, z + 1, "Rock_Stone", Direction.UP);
+        test.place(x, y, z + 1, "Deco_Lantern", Direction.UP);
+        test.later(5, () -> {
+            var sample = new ItemStack(LiquidMeasure.BUCKET);
+            MobileWorkshop.configure(world, x, y + 1, z, sample, false, player.ref());
+            var tool = MobileTool.at(world, head(0));
+            var source = FluidLookup.find(world, x, y, z, Direction.UP);
+            test.expect("USE".equals(tool.operation(MobileWorkshop.DEPLOYER))
+                    && chest(0).port(null).insert(sample, false) == 1 && source != null && source.insert("Water", 1120, false) == 1120,
+                "use a real bucket supplied by the traveling chest");
+            var first = step(0, false);
+            test.expect(!first.moved() && !first.blocked(), "a mobile use stroke winds up · " + first.status());
+            var last = new WorkshopStep.Result[] {first};
+            test.when(() -> {
+                if (!last[0].moved() && !last[0].blocked()) last[0] = step(0, false);
+                return last[0].moved() || last[0].blocked();
+            }, 40, () -> {
+                if (!test.expect(last[0].moved() && chest(1) != null, "the moving hand clears the tank · "
+                        + last[0].status() + " · " + tool.status() + " · " + (source == null ? -1 : source.amount()))) {
+                    finish(then);
+                    return;
+                }
+                test.expect(source != null && source.amount() == 120
+                        && chest(1).contents().equals(java.util.List.of(new ItemStack(LiquidMeasure.WATER))),
+                    "one bucket of water returns to the moving hold");
+                MobileWorkshop.configure(world, x, y + 1, z + 1, sample, false, player.ref());
+                test.expect(MobileTool.at(world, head(1)).sample().isEmpty() && !step(1, true).finished(),
+                    "clear the sample to operate a control with an empty hand");
+                test.later(12, () -> {
+                    test.expect(step(1, true).finished() && "Off".equals(Blocks.state(world, x, y, z + 1))
+                            && chest(1).contents().equals(java.util.List.of(new ItemStack(LiquidMeasure.WATER))),
+                        "the moving control stroke toggles a lantern without spending cargo");
+                    test.place(x, y - 1, z + 1, "air", Direction.UP);
+                    finish(then);
+                });
+            });
+        });
+    }
+
     private void build(PretendPlayer player, Runnable then) {
         test.place(x, y + 1, z, MobileWorkshop.DEPLOYER, Direction.DOWN);
         test.place(x + 1, y + 1, z, MobileWorkshop.CHEST, Direction.UP);
@@ -66,7 +111,7 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
                     test.expect(step(1, true).finished() && Blocks.type(world, x, y, z + 1) == BlockType.EMPTY,
                         "the moving hand cannot place a missing supply");
                     for (int i = 0; i < 2; i++) test.place(x, y - 1, z + i, "air", Direction.UP);
-                    finish(then);
+                    finish(() -> test.later(5, () -> operate(player, then)));
                 });
             });
         });

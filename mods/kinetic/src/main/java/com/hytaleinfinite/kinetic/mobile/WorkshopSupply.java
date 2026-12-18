@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -40,9 +41,12 @@ final class WorkshopSupply {
         Mode mode = settings.mode(name);
         if (ROLLER.equals(name)) return paving(held) ? settings.withSample(id) : null;
         if (mode != Mode.FEED) {
-            if (FarmSupplies.dressing(id)) mode = Mode.DRESS;
+            if (LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null
+                    || mode == Mode.USE && CarriedHand.accepts(held)) mode = Mode.USE;
+            else if (FarmSupplies.dressing(id)) mode = Mode.DRESS;
             else if (plant(id) != null) mode = Mode.PLANT;
             else if (paving(held) || BuilderEdits.supply(held)) mode = Mode.BUILD;
+            else if (CarriedHand.accepts(held)) mode = Mode.USE;
             else return null;
         }
         return new ToolSettings(mode.name(), id, settings.extended());
@@ -92,6 +96,18 @@ final class WorkshopSupply {
         var settings = tool.settings;
         Mode mode = settings.mode(DEPLOYER);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        if (mode == Mode.USE) {
+            var unit = settings.sample().isEmpty() ? null
+                : jobs.freight().extract(1, s -> settings.accepts(s.getItemId()) && CarriedHand.accepts(s), true);
+            if (!settings.sample().isEmpty() && unit == null) {
+                tool.status = "Supply the matching item in cargo";
+                return null;
+            }
+            var contact = CarriedHand.use(world, pos, forward, settings.operator(), unit, jobs.freight(), jobs.waitForSpace(),
+                () -> tool.settings == settings && jobs.reachable(pos));
+            if (contact == null) return null;
+            return new Stroke(contact.key(), .2, contact.run());
+        }
         if (mode == Mode.FEED) {
             var into = ItemLookup.find(world, x, y, z, forward.opposite());
             if (into == null || !into.canInsert() || jobs.frame().contains(into.storageBase(pos))) return null;

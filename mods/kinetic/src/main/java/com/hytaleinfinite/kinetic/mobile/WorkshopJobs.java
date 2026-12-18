@@ -55,13 +55,17 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     }
 
     private boolean available(long pos, boolean saw) {
+        return reachable(pos) && (Fluids.fluid(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) == null
+            || saw && SawPlants.underwater(world, pos)) && !BlockMotion.occupied(world, pos);
+    }
+
+    /** A hand may deliberately touch a creature or liquid, but never its own structure. */
+    boolean reachable(long pos) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         if (y <= 0 || frame.contains(pos) || claimed.contains(pos) || Blocks.sectionRef(world, x, y, z) == null
             || GantryDisplays.hidden(world, pos) || GantryDisplays.sceneryMoving(world, pos)
             || GantryDisplays.mounted(world, pos) || Bearings.swinging(world, pos)
-            || KineticNetworks.of(world).isSwept(x, y, z) || Blocks.base(world, x, y, z) != pos
-            || Fluids.fluid(world, x, y, z) != null && !(saw && SawPlants.underwater(world, pos))
-            || BlockMotion.occupied(world, pos)) return false;
+            || KineticNetworks.of(world).isSwept(x, y, z) || Blocks.base(world, x, y, z) != pos) return false;
         var type = block(pos);
         return type != null && !type.isUnknown() && (type == BlockType.EMPTY || Bonds.group(world, pos).length == 1);
     }
@@ -241,12 +245,14 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         long pos = BlockPos.offset(head, forward);
         if (DEPLOYER.equals(name)) {
-            if (forward == way) return null;
+            boolean contact = tool.settings.mode(name) == ToolSettings.Mode.USE;
+            if (forward == way && !contact && !tool.settings.extended() && !end) return null;
             if (tool.settings.extended()) {
                 if (!clear(pos)) return null;
                 pos = BlockPos.offset(pos, forward);
             }
-            if (frame.contains(BlockPos.offset(pos, way.opposite())) || !available(pos)) return null;
+            if (forward != way && frame.contains(BlockPos.offset(pos, way.opposite()))) return null;
+            if (contact ? !reachable(pos) : !available(pos)) return null;
             return WorkshopSupply.plan(this, pos, forward, tool);
         }
         if (end && forward.axis() == way.axis() || forward == way.opposite() || !available(pos, SAW.equals(name))) return null;

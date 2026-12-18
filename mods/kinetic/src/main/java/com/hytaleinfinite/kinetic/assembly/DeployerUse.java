@@ -43,11 +43,15 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
+        return MealService.food(stack) || uses(stack) || FieldMaterials.paving(stack) || BuilderEdits.supply(stack);
+    }
+
+    static boolean uses(ItemStack stack) {
         String id = stack.getItemId();
-        return "Furniture_Crude_Torch".equals(id) || MealService.food(stack) || Livestock.supply(id) || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
+        return "Furniture_Crude_Torch".equals(id) || Livestock.supply(id)
+            || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
-            || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack)
-            || CasingWork.FINISHES.containsKey(id) || BuilderEdits.supply(stack);
+            || CopperWork.tool(stack) || Burners.fuel(stack) || CasingWork.FINISHES.containsKey(id);
     }
 
     @Nullable
