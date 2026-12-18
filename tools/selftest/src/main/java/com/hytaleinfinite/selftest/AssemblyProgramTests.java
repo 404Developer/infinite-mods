@@ -139,6 +139,36 @@ final class AssemblyProgramTests {
         for (int i = 7; i <= 9; i++) if (rail(i).body() != null) carried = true;
     }
 
+    private void fittings() {
+        int i = 11;
+        test.place(x + i, y, z, Railways.TRACK.get(Rail.STRAIGHT), Direction.UP);
+        test.place(x + i, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+        var base = BlockPos.offset(floor(i), Direction.DOWN);
+        var fitting = BlockPos.offset(floor(i), Direction.UP);
+        use(i, new ItemStack(Railways.WAGON), true, PARKED);
+        for (var id : new String[]{"Furniture_Crude_Brazier", "Furniture_Crude_Torch", "Furniture_Village_Brazier"}) {
+            test.place(x + i, y + 2, z, id, Direction.UP);
+            if (!id.equals("Furniture_Crude_Brazier")) test.expect(Blocks.setState(world, x + i, y + 2, z, "Off"),
+                "extinguish " + id + " before boarding");
+            var type = Blocks.type(world, x + i, y + 2, z);
+            int joined = Bonds.join(world, floor(i), fitting);
+            int n = WagonBody.attach(world, base, false);
+            if (!test.expect(joined == 1 && n == 2 && Blocks.type(world, x + i, y + 2, z) == BlockType.EMPTY,
+                "lift " + id + " with its support · " + n + " " + rail(i).bodyStatus())) return;
+            var data = Rail.CODEC.encode(rail(i), new ExtraInfo());
+            var copy = Rail.CODEC.decode(data, new ExtraInfo());
+            var part = copy.body().parts().get(1);
+            test.expect(part.id().equals(type.getId()) && part.item().getItemId().equals(id)
+                && data.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())), "save state and recoverable base item for " + id);
+            int placed = WagonBody.attach(world, base, true);
+            if (!test.expect(placed == 2 && type == Blocks.type(world, x + i, y + 2, z)
+                && Bonds.linked(world, floor(i), fitting), "restore exact state and support for " + id + " · "
+                + placed + " " + rail(i).bodyStatus())) return;
+            Bonds.release(world, floor(i));
+        }
+        use(i, null, true, RECOVERED);
+    }
+
     private void door() {
         test.place(x + 4, y, z, Railways.TRACK.get(Rail.STRAIGHT), Direction.UP);
         test.place(x + 4, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
@@ -311,6 +341,7 @@ final class AssemblyProgramTests {
         test.step(302, this::clean);
         test.step(316, this::fitCasings);
         test.step(321, this::door);
+        test.step(322, this::fittings);
         test.step(325, this::clean);
         test.step(330, this::station);
         test.step(355, () -> {

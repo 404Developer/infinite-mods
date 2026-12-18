@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.tick.WorldTicks;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticPlugin;
@@ -108,7 +109,7 @@ public final class Bonds implements Resource<ChunkStore> {
             BlockType block = BlockType.getAssetMap().getAsset(asset);
             if (block == null || block.isUnknown()) return Cell.INVALID_CELL;
             BlockType base = Blocks.withoutState(block);
-            if (base == null || Blocks.isClear(base)) return Cell.INVALID_CELL;
+            if (base == null || Blocks.isClear(base) && !BlockMotion.fixture(block)) return Cell.INVALID_CELL;
             String id = base.getId();
             if (editing) {
                 String state = block.isState() ? block.getCurrentInteractionState() : null;

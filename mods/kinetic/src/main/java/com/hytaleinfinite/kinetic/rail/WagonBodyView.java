@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
+import com.hytaleinfinite.kinetic.mobile.MovingFire;
 import com.hytaleinfinite.kinetic.instruments.VeilBell;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MovingContacts;
@@ -138,6 +139,7 @@ final class WagonBodyView {
                 remove(world, i);
                 continue;
             }
+            if (travelling) MovingFire.show(world, blocks.get(i).id(), blocks.get(i).local(), center);
             if (LinearMotion.CONTACT.equals(blocks.get(i).id()) && wagon.workshop != null) {
                 var mount = wagon.workshop.control(blocks.get(i));
                 if (mount != null) {

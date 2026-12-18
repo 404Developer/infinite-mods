@@ -127,7 +127,7 @@ public final class BlockMotion {
 
     /** The one face holding a small decoration, including its current wall rotation. */
     @Nullable
-    private static Direction mount(BlockType type, RotationTuple rotation) {
+    public static Direction mount(BlockType type, RotationTuple rotation) {
         if (!fixture(type)) return null;
         if (Blocks.withoutState(type).getId().endsWith("_Ladder")) {
             // The ladder hitbox sits against local north. It has no explicit physics rule.

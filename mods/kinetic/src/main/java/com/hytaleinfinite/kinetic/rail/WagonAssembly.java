@@ -166,6 +166,11 @@ final class WagonAssembly {
         for (int i = 0; i < n; i++) {
             long pos = positions[i];
             if (networks.isSwept(x(pos), y(pos), z(pos))) return refuse(car, -4, pos, "Moving machinery");
+            if (BlockMotion.fixture(cells[i].type)) {
+                Direction support = BlockMotion.mount(cells[i].type, RotationTuple.get(cells[i].rotation));
+                if (support == null || !footprint.contains(offset(pos, support)))
+                    return refuse(car, -3, pos, "Glue the backing to the fitting");
+            }
             if (BlockMotion.storageTemplate(cells[i].type) != null && !footprint.contains(offset(pos, Direction.DOWN)))
                 return refuse(car, -3, pos, "Glue a full floor under the chest");
             if (before.get(i)) {
@@ -208,9 +213,13 @@ final class WagonAssembly {
     /** Require a one-to-one building item for emergency recovery when the track is broken. */
     @Nullable
     private static Item material(@Nullable BlockType type) {
-        if (type == null || type.isUnknown() || type.isState()
+        if (type == null || type.isUnknown()) return null;
+        // Keep the actual lamp or brazier state for the model and landing. Recover only its base item.
+        boolean fixture = BlockMotion.fixture(type) && type.getBlockEntity() == null;
+        if (fixture) type = Blocks.withoutState(type);
+        if (type.isState()
                 || type.getBlockEntity() != null && !RailWorkshopCargo.attachment(type.getId())
-                || type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
+                || !fixture && type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
                     && BlockMotion.storageTemplate(type) == null) return null;
         Item item = Item.getAssetMap().getAsset(type.getId());
         if (item == null) item = type.getItem();
@@ -237,6 +246,8 @@ final class WagonAssembly {
             return BlockMotion.carryable(world, pos) && ShaftTool.capture(world, pos, id) != null
                 ? null : "Check the shaft machine and its mounting";
         }
+        if (BlockMotion.fixture(BlockType.getAssetMap().getAsset(id)))
+            return BlockMotion.carryable(world, pos) ? null : "Check the fitting and its backing";
         if (!MobileWorkshop.attachment(id) && !RailWorkshopCargo.BURNER.equals(id))
             return BlockMotion.movable(world, pos) ? null : "Block cannot move";
         if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
