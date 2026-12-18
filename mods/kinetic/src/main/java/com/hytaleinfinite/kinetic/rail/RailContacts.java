@@ -32,6 +32,10 @@ final class RailContacts {
     /** One spatial query over the actual swept bounds, including overhanging walkers
      * and the chassis. A long coach can extend well past either of its wheel sets. */
     static boolean clear(Train train, Train.Car car, List<Frame> frames, LongSet cells) {
+        return clear(train, car, frames, cells, null);
+    }
+
+    static boolean clear(Train train, Train.Car car, List<Frame> frames, LongSet cells, @Nullable LongSet riders) {
         var first = frames.getFirst();
         var low = new Vector3d(Double.POSITIVE_INFINITY);
         var high = new Vector3d(Double.NEGATIVE_INFINITY);
@@ -72,10 +76,11 @@ final class RailContacts {
                 var b = deck ? frames.get(j).body() : frames.get(j).chassis();
                 double turn = WagonClearance.bend(a, b);
                 double margin = turn == 0 ? -FLUSH : turn * (2 + Math.hypot(person.x - origin.x(), person.z - origin.z()));
-                if (!person.headroom(cells, origin, a, b, margin, paths)) return false;
+                if (!person.headroom(riders == null ? cells : riders, origin, a, b, margin, paths)) return false;
                 a = b;
             }
         }
+        if (riders != null) cells.addAll(riders);
         // Reserve every walker's headroom before testing bystanders, independent of query order.
         LongSet required = null;
         for (var person : outside) {

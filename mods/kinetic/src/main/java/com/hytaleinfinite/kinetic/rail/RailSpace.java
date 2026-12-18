@@ -103,6 +103,12 @@ final class RailSpace {
     /** One loaded-section lookup per section, one test per distinct cell for the whole consist.
      * Entity clearance is handled separately so a large coach never scans the players per block. */
     static boolean open(World world, LongSet own, LongSet cells) {
+        return open(world, own, cells, null);
+    }
+
+    /** A non-null protected set lets the rest of a travelling load cross scenery. Section
+     * availability, moving assemblies and the independent train intersection test still apply. */
+    static boolean open(World world, LongSet own, LongSet cells, @Nullable LongSet protectedCells) {
         if (!world.isInThread()) return false;
         var sections = new Long2ObjectOpenHashMap<Section>();
         var store = world.getChunkStore().getStore();
@@ -120,6 +126,7 @@ final class RailSpace {
                 section = new Section(blocks, store.getComponent(ref, FluidSection.getComponentType()));
                 sections.put(key, section);
             }
+            if (protectedCells != null && !protectedCells.contains(cell)) continue;
             if (section.fluids != null && section.fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID
                     && !Fluids.isWater(section.fluids.getFluid(x, y, z))
                 || section.blocks.getFiller(x, y, z) != FillerBlockUtil.NO_FILLER

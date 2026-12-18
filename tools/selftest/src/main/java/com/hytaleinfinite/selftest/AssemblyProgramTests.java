@@ -232,6 +232,12 @@ final class AssemblyProgramTests {
             test.expect(Blocks.place(world, x + i, y, z, Railways.TRACK.get(kind), east), "lay a timed express run");
         }
         use(2, new ItemStack(Railways.WAGON), true, PARKED);
+        test.place(x + 2, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+        test.place(x + 2, y + 2, z, "Wood_Hardwood_Planks", Direction.UP);
+        test.expect(Bonds.join(world, floor(2), BlockPos.offset(floor(2), Direction.UP)) == 1
+            && WagonBody.attach(world, BlockPos.offset(floor(2), Direction.DOWN), false) == 2, "assemble an express with a high roof");
+        test.place(x + 12, y + 2, z, "Rock_Stone", Direction.UP);
+        test.place(x + 26, y + 2, z, "Rock_Stone", Direction.UP);
         var trip = new RailSchedule(java.util.List.of(new RailSchedule.Visit("Haven", RailSchedule.Action.VISIT, 0)), false);
         test.expect(RailDispatch.name(world, BlockPos.offset(floor(26), Direction.DOWN), "Haven")
             && RailDispatch.program(world, BlockPos.offset(floor(2), Direction.DOWN), trip), "set a 24-block express trip");
@@ -317,7 +323,16 @@ final class AssemblyProgramTests {
                 "timetable accelerates by three blocks per second squared · first " + firstSpeed + " peak " + peak);
             test.expect(eased && finalSpeed < 1 && rail(26).parked() && rail(26).phase() == 0 && rail(26).speed() == 0,
                 "ease into the final centre and apply the brake · last speed " + finalSpeed);
-            if (rail(26).parked()) use(26, null, true, RECOVERED);
+            if (rail(26).parked()) {
+                long base = BlockPos.offset(floor(26), Direction.DOWN);
+                test.expect(rail(26).body() != null && "Rock_Stone".equals(Blocks.type(world, x + 12, y + 2, z).getId())
+                    && WagonBody.attach(world, base, true) < 0 && "Rock_Stone".equals(Blocks.type(world, x + 26, y + 2, z).getId()),
+                    "the moving carriage can pass a low arch but lowering never overwrites it");
+                test.place(x + 26, y + 2, z, "air", Direction.UP);
+                test.expect(WagonBody.attach(world, base, true) == 2 && Bonds.release(world, floor(26)) == 1,
+                    "return the entire roof once the destination is clear");
+                use(26, null, true, RECOVERED);
+            }
         });
         test.step(741, this::clean);
         return 742;

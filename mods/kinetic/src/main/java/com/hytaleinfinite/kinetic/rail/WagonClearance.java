@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -98,6 +99,12 @@ final class WagonClearance {
         var cells = new LongOpenHashSet();
         var footprint = new LongOpenHashSet();
         var frames = new ArrayList<Frame>(26);
+        // An operating tool gets its normal obstruction checks before its stroke. Shunting,
+        // placing, taking up couplers and lowering always need real space for the whole load.
+        boolean crossing = workshop == null && KineticSettings.current().trainPassThroughBlocks()
+            && (head.wagon().schedule != null || RailRiders.driven(train));
+        var protectedCells = crossing ? new LongOpenHashSet() : null;
+        var riders = crossing ? new LongOpenHashSet() : null;
         for (int i = 0; i < cars.size(); i++) {
             var car = cars.get(i);
             var w = car.wagon();
@@ -117,14 +124,21 @@ final class WagonClearance {
                 new Segment(w, ahead, other, distance).append(world, frames, -HALF, 0);
             }
             cells.clear();
+            if (riders != null) riders.clear();
             if (sweep != null) {
                 int count = w.body == null ? 1 : w.body.parts().size();
                 if (workshop != null && !workshop.project(car, frames, sweep, count)) return false;
                 for (int j = 1; j < frames.size(); j++) {
-                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body)) return false;
+                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body, riders)) return false;
                 }
             }
-            if (!RailContacts.clear(train, car, frames, cells)) return false;
+            if (riders != null) cells.addAll(riders);
+            if (!RailContacts.clear(train, car, frames, cells, riders)) return false;
+            // Keep a free-standing driver's panel accessible from the trackside.
+            if (protectedCells != null) {
+                boolean panel = w.fitting != null && RailSeat.CAB.equals(w.fitting.getItemId());
+                protectedCells.addAll(panel ? cells : riders);
+            }
             if (car.rail().broad()) {
                 footprint.clear();
                 var chassis = RailPlatformShape.chassis(w, car.rail().gauge());
@@ -140,7 +154,7 @@ final class WagonClearance {
         if (workshop != null) return workshop.work(own(train), all);
         if (all.isEmpty()) return true;
         var own = own(train);
-        return RailSpace.open(world, own, all) && !Railways.intersects(world, own, all);
+        return RailSpace.open(world, own, all, protectedCells) && !Railways.intersects(world, own, all);
     }
 
     /**
@@ -248,6 +262,11 @@ final class WagonClearance {
 
     /** First count entries are carried blocks. The remainder are upright passengers' headroom. */
     static boolean sweep(LongSet cells, WagonBody body, int count, WagonPose a, WagonPose b) {
+        return sweep(cells, body, count, a, b, null);
+    }
+
+    private static boolean sweep(LongSet cells, WagonBody body, int count, WagonPose a, WagonPose b,
+                                 @Nullable LongSet riders) {
         Basis start = Basis.at(a), end = Basis.at(b);
         Axis right = Axis.of(start.right, end), up = Axis.of(start.up, end), front = Axis.of(start.front, end);
         double turn = bend(a, b);
@@ -266,7 +285,8 @@ final class WagonClearance {
                 if (rider) {
                     // The chair pitches with the carriage, but a seated player stays upright.
                     double feetA = from.y - .5 * Math.cos(a.pitch()), feetB = to.y - .5 * Math.cos(b.pitch());
-                    if (!volume(cells, Math.min(from.x, to.x) - .5 - margin, Math.min(feetA, feetB) - vertical,
+                    if (!volume(riders == null ? cells : riders, Math.min(from.x, to.x) - .5 - margin,
+                        Math.min(feetA, feetB) - vertical,
                         Math.min(from.z, to.z) - .5 - margin, Math.max(from.x, to.x) + .5 + margin,
                         Math.max(feetA, feetB) + 2 + vertical, Math.max(from.z, to.z) + .5 + margin)) return false;
                     continue;

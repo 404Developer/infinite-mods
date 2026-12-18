@@ -229,6 +229,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("TrainAcceleration", Codec.INTEGER),
             (s, v) -> s.trainAcceleration = Math.clamp(v, 1, 32), s -> s.trainAcceleration)
         .documentation("Speed gained by a train per second in blocks per second. Timetables use the same rate approaching platforms.").add()
+        .append(new KeyedCodec<>("TrainPassThroughBlocks", Codec.BOOLEAN),
+            (s, v) -> s.trainPassThroughBlocks = v, s -> s.trainPassThroughBlocks)
+        .documentation("Allow scheduled and driven trains to pass through scenery. Keep passenger space, moving machines and tool strokes clear.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -343,6 +346,8 @@ public final class KineticSettings {
 
     private int trainAcceleration = 3;
 
+    private boolean trainPassThroughBlocks = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -405,6 +410,7 @@ public final class KineticSettings {
     public int cartCouplingRange() { return cartCouplingRange; }
     public boolean railMap() { return railMap; }
     public int trainAcceleration() { return trainAcceleration; }
+    public boolean trainPassThroughBlocks() { return trainPassThroughBlocks; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

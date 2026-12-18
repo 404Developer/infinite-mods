@@ -1102,17 +1102,23 @@ final class RailDriverTests {
             for (int i = 5; i <= 13; i++) peak = Math.max(peak, at(i, LINE).speed());
             test.expect(mounted(actor) && Math.abs(peak - 1.4) < .0001,
                 "5% of 28 blocks per second caps the live passenger service at 1.4 · " + peak);
+            put(10, 2, LINE, "Rock_Stone");
         });
-        test.later(266, () -> {
+        test.later(169, () -> {
+            test.expect(at(9, LINE).occupied() && at(9, LINE).phase() == 0 && mounted(actor),
+                "a low beam in the seated passenger's path still holds the train · " + (position(actor) - .5));
+            put(10, 2, LINE, "air");
+        });
+        test.later(312, () -> {
             test.expect(at(13, LINE).occupied() && !at(13, LINE).parked() && at(13, LINE).phase() == 0
                 && mounted(actor), "the passenger's own station view holds the service");
             RailRiders.leave(world, actor);
         });
-        test.later(274, () -> {
+        test.later(320, () -> {
             test.expect(!at(13, LINE).parked(), "a dismounted passenger still watches the station");
             player.stand(x - 320 + 5.5, y, z + LINE + 2.5);
         });
-        test.later(355, () -> {
+        test.later(401, () -> {
             test.expect(at(13, LINE).parked(), "when the station leaves all player views, the train completes its route");
             if (at(13, LINE).parked()) {
                 fit(13, LINE, hand("", 0));
