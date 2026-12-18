@@ -60,6 +60,7 @@ public final class WorkshopKit {
         interactions.register("KineticToolboxUse", ToolboxUse.class, ToolboxUse.CODEC);
         interactions.register("KineticWorkshopUse", WorkshopUse.class, WorkshopUse.CODEC);
         ItemLookup.registerComponent(Toolbox.type);
+        com.hytaleinfinite.api.ui.BlockScreen.register(ToolboxPage.ID, ToolboxPage::open);
         WrenchInteraction.register(ToolboxUse::wrench);
         Inspector.register((world, x, y, z, lines) -> {
             var box = Toolbox.at(world, x, y, z);

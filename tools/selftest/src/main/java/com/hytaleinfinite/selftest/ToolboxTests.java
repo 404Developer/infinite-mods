@@ -22,6 +22,8 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
+import com.hytaleinfinite.kinetic.workshop.ToolboxLinks;
+import com.hytaleinfinite.kinetic.workshop.ToolboxPage;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -148,9 +150,71 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
                         test.expect(place(visitor, bar, slot, dropped, true) && new ItemStack(ID).equals(bar.getItemStack(slot))
                             && box().count(0) == 19 && box().count(1) == 4, "creative placement keeps only the emptied shell in hand");
                     }
-                    finish.run();
+                    if (box() == null) {
+                        finish.run();
+                        return;
+                    }
+                    Player.setGameMode(ref, GameMode.Adventure, store);
+                    for (short i = 0; i < bag.getCapacity(); i++) put(bag, i, null);
+                    test.later(5, () -> drawers(visitor, bar, slot, finish));
                 });
             });
         });
+    }
+
+    private void drawers(PretendPlayer visitor, ItemContainer bar, short active, Runnable finish) {
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var storage = store.getComponent(ref, InventoryComponent.Storage.getComponentType()).getInventory();
+        var spare = (short) ((active + 1) % bar.getCapacity());
+        var rock = new ItemStack("Rock_Stone", 8);
+        var sample = new ItemStack("Ingredient_Crystal_Cyan", 4);
+        put(storage, (short) 0, sample.withQuantity(5));
+        put(storage, (short) 1, rock);
+        var page = ToolboxPage.open(visitor.ref(), world, at);
+        if (!test.expect(page != null, "open all eight stock drawers")) {
+            finish.run();
+            return;
+        }
+        visitor.keepUp(true);
+        visitor.open(page);
+        test.later(5, () -> {
+            test.expect("Bridge kit".equals(visitor.text("Title")) && "19".equals(visitor.text("Count0"))
+                && "4".equals(visitor.text("Count1")) && visitor.slots("Drawer7").size() == 4
+                && visitor.slots("Belt").size() == bar.getCapacity(), "all four slots per drawer and the real hotbar appear");
+            test.expect(visitor.hasPage() && ItemStack.isEmpty(bar.getItemStack(spare)),
+                "a fresh drawer page has an empty destination · " + visitor.hasPage() + " / " + bar.getItemStack(spare));
+            visitor.click("Belt", spare, false);
+        });
+        test.later(9, () -> visitor.click("Drawer1", 2, false));
+        test.later(13, () -> {
+            test.expect(visitor.hasPage() && visitor.text("Choice").equals("Drawer 2     /     Hotbar " + (spare + 1)),
+                "choose by grid cell · " + visitor.hasPage() + " / " + visitor.text("Choice"));
+            visitor.click("Take");
+        });
+        test.later(17, () -> {
+            test.expect(sample.equals(bar.getItemStack(spare)) && ItemStack.isEmpty(bar.getItemStack(active))
+                && box().count(1) == 0, "take only from the selected drawer into the chosen slot · " + visitor.text("Notice") + " / " + bar.getItemStack(spare) + " / " + box().count(1));
+            visitor.click("Store");
+        });
+        test.later(21, () -> {
+            test.expect(ItemStack.isEmpty(bar.getItemStack(spare)) && box().count(1) == 4,
+                "return the chosen slot without moving other items");
+            visitor.click("Drawer1", 0, true);
+        });
+        test.later(26, () -> {
+            var links = store.getComponent(ref, ToolboxLinks.type());
+            test.expect(links != null && links.size() == 1 && sample.equals(bar.getItemStack(spare))
+                && "Unlink slot".equals(visitor.text("LinkText")), "right-clicking a drawer links the selected slot · " + visitor.text("Notice") + " / " + visitor.text("Choice") + " / " + visitor.text("LinkText"));
+            visitor.click("Return");
+        });
+        test.later(30, () -> {
+            var links = store.getComponent(ref, ToolboxLinks.type());
+            test.expect(links != null && links.size() == 0 && box().count(0) == 19 && box().count(1) == 9
+                && ItemStack.isEmpty(storage.getItemStack((short) 0)) && rock.equals(storage.getItemStack((short) 1))
+                && ItemStack.isEmpty(bar.getItemStack(spare)), "return all matching items and end this box's links without touching stone · " + visitor.text("Notice") + " / " + box().count(1) + " / " + storage.getItemStack((short) 0));
+            visitor.click("Close");
+        });
+        test.later(34, finish);
     }
 }

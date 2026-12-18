@@ -157,6 +157,22 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
         return (short) (drawer * STACKS);
     }
 
+    List<ItemStack> drawer(int index) {
+        var result = new java.util.ArrayList<ItemStack>(STACKS);
+        for (short slot = start(index); slot < start(index + 1); slot++) {
+            var stack = items.getItemStack(slot);
+            result.add(ItemStack.isEmpty(stack) ? ItemStack.EMPTY : stack);
+        }
+        return result;
+    }
+
+    String name(String language) {
+        var title = label == null || label.getName() == null ? null : label.getName().getRawText();
+        if (title != null && !title.isBlank()) return title.length() > 32 ? title.substring(0, 31) + "…" : title;
+        var asset = item.isEmpty() ? null : new ItemStack(item).getItem();
+        return asset == null ? "Toolbox" : Format.name(asset, language);
+    }
+
     public int count(int drawer) {
         int total = 0;
         if (drawer >= 0 && drawer < DRAWERS) {

@@ -38,6 +38,11 @@ public final class ToolboxUse extends BlockInteraction {
         private Object last;
         private int drawer = -1;
 
+        void choose(Toolbox box, int index) {
+            last = box.identity;
+            drawer = index;
+        }
+
         int selected(Toolbox box, boolean advance) {
             if (last != box.identity) {
                 drawer = -1;
@@ -82,6 +87,8 @@ public final class ToolboxUse extends BlockInteraction {
             : context.getHeldItemContainer() != items || context.getHeldItemSlot() != slot || !held.equals(context.getHeldItem()))) {
             return false;
         }
+        if (empty && !crouching && context != null)
+            return com.hytaleinfinite.api.ui.BlockScreen.open(ToolboxPage.ID, ref, store, world, block);
         var selection = WorkshopKit.session(store, ref).selection;
         int drawer = selection.selected(box, false);
         ComponentAccessor<EntityStore> access = context == null ? store : context.getCommandBuffer();

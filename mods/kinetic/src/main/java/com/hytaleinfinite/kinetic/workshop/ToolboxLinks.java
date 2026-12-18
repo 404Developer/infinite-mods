@@ -92,6 +92,12 @@ public final class ToolboxLinks implements Component<EntityStore> {
 
     void unlink(short slot) { links.remove(slot); }
 
+    boolean linked(short slot) { return links.containsKey(slot); }
+
+    boolean supplies(World world, Vector3i pos, Toolbox box, short slot, ItemStack sample) {
+        return matches(world, pos, box, slot) && !ItemStack.isEmpty(sample) && Toolbox.same(sample, links.get(slot).item);
+    }
+
     boolean matches(World world, Vector3i pos, Toolbox box, short slot) {
         var link = links.get(slot);
         return link != null && link.box.equals(box.linkId) && link.world.equals(world.getWorldConfig().getUuid())
