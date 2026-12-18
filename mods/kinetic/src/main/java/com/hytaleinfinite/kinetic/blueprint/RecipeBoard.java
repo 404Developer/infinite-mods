@@ -1,6 +1,9 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
-import com.hypixel.hytale.builtin.crafting.CraftingPlugin;
+import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
+import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hypixel.hytale.protocol.BenchType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.event.events.ecs.CraftRecipeEvent;
@@ -18,83 +21,109 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** Four output ids select unique workshop recipes. The server supplies the costs and yield on every craft. */
-public record RecipeBoard(String id, ItemStack product, List<ItemStack> cost) {
-    private static final Set<String> TOOLS = Set.of("Kinetic_Blueprint", "Kinetic_Blueprint_Printer",
-        "Kinetic_Symmetry_Mirror", "Kinetic_Extension_Grip", "Kinetic_Work_Clipboard", "Kinetic_Engineer_Goggles",
-        "Kinetic_Polishing_Cloth", "Kinetic_Shaft", "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel",
-        "Kinetic_Gearbox", "Kinetic_Depot", "Kinetic_Belt", "Kinetic_Item_Vault", "Kinetic_Analog_Lever",
-        "Kinetic_Timer", "Kinetic_Pulse_Repeater", "Kinetic_Pulse_Extender");
+/** Bookmarks refer to validated, live recipes. The client supplies neither the bill nor the yield. */
+public final class RecipeBoard {
+    record Input(MaterialQuantity one, String example, String family, int amount) {}
+    private record Index(long revision, List<RecipeBoard> entries, Map<String, RecipeBoard> byId) {}
+    private static volatile Index cache;
+    private final String id;
+    private final ItemStack product;
+    private final List<Input> inputs;
+    private final CraftingRecipe source;
 
-    /** Only ordinary workshop crafts with fixed ingredients. No tags, augments, unlocks or by-products. */
+    private RecipeBoard(String id, ItemStack product, List<Input> inputs, CraftingRecipe source) {
+        this.id = id;
+        this.product = product;
+        this.inputs = inputs;
+        this.source = source;
+    }
+
+    public String id() { return id; }
+    public ItemStack product() { return product; }
+    public List<ItemStack> cost() {
+        return inputs.stream().map(i -> new ItemStack(i.example, i.amount)).toList();
+    }
+    public String family(int index) { return inputs.get(index).family; }
+    public int size() { return inputs.size(); }
+
     @Nullable
-    private static RecipeBoard read(@Nullable CraftingRecipe recipe) {
-        if (recipe == null || recipe.getPrimaryOutput() == null || recipe.getInput() == null
-                // Level one is the default for a plain Workbench recipe with no memories field.
-                || recipe.isKnowledgeRequired() || recipe.getRequiredMemoriesLevel() > 1
-                || !Float.isFinite(recipe.getTimeSeconds()) || recipe.getTimeSeconds() > 30) return null;
-        var primary = recipe.getPrimaryOutput();
-        var result = primary.getItemId();
-        if (result == null || result.length() > 192 || !(result.startsWith("Kinetic_Riveted_") || TOOLS.contains(result)
-                || com.hytaleinfinite.kinetic.workshop.Toolbox.TINTS.containsValue(result))
-                || primary.getQuantity() <= 0 || primary.getMetadata() != null && !primary.getMetadata().isEmpty()
-                || recipe.isRestrictedByBenchTierLevel("Workbench", 1)) return null;
+    private static RecipeBoard read(CraftingRecipe recipe, Map<String, String> examples, Map<String, RecipeBoard> known) {
         var outputs = recipe.getOutputs();
-        if (outputs != null && outputs.length > 0 && (outputs.length != 1 || !result.equals(outputs[0].getItemId())
-                || outputs[0].getMetadata() != null && !outputs[0].getMetadata().isEmpty())) return null;
-        var benches = recipe.getBenchRequirement();
-        if (benches != null) {
-            for (var bench : benches) {
-                if ("Workbench".equals(bench.id) && bench.requiredAugmentTags != null && bench.requiredAugmentTags.length > 0) return null;
-            }
-        }
+        if (recipe.getPrimaryOutput() == null || recipe.getInput() == null || recipe.getInput().length == 0
+                || outputs == null || outputs.length != 1 || MachineRecipes.chance(outputs[0]) != 1
+                || MachineRecipes.burnsFuel(recipe) || MachineRecipes.heat(recipe) != MachineRecipes.Heat.NONE
+                || !Float.isFinite(recipe.getTimeSeconds()) || recipe.getTimeSeconds() < 0 || recipe.getTimeSeconds() > 30)
+            return null;
+        var primary = recipe.getPrimaryOutput();
+        String result = primary.getItemId();
+        if (result == null || result.isBlank() || result.length() > 192 || !result.equals(outputs[0].getItemId())
+                || primary.getQuantity() < 1 || primary.getQuantity() != outputs[0].getQuantity()
+                || primary.getMetadata() != null && !primary.getMetadata().isEmpty()
+                || outputs[0].getMetadata() != null && !outputs[0].getMetadata().isEmpty()) return null;
         var product = new ItemStack(result, primary.getQuantity());
         if (!product.isValid() || product.getQuantity() > product.getItem().getMaxStack()) return null;
-        var costs = new LinkedHashMap<String, Integer>();
-        for (var material : recipe.getInput()) {
-            String item = material.getItemId();
-            if (item == null || material.getQuantity() <= 0 || material.getQuantity() > 999
-                    || material.getMetadata() != null && !material.getMetadata().isEmpty()
-                    || costs.merge(item, material.getQuantity(), Integer::sum) > 999) return null;
+        var costs = new LinkedHashMap<String, Input>();
+        for (var part : recipe.getInput()) {
+            if (part == null || part.getQuantity() <= 0 || part.getQuantity() > 999
+                    || part.getMetadata() != null && !part.getMetadata().isEmpty()) return null;
+            String item = part.getItemId();
+            String family = item != null ? "" : part.getResourceTypeId() == null ? "Tag_" + part.getTagIndex() : part.getResourceTypeId();
+            String key = item == null ? "#" + family : item;
+            var old = costs.get(key);
+            int total = part.getQuantity() + (old == null ? 0 : old.amount);
+            if (total > 999) return null;
+            var one = part.clone(1);
+            if (item == null) item = examples.computeIfAbsent(key, unused -> example(one));
+            if (item.isEmpty() || Item.getAssetMap().getAsset(item) == null) return null;
+            costs.put(key, new Input(one, item, family, total));
+            if (costs.size() > 9) return null;
         }
-        if (costs.isEmpty() || costs.size() > 4) return null;
-        var needed = costs.entrySet().stream().map(e -> new ItemStack(e.getKey(), e.getValue())).toList();
-        return new RecipeBoard(result, product, needed);
+        var inputs = costs.values().stream().sorted(Comparator.comparing(i -> !i.family.isEmpty())).toList();
+        // Preserve earlier output-id bookmarks. Expose alternative bills separately.
+        String id = known.containsKey(result) ? result + "@" + recipe.getId() : result;
+        if (id.length() > 192 || known.containsKey(id)) return null;
+        return new RecipeBoard(id, product, inputs, recipe);
     }
 
-    private static List<CraftingRecipe> recipes() {
-        return CraftingPlugin.getBenchRecipes(BenchType.Crafting, "Workbench", "Workbench_Tinkering");
-    }
-
-    @Nullable
-    private CraftingRecipe resolve() {
-        for (var recipe : recipes()) {
-            if (recipe.getPrimaryOutput() != null && id.equals(recipe.getPrimaryOutput().getItemId())
-                    && equals(read(recipe))) return recipe;
+    private static String example(MaterialQuantity one) {
+        for (var key : Item.getAssetMap().getAssetMap().keySet()) {
+            if (key == null || key.isBlank() || key.startsWith("*")) continue;
+            var stack = new ItemStack(key);
+            if (stack.isValid() && CraftingManager.matches(one, stack)) return key;
         }
-        return null;
+        return "";
     }
 
-    public static List<RecipeBoard> catalog() {
+    private static Index index() {
+        var current = cache;
+        long revision = MachineRecipes.revision();
+        if (current != null && current.revision == revision) return current;
+        var examples = new java.util.HashMap<String, String>();
         var entries = new ArrayList<RecipeBoard>();
-        for (var recipe : recipes()) {
-            var entry = read(recipe);
-            if (entry != null) entries.add(entry);
+        var byId = new java.util.HashMap<String, RecipeBoard>();
+        for (var recipe : MachineRecipes.automatic(BenchType.Crafting)) {
+            var entry = read(recipe, examples, byId);
+            if (entry != null) {
+                entries.add(entry);
+                byId.put(entry.id, entry);
+            }
         }
         entries.sort(Comparator.comparing((RecipeBoard b) -> !b.product.getItemId().equals("Kinetic_Riveted_Stairs"))
             .thenComparing(b -> b.product.getItemId()).thenComparing(RecipeBoard::id));
-        return List.copyOf(entries);
+        cache = current = new Index(revision, List.copyOf(entries), Map.copyOf(byId));
+        return current;
     }
 
-    private static boolean exact(@Nullable ItemStack stack, ItemStack need) {
-        return !ItemStack.isEmpty(stack) && need.getItemId().equals(stack.getItemId())
-            && stack.isValid() && stack.getQuantity() <= stack.getItem().getMaxStack()
-            && stack.equals(need.withQuantity(stack.getQuantity()));
+    @Nullable private CraftingRecipe resolve() {
+        return find(id) == this ? source : null;
     }
+
+    @Nullable public static RecipeBoard find(String id) { return index().byId.get(id); }
+    public static List<RecipeBoard> catalog() { return index().entries; }
 
     @Nullable
     private static ItemContainer bag(World world, Vector3i at, PlayerRef player) {
@@ -103,16 +132,9 @@ public record RecipeBoard(String id, ItemStack product, List<ItemStack> cost) {
     }
 
     private List<BlueprintStation.Material> count(@Nullable ItemContainer items) {
-        var rows = new ArrayList<BlueprintStation.Material>();
-        for (var ingredient : cost) {
-            int available = 0;
-            for (short i = 0; items != null && i < items.getCapacity(); i++) {
-                var stack = items.getItemStack(i);
-                if (exact(stack, ingredient)) available += stack.getQuantity();
-            }
-            rows.add(new BlueprintStation.Material(ingredient.getItemId(), ingredient.getQuantity(), available));
-        }
-        return rows;
+        var bill = new BoardSupplies(inputs, items);
+        bill.reserve(1);
+        return bill.report();
     }
 
     public List<BlueprintStation.Material> materials(World world, Vector3i at, PlayerRef player) {
@@ -172,24 +194,15 @@ public record RecipeBoard(String id, ItemStack product, List<ItemStack> cost) {
                 || resolve() == null) return "Craft refused";
         pocket = bag(world, at, player);
         if (pocket == null) return "Craft refused";
+        var bill = new BoardSupplies(inputs, pocket);
+        if (!bill.reserve(1)) return "Inventory changed";
         var port = ContainerPort.of(pocket);
         if (port.insert(product, true) < product.getQuantity()) return "Make room in your bag";
         station.nextCraft = world.getTick() + Math.max(4, Math.round(world.getTps() * recipe.getTimeSeconds()));
         var paid = new ArrayList<ItemStack>();
         boolean complete = false;
         try {
-            for (var ingredient : cost) {
-                int left = ingredient.getQuantity();
-                for (short i = 0; left > 0 && i < pocket.getCapacity(); i++) {
-                    var held = pocket.getItemStack(i);
-                    if (!exact(held, ingredient)) continue;
-                    int number = Math.min(held.getQuantity(), left);
-                    if (!pocket.removeItemStackFromSlot(i, held, number, true, true).succeeded()) return "Inventory changed";
-                    paid.add(held.withQuantity(number));
-                    left -= number;
-                }
-                if (left != 0) return "Inventory changed";
-            }
+            if (!bill.spend(pocket, paid)) return "Inventory changed";
             if (station != BlueprintStation.at(world, at.x, at.y, at.z) || !id.equals(station.saved[slot])
                     || !pocket.addItemStack(product, true, false, true).succeeded()) return "Craft interrupted";
             complete = true;

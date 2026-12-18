@@ -245,6 +245,10 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             done.run();
             return;
         }
+        test.expect(catalog.size() > 100 && catalog.stream().anyMatch(r -> r.product().getItemId().equals("Bench_Builders"))
+            && catalog.stream().anyMatch(r -> r.size() > 4)
+            && catalog.stream().allMatch(r -> r.size() <= 9 && RecipeBoard.find(r.id()) == r),
+            "live crafting plans support game recipes and up to nine ingredients · " + catalog.size());
         var recipe = catalog.getFirst();
         player.stand(x + 4.5, y, z + 6.5);
         bag.clear();
@@ -303,7 +307,29 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 "missing ingredients never create free stairs or consume the printer's supply");
             player.click(BlockScreen.CLOSE);
         });
-        test.later(76, () -> archive(player, printer, bag, done));
+        test.later(106, () -> {
+            var at = new Vector3i(x + 4, y, z + 4);
+            var bench = RecipeBoard.find("Bench_Builders");
+            bag.clear();
+            bar.clear();
+            var markedLog = new ItemStack("Wood_Oak_Trunk", 3).withMetadata("Saw", Codec.INTEGER, 8);
+            bag.setItemStackForSlot((short) 0, new ItemStack("Wood_Oak_Trunk", 2));
+            bag.setItemStackForSlot((short) 1, new ItemStack("Rock_Stone", 3));
+            bag.setItemStackForSlot((short) 2, markedLog);
+            bag.setItemStackForSlot((short) 3, new ItemStack("Wood_Oak_Trunk", 3));
+            if (test.expect(bench != null && bench.pin(world, at, printer, player.ref(), 3, ""),
+                    "save a native bench bill with resource-type inputs")) {
+                var missing = bench.craft(world, at, printer, player.ref(), 3);
+                test.expect(missing.contains("Missing") && count("Rock_Stone", bag, bar) == 3,
+                    "one missing log refuses the whole bill and skips marked supplies · " + missing);
+                bag.setItemStackForSlot((short) 3, new ItemStack("Wood_Oak_Trunk", 4));
+                String result = bench.craft(world, at, printer, player.ref(), 3);
+                test.expect(result.startsWith("Crafted") && count("Bench_Builders", bag, bar) == 1
+                    && count("Rock_Stone", bag, bar) == 0 && markedLog.equals(bag.getItemStack((short) 2))
+                    && count("Wood_Oak_Trunk", bag, bar) == 3, "charge six logs across stacks and three rock · " + result);
+            }
+            archive(player, printer, bag, done);
+        });
     }
 
     private void archive(PretendPlayer player, BlueprintStation printer, ItemContainer bag, Runnable done) {

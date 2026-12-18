@@ -244,7 +244,11 @@ public final class BlueprintPage extends BlockScreen {
                 case "Save" -> feedback = entry.pin(world, at, station, playerRef, bookmark, shownId)
                     ? "Saved to board " + (bookmark + 1) : "Board changed · Check the slot";
                 case "Craft" -> feedback = entry.craft(world, at, station, playerRef, bookmark);
-                case "Previous", "Next" -> select(Math.floorMod(bookmark + (button.equals("Next") ? 1 : -1), 4));
+                case "Previous", "Next" -> {
+                    int delta = button.equals("Next") ? 1 : -1;
+                    if (entry.size() > ROWS) page = Math.floorMod(page + delta, Math.ceilDiv(entry.size(), ROWS));
+                    else select(Math.floorMod(bookmark + delta, 4));
+                }
                 default -> { }
             }
             return;
@@ -262,10 +266,12 @@ public final class BlueprintPage extends BlockScreen {
 
     private void shift(int by) {
         choice = Math.floorMod(choice + by, catalog.size());
+        page = 0;
     }
 
     private void select(int index) {
         bookmark = index;
+        page = 0;
         feedback = "";
         String saved = station.bookmark(index);
         for (int i = 0; i < catalog.size(); i++) {
@@ -367,7 +373,7 @@ public final class BlueprintPage extends BlockScreen {
         page = Math.min(page, pages - 1);
         view.visible("#Empty", !jobs && rows.isEmpty());
         view.visible("#Materials", !jobs && !rows.isEmpty());
-        view.text("#Page", crafting ? "Board " + (bookmark + 1) + " / 4" : (page + 1) + " / " + pages);
+        view.text("#Page", crafting && pages <= 1 ? "Board " + (bookmark + 1) + " / 4" : (page + 1) + " / " + pages);
         for (int i = 0; i < ROWS; i++) {
             int index = page * ROWS + i;
             boolean visible = index < rows.size();
@@ -376,7 +382,8 @@ public final class BlueprintPage extends BlockScreen {
                 var material = rows.get(index);
                 // The checklist has no slot bindings. Only real stock can be transferred.
                 view.slots("#Icon" + i, List.of(new ItemStack(material.item(), 1)));
-                view.text("#Item" + i, materialName(material.item()));
+                String family = crafting ? catalog.get(choice).family(index) : "";
+                view.text("#Item" + i, family.isEmpty() ? materialName(material.item()) : "Any " + family.replace('_', ' '));
                 view.text("#Count" + i, material.available() + " / " + material.needed());
                 boolean shortage = material.available() < material.needed();
                 view.visible("#Short" + i, shortage);
