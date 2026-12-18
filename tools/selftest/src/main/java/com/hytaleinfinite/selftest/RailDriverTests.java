@@ -739,8 +739,11 @@ final class RailDriverTests {
                 && !seats.text().isEmpty() && !"EMPTY".equals(seats.text()), "the display reports the rider · " + seats.text());
             put(3, 0, 19, "air");
         });
-        test.later(163, () -> test.expect(Math.abs(cabPosition(LINE) - releasedAt - 1) < .001 && command(LINE) == 1,
-            "after walking away, Ahead continues a full block in twelve ticks"));
+        test.later(163, () -> {
+            double distance = cabPosition(LINE) - releasedAt;
+            test.expect(distance >= 1 - .001 && distance <= 1.34 && command(LINE) == 1,
+                "after walking away, Ahead covers at least one block before braking to yard speed · " + distance);
+        });
         test.later(166, () -> {
             test.expect(clear(actor), "removing the chair releases the rider and deletes the pivot");
             test.expect(Instrument.at(world, x + 3, y, z + 18).text().isEmpty(),
@@ -840,8 +843,8 @@ final class RailDriverTests {
             test.expect(chair(actor, SOUTH, 2), "only the separate chair shows an occupied seat");
             look(actor, WEST);
         });
-        int arrival = world.getTps() + 60;
-        test.later(world.getTps() + 25, () -> {
+        int arrival = world.getTps() + 86;
+        test.later(world.getTps() + 35, () -> {
             double progress = position(actor) - 14.5;
             test.expect(progress > 1.4 && progress < 2.6 && chair(actor, SOUTH, 2) && facing(actor, WEST)
                 && command(SHUTTLE) == 0, "the scheduled coach carries a passenger looking sideways · " + progress);

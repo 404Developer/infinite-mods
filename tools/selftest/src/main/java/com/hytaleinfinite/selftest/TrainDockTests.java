@@ -83,7 +83,7 @@ final class TrainDockTests {
     }
 
     int schedule() {
-        int finish = 130 + 5 * world.getTps();
+        int finish = 180 + 5 * world.getTps();
         for (var trip : List.of(new Trip(9, NORTH, false), new Trip(20, SOUTH, true))) {
             test.step(0, trip::clear);
             test.step(4, trip::build);

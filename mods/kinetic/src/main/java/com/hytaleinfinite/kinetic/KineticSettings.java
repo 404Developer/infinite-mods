@@ -226,6 +226,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("RailMap", Codec.BOOLEAN),
             (s, v) -> s.railMap = v, s -> s.railMap)
         .documentation("Show loaded trains and named stops in map range. A held signal also reveals track markers for that gauge.").add()
+        .append(new KeyedCodec<>("TrainAcceleration", Codec.INTEGER),
+            (s, v) -> s.trainAcceleration = Math.clamp(v, 1, 32), s -> s.trainAcceleration)
+        .documentation("Speed gained by a train per second in blocks per second. Timetables use the same rate approaching platforms.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -338,6 +341,8 @@ public final class KineticSettings {
 
     private boolean railMap = true;
 
+    private int trainAcceleration = 3;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -399,6 +404,7 @@ public final class KineticSettings {
     public int elevatorRange() { return elevatorRange; }
     public int cartCouplingRange() { return cartCouplingRange; }
     public boolean railMap() { return railMap; }
+    public int trainAcceleration() { return trainAcceleration; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

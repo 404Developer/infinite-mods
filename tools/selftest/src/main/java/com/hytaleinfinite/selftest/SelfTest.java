@@ -96,7 +96,10 @@ final class SelfTest {
         new Yard(MAIN_LINE, new int[]{264}), new Yard(MAIN_LINE + 32, new int[]{264}),
         new Yard(MAIN_LINE + 64, new int[]{264}), new Yard(MAIN_LINE + 96, new int[]{264}),
         new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
-        new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}));
+        new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(MAIN_LINE + 224, new int[]{264}),
+        new Yard(MAIN_LINE + 256, new int[]{264}), new Yard(MAIN_LINE + 288, new int[]{264}),
+        new Yard(MAIN_LINE + 320, new int[]{264}), new Yard(MAIN_LINE + 352, new int[]{264}),
+        new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}));
 
     private final World world;
     private final HytaleLogger logger;

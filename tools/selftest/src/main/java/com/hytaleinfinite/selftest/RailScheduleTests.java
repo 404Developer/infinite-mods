@@ -84,39 +84,40 @@ final class RailScheduleTests {
         test.step(19, this::dispatch);
         oval();
         hillside();
-        test.step(22, this::entry);
+        // At 3 blocks/s² the first twelfth is committed after seven ticks.
+        test.step(29, this::entry);
         test.step(29, this::reload);
         test.step(46, this::reports);
-        for (int i = 20; i < 325; i++) test.step(i, this::observe);
+        for (int i = 20; i < 327; i++) test.step(i, this::observe);
         test.step(75, this::held);
         test.step(143, this::rear);
-        test.step(170, this::deliver);
-        test.step(175, () -> place(16, 8, CONSTANT));
-        test.step(190, this::pulse);
-        test.step(212, this::returnTrip);
+        test.step(184, this::deliver);
+        test.step(189, () -> place(16, 8, CONSTANT));
+        test.step(204, this::pulse);
+        test.step(226, this::returnTrip);
         test.step(224, () -> checkDelivery(7, 5));
-        test.step(304, this::waitForBoth);
-        test.step(310, this::postal);
-        test.step(335, () -> {
+        test.step(326, this::waitForBoth);
+        test.step(330, this::postal);
+        test.step(355, () -> {
             test.expect(rail(9, 25).occupied() && !rail(9, 25).parked(), "a fetch order holds its place until mail appears");
             var top = ItemLookup.find(world, x + 10, y, z + 18, UP);
             var parcel = Parcel.seal(List.of(bars(IRON, 11)), "Arch 3");
             test.expect(top.insert(parcel, false) == 1, "post a letter at the far end of the shuttle");
         });
-        test.step(565, () -> {
+        test.step(635, () -> {
             var parcel = take(10, 25);
             test.expect(rail(9, 25).parked() && rail(9, 25).mail().isEmpty() && "Arch 3".equals(Parcel.destination(parcel))
                 && List.of(bars(IRON, 11)).equals(Parcel.contents(parcel)) && take(10, 25) == null,
                 "wildcard Fetch and Deliver find the two live platforms, wait after collection and finish once");
         });
-        test.step(344, this::fill);
-        test.step(391, this::lostStop);
-        test.step(423, this::rename);
-        test.step(508, () -> checkDelivery(3, 4));
-        test.step(596, this::finish);
-        test.step(601, this::clear);
-        test.step(608, this::sweep);
-        return 609;
+        test.step(366, this::fill);
+        test.step(410, this::lostStop);
+        test.step(442, this::rename);
+        test.step(540, () -> checkDelivery(3, 4));
+        test.step(661, this::finish);
+        test.step(666, this::clear);
+        test.step(673, this::sweep);
+        return 674;
     }
 
     private long pos(int i, int k) { return BlockPos.pack(x + i, y, z + k); }

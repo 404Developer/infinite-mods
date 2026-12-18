@@ -25,7 +25,8 @@ import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 
 /** Measure real displacement, train ownership, stops and fuel on straight lines across seven chunks. */
 final class MainLineTests {
-    private static final int START = 4, BRAKE = 211;
+    // A 40 b/s run at 3 b/s² needs 263 blocks to accelerate, 40 at speed and room to brake.
+    private static final int START = 4, BRAKE = 371;
     private static final ItemStack COAL = new ItemStack("Ingredient_Charcoal", 1);
     private static final ItemStack BOX = new ItemStack("Ingredient_Bar_Copper", 17).withMetadata("Freight", Codec.INTEGER, 95);
     private final SelfTest test;
@@ -109,24 +110,24 @@ final class MainLineTests {
     }
 
     private void prepare() {
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i <= (BRAKE + 3) / 32; i++) {
             int chunk = i;
-            test.step(30 + 3 * i, () -> lay(chunk));
+            test.step(15 + 3 * i, () -> lay(chunk));
         }
         test.step(58, this::dispatch);
     }
 
     int schedule() {
         prepare();
-        for (int i = 59; i <= 535; i++) test.step(i, () -> {
+        for (int i = 59; i <= 731; i++) test.step(i, () -> {
             ordinary.observe();
             fast.observe();
         });
-        test.step(536, () -> {
+        test.step(732, () -> {
             ordinary.finish();
             fast.finish();
         });
-        return 540;
+        return 736;
     }
 
     private void lay(int chunk) {

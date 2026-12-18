@@ -221,6 +221,40 @@ final class AssemblyProgramTests {
                 test.place(x + i, y + dy, z - 1, "air", Direction.UP);
     }
 
+    private double previous, peak, firstSpeed, finalSpeed;
+    private boolean overspeed, eased;
+
+    private void express() {
+        var east = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
+            && Direction.of(Blocks.rotate(r, 0, 0, -1)) == Direction.EAST).findFirst().orElseThrow();
+        for (int i = 2; i <= 26; i++) {
+            int kind = i == 2 || i == 26 ? Rail.STOP : Rail.STRAIGHT;
+            test.expect(Blocks.place(world, x + i, y, z, Railways.TRACK.get(kind), east), "lay a timed express run");
+        }
+        use(2, new ItemStack(Railways.WAGON), true, PARKED);
+        var trip = new RailSchedule(java.util.List.of(new RailSchedule.Visit("Haven", RailSchedule.Action.VISIT, 0)), false);
+        test.expect(RailDispatch.name(world, BlockPos.offset(floor(26), Direction.DOWN), "Haven")
+            && RailDispatch.program(world, BlockPos.offset(floor(2), Direction.DOWN), trip), "set a 24-block express trip");
+        use(2, null, false, RELEASED);
+    }
+
+    private void measureDrive() {
+        for (int i = 2; i <= 26; i++) {
+            var rail = rail(i);
+            if (!rail.occupied()) continue;
+            double speed = rail.speed();
+            if (!rail.parked() && speed > 0) {
+                if (firstSpeed == 0) firstSpeed = speed;
+                if (speed > previous + 3.0 / world.getTps() + .00001) overspeed = true;
+                if (i >= 20 && speed < previous - .01) eased = true;
+                peak = Math.max(peak, speed);
+                finalSpeed = speed;
+            }
+            previous = speed;
+            return;
+        }
+    }
+
     int schedule() {
         test.step(1, this::clean);
         test.step(6, this::build);
@@ -270,11 +304,22 @@ final class AssemblyProgramTests {
         });
         test.step(386, () -> test.expect(rail(7).phase() == 0 && rail(7).occupied() && !rail(7).parked(),
             "the train waits for the sliding panels before moving"));
-        test.step(410, () -> test.expect(!platform(2, "Open") && !platform(-2, "Open") && !rail(7).occupied(),
-            "the platform closes before departure"));
+        test.step(410, () -> test.expect(!platform(2, "Open") && !platform(-2, "Open") && rail(7).occupied()
+            && rail(7).openDoors() == 0, "the platform and doors close before the shuttle leaves its rail"));
+        test.step(424, () -> test.expect(!rail(7).occupied(), "the closed shuttle leaves the platform"));
         test.step(520, () -> test.expect(rail(13).parked() && rail(13).openDoors() == 2,
             "both sides open at the destination by default"));
         test.step(525, this::clearStation);
-        return 526;
+        test.step(530, this::express);
+        for (int tick = 531; tick <= 735; tick++) test.step(tick, this::measureDrive);
+        test.step(736, () -> {
+            test.expect(!overspeed && firstSpeed > 0 && firstSpeed <= 3.0 / world.getTps() + .00001 && peak > 7 && peak < 9,
+                "timetable accelerates by three blocks per second squared · first " + firstSpeed + " peak " + peak);
+            test.expect(eased && finalSpeed < 1 && rail(26).parked() && rail(26).phase() == 0 && rail(26).speed() == 0,
+                "ease into the final centre and apply the brake · last speed " + finalSpeed);
+            if (rail(26).parked()) use(26, null, true, RECOVERED);
+        });
+        test.step(741, this::clean);
+        return 742;
     }
 }
