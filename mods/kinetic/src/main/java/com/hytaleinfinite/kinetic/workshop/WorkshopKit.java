@@ -8,6 +8,7 @@ import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
@@ -79,6 +80,7 @@ public final class WorkshopKit {
         Backtank.start(plugin);
         var entities = plugin.getEntityStoreRegistry();
         entities.registerSystem(new DivingSuit());
+        entities.registerSystem(new FilterWheel());
         entities.registerSystem(new ParcelDamage());
         entities.registerSystem(new ParcelDamage.Strike());
         entities.registerSystem(new GripUse.BeforeBlock());
@@ -126,6 +128,7 @@ public final class WorkshopKit {
 
     static final class Session {
         @Nullable ExtensionGrip.Open remote;
+        @Nullable FilterWheel.Selection filter;
         final ToolboxUse.Selection selection = new ToolboxUse.Selection();
         long nextUse;
         long nextToolbox;
@@ -153,6 +156,10 @@ public final class WorkshopKit {
             }
             var current = session(store, ref);
             current.lastSeen = tick;
+            if (current.filter != null) {
+                var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+                if (bar == null || !current.filter.current(world, ref, bar)) current.filter = null;
+            }
             var links = store.getComponent(ref, ToolboxLinks.type);
             if (links != null) links.balance(world, ref);
             if (instruments && ref.isValid()) Headgear.tick(world, ref, player, current);

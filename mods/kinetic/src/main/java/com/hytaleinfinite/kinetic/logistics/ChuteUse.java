@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.workshop.FilterWheel;
 import com.hytaleinfinite.kinetic.Hands;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.ui.FeedPage;
@@ -50,7 +51,10 @@ public final class ChuteUse extends BlockInteraction {
             if (!RoutingTools.card(held)) chute.amount(held.getQuantity());
             BlockEntities.markChanged(world, at.x, at.y, at.z);
             var player = buffer.getComponent(ref, PlayerRef.getComponentType());
-            if (player != null) player.sendMessage(Message.translation("kinetic.gate.sample"));
+            if (player != null) {
+                FilterWheel.begin(world, ref, at, held, null, chute);
+                player.sendMessage(Message.translation("kinetic.gate.scroll"));
+            }
             return true;
         }
         if (chute.smart() && !crouch) {

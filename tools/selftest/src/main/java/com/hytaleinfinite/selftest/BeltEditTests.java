@@ -311,6 +311,14 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
                 && gate.flow() == BeltGate.Flow.AUTO && sample.withQuantity(1).equals(gate.samples().getItemStack((short) 0))
                 && sample.equals(stock.getItemStack((short) 0)) && count(chest, "Ingredient_Stick") == 0,
                 "copy a filtered funnel rule and size without feeding it or changing flow");
+            store.getComponent(ref, HeadRotation.getComponentType()).setRotation(
+                Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(at.x + .5, at.y + .5, at.z + .5)));
+            test.expect(player.requestHotbar(0, 8) && gate.amount() == 8 && player.requestHotbar(0, 1)
+                && gate.amount() == 7 && gate.exact() && gate.flow() == BeltGate.Flow.AUTO,
+                "scroll the batch straight on the filtered funnel without changing direction");
+            motion.setMovementStates(new MovementStates());
+            test.expect(!player.requestHotbar(0, 1) && gate.amount() == 7, "standing returns the wheel to the hotbar");
+            motion.setMovementStates(stance);
             var card = new ItemStack("Kinetic_Item_Filter");
             stock.setItemStackForSlot((short) 0, card);
             test.expect(supply(player, at) && gate.exact() && gate.amount() == 7

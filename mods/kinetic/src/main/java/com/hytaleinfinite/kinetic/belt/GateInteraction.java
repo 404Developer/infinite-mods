@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.interaction.BlockInteraction;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.workshop.FilterWheel;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Hands;
@@ -53,7 +54,8 @@ public final class GateInteraction extends BlockInteraction {
                 if (!sorter && !RoutingTools.card(held)) gate.amount(held.getQuantity());
                 BlockEntities.markChanged(world, block.x, block.y, block.z);
                 var ref = buffer.getComponent(actor, PlayerRef.getComponentType());
-                if (ref != null) ref.sendMessage(Message.translation("kinetic.gate.sample"));
+                if (!sorter && ref != null) FilterWheel.begin(world, actor, block, held, gate, null);
+                if (ref != null) ref.sendMessage(Message.translation(sorter ? "kinetic.gate.sample" : "kinetic.gate.scroll"));
                 return true;
             }
         }

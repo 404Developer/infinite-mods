@@ -89,11 +89,20 @@ record ChuteUseTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(retrieve(visitor, x + 2) && smart.exact() && smart.amount() == 6 && smart.isEmpty()
                 && smart.sample().equals(choice.withQuantity(1)) && !retrieve(visitor, x)
                 && choice.equals(bar.getInventory().getItemStack((short) 0)), "copy a stack and its size onto a paused smart chute only");
+            store.getComponent(ref, HeadRotation.getComponentType()).setRotation(
+                Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(x + 2.5, y + .5, z + .5)));
+            test.expect(visitor.requestHotbar(0, 8) && smart.amount() == 7 && visitor.requestHotbar(0, 1)
+                && smart.amount() == 6 && smart.exact() && bar.getActiveSlot() == 0,
+                "crouch-scroll adjusts the smart chute directly without moving the sample");
             var tag = Parcel.tune(new ItemStack(Parcel.TAG), "Sawmill *");
             bar.getInventory().setItemStackForSlot((short) 0, tag);
             test.expect(retrieve(visitor, x + 2) && smart.filter() != null && smart.filter().ready() && smart.amount() == 6
                 && smart.exact() && tag.equals(((Chute) smart.clone()).sample())
                 && tag.equals(bar.getInventory().getItemStack((short) 0)), "an address rule keeps its label and the previous exact amount");
+            smart.amount(41);
+            test.expect(!visitor.requestHotbar(0, 1) && smart.amount() == 41,
+                "a changed amount ends the wheel adjustment without clobbering another player");
+            smart.amount(6);
             movement.setMovementStates(new MovementStates());
             bag.clear();
             test.expect(Chutes.cover(world, x, y, z, Chute.Cover.WINDOW)
