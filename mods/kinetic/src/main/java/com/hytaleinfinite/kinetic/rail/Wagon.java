@@ -134,6 +134,7 @@ public final class Wagon {
     final TrainSpeed drive = new TrainSpeed();
     boolean manual;
     long display;
+    final RailEffects effects = new RailEffects();
     long displayPos;
     long lastTick = Long.MIN_VALUE;
     int retry;

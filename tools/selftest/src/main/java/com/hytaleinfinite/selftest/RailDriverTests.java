@@ -575,6 +575,9 @@ final class RailDriverTests {
         var teleports = new AtomicInteger();
         var cameras = new AtomicInteger();
         var horns = new AtomicInteger();
+        var rolls = new AtomicInteger();
+        int clack = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Rail_Roll", -1);
+        player.forgetParticles();
         int whistle = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Rail_Whistle", -1);
         var uuid = player.ref().getUuid();
         int pages = player.pagesSent();
@@ -583,6 +586,8 @@ final class RailDriverTests {
             if (packet instanceof ClientTeleport) teleports.incrementAndGet();
             if (packet instanceof SetServerCamera view && view.isLocked) cameras.incrementAndGet();
             if (packet instanceof PlaySoundEvent3D sound && sound.soundEventIndex == whistle) horns.incrementAndGet();
+            if (packet instanceof PlaySoundEvent3D sound && sound.soundEventIndex == clack
+                && sound.pitchModifier > 0 && sound.volumeModifier > 0) rolls.incrementAndGet();
         });
         press(player, LINE, 2);
         test.later(6, () -> {
@@ -616,6 +621,10 @@ final class RailDriverTests {
         });
         test.later(36, () -> {
             PacketAdapters.deregisterOutbound(watcher);
+            test.expect(clack >= 0 && rolls.get() >= 2 && rolls.get() <= 5,
+                "one rolling beat for the leading car at each joint · " + rolls.get());
+            test.expect(player.particles().stream().anyMatch(p -> p.startsWith("Kinetic_Rail_Sparks ")),
+                "the red signal brings the wheels to a stop with a brake spark");
             test.expect(whistle >= 0 && horns.get() == 3,
                 "each distinct horn press plays one whistle for the nearby operator · heard " + horns.get());
             test.expect(standing(player) && facing(actor, SOUTH) && Math.abs(position(actor) - 9.5) < .001

@@ -320,7 +320,9 @@ record Train(World world, List<Car> cars) {
     }
 
     private void roll(int amount) {
-        if (head().wagon.phase == 0 && fuel() == 0) FurnaceCart.stoke(this);
+        int reserve = fuel();
+        if (head().wagon.phase == 0 && reserve == 0) FurnaceCart.stoke(this);
+        head().wagon.effects.advance(amount, head().wagon.boost > 0 || reserve > 0);
         if (head().wagon.schedule != null) head().wagon.schedule.moving();
         head().wagon.drive.spend(amount);
         int cost = amount;

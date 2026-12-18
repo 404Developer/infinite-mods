@@ -1,0 +1,8 @@
+{
+  "Spawners": [
+    {
+      "SpawnerId": "Kinetic_Press_Sparks"
+    }
+  ],
+  "CullDistance": 36
+}

@@ -119,6 +119,7 @@ public final class WagonDisplays {
             active[count++] = w.display;
             // Both bogies keep turning on their own rails. Only the owner displays the shared body.
             var bogie = WagonPose.physical(world, pos, w);
+            if (w.index == 0) w.effects.show(world, w, bogie);
             var body = w.body == null ? bogie : WagonPose.loadedBody(world, pos, w);
             boolean mounted = w.buddy != 0 || w.fitting != null || w.body != null;
             boolean deck = w.body == null ? mounted : body != null && showBody(world, bodies, sections, w, body);

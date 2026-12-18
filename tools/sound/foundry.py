@@ -42,6 +42,24 @@ def whistle(rng):
                   (.41, b.steam(rng, .24), .56))
 
 
+def rail_roll():
+    """Two wheelsets strike the joint over a short bed of low, uneven rolling noise."""
+    files = []
+    for take in range(4):
+        rng = np.random.default_rng(51400 + take)
+        gap = rng.uniform(.058, .081)
+        note = rng.uniform(205, 229)
+        sound = action(.32, (0, rub(rng, .296, 78, 828, 27), .46),
+                       (.003, b.thud(rng, 90), .59), (.008, strike(rng, note, .035), .81),
+                       (.014, chime(rng, 632, .033), .13), (gap, b.thud(rng, 104), .45),
+                       (gap + .009, strike(rng, note * 1.06, .038), .67))
+        file = f"{b.SOUNDS}/Rail_Roll_{take + 1}.ogg"
+        b.write_ogg(b.KINETIC / "Common" / file, level(sound, -28))
+        files.append(file)
+    b.write_event("SFX_Kinetic_Rail_Roll", files, "SFX_Attn_Quiet", -3, pitch=.04,
+                  max_instance=6, wobble_db=.5, history=3, folder=b.EVENTS)
+
+
 def brake(rng):
     """A valve opens and friction fades out as the wheels slow to a stop."""
     t = b.seconds(round(.31 * b.RATE))
@@ -154,6 +172,7 @@ def kinetic():
     write("Chime_High", 503, lambda r: bell(r, 587.33), -27, fixed_pitch=True)
     write("Rail_Whistle", 504, whistle, -25.5, fixed_pitch=True)
     write("Rail_Brake", 505, brake)
+    rail_roll()
     write("Rail_Couple", 506, couple)
     # Hold the same duration on every opening and closing stroke.
     write("Workshop_Door_Open", 507, lambda r: workshop_door(r, True), fixed_pitch=True)
