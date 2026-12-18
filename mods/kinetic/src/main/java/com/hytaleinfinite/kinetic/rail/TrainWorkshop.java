@@ -145,13 +145,30 @@ final class TrainWorkshop {
             if (!frame.contains(cell)) return false;
             if (MobileWorkshop.socket(part.id())) {
                 if (!aligned(pose, from)) continue;
-            } else {
+            }
+            var track = MobileWorkshop.ROLLER.equals(part.id()) && face == Direction.DOWN && RollerBed.followsTrack(tool)
+                ? trackBed(car, path.getFirst().chassis()) : null;
+            if (track == null && !MobileWorkshop.socket(part.id())) {
                 var to = end.center(part.dx(), part.dy(), part.dz(), body.forward());
                 if (!approaches(from, to, way, face)) continue;
             }
-            mounts.add(new Mount(car, new Head(cell, MountedMachines.operation(part.id()), face, tool), way, jobs));
+            mounts.add(new Mount(car, new Head(cell, MountedMachines.operation(part.id()), face, tool, track), way, jobs));
         }
         return true;
+    }
+
+    /** Read the actual rail height, independent of the pitch and overhang of the carried roller. */
+    private static RollerBed.Track trackBed(Train.Car car, WagonPose chassis) {
+        var rail = car.rail();
+        long center = car.pos();
+        boolean half = rail.shape() == Rail.RAMP;
+        if (rail.flex() != null) {
+            var point = rail.flex().point(.5);
+            int units = (int) Math.round((point.y - .5) * 2);
+            center = pack((int) Math.floor(point.x), Math.floorDiv(units, 2), (int) Math.floor(point.z));
+            half = (units & 1) != 0;
+        }
+        return new RollerBed.Track(center, heading(chassis), rail.wide() ? 2 : 1, half);
     }
 
     /** Exact diagonals always use the X axis so reversing on a bend preserves the physical face. */
@@ -282,7 +299,8 @@ final class TrainWorkshop {
                 reach.add(pos);
             }
             if (MobileWorkshop.ROLLER.equals(head.name()) && head.face() == Direction.DOWN) {
-                RollerBed.reach(reach, head.pos(), mount.way, head.tool());
+                if (head.track() == null) RollerBed.reach(reach, head.pos(), mount.way, head.tool());
+                else head.track().reach(reach);
                 reach.add(mount.next());
                 reach.add(offset(mount.next(), Direction.UP));
             } else if (MobileWorkshop.PLOUGH.equals(head.name())) {

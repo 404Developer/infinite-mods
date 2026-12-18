@@ -40,6 +40,10 @@ record SurfaceWork(WorkshopJobs jobs) {
         boolean plough = PLOUGH.equals(name);
         long face = BlockPos.offset(head, forward);
         long next = BlockPos.offset(head, way);
+        if (!plough && mode == Mode.TRACK) {
+            tool.status = "Face down from a wagon to lay a track bed";
+            return null;
+        }
         if (!plough && mode == Mode.TUNNEL)
             return !end && forward == Direction.DOWN && way.dy == 0 ? tunnel(next, tool) : null;
         Stroke clear = null;

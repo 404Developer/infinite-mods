@@ -26,6 +26,7 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
         LEVEL("Level", "Shave raised terrain ahead and fill dips from a Mobile Chest"),
         BANK("Embankment", "Face down for a three-wide bed with sloping sides · supply a single material"),
         TUNNEL("Tunnel", "Face down and clear the two blocks above the road ahead · leaves the floor intact"),
+        TRACK("Track bed", "Face down on a train · full blocks support the rails, half blocks finish sloping shoulders"),
         TREE("Fell trees", "Face a rooted trunk · allow space for the whole tree"),
         REPLANT("Replant trees", "Fell a tree and use a matching sapling from cargo"),
         PRUNE("Prune", "Trim individual leaf blocks without cutting trunks"),
@@ -49,7 +50,7 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
     }
 
     private static final List<Mode> PLOUGH_MODES = List.of(Mode.TILL, Mode.SWEEP, Mode.STRIP);
-    private static final List<Mode> ROLLER_MODES = List.of(Mode.PAVE, Mode.FILL, Mode.LEVEL, Mode.BANK, Mode.TUNNEL);
+    private static final List<Mode> ROLLER_MODES = List.of(Mode.PAVE, Mode.FILL, Mode.LEVEL, Mode.BANK, Mode.TUNNEL, Mode.TRACK);
     private static final List<Mode> SAW_MODES = List.of(Mode.TREE, Mode.REPLANT, Mode.PRUNE);
     private static final List<Mode> DEPLOYER_MODES = List.of(Mode.AUTO, Mode.BUILD, Mode.PLANT, Mode.DRESS, Mode.WATER, Mode.FEED, Mode.USE, Mode.STRIKE);
 

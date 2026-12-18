@@ -279,8 +279,12 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
 
     /** At impact the target, clearance, matching supply and available cargo space are all checked again. */
     boolean waiting(long head, String name, Direction forward, MobileTool tool, boolean end) {
+        return waiting(head, name, forward, tool, end, null);
+    }
+
+    boolean waiting(long head, String name, Direction forward, MobileTool tool, boolean end, @Nullable RollerBed.Track track) {
         if (tool.done) return false;
-        Stroke stroke = plan(head, name, forward, tool, end);
+        Stroke stroke = track == null ? plan(head, name, forward, tool, end) : new RollerBed(this).track(track, tool);
         if (tool.work(stroke, way, world.getTick(), world.getTps())) return true;
         if (tool.done) {
             play(world, head, switch (name) {

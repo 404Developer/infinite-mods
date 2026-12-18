@@ -15,7 +15,9 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** One departure attempt. Mounted tools and stores belong to the wagon, never to the cells underneath it. */
 public final class TrainJobs {
-    public record Head(long pos, String name, Direction face, MobileTool tool) {}
+    public record Head(long pos, String name, Direction face, MobileTool tool, @Nullable RollerBed.Track track) {
+        public Head(long pos, String name, Direction face, MobileTool tool) { this(pos, name, face, tool, null); }
+    }
 
     private final WorkshopJobs jobs;
 
@@ -81,7 +83,7 @@ public final class TrainJobs {
         if (!tool.target.isEmpty() && tick > tool.seen + 1) tool.target = "";
         tool.seen = tick;
         tool.status = "";
-        if (!jobs.waiting(head.pos, head.name, head.face, tool, false)) return false;
+        if (!jobs.waiting(head.pos, head.name, head.face, tool, false, head.track)) return false;
         tool.status = "Working";
         return true;
     }

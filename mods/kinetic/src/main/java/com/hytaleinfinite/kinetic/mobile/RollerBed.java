@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.farm.FieldMaterials;
 import com.hytaleinfinite.kinetic.mobile.ToolSettings.Mode;
 import com.hytaleinfinite.kinetic.mobile.WorkshopJobs.Stroke;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -20,6 +21,64 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 public record RollerBed(WorkshopJobs jobs) {
     private record Column(long top, int depth, String old) {}
     private static int limit() { return KineticSettings.current().rollerDepth(); }
+
+    public static boolean followsTrack(MobileTool tool) { return tool.settings.mode(ROLLER) == Mode.TRACK; }
+
+    /** One cross-section, measured at the wheels even if the roller itself overhangs the deck. */
+    public record Track(long center, Direction way, int radius, boolean half) {
+        long shoulder(int side) { return offset(center, way.dz * side, 0, -way.dx * side); }
+
+        public void reach(LongSet reach) {
+            for (int side = -radius; side <= radius; side++) {
+                for (int depth = 0; depth <= limit(); depth++) reach.add(offset(shoulder(side), 0, -depth, 0));
+            }
+        }
+    }
+
+    private boolean canBuild() {
+        return jobs.aboard() != null && jobs.aboard().getAsBoolean()
+            && jobs.world().getGameplayConfig().getWorldConfig().isBlockPlacementAllowed();
+    }
+
+    /** Fill dry gaps from the bottom up. Never replace a live rail's foundation or cut into the hillside. */
+    @Nullable
+    Stroke track(Track track, MobileTool tool) {
+        if (!canBuild()) return null;
+        var bed = new ArrayList<Column>();
+        var caps = new ArrayList<Long>();
+        for (int side = -track.radius; side <= track.radius; side++) {
+            long high = track.shoulder(side), base = offset(high, Direction.DOWN);
+            if (!WorkshopSupply.floor(jobs, base) && !column(bed, base, limit())) continue;
+            if (side != 0 && track.half && jobs.block(high) == BlockType.EMPTY && jobs.clear(high)) caps.add(high);
+        }
+        if (bed.isEmpty() && caps.isEmpty()) return null;
+        int needed = bed.stream().mapToInt(Column::depth).sum();
+        int deepest = bed.stream().mapToInt(Column::depth).max().orElse(1);
+        var material = bed.isEmpty() ? null : jobs.freight().extract(1,
+            s -> tool.settings.accepts(s.getItemId()) && WorkshopSupply.paving(s), true);
+        if (needed > 0 && (ItemStack.isEmpty(material) || stock(material, needed) < needed)) {
+            tool.status = "Supply " + needed + " matching paving blocks";
+            return null;
+        }
+        var slab = caps.isEmpty() ? null : jobs.freight().extract(1, FieldMaterials::halfBlock, true);
+        if (!caps.isEmpty() && (ItemStack.isEmpty(slab) || stock(slab, caps.size()) < caps.size())) {
+            tool.status = "Supply " + caps.size() + " matching half blocks";
+            return null;
+        }
+        String key = track.center + "/" + bed.hashCode() + "/" + caps.hashCode() + "/"
+            + (material == null ? "" : material.getItemId()) + "/" + (slab == null ? "" : slab.getItemId());
+        return new Stroke(key, deepest * .18, () -> {
+            if (!canBuild() || !caps.isEmpty() && stock(slab, caps.size()) < caps.size()) return false;
+            for (long at : caps) if (jobs.block(at) != BlockType.EMPTY || !jobs.clear(at)) return false;
+            boolean changed = !bed.isEmpty() && lay(bed, material, needed);
+            for (long at : caps) {
+                if (!canBuild()) return changed;
+                if (WorkshopSupply.floor(jobs, offset(at, Direction.DOWN))
+                        && WorkshopSupply.spend(jobs, at, slab, paid -> WorkshopSupply.put(jobs, at, paid.getItemId()))) changed = true;
+            }
+            return changed;
+        });
+    }
 
     /** Include the whole possible bank when checking for another train. */
     public static void reach(LongSet reach, long head, Direction way, MobileTool tool) {

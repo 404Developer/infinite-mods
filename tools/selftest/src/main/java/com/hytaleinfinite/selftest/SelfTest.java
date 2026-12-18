@@ -93,7 +93,7 @@ final class SelfTest {
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
         new Yard(FREIGHT_LOOP, new int[]{136, 264}), new Yard(LIFT_TESTS, new int[]{136, 264}),
         new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}),
-        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168, 200}),
+        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168, 200, 232}),
         new Yard(MAIN_LINE, new int[]{264}), new Yard(MAIN_LINE + 32, new int[]{264}),
         new Yard(MAIN_LINE + 64, new int[]{264}), new Yard(MAIN_LINE + 96, new int[]{264}),
         new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
@@ -211,6 +211,7 @@ final class SelfTest {
                 int last = new TrackBuilderTests(this, world, BOARDING_TESTS, 242, OZ).schedule();
                 var flex = new FlexTrackTests(this, world, ROLLING_STOCK, 34, OZ);
                 last = Math.max(last, flex.schedule());
+                last = Math.max(last, new TrackBedTests(this, world, ROLLING_STOCK, 226, OZ).schedule());
                 last = Math.max(last, new RailGradeTests(this, world, BOARDING_TESTS, 274, OZ).schedule());
                 last = Math.max(last, new AssemblyProgramTests(this, world, MAIN_LINE + 106, 278, OZ + 4).schedule());
                 step(last + 5, () -> {
@@ -238,6 +239,7 @@ final class SelfTest {
                 last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 66, OZ).schedule());
                 last = Math.max(last, new TrainWorkshopTests(this, world, ROLLING_STOCK, 194, OZ, true).schedule());
                 last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
+                last = Math.max(last, new TrackBedTests(this, world, ROLLING_STOCK, 226, OZ).schedule());
                 last = Math.max(last, new RailGradeTests(this, world, BOARDING_TESTS, 274, OZ).schedule());
                 last = Math.max(last, new CouplerTests(this, world, ROUTE_TESTS, 98, OZ).schedule());
                 last = Math.max(last, new BodyLinkTests(this, world, ROUTE_TESTS, 258, OZ).schedule());
@@ -997,6 +999,7 @@ final class SelfTest {
         last = Math.max(last, new TrainAssemblyTests(this, world, BOARDING_TESTS, 34, OZ).schedule());
         // These routes require dry air across the full width, including the grade shoulders.
         last = Math.max(last, new TrackBuilderTests(this, world, BOARDING_TESTS, 242, OZ).schedule());
+        last = Math.max(last, new TrackBedTests(this, world, ROLLING_STOCK, 226, OZ).schedule());
         last = Math.max(last, new RailGradeTests(this, world, BOARDING_TESTS, 274, OZ).schedule());
         last = Math.max(last, new ReactorPortTests(this, world, BOARDING_TESTS, 226, OZ).schedule());
         var bends = new WireBendTests(this, world, BOARDING_TESTS, 258, OZ);
