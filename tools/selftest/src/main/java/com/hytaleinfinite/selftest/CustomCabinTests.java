@@ -179,8 +179,13 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
 
         void build() {
             for (Part p : parts) test.place(cx + p.dx, y + LOW + p.layer, cz + p.dz, p.id, p.face);
-            place(2, LOW + 1, 0, CONTACT);
-            place(2, HIGH + 1, 0, CONTACT);
+            int button = outer() ? -4 : 2;
+            place(button, LOW + 1, 0, CONTACT);
+            place(button, HIGH + 1, 0, CONTACT);
+            if (outer()) {
+                place(button, LOW + 2, 0, INDICATOR);
+                place(0, LOW + 2, -4, CONTACT);
+            }
             place(0, DRUM, 0, PULLEY);
             test.place(cx - 1, y + DRUM, cz, "Kinetic_Creative_Motor", EAST);
             if (parts == CORNER) place(1, LOW, 0, STONE); // Unselected pavement touches the controls.
@@ -222,7 +227,12 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
 
         void call(int h) {
             var drive = lift();
-            test.expect(Elevators.use(world, cx + 2, y + h + 1, cz, false) != null && drive != null
+            if (outer() && h == HIGH) {
+                var message = Elevators.use(world, cx, y + LOW + 2, cz - 4, false);
+                test.expect(message != null && "kinetic.elevator.unlinked".equals(message.getMessageId()) && drive.stops() == 2,
+                    "a distant call without an adjoining panel does not join the shaft");
+            }
+            test.expect(Elevators.use(world, cx + (outer() ? -4 : 2), y + h + 1, cz, false) != null && drive != null
                 && drive.stops() == 2 && drive.destination() == (h == HIGH ? 2 : 1), "call the custom lift to " + h);
         }
 

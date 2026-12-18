@@ -6,6 +6,7 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -22,6 +23,7 @@ final class ElevatorRoute {
     private final List<Long> gates = new ArrayList<>();
     private final List<Long> indicators = new ArrayList<>();
     private long cabin = ElevatorStop.NONE;
+    private ElevatorDeck deck;
     private boolean multiple;
     private boolean changed;
 
@@ -126,11 +128,22 @@ final class ElevatorRoute {
         return clear;
     }
 
+    /** Resolve the footprint before looking for devices at a wider landing. */
+    int findCabin() {
+        if (!multiple && cabin != ElevatorStop.NONE) deck = ElevatorDeck.find(world, pulley, cabin);
+        return deck == null ? 2 : deck.floor().radius() + 1;
+    }
+
+    boolean reaches(Direction toward, int distance, boolean gate) {
+        if (distance <= 2) return true;
+        if (deck == null) return false;
+        int x = -toward.dx, z = -toward.dz;
+        if (deck.contains(x * distance, z * distance))
+            return gate && !deck.contains(x * (distance + 1), z * (distance + 1));
+        return deck.contains(x * (distance - 1), z * (distance - 1));
+    }
+
     void tick(ElevatorView view, Passengers passengers) {
-        ElevatorDeck deck = null;
-        if (!multiple && cabin != ElevatorStop.NONE) {
-            deck = ElevatorDeck.find(world, pulley, cabin);
-        }
         lift.connected = deck != null;
         if (deck != null) {
             int actual = BlockPos.y(cabin) * Elevator.STEPS + ElevatorDeck.height(state(world, cabin));
@@ -186,9 +199,12 @@ final class ElevatorRoute {
     /** A missing landing may be in an unloaded adjoining chunk. Keep its request until it is known. */
     private boolean loaded(int floor) {
         int x = BlockPos.x(pulley), z = BlockPos.z(pulley);
-        for (int d : new int[]{-2, -1, 1, 2}) {
-            if (Blocks.section(world, x + d, floor, z) == null || Blocks.section(world, x, floor, z + d) == null) {
-                return false;
+        int range = deck == null ? 2 : deck.floor().radius() + 1;
+        for (var d : Direction.ALL) {
+            if (d.dy != 0) continue;
+            for (int distance = 1; distance <= range; distance++) {
+                if (reaches(d, distance, false)
+                        && Blocks.section(world, x - d.dx * distance, floor, z - d.dz * distance) == null) return false;
             }
         }
         return true;

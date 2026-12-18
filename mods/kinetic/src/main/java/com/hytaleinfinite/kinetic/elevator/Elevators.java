@@ -95,9 +95,9 @@ public final class Elevators {
 
     /** Attach to the first overhead winding drum. Two equally close shafts cannot share a landing. */
     @Nullable
-    private static ElevatorRoute resolve(Map<Long, List<ElevatorRoute>> columns, long pos, String name) {
+    private static ElevatorRoute resolve(Map<Long, List<ElevatorRoute>> columns, long pos, String name, int reach) {
         int level = BlockPos.y(pos) + (CONTROLS.equals(name) ? 1 : INDICATOR.equals(name) ? -1 : 0);
-        for (int radius = CONTROLS.equals(name) ? 0 : 1; radius <= (CONTROLS.equals(name) ? 0 : 2); radius++) {
+        for (int radius = CONTROLS.equals(name) ? 0 : 1; radius <= reach; radius++) {
             ElevatorRoute nearest = null;
             for (Direction d : Direction.ALL) {
                 if (d.dy != 0 || radius == 0 && d != Direction.NORTH) {
@@ -113,7 +113,7 @@ public final class Elevators {
                     if (depth < 0) {
                         continue;
                     }
-                    if (depth >= 3 && depth <= com.hytaleinfinite.kinetic.KineticSettings.current().elevatorRange()) {
+                    if (route.reaches(d, radius, GATE.equals(name)) && depth >= 3 && depth <= com.hytaleinfinite.kinetic.KineticSettings.current().elevatorRange()) {
                         if (nearest != null) {
                             return null;
                         }
@@ -143,13 +143,26 @@ public final class Elevators {
                 columns.computeIfAbsent(key, ignored -> new ArrayList<>()).add(route);
             }
         }
+        // Discover the floor from its control before matching distant contacts or doors.
+        for (long pos : parts) {
+            if (!CONTROLS.equals(id(world, pos))) continue;
+            var stop = ElevatorStop.at(world, pos);
+            if (stop == null) continue;
+            var route = resolve(columns, pos, CONTROLS, 0);
+            stop.link = route == null ? ElevatorStop.NONE : route.pulley;
+            if (route != null) route.add(pos, CONTROLS);
+            else if (!state(world, pos).startsWith("Sliding")) showState(world, pos, Blocks.DEFAULT_STATE);
+        }
+        int reach = 2;
+        for (var route : routes) reach = Math.max(reach, route.findCabin());
         for (long pos : parts) {
             ElevatorStop stop = ElevatorStop.at(world, pos);
             if (stop == null) {
                 continue;
             }
-            stop.link = ElevatorStop.NONE;
             String name = id(world, pos);
+            if (CONTROLS.equals(name)) continue;
+            stop.link = ElevatorStop.NONE;
             if (PLATFORM.equals(name)) {
                 continue;
             }
@@ -157,7 +170,7 @@ public final class Elevators {
             long below = BlockPos.offset(pos, Direction.DOWN);
             long sill = GATE.equals(name) && GATE.equals(id(world, below)) ? below : pos;
             ElevatorRoute route = INDICATOR.equals(name) && !CONTACT.equals(id(world, below))
-                ? null : resolve(columns, sill, name);
+                ? null : resolve(columns, sill, name, reach);
             if (route != null) {
                 route.add(pos, name);
                 stop.link = route.pulley;
@@ -329,9 +342,9 @@ public final class Elevators {
         if (lift == null) {
             lines.add(switch (name) {
                 case CONTROLS -> "Fit a pulley directly overhead · leave at least three clear blocks";
-                case PLATFORM -> "Join edge to edge with cabin controls · up to 3 × 3";
+                case PLATFORM -> "Join edge to edge · extend up to 15 blocks from the controls on each axis";
                 case INDICATOR -> "Place directly above a floor contact";
-                default -> "Place beside the shaft at passenger foot height · one or two blocks out";
+                default -> "Place at foot height beside a cabin edge, in line with its controls";
             });
             return;
         }
@@ -339,7 +352,7 @@ public final class Elevators {
         if (CONTACT.equals(name) || INDICATOR.equals(name) || GATE.equals(name)) {
             lines.add(level == 0 ? "Fit a call contact at this landing" : lift.floorLabel(level) + " · Y " + lift.floors[level - 1]);
             if (CONTACT.equals(name)) lines.add("F with a timetable to set the name, code and door sides");
-            if (GATE.equals(name)) lines.add("Set one or two gates on the middle panel of a cabin edge to ride with it");
+            if (GATE.equals(name)) lines.add("Set one or two gates on an edge panel in line with the controls");
         }
         lines.add(lift.status);
         if (CONTROLS.equals(name)) {
