@@ -1,0 +1,55 @@
+// The left side leaves room for the engineer's goggles on the right.
+Group {
+  HitTestVisible: false;
+  LayoutMode: Middle;
+  Group {
+    Anchor: (Width: 868, Height: 214);
+    LayoutMode: Full;
+    Group {
+      Anchor: (Left: 0, Top: 0, Width: 340, Height: 142);
+      LayoutMode: Full;
+      Background: #0d1b26(0.93);
+      Group { Anchor: (Left: 336, Top: 0, Width: 4, Height: 142); Background: #efb565; }
+      Group { Anchor: (Left: 0, Top: 0, Width: 336, Height: 1); Background: #416678; }
+      Label #Train {
+        Anchor: (Left: 18, Top: 9, Width: 304, Height: 18);
+        Style: (FontSize: 14, RenderBold: true, TextColor: #ffc47d, VerticalAlignment: Center);
+      }
+      Label #Speed {
+        Anchor: (Left: 17, Top: 29, Width: 164, Height: 36);
+        Style: (FontSize: 22, RenderBold: true, TextColor: #f3f7f5, VerticalAlignment: Center);
+      }
+      Label #Throttle {
+        Anchor: (Left: 173, Top: 33, Width: 147, Height: 29);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #91f1ed, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
+      Group { Anchor: (Left: 18, Top: 75, Width: 303, Height: 8); Background: #233744; }
+      Group #Notch1 { Anchor: (Left: 18, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch2 { Anchor: (Left: 35, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch3 { Anchor: (Left: 52, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch4 { Anchor: (Left: 69, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch5 { Anchor: (Left: 86, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch6 { Anchor: (Left: 103, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch7 { Anchor: (Left: 120, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch8 { Anchor: (Left: 137, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch9 { Anchor: (Left: 154, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch10 { Anchor: (Left: 171, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch11 { Anchor: (Left: 188, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch12 { Anchor: (Left: 205, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch13 { Anchor: (Left: 222, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch14 { Anchor: (Left: 239, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch15 { Anchor: (Left: 256, Top: 75, Width: 14, Height: 8); Background: #4fc8bc; }
+      Group #Notch16 { Anchor: (Left: 273, Top: 75, Width: 14, Height: 8); Background: #f1b653; }
+      Group #Notch17 { Anchor: (Left: 290, Top: 75, Width: 14, Height: 8); Background: #f1b653; }
+      Group #Notch18 { Anchor: (Left: 307, Top: 75, Width: 14, Height: 8); Background: #f1b653; }
+      Label #Order {
+        Anchor: (Left: 18, Top: 91, Width: 305, Height: 19);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #f3f7f5, VerticalAlignment: Center);
+      }
+      Label #Track {
+        Anchor: (Left: 18, Top: 113, Width: 305, Height: 19);
+        Style: (FontSize: 14, TextColor: #c4d7df, VerticalAlignment: Center);
+      }
+    }
+  }
+}

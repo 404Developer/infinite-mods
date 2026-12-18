@@ -1019,6 +1019,9 @@ final class RailDriverTests {
         test.later(40, () -> {
             test.expect(command(WIDE) == 1 && cabPosition(WIDE) < start - 1 && standing(player),
                 "holding W runs the train while the operator stands beside the cab");
+            test.expect("Throttle  18 / 18".equals(player.cab.get("Throttle")) && "Ahead".equals(player.cab.get("Order"))
+                && player.cab.getOrDefault("Speed", "").contains("blocks/s") && !player.hasPage(),
+                "the driving HUD reports current speed, order and throttle · " + player.cab);
             key(player, "Ahead", false);
         });
         test.later(57, () -> {
@@ -1031,6 +1034,7 @@ final class RailDriverTests {
         });
         test.later(84, () -> {
             test.expect(allParked() && throttle(WIDE) == 0, "leaving control range ends keyboard drive and parks the train");
+            test.expect(player.cab.isEmpty(), "leaving the cab clears its HUD");
             key(player, "Reverse", false);
             bar.setActiveSlot(before, actor, actor.getStore());
             tidy();

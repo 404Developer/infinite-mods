@@ -113,6 +113,7 @@ final class CabKeys {
         final RailSeat board;
         final List<Wagon> cars;
         final long deadline;
+        long refresh;
         final RailRide ride;
         int down, direction, step = STEPS / 2;
         boolean active, quit, horn, toggle;
@@ -184,6 +185,10 @@ final class CabKeys {
                 if (!riders.drive(train, wagon, board, request)) return false;
                 direction = request;
             }
+            if (world.getTick() >= refresh) {
+                refresh = world.getTick() + Math.max(1, world.getTps() / 6);
+                CabHud.display(body, player, train, step, direction, "");
+            }
             return true;
         }
 
@@ -194,7 +199,11 @@ final class CabKeys {
             for (var car : cars) owners.remove(car, this);
             var train = current();
             if (train != null && wagon.manual) RailRiders.of(world).drive(train, wagon, board, 0);
-            if (player.isValid()) player.sendMessage(Message.translation("kinetic.rail.keysOff"));
+            if (actor.isValid() && actor.getStore() == world.getEntityStore().getStore() && player.isValid()) {
+                var body = actor.getStore().getComponent(actor, Player.getComponentType());
+                if (body != null) CabHud.clear(body, player);
+                player.sendMessage(Message.translation("kinetic.rail.keysOff"));
+            }
         }
     }
 }

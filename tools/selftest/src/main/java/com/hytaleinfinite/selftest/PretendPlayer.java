@@ -91,6 +91,7 @@ final class PretendPlayer {
     private final Map<String, List<String>> slots = new ConcurrentHashMap<>();
     private final Map<String, String> texts = new ConcurrentHashMap<>();
     private final AtomicInteger pages = new AtomicInteger();
+    final Map<String, String> cab = new ConcurrentHashMap<>();
     final Map<String, String> instruments = new ConcurrentHashMap<>();
     final AtomicInteger instrumentUpdates = new AtomicInteger();
     /** Effects they've seen, each as its name and where it was, and what they've been told. */
@@ -262,7 +263,7 @@ final class PretendPlayer {
         }
     }
 
-    /** Send a native binding transition through the same connection as inventory and UI events. */
+    /** Exercise a wheel request at the hotbar interaction boundary. */
     boolean requestHotbar(int previous, int slot) {
         var actor = ref().getReference();
         var request = new com.hypixel.hytale.server.core.event.events.ecs.InventoryActiveSlotRequestEvent(
@@ -304,17 +305,19 @@ final class PretendPlayer {
             arrived.teleportAck = new TeleportAck(arrival.teleportId);
             arrived.absolutePosition = arrival.modelTransform.position;
             game.handle(arrived);
-        } else if (packet instanceof CustomHud hud && "Infinite_Kinetic_Instruments".equals(hud.hudId)) {
-            if (hud.clear) instruments.clear();
+        } else if (packet instanceof CustomHud hud && ("Infinite_Kinetic_Instruments".equals(hud.hudId)
+            || "Infinite_Kinetic_Cab".equals(hud.hudId))) {
+            var readings = "Infinite_Kinetic_Cab".equals(hud.hudId) ? cab : instruments;
+            if (hud.clear) readings.clear();
             if (hud.commands != null) {
                 for (var command : hud.commands) {
                     if (command.selector != null && command.data != null && command.selector.endsWith(".Text")) {
                         var value = BsonDocument.parse(command.data).getString("0").getValue();
-                        instruments.put(command.selector.substring(1, command.selector.indexOf('.')), value);
+                        readings.put(command.selector.substring(1, command.selector.indexOf('.')), value);
                     }
                 }
             }
-            instrumentUpdates.incrementAndGet();
+            if (readings == instruments) instrumentUpdates.incrementAndGet();
         } else if (packet instanceof CustomPage page) {
             if (page.isInitial) {
                 seen.clear();

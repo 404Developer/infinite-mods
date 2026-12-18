@@ -188,6 +188,17 @@ final class SelfTest {
         if (yard == YARDS.size()) {
             if ("railFreeze".equals(System.getProperty("infinite.test"))) {
                 new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).freeze(this::finish);
+            } else if ("cab".equals(System.getProperty("infinite.test"))) {
+                var driver = new RailDriverTests(this, world, RAIL_YARD + 2, 242, OZ + 2);
+                step(driver.schedule() + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a cab driver")) {
+                            later(15, () -> driver.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("tracks".equals(System.getProperty("infinite.test"))) {
                 int last = new TrackBuilderTests(this, world, BOARDING_TESTS, 242, OZ).schedule();
                 var flex = new FlexTrackTests(this, world, ROLLING_STOCK, 34, OZ);
