@@ -1,6 +1,8 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -18,7 +20,7 @@ import org.joml.Vector3i;
 public final class ScrollPage extends HeldItemPage {
     public static final String ITEM = BlueprintPlan.ITEM;
     private static final List<String> BUTTONS = List.of("Pin", "Follow", "Rotate", "Mirror", "Move",
-        "XMinus", "XPlus", "YMinus", "YPlus", "ZMinus", "ZPlus", "First", "Last", "Face", "Shrink", "Grow", "Save");
+        "XMinus", "XPlus", "YMinus", "YPlus", "ZMinus", "ZPlus", "First", "Last", "Face", "Shrink", "Grow", "Save", "Direct");
     private BlueprintPlan plan;
     private SurveyBox box;
     private String point = "";
@@ -49,7 +51,7 @@ public final class ScrollPage extends HeldItemPage {
     }
 
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
-        return button.equals("Save");
+        return button.equals("Save") || button.equals("Direct");
     }
 
     private void select(String button, Ref<EntityStore> ref) {
@@ -114,7 +116,11 @@ public final class ScrollPage extends HeldItemPage {
 
     @Override protected void click(@Nonnull String button) {
         var ref = WorkshopKit.live(world, playerRef);
-        if (ref == null || !BUTTONS.contains(button)) return;
+        if (ref == null || paste != null || !BUTTONS.contains(button)) return;
+        if (button.equals("Direct")) {
+            if (plan != null) startPaste(ref);
+            return;
+        }
         if (button.equals("Save")) {
             save();
             return;
@@ -160,6 +166,71 @@ public final class ScrollPage extends HeldItemPage {
         }
         var next = new BlueprintPose(turns, mirror, pos);
         if (!next.equals(pose) && update(next.write(world, held))) pose = next;
+    }
+
+    private BlueprintPreview paste;
+    private int cursor;
+    private long nextPaste;
+
+    private boolean creative() {
+        var ref = WorkshopKit.live(world, playerRef);
+        return ref != null && ref.getStore().getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative;
+    }
+
+    private void startPaste(Ref<EntityStore> ref) {
+        if (world.getTick() < nextPaste) return;
+        if (!creative()) {
+            notice = "Only Creative players can place a drawing by hand";
+            return;
+        }
+        nextPaste = world.getTick() + 8;
+        var layout = pose.layout(plan);
+        var at = pose.target(world, ref, layout);
+        if (at == null || !BlueprintPose.inRange(world, ref, at)) {
+            notice = "Aim at a surface or pin a loaded corner nearby";
+            return;
+        }
+        var job = new BlueprintPreview(playerRef, layout, at.x, at.y, at.z, BlueprintStation.Mode.STRICT);
+        notice = job.scan(world);
+        if (notice.isEmpty()) {
+            cursor = 0;
+            paste = job;
+        }
+    }
+
+    /** Only an open page with the original scroll can advance a placement. */
+    private String advance(BlueprintPreview job) {
+        paste = null;
+        var ref = WorkshopKit.live(world, playerRef);
+        if (ref == null || !creative() || !BlueprintPose.inRange(world, ref, job.targetOrigin())) return "Placement stopped";
+        var cells = job.layout.cells();
+        int limit = Math.min(cursor + 256, cells.size());
+        for (; cursor < limit; cursor++) {
+            var target = job.target(cursor);
+            if (!BlueprintPlan.loaded(world, target.x, target.y, target.z)) return "Keep the full site loaded";
+            if (job.matches(world, cursor, target)) continue;
+            var result = BlueprintPlacement.direct(world, job, cursor, target, this::isThere);
+            if (result != BlueprintPlacement.Step.PLACED) return result.reason(cells.get(cursor), target);
+            job.built.set(cursor);
+        }
+        if (cursor < cells.size()) {
+            paste = job;
+            return "Placing   " + cursor + " / " + cells.size() + "   ·   Close to stop";
+        }
+        int placed = job.built.cardinality();
+        if (placed == 0) return "All blocks already match";
+        PlanBonds.restore(world, job);
+        var origin = job.targetOrigin();
+        BlueprintPlacement.sound(world, origin.x, origin.y, origin.z);
+        return "Placed " + placed + " of " + cells.size() + " blocks";
+    }
+
+    @Override protected void showLive(@Nonnull View view) {
+        view.visible("#Paste", plan != null && creative());
+        if (paste != null) {
+            notice = advance(paste);
+            view.text("#Notice", notice);
+        }
     }
 
     @Override protected void show(@Nonnull View view) {

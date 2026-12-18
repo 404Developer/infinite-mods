@@ -1,5 +1,8 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import java.util.function.BooleanSupplier;
 import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -126,10 +129,7 @@ final class BlueprintPlacement {
         var sheet = station.inventory().getItemStack((short) 0);
         if (!edit.permitBreak(world, player, sheet) || !player.isValid() || !edit.allowed(world)) return Step.DENIED;
         var unit = new ItemStack(cell.item());
-        var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(target), cell.rotation());
-        LiveMirror.generated(player, event);
-        if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !cell.rotation().equals(event.getRotation())
-                || !unit.equals(event.getItemInHand())) return Step.DENIED;
+        if (!permit(world, player, unit, target, cell)) return Step.DENIED;
         if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
                 || !player.equals(BlueprintPreview.owner(world, job.viewer)) || free != free(world, job, x, y, z)
                 || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)
@@ -161,18 +161,46 @@ final class BlueprintPlacement {
                 station.fired(reload ? rate : 0);
                 BlockEntities.markChanged(world, x, y, z);
             }
-            if (!cell.settings().isEmpty()) {
-                boolean restored = CraftingPlan.ID.equals(cell.item()) ? CraftingPlan.restore(world, target, cell.settings())
-                    : ControlNotes.restore(world, target, cell.item(), cell.settings());
-                if (!restored) return Step.SETTINGS;
-            }
-            return Step.PLACED;
+            return restore(world, cell, target);
         } finally {
             if (!placed && (!attempted || !job.matches(world, index, target))) {
                 refund(world, station, x, y, z, hopper, cartridge);
                 refund(world, station, x, y, z, source, paid);
             }
         }
+    }
+
+    private static boolean permit(World world, Ref<EntityStore> player, ItemStack unit, Vector3i target, BlueprintPlan.Cell cell) {
+        var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(target), cell.rotation());
+        LiveMirror.generated(player, event);
+        return !event.isCancelled() && target.equals(event.getTargetBlock()) && cell.rotation().equals(event.getRotation())
+            && unit.equals(event.getItemInHand());
+    }
+
+    private static Step restore(World world, BlueprintPlan.Cell cell, Vector3i target) {
+        if (cell.settings().isEmpty()) return Step.PLACED;
+        boolean restored = CraftingPlan.ID.equals(cell.item()) ? CraftingPlan.restore(world, target, cell.settings())
+            : ControlNotes.restore(world, target, cell.item(), cell.settings());
+        return restored ? Step.PLACED : Step.SETTINGS;
+    }
+
+    /** A direct creative placement must still pass the site and event checks for every cell. */
+    static Step direct(World world, BlueprintPreview job, int index, Vector3i at, BooleanSupplier active) {
+        if (!creative(world, job) || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
+        var player = BlueprintPreview.owner(world, job.viewer);
+        if (player == null || !BlueprintPlan.loaded(world, at.x, at.y, at.z)) return Step.CHANGED;
+        var cell = job.layout.cells().get(index);
+        var pos = BlockPos.pack(at.x, at.y, at.z);
+        if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
+        var edit = PrinterEdit.prepare(world, pos, cell.item(), cell.rotation(), false);
+        if (edit == null || !edit.allowed(world)
+            || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.BLOCKED;
+        if (!permit(world, player, new ItemStack(cell.item()), at, cell)) return Step.DENIED;
+        if (!active.getAsBoolean() || !player.equals(BlueprintPreview.owner(world, job.viewer))
+            || !creative(world, job) || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
+            || BlockMotion.occupied(world, pos) || !edit.allowed(world)
+            || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.CHANGED;
+        return edit.write(world, at.x, at.y, at.z, true) ? restore(world, cell, at) : Step.BLOCKED;
     }
 
     private static void refund(World world, BlueprintStation station, int x, int y, int z, ItemPort port, ItemStack item) {

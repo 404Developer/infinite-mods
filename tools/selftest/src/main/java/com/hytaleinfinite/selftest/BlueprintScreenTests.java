@@ -167,6 +167,8 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         head.setRotation(Rotation3f.lookAt(BlockHit.eye(store, actor), new Vector3d(x + 4.5, y + 1.5, z + 8.5)));
         hotbar.getInventory().setItemStackForSlot((short) 0, plan);
         if (active != 0) hotbar.setActiveSlot((byte) 0, actor, store);
+        var mode = store.getComponent(actor, Player.getComponentType()).getGameMode();
+        if (mode == GameMode.Creative) Player.setGameMode(actor, GameMode.Adventure, store);
         int sent = player.projections.get();
         test.later(17, () -> {
             var model = player.blueprint;
@@ -210,34 +212,60 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 "the station takes the typed corner, turn and flip from its exact sheet");
             printer.inventory().clear();
             printer.configure(world, at, before);
-            player.click("Follow");
+            player.click("Direct");
         });
         test.later(47, () -> {
+            test.expect(!player.seen().contains("#Paste") && player.text("Notice").contains("Creative")
+                && Blocks.type(world, x + 7, y + 1, z + 3) == BlockType.EMPTY,
+                "a forged creative print click in adventure cannot place a free block");
+            Player.setGameMode(actor, GameMode.Creative, store);
+            Blocks.place(world, x + 7, y + 1, z + 8, "Rock_Basalt", RotationTuple.NONE);
+            player.click("Direct");
+        });
+        test.later(52, () -> {
+            test.expect(player.seen().contains("#Paste") && player.text("Notice").contains("Blocked")
+                && Blocks.type(world, x + 7, y + 1, z + 3) == BlockType.EMPTY,
+                "creative printing checks the entire site before the first placement · " + player.text("Notice"));
+            Blocks.place(world, x + 7, y + 1, z + 8, "air", RotationTuple.NONE);
+        });
+        test.later(57, () -> player.click("Direct"));
+        test.later(62, () -> {
+            test.expect(player.text("Notice").startsWith("Placed 6") && !ItemStack.isEmpty(hotbar.getInventory().getItemStack((short) 0)),
+                "one authorized creative click places the pinned layout without consuming the drawing · " + player.text("Notice"));
+            for (int i = 0; i < STRIP.size(); i++) {
+                var printed = Blocks.type(world, x + 7, y + 1, z + 8 - i);
+                test.expect(printed != null && STRIP.get(i).equals(printed.getId()), "creative print honors rotated cell " + i);
+                Blocks.place(world, x + 7, y + 1, z + 8 - i, "air", RotationTuple.NONE);
+            }
+            if (mode != GameMode.Creative) Player.setGameMode(actor, mode, store);
+            player.click("Follow");
+        });
+        test.later(67, () -> {
             test.expect("Following aim".equals(player.text("Position"))
                 && player.blueprint != null && player.blueprint.position.z() == z + 2, "follow resumes at the near face with turned dimensions");
             player.click("Close");
         });
-        test.later(51, () -> {
+        test.later(71, () -> {
             var inventory = hotbar.getInventory();
             inventory.setItemStackForSlot((short) 0, new ItemStack(PLAN));
             test.expect(WorkshopUse.primary(world, player.ref()), "primary can start an air selection on a blank scroll");
         });
-        test.later(55, () -> player.type("Point", "76"));
-        test.later(59, () -> player.click("First"));
-        test.later(63, () -> {
+        test.later(75, () -> player.type("Point", "76"));
+        test.later(79, () -> player.click("First"));
+        test.later(83, () -> {
             test.expect(player.text("Notice").contains("75") && player.seen().contains("#Survey"),
                 "the survey rejects an air corner beyond its reach");
             player.type("Point", "1");
         });
-        test.later(67, () -> player.click("First"));
-        test.later(71, () -> {
+        test.later(87, () -> player.click("First"));
+        test.later(91, () -> {
             test.expect(player.text("Selection").startsWith((x + 4) + ", " + (y + 1) + ", " + (z + 7)),
                 "record a corner one block along the sight line in air · " + player.text("Selection"));
             player.type("Point", (x + 4) + " " + (y + 1) + " " + (z + 8));
         });
-        test.later(75, () -> player.click("Last"));
-        test.later(79, () -> player.click("Close"));
-        test.later(83, () -> {
+        test.later(95, () -> player.click("Last"));
+        test.later(99, () -> player.click("Close"));
+        test.later(103, () -> {
             var motion = store.getComponent(actor, MovementStatesComponent.getComponentType());
             var before = motion.getMovementStates();
             var crouch = new MovementStates();
@@ -249,18 +277,18 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             test.expect(!player.requestHotbar(0, 8) && WorkshopUse.primary(world, player.ref()),
                 "ordinary slot changes are left alone");
         });
-        test.later(87, () -> {
+        test.later(107, () -> {
             test.expect(player.text("Selection").endsWith("2 × 1 × 2"), "the expanded face is saved on this scroll");
             player.click("Face");
             player.click("Grow");
             player.type("Title", "East tower");
         });
-        test.later(91, () -> {
+        test.later(111, () -> {
             test.expect(player.text("Selection").endsWith("2 × 2 × 2") && player.text("FaceText").endsWith("Y+"),
                 "grow vertically without losing the horizontal adjustment");
             player.click("Save");
         });
-        test.later(96, () -> {
+        test.later(116, () -> {
             var saved = hotbar.getInventory().getItemStack((short) 0);
             test.expect(station(4).accepts(0, saved) && player.text("Size").contains("2 × 2 × 2") && player.seen().contains("#Place"),
                 "save a drawing with the selected air boundary · " + player.text("Size") + " · " + player.text("Notice"));
@@ -268,13 +296,13 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 "the saved scroll carries the chosen title and dimensions · " + saved.getDisplayName().getRawText());
             player.click("Close");
         });
-        test.later(101, () -> {
+        test.later(121, () -> {
             hotbar.getInventory().clear();
             if (active != 0) hotbar.setActiveSlot(active, actor, store);
             head.setRotation(previous);
             Blocks.place(world, x + 4, y + 1, z + 8, "air", RotationTuple.NONE);
         });
-        test.later(108, () -> {
+        test.later(128, () -> {
             test.expect(player.blueprint == null, "stowing the scroll clears the private model");
             then.run();
         });

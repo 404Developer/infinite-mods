@@ -176,7 +176,7 @@ $C.@PageOverlay {
     }
     }
     TextField #Coords {
-      Anchor: (Left: 24, Top: 252, Width: 389, Height: 36);
+      Anchor: (Left: 24, Top: 252, Width: 270, Height: 36);
       Background: #0c1c26;
       Padding: (Left: 12, Right: 12);
       Style: (FontSize: 16, TextColor: #baebdf);
@@ -185,7 +185,7 @@ $C.@PageOverlay {
       MaxLength: 42;
     }
     Button #Move {
-      Anchor: (Left: 422, Top: 252, Width: 190, Height: 36);
+      Anchor: (Left: 302, Top: 252, Width: 144, Height: 36);
       Style: (
         Default: (Background: #e8bc73),
         Hovered: (Background: #476977),
@@ -193,9 +193,25 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label {
-      Anchor: (Left: 0, Top: 0, Width: 190, Height: 36);
+      Anchor: (Left: 0, Top: 0, Width: 144, Height: 36);
       Style: (FontSize: 16, RenderBold: true, TextColor: #162f36, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Move to corner";
+    }
+    }
+    Group #Paste { Anchor: (Left: 454, Top: 252, Width: 158, Height: 36); Visible: false;
+    Button #Direct {
+      Anchor: (Left: 0, Top: 0, Width: 158, Height: 36);
+      Style: (
+        Default: (Background: #884935),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 158, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe8ab, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Creative print";
+    }
     }
     }
     }
