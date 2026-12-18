@@ -74,19 +74,23 @@ final class WagonClearance {
         return own;
     }
 
-    /** Preflight the entire move from centre to centre. Recheck approaching obstacles during travel. */
-    static boolean clear(Train train, @Nullable Direction nextExit) {
-        return clear(train, nextExit, null);
+    enum Result {
+        CLEAR(""), BODY("Wagon body blocked · Clear the space around the track"),
+        PERSON("Player or animal on the track · Wait for the line to clear"),
+        RIDER("Passenger blocked · Check the space above the deck");
+
+        final String message;
+        Result(String message) { this.message = message; }
     }
 
-    /** A workshop can consider the same sweep before work. The final pass always checks every cell. */
-    static boolean clear(Train train, @Nullable Direction nextExit, @Nullable TrainWorkshop workshop) {
+    /** Check a route without changing a platform reservation or a newly assembled train's status. */
+    static boolean placement(Train train) { return check(train, null, null, true) == Result.CLEAR; }
+
+    static Result inspect(Train train, @Nullable Direction nextExit, @Nullable TrainWorkshop workshop) {
         return check(train, nextExit, workshop, false);
     }
 
-    static boolean placement(Train train) { return check(train, null, null, true); }
-
-    private static boolean check(Train train, @Nullable Direction nextExit, @Nullable TrainWorkshop workshop, boolean placing) {
+    private static Result check(Train train, @Nullable Direction nextExit, @Nullable TrainWorkshop workshop, boolean placing) {
         var cars = train.cars();
         var head = train.head();
         var world = train.world();
@@ -97,7 +101,7 @@ final class WagonClearance {
         if (end == HALF && nextExit != null) {
             Direction out = head.wagon().out;
             long pos = RailGrade.step(world, head.pos(), out);
-            if (!RailGrade.joins(world, head.pos(), out, pos)) return false;
+            if (!RailGrade.joins(world, head.pos(), out, pos)) return Result.BODY;
             next = new Track(pos, out.opposite(), nextExit, RailGrade.grade(world, pos, nextExit));
         }
         var tracks = new Track[cars.size()];
@@ -118,11 +122,11 @@ final class WagonClearance {
             var w = car.wagon();
             if (w.spacer) continue;
             var sweep = RailRiders.withSeats(world, w);
-            if (sweep != null && sweep.standing != 0) return false;
+            if (sweep != null && sweep.standing != 0) return Result.BODY;
             int distance = w.body == null ? 0 : w.buddy;
             int mate = i + distance;
             if (distance != 0 && (mate < 0 || mate >= tracks.length || cars.get(mate).wagon().spacer
-                || cars.get(mate).wagon().buddy != -distance)) return false;
+                || cars.get(mate).wagon().buddy != -distance)) return Result.BODY;
             frames.clear();
             new Segment(w, tracks[i], distance == 0 ? null : tracks[mate], distance).append(world, frames, phase, end);
             if (next != null) {
@@ -135,13 +139,14 @@ final class WagonClearance {
             if (riders != null) riders.clear();
             if (sweep != null) {
                 int count = w.body == null ? 1 : w.body.parts().size();
-                if (workshop != null && !workshop.project(car, frames, sweep, count)) return false;
+                if (workshop != null && !workshop.project(car, frames, sweep, count)) return Result.BODY;
                 for (int j = 1; j < frames.size(); j++) {
-                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body, riders, null, w.workshop)) return false;
+                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body, riders, null, w.workshop)) return Result.BODY;
                 }
             }
             if (riders != null) cells.addAll(riders);
-            if (!RailContacts.clear(train, car, frames, cells, riders, impact)) return false;
+            var contact = RailContacts.inspect(train, car, frames, cells, riders, impact);
+            if (contact != Result.CLEAR) return contact;
             // Keep a free-standing driver's panel accessible from the trackside.
             if (protectedCells != null) {
                 boolean panel = w.fitting != null && RailSeat.CAB.equals(w.fitting.getItemId());
@@ -151,7 +156,7 @@ final class WagonClearance {
                 footprint.clear();
                 var chassis = RailPlatformShape.chassis(w, car.rail().gauge());
                 for (int j = 1; j < frames.size(); j++) {
-                    if (!RailContacts.gauge(footprint, chassis, frames.get(j - 1).chassis, frames.get(j).chassis)) return false;
+                    if (!RailContacts.gauge(footprint, chassis, frames.get(j - 1).chassis, frames.get(j).chassis)) return Result.BODY;
                 }
                 followGrade(world, tracks[i], footprint, w.extended);
                 if (next != null) followGrade(world, i == 0 ? next : tracks[i - 1], footprint, w.extended);
@@ -159,13 +164,13 @@ final class WagonClearance {
             }
             all.addAll(cells);
         }
-        if (workshop != null) return workshop.work(own(train), all);
+        if (workshop != null) return workshop.work(own(train), all) ? Result.CLEAR : Result.BODY;
         if (!all.isEmpty()) {
             var own = own(train);
-            if (!RailSpace.open(world, own, all, protectedCells) || Railways.intersects(world, own, all)) return false;
+            if (!RailSpace.open(world, own, all, protectedCells) || Railways.intersects(world, own, all)) return Result.BODY;
         }
         if (impact != null) impact.apply(train);
-        return true;
+        return Result.CLEAR;
     }
 
     /**

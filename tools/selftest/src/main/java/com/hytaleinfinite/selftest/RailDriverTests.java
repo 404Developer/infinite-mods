@@ -1257,6 +1257,10 @@ final class RailDriverTests {
         test.later(53, () -> {
             test.expect(at(3, LINE).occupied() && stats.get(health).get() == before && player.pushes().isEmpty(),
                 "a train at yard speed waits for someone to step off the track");
+            var details = com.hytaleinfinite.api.inspect.Inspector.inspect(world, x + 3, y, z + LINE);
+            test.expect(details.stream().anyMatch(line -> line.contains("Player or animal on the track"))
+                    && details.stream().noneMatch(line -> line.contains("Wagon body blocked")),
+                "the crossing warning distinguishes a person from a carriage obstruction · " + details);
             player.stand(x + 11.5, y, z + LINE + .5);
         });
         test.later(152, () -> {

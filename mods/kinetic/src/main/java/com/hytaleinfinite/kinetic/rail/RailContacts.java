@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.WagonClearance.Frame;
+import com.hytaleinfinite.kinetic.rail.WagonClearance.Result;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
@@ -32,11 +33,11 @@ final class RailContacts {
     /** One spatial query over the actual swept bounds, including overhanging walkers
      * and the chassis. A long coach can extend well past either of its wheel sets. */
     static boolean clear(Train train, Train.Car car, List<Frame> frames, LongSet cells) {
-        return clear(train, car, frames, cells, null, null);
+        return inspect(train, car, frames, cells, null, null) == Result.CLEAR;
     }
 
-    static boolean clear(Train train, Train.Car car, List<Frame> frames, LongSet cells,
-                         @Nullable LongSet riders, @Nullable TrainImpact impact) {
+    static Result inspect(Train train, Train.Car car, List<Frame> frames, LongSet cells,
+                          @Nullable LongSet riders, @Nullable TrainImpact impact) {
         var first = frames.getFirst();
         var low = new Vector3d(Double.POSITIVE_INFINITY);
         var high = new Vector3d(Double.NEGATIVE_INFINITY);
@@ -47,7 +48,7 @@ final class RailContacts {
         }
         for (long cell : cells) include(low, high, x(cell) + .5, y(cell) + .5, z(cell) + .5);
         var near = RailSpace.touching(train.world(), low.sub(2, 1, 2), high.add(2, 4, 2));
-        if (near.isEmpty()) return true;
+        if (near.isEmpty()) return Result.CLEAR;
         var wagon = car.wagon();
         List<Box> boxes = null;
         var shape = RailPlatformShape.of(wagon);
@@ -60,7 +61,7 @@ final class RailContacts {
             if (boxes == null) {
                 // Avoid rebuilding walking surfaces for a train carrying only seated riders.
                 boxes = RailPlatforms.localBoxes(train.world(), wagon, car.rail().gauge());
-                if (boxes.isEmpty()) return false;
+                if (boxes.isEmpty()) return Result.BODY;
             }
             var person = Person.at(ref);
             var support = person.support(first, boxes);
@@ -91,7 +92,7 @@ final class RailContacts {
                 var b = deck ? frames.get(j).body() : frames.get(j).chassis();
                 double turn = WagonClearance.bend(a, b);
                 double margin = turn == 0 ? -FLUSH : turn * (2 + Math.hypot(person.x - origin.x(), person.z - origin.z()));
-                if (!person.headroom(riders == null ? cells : riders, origin, a, b, margin, paths)) return false;
+                if (!person.headroom(riders == null ? cells : riders, origin, a, b, margin, paths)) return Result.RIDER;
                 a = b;
             }
         }
@@ -100,26 +101,26 @@ final class RailContacts {
         LongSet required = null;
         for (var person : outside) {
             if (paths != null) {
-                for (var path : paths) if (person.overlaps(path)) return false;
+                for (var path : paths) if (person.overlaps(path)) return Result.PERSON;
             }
             boolean nearby = person.in(cells);
             if (nearby) {
-                if (paths == null) return false;
+                if (paths == null) return Result.PERSON;
                 if (required == null) {
                     required = new LongOpenHashSet();
-                    if (!reserveBody(train, wagon, frames, required)) return false;
+                    if (!reserveBody(train, wagon, frames, required)) return Result.BODY;
                 }
-                if (person.in(required)) return false;
+                if (person.in(required)) return Result.PERSON;
             }
             for (int j = 1; j < frames.size(); j++) {
                 var a = frames.get(j - 1).chassis();
                 var b = frames.get(j).chassis();
                 double turn = WagonClearance.bend(a, b);
-                if (person.intersects(boxes.getFirst(), a, b, turn == 0 ? -FLUSH : 3 * turn)) return false;
-                if (nearby && person.touchesControls(shape, frames.get(j - 1).body(), frames.get(j).body())) return false;
+                if (person.intersects(boxes.getFirst(), a, b, turn == 0 ? -FLUSH : 3 * turn)) return Result.PERSON;
+                if (nearby && person.touchesControls(shape, frames.get(j - 1).body(), frames.get(j).body())) return Result.PERSON;
             }
         }
-        return true;
+        return Result.CLEAR;
     }
 
     /** Only needed for a bystander in the swept cells. A different part or an upright

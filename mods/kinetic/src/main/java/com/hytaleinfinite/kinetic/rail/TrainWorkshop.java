@@ -33,7 +33,7 @@ final class TrainWorkshop {
     private final List<Mount> mounts = new ArrayList<>();
     private boolean platform;
     private boolean retry;
-    private String reason = "Wagon body blocked · Clear the space around the track";
+    private String reason = WagonClearance.Result.BODY.message;
 
     private record Mount(Train.Car car, Head head, Direction way, TrainJobs jobs) {
         long next() { return offset(head.pos(), way); }
@@ -62,7 +62,7 @@ final class TrainWorkshop {
             visit.platform = true;
             visit.retry = order.dockWake != 0;
             order.dockWake = 0;
-            if (WagonClearance.clear(train, null, visit)) order.dockWake = tick + world.getTps();
+            if (WagonClearance.inspect(train, null, visit) == WagonClearance.Result.CLEAR) order.dockWake = tick + world.getTps();
             return;
         }
         order.dockWake = tick + world.getTps();
@@ -74,8 +74,10 @@ final class TrainWorkshop {
             if (!equipped(car.wagon(), moving)) continue;
             if (!train.world().isInThread() || train.head().wagon().parked) return false;
             var visit = new TrainWorkshop(train);
-            if (WagonClearance.clear(train, exit, visit)) return true;
-            for (var part : train.cars()) part.wagon().status = visit.reason;
+            var clearance = WagonClearance.inspect(train, exit, visit);
+            if (clearance == WagonClearance.Result.CLEAR) return true;
+            var message = clearance == WagonClearance.Result.BODY ? visit.reason : clearance.message;
+            for (var part : train.cars()) part.wagon().status = message;
             return false;
         }
         return true;

@@ -394,8 +394,9 @@ record Train(World world, List<Car> cars) {
     private boolean clear(@Nullable Direction nextExit) {
         // Recheck cutting heads at the current pose, including after a change in the path mid-step.
         if (!TrainWorkshop.ready(this, nextExit)) return false;
-        if (WagonClearance.clear(this, nextExit)) return true;
-        status("Wagon body blocked · Clear the space around the track");
+        var clearance = WagonClearance.inspect(this, nextExit, null);
+        if (clearance == WagonClearance.Result.CLEAR) return true;
+        status(clearance.message);
         return false;
     }
 
