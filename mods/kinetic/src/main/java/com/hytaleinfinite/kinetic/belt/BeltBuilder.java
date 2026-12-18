@@ -188,7 +188,7 @@ public final class BeltBuilder {
     }
 
     /** Which block a part of a belt is. */
-    static String id(BeltPath path, Belt.Kind kind) {
+    public static String id(BeltPath path, Belt.Kind kind) {
         if (path.slopes()) {
             return "Kinetic_Belt_Slope_" + switch (kind) {
                 case START -> "Low";
@@ -207,7 +207,7 @@ public final class BeltBuilder {
 
     /** How a belt's blocks are placed: their model's X along its shafts, and its Z along the belt. */
     @Nullable
-    static RotationTuple rotation(BeltPath path) {
+    public static RotationTuple rotation(BeltPath path) {
         for (RotationTuple rotation : RotationTuple.VALUES) {
             Vector3i along = Blocks.rotate(rotation, 0, path.slopes() ? 1 : 0, 1);
             Vector3i up = Blocks.rotate(rotation, 0, 1, 0);
@@ -227,7 +227,7 @@ public final class BeltBuilder {
 
     /** Which way the shaft here lies; null if there isn't one. */
     @Nullable
-    static Direction shaft(World world, Vector3i at) {
+    public static Direction shaft(World world, Vector3i at) {
         BlockType type = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
         KineticBlock block = type == null || !type.getId().equals(Belts.SHAFT) ? null : KineticBlock.of(type);
         Direction front = block == null ? null : block.front(Blocks.rotation(world, at.x, at.y, at.z));

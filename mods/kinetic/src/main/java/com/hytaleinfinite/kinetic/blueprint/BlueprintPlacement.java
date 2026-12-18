@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.BeltChange;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import com.hytaleinfinite.kinetic.KineticSettings;
@@ -106,15 +107,39 @@ final class BlueprintPlacement {
         return creative(world, job) || crate(world, x, y, z);
     }
 
+    /** Either a single block or one complete connector. Use the same payment and refund path for both. */
+    private record Placement(BlueprintPlan.Cell cell, Vector3i at, PrinterEdit block, BeltChange belt) {
+        static Placement prepare(World world, BlueprintPlan.Cell cell, Vector3i at, boolean replace) {
+            if (cell.connector()) return new Placement(cell, at, null, cell.belt().prepare(world, at));
+            return new Placement(cell, at, PrinterEdit.prepare(world, BlockPos.pack(at.x, at.y, at.z),
+                cell.item(), cell.rotation(), replace), null);
+        }
+
+        boolean allowed(World world) {
+            if (cell.connector()) return belt != null && belt.equals(cell.belt().prepare(world, at));
+            return block != null && block.allowed(world)
+                && BlueprintMaterials.supported(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation());
+        }
+
+        boolean permit(World world, Ref<EntityStore> player, ItemStack sheet, ItemStack unit) {
+            if (cell.connector()) return PlanBelts.permit(world, player, unit, belt);
+            return block.permitBreak(world, player, sheet) && player.isValid() && block.allowed(world)
+                && BlueprintPlacement.permit(world, player, unit, at, cell);
+        }
+
+        boolean write(World world, int x, int y, int z, boolean free) {
+            return cell.connector() ? belt.apply(world) : block.write(world, x, y, z, free);
+        }
+    }
+
     static Step place(BlueprintStation station, BlueprintPreview job, World world, int x, int y, int z,
                       int index, Vector3i target, boolean launch) {
         var cell = job.layout.cells().get(index);
         long pos = BlockPos.pack(target.x, target.y, target.z);
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
-        var edit = PrinterEdit.prepare(world, pos, cell.item(), cell.rotation(), job.replacement(world, index, target));
-        if (edit == null || !edit.allowed(world)
-            || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.BLOCKED;
+        var edit = Placement.prepare(world, cell, target, job.replacement(world, index, target));
+        if (!edit.allowed(world)) return Step.BLOCKED;
         var player = BlueprintPreview.owner(world, job.viewer);
         if (player == null) return Step.CHANGED;
         boolean free = free(world, job, x, y, z);
@@ -128,13 +153,11 @@ final class BlueprintPlacement {
         // Reacquire the port after both permission checks. An event listener may move inventory,
         // remove the machine, revise the layout or redirect the requested block.
         var sheet = station.inventory().getItemStack((short) 0);
-        if (!edit.permitBreak(world, player, sheet) || !player.isValid() || !edit.allowed(world)) return Step.DENIED;
         var unit = new ItemStack(cell.item());
-        if (!permit(world, player, unit, target, cell)) return Step.DENIED;
+        if (!edit.permit(world, player, sheet, unit)) return Step.DENIED;
         if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
                 || !player.equals(BlueprintPreview.owner(world, job.viewer)) || free != free(world, job, x, y, z)
-                || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)
-                || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.CHANGED;
+                || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)) return Step.CHANGED;
         ItemPort source = free ? null : supply(station, world, x, y, z, cell.item());
         if (source == null && !free) return Step.WAITING;
         ItemStack paid = source == null ? null : source.extract(1,
@@ -152,7 +175,7 @@ final class BlueprintPlacement {
                 if (!BlueprintStation.powder(cartridge) || cartridge.getQuantity() != 1) return Step.FUEL;
             }
             if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
-                    || free != free(world, job, x, y, z) || !edit.allowed(world) || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())
+                    || free != free(world, job, x, y, z) || !edit.allowed(world)
                     || !player.equals(BlueprintPreview.owner(world, job.viewer)) || SignalInputs.level(world, x, y, z) != 0)
                 return Step.CHANGED;
             attempted = true;
@@ -199,13 +222,12 @@ final class BlueprintPlacement {
         if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) return Step.CHANGED;
         var pos = BlockPos.pack(at.x, at.y, at.z);
         if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
-        var edit = PrinterEdit.prepare(world, pos, cell.item(), cell.rotation(), false);
-        if (edit == null || !edit.allowed(world)
-            || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.BLOCKED;
-        if (!permit(world, player, new ItemStack(cell.item()), at, cell)) return Step.DENIED;
+        var edit = Placement.prepare(world, cell, at, false);
+        if (!edit.allowed(world)) return Step.BLOCKED;
+        var unit = new ItemStack(cell.item());
+        if (!edit.permit(world, player, unit, unit)) return Step.DENIED;
         if (!active.getAsBoolean() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
-            || BlockMotion.occupied(world, pos) || !edit.allowed(world)
-            || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.CHANGED;
+            || BlockMotion.occupied(world, pos) || !edit.allowed(world)) return Step.CHANGED;
         return edit.write(world, at.x, at.y, at.z, true) ? restore(world, cell, at) : Step.BLOCKED;
     }
 

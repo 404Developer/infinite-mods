@@ -221,7 +221,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     }
 
     public static boolean supply(@Nullable ItemStack stack) {
-        return !ItemStack.isEmpty(stack) && stack.isValid() && BlueprintPlan.printable(stack.getItemId())
+        return !ItemStack.isEmpty(stack) && stack.isValid() && (PlanBelts.ITEM.equals(stack.getItemId()) || BlueprintPlan.printable(stack.getItemId()))
             && stack.getQuantity() <= stack.getItem().getMaxStack()
             && stack.equals(new ItemStack(stack.getItemId(), stack.getQuantity()));
     }

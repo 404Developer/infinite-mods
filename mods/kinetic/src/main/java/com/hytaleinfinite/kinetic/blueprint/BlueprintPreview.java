@@ -89,6 +89,7 @@ final class BlueprintPreview {
 
     boolean matches(World world, int index, Vector3i at) {
         var cell = layout.cells().get(index);
+        if (cell.belt() != null) return cell.belt().matches(world, at);
         var type = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
         var shape = Footprint.of(type, cell.rotation());
         return shape != null && type.getId().equals(cell.item()) && shape.complete(world, at.x, at.y, at.z)
@@ -103,7 +104,7 @@ final class BlueprintPreview {
     }
 
     boolean ignore(World world, int index, Vector3i at) {
-        if (mode != BlueprintStation.Mode.FILL && mode != BlueprintStation.Mode.SOLID) return false;
+        if (layout.cells().get(index).belt() != null || mode != BlueprintStation.Mode.FILL && mode != BlueprintStation.Mode.SOLID) return false;
         var existing = Blocks.type(world, at.x, at.y, at.z);
         if (existing == null || existing == BlockType.EMPTY) return false;
         if (mode == BlueprintStation.Mode.FILL) return true;
@@ -156,6 +157,9 @@ final class BlueprintPreview {
                 problem = "Keep the full site loaded";
             } else if (matches(world, i, at)) {
                 present.set(i);
+            } else if (layout.cells().get(i).connector()) {
+                if (!layout.cells().get(i).belt().clear(world, at, true) && problem.isEmpty())
+                    problem = "Blocked belt at " + coordinates(at);
             } else if (ignore(world, i, at)) {
                 present.set(i);
             } else if (!fits(world, layout.cells().get(i), at)) {

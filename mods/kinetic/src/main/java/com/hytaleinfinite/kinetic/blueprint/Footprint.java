@@ -62,6 +62,10 @@ record Footprint(int left, int right, int top, int back, int front) {
 
     /** Also validate imported scrolls. A second anchor may never occupy a filler, even on a later layer. */
     static boolean valid(int w, int h, int d, List<BlueprintPlan.Cell> cells) {
+        if (cells.stream().anyMatch(PlanBelts::marked)) {
+            cells = new java.util.ArrayList<>(cells);
+            if (!PlanBelts.expand(cells, 1)) return false;
+        }
         return occupied(w, h, d, cells) != null;
     }
 
@@ -69,6 +73,10 @@ record Footprint(int left, int right, int top, int back, int front) {
     static LongOpenHashSet occupied(int w, int h, int d, List<BlueprintPlan.Cell> cells) {
         var used = new LongOpenHashSet(cells.size());
         for (var cell : cells) {
+            if (cell.connector()) {
+                if (!cell.belt().reserve(used, w, d)) return null;
+                continue;
+            }
             var fp = of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
             if (fp == null || !fp.all((dx, dy, dz) -> {
                 int x = cell.x() + dx, y = cell.y() + dy, z = cell.z() + dz;

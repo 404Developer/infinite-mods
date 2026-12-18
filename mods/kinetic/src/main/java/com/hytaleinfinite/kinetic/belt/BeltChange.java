@@ -85,6 +85,29 @@ public record BeltChange(Map<Long, Part> before, Map<Long, Part> after, int belt
         return path.length() <= bound && point(path, 0).distanceSquared(point(path, path.length() - 1)) < (long) bound * bound;
     }
 
+    /** Fit a single paid connector to the exact shafts specified in a drawing. */
+    public static BeltChange connect(World world, BeltPath p, java.util.BitSet pulleys) {
+        if (!fits(p) || !p.equals(BeltBuilder.plan(world, point(p, 0), point(p, p.length() - 1)).path()))
+            return refuse(OCCUPIED);
+        var before = new LinkedHashMap<Long, Part>();
+        var after = new LinkedHashMap<Long, Part>();
+        var shafts = new HashSet<Long>();
+        for (int i = 0; i < p.length(); i++) {
+            var at = point(p, i);
+            long pos = p.block(i);
+            if (pulleys.get(i)) {
+                if (BeltBuilder.shaft(world, at) != p.shaft()) return refuse(OCCUPIED);
+                shafts.add(pos);
+                before.put(pos, new Part(Belts.SHAFT, Blocks.rotation(world, at.x, at.y, at.z), null, -1));
+            } else {
+                if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY) return refuse(OCCUPIED);
+                before.put(pos, EMPTY);
+            }
+        }
+        line(after, shafts, p);
+        return new BeltChange(before, after, 1, 0, null);
+    }
+
     public static BeltChange plan(World world, Vector3i at, boolean extend) {
         Belt block = Belts.at(world, at.x, at.y, at.z);
         BeltPath p = path(world, at, block);

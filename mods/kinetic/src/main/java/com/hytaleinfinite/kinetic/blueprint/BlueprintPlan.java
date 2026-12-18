@@ -31,7 +31,11 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
     static final int NOTES = 32768;
     private static final String PACKED = "KBP3:";
 
-    record Cell(int x, int y, int z, String item, RotationTuple rotation, String settings) {
+    record Cell(int x, int y, int z, String item, RotationTuple rotation, String settings, @Nullable PlanBelts.Part belt) {
+        Cell(int x, int y, int z, String item, RotationTuple rotation, String settings) {
+            this(x, y, z, item, rotation, settings, null);
+        }
+        boolean connector() { return belt != null && belt.connector(); }
         Cell(int x, int y, int z, String item, RotationTuple rotation) { this(x, y, z, item, rotation, ""); }
 
         Cell flipHeight() {
@@ -84,8 +88,9 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
                 if (mirror == 3) result.add(acrossX.reflect(2, fullWidth, fullDepth));
             }
         }
-        return new BlueprintPlan(fullWidth, height, fullDepth, List.copyOf(result),
-            PlanBonds.repeat(faces, result.size() / cells.size()));
+        int copies = result.size() / cells.size();
+        if (!PlanBelts.expand(result, copies)) throw new IllegalStateException("Invalid transformed belt");
+        return new BlueprintPlan(fullWidth, height, fullDepth, List.copyOf(result), PlanBonds.repeat(faces, copies));
     }
 
     String dimensions() {
@@ -94,7 +99,10 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
 
     Map<String, Integer> costs() {
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (Cell cell : cells) counts.merge(cell.item, 1, Integer::sum);
+        for (Cell cell : cells) {
+            counts.merge(cell.item, 1, Integer::sum);
+            if (PlanBelts.marked(cell)) counts.merge(PlanBelts.ITEM, 1, Integer::sum);
+        }
         return counts;
     }
 
@@ -261,7 +269,6 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             cells.add(new Cell(x, y, z, data.palette[index], RotationTuple.get(rotation)));
             previous = xyz;
         }
-        if (!Footprint.valid(data.width, data.height, data.depth, cells)) return null;
         int last = -1, bytes = 0;
         for (String note : data.settings) {
             if (note == null || note.length() > 16390) return null;
@@ -273,10 +280,11 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             bytes += settings.length();
             var cell = cells.get(index);
             if (bytes > NOTES || !(CraftingPlan.ID.equals(cell.item)
-                    ? CraftingPlan.decodeDrawing(settings) != null : ControlNotes.accepts(cell.item, settings))) return null;
+                    ? CraftingPlan.decodeDrawing(settings) != null : PlanBelts.marked(cell.item, settings) || ControlNotes.accepts(cell.item, settings))) return null;
             cells.set(index, new Cell(cell.x, cell.y, cell.z, cell.item, cell.rotation, settings));
             last = index;
         }
+        if (!Footprint.valid(data.width, data.height, data.depth, cells)) return null;
         var faces = PlanBonds.decode(cells, data.faces);
         return faces == null ? null : new BlueprintPlan(data.width, data.height, data.depth, List.copyOf(cells), faces);
     }

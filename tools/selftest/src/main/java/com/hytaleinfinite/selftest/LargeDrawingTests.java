@@ -199,7 +199,7 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
                     bag.setItemStackForSlot((short) 0, new ItemStack(SCROLL));
                     test.expect(result != null && result.copyTo(bag).startsWith("Copied 3")
                         && savedSheet.equals(bag.getItemStack((short) 0)), "large drawings keep both glued faces and distant coordinates in file 9");
-                    dense(visitor, finish);
+                    dense(visitor, () -> new BeltDrawingTests(test, world, x + 3, y + 55, z + 6).run(visitor, finish));
                 });
             });
         });

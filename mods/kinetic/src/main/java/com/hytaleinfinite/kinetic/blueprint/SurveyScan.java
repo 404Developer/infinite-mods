@@ -20,6 +20,7 @@ final class SurveyScan {
     private final int x0, y0, z0, w, h, d;
     private final List<Cell> cells = new ArrayList<>();
     private final HashSet<String> palette = new HashSet<>();
+    private final PlanBelts.Capture belts = new PlanBelts.Capture();
     private final long volume;
     private long next;
     private int settingsBytes;
@@ -65,6 +66,12 @@ final class SurveyScan {
                 continue;
             }
             if (type == BlockType.EMPTY) continue;
+            var belt = com.hytaleinfinite.kinetic.belt.Belts.at(world, x, y, z);
+            if (belt != null) {
+                if (cells.size() >= BlueprintPlan.MAX_BLOCKS || !belts.add(world, cells, belt, x, y, z, dx, dy, dz))
+                    return new Survey(null, "unsupported", pos);
+                continue;
+            }
             var base = Blocks.withoutState(type);
             String id = base == null ? "" : base.getId();
             if ((palette.add(id) && !BlueprintPlan.printable(id)) || !BlueprintMaterials.readable(world, pos, id)) {
@@ -82,6 +89,9 @@ final class SurveyScan {
             cells.add(new Cell(dx, dy, dz, id, Blocks.rotation(world, x, y, z), settings));
         }
         if (next < volume) return null;
+        int bytes = belts.finish(cells, palette);
+        if (bytes < 0) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
+        if (settingsBytes + bytes > BlueprintPlan.NOTES || palette.size() > BlueprintPlan.MATERIALS) return new Survey("bounds");
         if (cells.isEmpty()) return new Survey("empty");
         if (!Footprint.valid(w, h, d, cells)) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
         var plan = new BlueprintPlan(w, h, d, List.copyOf(cells), PlanBonds.survey(world, cells, x0, y0, z0));

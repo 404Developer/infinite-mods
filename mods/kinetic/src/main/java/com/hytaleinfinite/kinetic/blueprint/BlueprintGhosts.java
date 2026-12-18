@@ -98,16 +98,27 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
             if (plan == drawing && at.equals(origin)) return true;
             if (drawing != plan) {
                 var cells = drawing.cells();
-                var changes = new BlockChange[cells.size()];
+                var changes = new java.util.ArrayList<BlockChange>(cells.size());
                 var palette = new HashMap<String, Integer>();
-                for (int i = 0; i < cells.size(); i++) {
-                    var cell = cells.get(i);
-                    int block = palette.computeIfAbsent(cell.item(), id -> BlockType.getAssetMap().getIndex(id));
-                    if (block <= 0) return false;
-                    changes[i] = new BlockChange(cell.x(), cell.y(), cell.z(), block, (byte) cell.rotation().index());
+                for (var cell : cells) {
+                    var part = cell.belt();
+                    if (part != null && !part.connector()) continue;
+                    int n = part == null ? 1 : part.path().length();
+                    for (int i = 0; i < n; i++) {
+                        var item = part == null ? cell.item() : part.model(i);
+                        int block = palette.computeIfAbsent(item, id -> BlockType.getAssetMap().getIndex(id));
+                        if (block <= 0) return false;
+                        int x = cell.x(), y = cell.y(), z = cell.z();
+                        if (part != null) {
+                            x += i * part.path().dx();
+                            y += i * part.path().dy();
+                            z += i * part.path().dz();
+                        }
+                        changes.add(new BlockChange(x, y, z, block, (byte) cell.rotation().index()));
+                    }
                 }
                 plan = drawing;
-                blocks = changes;
+                blocks = changes.toArray(BlockChange[]::new);
             }
             origin = new Vector3i(at);
             viewer.getPacketHandler().writeNoCache(new ShowTriggerVolumePastePrefabPreview(

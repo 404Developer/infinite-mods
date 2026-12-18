@@ -122,7 +122,7 @@ public final class Belt implements Component<ChunkStore>, BlockConfigSync.Config
 
     /** Where the belt runs, of which this is the block at x, y, z; null if it isn't part of one. */
     @Nullable
-    BeltPath path(@Nonnull World world, int x, int y, int z) {
+    public BeltPath path(@Nonnull World world, int x, int y, int z) {
         if (path == null && length > 1) {
             path = BeltPath.of(x, y, z, Blocks.rotation(world, x, y, z), slope, index, length);
         }
