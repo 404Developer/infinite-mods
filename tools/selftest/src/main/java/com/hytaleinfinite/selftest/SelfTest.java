@@ -422,6 +422,8 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("visitors".equals(System.getProperty("infinite.test"))) {
+                step(1, () -> new VisitorTests(this, world, RAIL_YARD + 6, 232, OZ + 6).run(this::finish));
             } else if ("ports".equals(System.getProperty("infinite.test"))) {
                 step(1, () -> {
                     var reader = new PretendPlayer();
