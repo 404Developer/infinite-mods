@@ -93,7 +93,7 @@ final class ToolEdits {
             && plan.equals(ToolPlan.prepare(hand, aim, settings));
     }
 
-    private static boolean permission(GadgetHand hand, ToolPlan.Edit edit) {
+    static boolean permission(GadgetHand hand, ToolPlan.Edit edit) {
         if (!hand.valid()) return false;
         var ref = hand.ref();
         var grid = hand.world().getChunkStore();

@@ -92,6 +92,7 @@ public final class Gadgets {
         long refresh;
         Request pending;
         Preview preview;
+        LandscapeStroke landscape;
     }
 
     private record Request(GadgetHand hand, GadgetHand.Aim aim, boolean primary, ToolPlan.Block anchor) {}
@@ -198,6 +199,15 @@ public final class Gadgets {
         return hand != null && enqueue(hand, at, primary);
     }
 
+    static boolean landscape(GadgetHand hand) {
+        var world = hand.world();
+        var session = hand.ref().getStore().getResource(sessions).players.computeIfAbsent(hand.ref(), key -> new Session());
+        if (session.pending != null || session.landscape != null || world.getTick() < session.next) return false;
+        session.next = world.getTick() + Math.max(1, world.getTps() / 4);
+        session.landscape = LandscapeStroke.aim(hand);
+        return session.landscape != null;
+    }
+
     private static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary) {
         return enqueue(hand, at, primary, null);
     }
@@ -253,6 +263,7 @@ public final class Gadgets {
                 if (session.preview != null && (now >= session.expires || !session.preview.hand.valid())) {
                     session.preview = null;
                 }
+                if (session.landscape != null && !session.landscape.step()) session.landscape = null;
                 var request = session.pending;
                 if (request != null) {
                     session.pending = null;
@@ -262,7 +273,7 @@ public final class Gadgets {
                     session.preview.plan.draw(entry.getKey());
                     session.refresh = now + Math.max(1, world.getTps());
                 }
-                if (session.pending == null && session.preview == null && now >= session.next) iterator.remove();
+                if (session.pending == null && session.preview == null && session.landscape == null && now >= session.next) iterator.remove();
             } catch (RuntimeException | LinkageError error) {
                 iterator.remove();
                 LOGGER.atSevere().withCause(error).log("Workshop tool action failed");

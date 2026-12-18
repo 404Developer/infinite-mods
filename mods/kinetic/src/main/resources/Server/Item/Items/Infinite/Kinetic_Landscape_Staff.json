@@ -1,0 +1,52 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Landscape_Staff.name",
+    "Description": "kinetic.items.Kinetic_Landscape_Staff.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Landscape_Staff.png",
+  "IconProperties": {
+    "Scale": 0.74,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -6
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Landscape_Staff_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Landscape_Staff_Held.png",
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Item",
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.3
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse"
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.3
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse"
+        }
+      ]
+    }
+  }
+}

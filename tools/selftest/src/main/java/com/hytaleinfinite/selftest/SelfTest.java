@@ -470,13 +470,14 @@ final class SelfTest {
                 });
             } else if ("grove".equals(System.getProperty("infinite.test"))) {
                 var tree = new TreeDressingTests(this, world, GROVE + 16, 134, OZ + 16);
+                var staff = new LandscapeTests(this, world, GROVE + 16, 176, OZ + 16);
                 var field = new FarmSupplyTests(this, world, RAIL_YARD + 2, 194, OZ + 2);
                 step(field.schedule() + 5, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect a gardener")) {
-                            later(12, () -> field.use(visitor, () -> tree.use(visitor, this::finish)));
+                            later(12, () -> field.use(visitor, () -> tree.use(visitor, () -> staff.use(visitor, this::finish))));
                         } else finish();
                     });
                 });
@@ -950,6 +951,7 @@ final class SelfTest {
         last = Math.max(last, farmSupplies.schedule());
         screens.visit(farmSupplies::use);
         screens.visit(new TreeDressingTests(this, world, GROVE + 16, 134, OZ + 16)::use);
+        screens.visit(new LandscapeTests(this, world, GROVE + 16, 176, OZ + 16)::use);
         last = Math.max(last, new PressureNetworkTests(this, world, RAIL_YARD + 2, 210, OZ + 2).schedule());
         step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
         var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);

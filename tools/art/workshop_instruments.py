@@ -216,6 +216,53 @@ def grip(colour, light):
     return body
 
 
+def landscape_staff():
+    """A miniature terraced hillside under a brass survey arch."""
+    parts = grip(TEAL, EMERALD)
+    parts += sh.slab("Base", sh.rounded(24, 10), 16, 18, b.metal(BRASS))
+    parts += sh.slab("Basin", sh.rounded(20, 10), 18, 19, b.metal(COBALT))
+    for side, sign in SIDES:
+        parts += [
+            Box("Post" + side, (11 * sign, 24, 0), size=(2, 12, 4), paint=b.metal(BRASS)),
+            Box("Collar" + side, (11 * sign, 31, 0), size=(4, 2, 6), paint=b.metal(TEAL)),
+            Box("Shoulder" + side, (10 * sign, 33, 0), size=(4, 2, 4), paint=b.metal(BRASS)),
+            Box("Arch" + side, (7 * sign, 35, 0), size=(6, 2, 4), paint=b.metal(BRASS)),
+            Box("Gauge" + side, (11 * sign, 24, -2.5), size=(1, 8, 1), paint=b.plain(IVORY)),
+        ]
+    parts += sh.slab("Crown", sh.rounded(8, 6, (1,)), 34, 38, b.metal(TEAL))
+    parts += [
+        Box("Sight", (0, 36, -3.5), size=(4, 2, 1), paint=b.plain(AMBER, 1), shading="fullbright"),
+        Box("Needle", (0, 32.5, 0), size=(2, 3, 2), paint=b.metal(STEEL)),
+    ]
+    for i, (x, z, height) in enumerate(((-6, 1, 3), (-2, 1, 6), (2, 1, 9), (6, 1, 5), (-2, -3, 2), (2, -3, 4))):
+        parts += [
+            Box(f"Cliff{i}", (x, 19 + height / 2, z), size=(4, height, 4), paint=b.metal(COPPER if height < 6 else STEEL)),
+            Box(f"Summit{i}", (x, 19.5 + height, z), size=(4, 1, 4), paint=b.plain(IVORY if height == 9 else EMERALD, 1)),
+        ]
+    icon = Model(parts)
+    icon.pack()
+    icon.placed = [face for face in icon.placed if not face.box.hidden]
+    handle = Node("Handle", (0, -6, 0), children=parts)
+    origin = Node("Origin_Item", rot=controls.rotation(-20, 150, 0), children=[handle])
+    carried = Model([Node("R-Attachment", children=[origin])], fmt="character")
+    carried.pack()
+    key = "Kinetic_Landscape_Staff"
+    b.write_report(key, carried, controls.RAMPS)
+    path = f"Icons/ItemsGenerated/{key}.png"
+    save_png(b.render_icon(icon, yaw=-28, pitch=18, margin=.05), b.KINETIC / "Common" / path)
+    data = {
+        "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
+        "Icon": path, "IconProperties": {"Scale": .74, "Rotation": [22.5, 45, 22.5], "Translation": [0, -6]},
+        **b.held_item(b.KINETIC, key, carried),
+        "Categories": ["Infinite.Tools"], "MaxStack": 1, "PlayerAnimationsId": "Item",
+        "Interactions": {button: {
+            "RequireNewClick": True, "ClickQueuingTimeout": 0, "Cooldown": {"Cooldown": .3},
+            "Interactions": [{"Type": "KineticWorkshopUse"}],
+        } for button in ("Primary", "Secondary")},
+    }
+    write_json(b.KINETIC / f"Server/Item/Items/Infinite/{key}.json", data)
+
+
 def terrain_tool():
     """A suspended soil roller with raised cleats on a horizontal shaft."""
     body = grip(RED, AMBER)
@@ -443,6 +490,8 @@ def build_workshop_instruments():
         for i, (name, make) in enumerate(TOOLS.items()):
             b._made[0] = 73200 + 100 * i
             build_tool(name, make, adjust)
+        b._made[0] = 73180
+        landscape_staff()
     finally:
         b._made[0] = seed
 

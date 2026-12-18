@@ -1,0 +1,86 @@
+package com.hytaleinfinite.kinetic.gadgets;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
+import java.util.List;
+
+/** Compact, bounded brush settings travel with each staff. */
+record LandscapeBrush(int shape, int action, int pattern, int x, int y, int z, int radius) {
+    static final List<String> SHAPES = List.of("Box", "Sphere", "Cylinder", "Surface", "Cluster");
+    static final List<String> ACTIONS = List.of("Fill", "Place", "Replace", "Clear", "Overlay", "Flatten");
+    static final List<String> PATTERNS = List.of("Solid", "Checks A", "Checks B", "25%", "50%", "75%");
+    static final int BOX = 0, SPHERE = 1, CYLINDER = 2, SURFACE = 3, CLUSTER = 4;
+    static final int FILL = 0, PLACE = 1, REPLACE = 2, CLEAR = 3, OVERLAY = 4, FLATTEN = 5;
+    static final LandscapeBrush DEFAULT = new LandscapeBrush(BOX, FILL, 0, 3, 3, 3, 2);
+
+    static LandscapeBrush read(ItemStack tool) {
+        try {
+            // Decode all settings together. Discard the whole brush if any part is invalid.
+            Integer data = tool.getFromMetadataOrNull("LandscapeBrush", Codec.INTEGER);
+            if (data == null || data < 0 || data >>> 28 != 0) return DEFAULT;
+            int shape = data & 7, action = data >> 3 & 7, pattern = data >> 6 & 7, radius = data >> 24;
+            if (shape >= SHAPES.size() || action >= ACTIONS.size() || pattern >= PATTERNS.size()
+                || radius < 1 || radius > 10) return DEFAULT;
+            return new LandscapeBrush(shape, action, pattern, (data >> 9 & 31) + 1,
+                (data >> 14 & 31) + 1, (data >> 19 & 31) + 1, radius);
+        } catch (RuntimeException ignored) {
+            return DEFAULT;
+        }
+    }
+
+    ItemStack write(ItemStack tool) {
+        int data = shape | action << 3 | pattern << 6 | (x - 1) << 9 | (y - 1) << 14 | (z - 1) << 19 | radius << 24;
+        var display = new ItemDisplayMetadata(tool.getItem().getTranslationMessage(),
+            Message.join(Message.raw(label() + "\n"), tool.getItem().getDescriptionTranslationMessage()));
+        return tool.withMetadata("LandscapeBrush", Codec.INTEGER, data).withMetadata(ItemDisplayMetadata.KEYED_CODEC, display);
+    }
+
+    String label() {
+        String size = shape == BOX ? x + " × " + y + " × " + z : "r " + radius + (shape == CYLINDER ? " × " + y : "");
+        return SHAPES.get(shape) + "  " + size + "  ·  " + ACTIONS.get(action) + "  ·  " + PATTERNS.get(pattern);
+    }
+
+    boolean connected() { return shape == SURFACE || shape == CLUSTER; }
+    int width() { return shape == BOX ? x : 2 * radius + 1; }
+    int depth() { return shape == BOX ? z : width(); }
+    int height() { return shape == BOX || shape == CYLINDER ? y : width(); }
+
+    /** Place starts just outside the clicked face. All other operations straddle the target. */
+    private int low(int normal, int size) {
+        return action == PLACE && normal != 0 ? normal > 0 ? 1 : -size : -size / 2;
+    }
+
+    long cell(long anchor, Direction face, int index) {
+        int dx = index % width() + low(face.dx, width());
+        int dy = index / (width() * depth()) + low(face.dy, height());
+        int dz = index / width() % depth() + low(face.dz, depth());
+        return BlockPos.offset(anchor, dx, dy, dz);
+    }
+
+    boolean inside(long anchor, Direction face, long pos) {
+        if (shape == BOX) return true;
+        int dx = BlockPos.x(pos) - BlockPos.x(anchor);
+        int dy = BlockPos.y(pos) - BlockPos.y(anchor);
+        int dz = BlockPos.z(pos) - BlockPos.z(anchor);
+        if (!connected() && action == PLACE) {
+            dx -= face.dx * (radius + 1);
+            dy -= face.dy * (radius + 1);
+            dz -= face.dz * (radius + 1);
+        }
+        return dx * dx + dz * dz + (shape == CYLINDER ? 0 : dy * dy) <= radius * radius;
+    }
+
+    boolean paint(long pos, long seed) {
+        if (pattern == 0) return true;
+        if (pattern <= 2) return ((BlockPos.x(pos) ^ BlockPos.y(pos) ^ BlockPos.z(pos)) & 1) == pattern - 1;
+        // Mix all three coordinates so adjacent cells and successive strokes do not form stripes.
+        long bits = pos ^ seed;
+        bits = (bits ^ bits >>> 30) * 0xbf58476d1ce4e5b9L;
+        bits = (bits ^ bits >>> 27) * 0x94d049bb133111ebL;
+        return (bits >>> 62) < pattern - 2;
+    }
+}

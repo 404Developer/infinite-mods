@@ -25,6 +25,7 @@ public final class SelfTestPlugin extends JavaPlugin {
         FluidContainers.register("SelfTest_Sap", "Test Sap", "SelfTest_Sap_Spring");
         getEntityStoreRegistry().registerSystem(new CanisterTests.Protection());
         getEntityStoreRegistry().registerSystem(new LayerTests.Protection());
+        getEntityStoreRegistry().registerSystem(new LandscapeTests.Protection());
         getEntityStoreRegistry().registerSystem(new RailWrenchTests.Protection());
         getEntityStoreRegistry().registerSystem(new RailDriverTests.ControlAccess());
         getEntityStoreRegistry().registerSystem(new QuarryCoverTests.BreakProbe());
