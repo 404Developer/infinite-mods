@@ -627,7 +627,7 @@ final class RailScheduleTests {
         Runnable finish = () -> {
             if (player.hasPage()) player.dismiss();
             var carried = RailSchedule.readCard(bar.getInventory().getItemStack(slot));
-            test.expect(carried != null && carried.index() == 0 && carried.visits().size() == 9
+            test.expect(carried != null && carried.crew() && carried.index() == 0 && carried.visits().size() == 9
                 && carried.title().equals("Copper Local"), "the copied timetable remains reusable with no train progress");
             bar.getInventory().setItemStackForSlot(slot, old, false);
             if (active < 0) bar.setActiveSlot(active, ref, store);
@@ -692,9 +692,11 @@ final class RailScheduleTests {
                 "typed wildcard creates page two and hides old rows");
             player.click("Tools");
         });
+        test.later(58, () -> player.click("Crew"));
         test.later(60, () -> player.click("Slower"));
         test.later(64, () -> player.click("Write"));
         test.later(68, () -> {
+            test.expect("Conductor required".equals(player.text("CrewText")), "the copied route requires a conductor");
             test.expect("95%".equals(player.text("Speed")) && RailDispatch.order(world, pos) == null,
                 "copying the edited route to a card keeps the parked train unchanged");
             player.click("Tools");
@@ -704,6 +706,7 @@ final class RailScheduleTests {
             test.expect("1/1".equals(player.text("Page")), "deleting the last row removes its page");
             player.click("Tools");
         });
+        test.later(78, () -> player.click("Crew"));
         test.later(80, () -> player.click("Read"));
         test.later(84, () -> {
             test.expect("1/2".equals(player.text("Page")) && RailDispatch.order(world, pos) == null,
@@ -716,6 +719,8 @@ final class RailScheduleTests {
             var order = RailDispatch.order(world, pos);
             test.expect("Marigold Express No. 4".equals(rail(15, 22).trainName()),
                 "editing the service, copying its card and choosing a starting row keep the independent train name");
+            test.expect(order != null && order.crew() && order.requiresConductor(),
+                "pasting the copied card and saving from another stop preserves the conductor rule");
             test.expect(order != null && order.title().equals("Copper Local") && order.index() == 8
                 && order.next().equals(new Visit("* Pi*r", VISIT, 2, 95)) && rail(15, 22).parked(),
                 "save from here keeps title, selected call, speed and parking brake");
@@ -842,7 +847,7 @@ final class RailScheduleTests {
         test.later(309, () -> player.click("Install"));
         test.later(314, () -> {
             var template = rail(15, 20).stationRoute();
-            test.expect(template != null && template.index() == 0 && "Copper Local".equals(template.title())
+            test.expect(template != null && template.crew() && template.index() == 0 && "Copper Local".equals(template.title())
                 && template.visits().size() == 9 && "9 stops".equals(player.text("Current"))
                 && rail(15, 22).stationRoute() == null, "a copied timetable programs only this station");
             player.click("Uninstall");
@@ -857,12 +862,13 @@ final class RailScheduleTests {
             if (test.expect(schedule != null, "open the train to test operator notifications")) player.open(schedule);
         });
         test.later(328, () -> player.click("Tools"));
+        test.later(330, () -> player.click("Crew"));
         test.later(332, () -> player.type("Target", "Missing Depot"));
         test.later(336, () -> player.click("SetTarget"));
         test.later(340, () -> player.click("Save"));
         test.later(344, () -> {
             var order = RailDispatch.order(world, pos);
-            test.expect(order != null && order.next().station().equals("Missing Depot")
+            test.expect(order != null && !order.crew() && order.next().station().equals("Missing Depot")
                     && !ItemStack.CODEC.encode(order.write(blank), new ExtraInfo()).toString().contains("Dispatcher"),
                 "a portable timetable excludes the assigning operator's identity");
             player.dismiss();

@@ -80,7 +80,7 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
         return wagon.physicalSign();
     }
 
-    private static Direction face(RotationTuple rotation) {
+    static Direction face(RotationTuple rotation) {
         return Direction.of(Blocks.rotate(rotation, 0, 0, 1));
     }
 

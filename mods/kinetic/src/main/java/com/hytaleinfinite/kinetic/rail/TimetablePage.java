@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Action;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Visit;
 import java.util.ArrayList;
@@ -46,6 +47,7 @@ public final class TimetablePage extends BlockScreen {
     private WagonBody mounted;
     private Conditions conditions;
     private boolean repeat = true;
+    private boolean crew;
     private String notice = "";
 
     private TimetablePage(PlayerRef player, World world, Vector3i block, Rail rail, @Nullable Train train) {
@@ -59,6 +61,7 @@ public final class TimetablePage extends BlockScreen {
         names = train == null ? List.of() : RailSections.nearby(train);
         originalName = lead == null ? "" : lead.trainName;
         installed = lead == null ? null : lead.schedule;
+        crew = installed != null ? installed.crew() : train != null && RailRiders.hasCab(train);
         if (installed != null) {
             title = installed.title();
             calls.addAll(installed.visits());
@@ -72,7 +75,7 @@ public final class TimetablePage extends BlockScreen {
         long track = RailPost.target(world, BlockPos.pack(block.x, block.y, block.z));
         Rail rail = Railways.at(world, track);
         if (rail == null || naming && rail.kind() != Rail.STOP) return null;
-        Train train = RailDispatch.editable(world, track);
+        Train train = RailDispatch.editable(world, track, !naming);
         if (train == null && (!naming || rail.occupied())) return null;
         var page = new TimetablePage(player, world, block, rail, naming ? null : train);
         return page.isThere() ? page : null;
@@ -81,7 +84,7 @@ public final class TimetablePage extends BlockScreen {
     private static List<String> buttonsForTrip() {
         List<String> keys = new ArrayList<>(List.of("Add", "Remove", "Earlier", "Later", "Previous", "Next",
             "Mode", "Less", "More", "Repeat", "Save", "PrevPage", "NextPage", "Tools", "SetTarget",
-            "Append", "Write", "Read", "Rename", "TrainName", "Start", "Skip", "Reset", "Unit", "SetDelay", "Slower", "Faster", "Checks", "Kind", "Compare",
+            "Append", "Crew", "Write", "Read", "Rename", "TrainName", "Start", "Skip", "Reset", "Unit", "SetDelay", "Slower", "Faster", "Checks", "Kind", "Compare",
             "Logic", "AddCheck", "RemoveCheck"));
         for (int i = 0; i < RailWait.LIMIT; i++) keys.add("Check" + i);
         for (int i = 0; i < ROWS; i++) keys.add("Row" + i);
@@ -100,7 +103,7 @@ public final class TimetablePage extends BlockScreen {
             || hand.getActiveSlot() < 0 || hand.getActiveSlot() >= hand.getInventory().getCapacity()) return false;
         var item = hand.getInventory().getItemStack(hand.getActiveSlot());
         if (ItemStack.isEmpty(item) || !RailDispatch.TIMETABLE.equals(item.getItemId())) return false;
-        Train train = RailDispatch.editable(world, pos);
+        Train train = RailDispatch.editable(world, pos, lead != null);
         if (lead == null) return rail.automatic == automatic && rail.name.equals(current) && (!rail.occupied() || train != null);
         // A replaced middle frame, reloaded component or changed gap also invalidates a private draft.
         return train != null && lead.schedule == installed && lead.trainName.equals(originalName) && cars.equals(train.cars());
@@ -141,7 +144,7 @@ public final class TimetablePage extends BlockScreen {
                 return;
             }
             if (!fitsCard()) return;
-            var sheet = new RailSchedule(calls, repeat, title).write(held);
+            var sheet = new RailSchedule(calls, repeat, title, crew).write(held);
             notice = inventory.replaceItemStackInSlot(slot, held, sheet).succeeded()
                 ? "Copied " + calls.size() + " stops to this timetable" : "Timetable changed · Try again";
         } else {
@@ -155,6 +158,7 @@ public final class TimetablePage extends BlockScreen {
             row = 0;
             title = sheet.title();
             repeat = sheet.repeat();
+            crew = sheet.crew();
             tools = false;
             notice = "Copied from timetable · Save route to install";
         }
@@ -168,7 +172,7 @@ public final class TimetablePage extends BlockScreen {
 
     private void commit(int start) {
         if (!fitsCard()) return;
-        var order = calls.isEmpty() ? null : new RailSchedule(calls, repeat, title).dispatchBy(playerRef.getUuid());
+        var order = calls.isEmpty() ? null : new RailSchedule(calls, repeat, title, crew).dispatchBy(playerRef.getUuid());
         if (RailDispatch.program(world, pos, order, start)) {
             installed = lead.schedule;
             row = start;
@@ -180,6 +184,12 @@ public final class TimetablePage extends BlockScreen {
 
     private void options(String key) {
         switch (key) {
+            case "Crew" -> {
+                if (!KineticSettings.current().requireTrainConductor()) crew = !crew;
+                notice = crew || KineticSettings.current().requireTrainConductor()
+                    ? "Seat a creature or fit a Burner directly behind the controls"
+                    : "Automatic service can run without a conductor";
+            }
             case "Checks" -> {
                 if (!calls.isEmpty()) conditions = new Conditions();
             }
@@ -551,6 +561,8 @@ public final class TimetablePage extends BlockScreen {
         }
         if (tools) {
             view.text("#ChecksText", editing ? "Wait checks · " + calls.get(row).checks().size() : "");
+            view.text("#CrewText", KineticSettings.current().requireTrainConductor() ? "Crew required by server"
+                : crew ? "Conductor required" : "No conductor needed");
             view.text("#Service", title.isEmpty() ? "Unnamed service" : title);
             view.text("#Selected", editing ? "Stop " + (row + 1) + " · " + calls.get(row).station() : "No stop selected");
             view.text("#Speed", editing ? calls.get(row).speed() + "%" : "–");

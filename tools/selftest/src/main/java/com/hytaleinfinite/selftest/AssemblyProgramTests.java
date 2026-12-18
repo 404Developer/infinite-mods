@@ -193,11 +193,16 @@ final class AssemblyProgramTests {
             && Burners.decorate(world, x + 7, y + 2, z, new ItemStack(RailDispatch.TIMETABLE))
             && Bonds.join(world, deck, BlockPos.offset(deck, Direction.UP)) == 1,
             "fit a fueled ember finch with a conductor cap and glue it to the deck");
+        var facing = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
+            && Direction.of(Blocks.rotate(r, 0, 0, 1)) == Direction.EAST).findFirst().orElseThrow();
+        test.expect(Blocks.place(world, x + 8, y + 2, z, "Kinetic_Train_Controls", facing)
+            && Bonds.join(world, BlockPos.offset(deck, Direction.UP), BlockPos.offset(floor(8), Direction.UP)) == 1,
+            "the finch sits directly behind the east-facing controls");
         var tool = new ItemStack(Gadgets.DOOR);
         test.expect(tool.equals(use(7, tool, true, DOORS_LEFT)), "keep the door used to set the platform side");
         var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(7).clone(), new ExtraInfo()), new ExtraInfo());
         test.expect(saved.doorSide() == 1, "the platform side survives reload");
-        test.expect(WagonBody.attach(world, BlockPos.offset(deck, Direction.DOWN), false) == 6,
+        test.expect(WagonBody.attach(world, BlockPos.offset(deck, Direction.DOWN), false) == 7,
             "assemble two sliding doors, a burner and a short deck · " + rail(7).bodyStatus());
         var train = Rail.CODEC.decode(Rail.CODEC.encode(rail(7).clone(), new ExtraInfo()), new ExtraInfo());
         var cargo = RailWorkshopCargo.aboard(train);
@@ -223,7 +228,7 @@ final class AssemblyProgramTests {
     private void clearStation() {
         for (int dz : new int[]{-2, 2}) test.place(x + 7, y + 2, z + dz, "air", Direction.UP);
         if (rail(13).parked()) {
-            test.expect(WagonBody.attach(world, BlockPos.offset(floor(13), Direction.DOWN), true) == 6,
+            test.expect(WagonBody.attach(world, BlockPos.offset(floor(13), Direction.DOWN), true) == 7,
                 "lower the doors at the destination");
             var bird = Burners.at(world, x + 13, y + 2, z);
             test.expect(bird != null && "Cap".equals(bird.headwear()) && bird.left() > 150 && bird.left() < 156,
@@ -319,9 +324,11 @@ final class AssemblyProgramTests {
                 "change the platform side on a parked carriage");
             test.expect(panelSolid(7, -1) && !panelSolid(7, 1), "the live collision aperture follows the platform selection");
             long first = BlockPos.offset(floor(7), Direction.DOWN), last = BlockPos.offset(floor(13), Direction.DOWN);
-            var trip = new RailSchedule(java.util.List.of(new RailSchedule.Visit("Pier", RailSchedule.Action.VISIT, 0)), false);
+            var trip = new RailSchedule(java.util.List.of(new RailSchedule.Visit("Pier", RailSchedule.Action.VISIT, 0)), false, "Day shift", true);
             test.expect(RailDispatch.name(world, last, "Pier") && RailDispatch.program(world, first, trip),
                 "order the door shuttle to the pier");
+            test.expect(com.hytaleinfinite.api.inspect.Inspector.inspect(world, x + 7, y, z).contains("Conductor aboard"),
+                "a capped burner behind Train Controls supplies a conductor");
             use(7, null, false, RELEASED);
         });
         test.step(386, () -> test.expect(rail(7).phase() == 0 && rail(7).occupied() && !rail(7).parked(),

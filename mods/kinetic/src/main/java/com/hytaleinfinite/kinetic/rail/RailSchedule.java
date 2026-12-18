@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.UUID;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.NamePattern;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -90,6 +91,8 @@ public final class RailSchedule {
         .documentation("Optional service name for the route.").add()
         .append(new KeyedCodec<>("Repeat", Codec.BOOLEAN), (s, b) -> s.repeat = b, s -> s.repeat)
         .documentation("Start a new circuit after the final call.").add()
+        .append(new KeyedCodec<>("Crew", Codec.BOOLEAN), (s, b) -> s.crew = b, s -> s.crew ? true : null)
+        .documentation("Require a conductor at the controls on this service.").add()
         .append(new KeyedCodec<>("Next", Codec.INTEGER), (s, i) -> s.index = Math.clamp(i, 0, LIMIT - 1), s -> s.index)
         .documentation("Next call in the timetable.").add()
         .append(new KeyedCodec<>("Pulsed", Codec.BOOLEAN), (s, b) -> s.pulsed = b, s -> s.pulsed)
@@ -100,6 +103,7 @@ public final class RailSchedule {
 
     private List<Visit> visits = List.of();
     private boolean repeat;
+    private boolean crew;
     private String title = "";
     private UUID dispatcher;
     private String fault = "";
@@ -122,10 +126,15 @@ public final class RailSchedule {
     }
 
     public RailSchedule(List<Visit> visits, boolean repeat, String title) {
+        this(visits, repeat, title, false);
+    }
+
+    public RailSchedule(List<Visit> visits, boolean repeat, String title, boolean crew) {
         if (visits.isEmpty() || !fits(visits)) throw new IllegalArgumentException("Invalid timetable length");
         this.title = clean(title);
         this.visits = List.copyOf(visits);
         this.repeat = repeat;
+        this.crew = crew;
     }
 
     private static int size(String row) { return ROW_OVERHEAD + row.getBytes(StandardCharsets.UTF_8).length; }
@@ -140,6 +149,8 @@ public final class RailSchedule {
     public List<Visit> visits() { return visits; }
     public String title() { return title; }
     public boolean repeat() { return repeat; }
+    public boolean crew() { return crew; }
+    public boolean requiresConductor() { return crew || KineticSettings.current().requireTrainConductor(); }
     public int index() { return index; }
     public int remaining() { return remaining; }
     public Visit next() { return index >= visits.size() ? null : visits.get(index); }
@@ -202,7 +213,7 @@ public final class RailSchedule {
         if (!RailDispatch.TIMETABLE.equals(item.getItemId()) || item.getQuantity() != 1) {
             throw new IllegalArgumentException("Expected one timetable");
         }
-        return item.withMetadata(ITEM_KEY, CODEC, new RailSchedule(visits, repeat, title));
+        return item.withMetadata(ITEM_KEY, CODEC, new RailSchedule(visits, repeat, title, crew));
     }
 
     @javax.annotation.Nullable
@@ -210,14 +221,14 @@ public final class RailSchedule {
         if (ItemStack.isEmpty(card) || !RailDispatch.TIMETABLE.equals(card.getItemId()) || card.getQuantity() != 1) return null;
         try {
             var order = card.getFromMetadataOrNull(ITEM_KEY, CODEC);
-            return order == null || order.visits.isEmpty() ? null : new RailSchedule(order.visits, order.repeat, order.title);
+            return order == null || order.visits.isEmpty() ? null : new RailSchedule(order.visits, order.repeat, order.title, order.crew);
         } catch (RuntimeException malformed) {
             return null;
         }
     }
 
     RailSchedule startingAt(int row) {
-        var order = new RailSchedule(visits, repeat, title);
+        var order = new RailSchedule(visits, repeat, title, crew);
         order.dispatcher = dispatcher;
         order.index = Math.clamp(row, 0, visits.size() - 1);
         return order;
@@ -249,6 +260,7 @@ public final class RailSchedule {
         var copy = new RailSchedule();
         copy.visits = visits;
         copy.repeat = repeat;
+        copy.crew = crew;
         copy.title = title;
         copy.dispatcher = dispatcher;
         copy.index = index;

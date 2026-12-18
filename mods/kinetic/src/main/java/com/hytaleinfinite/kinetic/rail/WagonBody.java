@@ -43,6 +43,7 @@ public final class WagonBody {
     private final Direction forward;
     private final List<Part> carried;
     final List<Part> doors;
+    private List<Part> crewPositions;
     final List<Part> layout;
     private final int[] edges;
     private final BitSet inWorld;
@@ -77,6 +78,21 @@ public final class WagonBody {
     /** Use glue on the rail under a parked wagon. Returns a count, zero for no wagon, or a refusal code. */
     public static int attach(World world, long railPos, boolean release) {
         return CartWorks.attach(world, railPos, release);
+    }
+
+    /** Local offsets survive a reversal, body rotation and a transfer to a different track. */
+    List<Part> crewPositions() {
+        if (crewPositions != null) return crewPositions;
+        var behind = new java.util.HashSet<Long>();
+        for (var part : carried) {
+            if (!RailSeat.CAB.equals(part.id())) continue;
+            var face = RailSeat.face(RotationTuple.get(part.rotation()));
+            if (face.dy == 0) behind.add(offset(part.local(), face.opposite()));
+        }
+        crewPositions = behind.isEmpty() ? List.of() : carried.stream()
+            .filter(p -> (RailSeat.SEAT.equals(p.id()) || RailWorkshopCargo.BURNER.equals(p.id()))
+                && behind.contains(p.local())).toList();
+        return crewPositions;
     }
 
     public List<Part> parts() { return carried; }

@@ -238,6 +238,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("TrainCrashes", Codec.BOOLEAN),
             (s, v) -> s.trainCrashes = v, s -> s.trainCrashes)
         .documentation("Unprotected collisions at speed derail both trains. Disable to hold trains before occupied track.").add()
+        .append(new KeyedCodec<>("RequireTrainConductor", Codec.BOOLEAN),
+            (s, v) -> s.requireTrainConductor = v, s -> s.requireTrainConductor)
+        .documentation("Require a Burner or a seated creature at Train Controls for every timetable, including older routes. Manual and numbered lines remain available.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -358,6 +361,8 @@ public final class KineticSettings {
 
     private boolean trainCrashes = true;
 
+    private boolean requireTrainConductor;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -423,6 +428,7 @@ public final class KineticSettings {
     public boolean trainPassThroughBlocks() { return trainPassThroughBlocks; }
     public boolean trainImpacts() { return trainImpacts; }
     public boolean trainCrashes() { return trainCrashes; }
+    public boolean requireTrainConductor() { return requireTrainConductor; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

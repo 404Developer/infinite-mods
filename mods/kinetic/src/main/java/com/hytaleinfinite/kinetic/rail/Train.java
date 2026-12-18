@@ -103,7 +103,9 @@ record Train(World world, List<Car> cars) {
         }
         lead.drive.start(train);
         // Even a slow service with less than one movement unit this tick still keeps platform time.
-        boolean atStop = lead.phase == 0 && (train.head().rail.kind() == STOP || train.head().rail.controller());
+        // A train waiting for its conductor must report zero speed even between fractional steps.
+        boolean atStop = lead.phase == 0 && (train.head().rail.kind() == STOP || train.head().rail.controller()
+            || lead.schedule != null && lead.schedule.requiresConductor());
         while (lead.drive.remaining() > 0 || atStop) {
             atStop = false;
             train = train.travel();

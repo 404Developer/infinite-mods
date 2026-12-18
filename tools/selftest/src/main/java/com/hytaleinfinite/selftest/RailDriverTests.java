@@ -1349,6 +1349,61 @@ final class RailDriverTests {
                     "the bird is free and cannot be recaptured immediately");
                 if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
                 prepare();
+                conductor(player, then);
+            });
+        });
+    }
+
+    private void conductor(PretendPlayer player, Runnable then) {
+        platform(player, LINE, 5.5);
+        for (int i = 3; i <= 15; i++) {
+            for (int j = -1; j <= 1; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, i == 5 || i == 13 ? Rail.STOP : Rail.STRAIGHT, EAST);
+        }
+        long first = BlockPos.pack(x + 5, y, z + LINE);
+        long chair = BlockPos.offset(first, UP);
+        var trip = new RailSchedule(List.of(new RailSchedule.Visit("Garden", RailSchedule.Action.VISIT, 0)),
+            false, "Morning", true);
+        test.later(5, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED, "park a new crew car");
+            put(5, 1, LINE, SEAT);
+            test.expect(Blocks.place(world, x + 5, y + 1, z + LINE + 1, CAB, RotationTuple.NONE)
+                && Bonds.join(world, chair, BlockPos.offset(chair, SOUTH)) == 1
+                && WagonBody.attach(world, first, false) == 2, "assemble a passenger chair directly behind the controls");
+            test.expect(RailDispatch.name(world, BlockPos.pack(x + 13, y, z + LINE), "Garden")
+                && RailDispatch.program(world, first, trip) && use(5, LINE, "", false) == RELEASED,
+                "release a scheduled service with an empty cab");
+        });
+        test.later(25, () -> {
+            test.expect(at(5, LINE).occupied() && at(5, LINE).phase() == 0 && !at(5, LINE).parked()
+                && com.hytaleinfinite.api.inspect.Inspector.inspect(world, x + 5, y, z + LINE)
+                    .stream().anyMatch(line -> line.contains("Conductor needed")),
+                "an unstaffed service holds at the platform with a clear reason");
+            var store = world.getEntityStore().getStore();
+            var result = NPCPlugin.get().spawnNPC(store, "Chicken", null,
+                new Vector3d(x + 5.5, y + 1.4, z + LINE + .5), new Rotation3f());
+            if (!test.expect(result != null, "spawn a conductor")) {
+                then.run();
+                return;
+            }
+            var bird = result.first();
+            test.expect(RailRiders.board(world, bird, x + 5, y, z + LINE)
+                && com.hytaleinfinite.api.inspect.Inspector.inspect(world, x + 5, y, z + LINE).contains("Conductor aboard"),
+                "an NPC at the controls takes charge of the service");
+            test.later(48, () -> {
+                test.expect(bird.isValid() && RailRiders.riding(world, bird) && position(bird) > 6,
+                    "the train leaves when crewed");
+                if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
+            });
+            test.later(90, () -> {
+                int found = 0;
+                for (int i = 6; i < 13; i++) if (at(i, LINE).occupied()) found = i;
+                test.expect(found > 5 && at(found, LINE).phase() == 0 && at(found, LINE).speed() == 0
+                    && com.hytaleinfinite.api.inspect.Inspector.inspect(world, x + found, y, z + LINE)
+                        .stream().anyMatch(line -> line.contains("Conductor needed")),
+                    "losing the conductor holds the service at the next safe centre · " + found
+                        + (found == 0 ? "" : " phase " + at(found, LINE).phase() + " speed " + at(found, LINE).speed()));
+                prepare();
                 then.run();
             });
         });

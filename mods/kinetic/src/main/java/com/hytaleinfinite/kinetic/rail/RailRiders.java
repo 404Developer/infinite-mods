@@ -625,7 +625,22 @@ public final class RailRiders implements Resource<EntityStore> {
         return false;
     }
 
-    private static boolean hasCab(Train train) {
+    static boolean conductor(Train train) {
+        var registry = of(train.world());
+        for (var car : train.cars()) {
+            var wagon = car.wagon();
+            if (wagon.spacer || wagon.body == null || wagon.body.standing != 0) continue;
+            for (var part : wagon.body.crewPositions()) {
+                if (wagon.workshop != null && wagon.workshop.burner(part) != null) return true;
+                for (var ride : registry.riders(wagon)) {
+                    if (ride.seat.part() == part && !ride.leaving && SeatVisitors.creature(ride.rider) && ride.valid()) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static boolean hasCab(Train train) {
         for (var car : train.cars()) if (cab(car.wagon())) return true;
         return false;
     }
@@ -634,7 +649,7 @@ public final class RailRiders implements Resource<EntityStore> {
     private static boolean railBoarding(Train train) {
         var lead = train.head().wagon();
         if (lead.phase != 0) return false;
-        if (lead.parked) return true;
+        if (lead.parked || RailDispatch.NO_CREW.equals(lead.status)) return true;
         return train.head().rail().kind() == Rail.STOP && (lead.dwell > 0
             || lead.schedule != null && (lead.schedule.remaining() >= 0 || !lead.status.isEmpty()));
     }

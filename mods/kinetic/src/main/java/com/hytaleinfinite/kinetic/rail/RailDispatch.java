@@ -56,6 +56,12 @@ public final class RailDispatch {
 
     @Nullable
     static Train editable(World world, long pos) {
+        return editable(world, pos, false);
+    }
+
+    /** Schedule edits leave the train assembled and all passengers in place. */
+    @Nullable
+    static Train editable(World world, long pos, boolean allowCreatures) {
         Rail rail = at(world, pos);
         if (rail == null || !rail.parked() || rail.car.spacer) return null;
         Train train = Train.find(world, pos, rail);
@@ -64,7 +70,7 @@ public final class RailDispatch {
             Wagon wagon = car.wagon();
             if (!wagon.spacer && (!wagon.parked || wagon.phase != 0 || wagon.manual)) return null;
         }
-        return aboard(train) ? null : train;
+        return (allowCreatures ? RailRiders.playersAboard(train) : aboard(train)) ? null : train;
     }
 
     public static boolean name(World world, long pos, String label) {
@@ -82,7 +88,7 @@ public final class RailDispatch {
         if (!world.isInThread() || label == null || label.length() > 64) return false;
         String name = RailSchedule.trainName(label);
         if (name.isEmpty() && !label.isBlank()) return false;
-        Train train = editable(world, pos);
+        Train train = editable(world, pos, true);
         if (train == null) return false;
         for (var car : train.cars()) car.wagon().trainName = name;
         train.save();
@@ -117,7 +123,7 @@ public final class RailDispatch {
 
     static boolean program(World world, long pos, @Nullable RailSchedule schedule, int row) {
         if (!world.isInThread() || schedule != null && schedule.next() == null) return false;
-        Train train = editable(world, pos);
+        Train train = editable(world, pos, true);
         if (train == null) return false;
         Wagon head = train.head().wagon();
         head.schedule = schedule == null ? null : schedule.startingAt(row);
@@ -166,6 +172,8 @@ public final class RailDispatch {
         }
     }
 
+    static final String NO_CREW = "Conductor needed · Place a Burner or seat a creature behind Train Controls";
+
     /** Null gives permission to leave. Empty text holds the train during ordinary platform dwell. */
     @Nullable
     static String service(Train train) {
@@ -173,6 +181,7 @@ public final class RailDispatch {
         RailSchedule order = lead.schedule;
         var call = order.next();
         if (call == null) return "Invalid timetable · Park and replace the route";
+        if (order.requiresConductor() && !RailRiders.conductor(train)) return NO_CREW;
         var rail = train.head().rail();
         // Keep an accepted stop during the timer even after its outbox has been emptied.
         if (rail.kind() == STOP && lead.dwell != Wagon.SERVED && (lead.dwell == Wagon.ARRIVING
@@ -325,6 +334,10 @@ public final class RailDispatch {
         if (timetable != null && timetable.next() != null) {
             var call = timetable.next();
             if (!timetable.title().isEmpty()) lines.add("Service · " + timetable.title());
+            if (timetable.requiresConductor()) {
+                var consist = Train.find(world, pos, rail);
+                lines.add(consist != null && RailRiders.conductor(consist) ? "Conductor aboard" : NO_CREW);
+            }
             lines.add((timetable.repeat() ? "Loop " : "Trip ") + (timetable.index() + 1) + "/" + timetable.visits().size()
                 + " · " + call.station() + " · " + call.action().label + (call.speed() == 100 ? "" : " · " + call.speed() + "%")
                 + (timetable.remaining < 0 ? "" : " · " + Math.ceilDiv(timetable.remaining, world.getTps()) + " s"));
