@@ -263,6 +263,14 @@ final class PretendPlayer {
     }
 
     /** Send a native binding transition through the same connection as inventory and UI events. */
+    boolean requestHotbar(int previous, int slot) {
+        var actor = ref().getReference();
+        var request = new com.hypixel.hytale.server.core.event.events.ecs.InventoryActiveSlotRequestEvent(
+            com.hypixel.hytale.server.core.inventory.InventoryComponent.HOTBAR_SECTION_ID, previous, (byte) slot, false);
+        actor.getStore().invoke(actor, request);
+        return request.isCancelled();
+    }
+
     void input(String action, com.hypixel.hytale.protocol.InputActionTrigger trigger) {
         game.handle(new com.hypixel.hytale.protocol.packets.player.ClientInputAction(action, trigger));
     }

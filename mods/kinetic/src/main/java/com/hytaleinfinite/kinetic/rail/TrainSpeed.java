@@ -33,7 +33,12 @@ final class TrainSpeed {
         double yard = throttle > 1 ? 5 : 2.5;
         var settings = KineticSettings.current();
         double top = throttle > 1 ? settings.boostedRailSpeed() : settings.railSpeed();
-        if (RailRiders.driven(train)) top *= .75;
+        int step = RailRiders.of(train.world()).keys.throttle(wagon);
+        if (step > 0) {
+            double ratio = step / 18.0;
+            top = (fueled || wagon.boost > 0 ? settings.boostedRailSpeed() : settings.railSpeed()) * ratio;
+            yard = 5 * ratio;
+        } else if (RailRiders.driven(train)) top *= .75;
         else if (wagon.schedule != null && wagon.schedule.next() != null) top *= wagon.schedule.next().speed() / 100.0;
         yard = Math.min(yard, top);
         if (wagon.parked || wagon.phase == 0 && (head.rail().kind() == STOP || head.rail().kind() == ASSEMBLER)) {

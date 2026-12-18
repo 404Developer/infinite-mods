@@ -33,6 +33,9 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 /** Per-world passenger seats and control stands. A manual train always saves with its brake on. */
 public final class RailRiders implements Resource<EntityStore> {
     private static ResourceType<EntityStore, RailRiders> type;
+    final CabKeys keys = new CabKeys();
+    @Nullable RailRide riding(Ref<EntityStore> actor) { return people.get(actor); }
+
     private final Map<Ref<EntityStore>, RailRide> people = new HashMap<>();
     private final Map<Wagon, List<RailRide>> cars = new IdentityHashMap<>();
     private final Map<Long, RailRide> stationary = new HashMap<>();
@@ -71,12 +74,13 @@ public final class RailRiders implements Resource<EntityStore> {
 
     static void setup(JavaPlugin plugin) {
         type = plugin.getEntityStoreRegistry().registerResource(RailRiders.class, RailRiders::new);
+        CabKeys.setup(plugin);
     }
 
     @Override
     public RailRiders clone() { return new RailRiders(); }
 
-    private static RailRiders of(World world) {
+    static RailRiders of(World world) {
         return world.getEntityStore().getStore().getResource(type);
     }
 
@@ -206,6 +210,12 @@ public final class RailRiders implements Resource<EntityStore> {
             || lead.parked && lead.phase > 0 && registry.manualBraking.contains(lead);
     }
 
+    /** Active keyboard throttle, from 1 through 18. The panel's latching controls return zero. */
+    public static int throttle(World world, int x, int y, int z) {
+        var rail = at(world, pack(x, y, z));
+        return rail == null || rail.car == null ? 0 : of(world).keys.throttle(rail.car);
+    }
+
     static int speed(Train train, int fallback) {
         var request = of(train.world()).running.get(train.head().wagon());
         // A change of ends waits for the centre. A change of speed applies on the next step.
@@ -288,7 +298,7 @@ public final class RailRiders implements Resource<EntityStore> {
 
     /** A direct interaction already reached the surface within six blocks. Its centre can be
      * another part of a block away, especially for a raised seat or a panel on a slope. */
-    private static boolean reachable(Ref<EntityStore> actor, Vector3d center, boolean direct) {
+    static boolean reachable(Ref<EntityStore> actor, Vector3d center, boolean direct) {
         var store = actor.getStore();
         var eye = BlockHit.eye(store, actor);
         if (eye == null || !eye.isFinite() || !center.isFinite()) return false;
@@ -326,15 +336,19 @@ public final class RailRiders implements Resource<EntityStore> {
             sound(world, panel, "Whistle");
             return true;
         }
+        if (command != 0 && registry.keys.busy(wagon)) return false;
         if (!registry.drive(train, wagon, board, command)) {
             if (player != null) message(player, "scheduleBrake");
             return false;
         }
-        if (command == 0) sound(world, panel, "Brake");
+        if (command == 0) {
+            registry.keys.brake(world, actor, train, wagon, board);
+            sound(world, panel, "Brake");
+        }
         return true;
     }
 
-    private boolean drive(Train train, Wagon wagon, RailSeat board, int command) {
+    boolean drive(Train train, Wagon wagon, RailSeat board, int command) {
         if (command == 0) {
             set(train, null);
             return true;
@@ -369,9 +383,10 @@ public final class RailRiders implements Resource<EntityStore> {
             iterator.remove();
             registry.release(world, ride);
         }
+        registry.keys.tick();
     }
 
-    private static boolean installed(Wagon wagon, RailSeat seat) {
+    static boolean installed(Wagon wagon, RailSeat seat) {
         if (seat.part() == null) return wagon.body == null && seat.installed(wagon);
         return wagon.body != null && wagon.body.standing == 0
             && seat.id().equals(seat.part().id()) && seat.installed(wagon);

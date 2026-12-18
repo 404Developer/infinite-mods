@@ -10,7 +10,9 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.InputActionTrigger;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.packets.camera.SetServerCamera;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
@@ -962,6 +964,75 @@ final class RailDriverTests {
         test.later(72, () -> {
             test.expect(allParked() && command(WIDE) == 0 && lit(WIDE, "Brake") && standing(player),
                 "braking the moving middle panel parks all three frames without seating the operator");
+            keyboard(player, actor, then);
+        });
+    }
+
+    private void key(PretendPlayer visitor, String name, boolean pressed) {
+        visitor.input("Kinetic_Drive_" + name, pressed ? InputActionTrigger.Started : InputActionTrigger.Completed);
+    }
+
+    private void tap(PretendPlayer visitor, String name) {
+        key(visitor, name, true);
+        key(visitor, name, false);
+    }
+
+    private int throttle(int row) { return RailRiders.throttle(world, x + cab(row), y, z + row); }
+
+    private void keyboard(PretendPlayer player, Ref<EntityStore> actor, Runnable then) {
+        var bar = actor.getStore().getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        byte before = bar.getActiveSlot();
+        if (before < 0) bar.setActiveSlot((byte) 0, actor, actor.getStore());
+        byte active = bar.getActiveSlot();
+        int count = bar.getInventory().getCapacity();
+        platform(player, WIDE, cabPosition(WIDE));
+        double start = cabPosition(WIDE);
+        test.later(4, () -> {
+            key(player, "Ahead", true);
+            test.expect(throttle(WIDE) == 0, "a brake press alone does not capture hotbar changes");
+        });
+        test.later(8, () -> {
+            test.expect(allParked(), "W by itself does not start the train");
+            key(player, "Ahead", false);
+            press(player, WIDE, 0);
+            tap(player, "Toggle");
+        });
+        test.later(13, () -> {
+            test.expect(throttle(WIDE) == 9, "opt into keyboard drive at half throttle");
+            test.expect(player.requestHotbar(active, Math.floorMod(active - 1, count)), "cab handles the adjacent hotbar request");
+        });
+        test.later(18, () -> {
+            test.expect(throttle(WIDE) == 10 && bar.getActiveSlot() == active, "wheel wraps without changing the held item · "
+                + throttle(WIDE) + " · " + bar.getActiveSlot() + " vs " + active);
+            key(player, "Raise", true);
+            key(player, "Raise", true);
+        });
+        test.later(22, () -> {
+            test.expect(throttle(WIDE) == 11, "duplicate key-down changes throttle only once");
+            key(player, "Raise", false);
+            for (int i = 0; i < 10; i++) tap(player, "Raise");
+        });
+        test.later(27, () -> {
+            test.expect(throttle(WIDE) == 18, "cap throttle at the eighteenth step");
+            key(player, "Ahead", true);
+        });
+        test.later(40, () -> {
+            test.expect(command(WIDE) == 1 && cabPosition(WIDE) < start - 1 && standing(player),
+                "holding W runs the train while the operator stands beside the cab");
+            key(player, "Ahead", false);
+        });
+        test.later(57, () -> {
+            test.expect(allParked() && command(WIDE) == 0 && throttle(WIDE) == 18, "key release parks at the next rail centre");
+            key(player, "Reverse", true);
+        });
+        test.later(66, () -> {
+            test.expect(command(WIDE) == -1, "S reverses a stopped consist");
+            platform(player, WIDE, 4.5);
+        });
+        test.later(84, () -> {
+            test.expect(allParked() && throttle(WIDE) == 0, "leaving control range ends keyboard drive and parks the train");
+            key(player, "Reverse", false);
+            bar.setActiveSlot(before, actor, actor.getStore());
             tidy();
             test.later(4, then);
         });
