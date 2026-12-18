@@ -137,10 +137,10 @@ public final class BlockMotion {
         if (type == null || type == BlockType.EMPTY) return false;
         var base = Blocks.withoutState(type);
         String id = base.getId();
-        if (!(id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
+        if (!(id.equals("Deco_Campfire_Off") || id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
             || id.startsWith("Plant_Moss_Rug_") || id.equals("Plant_Vine_Rug")
             || id.startsWith("Furniture_") && (id.endsWith("_Torch") || id.endsWith("_Candle") || id.endsWith("_Ladder")
-                || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return false;
+                || id.endsWith("_Brazier") || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return false;
         if (type.getBlockEntity() != null || base.getBlockEntity() != null || type.getFarming() != null
                 || type.getTickProcedure() != null || type.getDamageToEntities() > 0) return false;
         var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());

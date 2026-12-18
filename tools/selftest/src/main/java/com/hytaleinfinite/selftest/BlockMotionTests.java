@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.mobile.MovingFire;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -59,6 +60,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(13, this::cargo);
         test.step(14, this::materials);
         test.step(15, this::fixtures);
+        test.step(15, this::fires);
         test.step(15, this::cover);
         test.step(15, this::rejectMalformed);
         test.step(18, this::turn);
@@ -169,6 +171,25 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 .filter(s -> s.getItemId().equals("Furniture_Crude_Torch")).mapToInt(ItemStack::getQuantity).sum() == 1,
                 "only the completed move returns the loose torch once");
         });
+    }
+
+    private void fires() {
+        int bx = x + 21, by = y + 8, bz = z + 12;
+        long support = BlockPos.pack(bx, by, bz), fire = BlockPos.offset(support, UP);
+        long west = BlockPos.offset(support, WEST), brazier = BlockPos.offset(fire, WEST);
+        test.place(bx, by, bz, STONE, UP);
+        test.place(bx, by + 1, bz, "Furniture_Crude_Brazier", UP);
+        test.expect(BlockMotion.attachedTo(world, fire, support) && !BlockMotion.carry(world, new long[]{fire}, EAST)
+            && BlockMotion.carry(world, new long[]{support, fire}, WEST)
+            && MovingFire.lit(Blocks.type(world, bx - 1, by + 1, bz)), "a burning brazier travels with its floor");
+        test.place(bx - 1, by + 1, bz, "Furniture_Village_Brazier", UP);
+        test.expect(Blocks.setState(world, bx - 1, by + 1, bz, "Off")
+            && BlockMotion.carry(world, new long[]{west, brazier}, EAST)
+            && "Off".equals(Blocks.state(world, bx, by + 1, bz))
+            && !MovingFire.lit(Blocks.type(world, bx, by + 1, bz)), "an extinguished brazier travels without smoke");
+        test.place(bx, by + 1, bz, "Deco_Campfire_Off", UP);
+        test.expect(BlockMotion.carry(world, new long[]{support, fire}, WEST)
+            && !MovingFire.lit(Blocks.type(world, bx - 1, by + 1, bz)), "a cold fire pit travels on its own base");
     }
 
     private void fixtures() {
