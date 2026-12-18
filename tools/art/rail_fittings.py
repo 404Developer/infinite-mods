@@ -818,6 +818,35 @@ def workshop_cart():
     display(name + "_Frame", compact_rail.frame(False), name)
     service_carts()
     packed_cart()
+    train_casing()
+
+
+def train_casing():
+    """A boxed running gear kit with flanged corners, adjustable shoes and a brass gauge scale."""
+    b._made[0] = 94830
+    pieces = [
+        part("Sleeve", (0, 16, 0), (26, 20, 26), TEAL),
+        part("Base", (0, 5, 0), (32, 4, 32), GRAPHITE),
+        part("Rim", (0, 26, 0), (30, 4, 30), BRASS),
+        part("Cap", (0, 29, 0), (26, 2, 26), STEEL),
+        part("Scale", (0, 16, -13.5), (18, 8, 1), IVORY),
+        part("Pointer", (0, 16, -14.5), (2, 8, 1), RED),
+    ]
+    for side in SIGNS:
+        pieces.extend([
+            part("Foot", (10 * side, 2, 0), (6, 4, 28), STEEL),
+            part("Bolt", (10 * side, 30, 0), (4, 2, 4), BRASS),
+            part("Mark", (6 * side, 18, -14.5), (2, 4, 1), GRAPHITE),
+            part("Grip", (14.5 * side, 15, 0), (3, 8, 18), COPPER),
+        ])
+        for end in SIGNS:
+            pieces.append(part("Corner", (12 * side, 16, 12 * end), (4, 18, 4), GRAPHITE))
+    body = model(pieces)
+    rail.check("Train_Casing", body)
+    item = public_item("Train_Casing", body, 28, -34, recipe=(
+        1, ("Kinetic_Train_Bogie", 1), ("Kinetic_Riveted_Casing", 1), ("Kinetic_Plate_Iron", 2)))
+    item["MaxStack"] = 16
+    write_json(item_file("Train_Casing"), item)
 
 
 def packed_cart():

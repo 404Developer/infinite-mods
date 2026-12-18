@@ -23,7 +23,7 @@ public final class RailOrders {
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         CART_ROTATE, CART_PAUSE, CART_LOCK, PACKED, PACK_SPLIT, PACK_FULL, PACK_INVALID,
         SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
-        NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
+        NEED_STOP, NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
 
     private RailOrders() {}
@@ -37,6 +37,11 @@ public final class RailOrders {
         ItemStack held = hand.getItemStack(slot);
         boolean empty = ItemStack.isEmpty(held);
         if (!empty && PackedCart.ID.equals(held.getItemId())) return PackedCart.place(world, pos, rail, hand, slot, held);
+        if (!empty && CartWorks.CASING.equals(held.getItemId())) {
+            if (rail.kind() != STOP && rail.kind() != ASSEMBLER) return Result.NEED_STOP;
+            if (rail.occupied()) return Result.BUSY;
+            return place(world, pos, rail, hand, slot, held, true);
+        }
         boolean wagon = !empty && CartWorks.frame(held.getItemId());
         if (wagon && !CartWorks.matches(held.getItemId(), rail.gauge())) return Result.NO_ROOM;
         int line = !empty && Parcel.TAG.equals(held.getItemId()) ? Parcel.address(held) : 0;
@@ -269,7 +274,9 @@ public final class RailOrders {
             from = to;
             to = swap;
         }
-        var frame = chassis(world, pos, held, from, to, line, park);
+        // A station gauges the boxed kit before installation. Payment still checks the original held stack.
+        var item = CartWorks.CASING.equals(held.getItemId()) ? new ItemStack(CartWorks.bogie(rail.gauge())) : held;
+        var frame = chassis(world, pos, item, from, to, line, park);
         if (!WagonClearance.fits(world, pos, rail, frame, pos)) return Result.NO_ROOM;
         if (!hand.removeItemStackFromSlot(slot, held, 1, true, true).succeeded()) return Result.NO_HAND;
         rail.car = frame;

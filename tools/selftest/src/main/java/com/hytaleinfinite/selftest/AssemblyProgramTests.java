@@ -56,6 +56,28 @@ final class AssemblyProgramTests {
         return hand.getItemStack((short) 0);
     }
 
+    private void fitCasings() {
+        var kit = new ItemStack(CartWorks.CASING, 2);
+        for (int gauge = Rail.COMPACT; gauge <= Rail.WIDE; gauge++) {
+            var rails = java.util.List.of(Railways.TRACK, Railways.STANDARD_TRACK, Railways.WIDE_TRACK).get(gauge);
+            int pivot = 4 + 10 * gauge;
+            for (int kind : new int[]{Rail.STRAIGHT, Rail.STOP, Rail.ASSEMBLER}) {
+                test.expect(Blocks.place(world, x + pivot, y, z, rails.get(kind), RotationTuple.NONE), "lay the casing test rail");
+                if (kind == Rail.STRAIGHT) {
+                    test.expect(kit.equals(use(pivot, kit, false, NEED_STOP)), "ordinary track preserves the case");
+                } else {
+                    var fitted = new ItemStack(CartWorks.bogie(gauge));
+                    test.expect(kit.withQuantity(1).equals(use(pivot, kit, false, PARKED)) && rail(pivot).parked()
+                        && fitted.equals(rail(pivot).frame()), "one kit fits a short bogie in gauge " + gauge);
+                    test.expect(kit.equals(use(pivot, kit, false, BUSY)) && rail(pivot).cargo() == null,
+                        "an occupied work site cannot spend a second case");
+                    test.expect(fitted.equals(use(pivot, null, true, RECOVERED)), "recover the fitted bogie once");
+                }
+                Blocks.place(world, x + pivot, y, z, "air", RotationTuple.NONE);
+            }
+        }
+    }
+
     private void build() {
         var east = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
             && Direction.of(Blocks.rotate(r, 0, 0, -1)) == Direction.EAST).findFirst().orElseThrow();
@@ -135,6 +157,7 @@ final class AssemblyProgramTests {
             if (rail(26).parked()) use(26, null, true, RECOVERED);
         });
         test.step(302, this::clean);
-        return 303;
+        test.step(316, this::fitCasings);
+        return 317;
     }
 }

@@ -18,6 +18,7 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 
 /** A straight track clamp transfers a paid, glued build between the world and one or two bogies. */
 public final class CartWorks {
+    public static final String CASING = "Kinetic_Train_Casing";
     public static final String BOGIE = "Kinetic_Train_Bogie";
     private static final String STANDARD = "Kinetic_Standard_Train_Bogie";
     private static final String WIDE = "Kinetic_Wide_Train_Bogie";
