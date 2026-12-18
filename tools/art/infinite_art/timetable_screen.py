@@ -136,7 +136,11 @@ def options():
         key("Slower", "Step", 240, 192, "-"),
         label("", 265, 192, 61, 21, 17, MINT, " #Speed"),
         key("Faster", "Step", 329, 192, "+"),
-        label(TEXT+"skip", 236, 223, 120, 21, 14, GOLD),
+        key("Skip", "Small", 240, 222, TEXT+"skip"),
+        key("Reset", "Small", 304, 222, TEXT+"reset"),
+        entry("TimeValue", "delay", 23, 248, 59, 3),
+        key("Unit", "Small", 87, 248),
+        key("SetDelay", "Add", 141, 248, TEXT+"apply"),
         key("Start", "Commit", 240, 248, TEXT+"start"),
     ])
 

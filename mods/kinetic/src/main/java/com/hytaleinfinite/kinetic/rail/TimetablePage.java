@@ -36,6 +36,8 @@ public final class TimetablePage extends BlockScreen {
     private String title = "";
     private String originalName;
     private String titleInput = "";
+    private int timeUnit;
+    private String delay = "";
     private boolean tools;
     private boolean works;
     private Wagon inspected;
@@ -75,7 +77,7 @@ public final class TimetablePage extends BlockScreen {
     private static List<String> buttonsForTrip() {
         List<String> keys = new ArrayList<>(List.of("Add", "Remove", "Earlier", "Later", "Previous", "Next",
             "Mode", "Less", "More", "Repeat", "Save", "PrevPage", "NextPage", "Tools", "SetTarget",
-            "Append", "Write", "Read", "Rename", "TrainName", "Start", "Slower", "Faster", "Checks", "Kind", "Compare",
+            "Append", "Write", "Read", "Rename", "TrainName", "Start", "Skip", "Reset", "Unit", "SetDelay", "Slower", "Faster", "Checks", "Kind", "Compare",
             "Logic", "AddCheck", "RemoveCheck"));
         for (int i = 0; i < RailWait.LIMIT; i++) keys.add("Check" + i);
         for (int i = 0; i < ROWS; i++) keys.add("Row" + i);
@@ -101,7 +103,7 @@ public final class TimetablePage extends BlockScreen {
     }
 
     @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower") : BUTTONS; }
-    @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title", "Threshold", "Match"); }
+    @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title", "Threshold", "Match", "TimeValue"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
         if (conditions != null) {
@@ -111,6 +113,7 @@ public final class TimetablePage extends BlockScreen {
         }
         if (lead != null) {
             if (field.equals("Title")) titleInput = value.length() > 64 ? null : value;
+            else if (field.equals("TimeValue")) delay = value.strip().matches("[0-9]{1,3}") ? value.strip() : "";
             else if (field.equals("Target")) draft = RailSchedule.destination(value);
             return;
         }
@@ -197,6 +200,24 @@ public final class TimetablePage extends BlockScreen {
                     row = calls.size() - 1;
                 } else calls.set(row, calls.get(row).to(draft));
                 tools = false;
+            }
+            case "Skip", "Reset" -> {
+                if (!calls.isEmpty()) {
+                    int current = installed == null ? 0 : installed.index();
+                    commit(key.equals("Reset") ? 0 : (current + 1) % calls.size());
+                }
+            }
+            case "Unit" -> timeUnit = (timeUnit + 1) % 3;
+            case "SetDelay" -> {
+                if (calls.isEmpty()) return;
+                if (delay.isEmpty() || Integer.parseInt(delay) > 120) {
+                    notice = "Enter 0 to 120 ticks, seconds or minutes";
+                    return;
+                }
+                int amount = Integer.parseInt(delay);
+                Visit visit = calls.get(row);
+                calls.set(row, timeUnit == 2 ? visit.delayTicks(amount) : visit.delay(amount * (timeUnit == 1 ? 60 : 1)));
+                notice = "Stop " + (row + 1) + " · Wait " + duration(calls.get(row)) + " · Save route to apply";
             }
             case "Start" -> {
                 if (!calls.isEmpty()) commit(row);
@@ -427,13 +448,16 @@ public final class TimetablePage extends BlockScreen {
                 calls.set(row, call.task(choices[(call.action().ordinal() + 1) % choices.length]));
             }
             case "Less", "More" -> {
-                int step = Math.clamp(TIMES.indexOf(call.seconds()) + (key.equals("More") ? 1 : -1), 0, TIMES.size() - 1);
+                int index = Collections.binarySearch(TIMES, call.seconds());
+                if (index < 0) index = -index - (key.equals("More") ? 2 : 1);
+                int step = Math.clamp(index + (key.equals("More") ? 1 : -1), 0, TIMES.size() - 1);
                 calls.set(row, call.delay(TIMES.get(step)));
             }
         }
     }
 
     private static String duration(Visit call) {
+        if (call.ticks() > 0) return call.ticks() + " t";
         return call.seconds() >= 60 && call.seconds() % 60 == 0 ? (call.seconds() / 60) + " m" : call.seconds() + " s";
     }
 
@@ -469,6 +493,7 @@ public final class TimetablePage extends BlockScreen {
             view.text("#Selected", editing ? "Stop " + (row + 1) + " · " + calls.get(row).station() : "No stop selected");
             view.text("#Speed", editing ? calls.get(row).speed() + "%" : "–");
             view.visible("#Limit", editing);
+            view.text("#UnitText", timeUnit == 0 ? "Sec" : timeUnit == 1 ? "Min" : "Ticks");
             view.text("#Notice", notice.isEmpty() ? "Copy writes to this item · Paste replaces your draft" : notice);
             return;
         }

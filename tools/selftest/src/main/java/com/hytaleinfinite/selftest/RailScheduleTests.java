@@ -652,7 +652,7 @@ final class RailScheduleTests {
         var card = RailSchedule.readCard(full.write(blank));
         test.expect(card != null && card.visits().equals(full.visits()) && !card.repeat()
             && card.next().matches("PIER") && !card.next().matches("Prime") && !card.next().matches(""),
-            "keep a full hour, minimum speed and case-insensitive wildcard on every card row");
+            "keep two hours, minimum speed and case-insensitive wildcard on every card row");
         test.expect(RailSchedule.readCard(blank.withMetadata("KineticTimetable", new BsonString("bad"))) == null,
             "a malformed card cannot install a partial route");
         long pos = pos(15, 22);
@@ -747,6 +747,35 @@ final class RailScheduleTests {
             test.expect(checks.size() == 2 && checks.getLast().kind() == com.hytaleinfinite.kinetic.rail.RailWait.Kind.WIRELESS
                 && checks.getLast().amount() == 15 && checks.getLast().filter().equals("8"),
                 "the wireless threshold and channel survive the editor and the installed timetable");
+            player.click("Tools");
+        });
+        test.later(204, () -> player.type("TimeValue", "121"));
+        test.later(208, () -> player.click("SetDelay"));
+        test.later(212, () -> {
+            test.expect(player.text("Notice").contains("0 to 120"), "custom time rejects values above 120");
+            player.type("TimeValue", "120");
+        });
+        test.later(216, () -> player.click("Unit"));
+        test.later(220, () -> player.click("SetDelay"));
+        test.later(224, () -> player.click("Skip"));
+        test.later(228, () -> {
+            var order = RailDispatch.order(world, pos);
+            test.expect(order != null && order.index() == 1 && order.remaining() < 0
+                && order.visits().getFirst().seconds() == 7200 && rail(15, 22).parked()
+                && "120 m".equals(player.text("Delay0")), "skip the active stop and keep its two-hour delay");
+            player.click("Tools");
+        });
+        test.later(232, () -> player.type("TimeValue", "17"));
+        test.later(236, () -> player.click("Unit"));
+        test.later(240, () -> player.click("SetDelay"));
+        test.later(244, () -> player.click("Reset"));
+        test.later(248, () -> {
+            var order = RailDispatch.order(world, pos);
+            var sheet = order == null ? null : RailSchedule.readCard(order.write(blank));
+            test.expect(order != null && order.index() == 0 && order.remaining() < 0 && rail(15, 22).parked()
+                && sheet != null && sheet.visits().get(1).waitTicks(30) == 17 && sheet.visits().get(1).waitTicks(60) == 17
+                && sheet.next().waitTicks(30) == 216000 && "17 t".equals(player.text("Delay1")),
+                "reset parks at stop one and preserves ticks and minutes when the timetable is reloaded");
             finish.run();
         });
     }

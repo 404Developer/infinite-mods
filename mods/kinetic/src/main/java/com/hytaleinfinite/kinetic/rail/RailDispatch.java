@@ -138,7 +138,7 @@ public final class RailDispatch {
         var call = order.next();
         if (call != null && call.action() == RailSchedule.Action.SIGNAL
             && call.matches(train.head().rail().name)) {
-            if (call.checks().isEmpty()) order.remaining = call.seconds() * train.world().getTps();
+            if (call.checks().isEmpty()) order.remaining = call.waitTicks(train.world().getTps());
             else if (order.pulsed) return;
             else order.pulsed = true;
             train.save();
@@ -179,7 +179,7 @@ public final class RailDispatch {
                     lead.retry = 7;
                     return waiting;
                 }
-                order.remaining = call.seconds() * train.world().getTps();
+                order.remaining = call.waitTicks(train.world().getTps());
                 train.save();
             }
             if (order.remaining > 0) {
