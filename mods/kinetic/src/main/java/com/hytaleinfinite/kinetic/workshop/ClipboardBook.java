@@ -67,9 +67,18 @@ public final class ClipboardBook {
         return List.copyOf(result);
     }
 
-    public static List<ControlNotes> profiles(ItemStack item) {
+    public interface Profile {
+        String line(ItemStack clipboard);
+        ItemStack forget(ItemStack clipboard);
+        ItemStack transfer(ItemStack source, ItemStack recipient);
+    }
+
+    public static List<Profile> profiles(ItemStack item) {
         if (!board(item)) return List.of();
-        return Arrays.stream(ControlNotes.values()).filter(type -> type.note(item) != null).toList();
+        var settings = new ArrayList<Profile>();
+        for (var type : ControlNotes.values()) if (type.note(item) != null) settings.add(type);
+        for (var route : RoutingNotes.values()) if (route.saved(item) != null) settings.add(route);
+        return List.copyOf(settings);
     }
 
     /** Replace just one page. A rejected edit preserves the original, including any unrelated metadata. */

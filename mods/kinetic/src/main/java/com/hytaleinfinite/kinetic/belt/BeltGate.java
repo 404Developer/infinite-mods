@@ -129,6 +129,13 @@ public final class BeltGate implements Component<ChunkStore> {
 
     public void automatic() { flow = Flow.AUTO; }
 
+    public void flow(Flow choice) {
+        if (funnel() && choice != null) {
+            flow = choice;
+            ready = 0;
+        }
+    }
+
     public void mode(Mode next) {
         mode = next;
         cursor = 0;

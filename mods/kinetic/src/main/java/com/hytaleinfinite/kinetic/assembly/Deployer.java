@@ -88,6 +88,8 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         blocked = null;
     }
 
+    @Nullable public HandlingFilter supplyRule() { return rule; }
+
     public String supply() {
         return supply;
     }

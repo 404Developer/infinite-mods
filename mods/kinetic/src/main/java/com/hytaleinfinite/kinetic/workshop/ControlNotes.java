@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** A separate line for each control. Copy only editable settings, never progress, inventory or a signal. */
-public enum ControlNotes {
+public enum ControlNotes implements ClipboardBook.Profile {
     LEVER("Analog_Lever"),
     TIMER("Timer"),
     REPEATER("Pulse_Repeater"),
@@ -301,16 +301,16 @@ public enum ControlNotes {
         }
     }
 
-    String line(ItemStack clipboard) {
+    @Override public String line(ItemStack clipboard) {
         int[] values = note(clipboard);
         return values == null ? "" : block.substring("Kinetic_".length()).replace('_', ' ') + " · " + value(values);
     }
 
-    ItemStack forget(ItemStack clipboard) {
+    @Override public ItemStack forget(ItemStack clipboard) {
         return ClipboardBook.describe(clipboard.withMetadata(key, Codec.INT_ARRAY, new int[0]));
     }
 
-    ItemStack transfer(ItemStack source, ItemStack target) {
+    @Override public ItemStack transfer(ItemStack source, ItemStack target) {
         int[] values = note(source);
         return values == null ? target : target.withMetadata(key, Codec.INT_ARRAY, values);
     }
@@ -322,6 +322,8 @@ public enum ControlNotes {
         }
         var type = at(world, at);
         if (type == null) {
+            var route = RoutingNotes.at(world, at);
+            if (route != null) return route.copy(world, at, clipboard);
             var address = AddressBook.at(world, at.x, at.y, at.z);
             return address.isEmpty() ? null : AddressBook.record(clipboard, address);
         }
@@ -372,7 +374,11 @@ public enum ControlNotes {
             return false;
         }
         var type = at(world, at);
-        int[] data = type == null ? null : type.forTarget(clipboard);
+        if (type == null) {
+            var route = RoutingNotes.at(world, at);
+            return route != null && route.apply(world, at, clipboard);
+        }
+        int[] data = type.forTarget(clipboard);
         return data != null && type.apply(world, at, data);
     }
 
@@ -388,7 +394,8 @@ public enum ControlNotes {
                 || block != Blocks.type(hand.world(), target.x, target.y, target.z)) return hand.fail("blocked");
         }
         var type = at(hand.world(), target);
-        if (type == null) {
+        var route = type == null ? RoutingNotes.at(hand.world(), target) : null;
+        if (type == null && route == null) {
             if (primary) return hand.fail("missing");
             if (hand.crouch()) return PostedClipboard.post(hand, target);
             var address = AddressBook.at(hand.world(), target.x, target.y, target.z);
@@ -403,7 +410,7 @@ public enum ControlNotes {
         var board = hand.item();
         boolean apply = primary || hand.crouch();
         if (apply) {
-            if (type.forTarget(board) == null) {
+            if (type != null ? type.forTarget(board) == null : route.saved(board) == null) {
                 return hand.fail("missing");
             }
             if (!paste(hand.world(), target, board)) {
@@ -416,7 +423,7 @@ public enum ControlNotes {
             }
         }
         hand.player().sendMessage(Message.translation(apply ? "kinetic.workshop.pasted" : "kinetic.workshop.copied")
-            .param("settings", type.summary(type.forTarget(board))));
+            .param("settings", type == null ? Message.raw(route.line(board)) : type.summary(type.forTarget(board))));
         hand.feedback(target, "Clipboard", "Mark", .85);
         return true;
     }

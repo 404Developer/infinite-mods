@@ -46,6 +46,12 @@ import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.HandlingUnit;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
@@ -304,6 +310,70 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
+    private void routingPresets() {
+        var at = new Vector3i(x + 8, y + 5, z + 19);
+        var into = new Vector3i(x + 10, y + 5, z + 19);
+        var blank = new ItemStack(WorkshopKit.CLIPBOARD);
+        var stack = new ItemStack(SHAFT, 6);
+        var card = RoutingTools.write(new ItemStack(Handling.FILTER), new HandlingFilter().sample(stack));
+        put(at, "Kinetic_Filtered_Funnel");
+        put(into, "Kinetic_Filtered_Funnel");
+        var source = BeltGate.at(world, at.x, at.y, at.z);
+        var dest = BeltGate.at(world, into.x, into.y, into.z);
+        if (!test.expect(source != null && dest != null, "two filtered funnels to copy between")) return;
+        source.sample(0, card);
+        source.amount(12);
+        source.flow(BeltGate.Flow.COLLECT);
+        if (!source.exact()) source.toggleExact();
+        var note = ControlNotes.copy(world, at, blank);
+        if (!test.expect(note != null && ControlNotes.paste(world, into, saved(note)) && dest.amount() == 12
+            && dest.exact() && dest.flow() == BeltGate.Flow.COLLECT
+            && HandlingFilter.read(dest.samples().getItemStack((short) 0)).accepts(stack),
+            "transfer a funnel filter, amount, flow and exact flag")) return;
+        put(into, Handling.ARM);
+        var arm = HandlingUnit.at(world, into.x, into.y, into.z);
+        if (!test.expect(arm != null && ControlNotes.paste(world, into, note) && arm.filter() != null
+            && arm.filter().accepts(stack) && !arm.filter().accepts(new ItemStack(CYAN)) && arm.cargo() == null,
+            "paste a funnel card on a mechanical arm without creating cargo")) return;
+        note = ControlNotes.copy(world, into, blank);
+        put(into, "Kinetic_Deployer");
+        var deployer = Deployer.at(world, into.x, into.y, into.z);
+        if (!test.expect(note != null && deployer != null && ControlNotes.paste(world, into, note)
+            && deployer.supplyRule() != null && deployer.supplyRule().accepts(stack) && ItemStack.isEmpty(deployer.hand()),
+            "copy the arm rule into an empty deployer without filling its hand")) return;
+        var fromHand = ControlNotes.copy(world, into, blank);
+        source.sample(0, null);
+        test.expect(fromHand != null && ControlNotes.paste(world, at, fromHand)
+            && source.amount() == 12 && source.exact()
+            && HandlingFilter.read(source.samples().getItemStack((short) 0)).accepts(stack),
+            "the shared filter leaves unrelated funnel settings intact");
+        put(at, "Kinetic_Sorting_Tunnel");
+        put(into, "Kinetic_Sorting_Tunnel");
+        source = BeltGate.at(world, at.x, at.y, at.z);
+        dest = BeltGate.at(world, into.x, into.y, into.z);
+        if (!test.expect(source != null && dest != null, "two sorting tunnels for a side-by-side copy")) return;
+        source.mode(BeltGate.Mode.FORCED_SPLIT);
+        source.toggleWindow(Direction.NORTH);
+        source.sample(0, card);
+        source.sample(3, new ItemStack(CYAN, 3));
+        dest.sample(1, stack);
+        var both = ControlNotes.copy(world, at, note);
+        var shared = both == null ? null : ClipboardBook.share(both, blank);
+        test.expect(shared != null && ClipboardBook.profiles(shared).size() == 2
+            && ControlNotes.paste(world, into, saved(shared)) && dest.mode() == source.mode()
+            && dest.windows() == source.windows() && ItemStack.isEmpty(dest.samples().getItemStack((short) 1))
+            && new ItemStack(CYAN).equals(dest.samples().getItemStack((short) 3))
+            && HandlingFilter.read(dest.samples().getItemStack((short) 0)).accepts(stack),
+            "copy four compass filters, windows and distribution mode through clipboard sharing");
+        if (shared != null && ClipboardBook.profiles(shared).size() == 2) {
+            var removed = ClipboardBook.profiles(shared).getLast().forget(shared);
+            test.expect(ClipboardBook.profiles(removed).size() == 1 && !ControlNotes.paste(world, into, removed),
+                "forget just the sorting tunnel preset");
+        }
+        clear(at);
+        clear(into);
+    }
+
     private void bearingPresets() {
         var board = new ItemStack(WorkshopKit.CLIPBOARD);
         var from = new Vector3i(x + 8, y + 5, z + 19);
@@ -379,6 +449,7 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(copy.step(i).equals(program.get(i)) && copy.playing() == -1, "copy program without playing step " + i);
         }
         bearingPresets();
+        routingPresets();
         var broken = board.withMetadata("WorkshopNote_Sequenced_Gearshift", Codec.INT_ARRAY, new int[]{42});
         test.expect(!ControlNotes.paste(world, control(7, true), broken) && copy.step(0).equals(program.getFirst()),
             "incomplete clipboard data never partly overwrites a program");

@@ -150,6 +150,13 @@ public final class HandlingUnit implements Component<ChunkStore> {
     public int inFlight() { return flights.size(); }
     @Nullable public ItemStack cargo() { return airborne() ? flights.getFirst().cargo : cargo; }
     @Nullable public HandlingFilter filter() { return filter; }
+
+    /** A clipboard can change a supply rule without replacing routes or cargo. */
+    public boolean configureFilter(@Nullable HandlingFilter rule) {
+        if (rule != null && !rule.ready()) return false;
+        filter = rule;
+        return true;
+    }
     public Stage stage() { return airborne() ? Stage.FLIGHT : stage; }
     public int batchSize() { return BATCHES[batch]; }
     public int launchSize() { return Math.max(0, launchSize); }
