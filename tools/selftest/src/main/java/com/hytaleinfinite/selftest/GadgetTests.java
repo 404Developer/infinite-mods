@@ -839,8 +839,14 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             visitor.keepUp(true);
             test.place(at.x, at.y, at.z, "Kinetic_Mechanical_Piston", Direction.UP);
         });
-        test.later(wheel + delay, () -> visitor.input("Kinetic_Toolbox_Wheel",
-            com.hypixel.hytale.protocol.InputActionTrigger.Started));
+        test.later(wheel + delay, () -> {
+            var current = ref.getStore().getComponent(ref, HeadRotation.getComponentType());
+            current.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
+                new Vector3d(at.x + .5, at.y + .5, at.z + .5)));
+            var target = com.hytaleinfinite.kinetic.workshop.WorkshopAim.find(world, ref, 8);
+            test.expect(at.equals(target), "aim at the piston before pressing the shortcut · " + target + " for " + at);
+            visitor.input("Kinetic_Toolbox_Wheel", com.hypixel.hytale.protocol.InputActionTrigger.Started);
+        });
         test.later(wheel + delay + 4, () -> {
             test.expect(visitor.hasPage(), "the tool shortcut opens the wrench direction selector");
             visitor.hover("EAST", true);

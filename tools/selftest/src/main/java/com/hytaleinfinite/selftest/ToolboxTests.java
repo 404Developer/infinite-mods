@@ -236,6 +236,7 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
         var links = store.getComponent(ref, ToolboxLinks.type());
         visitor.input("Kinetic_Toolbox_Wheel", com.hypixel.hytale.protocol.InputActionTrigger.Started);
         test.later(6, () -> {
+            visitor.input("Kinetic_Toolbox_Wheel", com.hypixel.hytale.protocol.InputActionTrigger.Completed);
             int choice = -1;
             for (int i = 0; i < 8; i++) if ("Bridge kit".equals(visitor.text("Name" + i))) choice = i;
             if (!test.expect(choice >= 0 && visitor.hasPage() && visitor.slots("Icon" + choice).contains("1 " + ID),
