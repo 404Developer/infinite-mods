@@ -125,10 +125,12 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         var encoded = BlueprintStation.CODEC.encode(station, new ExtraInfo());
         var restored = BlueprintStation.CODEC.decode(encoded, new ExtraInfo());
         test.expect(encoded.equals(BlueprintStation.CODEC.encode(station.clone(), new ExtraInfo()))
-                && !restored.running() && restored.contents().equals(station.contents())
+                && restored.running() == (station.running() && station.mode() != BlueprintStation.Mode.REPLACE)
+                && (!restored.running() || restored.status().equals("Waiting for the operator") || restored.paused())
+                && restored.projectile() == null && restored.contents().equals(station.contents())
                 && restored.progress() == station.progress() && restored.transform().equals(station.transform())
                 && restored.offset().equals(station.offset()) && restored.total() == station.total(),
-            "drawings, progress and stock survive a save without reusing permission to print");
+            "drawings, progress and stock survive a save without retaining a live approval or projectile");
         return restored;
     }
 

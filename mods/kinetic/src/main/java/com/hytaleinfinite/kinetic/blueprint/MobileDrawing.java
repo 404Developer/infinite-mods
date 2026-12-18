@@ -7,11 +7,6 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
@@ -60,16 +55,8 @@ public final class MobileDrawing {
         var plan = BlueprintPlan.read(sheet);
         if (plan == null) return null;
         var dimension = world.getWorldConfig().getUuid();
-        String id;
-        try {
-            var digest = MessageDigest.getInstance("SHA-256");
-            digest.update(ByteBuffer.allocate(32).putLong(dimension.getMostSignificantBits())
-                .putLong(dimension.getLeastSignificantBits()).putLong(BlockPos.pack(at.x, at.y, at.z))
-                .putInt(pose.turns()).putInt(pose.mirror()).array());
-            id = HexFormat.of().formatHex(digest.digest(BlueprintArchive.pack(plan.drawing())));
-        } catch (IOException | NoSuchAlgorithmException invalid) {
-            return null;
-        }
+        String id = DrawingKey.of(world, at, pose.turns(), pose.mirror(), plan);
+        if (id == null) return null;
         var cells = new Long2ObjectOpenHashMap<BlueprintPlan.Cell>();
         for (var cell : pose.layout(plan).cells()) {
             var shape = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());

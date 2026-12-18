@@ -21,6 +21,8 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
@@ -596,7 +598,54 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 Blocks.place(world, x + 4 + i, y + 3, z + 9, "air", RotationTuple.NONE);
             }
             if (mode != GameMode.Creative) Player.setGameMode(actor, mode, store);
-            done.run();
+            test.later(6, () -> resume(player, printer, at, done));
+        });
+    }
+
+    private BlueprintStation reload(Vector3i at, BlueprintStation station) {
+        @SuppressWarnings("unchecked")
+        var type = (ComponentType<ChunkStore, BlueprintStation>) ChunkStore.REGISTRY.getData().getComponentType("KineticBlueprint");
+        var entity = BlockModule.getBlockEntity(world, at.x, at.y, at.z);
+        var data = BlueprintStation.CODEC.encode(station, new ExtraInfo());
+        var copy = BlueprintStation.CODEC.decode(data, new ExtraInfo());
+        test.expect(data.equals(BlueprintStation.CODEC.encode(station.clone(), new ExtraInfo()))
+            && data.equals(BlueprintStation.CODEC.encode(copy, new ExtraInfo())), "the printer save and live copy agree exactly");
+        entity.getStore().replaceComponent(entity, type, copy);
+        return station(4);
+    }
+
+    private void resume(PretendPlayer player, BlueprintStation printer, Vector3i at, Runnable done) {
+        for (short i = 1; i < printer.inventory().getCapacity(); i++) printer.inventory().removeItemStackFromSlot(i);
+        printer.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 2));
+        printer.inventory().setItemStackForSlot((short) 2, new ItemStack(BlueprintStation.POWDER));
+        if (printer.skip()) printer.click(world, at.x, at.y, at.z, player.ref(), "Missing");
+        for (String action : List.of("Preview", "Print", "Pause")) printer.click(world, at.x, at.y, at.z, player.ref(), action);
+        var paused = reload(at, printer);
+        int charge = paused.shots();
+        test.later(8, () -> {
+            test.expect(paused != null && paused != printer && paused.running() && paused.paused()
+                && paused.progress() == 0 && paused.shots() == charge && count(STONE, paused.inventory()) == 2,
+                "a saved operator pause survives eight loaded ticks with the full stock");
+            paused.click(world, at.x, at.y, at.z, player.ref(), "Pause");
+        });
+        test.later(19, () -> {
+            var next = reload(at, paused);
+            test.expect(next != null && next.running() && next.progress() == 1 && next.projectile() == null
+                && next.status().contains("operator") && count(STONE, next.inventory()) == 1,
+                "a running order reloads at the first unpaid cell with no inherited placement approval · " + next.status());
+            player.stand(x + 30.5, y + 1, z + 7.5);
+            test.later(27, () -> {
+                test.expect(next.progress() == 2 && next.running() && next.status().startsWith("Need ")
+                    && next.shots() == (charge == 0 ? 398 : charge - 2) && count(STONE, next.inventory()) == 0
+                    && STONE.equals(Blocks.type(world, x + 4, y + 3, z + 9).getId())
+                    && STONE.equals(Blocks.type(world, x + 5, y + 3, z + 9).getId()),
+                    "the same operator beyond sixteen blocks resumes without a second preview, paying once for each cell · " + next.status());
+                player.stand(x + 4.5, y, z + 6.5);
+                next.click(world, at.x, at.y, at.z, player.ref(), "Stop");
+                for (int i = 0; i < 2; i++) Blocks.place(world, x + 4 + i, y + 3, z + 9, "air", RotationTuple.NONE);
+                test.expect(!reload(at, next).running(), "an explicit stop clears the saved order");
+                done.run();
+            });
         });
     }
 
