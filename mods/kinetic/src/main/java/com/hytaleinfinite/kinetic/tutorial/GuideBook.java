@@ -68,8 +68,8 @@ public final class GuideBook {
         String preferred = switch (block) {
             case "Kinetic_Belt", "Kinetic_Funnel" -> "belt";
             case "Kinetic_Chute" -> "chutes";
-            case "Kinetic_Boiler_Gauge" -> "steam";
-            case "Kinetic_Fluid_Tank", "Kinetic_Apiary", "Kinetic_Cauldron" -> "pump";
+            case "Kinetic_Boiler_Gauge" -> "whistles";
+            case "Kinetic_Fluid_Tank" -> "pump";
             case "Kinetic_Pulse_Repeater" -> "sequence";
             case "Kinetic_Chain_Junction" -> "chain";
             case "Kinetic_Mobile_Deployer" -> "tend";
@@ -370,6 +370,66 @@ public final class GuideBook {
                 "Align the Glass Fluid Pipe with the outlet. Wrench the pump if its arrow points toward the source."),
             step("Fluid_Tank", "Reach",
                 "Check the far tank with the Probe. Keep storage or the next driven pump within 16 blocks.")),
+
+        lesson("valves", "Stop and filter a line", Section.SUPPLY, Scene.PIPE,
+            "valve stop reverse wrench sample card steam oil water lava industrial filter pump head",
+            "The valve holds its last setting when stopped. Let the wheel reach the other end to change the flow.",
+            step("Fluid_Valve", "Valve",
+                "Fit the valve across a pumped pipe. Positive rotation opens it and reverse closes it. At 16 RPM a full stroke takes one second."),
+            step("Filtered_Fluid_Pipe", "Filter",
+                "Press F with a filled container or a filter listing containers. Wrench the middle to clear the sample and choose another liquid."),
+            step("Industrial_Filter", "Refinery",
+                "For oil products or steam fit an Industrial Filter. Wrench its centre to choose a fluid. Wrench either end to cut or rejoin it.")),
+
+        lesson("pour", "A bottling line", Section.SUPPLY, Scene.PIPE,
+            "bottle fill bucket cauldron pour drain grate spout transfer honey drink spray",
+            "Pump unwanted liquid out first. A cauldron holds a single liquid, up to 1,000 mB.",
+            step("Spout", "Spout",
+                "Put a Spout one or two blocks over a Depot or a Belt. Feed it from a pipe and bring empty containers under the nozzle."),
+            step("Cauldron", "Pot",
+                "Try a Copper Cauldron instead of a Depot. Each pour adds 250 mB. Four measures fill the cauldron."),
+            step("Item_Drain", "Drain",
+                "Use the grate with a filled container to empty it. Crouch and use to set the container down. Pump the liquid out again.")),
+
+        lesson("hive", "From hive to jar", Section.PRODUCTION, Scene.FARM,
+            "honey bee hive flowers pollinate apiary bottle apple fruit spout funnel",
+            "Keep the area loaded. Empty the Apiary to start the next batch.",
+            step("Apiary", "Hive",
+                "Set a flower within two blocks of the Apiary, at most one level higher or lower. Wait 30 seconds for 250 mB of honey."),
+            step("Honey_Bottle", "Bottle",
+                "Use an empty bottle on the Apiary. Drink the honey, empty the bottle at an Item Drain or pump from the Apiary directly."),
+            step("Honeyed_Apple", "Glaze",
+                "Pump honey to a Spout above a Depot. Set down an apple and wait for a 100 mB glaze. Hold right-click to eat it.")),
+
+        lesson("bakery", "Orchard bakery", Section.PRODUCTION, Scene.HEAT,
+            "fruit berries apple dough roll bake pie tart grain stove smoking food oven",
+            "Bake in smoky air or at a Chef’s Stove. A stream through lava is too hot for pastry.",
+            step("Raw_Roll", "Roll",
+                "At the Cooking Station put Grain Mix together with dough for two raw rolls. Bake them for your lunch."),
+            step("Filled_Tart", "Pastry",
+                "Prepare a tart at the Cooking Station with one Grain Mix, one apple and three red berries. Set it on a Depot."),
+            step("Orchard_Tart", "Bake",
+                "Aim a powered Fan through an Ember Screen at the Depot. Wait for the crust to brown. Pack the tart with a roll and stew for two lunches.")),
+
+        lesson("sweets", "A chocolate kitchen", Section.PRODUCTION, Scene.HEAT,
+            "cocoa barley spiral nibs chocolate bar milk honey sweet nib heated basin compact hot drink bottle",
+            "A heated Mixer can melt a Chocolate Bar back into 250 mB of liquid chocolate.",
+            step("Spiral_Nibs", "Nibs",
+                "Put two Spiral Nibs in a Basin. Supply 250 mB of honey and 750 mB of milk. Run a heated Mixer overhead to make 1,000 mB of chocolate."),
+            step("Chocolate_Bar", "Bar",
+                "Pipe the liquid into a Basin under a Press. Compact 250 mB into one Chocolate Bar, then collect it from the Basin."),
+            step("Hot_Chocolate", "Drink",
+                "For a drink, send 250 mB to a Spout above a bottle instead. Drink the Hot Chocolate to restore stamina.")),
+
+        lesson("whistles", "Tune a steam whistle", Section.POWER, Scene.PIPE,
+            "boiler level gauge whistle extension brass pipe register pitch heat note",
+            "Try passive heat for a whistle. A whistle needs heat even when the boiler has no water.",
+            step("Boiler_Gauge", "Dial",
+                "Fit the gauge to a heated tank. Wrench it to select pressure, water or heat. The front sends that reading as a signal."),
+            step("Steam_Whistle", "Whistle",
+                "Fit a Steam Whistle to the side or top and power it with a signal. Use to change register. Wrench the base to step through thirteen notes."),
+            step("Whistle_Extension", "Length",
+                "Add up to six extensions to the mouth. Each full tube lowers the top note by two semitones. Wrench the last one to halve its length.")),
 
         lesson("hose", "Lower a hose", Section.SUPPLY, Scene.HOIST,
             "pool fill drain lava hose water depth",

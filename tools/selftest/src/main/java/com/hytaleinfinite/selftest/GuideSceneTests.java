@@ -34,6 +34,24 @@ record GuideSceneTests(SelfTest test) {
             count++;
             for (int i = 0; i < 3; i++) sample(lesson, i);
             switch (lesson.key()) {
+                case "valves" -> {
+                    var shut = GuideScene.frame(lesson, 0, .999).pieces();
+                    var open = GuideScene.frame(lesson, 0, 1).pieces();
+                    var closing = GuideScene.frame(lesson, 0, 2.999).pieces();
+                    var end = GuideScene.frame(lesson, 0, 3).pieces();
+                    test.expect(shut.stream().anyMatch(p -> p.state().equals("Shut7"))
+                            && open.stream().anyMatch(p -> p.state().equals("Open"))
+                            && closing.stream().anyMatch(p -> p.state().equals("ReversePassing1"))
+                            && end.stream().noneMatch(p -> p.name().equals("flow")),
+                        "a 16 RPM valve takes one second each way and passes liquid until fully shut");
+                }
+                case "pour" -> {
+                    for (int i = 1; i <= 4; i++) {
+                        var stage = "Honey" + i;
+                        test.expect(GuideScene.frame(lesson, 1, i * 1.2 + .01).pieces().stream()
+                            .anyMatch(p -> p.state().equals(stage)), "quarter bucket reaches " + stage);
+                    }
+                }
                 case "roof" -> {
                     var wax = GuideScene.frame(lesson, 1, 7.5).pieces();
                     var clean = GuideScene.frame(lesson, 2, 7.5).pieces();
