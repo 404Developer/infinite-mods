@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
+import java.util.List;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
@@ -16,8 +17,8 @@ public final class SymmetryCompass {
     public static final String ID = "Kinetic_Symmetry_Compass";
     private static final String BREAKING = "MirrorBreaking";
     private static final String CENTRE = "CompassCentre", WORLD = "CompassWorld", SETTING = "CompassMode";
-    private static final String[] MODES = {"X", "Z", "Cross XZ", "Spin 90°", "X + Y + Z", "Y", "X + Y", "Z + Y",
-        "Diagonal /", "Diagonal \\", "Diagonal cross", "Diagonal cross + Y"};
+    public static final List<String> MODES = List.of("X", "Z", "Cross XZ", "Spin 90°", "X + Y + Z", "Y", "X + Y", "Z + Y",
+        "Diagonal /", "Diagonal \\", "Diagonal cross", "Diagonal cross + Y");
 
     private SymmetryCompass() {}
 
@@ -45,10 +46,10 @@ public final class SymmetryCompass {
         }
     }
 
-    private static int mode(ItemStack stack) {
+    public static int mode(ItemStack stack) {
         try {
             Integer value = stack.getFromMetadataOrNull(SETTING, Codec.INTEGER);
-            if (value != null && value >= 1 && value <= MODES.length) return value;
+            if (value != null && value >= 1 && value <= MODES.size()) return value;
         } catch (RuntimeException ignored) {
             // A damaged selector can be reset with the tool.
         }
@@ -90,7 +91,7 @@ public final class SymmetryCompass {
         if (primary && crouch) {
             held = held.withMetadata(BREAKING, Codec.BOOLEAN, !breaking(held));
         } else if (primary) {
-            mode = mode % MODES.length + 1;
+            mode = mode % MODES.size() + 1;
             held = held.withMetadata(SETTING, Codec.INTEGER, mode);
         } else if (crouch) {
             held = held.withMetadata(WORLD, Codec.STRING, "");
@@ -98,9 +99,21 @@ public final class SymmetryCompass {
             held = held.withMetadata(CENTRE, Codec.LONG, BlockPos.pack(aim.x, aim.y, aim.z))
                 .withMetadata(WORLD, Codec.STRING, world.getWorldConfig().getUuid().toString());
         } else return new Setting(held, "Aim at a loaded block within 50 blocks to set the centre");
+        return describe(world, held, mode);
+    }
+
+    public static String location(World world, ItemStack held) {
         Mark mark = read(world, held);
-        String location = mark == null ? "Off" : BlueprintPreview.coordinates(mark.pivot);
-        String name = MODES[mode - 1] + "   ·   " + location + (breaking(held) ? "   ·   Break on" : "   ·   Build only");
+        return mark == null ? "Off" : BlueprintPreview.coordinates(mark.pivot);
+    }
+
+    public static Setting choose(World world, ItemStack held, int mode) {
+        if (mode < 1 || mode > MODES.size()) throw new IllegalArgumentException("Invalid compass mode");
+        return describe(world, held.withMetadata(SETTING, Codec.INTEGER, mode), mode);
+    }
+
+    private static Setting describe(World world, ItemStack held, int mode) {
+        String name = MODES.get(mode - 1) + "   ·   " + location(world, held) + (breaking(held) ? "   ·   Break on" : "   ·   Build only");
         var tooltip = new ItemDisplayMetadata(Message.raw("Symmetry Compass   ·   " + name),
             held.getItem().getDescriptionTranslationMessage());
         return new Setting(held.withMetadata(ItemDisplayMetadata.KEYED_CODEC, tooltip), name);

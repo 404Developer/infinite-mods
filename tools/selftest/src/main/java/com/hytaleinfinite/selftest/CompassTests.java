@@ -2,6 +2,7 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.InputActionTrigger;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
@@ -136,12 +137,49 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, x, y + d, z, "air", TURN);
             }
             bag.clear();
-            fixtures(visitor, bag, () -> {
+            fixtures(visitor, bag, () -> wheel(visitor, bar, () -> {
                 head.setRotation(old);
                 all.clear();
                 if (active != 0) hotbar.setActiveSlot(active, ref, store);
                 then.run();
-            });
+            }));
+        });
+    }
+
+    private void wheel(PretendPlayer visitor, ItemContainer bar, Runnable then) {
+        var slot = (short) 0;
+        var pivot = new Vector3i(x, y, z);
+        var mark = SymmetryCompass.adjust(world, new ItemStack(SymmetryCompass.ID), pivot, false, false);
+        var compass = SymmetryCompass.adjust(world, mark.item(), null, true, true).item();
+        bar.setItemStackForSlot(slot, compass);
+        visitor.keepUp(true);
+        var key = "Kinetic_Toolbox_Wheel";
+        visitor.input(key, InputActionTrigger.Started);
+        test.later(6, () -> {
+            test.expect(visitor.hasPage(), "hold the tool key for the twelve compass modes");
+            visitor.hover("Plane5", true);
+        });
+        test.later(11, () -> {
+            test.expect(compass.equals(bar.getItemStack(slot)), "pointing at a compass mode alone changes nothing");
+            visitor.hover("Plane1", false);
+            visitor.input(key, InputActionTrigger.Completed);
+        });
+        test.later(21, () -> {
+            var selected = bar.getItemStack(slot);
+            test.expect(!visitor.hasPage() && SymmetryCompass.mode(selected) == 5
+                    && SymmetryCompass.location(world, selected).equals(SymmetryCompass.location(world, compass))
+                    && SymmetryCompass.choose(world, selected, 5).message().contains("Break on"),
+                "release over X + Y + Z without moving the centre or changing matching breaks");
+            visitor.input(key, InputActionTrigger.Started);
+        });
+        test.later(26, () -> {
+            visitor.hover("Plane4", true);
+            visitor.input(key, InputActionTrigger.Canceled);
+        });
+        test.later(36, () -> {
+            test.expect(!visitor.hasPage() && SymmetryCompass.mode(bar.getItemStack(slot)) == 5,
+                "canceling a held compass choice leaves the previous mode in place");
+            then.run();
         });
     }
 

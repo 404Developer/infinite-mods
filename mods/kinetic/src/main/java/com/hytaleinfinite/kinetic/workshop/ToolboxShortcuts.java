@@ -53,7 +53,8 @@ final class ToolboxShortcuts {
         var world = ref.getStore().getExternalData().getWorld();
         Runnable action = () -> {
             if (pick) pick(world, player, ref, null);
-            else if (!WrenchPage.shortcut(world, player, ref, trigger) && trigger == InputActionTrigger.Started)
+            else if (!WrenchPage.shortcut(world, player, ref, trigger)
+                    && !CompassWheel.shortcut(world, player, ref, trigger) && trigger == InputActionTrigger.Started)
                 wheel(world, player, ref);
         };
         if (world.isInThread()) action.run();

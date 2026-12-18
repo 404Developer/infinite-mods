@@ -1,0 +1,215 @@
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 754, Height: 470);
+    Group { Anchor: (Left: 0, Top: 0, Width: 754, Height: 470); Background: #132633; }
+    Group { Anchor: (Left: 0, Top: 0, Width: 754, Height: 4); Background: #c38a46; }
+    Group { Anchor: (Left: 20, Top: 78, Width: 714, Height: 1); Background: #365366; }
+    Label {
+      Anchor: (Left: 52, Top: 20, Width: 650, Height: 38);
+      Style: (FontSize: 25, RenderBold: true, TextColor: #ffe9b3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "SYMMETRY COMPASS";
+    }
+    Button #Plane1 {
+      Anchor: (Left: 98, Top: 99, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #21424e),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "X";
+    }
+    }
+    Button #Plane6 {
+      Anchor: (Left: 288, Top: 99, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #21424e),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Y";
+    }
+    }
+    Button #Plane2 {
+      Anchor: (Left: 478, Top: 99, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #21424e),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Z";
+    }
+    }
+    Button #Plane4 {
+      Anchor: (Left: 98, Top: 344, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #21424e),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Spin 90°";
+    }
+    }
+    Button #Plane5 {
+      Anchor: (Left: 288, Top: 344, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #21424e),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "X + Y + Z";
+    }
+    }
+    Button #Plane12 {
+      Anchor: (Left: 478, Top: 344, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #21424e),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Diagonal cross + Y";
+    }
+    }
+    Button #Plane3 {
+      Anchor: (Left: 28, Top: 165, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #193d45),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #b5f2e7, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Cross XZ";
+    }
+    }
+    Button #Plane7 {
+      Anchor: (Left: 28, Top: 224, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #193d45),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #b5f2e7, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "X + Y";
+    }
+    }
+    Button #Plane8 {
+      Anchor: (Left: 28, Top: 283, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #193d45),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #b5f2e7, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Z + Y";
+    }
+    }
+    Button #Plane9 {
+      Anchor: (Left: 548, Top: 165, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #203753),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #d1e3ff, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Diagonal /";
+    }
+    }
+    Button #Plane10 {
+      Anchor: (Left: 548, Top: 224, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #203753),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #d1e3ff, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Diagonal \\";
+    }
+    }
+    Button #Plane11 {
+      Anchor: (Left: 548, Top: 283, Width: 178, Height: 48);
+      Style: (
+        Default: (Background: #203753),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 178, Height: 48);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #d1e3ff, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Diagonal cross";
+    }
+    }
+    Group { Anchor: (Left: 228, Top: 165, Width: 298, Height: 166); Background: #0d1e29; }
+    Label #Status {
+      Anchor: (Left: 232, Top: 184, Width: 290, Height: 24);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #92bfc3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Selected {
+      Anchor: (Left: 232, Top: 214, Width: 290, Height: 56);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #ffe1a2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Location {
+      Anchor: (Left: 232, Top: 275, Width: 290, Height: 30);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #b2ccd3, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Hint {
+      Anchor: (Left: 20, Top: 410, Width: 714, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #b7d2da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Close {
+      Anchor: (Left: 696, Top: 24, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+  }
+}
