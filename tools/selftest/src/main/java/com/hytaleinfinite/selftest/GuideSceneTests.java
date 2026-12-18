@@ -1,0 +1,65 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.tutorial.GuideBook;
+import com.hytaleinfinite.kinetic.tutorial.GuideScene;
+import java.util.HashSet;
+import java.util.List;
+import org.bson.BsonDocument;
+import org.joml.Quaterniond;
+
+record GuideSceneTests(SelfTest test) {
+    void check() {
+        var options = KineticSettings.CODEC.decode(BsonDocument.parse("""
+            {"GuideFrameRate":-1,"GuideStepSeconds":200}
+            """), new ExtraInfo());
+        test.expect(options.guideFrameRate() == 0 && options.guideStepSeconds() == 45, "cap the lesson rate or disable the model");
+        int count = 0;
+        for (var lesson : GuideBook.LESSONS) {
+            if (!GuideScene.supports(lesson.key())) continue;
+            count++;
+            for (int i = 0; i < 3; i++) sample(lesson, i);
+            if (lesson.key().equals("ratio")) {
+                var a = GuideScene.frame(lesson, 1, 1).pieces();
+                var b = GuideScene.frame(lesson, 1, 1.125).pieces();
+                double large = spin(a, b, 0);
+                double small = spin(a, b, 1);
+                test.expect(Math.abs(large - Math.PI / 20) < 1e-6 && Math.abs(small + 2 * large) < 1e-6
+                        && Math.abs(a.get(0).center().distanceSquared(a.get(1).center()) - 2) < 1e-6,
+                    "the two wheels mesh on a diagonal and turn at +12 and -24 RPM");
+            }
+        }
+        test.expect(count == 6, "all six drive lessons have models · " + count);
+    }
+
+    private static double spin(List<GuideScene.Piece> a, List<GuideScene.Piece> b, int i) {
+        var q = new Quaterniond(a.get(i).rotation()).invert().mul(b.get(i).rotation());
+        return 2 * Math.atan2(q.y, q.w);
+    }
+
+    private void sample(GuideBook.Lesson lesson, int step) {
+        boolean focus = false, changed = false;
+        var problems = new HashSet<String>();
+        var first = GuideScene.frame(lesson, step, 0);
+        for (double time : new double[]{0, .25, .5, .8, 1, 1.25, 1.5, 2, 2.5, 3.25, 4, 4.625, 5, 6, 8, 12.5, 59.75}) {
+            var scene = GuideScene.frame(lesson, step, time);
+            if (scene.cue() == null || scene.cue().isBlank() || scene.cue().length() > 94) problems.add("cue");
+            var parts = scene.pieces();
+            changed |= !parts.equals(first.pieces());
+            if (parts.isEmpty() || parts.size() > 24) problems.add("size");
+            var names = new HashSet<String>();
+            for (var part : parts) {
+                var item = Item.getAssetMap().getAsset(part.item());
+                focus |= part.item().equals(lesson.steps().get(step).item());
+                if (item == null || !part.item().equals(item.getId()) || !names.add(part.name())) problems.add(part.item());
+                if (!part.center().isFinite() || part.center().length() > 4.5 || !part.rotation().isFinite()
+                        || Math.abs(part.rotation().lengthSquared() - 1) > 1e-6
+                        || !(part.size() > 0 && part.size() <= 2)) problems.add("pose " + part.name());
+            }
+        }
+        test.expect(focus && changed && problems.isEmpty(), "staged 3D lesson · " + lesson.key() + "/" + (step + 1)
+            + " · focus " + focus + " · motion " + changed + " · " + problems);
+    }
+}

@@ -87,6 +87,7 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void catalogue() {
+        new GuideSceneTests(test).check();
         recipes();
         Item item = Item.getAssetMap().getAsset(FieldGuide.ITEM);
         test.expect(item != null && FieldGuide.ITEM.equals(item.getId()) && item.getMaxStack() == 1
@@ -164,10 +165,82 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             finish.run();
             return;
         }
+        int[] model = {-1};
+        var pose = new com.hypixel.hytale.protocol.Position[1];
         sequence(0, () -> {
             test.expect(reader.text("Lesson").equals("Your first drive") && reader.seen().contains("#SceneDRIVE")
                 && reader.seen().contains("#Veil1") && reader.slots("Image0").equals(List.of("1 " + SHAFT))
                 && !FieldGuide.open(world, reader.ref()), "field guide opens one private illustrated first lesson");
+            test.expect(reader.seen().contains("#ModelOpen"), "the first drive offers a private 3D demonstration");
+            reader.click("ModelOpen");
+        }, () -> {
+            model[0] = projected(reader, SHAFT);
+            pose[0] = reader.position(model[0]);
+            test.expect(reader.seen().contains("#ModelPanel") && !reader.seen().contains("#BookPaper")
+                    && !reader.seen().contains("#LessonPanel") && !reader.seen().contains("#BookShade")
+                    && reader.text("ModelStep").startsWith("STEP 1") && model[0] >= 0 && pose[0] != null,
+                "3D mode sends only the reader a model without a world entity · " + model[0]);
+            reader.click("ModelPlay");
+        }, () -> {
+            pose[0] = reader.position(model[0]);
+            reader.click("Save");
+        }, () -> {
+            test.expect(reader.text("ModelPlayLabel").equals("Play") && pose[0] == reader.position(model[0])
+                    && bar.getItemStack(slot).getFromMetadataOrNull(MARK, Codec.STRING) == null,
+                "a paused model stays put and hidden controls cannot save");
+            reader.click("ModelFrame");
+        }, () -> {
+            test.expect(pose[0] != reader.position(model[0]) && reader.text("ModelPlayLabel").equals("Play"),
+                "single stepping updates a private transform and remains paused");
+            pose[0] = reader.position(model[0]);
+            reader.click("ModelRight");
+        }, () -> {
+            test.expect(pose[0] != reader.position(model[0]), "orbit the shaft in place while paused");
+            reader.click("ModelZoom");
+        }, () -> {
+            test.expect(reader.text("ModelZoomLabel").contains("130%"), "inspect a larger model");
+            reader.click("ModelTilt");
+        }, () -> {
+            test.expect(reader.text("ModelTiltLabel").contains("45"), "tilt down to inspect the top");
+            reader.click("ModelSpeed");
+        }, () -> {
+            test.expect(reader.text("ModelSpeedLabel").startsWith("½"), "half-speed playback is selectable");
+            reader.click("ModelNext");
+        }, () -> {
+            test.expect(reader.text("ModelStep").startsWith("STEP 2") && projected(reader, "Kinetic_Speed_Gauge") >= 0,
+                "adding a gauge to the shaft sends the new part");
+            reader.click("ModelHome");
+        }, () -> {
+            test.expect(reader.text("ModelPlayLabel").equals("Pause") && reader.text("ModelZoomLabel").contains("100%")
+                    && reader.text("ModelStep").startsWith("STEP 2"), "reset restores camera and time within a step");
+            reader.click("ModelBack");
+        }, () -> {
+            test.expect(projected(reader, "Kinetic_Speed_Gauge") < 0 && projected(reader, SHAFT) == model[0],
+                "a backward step removes only the gauge and keeps the shaft");
+            reader.click("ModelBook");
+        }, () -> {
+            test.expect(reader.item(model[0]) == null && reader.position(model[0]) == null
+                    && reader.seen().contains("#BookPaper") && reader.seen().contains("#LessonPanel"),
+                "returning to the book removes all its private models");
+            reader.click("ModelOpen");
+        }, () -> {
+            model[0] = projected(reader, SHAFT);
+            reader.dismiss();
+        }, () -> {
+            test.expect(model[0] >= 0 && reader.item(model[0]) == null && !reader.hasPage()
+                    && FieldGuide.open(world, reader.ref()), "Escape dismisses the projection and releases the reader");
+        }, () -> {
+            reader.click("ModelOpen");
+        }, () -> {
+            model[0] = projected(reader, SHAFT);
+            bar.setItemStackForSlot(slot, new ItemStack(SHAFT), false);
+            reader.click("ModelNext");
+        }, () -> {
+            test.expect(model[0] >= 0 && reader.item(model[0]) == null && !reader.hasPage(),
+                "putting the guide away rejects the click and removes the projection");
+            bar.setItemStackForSlot(slot, book, false);
+            test.expect(FieldGuide.open(world, reader.ref()), "open the illustrated book again");
+        }, () -> {
             reader.click("Next");
         }, () -> {
             test.expect(reader.text("Stage").startsWith("STEP 2") && !reader.seen().contains("#Veil1")
@@ -300,6 +373,11 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
                 "replacing a held guide closes the page and rejects a stale save");
             finish.run();
         });
+    }
+
+    private int projected(PretendPlayer reader, String item) {
+        return reader.displayNumbers(item).stream().filter(n -> world.getEntityStore().getRefFromNetworkId(n) == null)
+            .findFirst().orElse(-1);
     }
 
     private void sequence(int index, Runnable... steps) {

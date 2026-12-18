@@ -226,6 +226,15 @@ final class PretendPlayer {
         return left;
     }
 
+    Set<Integer> displayNumbers(String item) {
+        var result = new java.util.HashSet<Integer>();
+        items.forEach((number, seen) -> {
+            if (seen.item != null && seen.item.overrideDroppedItemAnimation && item.equals(seen.item.itemId)
+                    && places.containsKey(number)) result.add(number);
+        });
+        return result;
+    }
+
     /** The items they see in the world near a point that lie still there, and how high each is. */
     Map<Double, String> stills(double x, double z) {
         Map<Double, String> stills = new TreeMap<>();

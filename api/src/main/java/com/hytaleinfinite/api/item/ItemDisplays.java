@@ -80,6 +80,9 @@ public final class ItemDisplays {
     private static final double[] PILE_SHIFTS = {0, 0.035, -0.035};
     /** How big an item lying in the world is, against its model as a block would show it. */
     private static final double DRAWN = 0.53;
+    /** Scale a native item display to a fraction of its full block model. */
+    public static float blockScale(double blocks) { return (float) (blocks / DRAWN); }
+
     /** The least and the most that a thing in a pile is lifted over the one under it, in blocks. */
     private static final double LEAST_LIFT = 0.04;
     private static final double MOST_LIFT = 0.2;

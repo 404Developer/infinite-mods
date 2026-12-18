@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook.Lesson;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook.Scene;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook.Section;
@@ -23,9 +24,10 @@ import org.joml.Vector3i;
 final class GuidePage extends BlockScreen {
     private static final String MARK = "KineticFieldPage";
     private static final int ROWS = 6;
-    private static final List<String> BUTTONS = java.util.stream.Stream.concat(RecipeBrowser.BUTTONS.stream(), List.of("GroupPrev", "GroupNext", "PrevIndex", "NextIndex",
+    private static final List<String> BUTTONS = java.util.stream.Stream.of(RecipeBrowser.BUTTONS, GuideProjection.BUTTONS,
+        List.of("GroupPrev", "GroupNext", "PrevIndex", "NextIndex",
         "Read0", "Read1", "Read2", "Read3", "Read4", "Read5", "Choose0", "Choose1", "Choose2",
-        "Back", "Play", "Next", "Save", "Resume").stream()).toList();
+        "Back", "Play", "Next", "Save", "Resume")).flatMap(List::stream).toList();
 
     private final ItemContainer inventory;
     private final short slot;
@@ -41,6 +43,7 @@ final class GuidePage extends BlockScreen {
     private int savedStep;
     private boolean changing, playing, recipes;
     private RecipeBrowser browser;
+    private GuideProjection projection;
     private long advanceAt, soundAt;
 
     GuidePage(PlayerRef player, World world, InventoryComponent.Hotbar bar, String target, boolean recipes) {
@@ -120,6 +123,7 @@ final class GuidePage extends BlockScreen {
 
     @Override
     protected void input(@Nonnull String field, @Nonnull String value) {
+        if (projection != null) return;
         if (recipes) {
             if ("RecipeSearch".equals(field)) {
                 browser.search(value);
@@ -146,6 +150,23 @@ final class GuidePage extends BlockScreen {
     protected void click(@Nonnull String button) {
         // A search event and a click on an old row can arrive together, before a redraw.
         if (changing || !BUTTONS.contains(button)) return;
+        if (projection != null || GuideProjection.BUTTONS.contains(button)) {
+            if (recipes) return;
+            if (projection == null) {
+                if (!"ModelOpen".equals(button) || !GuideProjection.enabled(lesson)) return;
+                projection = new GuideProjection(world, playerRef, lesson, step);
+            } else if ("ModelBook".equals(button)) {
+                step = projection.step();
+                releaseView();
+            } else {
+                if (!GuideProjection.BUTTONS.contains(button)) return;
+                projection.click(button);
+            }
+            playing = false;
+            changing = true;
+            turnSound();
+            return;
+        }
         if (recipes && browser.refresh()) {
             changing = true;
             return;
@@ -167,7 +188,7 @@ final class GuidePage extends BlockScreen {
         if ("Play".equals(button)) {
             playing = !playing;
             if (playing && step == 2) step = 0;
-            advanceAt = world.getTick() + 6L * world.getTps();
+            advanceAt = world.getTick() + (long) KineticSettings.current().guideStepSeconds() * world.getTps();
         } else {
             playing = false;
             switch (button) {
@@ -206,7 +227,16 @@ final class GuidePage extends BlockScreen {
 
     @Override
     protected void show(@Nonnull View view) {
-        view.visible("#LessonPanel", !recipes);
+        view.visible("#BookShade", projection == null);
+        view.visible("#BookPaper", projection == null);
+        view.visible("#ModelPanel", projection != null);
+        view.visible("#LessonPanel", !recipes && projection == null);
+        view.visible("#ModelOpen", !recipes && projection == null && GuideProjection.enabled(lesson));
+        if (projection != null) {
+            projection.show(view);
+            changing = false;
+            return;
+        }
         view.visible("#RecipePanel", recipes);
         if (recipes) {
             browser.show(view);
@@ -257,12 +287,22 @@ final class GuidePage extends BlockScreen {
     }
 
     @Override
+    protected void releaseView() {
+        if (projection != null) projection.clear();
+        projection = null;
+    }
+
+    @Override
     protected void showLive(@Nonnull View view) {
+        if (projection != null) {
+            projection.tick(view);
+            return;
+        }
         if (recipes && browser.refresh()) browser.show(view);
         if (playing && world.getTick() >= advanceAt) {
             step++;
             playing = step < 2;
-            advanceAt = world.getTick() + 6L * world.getTps();
+            advanceAt = world.getTick() + (long) KineticSettings.current().guideStepSeconds() * world.getTps();
             showStep(view);
             turnSound();
         }

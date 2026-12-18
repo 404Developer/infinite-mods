@@ -118,6 +118,9 @@ public abstract class BlockScreen extends CustomUIPage {
     /** Called on the world thread for an explicit Close, before dismissal. Escape skips this action. */
     protected void closeButton() {}
 
+    /** Release a private view once, including Escape, a replaced page or a missing target. */
+    protected void releaseView() {}
+
     /** Repeating controls can accept another press while the previous press is in flight. */
     protected boolean locksInterface(@Nonnull String button) { return true; }
 
@@ -418,7 +421,7 @@ public abstract class BlockScreen extends CustomUIPage {
 
     @Override
     public void onDismiss(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store) {
-        OPEN.remove(this);
+        if (OPEN.remove(this)) releaseView();
         super.onDismiss(ref, store);
     }
 
@@ -472,7 +475,7 @@ public abstract class BlockScreen extends CustomUIPage {
 
     /** Closes it, unless its player already has, and may have another page open by now. */
     private void shut() {
-        OPEN.remove(this);
+        if (OPEN.remove(this)) releaseView();
         if (isOpen()) {
             close();
         }

@@ -1,14 +1,21 @@
 // tools/art/infinite_art/field_guide_screen.py
 $C = "../../Common.ui";
 
-$C.@PageOverlay {
-  LayoutMode: Middle;
+Group {
+  LayoutMode: Full;
+  Group #BookShade {
+    Background: #0a1018(0.64);
+  }
   Group {
-    LayoutMode: Full;
-    Anchor: (Width: 1020, Height: 632);
-    Background: "Kinetic_Field_Guide/Front.png";
-
-    Group #LessonPanel {
+    LayoutMode: Middle;
+    Group {
+      LayoutMode: Full;
+      Anchor: (Width: 1020, Height: 632);
+      Group #BookPaper {
+        Anchor: (Left: 0, Top: 0, Width: 1020, Height: 632);
+        Background: "Kinetic_Field_Guide/Front.png";
+      }
+      Group #LessonPanel {
       LayoutMode: Full;
       Anchor: (Width: 1020, Height: 632);
       Visible: false;
@@ -349,9 +356,24 @@ $C.@PageOverlay {
     }
 
     Label #Rubric {
-      Anchor: (Left: 554, Top: 40, Width: 322, Height: 26);
+      Anchor: (Left: 554, Top: 40, Width: 234, Height: 26);
       Style: (FontSize: 14, RenderBold: true, TextColor: #804516, VerticalAlignment: Center);
       Text: "";
+    }
+
+    Button #ModelOpen {
+      Anchor: (Left: 798, Top: 32, Width: 74, Height: 36);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Save.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/SaveHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/SavePressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 70, Height: 36);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.model;
+    }
     }
 
     Label #Lesson {
@@ -705,7 +727,7 @@ $C.@PageOverlay {
     }
     }
     }
-    Group #RecipePanel {
+      Group #RecipePanel {
       LayoutMode: Full;
       Anchor: (Width: 1020, Height: 632);
       Visible: false;
@@ -1898,7 +1920,212 @@ $C.@PageOverlay {
     }
     }
     }
-    Button #Close {
+      Group #ModelPanel {
+      LayoutMode: Full;
+      Anchor: (Width: 1020, Height: 632);
+      Visible: false;
+      Group {
+      Anchor: (Left: 4, Top: 0, Width: 1012, Height: 74);
+      Background: #111f2b(0.96);
+    }
+
+    Group {
+      Anchor: (Left: 4, Top: 476, Width: 1012, Height: 152);
+      Background: #111f2b(0.96);
+    }
+
+    ItemGrid #ModelIcon {
+      Anchor: (Left: 14, Top: 6, Width: 60, Height: 60);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 60, SlotIconSize: 58, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+
+    Label #ModelName {
+      Anchor: (Left: 86, Top: 2, Width: 606, Height: 38);
+      Style: (FontSize: 23, RenderBold: true, TextColor: #fff5d9, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #ModelStep {
+      Anchor: (Left: 86, Top: 38, Width: 606, Height: 28);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ecc27c, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #ModelHome {
+      Anchor: (Left: 698, Top: 14, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.resetModel;
+    }
+    }
+
+    Button #ModelBook {
+      Anchor: (Left: 834, Top: 14, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.backToBook;
+    }
+    }
+
+    Button #ModelLeft {
+      Anchor: (Left: 14, Top: 256, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Left.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/LeftHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/LeftPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Button #ModelRight {
+      Anchor: (Left: 948, Top: 256, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Right.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RightHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RightPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Label #ModelCue {
+      Anchor: (Left: 10, Top: 478, Width: 1000, Height: 44);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #ModelBack {
+      Anchor: (Left: 26, Top: 526, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.previousStep;
+    }
+    }
+
+    Button #ModelNext {
+      Anchor: (Left: 166, Top: 526, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.nextStep;
+    }
+    }
+
+    Button #ModelPlay {
+      Anchor: (Left: 306, Top: 526, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ModelPlayLabel {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #ModelFrame {
+      Anchor: (Left: 446, Top: 526, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.modelFrame;
+    }
+    }
+
+    Button #ModelSpeed {
+      Anchor: (Left: 586, Top: 526, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ModelSpeedLabel {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #ModelZoom {
+      Anchor: (Left: 726, Top: 526, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ModelZoomLabel {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #ModelTilt {
+      Anchor: (Left: 866, Top: 526, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #ModelTiltLabel {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Label {
+      Anchor: (Left: 20, Top: 576, Width: 980, Height: 36);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #b5c6d2, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.modelHint;
+    }
+    }
+      Button #Close {
       Anchor: (Left: 970, Top: 6, Width: 42, Height: 42);
       Style: (
         Default: (Background: "Kinetic_Field_Guide/Close.png"),
@@ -1907,6 +2134,7 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
 
+    }
     }
   }
 }

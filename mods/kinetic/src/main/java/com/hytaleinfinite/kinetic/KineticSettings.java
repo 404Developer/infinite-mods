@@ -290,6 +290,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("ZincMaxHeight", Codec.INTEGER),
             (s, v) -> s.zincMaxHeight = Math.clamp(v, 0, 319), s -> s.zincMaxHeight)
         .documentation("Highest world height for zinc, inclusive. Below the minimum disables generation.").add()
+        .append(new KeyedCodec<>("GuideFrameRate", Codec.INTEGER),
+            (s, v) -> s.guideFrameRate = Math.clamp(v, 0, 30), s -> s.guideFrameRate)
+        .documentation("Maximum private 3D lesson updates per second and reader. Zero keeps only the illustrated pages.").add()
+        .append(new KeyedCodec<>("GuideStepSeconds", Codec.INTEGER),
+            (s, v) -> s.guideStepSeconds = Math.clamp(v, 2, 45), s -> s.guideStepSeconds)
+        .documentation("Seconds between Field Guide steps during automatic page playback.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -438,6 +444,9 @@ public final class KineticSettings {
     private int zincMinHeight = 8;
     private int zincMaxHeight = 95;
 
+    private int guideFrameRate = 15;
+    private int guideStepSeconds = 6;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -520,6 +529,8 @@ public final class KineticSettings {
     public int zincClusterSize() { return zincClusterSize; }
     public int zincMinHeight() { return zincMinHeight; }
     public int zincMaxHeight() { return zincMaxHeight; }
+    public int guideFrameRate() { return guideFrameRate; }
+    public int guideStepSeconds() { return guideStepSeconds; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

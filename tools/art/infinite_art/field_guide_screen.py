@@ -472,7 +472,8 @@ def controls():
     yield button("NextIndex", "Right", 204, 242)
     yield label("IndexPage", 60, 242, 144, 19, 16, BLUE, True, True)
     yield button("Resume", "Resume", 31, 268, dynamic="Ribbon")
-    yield label("Rubric", 277, 20, 161, 13, 14, "#804516", True)
+    yield label("Rubric", 277, 20, 117, 13, 14, "#804516", True)
+    yield button("ModelOpen", "Save", 399, 16, caption="model", size=15)
     yield label("Lesson", 277, 32, 202, 17, 23, BLUE, True)
     yield button("Save", "Save", 441, 16, dynamic="MarkText", size=14)
     for i in range(3):
@@ -665,6 +666,31 @@ def save_all(pages):
     write_layout(pages)
 
 
+def model_controls():
+    # No scene blur or backing under the moving models. Only the two control strips are opaque.
+    for y, height in ((0, 37), (238, 76)):
+        yield f"""Group {{
+      {anchor(2, y, 506, height)}
+      Background: #111f2b(0.96);
+    }}"""
+    yield item("ModelIcon", 7, 3, 30)
+    yield label("ModelName", 43, 1, 303, 19, 23, CHALK, True)
+    yield label("ModelStep", 43, 19, 303, 14, 16, "#ecc27c", True)
+    yield button("ModelHome", "Action", 349, 7, caption="resetModel")
+    yield button("ModelBook", "Action", 417, 7, caption="backToBook")
+    yield button("ModelLeft", "Left", 7, 128)
+    yield button("ModelRight", "Right", 474, 128)
+    yield label("ModelCue", 5, 239, 500, 22, 18, CHALK, True, True)
+    yield button("ModelBack", "Action", 13, 263, caption="previousStep", size=15)
+    yield button("ModelNext", "Action", 83, 263, caption="nextStep", size=15)
+    yield button("ModelPlay", "Action", 153, 263, dynamic="ModelPlayLabel")
+    yield button("ModelFrame", "Action", 223, 263, caption="modelFrame")
+    yield button("ModelSpeed", "Action", 293, 263, dynamic="ModelSpeedLabel", size=15)
+    yield button("ModelZoom", "Action", 363, 263, dynamic="ModelZoomLabel", size=15)
+    yield button("ModelTilt", "Action", 433, 263, dynamic="ModelTiltLabel", size=15)
+    yield label("", 10, 288, 490, 18, 15, "#b5c6d2", False, True, "modelHint")
+
+
 def write_layout(pages):
     def panel(name, elements):
         body = "\n".join(line.rstrip() for line in "\n\n    ".join(elements).splitlines())
@@ -678,16 +704,25 @@ def write_layout(pages):
     text = f"""// tools/art/infinite_art/field_guide_screen.py
 $C = "../../Common.ui";
 
-$C.@PageOverlay {{
-  LayoutMode: Middle;
+Group {{
+  LayoutMode: Full;
+  Group #BookShade {{
+    Background: #0a1018(0.64);
+  }}
   Group {{
-    LayoutMode: Full;
-    Anchor: (Width: {2*W}, Height: {2*H});
-    Background: "{NAME}/Front.png";
-
-    {panel("LessonPanel", controls())}
-    {panel("RecipePanel", recipes())}
-    {button("Close", "Close", 485, 3)}
+    LayoutMode: Middle;
+    Group {{
+      LayoutMode: Full;
+      Anchor: (Width: {2*W}, Height: {2*H});
+      Group #BookPaper {{
+        {anchor(0,0,W,H)}
+        Background: "{NAME}/Front.png";
+      }}
+      {panel("LessonPanel", controls())}
+      {panel("RecipePanel", recipes())}
+      {panel("ModelPanel", model_controls())}
+      {button("Close", "Close", 485, 3)}
+    }}
   }}
 }}
 """
