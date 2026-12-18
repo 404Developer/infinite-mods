@@ -43,6 +43,7 @@ public final class WagonBody {
     private final Direction forward;
     private final List<Part> carried;
     final List<Part> doors;
+    private long[][] shapes;
     private List<Part> crewPositions;
     final List<Part> layout;
     private final int[] edges;
@@ -73,6 +74,15 @@ public final class WagonBody {
             carried = List.copyOf(stored);
         }
         doors = carried.stream().filter(p -> TrainDoors.panel(p.id())).toList();
+    }
+
+    long[] shape(int index) {
+        if (shapes == null) shapes = new long[carried.size()][];
+        if (shapes[index] == null) {
+            Part part = carried.get(index);
+            shapes[index] = WagonFurniture.shape(part.id, part.rotation);
+        }
+        return shapes[index];
     }
 
     /** Use glue on the rail under a parked wagon. Returns a count, zero for no wagon, or a refusal code. */

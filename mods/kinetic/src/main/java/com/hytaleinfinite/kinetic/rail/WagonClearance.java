@@ -3,7 +3,6 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
-import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -292,12 +291,12 @@ final class WagonClearance {
         int index = 0;
         for (var part : body.parts()) {
             boolean rider = index++ >= count;
-            int height = !rider && Gadgets.DOOR.equals(part.id()) ? 2 : 1;
-            for (int dy = 0; dy < height; dy++) {
-                int h = part.dy() + dy - (rider ? 1 : 0);
-                var from = a.center(part.dx(), h, part.dz(), forward);
-                var to = b.center(part.dx(), h, part.dz(), forward);
-                double margin = turn == 0 ? -FLUSH : turn * (2 + Math.sqrt(part.dx() * part.dx() + h * h + part.dz() * part.dz()));
+            for (long offset : rider ? WagonFurniture.SINGLE : body.shape(index - 1)) {
+                int dx = part.dx() + x(offset), dz = part.dz() + z(offset);
+                int h = part.dy() + y(offset) - (rider ? 1 : 0);
+                var from = a.center(dx, h, dz, forward);
+                var to = b.center(dx, h, dz, forward);
+                double margin = turn == 0 ? -FLUSH : turn * (2 + Math.sqrt(dx * dx + h * h + dz * dz));
                 double vertical = a.pitch() == b.pitch() ? -FLUSH : margin;
                 if (rider) {
                     // The chair pitches with the carriage, but a seated player stays upright.

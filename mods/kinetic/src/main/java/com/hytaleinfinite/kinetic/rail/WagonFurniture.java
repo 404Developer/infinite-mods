@@ -1,0 +1,80 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
+import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.meta.state.RespawnBlock;
+import com.hypixel.hytale.server.core.util.FillerBlockUtil;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import javax.annotation.Nullable;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+
+/** One paid block can occupy several cells. Filler cells take part in both clearance and landing. */
+final class WagonFurniture {
+    static final long[] SINGLE = {0};
+    private static final long[] DOOR = {0, pack(0, 1, 0)};
+
+    private WagonFurniture() {}
+
+    static boolean bench(String id) {
+        return switch (id) {
+            case "Bench_WorkBench", "Bench_Alchemy", "Bench_Arcane", "Bench_Armory", "Bench_Armour",
+                "Bench_Builders", "Bench_Cooking", "Bench_Farming", "Bench_Furniture", "Bench_Loom",
+                "Bench_Trough", "Bench_Weapon" -> true;
+            default -> false;
+        };
+    }
+
+    static boolean accepts(@Nullable BlockType type) {
+        if (type == null || type.isState() || type.getFarming() != null || type.getTickProcedure() != null
+            || type.getDamageToEntities() > 0 || type.getExplosionConfig() != null) return false;
+        String id = type.getId();
+        if (bench(id)) return type.getBench() != null;
+        if (!id.startsWith("Furniture_")) return false;
+        if (id.endsWith("_Bed")) return type.getBeds() != null;
+        return type.getBlockEntity() == null && (id.endsWith("_Table") || id.endsWith("_Stool")
+            || id.endsWith("_Chair") || id.endsWith("_Bench"));
+    }
+
+    @Nullable static String issue(World world, long pos, String id) {
+        int x = x(pos), y = y(pos), z = z(pos);
+        if (!Bonds.selectable(world, pos) || !BlockMotion.intact(world, pos) || Blocks.origin(world, x, y, z) != pos)
+            return "Check the furniture and its mounting";
+        if (id.endsWith("_Bed")) {
+            var bed = BlockEntities.get(RespawnBlock.getComponentType(), world, x, y, z);
+            if (bed == null || bed.getOwnerUUID() != null) return "Free the bed from its respawn point first";
+        }
+        if (bench(id)) {
+            var table = BlockEntities.get(BenchBlock.getComponentType(), world, x, y, z);
+            if (table == null || !table.getWindows().isEmpty()) return "Close the crafting bench first";
+            if (table.getTierLevel() > 1 || table.getUpgradeItems() != null && table.getUpgradeItems().length > 0)
+                return "Use an unmodified crafting bench";
+        }
+        return null;
+    }
+
+    static long[] shape(String id, int rotation) {
+        if (Gadgets.DOOR.equals(id)) return DOOR;
+        if (!id.startsWith("Furniture_") && !id.startsWith("Bench_")
+            || rotation < 0 || rotation >= RotationTuple.VALUES.length) return SINGLE;
+        var type = BlockType.getAssetMap().getAsset(id);
+        if (!accepts(type)) return SINGLE;
+        var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
+        if (bounds == null || !bounds.protrudesUnitBox()) return SINGLE;
+        var cells = new LongArrayList();
+        cells.add(0L);
+        FillerBlockUtil.forEachFillerBlock(bounds.get(rotation), (x, y, z) -> {
+            if ((x | y | z) != 0) cells.add(BlockPos.pack(x, y, z));
+        });
+        return cells.toLongArray();
+    }
+}

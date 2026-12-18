@@ -139,6 +139,63 @@ final class AssemblyProgramTests {
         for (int i = 7; i <= 9; i++) if (rail(i).body() != null) carried = true;
     }
 
+    private void furniture() {
+        int i = 21;
+        test.place(x + i, y, z, Railways.TRACK.get(Rail.STRAIGHT), Direction.UP);
+        var base = BlockPos.offset(floor(i), Direction.DOWN);
+        var top = BlockPos.offset(floor(i), Direction.UP);
+        use(i, new ItemStack(Railways.WAGON), true, PARKED);
+        for (int dx = -1; dx <= 1; dx++) {
+            test.place(x + i + dx, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+            test.place(x + i + dx, y + 1, z + 1, "Wood_Hardwood_Planks", Direction.UP);
+        }
+        for (var id : new String[]{"Furniture_Crude_Bed", "Furniture_Crude_Table", "Bench_WorkBench",
+                "Furniture_Village_Chair", "Furniture_Crude_Stool"}) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx != -1) Bonds.join(world, floor(i + dx - 1), floor(i + dx));
+                Bonds.join(world, floor(i + dx), BlockPos.offset(floor(i + dx), Direction.SOUTH));
+            }
+            if (!test.expect(Blocks.place(world, x + i, y + 2, z, id, RotationTuple.NONE)
+                && Bonds.join(world, floor(i), top) == 1, "glue the origin of " + id)) return;
+            var occupied = Blocks.spaces(world, x + i, y + 2, z);
+            if (id.endsWith("_Bed")) {
+                var bed = com.hytaleinfinite.api.world.BlockEntities.get(
+                    com.hypixel.hytale.server.core.universe.world.meta.state.RespawnBlock.getComponentType(),
+                    world, x + i, y + 2, z);
+                if (!test.expect(bed != null, "new bed has a respawn component")) return;
+                var owner = java.util.UUID.randomUUID();
+                bed.setOwnerUUID(owner);
+                test.expect(WagonBody.attach(world, base, false) < 0 && owner.equals(bed.getOwnerUUID()),
+                    "a claimed bed and its respawn binding stay in the world");
+                bed.setOwnerUUID(null);
+            }
+            int n = WagonBody.attach(world, base, false);
+            if (!test.expect(n == 7 && java.util.Arrays.stream(occupied).allMatch(p -> Blocks.type(world,
+                BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)) == BlockType.EMPTY),
+                "lift every cell of " + id + " as one paid item · " + n + " " + rail(i).bodyStatus())) return;
+            var data = Rail.CODEC.encode(rail(i), new ExtraInfo());
+            var copy = Rail.CODEC.decode(data, new ExtraInfo());
+            test.expect(copy.body().parts().stream().filter(p -> p.id().equals(id)).count() == 1
+                && data.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())), "save a single paid " + id);
+            if (occupied.length > 1) {
+                long edge = occupied[occupied.length - 1];
+                test.place(BlockPos.x(edge), BlockPos.y(edge), BlockPos.z(edge), "Rock_Stone", Direction.UP);
+                test.expect(WagonBody.attach(world, base, true) < 0 && rail(i).body() != null
+                    && "Rock_Stone".equals(Blocks.type(world, BlockPos.x(edge), BlockPos.y(edge), BlockPos.z(edge)).getId()),
+                    "a blocked edge of " + id + " stops the entire set-down");
+                test.place(BlockPos.x(edge), BlockPos.y(edge), BlockPos.z(edge), "air", Direction.UP);
+            }
+            int lowered = WagonBody.attach(world, base, true);
+            if (!test.expect(lowered == 7 && Bonds.linked(world, floor(i), top)
+                && java.util.Arrays.stream(occupied).allMatch(p -> Blocks.origin(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)) == top),
+                "restore all cells and glue for " + id + " · " + lowered + " " + rail(i).bodyStatus())) return;
+            Bonds.release(world, top);
+            test.place(x + i, y + 2, z, "air", Direction.UP);
+        }
+        Bonds.release(world, floor(i));
+        use(i, null, true, RECOVERED);
+    }
+
     private void fittings() {
         int i = 11;
         test.place(x + i, y, z, Railways.TRACK.get(Rail.STRAIGHT), Direction.UP);
@@ -342,6 +399,7 @@ final class AssemblyProgramTests {
         test.step(316, this::fitCasings);
         test.step(321, this::door);
         test.step(322, this::fittings);
+        test.step(323, this::furniture);
         test.step(325, this::clean);
         test.step(330, this::station);
         test.step(355, () -> {

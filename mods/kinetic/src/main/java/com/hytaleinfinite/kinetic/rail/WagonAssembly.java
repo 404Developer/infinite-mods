@@ -137,25 +137,36 @@ final class WagonAssembly {
             var section = Blocks.section(world, x(pos), y(pos), z(pos));
             if (section == null) return refuse(car, -4, pos, "Waiting for blocks to load");
             positions[i] = pos;
-            cells[i] = new Cell(pos, type, index, part.turned(turns), section);
+            int rotation = part.turned(turns);
+            cells[i] = new Cell(pos, type, index, rotation, section, WagonFurniture.shape(part.id(), rotation));
         }
 
         BitSet before = body.standingCells();
         if (!release) before.set(0, n);
         var footprint = new LongOpenHashSet(positions);
         if (footprint.size() != n) return refuse(car, -4, pivot, "Overlapping blocks");
+        // Reserve every projecting cell before checking neighbouring supports, including rotated furniture.
+        for (Cell cell : cells) for (long extra : cell.shape) {
+            if (extra == 0) continue;
+            long slot = cell.at(extra);
+            if (!WagonBody.inside(x(slot) - x(pivot), y(slot) - y(pivot), z(slot) - z(pivot))
+                    || !inBounds(world, x(slot), y(slot), z(slot)) || !footprint.add(slot)
+                    || footprint.size() > WagonBody.LIMIT || KineticNetworks.of(world).isSwept(x(slot), y(slot), z(slot)))
+                return refuse(car, -4, slot, "Leave space for the whole fitting");
+        }
         for (int i = 0; i < n; i++) {
-            if (!cells[i].door()) continue;
-            long pos = positions[i], upper = offset(pos, Direction.UP);
-            if (body.layout.get(i).dy() >= WagonBody.SPAN || !inBounds(world, x(upper), y(upper), z(upper))
-                    || !footprint.add(upper) || KineticNetworks.of(world).isSwept(x(upper), y(upper), z(upper))
-                    || !before.get(i) && !BlockMotion.clear(world, upper))
-                return refuse(car, -4, upper, "Clear the full height of the door");
-            if (before.get(i) && (BlockMotion.occupied(world, upper) || !Bonds.selectable(world, pos)
-                    || Fluids.fluid(world, x(pos), y(pos), z(pos)) != null
-                    || Fluids.fluid(world, x(upper), y(upper), z(upper)) != null
-                    || supports(world, upper, cells[i].type, footprint)))
-                return refuse(car, -4, upper, "Clear the upper panel and its surroundings");
+            Cell cell = cells[i];
+            for (long extra : cell.shape) {
+                if (extra == 0) continue;
+                long slot = cell.at(extra);
+                if (!before.get(i) && !BlockMotion.clear(world, slot))
+                    return refuse(car, -4, slot, cell.door() ? "Clear the full height of the door" : "Clear the return space");
+                if (before.get(i) && (BlockMotion.occupied(world, slot) || !Bonds.selectable(world, cell.pos)
+                        || Fluids.fluid(world, x(cell.pos), y(cell.pos), z(cell.pos)) != null
+                        || Fluids.fluid(world, x(slot), y(slot), z(slot)) != null
+                        || supports(world, slot, cell.type, footprint)))
+                    return refuse(car, -4, slot, "Check the full fitting and its surroundings");
+            }
         }
         var mate = train.buddy(car);
         if (car.buddy != 0 && mate == null) return refuse(car, -4, pivot, "Waiting for the other bogie");
@@ -166,6 +177,16 @@ final class WagonAssembly {
         for (int i = 0; i < n; i++) {
             long pos = positions[i];
             if (networks.isSwept(x(pos), y(pos), z(pos))) return refuse(car, -4, pos, "Moving machinery");
+            if (WagonFurniture.accepts(cells[i].type) && cells[i].type.hasSupport()) {
+                var rotation = RotationTuple.get(cells[i].rotation);
+                for (long extra : cells[i].shape) {
+                    if (y(extra) != 0) continue;
+                    long foot = cells[i].at(extra);
+                    if (!footprint.contains(offset(foot, Direction.DOWN))
+                            || before.get(i) && !BlockMotion.canStand(world, foot, cells[i].type, rotation))
+                        return refuse(car, -3, foot, "Glue a full floor under the furniture");
+                }
+            }
             if (BlockMotion.fixture(cells[i].type)) {
                 Direction support = BlockMotion.mount(cells[i].type, RotationTuple.get(cells[i].rotation));
                 if (support == null || !footprint.contains(offset(pos, support)))
@@ -217,10 +238,10 @@ final class WagonAssembly {
         // Keep the actual lamp or brazier state for the model and landing. Recover only its base item.
         boolean fixture = BlockMotion.fixture(type) && type.getBlockEntity() == null;
         if (fixture) type = Blocks.withoutState(type);
-        if (type.isState()
-                || type.getBlockEntity() != null && !RailWorkshopCargo.attachment(type.getId())
+        if (type.isState() || !WagonFurniture.accepts(type)
+                && (type.getBlockEntity() != null && !RailWorkshopCargo.attachment(type.getId())
                 || !fixture && type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
-                    && BlockMotion.storageTemplate(type) == null) return null;
+                    && BlockMotion.storageTemplate(type) == null)) return null;
         Item item = Item.getAssetMap().getAsset(type.getId());
         if (item == null) item = type.getItem();
         return item != null && !item.isState() && item.hasBlockType() && type.getId().equals(item.getBlockId()) ? item : null;
@@ -229,6 +250,8 @@ final class WagonAssembly {
     /** Check closed storage, work heads and ordinary blocks against their own movement rules. */
     @Nullable
     private static String movementIssue(World world, long pos, String id) {
+        if (WagonFurniture.accepts(BlockType.getAssetMap().getAsset(id)))
+            return WagonFurniture.issue(world, pos, id);
         if (Gadgets.DOOR.equals(id))
             return WorkshopDoor.travelMode(world, pos) >= 0 ? null : "Close the workshop door first";
         if (MountedControl.handles(id))
@@ -291,7 +314,9 @@ final class WagonAssembly {
     }
 
     /** Keep the section for this exchange only. A replacement section can never be a rollback target. */
-    private record Cell(long pos, BlockType type, int index, int rotation, BlockSection section) {
+    private record Cell(long pos, BlockType type, int index, int rotation, BlockSection section, long[] shape) {
+        long at(long extra) { return offset(pos, x(extra), y(extra), z(extra)); }
+
         boolean door() { return Gadgets.DOOR.equals(type.getId()); }
 
         boolean present() {
@@ -301,10 +326,12 @@ final class WagonAssembly {
         }
 
         boolean matches(World world, boolean built) {
-            if (door()) {
-                var above = Blocks.type(world, x(pos), y(pos) + 1, z(pos));
-                if (built ? Blocks.withoutState(above) != type || Blocks.origin(world, x(pos), y(pos) + 1, z(pos)) != pos
-                          : above != BlockType.EMPTY) return false;
+            for (long extra : shape) {
+                if (extra == 0) continue;
+                long slot = at(extra);
+                var other = Blocks.type(world, x(slot), y(slot), z(slot));
+                if (built ? Blocks.withoutState(other) != type || Blocks.origin(world, x(slot), y(slot), z(slot)) != pos
+                          : other != BlockType.EMPTY) return false;
             }
             return Blocks.section(world, x(pos), y(pos), z(pos)) == section
                 && section.getFiller(x(pos), y(pos), z(pos)) == FillerBlockUtil.NO_FILLER
@@ -316,7 +343,7 @@ final class WagonAssembly {
             var ref = Blocks.sectionRef(world, x(pos), y(pos), z(pos));
             return ref != null && BlockOperations.setBlock(world.getChunkStore(), ref, x(pos), y(pos), z(pos),
                 built ? index : BlockType.EMPTY_ID, built ? type : BlockType.EMPTY, built ? rotation : RotationTuple.NONE_INDEX,
-                FillerBlockUtil.NO_FILLER, door() ? FLAGS & ~(SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER)
+                FillerBlockUtil.NO_FILLER, shape.length > 1 ? FLAGS & ~(SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER)
                     : FLAGS) && matches(world, built);
         }
     }
