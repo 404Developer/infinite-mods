@@ -88,6 +88,7 @@ final class ChainLine {
                 }
                 if (t.readyToExtract() && due(tray)) ChainPort.push(tray);
             }
+            t.missingStop = stop == null;
             t.status = stop == null ? (t.anchored() ? "Check the selected chain" : "Place a wheel above or select with a spool")
                 : !t.room() ? "Tray full" : t.loadCount() > 0 ? "Tray loaded" : "Ready";
         }

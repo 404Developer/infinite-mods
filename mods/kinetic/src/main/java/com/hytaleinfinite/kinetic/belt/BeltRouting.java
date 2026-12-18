@@ -139,6 +139,20 @@ public final class BeltRouting {
         return ItemLookup.find(world, bx, by, bz, target.opposite());
     }
 
+    /** Check the actual socket and its exposed side, without simulating a transfer or reading stacks. */
+    @javax.annotation.Nullable
+    public static String warning(World world, int x, int y, int z) {
+        var gate = BeltGate.at(world, x, y, z);
+        if (gate == null || gate.powered) return null;
+        if (!gate.funnel()) return gate.travel == null ? "Needs a running level belt below" : null;
+        var face = socket(world, x, y, z);
+        var port = inventory(world, x, y, z, face);
+        if (port == null) return "Attach an inventory on " + face;
+        if (gate.feeding && !port.canExtract()) return "Check the item output on " + face;
+        if (!gate.feeding && !port.canInsert()) return "Check the item input on " + face;
+        return null;
+    }
+
     /** The same collecting lip can be fed by a belt end, an arm or another item outlet. */
     static ItemPort inlet(World world, int x, int y, int z, Direction side) {
         var gate = BeltGate.at(world, x, y, z);

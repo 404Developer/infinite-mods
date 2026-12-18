@@ -116,6 +116,7 @@ public final class ChainNode implements Component<ChunkStore> {
     LongList driveLinks = LongList.of();
     float rpm;
     String status = "Idle";
+    boolean missingStop;
     final ChainDisplays visuals = new ChainDisplays();
 
     @Nullable
@@ -201,6 +202,11 @@ public final class ChainNode implements Component<ChunkStore> {
     public long transfers() { return transfers; }
     public float rpm() { return rpm; }
     public String status() { return status; }
+    @Nullable public String warning() {
+        if (!station()) return null;
+        if (missingStop) return anchored() ? "Check the selected chain" : "Fit a wheel above or use a spool";
+        return room() ? null : "Tray full · collect a parcel";
+    }
     @Nullable public Direction branch() { return branch < 0 ? null : SIDES[branch]; }
     @Nullable public Direction exit() { return hooks.isEmpty() ? null : hooks.getFirst().direction(); }
 

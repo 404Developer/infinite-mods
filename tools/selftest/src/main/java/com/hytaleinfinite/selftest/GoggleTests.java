@@ -155,9 +155,35 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
             test.expect("ASSEMBLY STOP".equals(text.get("Mode")) && "Cannot move".equals(text.get("Line0"))
                 && "Shaft".equals(text.get("Line1")) && ("X " + x + "  Y " + (y - 1) + "  Z " + z).equals(text.get("Line2")),
                 "a stopped pulley sends reason, block and exact coordinates to the goggles · " + text);
-            test.place(x, y, z, "air", Direction.UP);
+            equip(armor, null);
+        });
+        test.later(16 * wait, () -> {
+            test.expect("Cannot move".equals(text.get("Line0")) && text.getOrDefault("Line1", "").isEmpty(),
+                "assembly failure is still visible without goggles · " + text);
             test.place(x, y - 1, z, "air", Direction.UP);
             test.place(x - 1, y, z, "air", Direction.UP);
+            test.place(x, y, z, "Kinetic_Mixer", Direction.UP);
+        });
+        test.later(17 * wait, () -> {
+            test.expect("Mixing needs 30 RPM".equals(text.get("Line0")), "an idle mixer explains its minimum speed · " + text);
+            test.place(x, y, z, "Kinetic_Funnel", Direction.UP);
+        });
+        test.later(18 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").startsWith("Attach an inventory on "),
+                "a funnel names the missing connection without goggles · " + text);
+            test.place(x, y, z, "Kinetic_Sorting_Tunnel", Direction.UP);
+        });
+        test.later(19 * wait, () -> {
+            test.expect("Needs a running level belt below".equals(text.get("Line0")), "explain an idle tunnel · " + text);
+            test.place(x, y, z, "Kinetic_Chain_Station", Direction.UP);
+        });
+        test.later(20 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("spool"), "a station explains how to connect it · " + text);
+            test.place(x, y, z, "Kinetic_Shaft", Direction.UP);
+        });
+        test.later(21 * wait, () -> {
+            test.expect(manager.getCustomHud(key) == null && text.isEmpty(), "a normal stopped shaft has no warning");
+            test.place(x, y, z, "air", Direction.UP);
             checkCrank(store.getComponent(ref, EntityStatMap.getComponentType()));
             equip(armor, original);
             head.setRotation(oldRotation);

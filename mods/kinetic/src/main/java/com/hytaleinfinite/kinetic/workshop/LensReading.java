@@ -12,6 +12,8 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
+import com.hytaleinfinite.kinetic.belt.BeltRouting;
+import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
@@ -101,7 +103,8 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         if (!goggles && warning == null) return null;
         var item = Item.getAssetMap().getAsset(type.getId());
         String name = fit(item == null ? id.replace('_', ' ') : Format.name(item, language), 30);
-        if (!goggles) return new LensReading(name, "DRIVE WARNING", List.of(warning), -1, true);
+        if (!goggles) return new LensReading(name, node == null ? "WORKSHOP WARNING" : "DRIVE WARNING",
+            List.of(fit(warning, 41)), -1, true);
 
         if (id.equals("Mechanical_Piston") || id.equals("Sticky_Mechanical_Piston")
                 || id.equals("Gantry_Shaft") || id.equals("Rope_Pulley")) {
@@ -139,12 +142,12 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
             lines.add(fit("Network    " + Format.number(network.stress()) + " / " + Format.number(network.capacity()) + " SU", 42));
             bar = segments(network.stress(), network.capacity());
         }
-        if (warning != null) lines.add(warning);
+        if (warning != null) lines.add(fit(warning, 41));
         int limit = crouching ? LINES : 3;
         if (lines.size() < limit && (INSTRUMENTS.contains(id) || id.startsWith("Belt_"))) {
             for (String line : Inspector.inspect(world, x, y, z)) {
                 if (lines.size() >= limit) break;
-                if (extra(line)) lines.add(fit(line, 41));
+                if (extra(line) && !lines.contains(fit(line, 41))) lines.add(fit(line, 41));
             }
         }
         if (lines.isEmpty()) return null;
@@ -226,12 +229,19 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
                 default -> null;
             };
             if (reason != null) return reason;
-            if ("Mixer".equals(id) && node.isTurning()) {
+            if ("Mixer".equals(id)) {
                 var mixer = Mixers.at(world, x, y, z);
                 if (mixer != null && Math.abs(node.speed()) < mixer.leastSpeed()) {
                     return "Mixing needs " + Format.number(mixer.leastSpeed()) + " RPM";
                 }
             }
+        }
+        if (id.equals("Funnel") || id.equals("Filtered_Funnel") || id.equals("Belt_Tunnel") || id.equals("Sorting_Tunnel")) {
+            return BeltRouting.warning(world, x, y, z);
+        }
+        if (id.equals("Chain_Station")) {
+            var tray = ChainNode.at(world, x, y, z);
+            return tray == null ? null : tray.warning();
         }
         if (id.equals("Mechanical_Bearing") || id.equals("Clockwork_Bearing") || id.equals("Turntable")) {
             var bearing = Bearing.at(world, x, y, z);
@@ -240,6 +250,7 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         } else if (id.equals("Mechanical_Piston") || id.equals("Sticky_Mechanical_Piston")
                 || id.equals("Gantry_Shaft") || id.equals("Rope_Pulley")) {
             var drive = LinearDrive.at(world, x, y, z);
+            if (drive != null && drive.issue() != null) return drive.issue().reason();
             if (drive != null && drive.tripped()) return fit(drive.status(), 41);
         }
         return null;
