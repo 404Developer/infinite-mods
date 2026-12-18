@@ -107,6 +107,10 @@ public final class GuideBook {
             case "Kinetic_Control_Stand" -> "operator";
             case "Kinetic_Analog_Lever", "Kinetic_Number_Tube", "Kinetic_Workshop_Sign" -> "readouts";
             case "Kinetic_Clock", "Kinetic_Surprise_Clock" -> "alarms";
+            case "Kinetic_Adjustable_Chain_Drive" -> "sprocket";
+            case "Kinetic_Creative_Motor", "Kinetic_Flywheel", "Kinetic_Dynamo" -> "drivebench";
+            case "Kinetic_Creative_Supply_Crate", "Kinetic_Creative_Fluid_Tank" -> "supplies";
+            case "Kinetic_Harvester", "Kinetic_Tree_Dressing" -> "harvesting";
             default -> construction(block);
         };
         Lesson first = null;
@@ -1132,6 +1136,42 @@ public final class GuideBook {
                 "Fit a Display Link to read world time with minutes. Listen for the sunfinch at noon and the moon owl at 18:31."),
             step("Surprise_Clock", "One use",
                 "The Surprise Clock needs a rear drive as well. Give it room and step back before either chime. Servers may allow the blast to damage blocks.")),
+        lesson("sprocket", "Variable gearing", Section.POWER, Scene.GEARS,
+            "adjustable chain shaft drive ratio lever signal double speed RPM slow reduce",
+            "Use an Analog Lever for a steady input. Check the network speed limit before doubling.",
+            step("Adjustable_Chain_Drive", "Parallel",
+                "Set an Adjustable Chain Drive beside a Chain Drive. Keep the shafts parallel. Without a signal both turn at the same rate."),
+            step("Chain_Drive", "Faster",
+                "Drive the adjustable shaft at 16 RPM and give that block a signal of 15. The regular shaft now turns at 32 RPM."),
+            step("Speed_Gauge", "Slower",
+                "Move the input to the regular shaft and turn it at 16 RPM. Keep the signal at 15. Check that the adjustable shaft now delivers 8 RPM.")),
+        lesson("drivebench", "A power bench", Section.POWER, Scene.DRIVE,
+            "creative motor shaft rotation speed reverse flywheel rim space generator dynamo electricity energy",
+            "Make room for the rim before fitting the Flywheel. It adds neither power nor load.",
+            step("Creative_Motor", "Spin",
+                "In Creative, place a motor with its output facing along the bench. Press F to set the speed and direction. Start at 16 RPM."),
+            step("Flywheel", "Clearance",
+                "Leave a 3 by 3 space across the axle. Put a Flywheel in the middle and connect the shafts to its two ends."),
+            step("Dynamo", "Generate",
+                "Point the top of the Dynamo at the shaft. The Dynamo turns rotation into energy for compatible machines on adjacent faces.")),
+        lesson("supplies", "Creative supplies", Section.SUPPLY, Scene.PIPE,
+            "test creative crate item stock link listed infinite tank delete drain water lava liquid pump",
+            "Crate automation normally needs an all-Creative world. Delete and Drain permanently discard inputs.",
+            step("Creative_Supply_Crate", "Crate",
+                "Press F to choose an unlimited item. Extract it from any side. Use Listed for Stock Links. Keep valuable cargo away from Delete mode."),
+            step("Creative_Fluid_Tank", "Source",
+                "Wrench a Creative Fluid Tank to cycle through water, lava and drain. Crouch and wrench for the industrial group. Set the tank to water."),
+            step("Mechanical_Pump", "Test",
+                "Drive a Mechanical Pump from the supply toward an empty tank. To clear the line, select Drain on the creative tank and reverse the pump.")),
+        lesson("harvesting", "A harvest row", Section.PRODUCTION, Scene.FARM,
+            "harvester wheel crop growth replant dressing field trees sapling farm water",
+            "Point the reel at the crop and keep the shaft across the row.",
+            step("Field_Dressing", "Grow",
+                "Use Field Dressing on a growing crop to advance it one stage. It also waters dry farmland. Leave a clear spot beside the row for a drive."),
+            step("Harvester", "Pick",
+                "Fit a Harvester in front of each crop. Turn a side shaft. Each reel picks ripe crops directly in front and starts the next growth cycle."),
+            step("Tree_Dressing", "Sapling",
+                "Plant a sapling clear of the machinery. Right-click it with Tree Dressing for a mature tree. Leave room for branches and the trunk.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",

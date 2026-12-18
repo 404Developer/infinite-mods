@@ -193,6 +193,29 @@ record GuideSceneTests(SelfTest test) {
                 }
                 case "remote" -> pointsAt(lesson, 2, "lamp", new Vector3d(0, 0, -1), "receive");
                 case "placard" -> pointsAt(lesson, 2, "lamp", new Vector3d(0, 0, -1), "wall");
+                case "sprocket" -> {
+                    for (int i = 0; i < 3; i++) {
+                        var a = GuideScene.frame(lesson, i, 1).pieces();
+                        var b = GuideScene.frame(lesson, i, 1.125).pieces();
+                        test.expect(Math.abs(spin(a, b, 0) - (i == 2 ? 8 : 16) * Math.PI / 240) < 1e-6
+                                && Math.abs(spin(a, b, 1) - (i == 1 ? 32 : 16) * Math.PI / 240) < 1e-6,
+                            "adjustable and ordinary shaft rates in step " + (i + 1));
+                    }
+                }
+                case "drivebench" -> {
+                    pointsAt(lesson, 2, "motor", new Vector3d(0, 1, 0), "shaft");
+                    pointsAt(lesson, 2, "generator", new Vector3d(0, 1, 0), "output");
+                }
+                case "supplies" -> {
+                    test.expect(GuideScene.frame(lesson, 2, 3).pieces().getLast().state().equals("Fill8")
+                            && GuideScene.frame(lesson, 2, 5.9).pieces().getLast().state().isEmpty(),
+                        "the receiver fills, then drains back into a creative sink");
+                }
+                case "harvesting" -> {
+                    test.expect(GuideScene.frame(lesson, 1, 4).pieces().stream()
+                            .filter(p -> p.item().equals("Plant_Crop_Wheat_Item")).count() == 3,
+                        "three reels harvest a row of three ripe plants");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();
