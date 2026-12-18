@@ -132,6 +132,9 @@ public final class GuideBook {
             case "Kinetic_Molten_Blank", "Kinetic_Folded_Blank", "Kinetic_Tempered_Sheet" -> "tempering";
             case "Kinetic_Plate_Copper", "Kinetic_Plate_Gold", "Kinetic_Traced_Plate", "Kinetic_Crystal_Board", "Kinetic_Control_Circuit" -> "circuits";
             case "Kinetic_Unfinished_Drive" -> "precision";
+            case "Kinetic_Field_Guide" -> "reading";
+            case "Kinetic_Symmetry_Compass" -> "reflections";
+            case "Kinetic_Landscape_Staff" -> "brushes";
             default -> construction(block);
         };
         Lesson first = null;
@@ -1420,6 +1423,33 @@ public final class GuideBook {
                 "Fit a Gold Plate to the Copper Plate using a Deployer. Apply a Cyan Crystal to the Traced Plate to make a Crystal Board."),
             step("Control_Circuit", "Seal",
                 "Drive a Press two blocks over the work surface. One stroke turns the Crystal Board into a Control Circuit.")),
+        lesson("reading", "Using this guide", Section.TOOLS, Scene.BUILD,
+            "field guide bookmark recipes index search save projection lesson shopping list 3D",
+            "Save a step on your copy. Look away from machines when opening the guide to return to it.",
+            step("Field_Guide", "Read",
+                "Right-click the Field Guide. Aim at a machine for its lesson. Search by name or use the chapter buttons. Choose 3D to examine a working model."),
+            step("Press", "Recipes",
+                "Left-click with the guide for Recipes. Search for an Iron Plate. Check the input bar, the Press and the output before building."),
+            step("Shopping_List", "List",
+                "Put a blank Shopping List in the hotbar slot after the guide. Choose Write list on a recipe to copy its ingredients. Load the list at a Stock Link.")),
+        lesson("reflections", "Build in pairs", Section.TOOLS, Scene.BUILD,
+            "symmetry compass mirror planes tool wheel centre rotation mirrored placements range break breaking",
+            "Carry enough blocks for the copies. Crouch and right-click with the compass to turn it off.",
+            step("Symmetry_Compass", "Centre",
+                "Right-click a block to set the centre. Hold the tool wheel key to choose a mode, or left-click to cycle planes."),
+            step("Riveted_Pillar", "Mirror",
+                "Select a single vertical plane. Keep the compass on your hotbar. Build one pillar beside the plane. Watch for its partner across the centre."),
+            step("Symmetry_Compass", "Remove",
+                "Crouch and left-click with the compass to toggle matching breaks. Turn that off before taking down just one side.")),
+        lesson("brushes", "Creative brushes", Section.TOOLS, Scene.BUILD,
+            "landscape staff creative paint replace build overlay level stop switch slots",
+            "Switch hotbar slots to stop a long stroke. Begin with a small brush in open space.",
+            step("Landscape_Staff", "Brush",
+                "In Creative, left-click with the Landscape Staff. Choose a box brush for a small foundation."),
+            step("Riveted_Casing", "Sample",
+                "Put a plain block like a Riveted Casing in the next hotbar slot. Select Fill and right-click to build in the empty cells."),
+            step("Steel_Casing", "Replace",
+                "Swap the sample for a Steel Casing and choose Replace. Try a narrow brush to change one stripe on the foundation.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",

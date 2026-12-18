@@ -308,6 +308,14 @@ record GuideSceneTests(SelfTest test) {
                     test.expect(last.getLast().item().equals(lesson.steps().get(2).item()),
                         "the last press makes the named part · " + lesson.key());
                 }
+                case "reading" -> test.expect(GuideScene.frame(lesson, 2, 4).pieces().getLast().center().x == .5,
+                    "the iron bar is listed in the slot beside the guide");
+                case "reflections" -> test.expect(GuideScene.frame(lesson, 1, 3).pieces().size()
+                        == GuideScene.frame(lesson, 2, 3).pieces().size() + 1,
+                    "switch off matching breaks to remove just one block");
+                case "brushes" -> test.expect(GuideScene.frame(lesson, 2, 4).pieces().stream()
+                        .filter(p -> p.item().equals("Kinetic_Steel_Casing")).count() == 3,
+                    "a narrow brush replaces exactly three of the nine blocks");
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

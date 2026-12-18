@@ -214,6 +214,9 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         topics("tempering", "Molten_Blank", "Folded_Blank", "Tempered_Sheet");
         topics("circuits", "Plate_Copper", "Plate_Gold", "Traced_Plate", "Crystal_Board", "Control_Circuit");
         topics("precision", "Unfinished_Drive");
+        topics("reading", "Field_Guide");
+        topics("reflections", "Symmetry_Compass");
+        topics("brushes", "Landscape_Staff");
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null
