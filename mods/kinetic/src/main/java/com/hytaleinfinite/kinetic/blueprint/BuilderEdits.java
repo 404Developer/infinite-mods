@@ -1,6 +1,9 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -26,9 +29,23 @@ public final class BuilderEdits {
 
     public static boolean place(World world, PlayerRef player, Vector3i target, RotationTuple rotation,
                                 ItemContainer bag, short slot, boolean grip, BooleanSupplier authorised) {
-        if (!world.isInThread() || slot < 0 || slot >= bag.getCapacity() || !authorised.getAsBoolean()) return false;
-        var stack = bag.getItemStack(slot);
-        var ref = BlueprintPreview.nearby(world, player, target.x, target.y, target.z, grip ? 12 : 24);
+        return attempt(world, player, target, rotation, bag, slot, grip, null, authorised);
+    }
+
+    static boolean creative(World world, PlayerRef player) {
+        var ref = BlueprintPreview.owner(world, player);
+        if (ref == null) return false;
+        var actor = ref.getStore().getComponent(ref, Player.getComponentType());
+        return actor != null && actor.getGameMode() == GameMode.Creative;
+    }
+
+    static boolean attempt(World world, PlayerRef player, Vector3i target, RotationTuple rotation, ItemContainer bag,
+                           short slot, boolean grip, ItemStack free, BooleanSupplier authorised) {
+        if (!world.isInThread() || !authorised.getAsBoolean()) return false;
+        if (free == null ? slot < 0 || slot >= bag.getCapacity() : grip || !creative(world, player)) return false;
+        var stack = free == null ? bag.getItemStack(slot) : free;
+        int reach = grip ? 12 : 2 * LiveMirror.RADIUS + 1;
+        var ref = BlueprintPreview.nearby(world, player, target.x, target.y, target.z, reach);
         if (ref == null || !BlueprintStation.supply(stack) || !clear(world, target)
                 || !BlueprintMaterials.supported(world, BlockPos.pack(target.x, target.y, target.z), stack.getItemId(), rotation)) return false;
 
@@ -37,21 +54,22 @@ public final class BuilderEdits {
         if (grip) ref.getStore().invoke(ref, event);
         else LiveMirror.generated(ref, event);
         if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !rotation.equals(event.getRotation())
-                || !ref.equals(BlueprintPreview.nearby(world, player, target.x, target.y, target.z, grip ? 12 : 24))
-                || !authorised.getAsBoolean() || !clear(world, target) || !stack.equals(bag.getItemStack(slot))
-                || !bag.removeItemStackFromSlot(slot, stack, 1, true, true).succeeded()) return false;
+                || !ref.equals(BlueprintPreview.nearby(world, player, target.x, target.y, target.z, reach))
+                || !authorised.getAsBoolean() || !clear(world, target)) return false;
+        if (free == null && (!stack.equals(bag.getItemStack(slot))
+                || !bag.removeItemStackFromSlot(slot, stack, 1, true, true).succeeded())) return false;
 
         boolean placed = false;
         boolean attempted = false;
         try {
-            if (!authorised.getAsBoolean() || !clear(world, target)
+            if (free != null && !creative(world, player) || !authorised.getAsBoolean() || !clear(world, target)
                     || !BlueprintMaterials.supported(world, BlockPos.pack(target.x, target.y, target.z), stack.getItemId(), rotation)) return false;
             attempted = true;
             placed = Blocks.place(world, target.x, target.y, target.z, stack.getItemId(), rotation);
             return placed;
         } finally {
             var type = placed ? null : Blocks.withoutState(Blocks.type(world, target.x, target.y, target.z));
-            if (!placed && (!attempted || type == null || !stack.getItemId().equals(type.getId()))
+            if (free == null && !placed && (!attempted || type == null || !stack.getItemId().equals(type.getId()))
                     && ContainerPort.of(bag).insert(unit, false) == 0) {
                 DroppedItems.scatter(world, target.x, target.y, target.z, List.of(unit));
             }

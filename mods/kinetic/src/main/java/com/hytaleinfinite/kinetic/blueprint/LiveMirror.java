@@ -35,7 +35,7 @@ import org.joml.Vector3i;
 /** Opt-in building, scoped to the current player, world and unchanged mirror. Never persists on disk. */
 public final class LiveMirror implements Resource<EntityStore> {
     static ResourceType<EntityStore, LiveMirror> type;
-    private static final int RADIUS = 10;
+    static final int RADIUS = 50;
     private final Map<PlayerRef, Link> links = new HashMap<>();
     private final List<Edit> pending = new ArrayList<>();
     private boolean generated;
@@ -46,11 +46,11 @@ public final class LiveMirror implements Resource<EntityStore> {
         boolean active(World world, PlayerRef player) {
             return station == BlueprintStation.at(world, at.x, at.y, at.z) && !station.running()
                 && Arrays.equals(settings, station.settings())
-                && BlueprintPreview.nearby(world, player, at.x, at.y, at.z, BlueprintStation.REACH) != null;
+                && BlueprintPreview.nearby(world, player, pivot.x, pivot.y, pivot.z, RADIUS) != null;
         }
 
         boolean within(Vector3i p) {
-            return p.distanceSquared(pivot) <= RADIUS * RADIUS && p.distanceSquared(at) <= 16 * 16;
+            return p.distanceSquared(pivot) <= RADIUS * RADIUS;
         }
 
         void mark(World world, PlayerRef player) {
@@ -88,7 +88,8 @@ public final class LiveMirror implements Resource<EntityStore> {
         }
         var settings = station.settings();
         var pivot = new Vector3i(at).add(settings[2], settings[3], settings[4]);
-        if (pivot.distanceSquared(at) > 16 * 16 || !BlueprintPlan.loaded(world, pivot.x, pivot.y, pivot.z)) {
+        if (pivot.distanceSquared(at) > RADIUS * RADIUS || !BlueprintPlan.loaded(world, pivot.x, pivot.y, pivot.z)
+                || BlueprintPreview.nearby(world, player, pivot.x, pivot.y, pivot.z, RADIUS) == null) {
             player.sendMessage(Message.translation("kinetic.blueprint.pivot"));
             return;
         }
@@ -188,49 +189,50 @@ public final class LiveMirror implements Resource<EntityStore> {
         var cell = new BlueprintPlan.Cell(p.x - pivot.x, p.y - pivot.y, p.z - pivot.z, edit.item,
             Blocks.rotation(world, p.x, p.y, p.z));
         var destinations = new LinkedHashMap<Vector3i, BlueprintPlan.Cell>();
+        Vector3i blocked = null;
         for (var copy : copies(cell, edit.link.station.axis(), edit.link.diagonal)) {
             var target = new Vector3i(pivot).add(copy.x(), copy.y(), copy.z());
             if (target.equals(p)) continue;
-            if (!edit.link.within(target) || !BlueprintPlan.loaded(world, target.x, target.y, target.z)
-                    || BlueprintPreview.nearby(world, edit.player, target.x, target.y, target.z, 24) == null) {
-                edit.player.sendMessage(Message.translation("kinetic.blueprint.far"));
-                return;
+            if (!edit.link.within(target) || !BlueprintPlan.loaded(world, target.x, target.y, target.z)) {
+                blocked = target;
+                continue;
             }
             var present = Blocks.type(world, target.x, target.y, target.z);
             if (present != null && edit.item.equals(present.getId())
                     && (present.getVariantRotation() == VariantRotation.None
                         || Blocks.rotation(world, target.x, target.y, target.z).equals(copy.rotation()))) continue;
             if (!BlockMotion.clear(world, BlockPos.pack(target.x, target.y, target.z))) {
-                edit.player.sendMessage(Message.translation("kinetic.blueprint.blocked")
-                    .param("pos", BlueprintPreview.coordinates(target)));
-                return;
+                blocked = target;
+                continue;
             }
             destinations.putIfAbsent(target, copy);
         }
-        if (destinations.isEmpty()) return;
-        var slots = new ArrayList<Short>();
-        for (short i = 0; i < stock.getCapacity() && slots.size() < destinations.size(); i++) {
-            var held = stock.getItemStack(i);
-            if (ItemStack.isEmpty(held) || !edit.item.equals(held.getItemId()) || !BlueprintStation.supply(held)) continue;
-            for (int n = 0; n < held.getQuantity() && slots.size() < destinations.size(); n++) slots.add(i);
-        }
-        if (slots.size() < destinations.size()) {
-            edit.player.sendMessage(Message.translation("kinetic.blueprint.short").param("count", destinations.size()));
-            return;
-        }
+        boolean creative = BuilderEdits.creative(world, edit.player);
         int paid = 0;
         for (var dest : destinations.entrySet()) {
-            short slot = slots.get(paid);
-            var held = stock.getItemStack(slot);
-            if (ItemStack.isEmpty(held) || !edit.item.equals(held.getItemId())
-                    || !BuilderEdits.place(world, edit.player, dest.getKey(), dest.getValue().rotation(), stock,
-                        slot, false, () -> unchanged(world, edit))) {
-                edit.player.sendMessage(Message.translation("kinetic.blueprint.blocked")
-                    .param("pos", BlueprintPreview.coordinates(dest.getKey())));
-                break;
+            short slot = -1;
+            if (!creative) {
+                for (short i = 0; i < stock.getCapacity(); i++) {
+                    var held = stock.getItemStack(i);
+                    if (!ItemStack.isEmpty(held) && edit.item.equals(held.getItemId()) && BlueprintStation.supply(held)) {
+                        slot = i;
+                        break;
+                    }
+                }
+                if (slot < 0) {
+                    edit.player.sendMessage(Message.translation("kinetic.blueprint.short").param("count", destinations.size() - paid));
+                    break;
+                }
+            }
+            if (!BuilderEdits.attempt(world, edit.player, dest.getKey(), dest.getValue().rotation(), stock,
+                    slot, false, creative ? new ItemStack(edit.item) : null, () -> unchanged(world, edit))) {
+                blocked = dest.getKey();
+                continue;
             }
             paid++;
         }
+        if (blocked != null) edit.player.sendMessage(Message.translation("kinetic.blueprint.blocked")
+            .param("pos", BlueprintPreview.coordinates(blocked)));
         if (paid > 0) BlueprintPlacement.sound(world, p.x, p.y, p.z);
     }
 }

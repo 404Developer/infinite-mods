@@ -13,6 +13,8 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.protocol.GameMode;
 import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
@@ -519,6 +521,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
 
     private void live(PretendPlayer visitor, BlueprintStation mirror, Runnable then) {
         var ref = visitor.ref().getReference();
+        var mode = ref.getStore().getComponent(ref, Player.getComponentType()).getGameMode();
         var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
         var saved = new SimpleItemContainer(bag.getCapacity());
         Containers.copy(bag, saved);
@@ -555,8 +558,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(8, () -> {
             var left = bag.getItemStack((short) 0);
-            test.expect(!ItemStack.isEmpty(left) && left.getQuantity() == 1 && !is(11, 2, PAIR + 2, STONE),
-                "an incomplete set of spare blocks leaves the original alone");
+            test.expect(ItemStack.isEmpty(left) && is(11, 2, PAIR + 2, STONE) && !is(11, 2, PAIR - 2, STONE),
+                "an incomplete set buys just the first reflection");
             bag.setItemStackForSlot((short) 0, new ItemStack(STONE, 4), false);
             var corner = new Vector3i(x + 13, y + 3, z + PAIR);
             test.expect(BuilderEdits.place(world, visitor.ref(), corner, RotationTuple.NONE, bag, (short) 0, true, () -> true),
@@ -572,12 +575,31 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 "place a stone with one of its later reflections obstructed");
         });
         test.later(16, () -> {
-            test.expect(new ItemStack(STONE, 3).equals(bag.getItemStack((short) 0))
-                    && is(10, 2, PAIR - 2, PLANK) && !is(12, 2, PAIR + 2, STONE),
-                "preflight the full set before spending a spare stone or touching the obstruction");
+            test.expect(new ItemStack(STONE, 1).equals(bag.getItemStack((short) 0))
+                    && is(10, 2, PAIR - 2, PLANK) && is(12, 2, PAIR + 2, STONE) && is(9, 2, PAIR - 1, STONE),
+                "charge for the two clear positions and preserve a blocked reflection");
+            Player.setGameMode(ref, GameMode.Creative, ref.getStore());
+            visitor.stand(x + 10.5, y + 48, z + PAIR + 1.5);
+            bag.setItemStackForSlot((short) 0, new ItemStack(STONE, 2), false);
+            for (int dy : new int[]{50, 52}) {
+                var high = new Vector3i(x + 13, y + dy, z + PAIR);
+                test.expect(BuilderEdits.place(world, visitor.ref(), high, RotationTuple.NONE, bag, (short) 0, true, () -> true),
+                    "place high above a centred mirror at " + dy);
+            }
+        });
+        test.later(21, () -> {
+            test.expect(is(11, 50, PAIR + 2, STONE) && is(11, 50, PAIR - 2, STONE) && is(9, 50, PAIR, STONE)
+                    && bag.isEmpty(), "creative copies within fifty blocks need no matching stock");
+            test.expect(!is(11, 52, PAIR + 2, STONE) && !is(11, 52, PAIR - 2, STONE) && !is(9, 52, PAIR, STONE),
+                "the mirror stops outside its fifty-block radius");
+            for (int dy : new int[]{50, 52}) for (int dx = -2; dx <= 2; dx += 2) for (int dz = -2; dz <= 2; dz += 2) {
+                if (Math.abs(dx) + Math.abs(dz) == 2) Blocks.place(world, x + 11 + dx, y + dy, z + PAIR + dz, "air", UP);
+            }
+            visitor.stand(x + 8.5, y + 1, z + 14.5);
+            Player.setGameMode(ref, mode, ref.getStore());
             click(visitor, PAIR, "Rotate");
         });
-        test.later(19, () -> {
+        test.later(25, () -> {
             test.expect(!LiveMirror.linked(world, visitor.ref(), mirror, true), "a transform change ends live placement");
             bag.clear();
             Containers.copy(saved, bag);
