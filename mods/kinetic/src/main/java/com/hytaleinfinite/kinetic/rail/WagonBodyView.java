@@ -19,6 +19,7 @@ import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MovingContacts;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
+import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import java.util.Arrays;
@@ -156,6 +157,12 @@ final class WagonBodyView {
             }
             String id = seats[i] ? RailRiders.visual(world, wagon, block) : block.id();
             if (door) id = TrainDoors.model(wagon, block);
+            if (RailWorkshopCargo.BURNER.equals(id) && wagon.workshop != null) {
+                var burner = wagon.workshop.burner(block);
+                var base = BlockType.getAssetMap().getAsset(id);
+                var state = burner == null || base == null ? null : base.getBlockForState(Burners.state(burner));
+                if (state != null) id = state.getId();
+            }
             if (filled[i] != null && wagon.workshop != null) {
                 var hold = wagon.workshop.hold(block);
                 if (hold != null && hold.filled()) id = filled[i];

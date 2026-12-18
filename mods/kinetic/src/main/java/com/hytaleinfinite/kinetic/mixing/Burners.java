@@ -129,6 +129,10 @@ public final class Burners {
         return true;
     }
 
+    public static String state(Burner burner) {
+        return state(burner.heat(), burner.headwear());
+    }
+
     private static String state(Burner.Heat heat, String hat) {
         if (!hat.isEmpty()) return switch (heat) {
             case COLD -> hat;

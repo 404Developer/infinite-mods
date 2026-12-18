@@ -19,6 +19,8 @@ import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hytaleinfinite.kinetic.rail.RailDispatch;
 import com.hytaleinfinite.kinetic.rail.RailSchedule;
+import com.hytaleinfinite.kinetic.rail.RailWorkshopCargo;
+import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.ControllerRail;
 import com.hytaleinfinite.kinetic.rail.Rail;
@@ -186,12 +188,23 @@ final class AssemblyProgramTests {
             test.expect(Bonds.join(world, deck, step) == 1 && Bonds.join(world, step, BlockPos.offset(step, Direction.UP)) == 1,
                 "glue the " + side + " sliding panel");
         }
+        test.place(x + 7, y + 2, z, "Kinetic_Burner", Direction.UP);
+        test.expect(Burners.use(world, x + 7, y + 2, z, new ItemStack("Ingredient_Fire_Essence")) == 1
+            && Burners.decorate(world, x + 7, y + 2, z, new ItemStack(RailDispatch.TIMETABLE))
+            && Bonds.join(world, deck, BlockPos.offset(deck, Direction.UP)) == 1,
+            "fit a fueled ember finch with a conductor cap and glue it to the deck");
         var tool = new ItemStack(Gadgets.DOOR);
         test.expect(tool.equals(use(7, tool, true, DOORS_LEFT)), "keep the door used to set the platform side");
         var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(7).clone(), new ExtraInfo()), new ExtraInfo());
         test.expect(saved.doorSide() == 1, "the platform side survives reload");
-        test.expect(WagonBody.attach(world, BlockPos.offset(deck, Direction.DOWN), false) == 5,
-            "assemble two sliding doors and a short deck · " + rail(7).bodyStatus());
+        test.expect(WagonBody.attach(world, BlockPos.offset(deck, Direction.DOWN), false) == 6,
+            "assemble two sliding doors, a burner and a short deck · " + rail(7).bodyStatus());
+        var train = Rail.CODEC.decode(Rail.CODEC.encode(rail(7).clone(), new ExtraInfo()), new ExtraInfo());
+        var cargo = RailWorkshopCargo.aboard(train);
+        var finch = cargo == null ? null : train.body().parts().stream().map(cargo::burner)
+            .filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        test.expect(finch != null && "Cap".equals(finch.headwear()) && finch.left() == 160,
+            "the fuel and cap survive the train codec");
         for (int dz : new int[]{-2, 2}) test.place(x + 7, y + 2, z + dz, Gadgets.DOOR, Direction.UP);
     }
 
@@ -210,8 +223,11 @@ final class AssemblyProgramTests {
     private void clearStation() {
         for (int dz : new int[]{-2, 2}) test.place(x + 7, y + 2, z + dz, "air", Direction.UP);
         if (rail(13).parked()) {
-            test.expect(WagonBody.attach(world, BlockPos.offset(floor(13), Direction.DOWN), true) == 5,
+            test.expect(WagonBody.attach(world, BlockPos.offset(floor(13), Direction.DOWN), true) == 6,
                 "lower the doors at the destination");
+            var bird = Burners.at(world, x + 13, y + 2, z);
+            test.expect(bird != null && "Cap".equals(bird.headwear()) && bird.left() > 150 && bird.left() < 156,
+                "the returned burner keeps its cap and spends fuel in transit · " + (bird == null ? "" : bird.left()));
             Bonds.release(world, floor(13));
             use(13, null, true, RECOVERED);
         }

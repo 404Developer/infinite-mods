@@ -16,6 +16,8 @@ import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
+import com.hytaleinfinite.kinetic.mixing.Burner;
+import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
@@ -29,6 +31,8 @@ import javax.annotation.Nullable;
 
 /** One wagon's work heads and cargo, indexed in the axes of its original glued body. */
 public final class RailWorkshopCargo {
+    static final String BURNER = "Kinetic_Burner";
+
     private static final class Mount {
         static final BuilderCodec<Mount> CODEC = BuilderCodec.builder(Mount.class, Mount::new)
             .append(new KeyedCodec<>("Offset", Codec.LONG), (m, v) -> m.offset = v, m -> m.offset)
@@ -37,6 +41,8 @@ public final class RailWorkshopCargo {
             .documentation("Stationary block belonging to this attachment.").add()
             .append(new KeyedCodec<>("Tool", MobileTool.CODEC), (m, v) -> m.tool = v, m -> m.tool)
             .documentation("Work head settings and completed visit.").add()
+            .append(new KeyedCodec<>("Burner", Burner.CODEC), (m, v) -> m.burner = v, m -> m.burner)
+            .documentation("Ember finch, fuel and headwear while on the train.").add()
             .append(new KeyedCodec<>("Control", MountedControl.CODEC), (m, v) -> m.control = v, m -> m.control)
             .documentation("Detached controls and instrument settings for the duration of a trip.").add()
             .append(new KeyedCodec<>("Funnel", BeltGate.CODEC), (m, v) -> m.funnel = v, m -> m.funnel)
@@ -56,6 +62,7 @@ public final class RailWorkshopCargo {
         private int setting;
         private long offset;
         private String id = "";
+        @Nullable private Burner burner;
         @Nullable private MountedControl control;
         @Nullable private BeltGate funnel;
         @Nullable private MobileTool tool;
@@ -72,6 +79,8 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (burner != null || BURNER.equals(id)) return burner != null && BURNER.equals(id)
+                && tool == null && hold == null && control == null && funnel == null;
             if (Gadgets.DOOR.equals(id)) return tool == null && hold == null && control == null
                 && funnel == null && setting >= 0 && setting <= 2;
             if (control != null) return tool == null && hold == null && funnel == null && control.matches(id);
@@ -88,6 +97,7 @@ public final class RailWorkshopCargo {
         Mount copy() {
             var copy = new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
             copy.setting = setting;
+            copy.burner = burner == null ? null : burner.clone();
             copy.control = control == null ? null : control.copy();
             copy.funnel = funnel == null ? null : funnel.clone();
             return copy;
@@ -105,6 +115,7 @@ public final class RailWorkshopCargo {
 
     private final Long2ObjectLinkedOpenHashMap<Mount> mounts = new Long2ObjectLinkedOpenHashMap<>();
     private List<MobileHold> holds = List.of();
+    private final List<Burner> burners = new ArrayList<>();
 
     private RailWorkshopCargo() {}
 
@@ -115,6 +126,7 @@ public final class RailWorkshopCargo {
                 throw new IllegalArgumentException("Invalid or duplicate wagon attachment");
             }
             if (m.hold != null) cargo.add(m.hold);
+            if (m.burner != null) burners.add(m.burner);
         }
         holds = List.copyOf(cargo);
     }
@@ -139,6 +151,22 @@ public final class RailWorkshopCargo {
     @Nullable public MobileHold hold(Part part) {
         var m = mounts.get(part.local());
         return m != null && m.id.equals(part.id()) ? m.hold : null;
+    }
+
+    @Nullable public Burner burner(Part part) {
+        var m = mounts.get(part.local());
+        return m != null && m.id.equals(part.id()) ? m.burner : null;
+    }
+
+    boolean burn(World world) {
+        if (burners.isEmpty()) return false;
+        boolean changed = false;
+        for (var burner : burners) {
+            if (burner.fixed() || burner.left() <= 0) continue;
+            burner.burn(1f / Math.max(1, world.getTps()));
+            changed = true;
+        }
+        return changed;
     }
 
     @Nullable MountedControl control(Part part) {
@@ -191,7 +219,7 @@ public final class RailWorkshopCargo {
 
     static boolean attachment(String id) {
         return MobileWorkshop.attachment(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
-            || Gadgets.DOOR.equals(id) || ordinary(id);
+            || Gadgets.DOOR.equals(id) || BURNER.equals(id) || ordinary(id);
     }
 
     /** Refuse a mismatched manifest before changing a single cell. */
@@ -228,6 +256,15 @@ public final class RailWorkshopCargo {
             String id = part.id();
             if (!attachment(id)) return true;
             long key = part.local();
+            if (BURNER.equals(id)) {
+                if (pending.containsKey(key)) return true;
+                var burner = Burners.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                if (burner == null) return false;
+                var mount = new Mount(key, id, null, null);
+                mount.burner = burner.clone();
+                pending.put(key, mount);
+                return true;
+            }
             if (Gadgets.DOOR.equals(id)) {
                 if (pending.containsKey(key)) return true;
                 var mount = new Mount(key, id, null, null);
@@ -314,6 +351,11 @@ public final class RailWorkshopCargo {
                 if ((!kept || !lease.loaded) && !TrainJobs.restoreHold(world, pos, entry.hold)) {
                     return false;
                 }
+            } else if (entry.burner != null) {
+                var burner = Burners.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+                if (burner == null) return false;
+                burner.restore(entry.burner);
+                BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
             } else if (Gadgets.DOOR.equals(entry.id)) {
                 if (!WorkshopDoor.lower(world, pos, entry.setting)) return false;
             } else if (entry.control != null) {

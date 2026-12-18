@@ -24,6 +24,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
@@ -225,7 +226,8 @@ final class WagonAssembly {
         if (RailWorkshopCargo.ordinary(id))
             return BlockMotion.storage(world, pos) != null ? null : "Kinetic_Depot".equals(id)
                 ? "Wait for the machine to finish using the depot" : "Close the chest and collect any pending loot";
-        if (!MobileWorkshop.attachment(id)) return BlockMotion.movable(world, pos) ? null : "Block cannot move";
+        if (!MobileWorkshop.attachment(id) && !RailWorkshopCargo.BURNER.equals(id))
+            return BlockMotion.movable(world, pos) ? null : "Block cannot move";
         if (GantryDisplays.mounted(world, pos)) return "Detach the equipment from its carriage first";
         if (!Bonds.selectable(world, pos)) return "Check for damaged or moving equipment";
         int x = x(pos), y = y(pos), z = z(pos);
@@ -233,6 +235,8 @@ final class WagonAssembly {
         if (ref == null) return "Waiting for equipment to load";
         var fluids = ref.getStore().getComponent(ref, FluidSection.getComponentType());
         if (fluids != null && fluids.getFluidId(x, y, z) != Fluid.EMPTY_ID) return "Clear fluid around the equipment";
+        if (RailWorkshopCargo.BURNER.equals(id))
+            return Burners.at(world, x, y, z) == null ? "Waiting for the burner to load" : null;
         if (MobileWorkshop.tool(id)) {
             if (MobileTool.at(world, pos) == null) return "Waiting for the work head to load";
             return BlockMotion.movable(world, pos) ? null : "Work head cannot move";

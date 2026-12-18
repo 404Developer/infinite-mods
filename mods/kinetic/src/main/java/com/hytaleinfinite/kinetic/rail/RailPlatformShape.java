@@ -155,7 +155,8 @@ final class RailPlatformShape {
     }
 
     private static boolean fixture(WagonBody.Part part) {
-        return RailRiders.isSeat(part.id()) || MobileWorkshop.attachment(part.id()) || TrainDoors.panel(part.id());
+        return RailRiders.isSeat(part.id()) || MobileWorkshop.attachment(part.id())
+            || RailWorkshopCargo.BURNER.equals(part.id()) || TrainDoors.panel(part.id());
     }
 
     private static void details(List<Box> out, BlockType block, WagonBody.Part part, boolean clipped) {

@@ -87,7 +87,11 @@ record Train(World world, List<Car> cars) {
         Train train = TrainLinks.read(world, pos, rail, true);
         if (train == null) return;
         // Stamp the whole train before crossing a joint. Traffic may visit the destination later this tick.
-        for (var car : train.cars) car.wagon.lastTick = world.getTick();
+        for (var car : train.cars) {
+            car.wagon.lastTick = world.getTick();
+            var cargo = car.wagon.workshop;
+            if (cargo != null && cargo.burn(world)) car.save(world);
+        }
         Wagon lead = train.head().wagon;
         if (lead.derailed) {
             train.status("Derailed · Use a wrench to recover the train");

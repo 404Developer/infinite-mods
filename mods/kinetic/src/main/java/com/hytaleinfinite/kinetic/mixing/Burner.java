@@ -113,6 +113,11 @@ public final class Burner implements Component<ChunkStore>, BlockConfigSync.Conf
 
     private Burner(Burner other) {
         copySettingsFrom(other);
+        restore(other);
+    }
+
+    /** Transfer the live charge and decoration without replacing the receiving block's recipe settings. */
+    public void restore(Burner other) {
         fuel = other.fuel;
         left = other.left;
         intake = other.intake;
