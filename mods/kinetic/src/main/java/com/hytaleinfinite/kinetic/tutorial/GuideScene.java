@@ -47,7 +47,20 @@ public final class GuideScene {
         Map.entry("hose", SupplyScenes::hose),
         Map.entry("orders", SupplyScenes::orders),
         Map.entry("trade", SupplyScenes::trade),
-        Map.entry("chain", SupplyScenes::chain)
+        Map.entry("chain", SupplyScenes::chain),
+        Map.entry("gantry", MotionScenes::gantry),
+        Map.entry("garden", MotionScenes::garden),
+        Map.entry("tend", MotionScenes::tend),
+        Map.entry("road", MotionScenes::road),
+        Map.entry("dock", MotionScenes::dock),
+        Map.entry("bond", MotionScenes::bond),
+        Map.entry("piston", MotionScenes::piston),
+        Map.entry("rope", MotionScenes::rope),
+        Map.entry("pause", MotionScenes::pause),
+        Map.entry("lift", MotionScenes::lift),
+        Map.entry("bearing", MotionScenes::bearing),
+        Map.entry("ride", MotionScenes::ride),
+        Map.entry("sequence", MotionScenes::sequence)
     );
 
     public static boolean supports(String key) { return LESSONS.containsKey(key); }

@@ -165,7 +165,11 @@ final class GuideProjection {
         var basis = new Matrix3d(right, up, new Vector3d(look).negate());
         var orientation = new Quaterniond().setFromNormalized(basis)
             .rotateX(Math.toRadians(PITCH[tilt])).rotateY(Math.toRadians(-25 + 30 * turn));
-        double unit = distance * ZOOM[zoom] * ("wind".equals(lesson.key()) ? .08 : .12);
+        double unit = distance * ZOOM[zoom] * switch (lesson.key()) {
+            case "wind", "lift", "piston", "rope", "pause", "bearing" -> .08;
+            case "gantry", "garden", "road", "tend", "sequence", "bond" -> .1;
+            default -> .12;
+        };
         return new Camera(eye.fma(distance, look), orientation, unit);
     }
 

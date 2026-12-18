@@ -41,6 +41,19 @@ record GuideSceneTests(SelfTest test) {
                             && parts.stream().anyMatch(p -> p.name().equals("rejected") && p.center().x == -2),
                         "the arm leaves copper on the output and filtered iron on the input as it returns");
                 }
+                case "gantry" -> pointsAt(lesson, 2, "chest", new Vector3d(1, 0, 0), "drill");
+                case "dock" -> {
+                    pointsAt(lesson, 1, "moving", new Vector3d(0, 1, 0), "fixed", 3);
+                    pointsAt(lesson, 2, "fixed", new Vector3d(0, 1, 0), "moving", 3);
+                }
+                case "piston" -> {
+                    pointsAt(lesson, 1, "body", new Vector3d(0, 1, 0), "head");
+                    var normal = GuideScene.frame(lesson, 1, 5.999).pieces();
+                    var sticky = GuideScene.frame(lesson, 2, 5.999).pieces();
+                    test.expect(normal.stream().anyMatch(p -> p.name().equals("cargo") && p.center().x == 2.5)
+                            && sticky.stream().anyMatch(p -> p.name().equals("cargo") && p.center().x < 1.51),
+                        "only the sticky piston brings the load back");
+                }
                 case "belt" -> {
                     pointsAt(lesson, 1, "belt0", new Vector3d(0, 0, 1), "belt3");
                     pointsAt(lesson, 1, "belt0", new Vector3d(1, 0, 0), "drive");
@@ -64,11 +77,15 @@ record GuideSceneTests(SelfTest test) {
                     "the two wheels mesh on a diagonal and turn at +12 and -24 RPM");
             }
         }
-        test.expect(count == 28, "interactive topics in the Field Guide · " + count);
+        test.expect(count == 41, "interactive topics in the Field Guide · " + count);
     }
 
     private void pointsAt(GuideBook.Lesson page, int step, String from, Vector3d local, String to) {
-        var pieces = GuideScene.frame(page, step, 1).pieces();
+        pointsAt(page, step, from, local, to, 1);
+    }
+
+    private void pointsAt(GuideBook.Lesson page, int step, String from, Vector3d local, String to, double time) {
+        var pieces = GuideScene.frame(page, step, time).pieces();
         var source = pieces.stream().filter(p -> p.name().equals(from)).findFirst().orElseThrow();
         var target = pieces.stream().filter(p -> p.name().equals(to)).findFirst().orElseThrow();
         var direction = new Vector3d(target.center()).sub(source.center()).normalize();
