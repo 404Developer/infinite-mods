@@ -16,6 +16,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
@@ -98,6 +99,15 @@ public final class FreightAccess {
         if (destination == null || lines == null || lines.isEmpty() || !ShoppingListUse.validShipment(lines))
             return new Freight.Shipment(0, "Check the list");
         return station.dispatch(world, x, y, z, user, destination, List.copyOf(lines), partial);
+    }
+
+    /** Include other loaded worlds for private stock. The returned count reports confirmed packing. */
+    public CompletableFuture<Freight.Shipment> orderAsync(String destination, List<ItemStack> lines, boolean partial) {
+        if (!current() || station.kind() != Freight.LINK)
+            return CompletableFuture.completedFuture(new Freight.Shipment(0, "Link unavailable"));
+        if (destination == null || lines == null || lines.isEmpty() || !ShoppingListUse.validShipment(lines))
+            return CompletableFuture.completedFuture(new Freight.Shipment(0, "Check the list"));
+        return station.dispatchAsync(world, x, y, z, user, destination, List.copyOf(lines), partial);
     }
 
     /** Move a single sealed parcel out of an actual slot through a chosen side. */

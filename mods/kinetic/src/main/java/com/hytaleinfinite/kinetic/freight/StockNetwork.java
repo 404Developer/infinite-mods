@@ -29,6 +29,7 @@ import static com.hytaleinfinite.kinetic.freight.Freight.*;
 /** A world-thread snapshot of loaded, linked stores. Orders always take a fresh snapshot. */
 final class StockNetwork {
     private StockNetwork() {}
+    static final String SHORTAGE = "Stock short or busy";
 
     private record Store(long link, long machine, Freight packager, long inventory, ItemPort stock, boolean endless) {
         int available(ItemStack example) {
@@ -203,7 +204,7 @@ final class StockNetwork {
 
         Dispatch ship(World world, String address, int total, @Nullable StockTicket ticket, String product) {
             int count = Math.ceilDiv(slots, Parcel.SLOTS);
-            if (count == 0) return new Dispatch("Stock short or busy");
+            if (count == 0) return new Dispatch(SHORTAGE);
             int[] suppliers = new int[count];
             var ids = new UUID[count];
             for (int i = 0; i < count; i++) ids[i] = i == 0 && ticket != null ? ticket.id() : UUID.randomUUID();
@@ -218,7 +219,7 @@ final class StockNetwork {
             }
 
             for (var batch : batches.values()) {
-                if (!batch.store.packager.acceptsOrders(demand)) return new Dispatch("Stock short or busy");
+                if (!batch.store.packager.acceptsOrders(demand)) return new Dispatch(SHORTAGE);
             }
             for (var batch : batches.values()) batch.store.packager.reserving = true;
             try {
@@ -341,7 +342,7 @@ final class StockNetwork {
                 if (total / line.getQuantity() >= sets) break;
             }
             sets = Math.min(sets, total / line.getQuantity());
-            if (sets == 0) return new Dispatch("Stock short or busy");
+            if (sets == 0) return new Dispatch(SHORTAGE);
             stocks.add(suppliers);
             units += line.getQuantity();
         }
@@ -374,12 +375,17 @@ final class StockNetwork {
             requester.blocked = "Choose an item";
             return;
         }
-        Dispatch result = send(world, pos, requester.network(), requester.destination(), lines, null, "", requester.partial);
-        if (result.items > 0) {
-            requester.lastSuccess = true;
-            requester.start();
-        } else requester.blocked = ShoppingListUse.paper(requester.sample()) && result.missing != null
-            ? "Short " + Format.items(result.missing) : result.problem;
+        String address = requester.destination();
+        Dispatch local = send(world, pos, requester.network(), address, lines, null, "", requester.partial);
+        WorldStock.fallback(world, pos, requester, address, lines, requester.partial, local).thenAccept(result -> {
+            if (FreightSystem.at(world, pos) != requester) return;
+            if (result.items > 0) {
+                requester.lastSuccess = true;
+                requester.start();
+            } else requester.blocked = ShoppingListUse.paper(requester.sample()) && result.missing != null
+                ? "Short " + Format.items(result.missing) : result.problem;
+            FreightSystem.changed(world, pos);
+        });
     }
 
     static Dispatch send(World world, long pos, int network, String address, List<ItemStack> lines,
@@ -410,6 +416,12 @@ final class StockNetwork {
         var origin = FreightSystem.at(world, pos);
         var demand = ticket != null ? Demand.RESTOCK
             : origin != null && origin.kind() == REQUESTER ? Demand.REQUESTER : Demand.PLAYER;
+        return fulfil(world, pos, network, address, lines, ticket, product, partial, gauge, demand);
+    }
+
+    static Dispatch fulfil(World world, long pos, int network, String address, List<ItemStack> lines,
+                           @Nullable StockTicket ticket, String product, boolean partial, @Nullable StockMarket gauge,
+                           Demand demand) {
         var sources = stores(world, pos, network, demand, gauge);
         var plan = new Plan(demand);
         int total = 0;
@@ -430,7 +442,7 @@ final class StockNetwork {
                 if (needed == 0) break;
             }
             if (needed > 0 && !partial) {
-                return new Dispatch(0, 0, "Stock short or busy", line.withQuantity(needed));
+                return new Dispatch(0, 0, SHORTAGE, line.withQuantity(needed));
             }
         }
         if (!product.isEmpty() && plan.slots > Parcel.SLOTS) return new Dispatch("Craft one parcel at a time");

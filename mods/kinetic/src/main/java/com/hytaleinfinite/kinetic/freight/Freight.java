@@ -17,6 +17,7 @@ import com.hytaleinfinite.kinetic.instruments.DisplayInk;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -165,6 +166,7 @@ public final class Freight implements Component<ChunkStore> {
     public String destination() { return mailName.isEmpty() ? Integer.toString(address) : mailName; }
 
     public void address(String name) {
+        if (reserving) return;
         name = Parcel.clean(name);
         if (name.isEmpty()) return;
         int n = Parcel.number(name);
@@ -199,7 +201,7 @@ public final class Freight implements Component<ChunkStore> {
     @Nullable public UUID stockGroup() { return group; }
 
     public boolean pair(UUID player) {
-        if (!configurable(player) || queued || kind != LINK && (kind != REQUESTER || group == null)) return false;
+        if (!configurable(player) || queued || reserving || kind != LINK && (kind != REQUESTER || group == null)) return false;
         if (builder == null) builder = player;
         group = group == null ? UUID.randomUUID() : null;
         blocked = "";
@@ -259,12 +261,24 @@ public final class Freight implements Component<ChunkStore> {
 
     public record Shipment(int count, String problem) {}
 
+    /** The local path completes immediately. Private links can also ask one loaded supply world. */
+    public CompletableFuture<Shipment> dispatchAsync(World world, int x, int y, int z, UUID player,
+                                                      String to, List<ItemStack> lines, boolean some) {
+        if (!world.isInThread()) return CompletableFuture.completedFuture(new Shipment(0, "Link unavailable"));
+        var local = dispatch(world, x, y, z, player, to, lines, some);
+        if (local.count() > 0 || !locked() || !StockNetwork.SHORTAGE.equals(local.problem()))
+            return CompletableFuture.completedFuture(local);
+        return WorldStock.fallback(world, BlockPos.pack(x, y, z), this, Parcel.clean(to), lines, some,
+            new StockNetwork.Dispatch(local.problem())).thenApply(s -> new Shipment(s.items(), s.problem()));
+    }
+
     public String dispatch(World world, int x, int y, int z, UUID player, String to, List<ItemStack> lines) {
         return dispatch(world, x, y, z, player, to, lines, false).problem();
     }
 
     public Shipment dispatch(World world, int x, int y, int z, UUID player, String to, List<ItemStack> lines, boolean some) {
         if (kind != LINK || at(world, x, y, z) != this || !accessible(player)) return new Shipment(0, "Link unavailable");
+        if (reserving) return new Shipment(0, "Order in progress");
         if (paused()) return new Shipment(0, "Link paused by signal");
         String destination = Parcel.clean(to);
         if (destination.isEmpty()) return new Shipment(0, "Enter a delivery address");
@@ -310,6 +324,7 @@ public final class Freight implements Component<ChunkStore> {
 
     public String status() {
         if (paused()) return "Paused";
+        if (reserving && (kind == LINK || kind == REQUESTER)) return "Checking supply";
         if (!blocked.isEmpty()) return blocked;
         if (flight > 0) return "In transit";
         if (activity > 0) return "Active";
@@ -325,6 +340,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public void cycleNetwork(int delta) {
+        if (reserving) return;
         network = cycle(network, delta);
         blocked = "";
     }
@@ -334,6 +350,7 @@ public final class Freight implements Component<ChunkStore> {
     }
 
     public void address(int number) {
+        if (reserving) return;
         mailName = "";
         address = Math.clamp(number, 1, Parcel.ADDRESSES);
         addressed = kind == PORT || kind == REPACKAGER;
@@ -349,7 +366,7 @@ public final class Freight implements Component<ChunkStore> {
 
     /** Remember the exact variant and quantity, without taking it from the player. */
     public boolean order(@Nullable ItemStack example) {
-        if (kind != REQUESTER || !ItemStack.isEmpty(example) && !Parcel.packable(example)) {
+        if (reserving || kind != REQUESTER || !ItemStack.isEmpty(example) && !Parcel.packable(example)) {
             return false;
         }
         if (ShoppingListUse.paper(example)) {

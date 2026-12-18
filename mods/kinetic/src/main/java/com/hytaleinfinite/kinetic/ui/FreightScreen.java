@@ -68,6 +68,7 @@ public final class FreightScreen extends BlockScreen {
     private boolean empty;
     private boolean paused;
     private long lastScan;
+    private boolean sending;
 
     private static List<String> buttonsForRows() {
         var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
@@ -120,7 +121,7 @@ public final class FreightScreen extends BlockScreen {
     @Override @Nonnull protected List<String> previewGrids() { return List.of("Offers"); }
 
     @Override protected void previewClick(@Nonnull String source, int slot, boolean right) {
-        if (!grid || grouping || !nearby() || differentNetwork() || slot < 0 || slot >= GRID_SIZE) return;
+        if (sending || !grid || grouping || !nearby() || differentNetwork() || slot < 0 || slot >= GRID_SIZE) return;
         int index = page * GRID_SIZE + slot;
         if (index >= shown.size()) return;
         select(shown.get(index), right);
@@ -152,7 +153,7 @@ public final class FreightScreen extends BlockScreen {
     }
 
     @Override protected void click(@Nonnull String button) {
-        if (!nearby() || !BUTTONS.contains(button)) return;
+        if (sending || !nearby() || !BUTTONS.contains(button)) return;
         // A second event in the same tick may sort the new list. Never act on a stale cart or row.
         if (differentNetwork()
             && !button.equals("SortName") && !button.equals("SortCount")) return;
@@ -346,12 +347,20 @@ public final class FreightScreen extends BlockScreen {
             notice = "Choose at least one item first";
             return;
         }
-        var sent = link.dispatch(world, x, y, z, playerRef.getUuid(), address, List.copyOf(cart), partial);
-        notice = sent.problem();
-        if (sent.count() > 0) {
-            notice = "Sent " + sent.count() + " to " + address;
-            resetCart();
-        }
+        sending = true;
+        String destination = address;
+        var order = List.copyOf(cart);
+        notice = "Checking supply";
+        link.dispatchAsync(world, x, y, z, playerRef.getUuid(), destination, order, partial).thenAccept(sent -> {
+            sending = false;
+            if (differentNetwork()) return;
+            notice = sent.problem();
+            if (sent.count() > 0) {
+                notice = "Sent " + sent.count() + " to " + destination;
+                if (cart.equals(order)) resetCart();
+            }
+            lastScan = world.getTick() - 15;
+        });
     }
 
     private String name(ItemStack stack) {

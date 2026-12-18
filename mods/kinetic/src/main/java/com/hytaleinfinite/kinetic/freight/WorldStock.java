@@ -1,8 +1,11 @@
 package com.hytaleinfinite.kinetic.freight;
 
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.kinetic.freight.Freight.Demand;
 import com.hytaleinfinite.kinetic.freight.Freight.Offer;
+import com.hytaleinfinite.kinetic.freight.StockNetwork.Dispatch;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,6 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.annotation.Nullable;
 
 /** Share read-only listings. Inventory ports, components and reservations never cross world threads. */
@@ -50,6 +56,64 @@ final class WorldStock {
             if (listings.isEmpty()) BOOKS.remove(world);
             else BOOKS.put(world, new Book(System.nanoTime(), Map.copyOf(listings)));
         }
+    }
+
+    /** A listing is only a hint. The chosen world must be able to fill a complete order on its own.
+     * Never retry an uncertain withdrawal in a second world. Parcels leave the real supplying presses. */
+    static CompletableFuture<Dispatch> fallback(World here, long pos, Freight source, String address,
+                                                 List<ItemStack> lines, boolean partial, Dispatch local) {
+        Channel key = channel(source);
+        if (key == null || local.items() != 0 || !StockNetwork.SHORTAGE.equals(local.problem())
+                || source.reserving || !ShoppingListUse.validShipment(lines)) return CompletableFuture.completedFuture(local);
+        for (var listing : others(here, source)) {
+            int available = 0;
+            for (var line : lines) {
+                if (listing.offers.stream().anyMatch(o -> StockNetwork.matches(line, o.sample())
+                    && (partial || o.count() >= line.getQuantity()))) available++;
+            }
+            if (available == 0 || !partial && available != lines.size()) continue;
+            World remote = Universe.get().getWorld(listing.world);
+            if (remote == null || remote == here) continue;
+            var demand = source.kind() == Freight.REQUESTER ? Demand.REQUESTER : Demand.PLAYER;
+            var result = new CompletableFuture<Dispatch>();
+            var claimed = new AtomicBoolean();
+            source.reserving = true;
+            List<ItemStack> order = List.copyOf(lines);
+            try {
+                remote.execute(() -> {
+                    if (!claimed.compareAndSet(false, true)) return;
+                    try {
+                        var link = FreightSystem.at(remote, listing.anchor);
+                        if (Universe.get().getWorld(listing.world) != remote || link == null
+                                || link.kind() != Freight.LINK || link.paused() || !key.equals(channel(link))) {
+                            result.complete(new Dispatch("Supply link changed"));
+                            return;
+                        }
+                        var sent = StockNetwork.fulfil(remote, listing.anchor, key.network, address, order, null, "",
+                            partial, null, demand);
+                        result.complete(sent);
+                    } catch (RuntimeException failure) {
+                        result.completeExceptionally(failure);
+                    }
+                });
+            } catch (RuntimeException unavailable) {
+                if (claimed.compareAndSet(false, true)) result.complete(new Dispatch("Supply world unavailable"));
+            }
+            // A world may stop after accepting the task. Expire only work that has not started.
+            CompletableFuture.delayedExecutor(5, TimeUnit.SECONDS).execute(() -> {
+                if (claimed.compareAndSet(false, true)) result.complete(new Dispatch("Supply world unavailable"));
+            });
+            return result.handleAsync((sent, error) -> {
+                source.reserving = false;
+                if (error != null) return new Dispatch("Check the supplying press");
+                if (sent.items() > 0 && source.kind() == Freight.LINK && FreightSystem.at(here, pos) == source) {
+                    source.start();
+                    FreightSystem.changed(here, pos);
+                }
+                return sent;
+            }, here);
+        }
+        return CompletableFuture.completedFuture(local);
     }
 
     static List<Listing> others(World here, Freight source) {

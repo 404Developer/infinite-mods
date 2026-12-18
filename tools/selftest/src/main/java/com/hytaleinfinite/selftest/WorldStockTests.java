@@ -7,7 +7,11 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightAccess;
+import com.hytaleinfinite.kinetic.freight.FreightSystem;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
@@ -22,7 +26,8 @@ record WorldStockTests(SelfTest test, World world, int x, int y, int z) {
     private ItemVault vault(World where) { return ItemVault.at(where, x, y, z + 1); }
 
     private boolean build(World where) {
-        return Blocks.place(where, x, y, z + 1, ItemVault.BLOCK, RotationTuple.NONE)
+        return Blocks.place(where, x - 2, y, z, "Kinetic_Stock_Requester", RotationTuple.NONE)
+            && Blocks.place(where, x, y, z + 1, ItemVault.BLOCK, RotationTuple.NONE)
             && Blocks.place(where, x, y, z, "Kinetic_Packager", RotationTuple.NONE)
             && Blocks.place(where, x, y + 1, z, "Kinetic_Stock_Link", RotationTuple.NONE);
     }
@@ -74,7 +79,7 @@ record WorldStockTests(SelfTest test, World world, int x, int y, int z) {
     private void inspect(World peer, Runnable finish) {
         var reader = link(world);
         test.expect(count(LOT) == 12 && count(new ItemStack(IRON)) == 4
-            && reader.ledger(world, x, y + 1, z).equals(java.util.List.of(new Freight.Stock(IRON, 16))),
+            && reader.ledger(world, x, y + 1, z).equals(List.of(new Freight.Stock(IRON, 16))),
             "merge both loaded listings and keep separate item variants");
         test.expect(reader.offers(world, x, y + 1, z, STRANGER).isEmpty(), "a stranger sees neither inventory");
         reader.cycleNetwork(1);
@@ -82,6 +87,61 @@ record WorldStockTests(SelfTest test, World world, int x, int y, int z) {
         reader.cycleNetwork(-1);
         test.expect(reader.pair(OWNER) && count(LOT) == 3 && reader.pair(OWNER) && count(LOT) == 12,
             "isolated network keys cannot join a numbered network");
+        order(peer, finish);
+    }
+
+    private static boolean holds(Freight press, String destination, ItemStack line) {
+        return press.contents().stream().anyMatch(box -> Parcel.box(box) && destination.equals(Parcel.destination(box))
+            && Parcel.contents(box).equals(List.of(line)));
+    }
+
+    private void order(World peer, Runnable finish) {
+        var reader = link(world);
+        var port = FreightAccess.connect(world, x, y + 1, z, OWNER);
+        if (!test.expect(port != null && FreightAccess.connect(world, x, y + 1, z, STRANGER) == null,
+                "only the owner can address a private supply network")) {
+            finish.run();
+            return;
+        }
+        var lines = List.of(LOT.withQuantity(7));
+        var invalid = reader.dispatchAsync(world, x, y + 1, z, STRANGER, "Private", lines, false);
+        var shortOrder = port.orderAsync("Too many", List.of(LOT.withQuantity(13)), false);
+        test.expect(invalid.isDone() && invalid.join().count() == 0 && shortOrder.isDone() && shortOrder.join().count() == 0,
+            "refuse a foreign order and an unfillable order without touching either inventory");
+        var packed = port.orderAsync("Shipyard", lines, false);
+        var again = port.orderAsync("Duplicate", lines, false);
+        test.expect(!packed.isDone() && again.isDone() && again.join().count() == 0 && !reader.togglePrivate(OWNER),
+            "an outstanding remote order cannot be submitted or reconfigured twice");
+        test.when(packed::isDone, 120, () -> {
+            test.expect(packed.isDone() && packed.join().count() == 7 && packed.join().problem().isEmpty()
+                && Freight.at(world, x, y, z).contents().isEmpty() && vault(world).extract(9, s -> true, true).getQuantity() == 3,
+                "the remote press confirms a whole order without withdrawing the three local bars");
+            on(peer, () -> {
+                var press = Freight.at(peer, x, y, z);
+                return press.contents().size() == 1 && holds(press, "Shipyard", lines.getFirst())
+                    && LOT.withQuantity(2).equals(vault(peer).extract(10, s -> LOT.equals(s.withQuantity(1)), true));
+            }, "the peer owns one real parcel with the right marks, address and remaining stock", () ->
+                test.when(() -> count(LOT) == 5, 120, () -> requester(peer, finish)));
+        });
+    }
+
+    private void requester(World peer, Runnable finish) {
+        test.expect(count(LOT) == 5, "the next listing reflects the packager withdrawal");
+        var request = Freight.at(world, x - 2, y, z);
+        var line = new ItemStack(IRON, 3);
+        request.address("Machine shop");
+        test.expect(request.togglePrivate(OWNER) && request.order(line) && FreightSystem.trigger(world, x - 2, y, z)
+            && !FreightSystem.trigger(world, x - 2, y, z), "trigger a private stock requester exactly once");
+        test.when(request::lastSuccess, 120, () -> {
+            test.expect(request.lastSuccess(), "the requester reports success after a remote withdrawal");
+            on(peer, () -> {
+                var press = Freight.at(peer, x, y, z);
+                return press.contents().size() == 2 && holds(press, "Machine shop", line);
+            }, "the supplying world's press queues the requester's ordinary parcel", () -> unlock(peer, finish));
+        });
+    }
+
+    private void unlock(World peer, Runnable finish) {
         on(peer, () -> link(peer).togglePrivate(OWNER), "unlock the remote link", () ->
             test.when(() -> count(LOT) == 3, 120, () -> {
                 test.expect(count(LOT) == 3 && count(new ItemStack(IRON)) == 0, "an unlocked supply disappears on refresh");
