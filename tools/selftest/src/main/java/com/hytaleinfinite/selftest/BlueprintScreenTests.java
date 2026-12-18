@@ -695,6 +695,41 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 "Match air clears only the confirmed block for one shot, leaving the already matching root · " + printer.status());
             Blocks.place(world, px, py + 1, pz, "air", RotationTuple.NONE);
             Blocks.place(world, px, py, pz, "air", RotationTuple.NONE);
+            reach(player, printer, at, done);
+        });
+    }
+
+    private void reach(PretendPlayer player, BlueprintStation printer, Vector3i at, Runnable done) {
+        var target = new Vector3i(at).add(256, 0, 0);
+        var nearby = new Vector3i(x + 4, y, z + 16);
+        printer.inventory().clear();
+        printer.inventory().setItemStackForSlot((short) 0, BlueprintStation.survey(world, nearby, nearby));
+        printer.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE));
+        int charge = printer.shots();
+        test.expect(Blocks.type(world, target.x, target.y, target.z) == BlockType.EMPTY
+            && printer.configure(world, at, new int[]{0, 0, 256, 0, 0}), "load a destination exactly 256 blocks from the printer");
+        for (int axis = 2; axis < 5; axis++) {
+            for (int sign : List.of(-1, 1)) {
+                int[] values = {0, 0, 0, 0, 0};
+                values[axis] = sign * 256;
+                test.expect(BlueprintStation.validSettings(false, values), "range includes signed axis limit " + sign * axis);
+                values[axis] += sign;
+                test.expect(!printer.configure(world, at, values) && printer.settings()[2] == 256,
+                    "one cell past the signed limit leaves the last accepted corner intact " + sign * axis);
+            }
+        }
+        for (String key : List.of("Preview", "Print")) printer.click(world, at.x, at.y, at.z, player.ref(), key);
+        test.later(7, () -> {
+            var shot = printer.projectile();
+            test.expect(shot != null && shot.x > at.x + 32 && shot.x < target.x - 32 && count(STONE, printer.inventory()) == 1,
+                "a remote shot passes over intermediate sections without paying before arrival");
+        });
+        test.later(20, () -> {
+            var block = Blocks.type(world, target.x, target.y, target.z);
+            test.expect(block != null && STONE.equals(block.getId()) && !printer.running()
+                && printer.shots() == charge - 1 && count(STONE, printer.inventory()) == 0,
+                "the far loaded destination receives one paid block · " + printer.status());
+            Blocks.place(world, target.x, target.y, target.z, "air", RotationTuple.NONE);
             done.run();
         });
     }
