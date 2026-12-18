@@ -60,6 +60,7 @@ public final class BlockMotion {
     private static final Map<String, MobileStorage> STORAGES = new HashMap<>();
     private static final Map<String, Capture> FITTINGS = new HashMap<>();
     private static final Set<String> MOUNTED_FITTINGS = new HashSet<>();
+    private static final Set<String> FLOOR_FITTINGS = new HashSet<>();
     private static final Set<String> REBUILDABLE = new HashSet<>();
     private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
@@ -131,6 +132,12 @@ public final class BlockMotion {
         MOUNTED_FITTINGS.add(block);
     }
 
+    /** A switch or straight track may have no unique native support rule. Its local floor travels with it. */
+    public static void registerFloorFitting(String id, Capture capture) {
+        registerMountedFitting(id, capture);
+        FLOOR_FITTINGS.add(id);
+    }
+
     /** Whether this source can be included in a move. Attachment and destination checks follow in move. */
     public static boolean movable(@Nonnull World world, long pos) {
         Cell cell = read(world, pos);
@@ -162,7 +169,9 @@ public final class BlockMotion {
     @Nullable
     public static Direction mount(BlockType type, RotationTuple rotation) {
         if (!fixture(type)) return null;
-        if (Blocks.withoutState(type).getId().endsWith("_Ladder")) {
+        String id = Blocks.withoutState(type).getId();
+        if (FLOOR_FITTINGS.contains(id) || hinge(id)) return Direction.of(Blocks.rotate(rotation, 0, -1, 0));
+        if (id.endsWith("_Ladder")) {
             // The ladder hitbox sits against local north. It has no explicit physics rule.
             return Direction.of(Blocks.rotate(rotation, 0, 0, -1));
         }
@@ -179,12 +188,17 @@ public final class BlockMotion {
         return Direction.of(face.x(), face.y(), face.z());
     }
 
+    public static boolean hinge(String id) {
+        return id.startsWith("Furniture_") && id.endsWith("_Trapdoor")
+            || id.startsWith("Wood_") && id.endsWith("_Fence_Gate");
+    }
+
     public static boolean fixture(@Nullable BlockType type) {
         if (type == null || type == BlockType.EMPTY) return false;
         var base = Blocks.withoutState(type);
         String id = base.getId();
         boolean mounted = MOUNTED_FITTINGS.contains(id);
-        if (!(mounted || id.equals("Deco_Campfire_Off") || id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
+        if (!(mounted || hinge(id) || id.equals("Deco_Campfire_Off") || id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
             || id.startsWith("Plant_Moss_Rug_") || id.equals("Plant_Vine_Rug")
             || id.startsWith("Furniture_") && (id.endsWith("_Torch") || id.endsWith("_Candle") || id.endsWith("_Ladder")
                 || id.endsWith("_Brazier") || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return false;

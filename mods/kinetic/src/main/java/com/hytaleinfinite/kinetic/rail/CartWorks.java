@@ -80,6 +80,7 @@ public final class CartWorks {
         // These two interactive blocks have no persisted contents. A rider must leave before lifting.
         BlockMotion.registerRebuildable(RailSeat.SEAT);
         BlockMotion.registerRebuildable(RailSeat.CAB);
+        BlockMotion.registerFloorFitting("Rail", NativeRail::carry);
     }
 
     public static void start(JavaPlugin plugin) {

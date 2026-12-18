@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.interaction.MachineControls;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -42,6 +43,8 @@ public final class SignalsPlugin extends JavaPlugin implements SignalInputs.Driv
         MachineControls.register("Signals_Lever", LeverInteraction::use);
         MachineControls.register("Signals_Button", LeverInteraction::use);
         SignalInputs.register("Signals_Lamp", SignalTimer::lamp);
+        SignalFittings.registerSwitch("Signals_Lever", new SignalTimer.Travel(false));
+        SignalFittings.registerSwitch("Signals_Button", new SignalTimer.Travel(true));
         // These three have no user settings or stock. A new position samples its own neighbours.
         BlockMotion.registerRebuildable("Signals_Lamp");
         BlockMotion.registerRebuildable("Signals_Constant");

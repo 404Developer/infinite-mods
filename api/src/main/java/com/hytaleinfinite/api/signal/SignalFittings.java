@@ -11,9 +11,11 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.HashMap;
 import java.util.Map;
+import javax.annotation.Nullable;
 import javax.annotation.Nonnull;
 
 /** A manual latch or a live signal can hold a fixture open. The block state saves the latch. */
@@ -38,6 +40,27 @@ public final class SignalFittings implements Component<ChunkStore> {
         }
     }
 
+    /** A lever is either on or off. A button counts down in signal steps. */
+    public interface Switch {
+        int read(World world, long position);
+        boolean restore(World world, long position, int value);
+        int pulse();
+    }
+
+    private static final Map<String, Switch> SWITCHES = new HashMap<>();
+
+    public static void registerSwitch(String id, Switch control) {
+        BlockMotion.registerFloorFitting(id, (world, pos) -> {
+            int value = control.read(world, pos);
+            return value < 0 ? null : (level, target) -> control.restore(level, target, value);
+        });
+        SWITCHES.put(id, control);
+    }
+
+    @Nullable public static Switch control(String id) { return SWITCHES.get(id); }
+
+    public static boolean fitting(String id) { return FITTINGS.containsKey(id); }
+
     public static boolean toggle(World world, int x, int y, int z) {
         var base = Blocks.withoutState(Blocks.type(world, x, y, z));
         var fitting = base == null ? null : FITTINGS.get(base.getId());
@@ -55,6 +78,7 @@ public final class SignalFittings implements Component<ChunkStore> {
         void bind(String id) {
             SignalInputs.register(id, this);
             FITTINGS.put(id, this);
+            BlockMotion.registerRebuildable(id);
         }
 
         @Override

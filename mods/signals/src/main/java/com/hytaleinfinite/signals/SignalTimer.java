@@ -7,6 +7,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -89,6 +90,36 @@ public final class SignalTimer implements Component<ChunkStore> {
         // A button can expire before the very first solve. The new network has no prior
         // reading then. A lamp already counting down must keep its exact remaining time.
         return inputHigh || before > 0 ? AFTERGLOW : Math.min(AFTERGLOW, remaining);
+    }
+
+    record Travel(boolean button) implements SignalFittings.Switch {
+        @Override public int pulse() { return button ? PULSE + 1 : 0; }
+
+        @Override public int read(World world, long position) {
+            int x = BlockPos.x(position), y = BlockPos.y(position), z = BlockPos.z(position);
+            var part = SignalPart.of(Blocks.type(world, x, y, z));
+            if (part == null || (button ? !part.button : !part.lever)) return -1;
+            if (!button) return SwitchAppearance.powered(Blocks.state(world, x, y, z)) ? 1 : 0;
+            var timer = at(world, x, y, z);
+            return timer == null ? -1 : Math.clamp(timer.remaining, 0, pulse());
+        }
+
+        @Override public boolean restore(World world, long position, int value) {
+            if (value < 0 || value > Math.max(1, pulse()) || read(world, position) < 0) return false;
+            int x = BlockPos.x(position), y = BlockPos.y(position), z = BlockPos.z(position);
+            String state = Blocks.state(world, x, y, z);
+            if (SwitchAppearance.powered(state) != (value > 0)
+                && !Blocks.setState(world, x, y, z, SwitchAppearance.move(state, value > 0))) return false;
+            if (button) {
+                var timer = at(world, x, y, z);
+                if (timer == null) return false;
+                timer.remaining = value;
+                BlockEntities.markChanged(world, x, y, z);
+                if (value > 0) rejoin(world, position);
+            }
+            SignalNetwork.of(world).changed(position);
+            return true;
+        }
     }
 
     static boolean press(World world, int x, int y, int z) {

@@ -1,9 +1,16 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.signal.SignalFittings;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.signals.LeverInteraction;
+import com.hytaleinfinite.signals.SignalTimer;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.BellTravel;
@@ -22,7 +29,70 @@ record MountedControlTests(SelfTest test, World world, int x, int y, int z) {
         WIRELESS, OBSERVER, LINK, BOARD, TUBE, LAMP, CLOCK, SURPRISE, SIGN, BELL
     };
 
+    private void fittings() {
+        int row = z + 5;
+        String[] parts = {"Signals_Button", "Signals_Lever", "Wood_Softwood_Fence_Gate",
+            "Furniture_Crude_Trapdoor", "Rail", "Kinetic_Riveted_Floor_Hatch",
+            "Kinetic_Riveted_Service_Shutter", "Kinetic_Riveted_Strip_Light"};
+        test.step(35, () -> {
+            for (int i = 0; i < parts.length; i++) {
+                test.place(x + i * 2, y, row, "Rock_Stone", UP);
+                test.place(x + i * 2, y + 1, row, parts[i], UP);
+            }
+            test.place(x + 16, y, row, "Kinetic_Creative_Motor", EAST);
+            KineticSource.set(world, x + 16, y, row, 0);
+            for (int dx = 17; dx <= 20; dx++) test.place(x + dx, y, row, LinearMotion.GANTRY, EAST);
+            test.place(x + 17, y + 1, row, MobileWorkshop.CAR, UP);
+            test.place(x + 17, y + 2, row, parts[1], UP);
+        });
+        test.step(38, () -> {
+            test.expect(LeverInteraction.use(world, x, y + 1, row) && LeverInteraction.use(world, x + 2, y + 1, row),
+                "start a button pulse and throw the neighbouring lever");
+            for (int i = 2; i <= 3; i++)
+                test.expect(Blocks.setState(world, x + i * 2, y + 1, row, "OpenDoorOut"), "open " + parts[i]);
+            for (int i = 5; i < parts.length; i++)
+                test.expect(SignalFittings.toggle(world, x + i * 2, y + 1, row), "operate " + parts[i]);
+            test.expect(LeverInteraction.use(world, x + 17, y + 2, row) && KineticSource.set(world, x + 16, y, row, 128),
+                "drive a gantry with an unglued lever on the carriage");
+        });
+        test.step(44, () -> {
+            var old = SignalTimer.at(world, x, y + 1, row);
+            int remaining = old == null ? 0 : old.remaining();
+            for (int i = 0; i < parts.length; i++) {
+                long floor = BlockPos.pack(x + 2 * i, y, row), part = BlockPos.offset(floor, UP);
+                if (i == 2) {
+                    test.expect(!BlockMotion.carry(world, new long[]{floor, part}, SOUTH)
+                        && "OpenDoorOut".equals(Blocks.state(world, x + 2 * i, y + 1, row)),
+                        "an open gate projecting outside its cell holds the step");
+                    test.expect(Blocks.setState(world, x + 2 * i, y + 1, row, "CloseDoorOut"), "close the projecting gate");
+                }
+                String state = Blocks.state(world, x + 2 * i, y + 1, row);
+                test.expect((i > 4 || BlockMotion.attachedTo(world, part, floor))
+                    && BlockMotion.carry(world, new long[]{floor, part}, SOUTH)
+                    && state.equals(Blocks.state(world, x + 2 * i, y + 1, row + 1)),
+                    "carry the live state of " + parts[i] + " · " + state);
+            }
+            var moved = SignalTimer.at(world, x, y + 1, row + 1);
+            test.expect(remaining > 0 && remaining < 21 && moved != null && moved.remaining() == remaining,
+                "the button continues from its remaining signal steps · " + remaining);
+        });
+        test.step(88, () -> {
+            var moved = SignalTimer.at(world, x, y + 1, row + 1);
+            test.expect(moved != null && moved.remaining() == 0 && SignalFittings.control(parts[0]).read(world,
+                BlockPos.pack(x, y + 1, row + 1)) == 0, "the button turns off at its new position");
+            test.expect(SignalFittings.control(parts[1]).read(world, BlockPos.pack(x + 2, y + 1, row + 1)) == 1,
+                "the carried lever holds its output");
+            test.expect(SignalFittings.control(parts[1]).read(world, BlockPos.pack(x + 20, y + 2, row)) == 1,
+                "a switch automatically follows the powered carriage without glue");
+            KineticSource.set(world, x + 16, y, row, 0);
+            for (int i = 0; i <= 20; i++) for (int h = 2; h >= 0; h--)
+                for (int j = row; j <= row + 1; j++) if (!Blocks.isClear(Blocks.type(world, x + i, y + h, j)))
+                    test.place(x + i, y + h, j, "air", UP);
+        });
+    }
+
     void schedule() {
+        fittings();
         test.step(35, () -> {
             for (int i = 0; i < DEVICES.length; i++) test.place(x + i, y, z, DEVICES[i], UP);
             test.place(x + 10, y, z + 1, "Rock_Stone", UP);

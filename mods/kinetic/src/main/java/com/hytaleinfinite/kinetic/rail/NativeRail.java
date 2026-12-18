@@ -76,6 +76,13 @@ final class NativeRail {
         return found;
     }
 
+    @SuppressWarnings("deprecation")
+    static BlockMotion.Settings carry(World world, long p) {
+        if (world.getEntityStore().getStore().isProcessing() || !carts(world, p).isEmpty()
+            || !RAIL.equals(Blocks.type(world, x(p), y(p), z(p)).getId())) return null;
+        return NativeRail::rail;
+    }
+
     private static boolean stopped(Ref<EntityStore> ref, long pos) {
         if (!ref.isValid()) return false;
         var store = ref.getStore();
