@@ -643,9 +643,59 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                 player.stand(x + 4.5, y, z + 6.5);
                 next.click(world, at.x, at.y, at.z, player.ref(), "Stop");
                 for (int i = 0; i < 2; i++) Blocks.place(world, x + 4 + i, y + 3, z + 9, "air", RotationTuple.NONE);
-                test.expect(!reload(at, next).running(), "an explicit stop clears the saved order");
-                done.run();
+                var stopped = reload(at, next);
+                test.expect(!stopped.running(), "an explicit stop clears the saved order");
+                matchAir(player, stopped, at, done);
             });
+        });
+    }
+
+    private void matchAir(PretendPlayer player, BlueprintStation printer, Vector3i at, Runnable done) {
+        int px = x + 4, py = y + 3, pz = z + 9;
+        var corner = new Vector3i(x + 4, y, z + 16);
+        var sheet = BlueprintStation.survey(world, corner, new Vector3i(corner).add(0, 1, 0));
+        printer.inventory().clear();
+        printer.inventory().setItemStackForSlot((short) 0, sheet);
+        printer.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 2));
+        var click = (java.util.function.Consumer<String>) action -> printer.click(world, at.x, at.y, at.z, player.ref(), action);
+        int charge = printer.shots();
+        Blocks.place(world, px, py, pz, "Kinetic_Riveted_Stairs", RotationTuple.NONE);
+        for (String action : List.of("Obstructions", "Obstructions", "Obstructions", "Preview", "Print")) click.accept(action);
+        test.later(6, () -> {
+            test.expect(!printer.running() && charge == printer.shots() && count(STONE, printer.inventory()) == 2
+                && "Kinetic_Riveted_Stairs".equals(Blocks.type(world, px, py, pz).getId()), "Cubes preserves a shaped obstruction");
+            Blocks.place(world, px, py, pz, STONE, RotationTuple.NONE);
+            Blocks.place(world, px, py + 1, pz, "Furniture_Crude_Chest_Small", RotationTuple.NONE);
+            for (int i = 0; i < 4; i++) click.accept("Obstructions");
+            click.accept("Preview");
+            test.expect(printer.mode() == BlueprintStation.Mode.EXACT && printer.status().startsWith("Cannot clear")
+                && "Furniture_Crude_Chest_Small".equals(Blocks.type(world, px, py + 1, pz).getId()),
+                "Match air refuses a container in a negative space · " + printer.status());
+            Blocks.place(world, px, py + 1, pz, "air", RotationTuple.NONE);
+            Blocks.place(world, px, py + 1, pz, STONE, RotationTuple.NONE);
+        });
+        test.later(13, () -> {
+            click.accept("Preview");
+            test.expect(printer.status().contains("Clear 1"), "the preview shows the precise number of removals · " + printer.status());
+            Blocks.place(world, px, py + 1, pz, "Rock_Basalt", RotationTuple.NONE);
+            click.accept("Print");
+        });
+        test.later(20, () -> {
+            test.expect(!printer.running() && charge == printer.shots()
+                && "Rock_Basalt".equals(Blocks.type(world, px, py + 1, pz).getId()),
+                "a replacement after preview cancels the air edit before it can spend powder");
+            for (int i = 0; i < 4; i++) click.accept("Obstructions");
+            click.accept("Preview");
+            click.accept("Print");
+            test.expect(printer.running() && !printer.clone().running(), "a removal cannot resume without a fresh preview after reload");
+        });
+        test.later(41, () -> {
+            test.expect(!printer.running() && printer.shots() == charge - 1 && count(STONE, printer.inventory()) == 2
+                && Blocks.type(world, px, py + 1, pz) == BlockType.EMPTY && STONE.equals(Blocks.type(world, px, py, pz).getId()),
+                "Match air clears only the confirmed block for one shot, leaving the already matching root · " + printer.status());
+            Blocks.place(world, px, py + 1, pz, "air", RotationTuple.NONE);
+            Blocks.place(world, px, py, pz, "air", RotationTuple.NONE);
+            done.run();
         });
     }
 

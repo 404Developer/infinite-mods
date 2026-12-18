@@ -39,8 +39,9 @@ final class BlueprintPreview {
     final BitSet built = new BitSet();
     private final Map<Integer, Existing> replacements = new HashMap<>();
     private final BlueprintStation.Mode mode;
+    @Nullable final AirPlan air;
     private record Existing(BlockType type, int rotation) {}
-    private boolean scanned;
+    private boolean scanned, checkingAir;
     private final Vector3i origin;
     private int age;
     private int lastObstruction = -4;
@@ -50,6 +51,7 @@ final class BlueprintPreview {
         this.viewer = viewer;
         this.layout = layout;
         origin = new Vector3i(x, y, z);
+        air = mode == BlueprintStation.Mode.EXACT ? new AirPlan(layout, origin) : null;
     }
 
     /** Authorization ends with this visit. It is never reconstructed from a saved player identifier. */
@@ -96,8 +98,13 @@ final class BlueprintPreview {
         return shape != null && shape.clear(world, at.x, at.y, at.z, type, cell.rotation(), false);
     }
 
-    boolean ignore(World world, Vector3i at) {
-        return mode == BlueprintStation.Mode.FILL && Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY;
+    boolean ignore(World world, int index, Vector3i at) {
+        if (mode != BlueprintStation.Mode.FILL && mode != BlueprintStation.Mode.SOLID) return false;
+        var existing = Blocks.type(world, at.x, at.y, at.z);
+        if (existing == null || existing == BlockType.EMPTY) return false;
+        if (mode == BlueprintStation.Mode.FILL) return true;
+        var planned = BlockType.getAssetMap().getAsset(layout.cells().get(index).item());
+        return planned == null || !existing.isCubeDrawType() || !planned.isCubeDrawType();
     }
 
     boolean replacement(World world, int index, Vector3i at) {
@@ -106,7 +113,19 @@ final class BlueprintPreview {
             && before.rotation == Blocks.rotation(world, at.x, at.y, at.z).index();
     }
 
-    int replacements() { return replacements.size(); }
+    boolean advanceAir(World world) {
+        if (!checkingAir || air == null) return false;
+        air.scan(world);
+        checkingAir = air.checking();
+        return true;
+    }
+
+    String confirmation() {
+        if (air != null) return air.issue().isEmpty()
+            ? "Clear " + air.count() + " · Replace " + replacements.size() + " · Print to confirm" : air.issue();
+        return replacements.isEmpty() ? "Preview · Print to confirm"
+            : "Replace " + replacements.size() + " blocks · Print to confirm";
+    }
 
     /** Existing matching blocks cost nothing. Never promise permission until the live placement event. */
     String scan(World world) {
@@ -118,7 +137,7 @@ final class BlueprintPreview {
                 problem = "Keep the full site loaded";
             } else if (matches(world, i, at)) {
                 present.set(i);
-            } else if (ignore(world, at)) {
+            } else if (ignore(world, i, at)) {
                 present.set(i);
             } else if (!fits(world, layout.cells().get(i), at)) {
                 if (problem.isEmpty()) problem = "Blocked footprint at " + coordinates(at);
@@ -126,7 +145,7 @@ final class BlueprintPreview {
                 if (problem.isEmpty()) problem = "Fluid at " + coordinates(at);
             } else if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY) {
                 var cell = layout.cells().get(i);
-                var edit = mode == BlueprintStation.Mode.REPLACE
+                var edit = mode.destructive()
                     ? PrinterEdit.prepare(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation(), true) : null;
                 if (edit == null || !edit.allowed(world)) {
                     if (problem.isEmpty()) problem = "Blocked at " + coordinates(at);
@@ -137,6 +156,11 @@ final class BlueprintPreview {
                     if (problem.isEmpty()) problem = "Site changed · Preview again";
                 }
             }
+        }
+        if (air != null && problem.isEmpty()) {
+            if (!scanned) air.scan(world);
+            checkingAir = air.checking();
+            problem = air.issue();
         }
         scanned = true;
         if (!problem.isEmpty()) lastObstruction = age;
@@ -159,11 +183,19 @@ final class BlueprintPreview {
         for (int i = first; i < Math.min(first + BATCH, layout.cells().size()); i++) {
             var at = target(i);
             if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) continue;
-            present.set(i, matches(world, i, at) || ignore(world, at));
+            present.set(i, matches(world, i, at) || ignore(world, i, at));
             if (present.get(i)) continue;
             boolean clear = BlockMotion.clear(world, BlockPos.pack(at.x, at.y, at.z));
             ParticleUtil.spawnParticleEffect(clear ? OUTLINE : OBSTRUCTION,
                 new Vector3d(at.x + .5, at.y + .5, at.z + .5), List.of(player), player.getStore());
+        }
+        if (air != null && air.count() > 0) {
+            int start = (age % Math.max(REFRESH, Math.ceilDiv(air.count(), BATCH))) * BATCH;
+            for (int i = start; i < Math.min(start + BATCH, air.count()); i++) {
+                var p = air.edit(i).position();
+                if (BlueprintPlan.loaded(world, p.x, p.y, p.z)) ParticleUtil.spawnParticleEffect(OBSTRUCTION,
+                    new Vector3d(p.x + .5, p.y + .5, p.z + .5), List.of(player), player.getStore());
+            }
         }
         return ++age < Math.max(12 * REFRESH, 2 * frames);
     }

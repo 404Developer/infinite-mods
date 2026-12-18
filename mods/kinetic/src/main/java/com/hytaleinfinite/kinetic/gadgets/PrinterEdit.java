@@ -40,6 +40,16 @@ public final class PrinterEdit {
         return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(BlockType.EMPTY, RotationTuple.NONE)));
     }
 
+    @Nullable
+    public static PrinterEdit clear(World world, long pos) {
+        var before = ToolPlan.block(world, pos);
+        if (before == null || before.empty() || !ToolSafety.buildable(before.id())
+            || Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).length != 1) return null;
+        return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(BlockType.EMPTY, RotationTuple.NONE)));
+    }
+
+    public Vector3i position() { return edit.at(); }
+
     public boolean breakMatching(World world, boolean creative) {
         if (!edit.after().empty() || !allowed(world)) return false;
         var at = edit.at();

@@ -20,6 +20,7 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
@@ -206,6 +207,44 @@ final class BlueprintPlacement {
             || BlockMotion.occupied(world, pos) || !edit.allowed(world)
             || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.CHANGED;
         return edit.write(world, at.x, at.y, at.z, true) ? restore(world, cell, at) : Step.BLOCKED;
+    }
+
+    /** Clearing a previewed air cell uses one shot and the same live approval as replacing a solid block. */
+    static Step clear(BlueprintStation station, BlueprintPreview job, World world, int x, int y, int z, PrinterEdit edit) {
+        var actor = BlueprintPreview.owner(world, job.viewer);
+        if (actor == null || !edit.allowed(world)) return Step.CHANGED;
+        boolean free = free(world, job, x, y, z);
+        int rate = free ? 0 : KineticSettings.current().printerPlacementsPerPowder();
+        boolean reload = rate > 0 && station.shots() == 0;
+        if (reload && supply(station, world, x, y, z, BlueprintStation.POWDER) == null) return Step.FUEL;
+        if (!edit.permitBreak(world, actor, station.inventory().getItemStack((short) 0))) return Step.DENIED;
+        var target = edit.position();
+        BooleanSupplier current = () -> BlueprintStation.at(world, x, y, z) == station && station.stillPrinting(job)
+            && actor.equals(BlueprintPreview.owner(world, job.viewer)) && free == free(world, job, x, y, z)
+            && SignalInputs.level(world, x, y, z) == 0 && edit.allowed(world)
+            && Fluids.fluid(world, target.x, target.y, target.z) == null;
+        if (!current.getAsBoolean()) return Step.CHANGED;
+        ItemPort hopper = null;
+        ItemStack cartridge = null;
+        boolean cleared = false;
+        try {
+            if (reload) {
+                hopper = supply(station, world, x, y, z, BlueprintStation.POWDER);
+                if (hopper == null) return Step.FUEL;
+                cartridge = hopper.extract(1, BlueprintStation::powder, false);
+                if (!BlueprintStation.powder(cartridge) || cartridge.getQuantity() != 1) return Step.FUEL;
+                if (!current.getAsBoolean()) return Step.CHANGED;
+            }
+            cleared = edit.write(world, x, y, z, free);
+            if (!cleared) return Step.BLOCKED;
+            if (rate > 0) {
+                station.fired(reload ? rate : 0);
+                BlockEntities.markChanged(world, x, y, z);
+            }
+            return Step.PLACED;
+        } finally {
+            if (!cleared) refund(world, station, x, y, z, hopper, cartridge);
+        }
     }
 
     private static void refund(World world, BlueprintStation station, int x, int y, int z, ItemPort port, ItemStack item) {

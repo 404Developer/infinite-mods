@@ -329,6 +329,8 @@ public final class BlueprintPage extends BlockScreen {
                 case STRICT -> "Stop";
                 case FILL -> "Fill gaps";
                 case REPLACE -> "Replace";
+                case SOLID -> "Cubes";
+                case EXACT -> "Match air";
             });
             view.text("#ShelfText", shared ? "Shared" : "Mine");
             view.text("#File", file + " / " + BlueprintArchive.SLOTS);
