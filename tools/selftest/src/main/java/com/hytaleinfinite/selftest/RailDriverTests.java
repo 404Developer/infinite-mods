@@ -406,7 +406,7 @@ final class RailDriverTests {
         var model = store.getComponent(actor, ModelComponent.getComponentType());
         var eye = new Vector3d(store.getComponent(actor, TransformComponent.getComponentType()).getPosition());
         eye.y += model == null || model.getModel() == null ? 1.6 : model.getModel().getEyeHeight(actor, store);
-        double height = y + (row == SHUTTLE ? 2.5 : 1.5);
+        double height = y + (row == SHUTTLE || id.startsWith("Furniture_") ? 2.5 : 1.5);
         var fitting = BlockType.getAssetMap().getAsset(id);
         var head = store.getComponent(actor, HeadRotation.getComponentType());
         store.forEachChunk(BlockEntity.getComponentType(), (chunk, entities) -> {
@@ -1351,8 +1351,55 @@ final class RailDriverTests {
                     "the bird is free and cannot be recaptured immediately");
                 if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
                 prepare();
-                conductor(player, then);
+                coachChair(player, () -> conductor(player, then));
             });
+        });
+    }
+
+    private void coachChair(PretendPlayer player, Runnable then) {
+        platform(player, LINE, 5.5);
+        var actor = player.ref().getReference();
+        String chair = "Furniture_Village_Chair";
+        for (int i = 3; i <= 13; i++) {
+            for (int j = -1; j <= 1; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, i == 10 ? Rail.POWERED : Rail.STRAIGHT, EAST);
+        }
+        put(10, 1, LINE + 1, "Rock_Stone");
+        var stop = BlockPos.pack(x + 5, y, z + LINE);
+        var deck = BlockPos.offset(stop, UP);
+        test.later(4, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED, "park a coach for an ordinary chair");
+            put(5, 1, LINE, "Wood_Hardwood_Planks");
+            put(5, 2, LINE, chair);
+            test.expect(Bonds.join(world, deck, BlockPos.offset(deck, UP)) == 1
+                && WagonBody.attach(world, stop, false) == 2, "mount the chair with its back and floor");
+        });
+        test.later(10, () -> {
+            var result = hit(actor, LINE, chair, new Vector3d(0, -4, 0), false, 5.5);
+            test.expect(result.used, "aim at the ordinary carriage chair and press F");
+        });
+        test.later(16, () -> test.expect(mounted(actor) && position(actor) > 5.5,
+            "boarding the free chair releases a coach without driving controls"));
+        test.later(93, () -> {
+            test.expect(at(10, LINE).occupied() && mounted(actor) && Math.abs(position(actor) - 10.5) < .25,
+                "the native passenger chair keeps the player aboard through braking · " + position(actor));
+            test.expect(RailRiders.leave(world, actor), "request a safe exit at the braking stop");
+        });
+        // A coach without its parking brake set retries an obstructed exit for up to a rail cell.
+        test.later(108, () -> {
+            test.expect(clear(actor), "the passenger has dismounted before the rail switches");
+            platform(player, LINE, 10.5);
+            var power = use(10, LINE, "", false);
+            var park = use(10, LINE, "", false);
+            test.expect(power == POWER && park == PARKED,
+                "switch on the brake track and park the empty coach · " + power + " / " + park);
+        });
+        test.later(111, () -> {
+            test.expect(!RailRiders.riding(world, actor) && WagonBody.attach(world, BlockPos.pack(x + 10, y, z + LINE), true) == 2
+                && chair.equals(Blocks.type(world, x + 10, y + 2, z + LINE).getId()),
+                "return an ordinary chair after the passenger steps off · " + at(10, LINE).bodyStatus());
+            prepare();
+            then.run();
         });
     }
 

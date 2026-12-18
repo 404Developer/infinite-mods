@@ -35,7 +35,7 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
         if (wagon.body == null) return List.of();
         var seats = new ArrayList<RailSeat>();
         for (var part : wagon.body.parts()) {
-            if (RailRiders.isSeat(part.id())) seats.add(new RailSeat(part.id(), part));
+            if (RailRiders.coachSeat(part.id())) seats.add(new RailSeat(part.id(), part));
         }
         return seats;
     }
@@ -98,12 +98,26 @@ record RailSeat(String id, @Nullable WagonBody.Part part) {
         return on(wagon, part == null ? WagonPose.physical(world, pos, wagon) : WagonPose.body(world, pos, wagon));
     }
 
+    /** The interaction is attached to the model origin even for an offset chair. */
+    Vector3d target(World world, long pos, Wagon wagon) {
+        if (part == null) return fitted(WagonPose.physical(world, pos, wagon));
+        var pose = WagonPose.body(world, pos, wagon);
+        return pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
+    }
+
     /** Fittings use the physical bogie. All glued parts share the rigid body's pivot and tangent. */
     Pose on(Wagon wagon, WagonPose pose) {
         if (part == null) return new Pose(fitted(pose), (float) pose.turn(Direction.NORTH), pose.pitch());
         // Glued parts are already reversed in their body's forward axis.
         var forward = wagon.body.forward();
-        return new Pose(pose.center(part.dx(), part.dy(), part.dz(), forward),
-            yaw(RotationTuple.get(part.rotation()), pose.turn(forward)), pose.pitch());
+        float face = yaw(RotationTuple.get(part.rotation()), pose.turn(forward));
+        if (!RailRiders.isSeat(id) && RailRiders.isChair(id)) {
+            var seats = BlockType.getAssetMap().getAsset(id).getSeats();
+            var offset = seats.getRotated(part.rotation())[0].getOffset();
+            face += (float) Math.toRadians(seats.getRaw()[0].getYawOffSetDegrees());
+            return new Pose(pose.center(part.dx() + offset.x(), part.dy() + offset.y(), part.dz() + offset.z(), forward),
+                face, pose.pitch());
+        }
+        return new Pose(pose.center(part.dx(), part.dy(), part.dz(), forward), face, pose.pitch());
     }
 }

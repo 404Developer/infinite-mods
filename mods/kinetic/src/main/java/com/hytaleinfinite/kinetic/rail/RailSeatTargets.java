@@ -87,7 +87,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
             if (!rotated) return;
             var bounds = store.getComponent(ref, BoundingBox.getComponentType());
             if (bounds != null) {
-                bounds.setBoundingBox(RailSeatSight.bounds(turn, controls));
+                bounds.setBoundingBox(RailSeatSight.bounds(turn, id));
                 return;
             }
         }
@@ -100,7 +100,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
             store.addComponent(ref, NetworkId.getComponentType(), new NetworkId(world.getEntityStore().takeNextNetworkId()));
         }
         store.tryRemoveComponent(ref, Intangible.getComponentType());
-        store.putComponent(ref, BoundingBox.getComponentType(), new BoundingBox(RailSeatSight.bounds(turn, controls)));
+        store.putComponent(ref, BoundingBox.getComponentType(), new BoundingBox(RailSeatSight.bounds(turn, id)));
         store.putComponent(ref, Interactions.getComponentType(), interactions);
         store.putComponent(ref, Interactable.getComponentType(), Interactable.INSTANCE);
         var motion = new RailSeatMotion(world.getTick(), transform.getPosition(), turn);
@@ -179,7 +179,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         long pos = car.displayPos;
         var rail = Railways.at(world, pos);
         if (rail == null || rail.car != car || car.spacer || !seat.installed(car)) return Result.BLOCKED;
-        if (Train.find(world, pos, rail) == null || !pick.center.equals(seat.at(world, pos, car).center(), .001)) {
+        if (Train.find(world, pos, rail) == null || !pick.center.equals(seat.target(world, pos, car), .001)) {
             return Result.BLOCKED;
         }
         if (!pick.sight.visible(world, pick.hit)) return Result.MISS;
@@ -204,7 +204,7 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         if (key != null) {
             used = RailRiders.press(world, actor, pos, car, seat, key.command(input.fast()));
         } else {
-            used = RailSeat.SEAT.equals(seat.id()) && RailRiders.requestSeat(world, actor, pos, car, seat);
+            used = RailRiders.isChair(seat.id()) && RailRiders.requestSeat(world, actor, pos, car, seat);
         }
         return used ? Result.USED : Result.BLOCKED;
     }

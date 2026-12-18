@@ -100,7 +100,7 @@ public final class WagonBody {
             if (face.dy == 0) behind.add(offset(part.local(), face.opposite()));
         }
         crewPositions = behind.isEmpty() ? List.of() : carried.stream()
-            .filter(p -> (RailSeat.SEAT.equals(p.id()) || RailWorkshopCargo.BURNER.equals(p.id()))
+            .filter(p -> (RailRiders.isChair(p.id()) || RailWorkshopCargo.BURNER.equals(p.id()))
                 && behind.contains(p.local())).toList();
         return crewPositions;
     }

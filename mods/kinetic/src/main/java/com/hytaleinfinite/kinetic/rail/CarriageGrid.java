@@ -148,7 +148,7 @@ final class CarriageGrid {
             || type.getTickProcedure() != null || type.getRandomTickProcedure() != null
             || type.getFallingBlockSettings() != null || type.getExplosionConfig() != null || type.hasSupport()
             || type.getInteractions() != null && !type.getInteractions().isEmpty()) return false;
-        return !RailRiders.isSeat(part.id()) && !RailSeat.CAB.equals(part.id()) && !TrainDoors.panel(part.id())
+        return !RailRiders.coachSeat(part.id()) && !TrainDoors.panel(part.id())
             && !RailWorkshopCargo.attachment(part.id());
     }
 

@@ -90,11 +90,18 @@ public final class RailRiders implements Resource<EntityStore> {
     }
 
     static boolean isSeat(String id) {
+        return RailSeat.CAB.equals(id) || RailSeat.SEAT.equals(id);
+    }
+
+    static boolean coachSeat(String id) {
         return RailSeat.CAB.equals(id) || isChair(id);
     }
 
     static boolean isChair(String id) {
-        return RailSeat.SEAT.equals(id);
+        if (RailSeat.SEAT.equals(id)) return true;
+        if (id == null || !id.startsWith("Furniture_") || !(id.endsWith("_Chair") || id.endsWith("_Stool"))) return false;
+        var type = BlockType.getAssetMap().getAsset(id);
+        return WagonFurniture.accepts(type) && type.getSeats() != null && type.getSeats().getRaw().length == 1;
     }
 
     /** Passengers seated at one fixed chair or aboard the car directly over this track. */

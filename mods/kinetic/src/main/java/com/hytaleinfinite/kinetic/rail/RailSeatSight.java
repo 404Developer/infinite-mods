@@ -31,6 +31,21 @@ record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
         boolean test(int x, int y, int z);
     }
 
+    static Box bounds(Rotation3fc turn, String id) {
+        if (RailRiders.isSeat(id)) return bounds(turn, RailSeat.CAB.equals(id));
+        var block = BlockType.getAssetMap().getAsset(id);
+        var hit = block == null ? null : BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
+        if (hit == null) return bounds(turn, false);
+        var box = hit.get(RotationTuple.NONE_INDEX).getBoundingBox();
+        var middle = turn.transform(new Vector3d(box.min).add(box.max).mul(.5).sub(.5, .5, .5).mul(-1, 1, -1));
+        var half = new Vector3d(box.max).sub(box.min).mul(.5).add(SEAT_MARGIN, SEAT_MARGIN, SEAT_MARGIN);
+        var span = turn.transform(new Vector3d(half.x, 0, 0)).absolute();
+        span.add(turn.transform(new Vector3d(0, half.y, 0)).absolute());
+        span.add(turn.transform(new Vector3d(0, 0, half.z)).absolute());
+        return new Box(middle.x - span.x, middle.y - span.y, middle.z - span.z,
+            middle.x + span.x, middle.y + span.y, middle.z + span.z);
+    }
+
     /** The client selects one prop. The server tests its detailed shape, including the gaps. */
     static Box bounds(Rotation3fc turn, boolean controls) {
         // In entity coordinates the console spans Z -14..11. Include the narrow aiming rim.
@@ -75,8 +90,9 @@ record RailSeatSight(Vector3d eye, Vector3d look, double pressOffset) {
         var block = BlockType.getAssetMap().getAsset(id);
         var hit = block == null ? null : BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
         var shape = hit == null ? null : hit.get(RotationTuple.NONE_INDEX);
-        if (shape == null || !shape.hasDetailBoxes()) return null;
-        return aim(motion, tick, RailSeat.CAB.equals(id), shape.getDetailBoxes());
+        if (shape == null) return null;
+        return aim(motion, tick, RailSeat.CAB.equals(id),
+            shape.hasDetailBoxes() ? shape.getDetailBoxes() : new Box[]{shape.getBoundingBox()});
     }
 
     private Vector3d point(double distance) { return new Vector3d(eye).fma(distance, look); }

@@ -70,7 +70,7 @@ final class WagonBodyView {
 
     private void bind(World world, int i, WagonBody.Part block) {
         String id = block.id();
-        seats[i] = RailRiders.isSeat(id);
+        seats[i] = RailRiders.coachSeat(id);
         if (tools[i] != null && !tools[i].id.equals(id)) {
             tools[i].remove(world);
             tools[i] = null;

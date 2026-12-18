@@ -197,7 +197,8 @@ final class WagonAssembly {
             if (before.get(i)) {
                 if (!cells[i].matches(world, true)) return refuse(car, -4, pos, "Block or orientation changed");
                 long above = offset(pos, Direction.UP);
-                if (!release && RailRiders.isChair(body.layout.get(i).id()) && footprint.contains(above)) {
+                if (!release && RailRiders.isChair(body.layout.get(i).id()) && footprint.contains(above)
+                        && Blocks.origin(world, x(above), y(above), z(above)) != pos) {
                     return refuse(car, -4, pos, "Leave headroom above the seat");
                 }
                 if (BlockMotion.occupied(world, pos)

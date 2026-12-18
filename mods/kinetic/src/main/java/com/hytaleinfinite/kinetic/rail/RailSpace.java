@@ -48,7 +48,8 @@ final class RailSpace {
         if (headroom) {
             // The chair tilts, but the occupant stays upright. A crouched boarding
             // request still needs room to sit up. Other passengers keep their space.
-            var center = pose.center(part.dx(), part.dy(), part.dz(), body.forward());
+            var center = wagon.body == null ? pose.center(part.dx(), part.dy(), part.dz(), body.forward())
+                : new RailSeat(part.id(), part).on(wagon, pose).center();
             double y = center.y - .5 * Math.cos(pose.pitch());
             var actor = applicant == null ? null : RailContacts.Person.at(applicant);
             double rx = actor == null ? .3 : Math.max(.3, actor.halfX());
