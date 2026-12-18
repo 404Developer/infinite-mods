@@ -717,7 +717,7 @@ def equipment():
                         InteractionConfig={"UseDistance": {"Adventure": 12, "Creative": 12}})
         if name in ACTIONS:
             write_action(data, name, model)
-        if name == GRIP:
+        if name in (GRIP, CLIPBOARD):
             data["Interactions"]["Primary"] = data["Interactions"]["Secondary"]
         write_json(ITEMS / f"Kinetic_{name}.json", data)
 

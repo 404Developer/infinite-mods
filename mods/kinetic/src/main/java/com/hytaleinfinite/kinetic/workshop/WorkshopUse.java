@@ -153,7 +153,8 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         }
         String id = held.getItemId();
         boolean primaryOnly = EmberCage.ID.equals(id) || WorkshopKit.CARDBOARD_SWORD.equals(id);
-        if (primaryOnly && !freehand || freehand && !primaryOnly && !WorkshopKit.CLOTH.equals(id) && !WorkshopKit.GRIP.equals(id)) return false;
+        if (primaryOnly && !freehand || freehand && !primaryOnly && !WorkshopKit.CLOTH.equals(id)
+                && !WorkshopKit.GRIP.equals(id) && !WorkshopKit.CLIPBOARD.equals(id)) return false;
         int span = switch (id) {
             case WorkshopKit.GRIP, WorkshopKit.CARDBOARD_SWORD, WorkshopKit.CLIPBOARD, EmberCage.ID, Backtank.COPPER, Backtank.ADAMANTITE -> world.getTps() / 2;
             case CopperWork.WAX, WorkshopKit.CLOTH, WorkshopKit.HELMET, DivingSuit.HELMET -> world.getTps();
@@ -166,7 +167,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         session.nextUse = world.getTick() + Math.max(1, span);
         boolean creative = store.getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative;
         var hand = new Hand(world, player, bar, slot, held, creative, WorkshopKit.crouching(store, ref), context);
-        if (freehand) {
+        if (freehand && !WorkshopKit.CLIPBOARD.equals(id)) {
             if (context == null) return primary(hand);
             // Both actions may remove an entity. Recheck the active tool outside the entity iteration.
             var detached = hand.detached();
@@ -175,7 +176,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         }
         var target = WorkshopAim.find(world, ref, id.equals(WorkshopKit.GRIP) ? ExtensionGrip.reach(ref) : 6);
         if (target == null) {
-            if (id.equals(WorkshopKit.CLIPBOARD)) return ClipboardPage.open(hand);
+            if (id.equals(WorkshopKit.CLIPBOARD)) return !freehand && ClipboardPage.open(hand);
             return hand.fail(switch (id) {
                 case WorkshopKit.GRIP -> "reach";
                 case Backtank.COPPER, Backtank.ADAMANTITE -> "blocked";
@@ -191,7 +192,7 @@ public final class WorkshopUse extends SimpleInstantInteraction {
             case CopperWork.WAX -> CopperWork.use(hand, target);
             case WorkshopKit.CLOTH -> CopperWork.casing(Blocks.type(world, target.x, target.y, target.z))
                 ? CopperWork.use(hand, target) : DepotTools.polish(hand, target);
-            case WorkshopKit.CLIPBOARD -> ControlNotes.use(hand, target);
+            case WorkshopKit.CLIPBOARD -> ControlNotes.use(hand, target, freehand);
             default -> CasingWork.use(hand, target);
         };
     }

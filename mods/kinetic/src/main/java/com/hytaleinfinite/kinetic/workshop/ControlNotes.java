@@ -1,6 +1,9 @@
 package com.hytaleinfinite.kinetic.workshop;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
+import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -36,7 +39,10 @@ public enum ControlNotes {
     MOTOR("Creative_Motor"),
     PRINTER("Blueprint_Printer"),
     MIRROR("Symmetry_Mirror"),
-    WIRELESS("Wireless_Link");
+    WIRELESS("Wireless_Link"),
+    BEARING("Mechanical_Bearing"),
+    CLOCK("Clockwork_Bearing"),
+    TABLE("Turntable");
 
     private final String block;
     private final String key;
@@ -63,6 +69,10 @@ public enum ControlNotes {
     private int[] capture(World world, Vector3i pos) {
         int x = pos.x, y = pos.y, z = pos.z;
         return switch (this) {
+            case BEARING, CLOCK, TABLE -> {
+                var bearing = Bearing.at(world, x, y, z);
+                yield bearing == null ? null : bearing.settings();
+            }
             case PRINTER, MIRROR -> {
                 var station = BlueprintStation.at(world, x, y, z);
                 yield station == null ? null : station.settings();
@@ -111,6 +121,7 @@ public enum ControlNotes {
         if (settings == null) {
             return false;
         }
+        if (this == BEARING || this == CLOCK || this == TABLE) return Bearing.describe(block, settings) != null;
         if (this == PRINTER || this == MIRROR) return BlueprintStation.validSettings(this == MIRROR, settings);
         if (this == WIRELESS) {
             var channel = Frequency.note(settings);
@@ -162,6 +173,11 @@ public enum ControlNotes {
     private boolean apply(World world, Vector3i pos, int[] settings) {
         int x = pos.x, y = pos.y, z = pos.z;
         switch (this) {
+            case BEARING, CLOCK, TABLE -> {
+                var bearing = Bearing.at(world, x, y, z);
+                if (bearing == null || !bearing.configure(block, settings)) return false;
+                BlockEntities.markChanged(world, x, y, z);
+            }
             case PRINTER, MIRROR -> {
                 var station = BlueprintStation.at(world, x, y, z);
                 return station != null && station.configure(world, pos, settings);
@@ -248,6 +264,7 @@ public enum ControlNotes {
                 case 4 -> "Spin";
                 default -> "Original";
             } + " · " + data[2] + ", " + data[3] + ", " + data[4];
+            case BEARING, CLOCK, TABLE -> Bearing.describe(block, data);
             case WIRELESS -> Frequency.note(data).label();
             case LEVER -> data[0] + " / 15";
             case TIMER, REPEATER, EXTENDER -> Format.number(data[0] * 50L) + " ms";
@@ -320,18 +337,59 @@ public enum ControlNotes {
         return ClipboardBook.describe(written);
     }
 
+    /** Prefer a dedicated preset. Share only a compatible value when the target has none of its own. */
+    @Nullable
+    private int[] forTarget(ItemStack board) {
+        var exact = note(board);
+        if (exact != null) return exact;
+        // A damaged preset must never silently select a different saved setting.
+        if (board.getMetadata() != null && board.getMetadata().containsKey(key)) {
+            try {
+                var raw = board.getFromMetadataOrNull(key, Codec.INT_ARRAY);
+                if (raw == null || raw.length != 0) return null;
+            } catch (RuntimeException unreadable) {
+                return null;
+            }
+        }
+        if (this == MOTOR || this == CONTROLLER) {
+            int[] speed = (this == MOTOR ? CONTROLLER : MOTOR).note(board);
+            return valid(speed) ? speed : null;
+        }
+        if (this == TIMER || this == REPEATER || this == EXTENDER) {
+            for (var source : new ControlNotes[]{TIMER, REPEATER, EXTENDER}) {
+                var data = source.note(board);
+                if (data == null) continue;
+                // Repeater queuing has no equivalent on timers or extenders.
+                if (this != REPEATER && data.length == 3) data = new int[]{data[0], data[1], 0};
+                if (valid(data)) return data;
+            }
+        }
+        return null;
+    }
+
     public static boolean paste(World world, Vector3i at, ItemStack clipboard) {
         if (!world.isInThread() || !WorkshopKit.CLIPBOARD.equals(clipboard.getItemId())) {
             return false;
         }
         var type = at(world, at);
-        int[] data = type == null ? null : type.note(clipboard);
+        int[] data = type == null ? null : type.forTarget(clipboard);
         return data != null && type.apply(world, at, data);
     }
 
-    static boolean use(WorkshopUse.Hand hand, Vector3i target) {
+    static boolean use(WorkshopUse.Hand hand, Vector3i target, boolean primary) {
+        var context = hand.context();
+        if (context != null) {
+            var block = Blocks.type(hand.world(), target.x, target.y, target.z);
+            var buffer = context.getCommandBuffer();
+            if (block == null || buffer == null) return false;
+            var event = new UseBlockEvent.Pre(hand.world().getChunkStore(), InteractionType.Use, context, new Vector3i(target), block);
+            buffer.invoke(context.getEntity(), event);
+            if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !hand.holding()
+                || block != Blocks.type(hand.world(), target.x, target.y, target.z)) return hand.fail("blocked");
+        }
         var type = at(hand.world(), target);
         if (type == null) {
+            if (primary) return hand.fail("missing");
             if (hand.crouch()) return PostedClipboard.post(hand, target);
             var address = AddressBook.at(hand.world(), target.x, target.y, target.z);
             if (address.isEmpty()) return ClipboardPage.open(hand);
@@ -343,8 +401,9 @@ public enum ControlNotes {
             return true;
         }
         var board = hand.item();
-        if (hand.crouch()) {
-            if (type.note(board) == null) {
+        boolean apply = primary || hand.crouch();
+        if (apply) {
+            if (type.forTarget(board) == null) {
                 return hand.fail("missing");
             }
             if (!paste(hand.world(), target, board)) {
@@ -356,8 +415,8 @@ public enum ControlNotes {
                 return false;
             }
         }
-        hand.player().sendMessage(Message.translation(hand.crouch() ? "kinetic.workshop.pasted" : "kinetic.workshop.copied")
-            .param("settings", type.summary(type.note(board))));
+        hand.player().sendMessage(Message.translation(apply ? "kinetic.workshop.pasted" : "kinetic.workshop.copied")
+            .param("settings", type.summary(type.forTarget(board))));
         hand.feedback(target, "Clipboard", "Mark", .85);
         return true;
     }

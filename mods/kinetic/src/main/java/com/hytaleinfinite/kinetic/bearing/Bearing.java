@@ -167,7 +167,45 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
     }
 
     String cycle() {
-        mode = (mode + 1) % choices().size();
+        return program((mode + 1) % choices().size());
+    }
+
+    public int[] settings() {
+        return new int[]{mode, stopMode.ordinal(), through ? 1 : 0};
+    }
+
+    @Nullable
+    public static String describe(String id, int[] values) {
+        if (values == null || values.length != 3 || values[0] < 0 || values[1] < 0 || values[1] >= StopMode.values().length
+                || values[2] < 0 || values[2] > 1) return null;
+        var programs = switch (id) {
+            case Bearings.MECHANICAL -> PROGRAMS;
+            case Bearings.CLOCKWORK -> CLOCKS;
+            case Bearings.TABLE -> TABLES;
+            default -> List.<String>of();
+        };
+        if (values[0] >= programs.size() || !Bearings.MECHANICAL.equals(id) && values[1] != StopMode.HOLD.ordinal()
+                || Bearings.TABLE.equals(id) && values[2] != 0) return null;
+        return programs.get(values[0]) + (Bearings.MECHANICAL.equals(id) && values[0] == 0
+            ? " · " + StopMode.values()[values[1]].label() : "") + (values[2] == 1 ? " · Pass through" : "");
+    }
+
+    /** Program selection may rebase a door, so only configure an unattached bearing. */
+    public boolean configure(String id, int[] values) {
+        if (attached() || describe(id, values) == null ||
+                !id.equals(switch (kind) {
+                    case MECHANICAL -> Bearings.MECHANICAL;
+                    case CLOCKWORK -> Bearings.CLOCKWORK;
+                    case TABLE -> Bearings.TABLE;
+                })) return false;
+        if (mode != values[0]) program(values[0]);
+        stopMode = StopMode.values()[values[1]];
+        if (through != (values[2] == 1)) clearance();
+        return true;
+    }
+
+    private String program(int selected) {
+        mode = selected;
         driven = false;
         if (kind == Kind.CLOCKWORK) return mode(); // The hands catch up from their current angles.
         if (door()) {

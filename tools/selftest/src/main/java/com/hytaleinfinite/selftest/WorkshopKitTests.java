@@ -44,6 +44,8 @@ import com.hytaleinfinite.kinetic.power.SpeedController;
 import com.hytaleinfinite.kinetic.power.ValveHandle;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import com.hytaleinfinite.kinetic.bearing.Bearing;
+import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
@@ -302,6 +304,30 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
+    private void bearingPresets() {
+        var board = new ItemStack(WorkshopKit.CLIPBOARD);
+        var from = new Vector3i(x + 8, y + 5, z + 19);
+        var into = new Vector3i(x + 10, y + 5, z + 19);
+        for (var id : List.of(Bearings.MECHANICAL, Bearings.CLOCKWORK, Bearings.TABLE)) {
+            put(from, id);
+            put(into, id);
+            if (id.equals(Bearings.MECHANICAL)) Bearings.placement(world, from.x, from.y, from.z);
+            if (!id.equals(Bearings.TABLE)) Bearings.clearance(world, from.x, from.y, from.z);
+            Bearings.cycle(world, from.x, from.y, from.z);
+            var source = Bearing.at(world, from.x, from.y, from.z);
+            var target = Bearing.at(world, into.x, into.y, into.z);
+            var copy = ControlNotes.copy(world, from, board);
+            test.expect(copy != null && source != null && target != null && ControlNotes.paste(world, into, saved(copy))
+                && java.util.Arrays.equals(source.settings(), target.settings()), "copy only editable bearing settings for " + id);
+            String drawing = ControlNotes.drawing(world, from);
+            test.expect(!drawing.isEmpty() && ControlNotes.accepts(id, drawing) && !ControlNotes.accepts(id, "99,-1,0")
+                && !ControlNotes.restore(world, into, id, "0,1,5"), "bounded bearing programs on a drawing for " + id);
+            if (copy != null) board = copy;
+            clear(from);
+            clear(into);
+        }
+    }
+
     private void checkNotes() {
         var board = new ItemStack(WorkshopKit.CLIPBOARD);
         int[] settings = {12, 156, 97, 128};
@@ -325,7 +351,9 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
             Sequencer.set(world, gear.x, y, gear.z, i, program.get(i));
         }
         for (int i = 0; i < CONTROLS.length; i++) {
-            test.expect(!ControlNotes.paste(world, control(i, true), board), "no mismatched setting pasted on " + CONTROLS[i]);
+            boolean shared = i == 2 || i == 3 || i == 8;
+            test.expect(ControlNotes.paste(world, control(i, true), board) == shared,
+                "only compatible timing and speed presets transfer to " + CONTROLS[i]);
             board = ControlNotes.copy(world, control(i, false), board);
             if (!test.expect(board != null, "record the settings of " + CONTROLS[i])) {
                 return;
@@ -350,6 +378,7 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 0; i < program.size(); i++) {
             test.expect(copy.step(i).equals(program.get(i)) && copy.playing() == -1, "copy program without playing step " + i);
         }
+        bearingPresets();
         var broken = board.withMetadata("WorkshopNote_Sequenced_Gearshift", Codec.INT_ARRAY, new int[]{42});
         test.expect(!ControlNotes.paste(world, control(7, true), broken) && copy.step(0).equals(program.getFirst()),
             "incomplete clipboard data never partly overwrites a program");
@@ -662,6 +691,18 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
                     if (visitor.hasPage()) visitor.dismiss();
                     clear(near);
                     clear(far);
+                    put(near, "Kinetic_Timer");
+                    Controls.configure(world, near.x, near.y, near.z, 413);
+                    bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.CLIPBOARD), false);
+                    test.expect(WorkshopUse.activate(world, visitor.ref()), "copy the timer under the crosshair with secondary");
+                    put(near, "Kinetic_Pulse_Repeater");
+                });
+                test.later(4 * pause, () -> {
+                    test.expect(WorkshopUse.primary(world, visitor.ref()) && Controls.setting(world, near.x, near.y, near.z) == 413,
+                        "primary applies compatible timing to the repeater under the crosshair");
+                    clear(near);
+                });
+                test.later(5 * pause, () -> {
                     bar.setItemStackForSlot(slot, new ItemStack(WorkshopKit.CLIPBOARD), false);
                     bar.setItemStackForSlot(next, new ItemStack(WorkshopKit.CLIPBOARD), false);
                     if (!test.expect(WorkshopUse.activate(world, visitor.ref()) && visitor.hasPage(),
