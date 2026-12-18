@@ -30,6 +30,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.building.Cladding;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -178,6 +179,62 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void frame(PretendPlayer visitor, BlueprintStation printer, Runnable then) {
+        var original = new Vector3i(x + 2, y + 7, z + 2);
+        long from = com.hytaleinfinite.api.world.BlockPos.pack(original.x, original.y, original.z);
+        long to = com.hytaleinfinite.api.world.BlockPos.pack(x + 4, y + 7, z + 2);
+        var block = new ItemStack("Kinetic_Cladding_Panel");
+        var finish = new ItemStack("Rock_Basalt");
+        var bag = new SimpleItemContainer((short) 1);
+        test.place(original.x, original.y, original.z, block.getItemId(), UP);
+        bag.setItemStackForSlot((short) 0, finish);
+        Cladding.use(world, from, false, bag, (short) 0);
+        var sheet = BlueprintStation.survey(world, original, original);
+        if (!test.expect(sheet != null && printer.accepts(0, sheet), "capture a panel and its fitted finish on one sheet")) {
+            then.run();
+            return;
+        }
+        var inventory = printer.inventory();
+        inventory.setItemStackForSlot((short) 0, sheet);
+        inventory.setItemStackForSlot((short) 1, block);
+        printer.configure(world, new Vector3i(x, y, z), new int[]{1, 0, 4, 7, 2});
+        int shots = printer.shots();
+        test.expect(printer.total() == 2 && printer.materials().size() == 2, "count the rotated frame and surface separately");
+        java.util.function.Consumer<String> click = key -> printer.click(world, x, y, z, visitor.ref(), key);
+        test.later(6, () -> {
+            click.accept("Preview");
+            click.accept("Print");
+        });
+        test.later(28, () -> {
+            var panel = Cladding.at(world, to);
+            test.expect(printer.running() && printer.progress() == 1 && panel != null && panel.material().isEmpty()
+                && printer.shots() == shots - 1, "the printer leaves a bare paid frame until supplied · " + printer.status());
+            test.expect(printer.port(UP).insert(finish, false) == 1, "feed one plain stone for the finish");
+        });
+        test.later(75, () -> {
+            var panel = Cladding.at(world, to);
+            test.expect(panel != null && panel.contents().equals(List.of(finish)) && Cladding.at(world, from).contents().equals(panel.contents())
+                && !printer.running() && printer.progress() == 2 && printer.shots() == shots - 2 && printer.contents().size() == 1,
+                "fit one paid finish after turning the frame without taking the original · " + printer.status());
+            click.accept("Preview");
+            test.expect(printer.materials().stream().allMatch(row -> row.needed() == 0), "a completed finish is free to preview again");
+            click.accept("Stop");
+            if (panel != null) {
+                Cladding.use(world, to, true, bag, (short) 0);
+                bag.setItemStackForSlot((short) 0, new ItemStack("Rock_Stone"));
+                Cladding.use(world, to, false, bag, (short) 0);
+                // The printer debounces successive previews for five ticks.
+                test.later(6, () -> {
+                    click.accept("Preview");
+                    test.expect(panel.material().equals("Rock_Stone") && printer.status().contains("Occupied frame"),
+                        "a different paid finish blocks replacement · " + panel.material() + " · " + printer.status());
+                    click.accept("Stop");
+                    then.run();
+                });
+            } else then.run();
+        });
+    }
+
     void run(PretendPlayer visitor, Runnable then) {
         var actor = visitor.ref().getReference();
         var store = actor.getStore();
@@ -254,10 +311,10 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 click.accept("Preview");
                 test.expect(printer.materials().stream().allMatch(row -> row.needed() == 0), "a finished belt costs nothing on a repeat preview");
                 click.accept("Stop");
-                routing(visitor, printer, () -> placard(visitor, printer, () -> {
+                routing(visitor, printer, () -> placard(visitor, printer, () -> frame(visitor, printer, () -> {
                     Player.setGameMode(actor, mode, store);
                     then.run();
-                }));
+                })));
             });
         });
     }

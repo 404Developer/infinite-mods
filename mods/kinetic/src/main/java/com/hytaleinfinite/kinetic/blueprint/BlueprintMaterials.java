@@ -43,7 +43,7 @@ final class BlueprintMaterials {
         "Steam_Whistle", "Whistle_Extension", "Sticker", "Stress_Gauge", "Symmetry_Mirror",
         "Threshold_Switch", "Timer", "Toggle_Latch", "Turntable",
         "Valve_Handle", "Weighted_Ejector", "Windmill_Bearing", "Wireless_Link",
-        "Workshop_Bell", "Crafting_Plan", "Item_Placard");
+        "Workshop_Bell", "Crafting_Plan", "Item_Placard", "Cladding_Block", "Cladding_Bars", "Cladding_Panel", "Cladding_Step");
 
     static boolean machine(String id) {
         return id.startsWith("Kinetic_") && MACHINES.contains(id.substring(8));

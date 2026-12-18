@@ -39,6 +39,12 @@ public final class Cladding implements Component<ChunkStore> {
     public static boolean frame(String id) { return FRAMES.contains(id); }
     public String material() { return material; }
 
+    public static boolean accepts(String frame, String material) {
+        if (!frame(frame) || material == null || material.isEmpty()) return false;
+        var base = com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.getAssetMap().getAsset(frame);
+        return base != null && base.getBlockForState(CladdingFinishes.state(material)) != null;
+    }
+
     public static void setup(JavaPlugin plugin) {
         type = plugin.getChunkStoreRegistry().registerComponent(Cladding.class, ID, CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register(ID, CladdingUse.class, CladdingUse.CODEC);

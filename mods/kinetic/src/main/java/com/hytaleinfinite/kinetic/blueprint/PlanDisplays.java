@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Cell;
+import com.hytaleinfinite.kinetic.building.Cladding;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
@@ -31,7 +32,16 @@ final class PlanDisplays {
         return !Containers.holdsItems(stack) && !RoutingTools.card(stack);
     }
 
-    @Nullable static String capture(World world, int x, int y, int z) {
+    static boolean backing(String id) { return Instruments.PLACARD.equals(id) || Cladding.frame(id); }
+
+    @Nullable static String capture(World world, int x, int y, int z, String id) {
+        if (Cladding.frame(id)) {
+            var frame = Cladding.at(world, BlockPos.pack(x, y, z));
+            if (frame == null) return null;
+            if (frame.material().isEmpty()) return "";
+            String note = PREFIX + frame.material();
+            return accepts(id, note) ? note : null;
+        }
         var placard = Instrument.at(world, x, y, z);
         if (placard == null) return null;
         var item = placard.displayItem();
@@ -40,11 +50,13 @@ final class PlanDisplays {
     }
 
     static boolean accepts(String id, String note) {
-        return Instruments.PLACARD.equals(id) && note.startsWith(PREFIX) && material(note.substring(PREFIX.length()));
+        if (!backing(id) || !note.startsWith(PREFIX)) return false;
+        String shown = note.substring(PREFIX.length());
+        return material(shown) && (Instruments.PLACARD.equals(id) || Cladding.accepts(id, shown));
     }
 
     static boolean marked(Cell cell) {
-        return Instruments.PLACARD.equals(cell.item()) && cell.settings().startsWith(PREFIX);
+        return backing(cell.item()) && cell.settings().startsWith(PREFIX);
     }
 
     static String sample(Cell cell) { return cell.settings().substring(PREFIX.length()); }
@@ -56,34 +68,49 @@ final class PlanDisplays {
             if (!marked(cell)) continue;
             if (cells.size() >= BlueprintPlan.MAX_BLOCKS * copies) return false;
             cells.set(i, new Cell(cell.x(), cell.y(), cell.z(), cell.item(), cell.rotation()));
-            cells.add(new Cell(cell.x(), cell.y(), cell.z(), sample(cell), cell.rotation(), "", null, true));
+            // The extra paid operation is transient. Bind it to the exact backing, including the frame profile.
+            cells.add(new Cell(cell.x(), cell.y(), cell.z(), sample(cell), cell.rotation(), cell.item(), null, true));
         }
         return true;
     }
 
-    @Nullable private static Instrument backing(World world, Cell cell, Vector3i p) {
+    private static boolean installed(World world, Cell cell, Vector3i p) {
         var type = Blocks.withoutState(Blocks.type(world, p.x, p.y, p.z));
-        if (type == null || !Instruments.PLACARD.equals(type.getId())
-                || !cell.rotation().equals(Blocks.rotation(world, p.x, p.y, p.z))) return null;
-        return Instrument.at(world, p.x, p.y, p.z);
+        return type != null && cell.settings().equals(type.getId())
+            && cell.rotation().equals(Blocks.rotation(world, p.x, p.y, p.z));
     }
 
     static boolean matches(World world, Cell cell, Vector3i at) {
-        var backing = backing(world, cell, at);
+        if (!installed(world, cell, at)) return false;
+        if (Cladding.frame(cell.settings())) {
+            var part = Cladding.at(world, BlockPos.pack(at.x, at.y, at.z));
+            return part != null && cell.item().equals(part.material());
+        }
+        var backing = Instrument.at(world, at.x, at.y, at.z);
         return backing != null && new ItemStack(cell.item()).equals(backing.displayItem());
     }
 
     static boolean clear(World world, Cell cell, Vector3i at, boolean preview) {
-        var backing = backing(world, cell, at);
-        if (backing == null) return preview && Blocks.type(world, at.x, at.y, at.z)
+        if (!installed(world, cell, at)) return preview && Blocks.type(world, at.x, at.y, at.z)
             == com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY;
-        return ItemStack.isEmpty(backing.displayItem()) && BlockMotion.intact(world, BlockPos.pack(at.x, at.y, at.z));
+        long pos = BlockPos.pack(at.x, at.y, at.z);
+        if (!BlockMotion.intact(world, pos)) return false;
+        if (Cladding.frame(cell.settings())) {
+            var frame = Cladding.at(world, pos);
+            return frame != null && frame.material().isEmpty() && Cladding.accepts(cell.settings(), cell.item());
+        }
+        var backing = Instrument.at(world, at.x, at.y, at.z);
+        return backing != null && ItemStack.isEmpty(backing.displayItem());
     }
 
     static boolean mount(World world, Cell cell, Vector3i at) {
         if (!clear(world, cell, at, false)) return false;
         var hand = new SimpleItemContainer((short) 1);
         hand.setItemStackForSlot((short) 0, new ItemStack(cell.item()));
+        if (Cladding.frame(cell.settings())) {
+            Cladding.use(world, BlockPos.pack(at.x, at.y, at.z), false, hand, (short) 0);
+            return ItemStack.isEmpty(hand.getItemStack((short) 0)) && matches(world, cell, at);
+        }
         return ItemPlacard.use(world, at, false, hand, (short) 0) == ItemPlacard.Action.MOUNTED;
     }
 }

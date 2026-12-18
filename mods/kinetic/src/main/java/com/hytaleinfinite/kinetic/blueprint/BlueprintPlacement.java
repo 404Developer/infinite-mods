@@ -206,7 +206,7 @@ final class BlueprintPlacement {
     }
 
     private static Step restore(World world, BlueprintPlan.Cell cell, Vector3i target) {
-        if (cell.settings().isEmpty()) return Step.PLACED;
+        if (cell.mount() || cell.settings().isEmpty()) return Step.PLACED;
         boolean restored = CraftingPlan.ID.equals(cell.item()) ? CraftingPlan.restore(world, target, cell.settings())
             : ControlNotes.restore(world, target, cell.item(), cell.settings());
         return restored ? Step.PLACED : Step.SETTINGS;
