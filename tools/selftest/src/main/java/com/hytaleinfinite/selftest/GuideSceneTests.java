@@ -35,6 +35,22 @@ record GuideSceneTests(SelfTest test) {
                     pointsAt(lesson, 1, "saw", new Vector3d(1, 0, 0), "drive");
                 }
                 case "controls" -> pointsAt(lesson, 2, "control", new Vector3d(0, 1, 0), "output");
+                case "arm" -> {
+                    var parts = GuideScene.frame(lesson, 2, 4.95).pieces();
+                    test.expect(parts.stream().anyMatch(p -> p.name().equals("cargo") && p.center().x == 2)
+                            && parts.stream().anyMatch(p -> p.name().equals("rejected") && p.center().x == -2),
+                        "the arm leaves copper on the output and filtered iron on the input as it returns");
+                }
+                case "belt" -> {
+                    pointsAt(lesson, 1, "belt0", new Vector3d(0, 0, 1), "belt3");
+                    pointsAt(lesson, 1, "belt0", new Vector3d(1, 0, 0), "drive");
+                }
+                case "pump" -> pointsAt(lesson, 2, "pump", new Vector3d(0, 1, 0), "tank");
+                case "post" -> {
+                    pointsAt(lesson, 2, "filter", new Vector3d(0, 0, -1), "port");
+                    pointsAt(lesson, 2, "post", new Vector3d(0, 0, -1), "catch");
+                }
+                case "hose" -> pointsAt(lesson, 2, "pulley", new Vector3d(0, 0, 1), "pipe");
                 case "steam" -> pointsAt(lesson, 2, "motor", new Vector3d(0, 0, 1), "crank");
                 default -> {}
             }
@@ -48,7 +64,7 @@ record GuideSceneTests(SelfTest test) {
                     "the two wheels mesh on a diagonal and turn at +12 and -24 RPM");
             }
         }
-        test.expect(count == 18, "all drive and production lessons have models · " + count);
+        test.expect(count == 28, "interactive topics in the Field Guide · " + count);
     }
 
     private void pointsAt(GuideBook.Lesson page, int step, String from, Vector3d local, String to) {
