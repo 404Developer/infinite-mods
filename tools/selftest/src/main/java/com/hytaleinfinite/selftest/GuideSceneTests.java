@@ -517,6 +517,11 @@ record GuideSceneTests(SelfTest test) {
                 case "dock" -> {
                     pointsAt(lesson, 1, "moving", new Vector3d(0, 1, 0), "fixed", 3);
                     pointsAt(lesson, 2, "fixed", new Vector3d(0, 1, 0), "moving", 3);
+                    var far = GuideScene.frame(lesson, 2, 3).pieces();
+                    test.expect(far.get(1).center().distance(far.get(2).center()) == 3
+                            && far.stream().filter(p -> p.state().equals("Linked")).count() == 2
+                            && GuideScene.frame(lesson, 2, 5.75).pieces().stream().noneMatch(p -> p.state().equals("Linked")),
+                        "the two-block fluid dock opens both sleeves only while aligned");
                 }
                 case "piston" -> {
                     pointsAt(lesson, 1, "body", new Vector3d(0, 1, 0), "head");
@@ -533,6 +538,17 @@ record GuideSceneTests(SelfTest test) {
                     var a = parts.stream().filter(p -> p.name().equals("car")).findFirst().orElseThrow();
                     var b = parts.stream().filter(p -> p.name().equals("station")).findFirst().orElseThrow();
                     test.expect(a.center().distance(b.center()) == 2, "train dock leaves one free block");
+                    var liquid = GuideScene.frame(lesson, 2, 4).pieces().stream().filter(p -> p.state().equals("Linked")).toList();
+                    test.expect(liquid.size() == 2 && liquid.getFirst().center().distance(liquid.getLast().center()) == 3,
+                        "round train sockets reach across two air blocks");
+                    for (int step = 1; step <= 2; step++) {
+                        var before = GuideScene.frame(lesson, step, 2.25).pieces().getLast();
+                        var after = GuideScene.frame(lesson, step, 5.75).pieces().getLast();
+                        test.expect(before.name().equals("goods") && after.name().equals("goods")
+                                && (step == 1 ? before.center().x < 0 && after.center().x > 0
+                                    : before.center().x > 0 && after.center().x < 0),
+                            "iron unloads from the train and water loads from the platform · " + step);
+                    }
                 }
                 case "freeform" -> {
                     for (int i = 0; i < 3; i++) {

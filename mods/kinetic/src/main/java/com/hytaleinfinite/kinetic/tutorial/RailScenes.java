@@ -140,7 +140,7 @@ final class RailScenes {
 
     static void dock(GuideScene s) {
         s.cue("Aim the carriage socket toward the matching fixed socket.",
-            "Leave one air block between the faces. Put storage behind the fixed end.",
+            "Leave one or two air blocks. Put storage behind the fixed end and unload the Mobile Chest.",
             "Use a round pair and matching tanks. Choose loading on the mobile tank.");
         for (int i = -2; i <= 2; i++) s.face("track" + i, TRACK, -2, -.55, i, 0, 0);
         double t = s.cycle(8);
@@ -148,11 +148,17 @@ final class RailScenes {
         s.still("train", BOGIE, -2, -.15, z);
         boolean fluid = s.step == 2;
         String id = s.part(fluid ? 2 : 0);
-        s.still("storage", fluid ? "Kinetic_Mobile_Tank" : s.part(1), -2, .85, z);
-        s.across("car", id, -1, .85, z, 0);
-        s.add("station", id, 1, .85, 0, new Quaterniond().rotateZ(QUARTER), 1);
-        s.still("supply", fluid ? "Kinetic_Fluid_Tank" : "Kinetic_Item_Vault", 2, .85, 0);
-        if (s.step > 0 && t >= .25 && t <= .75)
-            s.loose("goods", fluid ? "Infinite_Canister_Water" : "Ingredient_Bar_Iron", 1.8 - (t - .25) * 7.2, .95, .5);
+        double end = fluid ? 2 : 1;
+        boolean joined = t >= .25 && t <= .75;
+        s.state("storage", fluid ? "Kinetic_Mobile_Tank" : s.part(1), -2, .85, z, 0, 0,
+            s.step > 0 && (fluid ? t >= .5 : t < .5) ? "Full" : "");
+        s.state("car", id, -1, .85, z, QUARTER, QUARTER, joined ? "Linked" : "");
+        s.state("station", id, end, .85, 0, -QUARTER, QUARTER, joined ? "Linked" : "");
+        s.still("supply", fluid ? "Kinetic_Fluid_Tank" : "Kinetic_Item_Vault", end + 1, .85, 0);
+        if (s.step > 0 && joined) {
+            double u = (t - .25) * 2;
+            double x = -1.8 + (end + 2.6) * (fluid ? 1 - u : u);
+            s.loose("goods", fluid ? "Infinite_Canister_Water" : "Ingredient_Bar_Iron", x, .95, .5);
+        }
     }
 }

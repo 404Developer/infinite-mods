@@ -92,18 +92,21 @@ final class MotionScenes {
     static void dock(GuideScene s) {
         s.cue("Face the moving socket toward a matching fixed socket.",
             "Choose loading or unloading. The carriage waits with the sleeves aligned.",
-            "Use fluid sockets with tanks. A signal on the fixed end reverses the transfer.");
+            "Signals disable docking. Crouch and wrench the fixed socket to switch to reversal.");
         double t = s.cycle(6);
         double align = ease(t * 4) - ease((t - .75) * 4);
         boolean liquid = s.step == 2;
         String socket = liquid ? "Kinetic_Portable_Fluid_Interface" : "Kinetic_Portable_Item_Interface";
-        s.still("load", liquid ? "Kinetic_Mobile_Tank" : "Kinetic_Mobile_Chest", -2, 0, 1 - align);
-        s.across("moving", socket, -1, 0, 1 - align, 0);
-        s.add("fixed", socket, 1, 0, 0, new Quaterniond().rotateZ(QUARTER), 1);
-        s.still("storage", liquid ? "Kinetic_Fluid_Tank" : "Kinetic_Item_Vault", 2, 0, 0);
-        if (s.step > 0 && t >= .25 && t <= .75) {
+        double end = liquid ? 1.5 : 1;
+        boolean joined = t >= .25 && t <= .75;
+        s.state("load", liquid ? "Kinetic_Mobile_Tank" : "Kinetic_Mobile_Chest", -end - 1, 0, 1 - align,
+            0, 0, s.step > 0 && t < .5 ? "Full" : "");
+        s.state("moving", socket, -end, 0, 1 - align, QUARTER, QUARTER, joined ? "Linked" : "");
+        s.state("fixed", socket, end, 0, 0, -QUARTER, QUARTER, joined ? "Linked" : "");
+        s.still("storage", liquid ? "Kinetic_Fluid_Tank" : "Kinetic_Item_Vault", end + 1, 0, 0);
+        if (s.step > 0 && joined) {
             s.loose("transfer", liquid ? "Infinite_Canister_Water" : "Ingredient_Bar_Copper",
-                -1.8 + 3.6 * (t - .25) * 2, .05, .55);
+                (end + .8) * (4 * t - 2), .05, .55);
         }
     }
 

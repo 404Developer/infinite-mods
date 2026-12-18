@@ -654,13 +654,13 @@ public final class GuideBook {
 
         lesson("dock", "Transfer at a dock", Section.MOTION, Scene.TRAVEL,
             "portable interface socket sleeve fluid tank",
-            "Both sockets must face across exactly one empty block.",
+            "Face the sockets across one or two clear blocks. A signal at the fixed socket disables docking.",
             step("Portable_Item_Interface", "Socket pair",
                 "Fit an item socket on a carriage and another at a stop facing it. Put a chest behind the fixed one."),
             step("Mobile_Chest", "Cargo",
                 "Load the moving chest with F. Wrench it to choose loading or unloading. Run the carriage and watch both sleeves meet."),
             step("Portable_Fluid_Interface", "Water",
-                "Use a pair of fluid sockets with tanks instead of chests for liquid. A signal on the fixed socket reverses the transfer.")),
+                "For liquids, pair round sockets with tanks. To make a signal reverse the transfer, crouch and right-click the fixed socket with a wrench.")),
 
         lesson("bond", "Move a glued build", Section.MOTION, Scene.TRAVEL,
             "assembly glue chassis support disassemble",
@@ -818,9 +818,9 @@ public final class GuideBook {
             step("Portable_Item_Interface", "Items",
                 "Glue a square socket and a Mobile Chest to your train. Aim the socket out to one side. Place a second socket facing it."),
             step("Mobile_Chest", "Unload",
-                "Leave one air block between sockets. Place a chest behind the fixed one. The train pauses while items transfer."),
+                "Leave one or two air blocks between sockets. Put storage behind the fixed one. Wrench the Mobile Chest to unload. The train waits during transfer."),
             step("Portable_Fluid_Interface", "Fluid",
-                "For liquids, use two round sockets, a Mobile Tank on the train and a tank behind the fixed socket. Wrench the tank for loading.")),
+                "Use two round sockets with tanks. To fill the train from the station, wrench the Mobile Tank to load.")),
 
         lesson("wrench", "Extend and adjust shafts", Section.POWER, Scene.DRIVE,
             "wrench setting pick up rotate turn case casing cover extend reach shaft cog cap",
