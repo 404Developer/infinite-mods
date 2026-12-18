@@ -38,6 +38,7 @@ import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import java.util.List;
 import java.util.Set;
@@ -54,7 +55,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     private static final Set<String> SAILS = Set.of("Kinetic_Sail", "Kinetic_Sail_Frame");
     private static final Set<String> PANELS = Set.of(Instruments.BOARD, Instruments.TUBE,
         "Kinetic_Cladding_Bars", "Kinetic_Cladding_Panel");
-    private static final Set<String> FLOORS = Set.of("Kinetic_Market_Cloth", "Kinetic_Seat", "Kinetic_Harvester",
+    private static final Set<String> FLOORS = Set.of("Kinetic_Market_Cloth", "Kinetic_Harvester",
         "Kinetic_Cladding_Step", "Kinetic_Cladding_Block");
     private static final Set<String> ROWS = Set.of("Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer",
         "Kinetic_Mobile_Drill", "Kinetic_Mobile_Saw", "Kinetic_Mobile_Deployer", "Kinetic_Mobile_Roller",
@@ -95,7 +96,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
 
     private static boolean extendsLine(String id) {
         return RUNS.contains(id) || SAILS.contains(id) || ROWS.contains(id) || PANELS.contains(id)
-            || FLOORS.contains(id) || ladder(id) || LinearMotion.CONTACT.equals(id);
+            || FLOORS.contains(id) || RailRiders.passengerSeat(id) || ladder(id) || LinearMotion.CONTACT.equals(id);
     }
 
     private static boolean joins(String held, String id) {
@@ -151,7 +152,7 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
         var placed = BlockType.getAssetMap().getAsset(held);
         boolean axial = RUNS.contains(held);
         boolean ladder = ladder(held);
-        boolean floor = FLOORS.contains(held);
+        boolean floor = FLOORS.contains(held) || RailRiders.passengerSeat(held);
         boolean panel = PANELS.contains(held);
         boolean contact = LinearMotion.CONTACT.equals(held);
         var front = Direction.of(panel ? Blocks.rotate(anchor.rotation(), 0, 0, 1) : Blocks.rotate(anchor.rotation(), 0, 1, 0));

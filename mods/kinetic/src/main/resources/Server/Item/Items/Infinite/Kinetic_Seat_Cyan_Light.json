@@ -1,0 +1,100 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Seat_Cyan_Light.name",
+    "Description": "kinetic.items.Kinetic_Seat_Cyan_Light.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Seat_Cyan_Light.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Seat_Cyan_Light_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Seat_Cyan_Light_Held.png",
+  "Scale": 1.032258,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Seat",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Cloth_Block_Wool_Cyan_Light",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#7adfdf",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.seat",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Seat.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Seat_Cyan_Light.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Seat",
+    "InteractionHitboxType": "Kinetic_Seat",
+    "State": {
+      "Definitions": {
+        "Occupied": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Seat_Occupied.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Seat_Cyan_Light_Occupied.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Seat",
+          "InteractionHitboxType": "Kinetic_Seat",
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Railway/Seat_Occupied.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false
+        }
+      }
+    }
+  }
+}

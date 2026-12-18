@@ -116,8 +116,13 @@ public final class RailRiders implements Resource<EntityStore> {
         return world.getEntityStore().getStore().getResource(type);
     }
 
+    /** Empty and upholstered seat items, excluding hidden pivots and train controls. */
+    public static boolean passengerSeat(String id) {
+        return id != null && RailSeat.CHAIRS.contains(id);
+    }
+
     static boolean isSeat(String id) {
-        return RailSeat.CAB.equals(id) || RailSeat.SEAT.equals(id);
+        return RailSeat.CAB.equals(id) || passengerSeat(id);
     }
 
     static boolean coachSeat(String id) {
@@ -125,7 +130,7 @@ public final class RailRiders implements Resource<EntityStore> {
     }
 
     static boolean isChair(String id) {
-        if (RailSeat.SEAT.equals(id)) return true;
+        if (passengerSeat(id)) return true;
         if (id == null || !id.startsWith("Furniture_") || !(id.endsWith("_Chair") || id.endsWith("_Stool"))) return false;
         var type = BlockType.getAssetMap().getAsset(id);
         return WagonFurniture.accepts(type) && type.getSeats() != null && type.getSeats().getRaw().length == 1;

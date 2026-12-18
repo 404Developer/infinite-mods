@@ -43,6 +43,7 @@ import com.hytaleinfinite.kinetic.steam.SteamPower;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import com.hytaleinfinite.kinetic.workshop.Backtank;
 import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -77,7 +78,7 @@ final class WrenchParts {
         "Portable_Fluid_Interface", "Portable_Item_Interface", "Linear_Chassis", "Radial_Chassis", "Adhesive_Block",
         "Gantry_Carriage", "Work_Carriage", "Motion_Control", "Ember_Screen", "Kiln_Screen", "Mist_Screen",
         "Veil_Brazier", "Packing_Bale", "Belt_Side_Table", "Inspection_Arch", "Workshop_Rack", "Elevator_Anchor",
-        "Elevator_Girder", "Elevator_Post", "Seat", "Train_Controls", "Wooden_Bracket", "Metal_Bracket");
+        "Elevator_Girder", "Elevator_Post", "Train_Controls", "Wooden_Bracket", "Metal_Bracket");
     private static final Set<String> FINISHES = Set.of("Riveted", "Gilt", "Lacquer", "Porcelain", "Steel", "Verdigris");
     private static final Set<String> TRIM = Set.of("Stairs", "Pillar", "Brace", "Girder", "Pane", "Window",
         "Casing", "Vent", "Grate", "Walkway", "Slab", "Railing", "Corner_Rail", "Floor_Hatch", "Service_Shutter",
@@ -86,7 +87,7 @@ final class WrenchParts {
     private WrenchParts() {}
 
     static boolean matches(String id) {
-        return secondary(id) || WrenchInteraction.part(id) != null
+        return secondary(id) || WrenchInteraction.part(id) != null || RailRiders.passengerSeat(id)
             || id != null && id.startsWith("Kinetic_") && (MACHINES.contains(id.substring(8)) || Toolbox.TINTS.containsValue(id));
     }
 

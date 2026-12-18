@@ -31,7 +31,7 @@ record MovingSeatTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(KineticSource.set(world, x - 1, y, z, 0), "pause the passenger screw");
         for (int i = 0; i <= 4; i++) test.place(x + i, y, z, LinearMotion.GANTRY, EAST);
         test.place(x, y + 1, z, MobileWorkshop.CAR, UP);
-        test.place(x, y + 2, z, SEAT, UP);
+        test.place(x, y + 2, z, "Kinetic_Seat_Cyan_Light", UP);
         test.later(7, () -> test.expect(RailRiders.board(world, ref, x, y + 2, z), "board a seat mounted on the gantry"));
         test.later(11, () -> test.expect(KineticSource.set(world, x - 1, y, z, 128), "power the occupied gantry"));
         boolean[] smooth = {false};

@@ -80,6 +80,7 @@ import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
 /** Standing controls on compact and wide trains and a Standard passenger shuttle. */
 final class RailDriverTests {
     private static final String SEAT = "Kinetic_Seat";
+    private static final String SHUTTLE_CHAIR = "Kinetic_Seat_Purple";
     private static final String CAB = "Kinetic_Train_Controls";
     private static final int WIDE = 6;
     private static final int LINE = 14;
@@ -113,7 +114,7 @@ final class RailDriverTests {
         test.step(121, () -> {
             var car = at(10, 7);
             test.expect(car.occupied() && car.phase() == 0 && car.heading() == SOUTH
-                && new ItemStack(SEAT, 1).equals(car.fitting()), "seat travels round a bend and obeys a brake rail");
+                && new ItemStack(SHUTTLE_CHAIR, 1).equals(car.fitting()), "upholstered seat travels round a bend and obeys a brake rail");
             if (car.occupied()) saved(car, false);
         });
         return 122;
@@ -238,13 +239,13 @@ final class RailDriverTests {
                 "control sound " + cue);
         }
         test.expect(use(6, 4, Railways.WAGON, true) == PARKED, "park the seat shuttle");
-        var seats = hand(SEAT, 2);
+        var seats = hand(SHUTTLE_CHAIR, 2);
         var empty = hand("", 0);
-        test.expect(fit(6, 4, seats) && new ItemStack(SEAT, 1).equals(seats.getItemStack(SLOT))
-            && !fit(6, 4, seats) && new ItemStack(SEAT, 1).equals(seats.getItemStack(SLOT)),
+        test.expect(fit(6, 4, seats) && new ItemStack(SHUTTLE_CHAIR, 1).equals(seats.getItemStack(SLOT))
+            && !fit(6, 4, seats) && new ItemStack(SHUTTLE_CHAIR, 1).equals(seats.getItemStack(SLOT)),
             "one fitted seat debited and a second refused");
         test.expect(use(6, 4, "", true) == BODY && fit(6, 4, empty)
-            && new ItemStack(SEAT, 1).equals(empty.getItemStack(SLOT)), "return the seat before collecting its car");
+            && new ItemStack(SHUTTLE_CHAIR, 1).equals(empty.getItemStack(SLOT)), "return the seat before collecting its car");
         test.expect(fit(6, 4, empty) && ItemStack.isEmpty(empty.getItemStack(SLOT))
             && use(6, 4, "", false) == RELEASED && !fit(6, 4, empty),
             "a released shuttle cannot be stripped");
@@ -1827,7 +1828,7 @@ final class RailDriverTests {
     private void tidy() {
         test.expect(use(10, 7, "", false) == POWER && use(10, 7, "", false) == PARKED,
             "park the waiting chair shuttle before taking it down");
-        int frames = 0, panels = 0, seats = 0;
+        int frames = 0, panels = 0, seats = 0, upholstered = 0;
         for (int row : new int[]{7, LINE, SHUTTLE, WIDE}) {
             for (int i = 2; i <= 28; i++) {
                 var rail = at(i, row);
@@ -1840,6 +1841,7 @@ final class RailDriverTests {
                         "return the original fitting " + fitting.getItemId());
                     if (CAB.equals(fitting.getItemId())) panels++;
                     if (SEAT.equals(fitting.getItemId())) seats++;
+                    if (SHUTTLE_CHAIR.equals(fitting.getItemId())) upholstered++;
                 }
                 var hand = hand("", 0);
                 test.expect(RailOrders.use(world, x + i, y, z + row, hand, SLOT, true) == RECOVERED
@@ -1848,7 +1850,8 @@ final class RailDriverTests {
                 frames++;
             }
         }
-        test.expect(frames == 7 && panels == 2 && seats == 3, "account for all frames and direct fittings");
+        test.expect(frames == 7 && panels == 2 && seats == 2 && upholstered == 1,
+            "recover seven frames, two control panels, two plain seats and one upholstered seat");
         prepare();
     }
 

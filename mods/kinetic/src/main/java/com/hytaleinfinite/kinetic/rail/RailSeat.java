@@ -6,8 +6,10 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.building.WorkshopColours;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
@@ -17,6 +19,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 record RailSeat(String id, @Nullable WagonBody.Part part) {
     static final String CAB = "Kinetic_Train_Controls";
     static final String SEAT = "Kinetic_Seat";
+    static final Set<String> CHAIRS = WorkshopColours.upholstered(SEAT);
     static final String OCCUPIED = "Occupied";
     // Moving props use an entity's nose. A placed block faces model +Z.
     static final Direction FRONT = Direction.NORTH;

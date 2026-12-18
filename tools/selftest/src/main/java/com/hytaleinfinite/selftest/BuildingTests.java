@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import java.util.List;
 import org.joml.Vector3i;
 
@@ -31,12 +32,26 @@ record BuildingTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 0; i < tones.size(); i++) {
             var tone = tones.get(i);
             test.step(3 + 2 * i, () -> glazing(tone, p));
+            test.step(4 + 2 * i, () -> chair(tone, new Vector3i(x + 8, y, z + 5)));
         }
         for (int i = 0; i < 64; i++) {
             int mask = i ^ i >> 1;
             test.step(i + 4, () -> frame(mask, new Vector3i(x + 4, y, z + 5)));
         }
         return 75;
+    }
+
+    private void chair(String tone, Vector3i p) {
+        String id = tone.equals("Clear") ? "Kinetic_Seat" : "Kinetic_Seat_" + tone;
+        test.expect(RailRiders.passengerSeat(id) && !RailRiders.passengerSeat("Kinetic_Seat_Pivot")
+            && BlueprintStation.supply(new ItemStack(id)), "pay for a visible seat · " + id);
+        print(id, p);
+        test.expect(BlueprintStation.survey(world, p, p) != null, "capture an empty seat · " + id);
+        test.expect(Blocks.setState(world, p.x, p.y, p.z, "Occupied")
+                && Blocks.withoutState(Blocks.type(world, p.x, p.y, p.z)).getId().equals(id)
+                && Blocks.setState(world, p.x, p.y, p.z, Blocks.DEFAULT_STATE),
+            "reservation keeps the chair finish · " + id);
+        test.place(p.x, p.y, p.z, "air", Direction.UP);
     }
 
     private void glazing(String tone, Vector3i p) {

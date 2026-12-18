@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.rail.RailRiders;
 import java.util.Set;
 
 /** Every approved anchor has a matching item and a known footprint. */
@@ -47,7 +48,7 @@ final class BlueprintMaterials {
         "Workshop_Bell", "Crafting_Plan", "Item_Placard", "Outfit_Stand", "Cladding_Block", "Cladding_Bars", "Cladding_Panel", "Cladding_Step");
 
     static boolean machine(String id) {
-        return id.startsWith("Kinetic_") && MACHINES.contains(id.substring(8));
+        return RailRiders.passengerSeat(id) || id.startsWith("Kinetic_") && MACHINES.contains(id.substring(8));
     }
 
     private static boolean storage(BlockType block) {

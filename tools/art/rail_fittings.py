@@ -1,5 +1,6 @@
 """Rolling stock, station equipment and furnishings for the workshop railway."""
 
+import json
 import math
 
 import numpy as np
@@ -197,11 +198,10 @@ def armrest(face, w, h, seed, fabric):
     return img
 
 
-def chair(state):
+def chair(state, fabric=RED):
     """The padded seat meets the passenger mount at 12/32."""
     b._made[0] = 89000
     occupied = state == "Occupied"
-    fabric = RED
     pieces = [
         *sh.slab("Pedestal", sh.rounded(18, 20), 0, 2, b.metal(GRAPHITE, 2)),
         part("Stand", (0, 4, -2), (10, 4, 8), COBALT),
@@ -1017,9 +1017,39 @@ def rail_contact():
     })
 
 
+def upholstery():
+    """Share both rigid seat meshes and the occupied clip across all wool colours."""
+    from power_colours import WOOL, material
+    seed = b._made[0]
+    try:
+        for colour, code in WOOL.items():
+            name = "Seat_" + colour
+            tint = material(colour, code)
+            data = json.loads(item_file("Seat").read_text(encoding="utf-8"))["BlockType"]
+            data["ParticleColor"] = "#" + code
+            for state in ("", "Occupied"):
+                model, _, clip = chair(state, tint)
+                model.pack()
+                pose = data["State"]["Definitions"][state] if state else data
+                assert model.to_json() == json.loads(common(pose["CustomModel"]).read_text(encoding="utf-8"))
+                key = name + ("_" + state if state else "")
+                b.write_report(key, model, px.KINETIC + (tint,), poses(model, clip) if clip else ())
+                path = FOLDER + key + ".png"
+                save_png(model.texture, common(path))
+                pose["CustomModelTexture"] = [{"Texture": path, "Weight": 1}]
+                if not state:
+                    item = public_item(name, model, 27, -33,
+                                       recipe=(1, ("Kinetic_Seat", 1), ("Cloth_Block_Wool_" + colour, 1)))
+            item["BlockType"] = data
+            write_json(item_file(name), item)
+    finally:
+        b._made[0] = seed
+
+
 def furnishings():
     import train_controls
     block("Seat", ("Occupied",), chair, "seat")
+    upholstery()
     train_controls.build_train_controls()
     rail_contact()
     workshop_door()
