@@ -14,6 +14,9 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hytaleinfinite.api.entity.Creatures;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -275,6 +278,45 @@ final class RailWrenchTests {
             "primary transfer checks both sidings · " + checks + " / " + click.checks + " at " + z(p));
     }
 
+    private int recoveredRails;
+
+    private int carriedRails(Ref<EntityStore> actor) {
+        var bag = InventoryComponent.getCombined(actor.getStore(), actor, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
+        return Containers.stacks(bag).stream().filter(stack -> Railways.TRACK.get(Rail.STRAIGHT).equals(stack.getItemId()))
+            .mapToInt(ItemStack::getQuantity).sum();
+    }
+
+    private void breakTrack(PretendPlayer player) {
+        var actor = player.ref().getReference();
+        var store = actor.getStore();
+        player.stand(x(front) - 2.5, y, z(front) + .5);
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, new ItemStack(STONE, 5));
+        test.expect(RailOrders.use(world, x(front), y, z(front), hand, (short) 0, false) == LOADED, "load a frame above a failing joint");
+        recoveredRails = carriedRails(actor) + (Creatures.isCreative(store, actor) ? 0 : 1);
+        var event = new BreakBlockEvent(world.getChunkStore(), InventoryComponent.getItemInHand(store, actor),
+            new Vector3i(x(front), y, z(front)), Blocks.type(world, x(front), y, z(front)));
+        store.invoke(actor, event);
+        test.expect(event.isCancelled(), "player break under a wheel waits for protected recovery");
+    }
+
+    private void salvage(PretendPlayer player) {
+        var rail = rail(front);
+        var copy = rail == null ? null : Rail.CODEC.decode(Rail.CODEC.encode(rail, new ExtraInfo()), new ExtraInfo());
+        test.expect(copy != null && copy.wreck() && copy.derailed() && copy.parked() && copy.clone().wreck()
+            && frame(front).equals(copy.frame()) && new ItemStack(STONE, 5).equals(copy.cargo()) && rail(back).derailed()
+            && carriedRails(player.ref().getReference()) == recoveredRails,
+            "the paid rail comes back once while the wreck and its marked, coupled load survive reload");
+        test.expect(RailOrders.wrench(world, x(back), y, z(back), false) == BROKEN_TRACK,
+            "the intact trailing car cannot bypass a missing rail");
+        select(player, front, false, 1);
+        select(player, reachable, false, 4);
+        test.expect(rail(front) == null && Blocks.type(world, x(front), y, z(front)) == BlockType.EMPTY
+            && !rail(back).occupied() && !rail(reachable).derailed() && rail(reachable).parked() && rail(remote).parked()
+            && new ItemStack(STONE, 5).equals(rail(reachable).cargo()), "recovery clears the temporary target after moving every frame");
+        Blocks.place(world, x(front), y, z(front), Railways.TRACK.get(Rail.STRAIGHT), RotationTuple.NONE);
+    }
+
     private void relocate(PretendPlayer player) {
         var hand = new SimpleItemContainer((short) 1);
         var stack = new ItemStack(STONE, 7).withMetadata("Freight", Codec.INTEGER, 61);
@@ -456,6 +498,15 @@ final class RailWrenchTests {
                 "adjacent reconnection holds both original frames in place without a pull");
         });
         test.later(132, () -> relocate(visitor));
+        test.later(134, () -> breakTrack(visitor));
+        test.later(139, () -> salvage(visitor));
+        test.later(145, () -> {
+            select(visitor, reachable, false, 1);
+            select(visitor, front, false, 4);
+            var cargo = new SimpleItemContainer((short) 1);
+            test.expect(joined(front) && RailOrders.use(world, x(front), y, z(front), cargo, (short) 0, true) == COLLECTED
+                && new ItemStack(STONE, 5).equals(cargo.getItemStack((short) 0)), "the intact pair can return to repaired track");
+        });
         test.later(150, () -> click(visitor, front, Action.CROUCH, "release the frame at the free end"));
         test.later(153, () -> click(visitor, back, Action.STANDING, "a standing click targets the rear cart"));
         test.later(156, () -> {

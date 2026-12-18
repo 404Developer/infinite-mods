@@ -191,7 +191,7 @@ public final class Railways {
 
     static void refresh(World world, long pos) {
         Rail rail = at(world, pos);
-        if (rail == null) return;
+        if (rail == null || rail.wreck()) return;
         String state = switch (rail.kind()) {
             case SWITCH -> rail.left() ? (diverted(world, pos, rail) ? "LeftTurn" : "Left")
                 : (diverted(world, pos, rail) ? "Turn" : Blocks.DEFAULT_STATE);

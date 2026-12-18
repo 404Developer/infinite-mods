@@ -1,0 +1,44 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Derailed_Frame.name",
+    "Description": "kinetic.items.Kinetic_Derailed_Frame.description"
+  },
+  "Variant": true,
+  "Icon": "Icons/ItemsGenerated/Kinetic_Train_Casing.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Empty",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "HitboxType": "Kinetic_Rail",
+    "InteractionHitboxType": "Kinetic_Rail",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#8C8F94",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRail": {
+          "Wreck": true
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.derailed",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    }
+  }
+}

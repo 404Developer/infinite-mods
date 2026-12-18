@@ -81,6 +81,8 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Optional cubic rail section with two horizontal routing sockets.").add()
         .append(new KeyedCodec<>("Wagon", Wagon.CODEC), (r, v) -> r.car = v, r -> r.car)
         .documentation("The rolling stock and its freight.").add()
+        .append(new KeyedCodec<>("Wreck", Codec.BOOLEAN), (r, v) -> r.wreck = v, r -> r.wreck ? true : null)
+        .documentation("A stranded frame in place of a broken rail.").add()
         .afterDecode(Rail::restoreFrame)
         .build();
 
@@ -96,6 +98,7 @@ public final class Rail implements Component<ChunkStore> {
         car.extended = CartWorks.longBogie(car.frame.getItemId());
     }
 
+    private boolean wreck;
     private int kind;
     private int gauge = COMPACT;
     String name = "";
@@ -121,6 +124,20 @@ public final class Rail implements Component<ChunkStore> {
     /** Keep the original Wide flag authoritative and write at most one active flag back. */
     private void readGauge(int value, boolean active) {
         if (active) gauge = Math.max(gauge, value);
+    }
+
+    public boolean wreck() { return wreck; }
+
+    /** Only the geometry needed to reconnect a saved train survives track removal. */
+    void receive(Rail source, Wagon wagon) {
+        kind = switch (source.kind) {
+            case RAMP, CURVE, SWITCH, CROSSING -> source.kind;
+            default -> STRAIGHT;
+        };
+        gauge = source.gauge;
+        left = source.left;
+        flex = source.flex;
+        car = wagon;
     }
 
     public int kind() { return kind; }
@@ -227,6 +244,7 @@ public final class Rail implements Component<ChunkStore> {
     public Rail clone() {
         Rail copy = new Rail();
         copy.kind = kind;
+        copy.wreck = wreck;
         copy.gauge = gauge;
         copy.name = name;
         copy.automatic = stationRoute();

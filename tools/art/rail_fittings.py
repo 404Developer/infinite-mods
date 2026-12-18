@@ -819,6 +819,26 @@ def workshop_cart():
     service_carts()
     packed_cart()
     train_casing()
+    fallen_frame()
+
+
+def fallen_frame():
+    """An interaction surface under the existing wagon display, with no second frame or rail item."""
+    write_json(item_file("Derailed_Frame"), {
+        "TranslationProperties": {"Name": "kinetic.items.Kinetic_Derailed_Frame.name",
+                                  "Description": "kinetic.items.Kinetic_Derailed_Frame.description"},
+        "Variant": True, "Icon": "Icons/ItemsGenerated/Kinetic_Train_Casing.png",
+        "PlayerAnimationsId": "Block",
+        "BlockType": {
+            "Material": "Solid", "DrawType": "Empty", "Opacity": "Transparent", "VariantRotation": "NESW",
+            "HitboxType": "Kinetic_Rail", "InteractionHitboxType": "Kinetic_Rail",
+            "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#8C8F94",
+            "Gathering": {"Breaking": {"GatherType": "Benches", "DropList": "Empty"}},
+            "BlockEntity": {"Components": {"KineticRail": {"Wreck": True}}},
+            "InteractionHint": "kinetic.interactionHints.derailed",
+            "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticRailUse"}]}},
+        },
+    })
 
 
 def train_casing():

@@ -96,6 +96,10 @@ public final class RailWrench {
             RailUse.report(player, rail, result);
             return true;
         }
+        if (rail.derailed()) {
+            RailUse.report(player, rail, rail.wreck() ? RailOrders.Result.BROKEN_TRACK : RailOrders.Result.DERAILED);
+            return true;
+        }
         if (!rail.occupied()) {
             if (rail.flex() == null) return false;
             CurveRecovery.request(world, actor, pack(at.x, at.y, at.z), rail);

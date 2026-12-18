@@ -25,7 +25,7 @@ public final class RailOrders {
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         CART_ROTATE, CART_PAUSE, CART_LOCK, PACKED, PACK_SPLIT, PACK_FULL, PACK_INVALID,
         SIGNAL_POWERED, SIGNAL_OCCUPIED, SIGNAL_GAP, SIGNAL_RANGE,
-        DERAILED, RERAILED,
+        DERAILED, RERAILED, BROKEN_TRACK,
         MOVE_CANCEL, MOVE_SELECT, MOVE_RANGE, MOVE_BLOCKED, MOVED,
         NEED_STOP, NO_RAIL, NO_WAGON, BUSY, NO_ROOM, NO_HAND, FULL, NO_TRACK, BODY
     }
@@ -42,6 +42,7 @@ public final class RailOrders {
         Rail rail = at(world, pos);
         if (rail == null) return Result.NO_RAIL;
         if (hand == null || slot < 0 || slot >= hand.getCapacity()) return Result.NO_HAND;
+        if (rail.wreck()) return Result.BROKEN_TRACK;
         if (rail.derailed()) return Result.DERAILED;
         if (rail.car != null && rail.car.spacer) return Result.NO_WAGON;
         ItemStack held = hand.getItemStack(slot);
@@ -189,6 +190,7 @@ public final class RailOrders {
         if (rail.derailed()) {
             var train = Train.find(world, pos, rail);
             if (train == null || !centered(train) || RailDispatch.aboard(train)) return Result.BUSY;
+            if (train.cars().stream().anyMatch(car -> car.rail().wreck())) return Result.BROKEN_TRACK;
             if (crouching) return Result.DERAILED;
             train.restore();
             return Result.RERAILED;

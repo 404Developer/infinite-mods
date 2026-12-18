@@ -82,7 +82,7 @@ final class RailTransfer {
         for (int i = 0; i < train.cars().size(); i++) {
             long pos = offset(target, (anchor - i) * heading.dx, 0, (anchor - i) * heading.dz);
             var rail = Railways.at(world, pos);
-            if (rail == null || rail.occupied() || rail.gauge() != train.gauge() || rail.flex() != null
+            if (rail == null || rail.wreck() || rail.occupied() || rail.gauge() != train.gauge() || rail.flex() != null
                 || rail.kind() == Rail.RAMP || rail.kind() == Rail.CURVE || rail.kind() == Rail.SWITCH
                 || TrackPath.at(world, pos).exit(rail, heading.opposite(), false) != heading
                 || TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, train)) return null;
@@ -114,6 +114,7 @@ final class RailTransfer {
         }
         train.save();
         target.save();
+        for (var car : train.cars()) FallenFrame.clear(train.world(), car.pos(), car.rail());
         Railways.sound(train.world(), target.head().pos(), "Depart");
     }
 }

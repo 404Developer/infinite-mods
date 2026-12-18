@@ -51,7 +51,14 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
         var world = store.getExternalData().getWorld();
         long pos = pack(at.x, at.y, at.z);
         var rail = Railways.at(world, pos);
-        if (rail == null || rail.flex() == null) return;
+        if (rail == null || rail.wreck()) return;
+        if (rail.occupied()) {
+            var actor = chunk.getReferenceTo(index);
+            event.setCancelled(true);
+            brokenTrack(world, actor, pos, rail);
+            return;
+        }
+        if (rail.flex() == null) return;
         var flex = rail.flex();
         if (connected(world, pos, flex, flex.in()) && connected(world, pos, flex, flex.out())) return;
         var player = chunk.getComponent(index, PlayerRef.getComponentType());
@@ -66,6 +73,55 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
             || selected != Railways.at(world, pos)) return false;
         var body = actor.getStore().getComponent(actor, TransformComponent.getComponentType());
         return body != null && body.getPosition().distanceSquared(x(pos) + .5, y(pos) + .5, z(pos) + .5) <= 144;
+    }
+
+    /** A player breaking a rail keeps the paid train at the site. Recheck protection after
+     * dispatch, before moving the wagon out of the component which normally drops its contents. */
+    private static void brokenTrack(World world, Ref<EntityStore> actor, long pos, Rail selected) {
+        if (!near(actor, world, pos, selected)) return;
+        var store = actor.getStore();
+        var held = InventoryComponent.getItemInHand(store, actor);
+        var expected = selected.car;
+        world.execute(() -> {
+            if (!near(actor, world, pos, selected) || selected.car != expected
+                || !Objects.equals(held, InventoryComponent.getItemInHand(store, actor))) return;
+            var player = store.getComponent(actor, PlayerRef.getComponentType());
+            var body = store.getComponent(actor, Player.getComponentType());
+            var bag = InventoryComponent.getCombined(store, actor, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
+            var type = Blocks.type(world, x(pos), y(pos), z(pos));
+            if (player == null || body == null || bag == null || type == null || !actor.equals(player.getReference())) return;
+            var at = new Vector3i(x(pos), y(pos), z(pos));
+            var permit = new BreakBlockEvent(world.getChunkStore(), held, new Vector3i(at), type);
+            approve(permit, event -> store.invoke(actor, event));
+            if (permit.isCancelled() || permit.getBlockType() != type || !at.equals(permit.getTargetBlock())
+                || !Objects.equals(held, permit.getItemInHand()) || !near(actor, world, pos, selected)
+                || !Objects.equals(held, InventoryComponent.getItemInHand(store, actor)) || selected.car != expected
+                || Blocks.type(world, at.x, at.y, at.z) != type || !actor.equals(player.getReference())) return;
+            var train = Train.find(world, pos, selected);
+            if (train == null || CouplerTakeup.active(train)) {
+                RailUse.report(player, selected, RailOrders.Result.BUSY);
+                return;
+            }
+            train.derail();
+            String item = Railways.track(selected.gauge()).get(selected.kind());
+            if (!FallenFrame.remove(world, pos, selected)) {
+                RailUse.report(player, selected, RailOrders.Result.DERAILED);
+                return;
+            }
+            if (body.getGameMode() != GameMode.Creative) TrackLaying.refund(world, bag, item, 1, pos);
+            player.sendMessage(Message.translation("kinetic.rail.broken_track"));
+        });
+    }
+
+    private static void approve(BreakBlockEvent event, Consumer<BreakBlockEvent> permit) {
+        var previous = APPROVING.get();
+        APPROVING.set(event);
+        try {
+            permit.accept(event);
+        } finally {
+            if (previous == null) APPROVING.remove();
+            else APPROVING.set(previous);
+        }
     }
 
     static void request(World world, Ref<EntityStore> actor, long pos, Rail selected) {
@@ -144,14 +200,7 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
         if (Railways.intersects(world, LongSet.of(), seen)) return 0;
         for (var part : parts) {
             var event = new BreakBlockEvent(world.getChunkStore(), tool, part.target(), part.type);
-            var previous = APPROVING.get();
-            APPROVING.set(event);
-            try {
-                permit.accept(event);
-            } finally {
-                if (previous == null) APPROVING.remove();
-                else APPROVING.set(previous);
-            }
+            approve(event, permit);
             if (event.isCancelled() || event.getBlockType() != part.type || !part.target().equals(event.getTargetBlock())
                 || !Objects.equals(tool, event.getItemInHand())) return 0;
         }
