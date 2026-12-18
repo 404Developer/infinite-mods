@@ -453,14 +453,16 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         // Clock hands straddle their nearest physical pose. An indexer must finish
         // a complete quarter before it can spend a step or release its payload.
         boolean commit = change != 0 && (hand ? next <= -.5 || next > .5 : Math.abs(next) >= 1 - 1e-7);
-        var outcome = deck.motion.advance(world, touched, commit, null, !hand && change != 0 && deck.progress == 0);
+        var outcome = deck.motion.advance(world, touched, commit, null, change != 0 && deck.progress == 0);
         boolean moved = outcome == BearingLoad.Result.MOVED;
         if (moved) {
             var landed = deck.motion;
             deck.index = (deck.index + step) & 3;
             deck.progress = 0;
             deck.motion = null;
-            if (!hand && deck.load.workshop) return true;
+            // A working clock also starts its next visit from the new real cells. The time
+            // reading supplies the remaining angle on its next tick.
+            if (deck.load.workshop) return true;
             next -= step;
             if (Math.abs(next) < 1e-7) {
                 // Keep the same props over exact 90-degree boundaries while

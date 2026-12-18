@@ -99,22 +99,33 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             put(offset(pivot, Direction.WEST), "Kinetic_Creative_Motor", Direction.EAST);
             for (int i : new int[]{5, 16, 17}) {
                 put(frame.offset(pivot, 0, i, 0), Bearings.CHASSIS, Direction.EAST);
-                put(frame.offset(pivot, 1, i, 0), STONE, Direction.UP);
+                if (i == 5) {
+                    put(frame.offset(pivot, 1, i, 0), MobileWorkshop.DRILL, Direction.EAST);
+                    put(frame.offset(pivot, -1, i, 0), MobileWorkshop.CHEST, Direction.UP);
+                    put(frame.offset(pivot, 1, i + 1, 0), STONE, Direction.UP);
+                } else put(frame.offset(pivot, 1, i, 0), STONE, Direction.UP);
             }
             put(frame.offset(pivot, 0, 9, 0), STONE, Direction.UP);
         });
         test.step(16, () -> {
+            test.expect(Bonds.join(world, frame.offset(pivot, -1, 5, 0), frame.offset(pivot, 1, 5, 0)) == 2,
+                "fit a drill and counterweight chest to the clock's hour hand");
             test.expect(KineticSource.set(world, x - 1, y, z, 32) && Bearings.toggle(world, x, y, z),
                 "the east-facing clock finds hands at five and sixteen along its spindle");
             var clock = Bearing.at(world, x, y, z);
-            test.expect(clock != null && clock.twoHands() && clock.size() == 4,
+            test.expect(clock != null && clock.twoHands() && clock.size() == 5,
                 "skip the loose block between marked hubs");
         });
         test.step(101, () -> {
             var clock = Bearing.at(world, x, y, z);
-            test.expect(clock != null && clock.twoHands() && clock.size() == 4
+            test.expect(clock != null && clock.twoHands() && clock.size() == 5
                 && at(frame.offset(pivot, 0, 9, 0), STONE) && at(frame.offset(pivot, 1, 17, 0), STONE)
                 && Bearings.toggle(world, x, y, z), "spaced clock hands turn independently and release on their own layers");
+            int recovered = 0;
+            for (var cell : Bonds.group(world, frame.offset(pivot, 0, 5, 0))) recovered += Math.max(0, cobble(cell));
+            test.expect(!at(frame.offset(pivot, 1, 6, 0), STONE) && recovered == 1,
+                "the clock hand clears the wall in front of its own drill once · " + recovered);
+            Bonds.release(world, frame.offset(pivot, 0, 5, 0));
             clear.run();
             put(pivot, Bearings.CLOCKWORK, Direction.EAST);
             put(frame.offset(pivot, 0, 17, 0), Bearings.CHASSIS, Direction.EAST);
