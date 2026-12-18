@@ -906,6 +906,41 @@ share storage, return the same live object for each position from `registerStora
 The stock ledger compares these references by identity. Returning null keeps the ordinary
 storage base. Each block ID accepts one receiver and one storage rule.
 
+### Reading Kinetic equipment from a server plugin
+
+Compile against the Kinetic and API jars. Import `com.hytaleinfinite.kinetic.workshop.WorkshopAccess`.
+On the world thread pass an authenticated player's UUID and the coordinates of the placed
+block. Check your own permissions and reach limits before accepting a target from a player.
+The connection invokes the player's cancellable use hook. It never loads terrain.
+
+```java
+var device = WorkshopAccess.connect(world, x, y, z, playerId);
+if (device != null) {
+    var sample = device.read();
+    if (sample != null && sample.drive() != null) {
+        float rpm = sample.drive().rpm();
+        float available = sample.drive().networkCapacity() - sample.drive().networkStress();
+    }
+}
+```
+
+`WorkshopAccess.Device` lists the supported devices. `input()` is the strongest settled signal.
+`drive()` includes signed RPM, network state, section load and supply, total load and supply,
+and network size. `readings()` maps each available `SignalReadings.Kind` to an immutable reading.
+`metrics()` holds additional values by `WorkshopAccess.Metric`. Examples include valve travel
+from 0 to 1, pump throughput in mB per pressure step, timers in twentieths of a second, and
+the current sequencer step starting at 1 with 0 for idle. Flags use 0 and 1. A missing key
+means that measurement is unavailable. The interface returns no item stacks or private labels.
+
+Call `device.watch(change -> { ... })` to receive changes on the world thread. Keep the
+subscription and close it when done. Changes within each sampling interval are combined.
+The first reading has a null `previous()`. A null `current()` ends the subscription. Disconnect,
+unload or replacement invalidates the connection. A new block of the same type needs a new
+connection. `read()` then returns null. `watch` can return null when the device is gone or
+the world has reached `MachineWatchLimit` (default 256). `MachineSampleTicks` defaults to 6.
+Set `MachineWatchLimit` to 0 to disable subscriptions or `MachineAccess` to false to disable
+this interface. Freight stations use their own access rules below.
+
 ### Controlling a freight station with Kinetic
 
 This extension requires the Kinetic plugin. Compile against the matching Kinetic jar as

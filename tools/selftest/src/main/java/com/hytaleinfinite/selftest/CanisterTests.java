@@ -28,7 +28,7 @@ import org.joml.Vector3i;
 import static com.hytaleinfinite.api.world.Direction.UP;
 
 record CanisterTests(SelfTest test, World world, int x, int y, int z) {
-    private static final ThreadLocal<Vector3i> FORBID = new ThreadLocal<>();
+    static final ThreadLocal<Vector3i> FORBID = new ThreadLocal<>();
 
     static final class Protection extends EntityEventSystem<EntityStore, UseBlockEvent.Pre> {
         Protection() { super(UseBlockEvent.Pre.class); }

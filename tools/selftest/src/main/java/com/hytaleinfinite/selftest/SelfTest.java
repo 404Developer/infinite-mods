@@ -414,6 +414,17 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("ports".equals(System.getProperty("infinite.test"))) {
+                step(1, () -> {
+                    var reader = new PretendPlayer();
+                    reader.join();
+                    when(reader::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(reader.hasJoined(), "connect a workshop operator")) {
+                            var ports = new WorkshopAccessTests(this, world, RAIL_YARD + 4, 231, OZ + 4);
+                            later(15, () -> ports.use(reader, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("building".equals(System.getProperty("infinite.test"))) {
                 new ZincVeinTests(this, world, OX, OZ).schedule();
                 int last = new BuildingTests(this, world, RAIL_YARD + 4, 234, OZ + 4).schedule();
@@ -990,6 +1001,7 @@ final class SelfTest {
         new ZincVeinTests(this, world, OX, OZ).schedule();
         last = Math.max(last, new BuildingTests(this, world, RAIL_YARD + 4, 234, OZ + 4).schedule());
         screens.visit(guide::use);
+        screens.visit(new WorkshopAccessTests(this, world, RAIL_YARD + 4, 231, OZ + 4)::use);
         last = Math.max(last, new ReactorTests(this, world, FACTORY + 2, 2, OZ + 2).schedule());
         last = Math.max(last, new AcceleratorTests(this, world, FACTORY + 2, 18, OZ + 2).schedule());
         var advancedScreens = new AdvancedScreenTests(this, world, screens, FACTORY + 2, 34, OZ + 2);

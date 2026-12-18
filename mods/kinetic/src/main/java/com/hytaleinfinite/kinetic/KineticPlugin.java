@@ -253,6 +253,7 @@ public final class KineticPlugin extends JavaPlugin {
         ProductionControls.setup();
         FieldGuide.setup(this);
         com.hytaleinfinite.kinetic.journal.MilestoneTracker.setup(this);
+        com.hytaleinfinite.kinetic.workshop.WorkshopAccess.setup(this);
         getCodecRegistry(Interaction.CODEC).register(CrankInteraction.ID, CrankInteraction.class, CrankInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(ShiftInteraction.ID, ShiftInteraction.class, ShiftInteraction.CODEC);
         getCodecRegistry(Interaction.CODEC).register(MillstoneInteraction.ID, MillstoneInteraction.class, MillstoneInteraction.CODEC);
@@ -435,6 +436,7 @@ public final class KineticPlugin extends JavaPlugin {
         Chutes carrying = new Chutes(chuteType, chutes);
         WorldTicks.register(carrying::tick);
         Inspector.register(Chutes::inspect);
+        com.hytaleinfinite.kinetic.workshop.WorkshopAccess.start();
     }
 
     @Override

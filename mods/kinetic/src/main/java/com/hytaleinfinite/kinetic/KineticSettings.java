@@ -302,6 +302,15 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("MilestoneNotifications", Codec.BOOLEAN),
             (s, v) -> s.milestoneNotifications = v, s -> s.milestoneNotifications)
         .documentation("Notify players of newly earned milestones. Readers can also mute these individually.").add()
+        .append(new KeyedCodec<>("MachineAccess", Codec.BOOLEAN),
+            (s, v) -> s.machineAccess = v, s -> s.machineAccess)
+        .documentation("Allow server plugins to connect to workshop equipment on behalf of online players.").add()
+        .append(new KeyedCodec<>("MachineWatchLimit", Codec.INTEGER),
+            (s, v) -> s.machineWatchLimit = Math.clamp(v, 0, 4096), s -> s.machineWatchLimit)
+        .documentation("Maximum simultaneous workshop subscriptions per world. Zero disables change notifications.").add()
+        .append(new KeyedCodec<>("MachineSampleTicks", Codec.INTEGER),
+            (s, v) -> s.machineSampleTicks = Math.clamp(v, 1, 300), s -> s.machineSampleTicks)
+        .documentation("World ticks between samples sent to workshop subscriptions.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -456,6 +465,10 @@ public final class KineticSettings {
     private boolean milestones = true;
     private boolean milestoneNotifications = true;
 
+    private boolean machineAccess = true;
+    private int machineWatchLimit = 256;
+    private int machineSampleTicks = 6;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -542,6 +555,9 @@ public final class KineticSettings {
     public int guideStepSeconds() { return guideStepSeconds; }
     public boolean milestones() { return milestones; }
     public boolean milestoneNotifications() { return milestoneNotifications; }
+    public boolean machineAccess() { return machineAccess; }
+    public int machineWatchLimit() { return machineWatchLimit; }
+    public int machineSampleTicks() { return machineSampleTicks; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
