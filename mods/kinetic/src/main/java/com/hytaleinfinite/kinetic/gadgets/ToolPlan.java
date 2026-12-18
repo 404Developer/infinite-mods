@@ -28,8 +28,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
             // Reverse animation and open axle ends are states of the same refundable part.
             if (type.isState()) {
                 var base = Blocks.withoutState(type);
-                if (base != null && (wrenchable(base.getId())
-                        || com.hytaleinfinite.kinetic.building.Cladding.frame(base.getId()))) return base.getId();
+                if (base != null && wrenchable(base.getId())) return base.getId();
             }
             return type.getId();
         }

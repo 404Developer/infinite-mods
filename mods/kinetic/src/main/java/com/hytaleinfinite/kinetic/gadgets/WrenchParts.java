@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.AxialRotation;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.building.Cladding;
 import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
@@ -39,6 +40,7 @@ import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.power.Windmills;
 import com.hytaleinfinite.kinetic.steam.SteamPower;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
@@ -61,7 +63,7 @@ final class WrenchParts {
     // Dedicated secondary actions (ports, routes, speeds, presets) take precedence on these.
     private static final Set<String> MACHINES = Set.of(
         "Mechanical_Bearing", "Clockwork_Bearing", "Turntable", "Windmill_Bearing", "Dynamo", "Hose_Pulley",
-        "Gantry_Shaft", "Mechanical_Piston", "Sticky_Mechanical_Piston", "Rope_Pulley", "Contact", "Sticker",
+        "Gantry_Shaft", "Extension_Pole", "Mechanical_Piston", "Sticky_Mechanical_Piston", "Rope_Pulley", "Contact", "Sticker",
         "Mechanical_Crafter", "Mechanical_Pump", "Fluid_Valve", "Fluid_Tank", "Creative_Fluid_Tank", "Fluid_Pipe",
         "Glass_Fluid_Pipe", "Encased_Fluid_Pipe", "Filtered_Fluid_Pipe", "Industrial_Filter", "Item_Drain", "Spout", "Apiary", "Cauldron",
         "Millstone", "Mixer", "Basin", "Burner", "Ember_Cage", "Depot", "Chute", "Smart_Chute", "Item_Vault", "Item_Hatch",
@@ -89,7 +91,8 @@ final class WrenchParts {
 
     static boolean matches(String id) {
         return secondary(id) || WrenchInteraction.part(id) != null || RailRiders.passengerSeat(id)
-            || id != null && id.startsWith("Kinetic_") && (MACHINES.contains(id.substring(8)) || Toolbox.TINTS.containsValue(id));
+            || id != null && id.startsWith("Kinetic_")
+                && (MACHINES.contains(id.substring(8)) || Toolbox.TINTS.containsValue(id) || Cladding.frame(id));
     }
 
     static boolean mounted(String id) {
@@ -167,7 +170,12 @@ final class WrenchParts {
         if (edit.rotate() && (KineticPlacement.decide(world, type, at, edit.after().rotation(), null, null, true).refusal() != null
                 || !BlockMotion.canStand(world, edit.pos(), type, edit.after().rotation()))) return false;
         if (Toolbox.TINTS.containsValue(edit.before().id())) return Toolbox.at(world, x, y, z) != null;
+        if (Cladding.frame(edit.before().id())) {
+            var frame = Cladding.at(world, edit.pos());
+            return frame != null && !frame.busy() && (edit.rotate() || pickup || frame.material().isEmpty());
+        }
         return switch (edit.before().id()) {
+            case LinearMotion.POLE -> LinearMotion.loosePole(world, edit.pos());
             case Elevators.PULLEY, Elevators.PLATFORM, Elevators.CONTROLS, Elevators.GATE,
                  Elevators.CONTACT, Elevators.INDICATOR -> Elevators.loose(world, edit.pos());
             case "Kinetic_Mounted_Copper_Backtank", "Kinetic_Mounted_Adamantite_Backtank" -> {

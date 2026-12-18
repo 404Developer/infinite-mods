@@ -19,6 +19,7 @@ import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
@@ -43,6 +44,7 @@ import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.building.Cladding;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
@@ -882,6 +884,14 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void fitFrame(Vector3i at, String id) {
+        var hand = new SimpleItemContainer((short) 1);
+        slot(hand, (short) 0, new ItemStack("Rock_Basalt"));
+        var result = Cladding.use(world, BlockPos.pack(at.x, at.y, at.z), false, hand, (short) 0);
+        test.expect("Finish fitted".equals(result) && ItemStack.isEmpty(hand.getItemStack((short) 0)),
+            "pay for a real finish before wrench use on " + id);
+    }
+
     private void wrenchParts(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
                              HeadRotation head, int delay, Runnable restore) {
         var ref = visitor.ref().getReference();
@@ -928,6 +938,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         String[] parts = {"Clutch", "Gearshift", "Chain_Drive", "Adjustable_Chain_Drive", "Speed_Gauge", "Stress_Gauge",
             "Press", "Fan", "Mechanical_Saw", "Rotation_Speed_Controller", "Drill", "Gilt_Brace", "Steel_Pillar",
             "Riveted_Ladder", "Gilt_Scaffold", "Porcelain_Window", "Verdigris_Grate", "Lacquer_Stairs", "Mechanical_Piston", "Sticky_Mechanical_Piston",
+            "Extension_Pole", "Cladding_Block", "Cladding_Panel", "Cladding_Step", "Cladding_Bars",
             "Gantry_Shaft", "Rope_Pulley", "Mechanical_Bearing", "Clockwork_Bearing", "Windmill_Bearing",
             "Large_Cogwheel", "Encased_Large_Cogwheel", "Water_Wheel", "Large_Water_Wheel", "Flywheel",
             "Sequenced_Gearshift", "Hand_Crank", "Valve_Handle", "Crushing_Wheel", "Elevator_Pulley"};
@@ -943,12 +954,21 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.later(start, () -> {
                 if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
                 test.place(at.x, at.y, at.z, id, Direction.UP);
-                test.later(4, () -> click(visitor, at, true, "physical wrench action on " + id));
+                test.later(4, () -> {
+                    if (Cladding.frame(id)) fitFrame(at, id);
+                    click(visitor, at, true, "physical wrench action on " + id);
+                });
             });
             test.later(start + delay, () -> {
                 test.expect(!RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z))
                         && id.equals(Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z)).getId()),
                     "turn the placed part in place " + id);
+                if (Cladding.frame(id)) {
+                    var frame = Cladding.at(world, BlockPos.pack(at.x, at.y, at.z));
+                    test.expect(frame != null && "Rock_Basalt".equals(frame.material())
+                            && Blocks.type(world, at.x, at.y, at.z).isState(),
+                        "turn a finished " + id + " without losing its paid material or visible finish");
+                }
                 test.place(at.x, at.y, at.z, "air", Direction.UP);
             });
         }
@@ -1057,7 +1077,8 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 "wrench pickup pays the press and shipment once");
             if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
         });
-        String[] empty = {"Kinetic_Masonry_Slate_Brick_Half", crafter, "Kinetic_Millstone", "Kinetic_Mixer", "Kinetic_Depot", "Kinetic_Basin",
+        String[] empty = {"Kinetic_Extension_Pole", "Kinetic_Cladding_Block", "Kinetic_Cladding_Panel",
+            "Kinetic_Cladding_Step", "Kinetic_Cladding_Bars", "Kinetic_Masonry_Slate_Brick_Half", crafter, "Kinetic_Millstone", "Kinetic_Mixer", "Kinetic_Depot", "Kinetic_Basin",
             "Kinetic_Chute", "Kinetic_Hose_Pulley", "Kinetic_Spout", "Kinetic_Mechanical_Pump", "Kinetic_Fluid_Pipe",
             "Kinetic_Item_Vault", "Kinetic_Packager", "Kinetic_Stock_Link", "Kinetic_Factory_Gauge", "Kinetic_Postbox",
             "Kinetic_Timer", "Kinetic_Display_Board", "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank", "Kinetic_Toolbox_Red",
@@ -1073,6 +1094,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             "Signals_Item_Tube", "Signals_Item_Tube_Brown", "Signals_Filter_Tube", "Signals_Loading_Tube",
             "Signals_Distributor", "Signals_Utility_Dispenser", "Signals_Automatic_Gate", "Signals_Piston", "Signals_Sticky_Piston"};
         int[] counts = new int[empty.length];
+        int[] finishes = new int[empty.length];
         for (int i = 0; i < empty.length; i++) {
             String id = empty[i];
             int index = i;
@@ -1108,12 +1130,18 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                     test.expect(hold != null && hold.fluidPort(null).insert("Water", 425, false) == 425,
                         "part-fill a sealable tank before pickup");
                 }
+                if (Cladding.frame(id)) {
+                    finishes[index] = count(bag, "Rock_Basalt");
+                    fitFrame(at, id);
+                }
                 click(visitor, at, true, "request pickup of " + id);
             });
             test.later(start + 2 * delay - 1, () -> {
                 int returned = id.endsWith("_Half") ? 2 : 1;
                 test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, id) == counts[index] + returned,
                     "collect exactly " + returned + " " + id);
+                if (Cladding.frame(id)) test.expect(count(bag, "Rock_Basalt") == finishes[index] + 1,
+                    "collect the fitted block exactly once along with " + id);
                 if (tagged != null) test.expect(Containers.stacks(bag).stream().filter(tagged::equals).count() == 1,
                     "one tagged shaft recovered from " + id);
                 if ("Kinetic_Mobile_Tank".equals(id)) {

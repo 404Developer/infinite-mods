@@ -38,6 +38,7 @@ public final class Cladding implements Component<ChunkStore> {
 
     public static boolean frame(String id) { return FRAMES.contains(id); }
     public String material() { return material; }
+    public boolean busy() { return busy; }
 
     public static boolean accepts(String frame, String material) {
         if (!frame(frame) || material == null || material.isEmpty()) return false;

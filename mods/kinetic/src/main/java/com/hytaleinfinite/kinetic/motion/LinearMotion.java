@@ -207,6 +207,13 @@ public final class LinearMotion {
         return PISTON.equals(name) || STICKY.equals(name) || PULLEY.equals(name);
     }
 
+    /** A spare extension pole may be handled individually. Never dismantle a deployed piston arm. */
+    public static boolean loosePole(World world, long pos) {
+        var part = LinearPart.at(world, pos);
+        return part != null && part.owner() == 0 && part.index() == 0 && POLE.equals(id(world, pos))
+            && PistonRack.loose(world, pos);
+    }
+
     static boolean isPart(String name) {
         return switch (name) {
             case HEAD, STICKY_HEAD, ROD, ROPE, HOOK -> true;
