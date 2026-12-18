@@ -15,9 +15,11 @@ import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.item.ItemPorts;
 import com.hytaleinfinite.api.item.Worktop;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
@@ -44,6 +46,8 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         .documentation("Products collected by this hand, separate from its feed slot.").add()
         .append(new KeyedCodec<>("Punch", Codec.BOOLEAN), (d, v) -> d.punch = v, d -> d.punch)
         .documentation("Strike with a tool or weapon instead of applying items.").add()
+        .append(new KeyedCodec<>("Mounted", MobileTool.CODEC), (d, v) -> d.head = v, d -> d.head)
+        .documentation("Remembers a completed stroke until the platform leaves this stop.").add()
         .append(new KeyedCodec<>("Owner", Codec.UUID_STRING), (d, v) -> d.owner = v, d -> d.owner)
         .documentation("The player who placed this hand, used for terrain permission checks.").add().build();
 
@@ -57,6 +61,8 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Nullable DeployerUse action;
     @Nullable Direction aiming;
     @Nullable DeployerStrike blow;
+    private boolean retired;
+    private MobileTool head = new MobileTool();
     private boolean punch;
     @Nullable UUID owner;
     @Nullable UUID served;
@@ -64,6 +70,21 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
 
     @Override @Nullable public UUID owner() { return owner; }
     @Override public void bind(UUID builder) { if (owner == null) owner = builder; }
+
+    public MobileTool mounted() { return head.hand(this); }
+
+    /** Move the hand and output slots together. A pending action belongs to the original target. */
+    public boolean install(World world, long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var next = at(world, x, y, z);
+        if (next == null || !next.contents().isEmpty() && (!java.util.Objects.equals(hand, next.hand)
+                || !products().equals(next.products()))) return false;
+        copyInto(next);
+        next.retired = false;
+        next.cancel();
+        BlockEntities.markChanged(world, x, y, z);
+        return true;
+    }
 
     public boolean punching() { return punch; }
 
@@ -142,7 +163,12 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         return Containers.stacks(returns);
     }
 
-    List<ItemStack> contents() {
+    List<ItemStack> retire() {
+        retired = true;
+        return contents();
+    }
+
+    public List<ItemStack> contents() {
         var all = new ArrayList<>(products());
         if (hand != null) all.add(hand);
         return all;
@@ -174,10 +200,12 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         return side == Deployers.facing(world, x, y, z) ? null : this;
     }
 
+    @Override public boolean canInsert() { return !retired; }
+
     /** Top up from chutes and funnels without overwriting a different material or a worn tool. */
     @Override
     public int insert(@Nonnull ItemStack stack, boolean simulate) {
-        if (ItemStack.isEmpty(stack) || !matches(stack)
+        if (retired || ItemStack.isEmpty(stack) || !matches(stack)
                 || !usable(stack)
                 || hand != null && !hand.isStackableWith(stack)) {
             return 0;
@@ -199,13 +227,13 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     /** Return containers, drops, spent tools and supplies excluded by a changed filter. */
     @Override
     public boolean canExtract() {
-        return !returns.isEmpty() || excluded() || hand != null && !usable(hand);
+        return !retired && (!returns.isEmpty() || excluded() || hand != null && !usable(hand));
     }
 
     @Override
     @Nullable
     public ItemStack extract(int max, @Nonnull Predicate<ItemStack> filter, boolean simulate) {
-        if (max < 1) return null;
+        if (retired || max < 1) return null;
         ItemStack product = output.extract(max, filter, simulate);
         if (product != null) return product;
         if (hand == null || usable(hand) && matches(hand) || !filter.test(hand)) return null;
@@ -242,12 +270,18 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     @Override
     public Deployer clone() {
         Deployer copy = new Deployer();
+        copyInto(copy);
+        return copy;
+    }
+
+    private void copyInto(Deployer copy) {
+        copy.head = head.clone();
         Containers.copy(returns, copy.returns);
         copy.hand = hand;
         copy.supply = supply;
         copy.rule = rule;
         copy.punch = punch;
         copy.owner = owner;
-        return copy;
+        copy.served = served;
     }
 }

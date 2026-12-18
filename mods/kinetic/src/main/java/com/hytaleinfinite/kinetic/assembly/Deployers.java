@@ -80,7 +80,7 @@ public final class Deployers {
         plugin.getEntityStoreRegistry().registerSystem(new MachineOwners.Observe());
         BlockTracker arms = new BlockTracker(Deployer.type) {};
         plugin.getChunkStoreRegistry().registerSystem(arms);
-        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Deployer.type, Deployer::contents) {});
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Deployer.type, Deployer::retire, true) {});
         WorldTicks.register(world -> {
             world.getEntityStore().getStore().getResource(MachineOwners.type).bind(world);
             long[] positions = arms.positions(world);

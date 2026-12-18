@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import javax.annotation.Nullable;
@@ -22,6 +23,10 @@ public final class MountedMachines {
 
     public static void setup(ComponentType<ChunkStore, Harvester> type) {
         harvesterType = type;
+        BlockMotion.registerFitting(Deployer.BLOCK, (world, pos) -> {
+            var arm = Deployer.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            return arm == null ? null : arm.clone()::install;
+        });
         BlockMotion.registerFitting(DRILL, MountedMachines::drill);
         BlockMotion.registerFitting(SAW, MountedMachines::saw);
         BlockMotion.registerFitting(HARVESTER, MountedMachines::harvester);
@@ -29,6 +34,7 @@ public final class MountedMachines {
 
     public static String operation(String block) {
         return switch (block) {
+            case Deployer.BLOCK -> MobileWorkshop.DEPLOYER;
             case DRILL -> MobileWorkshop.DRILL;
             case SAW -> MobileWorkshop.SAW;
             case HARVESTER -> MobileWorkshop.HARVESTER;
@@ -42,6 +48,10 @@ public final class MountedMachines {
         var type = Blocks.withoutState(Blocks.type(world, x, y, z));
         if (type == null) return null;
         return switch (type.getId()) {
+            case Deployer.BLOCK -> {
+                var arm = Deployer.at(world, x, y, z);
+                yield arm == null ? null : arm.mounted();
+            }
             case DRILL -> {
                 var drill = Drills.at(world, x, y, z);
                 yield drill == null ? null : drill.head;

@@ -4,13 +4,18 @@ import com.hypixel.hytale.component.RemoveReason;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.assembly.Deployers;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
@@ -89,10 +94,74 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
                     if (npc != null && npc.first().isValid()) store.removeEntity(npc.first(), RemoveReason.REMOVE);
                     for (Direction side : Direction.ALL) if (side.dy == 0) test.place(x + side.dx, y, z + side.dz, "air", Direction.UP);
                     test.place(x, y - 1, z, "air", Direction.UP);
-                    finish(then);
+                    finish(() -> test.later(5, () -> standard(player, then)));
                 });
             });
         });
+    }
+
+    private void standard(PretendPlayer player, Runnable then) {
+        test.place(x, y + 1, z, Deployer.BLOCK, Direction.UP);
+        test.place(x + 1, y + 1, z, MobileWorkshop.CHEST, Direction.UP);
+        for (int i : new int[]{0, 2}) test.place(x, y - 1, z + i, "Kinetic_Fluid_Tank", Direction.UP);
+        var empty = new ItemStack(LiquidMeasure.BUCKET);
+        test.later(5, () -> {
+            var arm = Deployer.at(world, x, y + 1, z);
+            arm.bind(player.ref().getUuid());
+            var first = FluidLookup.find(world, x, y - 1, z, Direction.UP);
+            var second = FluidLookup.find(world, x, y - 1, z + 2, Direction.UP);
+            test.expect(MobileWorkshop.face(world, head(0)) == Direction.DOWN && arm.mounted().extended()
+                    && Deployers.filter(world, x, y + 1, z, empty) && arm.insert(empty, false) == 1
+                    && chest(0).port(null).insert(empty, false) == 1 && first.insert("Water", 1200, false) == 1200
+                    && second.insert("Water", 1300, false) == 1300, "fit a standard Deployer with a held bucket and a spare");
+            var state = new WorkshopStep.Result[] {step(0, false)};
+            test.expect(!state[0].moved() && !state[0].blocked() && empty.equals(arm.hand()),
+                "the standard arm keeps its supply through windup · " + state[0].status());
+            test.when(() -> {
+                if (!state[0].moved() && !state[0].blocked()) state[0] = step(0, false);
+                return state[0].moved() || state[0].blocked();
+            }, 60, () -> {
+                var next = Deployer.at(world, x, y + 1, z + 1);
+                var filled = new ItemStack(LiquidMeasure.WATER);
+                boolean carried = test.expect(next != null && next.hand() == null && next.products().equals(java.util.List.of(filled))
+                        && player.ref().getUuid().equals(next.owner()) && next.supply().equals(empty.getItemId())
+                        && first.amount() == 200 && chest(1).contents().equals(java.util.List.of(empty)),
+                    "the carried arm keeps its returns, owner and supply filter · " + state[0].status());
+                if (!carried || !test.expect(step(1, false).moved(), "the hand travels across a gap without spending its spare")) {
+                    clearStandard(then);
+                    return;
+                }
+                test.expect(!arm.canInsert() && !arm.canExtract() && arm.insert(empty, false) == 0
+                        && arm.extract(1, s -> true, false) == null,
+                    "a cached port on the previous arm cannot add or duplicate its supplies");
+                step(2, true);
+                test.when(() -> step(2, true).finished(), 60, () -> {
+                    var last = Deployer.at(world, x, y + 1, z + 2);
+                    test.expect(last != null && last.hand() == null && second.amount() == 300 && chest(2).contents().isEmpty()
+                            && last.products().stream().filter(s -> filled.getItemId().equals(s.getItemId()))
+                                .mapToInt(ItemStack::getQuantity).sum() == 2,
+                        "a filtered arm spends its matching spare exactly once at the next tank");
+                    test.later(5, () -> {
+                        var loose = new SimpleItemContainer((short) 12);
+                        DroppedItems.collect(world, new Vector3d(x - 2, y - 4, z - 2),
+                            new Vector3d(x + 3, y + 4, z + 5), ContainerPort.of(loose));
+                        test.expect(com.hytaleinfinite.api.item.Containers.stacks(loose).stream()
+                                .noneMatch(s -> s.getItemId().equals(filled.getItemId())),
+                            "moving the standard arm never scatters a second bucket");
+                        clearStandard(then);
+                    });
+                });
+            });
+        });
+    }
+
+    private void clearStandard(Runnable then) {
+        for (int i = 0; i <= 2; i++) {
+            var arm = Deployer.at(world, x, y + 1, z + i);
+            if (arm != null) for (var product : arm.products()) arm.extract(product.getQuantity(), s -> true, false);
+            test.place(x, y - 1, z + i, "air", Direction.UP);
+        }
+        finish(then);
     }
 
     private void operate(PretendPlayer player, Runnable then) {

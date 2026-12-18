@@ -21,6 +21,48 @@ public final class CarriedHand {
 
     public record Contact(String key, BooleanSupplier run) {}
 
+    /** A standard arm keeps its own output and hand. A filter can request a refill from shared cargo. */
+    @Nullable
+    public static Contact mounted(World world, long pos, Direction face, Deployer arm, ContainerPort cargo,
+                                  LongPredicate clear, BooleanSupplier current) {
+        if (arm.excluded() || arm.returnsFull() || !MachineOwners.present(world, arm)) return null;
+        var held = arm.hand();
+        var refill = held == null && !arm.supply().isEmpty()
+            ? cargo.extract(1, s -> arm.insert(s.withQuantity(1), true) == 1, true) : null;
+        if (refill == null && held == null && !arm.supply().isEmpty()) return null;
+        var preview = refill == null ? arm : arm.clone();
+        if (refill != null && preview.insert(refill, false) != 1) return null;
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var mode = arm.punching();
+        var rule = arm.supplyRule();
+        String sample = arm.supply();
+        BooleanSupplier ready = () -> current.getAsBoolean() && arm.punching() == mode && sample.equals(arm.supply())
+            && arm.supplyRule() == rule && java.util.Objects.equals(held, arm.hand()) && !arm.returnsFull() && !arm.excluded();
+        if (mode) {
+            var hit = DeployerStrike.plan(world, x, y, z, face, preview);
+            if (hit == null || hit.creature() != null && !KineticSettings.current().movingToolContact()) return null;
+            return new Contact(strikeKey(pos, hit), () -> MachineOwners.permit(world, arm, hit) && ready.getAsBoolean()
+                && load(cargo, arm, refill) && hit.apply(world, arm));
+        }
+        var action = DeployerUse.plan(world, x, y, z, face, preview.hand());
+        if (action == null || action.action() == DeployerUse.Action.SERVE || !action.fits(preview)) return null;
+        BooleanSupplier space = () -> action.action() != DeployerUse.Action.BUILD
+            || BuilderEdits.fits(pos, action.supply(), action.rotation(), clear);
+        if (!space.getAsBoolean()) return null;
+        return new Contact(useKey(pos, action), () -> MachineOwners.permit(world, arm, action, x, y, z)
+            && ready.getAsBoolean() && space.getAsBoolean() && load(cargo, arm, refill) && action.apply(world, x, y, z, arm));
+    }
+
+    private static boolean load(ContainerPort cargo, Deployer arm, @Nullable ItemStack refill) {
+        if (refill == null) return true;
+        if (arm.insert(refill, true) != 1) return false;
+        var unit = cargo.extract(1, s -> refill.equals(s.withQuantity(1)), false);
+        if (ItemStack.isEmpty(unit)) return false;
+        if (arm.insert(unit, false) == 1) return true;
+        cargo.insert(unit, false);
+        return false;
+    }
+
     public static boolean accepts(ItemStack sample) {
         return DeployerUse.uses(sample);
     }
@@ -40,9 +82,7 @@ public final class CarriedHand {
         var hit = DeployerStrike.plan(world, x, y, z, face, arm);
         if (hit == null || hit.creature() != null && !KineticSettings.current().movingToolContact()) return null;
         if (wait && hit.creature() == null && !WorkshopDrops.strike(world, pos, face, tool, cargo, true)) return null;
-        String key = pos + "/strike/" + tool.getItemId() + "/" + hit.block().getId();
-        if (hit.creature() != null) key += "/" + hit.creature().getIndex();
-        return new Contact(key, () -> MachineOwners.permit(world, arm, hit) && current.getAsBoolean()
+        return new Contact(strikeKey(pos, hit), () -> MachineOwners.permit(world, arm, hit) && current.getAsBoolean()
             && (!wait || hit.creature() != null || WorkshopDrops.strike(world, pos, face, tool, cargo, true))
             && pay(world, pos, cargo, arm, () -> hit.apply(world, arm)));
     }
@@ -57,13 +97,23 @@ public final class CarriedHand {
         var arm = new Deployer();
         arm.owner = operator;
         if (!MachineOwners.present(world, arm) || sample != null && arm.insert(sample, false) != 1) return null;
-        String key = pos + "/use/" + action.action() + "/" + action.supply() + "/" + action.product() + "/" + action.target().getId();
-        if (action.animal() != null) key += "/" + action.animal().animal().getIndex();
-        return new Contact(key, () -> MachineOwners.permit(world, arm, action, x, y, z) && current.getAsBoolean()
+        return new Contact(useKey(pos, action), () -> MachineOwners.permit(world, arm, action, x, y, z) && current.getAsBoolean()
             && pay(world, pos, cargo, arm, () -> {
                 if (wait && action.measure() != null && cargo.insert(action.measure().result(), true) != 1) return false;
                 return action.apply(world, x, y, z, arm);
             }));
+    }
+
+    private static String strikeKey(long pos, DeployerStrike hit) {
+        String key = pos + "/strike/" + hit.tool().getItemId() + "/" + hit.block().getId();
+        if (hit.creature() != null) key += "/" + hit.creature().getIndex();
+        return key;
+    }
+
+    private static String useKey(long pos, DeployerUse action) {
+        String key = pos + "/use/" + action.action() + "/" + action.supply() + "/" + action.product() + "/" + action.target().getId();
+        if (action.animal() != null) key += "/" + action.animal().animal().getIndex();
+        return key;
     }
 
     /** After permission, borrow exactly one actual supply and return any tool, vessel or drops at the same stop. */

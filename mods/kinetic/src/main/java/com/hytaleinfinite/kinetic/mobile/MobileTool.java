@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -73,6 +74,17 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     public static MobileTool at(World world, long pos) {
         var head = BlockEntities.get(type, world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return head != null ? head : MountedMachines.head(world, pos);
+    }
+
+    // A stationary head travelling with its own inventory always works through a one-cell gap.
+    @Nullable Deployer arm;
+
+    public MobileTool hand(Deployer mounted) {
+        arm = mounted;
+        var mode = mounted.punching() ? ToolSettings.Mode.STRIKE : ToolSettings.Mode.USE;
+        var attached = new ToolSettings(mode.name(), mounted.supply(), true, null, mounted.owner());
+        if (!attached.equals(settings)) settings = attached;
+        return this;
     }
 
     public String action(long tick) {

@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.StorageTransfer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -71,8 +72,16 @@ public abstract class ScatterOnBreak<T extends Component<ChunkStore>> extends Re
     private final ComponentType<ChunkStore, T> type;
     private final Function<T, List<ItemStack>> contents;
     private final Query<ChunkStore> query;
+    private final boolean carriesContents;
 
     protected ScatterOnBreak(@Nonnull ComponentType<ChunkStore, T> type, @Nonnull Function<T, List<ItemStack>> contents) {
+        this(type, contents, false);
+    }
+
+    /** Opt in only if the fitting already snapshots and restores its own complete inventory during movement. */
+    protected ScatterOnBreak(@Nonnull ComponentType<ChunkStore, T> type, @Nonnull Function<T, List<ItemStack>> contents,
+                             boolean carriesContents) {
+        this.carriesContents = carriesContents;
         this.type = type;
         this.contents = contents;
         this.query = Query.and(BlockModule.BlockStateInfo.getComponentType(), type);
@@ -106,6 +115,9 @@ public abstract class ScatterOnBreak<T extends Component<ChunkStore>> extends Re
         if (component == null || pos == null) {
             return;
         }
-        release(commandBuffer.getExternalData().getWorld(), pos, contents.apply(component));
+        var world = commandBuffer.getExternalData().getWorld();
+        var items = contents.apply(component);
+        if (carriesContents && StorageTransfer.moving(world, BlockPos.pack(pos.x, pos.y, pos.z))) return;
+        release(world, pos, items);
     }
 }

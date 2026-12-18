@@ -98,6 +98,13 @@ final class WorkshopSupply {
         var settings = tool.settings;
         Mode mode = settings.mode(DEPLOYER);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        if (tool.arm != null) {
+            long base = BlockPos.offset(BlockPos.offset(pos, forward.opposite()), forward.opposite());
+            var contact = CarriedHand.mounted(world, pos, forward, tool.arm, jobs.freight(), jobs::clear,
+                () -> MobileTool.at(world, base) == tool && tool.settings == settings && face(world, base) == forward
+                    && jobs.reachable(pos) && jobs.clear(BlockPos.offset(pos, forward.opposite())));
+            return contact == null ? null : new Stroke(contact.key(), .2, contact.run());
+        }
         if (mode == Mode.STRIKE) {
             var item = jobs.freight().extract(1, s -> settings.accepts(s.getItemId()) && CarriedHand.tool(s), true);
             if (item == null) {

@@ -292,7 +292,10 @@ public final class MobileWorkshop {
 
     public static Direction face(World world, long pos) {
         var rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        return Direction.of(MountedMachines.HARVESTER.equals(id(world, pos))
+        String block = id(world, pos);
+        if (com.hytaleinfinite.kinetic.assembly.Deployer.BLOCK.equals(block))
+            return Direction.of(Blocks.rotate(rotation, 0, -1, 0));
+        return Direction.of(MountedMachines.HARVESTER.equals(block)
             ? Blocks.rotate(rotation, 0, 0, 1) : Blocks.rotate(rotation, 0, 1, 0));
     }
 
