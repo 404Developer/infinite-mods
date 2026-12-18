@@ -27,29 +27,29 @@ items.Kinetic_Deployer.description = Aim at a worktop or turn with a wrench. Lea
 items.Kinetic_Mechanical_Crafter.name = Mechanical Crafter
 items.Kinetic_Mechanical_Crafter.description = Power the grid from behind. Press F to place or take one item. Wrench the center to turn an arrow or a shared edge to join inputs. Feed any joined face to fill from top left, row by row. Use a pulse to skip empty cells. Basic bench crafts work in any order. Crouch + F on the last arrow with a product sample to choose it or empty-handed to clear. Light load · 2 SU per RPM.
 items.Kinetic_Toothed_Disc.name = Toothed Disc
-items.Kinetic_Toothed_Disc.description = Apply a Shaft with a Deployer to fit the center.
+items.Kinetic_Toothed_Disc.description = Precision Drive [=..] · Apply a Shaft with a Deployer to fit the center.
 items.Kinetic_Drive_Core.name = Drive Core
-items.Kinetic_Drive_Core.description = Press to complete one pass. Feed unfinished drives back through both Deployers. Use the Probe to check progress.
+items.Kinetic_Drive_Core.description = Precision Drive [==.] · Press to complete this pass. Return unfinished drives to both Deployers.
 items.Kinetic_Unfinished_Drive.name = Unfinished Drive
 items.Kinetic_Unfinished_Drive.description = Return to the Cogwheel Deployer, then fit another Shaft and press again. The item keeps its completed passes.
 items.Kinetic_Traced_Plate.name = Traced Plate
-items.Kinetic_Traced_Plate.description = Apply a Cyan Crystal with a Deployer to wire the circuit.
+items.Kinetic_Traced_Plate.description = Control Circuit [=..] · Apply a Cyan Crystal with a Deployer to wire the circuit.
 items.Kinetic_Crystal_Board.name = Crystal Board
-items.Kinetic_Crystal_Board.description = Finish with a Mechanical Press to make a Control Circuit.
+items.Kinetic_Crystal_Board.description = Control Circuit [==.] · Finish with a Mechanical Press to make a Control Circuit.
 items.Kinetic_Braced_Plate.name = Braced Plate
-items.Kinetic_Braced_Plate.description = Press to shape the first half of a Rugged Frame.
+items.Kinetic_Braced_Plate.description = Rugged Frame [=...] · Press to shape the first half of a Rugged Frame.
 items.Kinetic_Half_Frame.name = Half Frame
-items.Kinetic_Half_Frame.description = Apply another Iron Bar with a Deployer to fit the second brace.
+items.Kinetic_Half_Frame.description = Rugged Frame [==..] · Apply another Iron Bar with a Deployer to fit the second brace.
 items.Kinetic_Braced_Frame.name = Braced Frame
-items.Kinetic_Braced_Frame.description = Press to finish the Rugged Frame.
+items.Kinetic_Braced_Frame.description = Rugged Frame [===.] · Press to finish the Rugged Frame.
 items.Kinetic_Precision_Drive.name = Precision Drive
 items.Kinetic_Precision_Drive.description = Start with a Brass Plate. Apply a Cogwheel, a Shaft, then press. By default the fifth pass yields a drive 80% of the time, otherwise a recovered part.
 items.Kinetic_Control_Circuit.name = Control Circuit
 items.Kinetic_Control_Circuit.description = Fit to a Cogwheel in the Mechanical Crafter to make a Sequenced Gearshift.
 items.Kinetic_Molten_Blank.name = Molten Blank
-items.Kinetic_Molten_Blank.description = Pour 500 mB of lava onto Cooled Magma. Press twice to seal a Tempered Sheet.
+items.Kinetic_Molten_Blank.description = Tempered Sheet [=..] · Pour 500 mB of lava onto Cooled Magma. Press twice to seal a Tempered Sheet.
 items.Kinetic_Folded_Blank.name = Folded Blank
-items.Kinetic_Folded_Blank.description = Press once more to seal the rim of a Tempered Sheet.
+items.Kinetic_Folded_Blank.description = Tempered Sheet [==.] · Press once more to seal the rim of a Tempered Sheet.
 items.Kinetic_Tempered_Sheet.name = Tempered Sheet
 items.Kinetic_Tempered_Sheet.description = Fit an Iron Plate with a Deployer to make a Rugged Frame.
 items.Kinetic_Rugged_Frame.name = Rugged Frame

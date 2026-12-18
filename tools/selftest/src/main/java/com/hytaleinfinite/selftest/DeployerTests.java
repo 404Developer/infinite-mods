@@ -636,6 +636,10 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         if (!test.expect(work != null && work.getQuantity() == 3 && DriveAssembly.completed(work) == completed,
             "three unfinished drives complete pass " + completed + " · " + work)) return;
         var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(work, new ExtraInfo()), new ExtraInfo());
+        var tip = saved.getDisplayDescription().getRawText();
+        test.expect(tip != null && tip.contains("Pass " + (completed + 1) + " of 5")
+                && tip.contains("[" + "=".repeat(completed) + ".".repeat(5 - completed) + "]")
+                && tip.contains("Apply a Cogwheel"), "the saved drive shows passes and the next hand supply · " + tip);
         test.expect(DriveAssembly.completed(saved) == completed && work.equals(saved)
             && port(2, 3, 2).insert(saved, false) == 3,
             "return three saved workpieces to the first deployer after pass " + completed);

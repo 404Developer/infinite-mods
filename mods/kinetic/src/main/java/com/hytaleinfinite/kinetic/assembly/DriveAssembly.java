@@ -1,6 +1,8 @@
 package com.hytaleinfinite.kinetic.assembly;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.item.Worktop;
@@ -9,7 +11,7 @@ import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import javax.annotation.Nullable;
 
-/** The workpiece, not a machine or a position on a belt, owns the number of completed passes. */
+/** The number of completed passes travels with the workpiece. */
 public final class DriveAssembly {
     public static final String GROUP = "Kinetic_Assembly_Precision_Drive";
     public static final String RETURN = "Kinetic_Rework_Precision_Drive";
@@ -42,7 +44,17 @@ public final class DriveAssembly {
 
     private static ItemStack marked(String id, int count) {
         var stack = new ItemStack(id, 1);
-        return count <= 0 ? stack : stack.withMetadata(PROGRESS, Codec.INTEGER, count);
+        // Keep initial discs and cores stackable with older plain workpieces.
+        if (count <= 0) return stack;
+        var marked = stack.withMetadata(PROGRESS, Codec.INTEGER, count);
+        int total = passes();
+        int done = Math.min(count, total);
+        String next = UNFINISHED.equals(id) ? "Apply a Cogwheel with a Deployer"
+            : DISC.equals(id) ? "Apply a Shaft with a Deployer" : "Press to complete this pass";
+        String description = progress(marked) + "\n[" + "=".repeat(done) + ".".repeat(total - done) + "]  "
+            + done + " complete\nNext · " + next;
+        return marked.withMetadata(ItemDisplayMetadata.KEYED_CODEC,
+            new ItemDisplayMetadata(Message.raw(SequencedAssembly.name(id)), Message.raw(description)));
     }
 
     static ItemStack apply(ItemStack work, String result) {

@@ -233,8 +233,9 @@ final class PressTests {
         }
         long plates = recipes.stream().filter(r -> r.getId().startsWith("Kinetic_Pressing_Plate_")).count();
         long assembly = recipes.stream().filter(r -> r.getId().startsWith("Kinetic_Assembly_")).count();
-        test.expect(plates == 4 && assembly == 6 && missing.isEmpty(),
-            "the four plate recipes and six assembly steps have all their items " + missing);
+        test.expect(plates == 4 && assembly == 7 && recipes.stream().anyMatch(r -> r.getId().equals("Kinetic_Assembly_Train_Casing_03"))
+            && missing.isEmpty(),
+            "the four plate recipes and seven assembly steps have all their items " + missing);
 
         List<CraftingRecipe> tinkering = CraftingPlugin.getBenchRecipes(BenchType.Crafting, "Workbench", "Workbench_Tinkering");
         for (String made : new String[] {"Chute", "Dynamo", "Large_Cogwheel"}) {
