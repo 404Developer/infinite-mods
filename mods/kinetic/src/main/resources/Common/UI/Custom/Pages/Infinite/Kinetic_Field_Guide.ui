@@ -19,10 +19,31 @@ Group {
       LayoutMode: Full;
       Anchor: (Width: 1020, Height: 632);
       Visible: false;
-      Label {
+      Label #GuideHeading {
       Anchor: (Left: 104, Top: 44, Width: 226, Height: 46);
       Style: (FontSize: 19, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.guide.title;
+    }
+
+    Label #GuideShort {
+      Anchor: (Left: 104, Top: 44, Width: 94, Height: 46);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.shortTitle;
+    }
+
+    Button #Goals {
+      Anchor: (Left: 200, Top: 44, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.goals;
+    }
     }
 
     Button #Recipes {
@@ -745,10 +766,10 @@ Group {
         Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
         Sounds: $C.@ButtonSounds
       );
-      Label {
+      Label #RecipeReturn {
       Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %kinetic.customUI.guide.lessons;
+      Text: "";
     }
     }
 
@@ -1918,6 +1939,635 @@ Group {
       Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.guide.next;
     }
+    }
+    }
+      Group #JournalPanel {
+      LayoutMode: Full;
+      Anchor: (Width: 1020, Height: 632);
+      Visible: false;
+      Label #GoalCount {
+      Anchor: (Left: 106, Top: 44, Width: 226, Height: 46);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #GoalBook {
+      Anchor: (Left: 338, Top: 44, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.lessons;
+    }
+    }
+
+    Button #ChapterPrev {
+      Anchor: (Left: 60, Top: 100, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Left.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/LeftHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/LeftPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Label #GoalChapter {
+      Anchor: (Left: 120, Top: 100, Width: 288, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffdb71, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #ChapterNext {
+      Anchor: (Left: 410, Top: 100, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Right.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RightHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RightPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    TextField #GoalSearch {
+      Anchor: (Left: 64, Top: 148, Width: 400, Height: 32);
+      Padding: (Left: 12, Right: 8);
+      Decoration: (Default: (
+        ClearButtonStyle: (
+          Texture: (TexturePath: "Kinetic_Field_Guide/Close.png"),
+          HoveredTexture: (TexturePath: "Kinetic_Field_Guide/CloseHovered.png"),
+          PressedTexture: (TexturePath: "Kinetic_Field_Guide/ClosePressed.png"),
+          Width: 22, Height: 22, Side: Right, Offset: 6
+        )
+      ));
+      Style: (FontSize: 16, TextColor: #fff5d9);
+      PlaceholderStyle: (FontSize: 15, TextColor: #b7c5c9);
+      PlaceholderText: %kinetic.customUI.guide.goalSearch;
+      MaxLength: 48;
+    }
+
+    Group #GoalRow0 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 192, Width: 404, Height: 46);
+      Visible: false;
+      Group #GoalActive0 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #GoalIcon0 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #GoalName0 {
+      Anchor: (Left: 52, Top: 0, Width: 348, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalInfo0 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #GoalPick0 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #GoalRow1 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 240, Width: 404, Height: 46);
+      Visible: false;
+      Group #GoalActive1 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #GoalIcon1 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #GoalName1 {
+      Anchor: (Left: 52, Top: 0, Width: 348, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalInfo1 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #GoalPick1 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #GoalRow2 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 288, Width: 404, Height: 46);
+      Visible: false;
+      Group #GoalActive2 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #GoalIcon2 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #GoalName2 {
+      Anchor: (Left: 52, Top: 0, Width: 348, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalInfo2 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #GoalPick2 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #GoalRow3 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 336, Width: 404, Height: 46);
+      Visible: false;
+      Group #GoalActive3 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #GoalIcon3 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #GoalName3 {
+      Anchor: (Left: 52, Top: 0, Width: 348, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalInfo3 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #GoalPick3 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #GoalRow4 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 384, Width: 404, Height: 46);
+      Visible: false;
+      Group #GoalActive4 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #GoalIcon4 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #GoalName4 {
+      Anchor: (Left: 52, Top: 0, Width: 348, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalInfo4 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #GoalPick4 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #GoalRow5 {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 432, Width: 404, Height: 46);
+      Visible: false;
+      Group #GoalActive5 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Background: "Kinetic_Field_Guide/Selected.png";
+      Visible: false;
+    }
+      ItemGrid #GoalIcon5 {
+      Anchor: (Left: 6, Top: 6, Width: 36, Height: 36);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 36, SlotIconSize: 34, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+      Label #GoalName5 {
+      Anchor: (Left: 52, Top: 0, Width: 348, Height: 26);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalInfo5 {
+      Anchor: (Left: 52, Top: 24, Width: 348, Height: 20);
+      Style: (FontSize: 13, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #GoalPick5 {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 46);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+    }
+
+    Group #NoGoals {
+      LayoutMode: Full;
+      Anchor: (Left: 62, Top: 280, Width: 404, Height: 112);
+      Visible: false;
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 404, Height: 44);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.noGoals;
+    }
+      Label {
+      Anchor: (Left: 0, Top: 42, Width: 404, Height: 32);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #33291e, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.retryGoals;
+    }
+    }
+
+    Button #GoalsPrev {
+      Anchor: (Left: 62, Top: 484, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Left.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/LeftHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/LeftPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Button #GoalsNext {
+      Anchor: (Left: 408, Top: 484, Width: 58, Height: 38);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Right.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RightHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RightPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+
+    }
+
+    Label #GoalsPage {
+      Anchor: (Left: 120, Top: 484, Width: 288, Height: 38);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Button #GoalsFilter {
+      Anchor: (Left: 62, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #GoalsMode {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Button #GoalNext {
+      Anchor: (Left: 200, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.nextGoal;
+    }
+    }
+
+    Button #GoalsMute {
+      Anchor: (Left: 338, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #GoalsSound {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+
+    Group #GoalDetail {
+      LayoutMode: Full;
+      Anchor: (Left: 0, Top: 0, Width: 1020, Height: 632);
+      Visible: false;
+      Label #GoalGroup {
+      Anchor: (Left: 554, Top: 38, Width: 276, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #804516, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalTitle {
+      Anchor: (Left: 554, Top: 64, Width: 404, Height: 34);
+      Style: (FontSize: 20, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalStatus {
+      Anchor: (Left: 834, Top: 38, Width: 124, Height: 26);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #0b3962, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Group {
+        Anchor: (Left: 564, Top: 116, Width: 380, Height: 156);
+        Background: #172c40(0.94);
+      }
+      Label #GoalHint {
+      Anchor: (Left: 564, Top: 232, Width: 380, Height: 32);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #ffdb71, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalProgress {
+      Anchor: (Left: 552, Top: 286, Width: 402, Height: 30);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalAdvice0 {
+      Anchor: (Left: 584, Top: 448, Width: 362, Height: 22);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #64350e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalAdvice1 {
+      Anchor: (Left: 584, Top: 470, Width: 362, Height: 22);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #64350e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Label #GoalAdvice2 {
+      Anchor: (Left: 584, Top: 492, Width: 362, Height: 22);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #64350e, VerticalAlignment: Center);
+      Text: "";
+    }
+      Button #GoalLesson {
+      Anchor: (Left: 552, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.goalLesson;
+    }
+    }
+      Button #GoalRecipe {
+      Anchor: (Left: 690, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.recipes;
+    }
+    }
+      Button #GoalAdvance {
+      Anchor: (Left: 828, Top: 536, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.guide.next;
+    }
+    }
+    }
+
+    Label #GoalNeed0 {
+      Anchor: (Left: 554, Top: 324, Width: 400, Height: 28);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #GoalNeed1 {
+      Anchor: (Left: 554, Top: 352, Width: 400, Height: 28);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #GoalNeed2 {
+      Anchor: (Left: 554, Top: 380, Width: 400, Height: 28);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Label #GoalNeed3 {
+      Anchor: (Left: 554, Top: 408, Width: 400, Height: 28);
+      Style: (FontSize: 15, RenderBold: false, TextColor: #33291e, VerticalAlignment: Center);
+      Text: "";
+    }
+
+    Group {
+      LayoutMode: Center;
+      Anchor: (Left: 566, Top: 124, Width: 376, Height: 106);
+      Group #GoalPart0 {
+          LayoutMode: Full;
+          Anchor: (Width: 94, Height: 106);
+          Visible: false;
+          ItemGrid #GoalPartIcon0 {
+      Anchor: (Left: 14, Top: 0, Width: 66, Height: 66);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 66, SlotIconSize: 64, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+          Label #GoalPartLabel0 {
+      Anchor: (Left: 0, Top: 70, Width: 94, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+          Button #GoalTrace0 {
+      Anchor: (Left: 0, Top: 0, Width: 94, Height: 106);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+        } Group #GoalPart1 {
+          LayoutMode: Full;
+          Anchor: (Width: 94, Height: 106);
+          Visible: false;
+          ItemGrid #GoalPartIcon1 {
+      Anchor: (Left: 14, Top: 0, Width: 66, Height: 66);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 66, SlotIconSize: 64, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+          Label #GoalPartLabel1 {
+      Anchor: (Left: 0, Top: 70, Width: 94, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+          Button #GoalTrace1 {
+      Anchor: (Left: 0, Top: 0, Width: 94, Height: 106);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+        } Group #GoalPart2 {
+          LayoutMode: Full;
+          Anchor: (Width: 94, Height: 106);
+          Visible: false;
+          ItemGrid #GoalPartIcon2 {
+      Anchor: (Left: 14, Top: 0, Width: 66, Height: 66);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 66, SlotIconSize: 64, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+          Label #GoalPartLabel2 {
+      Anchor: (Left: 0, Top: 70, Width: 94, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+          Button #GoalTrace2 {
+      Anchor: (Left: 0, Top: 0, Width: 94, Height: 106);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+        } Group #GoalPart3 {
+          LayoutMode: Full;
+          Anchor: (Width: 94, Height: 106);
+          Visible: false;
+          ItemGrid #GoalPartIcon3 {
+      Anchor: (Left: 14, Top: 0, Width: 66, Height: 66);
+      SlotsPerRow: 1;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: false;
+      ShowScrollbar: false;
+      Style: (SlotSize: 66, SlotIconSize: 64, SlotSpacing: 0, SlotBackground: "Kinetic_Field_Guide/Slot.png");
+    }
+          Label #GoalPartLabel3 {
+      Anchor: (Left: 0, Top: 70, Width: 94, Height: 30);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+          Button #GoalTrace3 {
+      Anchor: (Left: 0, Top: 0, Width: 94, Height: 106);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Row.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/RowHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/RowPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+    }
+        }
     }
     }
       Group #ModelPanel {

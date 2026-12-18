@@ -95,6 +95,11 @@ final class RecipeBrowser {
         filter();
     }
 
+    void product(String item) {
+        refresh();
+        focus(Match.PRODUCT, item, describe(item));
+    }
+
     private void clear() {
         trail.clear();
         group = Group.ALL;

@@ -429,7 +429,9 @@ def item(name, x, y, size):
 
 
 def controls():
-    yield label("", 52, 22, 113, 23, 19, BLUE, True, True, "title")
+    yield label("GuideHeading", 52, 22, 113, 23, 19, BLUE, True, True, "title")
+    yield label("GuideShort", 52, 22, 47, 23, 15, BLUE, True, True, "shortTitle")
+    yield button("Goals", "Action", 100, 22, caption="goals")
     yield button("Recipes", "Action", 169, 22, caption="recipes")
     yield button("GroupPrev", "Left", 30, 50)
     yield label("Section", 60, 50, 144, 19, 17, GOLD, True, True)
@@ -514,9 +516,93 @@ def hit(name, x, y, w, h):
     }}"""
 
 
+def milestones():
+    yield label("GoalCount", 53, 22, 113, 23, 18, BLUE, True, True)
+    yield button("GoalBook", "Action", 169, 22, caption="lessons")
+    yield button("ChapterPrev", "Left", 30, 50)
+    yield label("GoalChapter", 60, 50, 144, 19, 16, GOLD, True, True)
+    yield button("ChapterNext", "Right", 205, 50)
+    yield f"""TextField #GoalSearch {{
+      {anchor(32,74,200,16)}
+      Padding: (Left: 12, Right: 8);
+      Decoration: (Default: (
+        ClearButtonStyle: (
+          Texture: (TexturePath: "{NAME}/Close.png"),
+          HoveredTexture: (TexturePath: "{NAME}/CloseHovered.png"),
+          PressedTexture: (TexturePath: "{NAME}/ClosePressed.png"),
+          Width: 22, Height: 22, Side: Right, Offset: 6
+        )
+      ));
+      Style: (FontSize: 16, TextColor: {CHALK});
+      PlaceholderStyle: (FontSize: 15, TextColor: #b7c5c9);
+      PlaceholderText: {WORDS}goalSearch;
+      MaxLength: 48;
+    }}"""
+    for i in range(6):
+        yield f"""Group #GoalRow{i} {{
+      LayoutMode: Full;
+      {anchor(31,96+i*24,202,23)}
+      Visible: false;
+      {picture(f"GoalActive{i}", "Selected", 0, 0, 202, 23)}
+      {item(f"GoalIcon{i}", 3, 3, 18)}
+      {label(f"GoalName{i}", 26, 0, 174, 13, 16, BLUE, True)}
+      {label(f"GoalInfo{i}", 26, 12, 174, 10, 13, INK)}
+      {button(f"GoalPick{i}", "Row", 0, 0)}
+    }}"""
+    yield f"""Group #NoGoals {{
+      LayoutMode: Full;
+      {anchor(31,140,202,56)}
+      Visible: false;
+      {label("", 0, 0, 202, 22, 19, BLUE, True, True, "noGoals")}
+      {label("", 0, 21, 202, 16, 15, INK, False, True, "retryGoals")}
+    }}"""
+    yield button("GoalsPrev", "Left", 31, 242)
+    yield button("GoalsNext", "Right", 204, 242)
+    yield label("GoalsPage", 60, 242, 144, 19, 15, BLUE, True, True)
+    yield button("GoalsFilter", "Action", 31, 268, dynamic="GoalsMode", size=15)
+    yield button("GoalNext", "Action", 100, 268, caption="nextGoal", size=15)
+    yield button("GoalsMute", "Action", 169, 268, dynamic="GoalsSound", size=14)
+    yield f"""Group #GoalDetail {{
+      LayoutMode: Full;
+      {anchor(0,0,W,H)}
+      Visible: false;
+      {label("GoalGroup", 277, 19, 138, 13, 14, "#804516", True)}
+      {label("GoalTitle", 277, 32, 202, 17, 20, BLUE, True)}
+      {label("GoalStatus", 417, 19, 62, 13, 14, BLUE, True, True)}
+      Group {{
+        {anchor(282,58,190,78)}
+        Background: #172c40(0.94);
+      }}
+      {label("GoalHint", 282, 116, 190, 16, 14, GOLD, True, True)}
+      {label("GoalProgress", 276, 143, 201, 15, 17, BLUE, True)}
+      {label("GoalAdvice0", 292, 224, 181, 11, 15, "#64350e")}
+      {label("GoalAdvice1", 292, 235, 181, 11, 15, "#64350e")}
+      {label("GoalAdvice2", 292, 246, 181, 11, 15, "#64350e")}
+      {button("GoalLesson", "Action", 276, 268, caption="goalLesson")}
+      {button("GoalRecipe", "Action", 345, 268, caption="recipes")}
+      {button("GoalAdvance", "Action", 414, 268, caption="next")}
+    }}"""
+    parts = []
+    for i in range(4):
+        parts.append(f"""Group #GoalPart{i} {{
+          LayoutMode: Full;
+          Anchor: (Width: 94, Height: 106);
+          Visible: false;
+          {item(f"GoalPartIcon{i}", 7, 0, 33)}
+          {label(f"GoalPartLabel{i}", 0, 35, 47, 15, 15, CHALK, True, True)}
+          {hit(f"GoalTrace{i}", 0, 0, 47, 53)}
+        }}""")
+        yield label(f"GoalNeed{i}", 277, 162+i*14, 200, 14, 15, INK)
+    yield f"""Group {{
+      LayoutMode: Center;
+      {anchor(283,62,188,53)}
+      {" ".join(parts)}
+    }}"""
+
+
 def recipes():
     yield label("", 52, 22, 113, 23, 22, BLUE, True, True, "recipes")
-    yield button("Lessons", "Action", 169, 22, caption="lessons")
+    yield button("Lessons", "Action", 169, 22, dynamic="RecipeReturn")
     yield button("ProcessPrev", "Left", 30, 50)
     yield label("Process", 60, 50, 144, 19, 17, GOLD, True, True)
     yield button("ProcessNext", "Right", 205, 50)
@@ -720,6 +806,7 @@ Group {{
       }}
       {panel("LessonPanel", controls())}
       {panel("RecipePanel", recipes())}
+      {panel("JournalPanel", milestones())}
       {panel("ModelPanel", model_controls())}
       {button("Close", "Close", 485, 3)}
     }}

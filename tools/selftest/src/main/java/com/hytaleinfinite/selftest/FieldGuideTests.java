@@ -366,6 +366,75 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         }, () -> {
             test.expect("gantry/2".equals(bar.getItemStack(slot).getFromMetadataOrNull(MARK, Codec.STRING))
                 && reader.text("Stage").startsWith("STEP 1"), "illustrations and forged indices cannot change the book");
+            test.expect(reader.seen().contains("#Goals"), "milestones are available from the lesson page");
+            reader.click("Goals");
+        }, () -> {
+            test.expect(reader.seen().contains("#JournalPanel") && !reader.seen().contains("#LessonPanel")
+                && !reader.seen().contains("#RecipePanel") && reader.text("GoalCount").endsWith("/ 102")
+                && reader.text("GoalTitle").equals("Open the guide") && reader.text("GoalStatus").equals("Earned")
+                && reader.text("GoalNeed0").startsWith("[+]"), "open the journal on this character's earned first goal");
+            reader.click("ChapterNext");
+        }, () -> {
+            test.expect(reader.text("GoalChapter").startsWith("First turns") && reader.text("GoalsPage").endsWith("10 goals"),
+                "chapter totals count matching goals");
+            reader.click("GoalsNext");
+        }, () -> {
+            test.expect(reader.text("GoalsPage").startsWith("2 / 2") && reader.text("GoalTitle").equals("In motion")
+                    && reader.text("GoalStatus").equals("Earned"), "chapter pagination includes the inspected drive");
+            reader.click("GoalsFilter");
+        }, () -> {
+            test.expect(reader.text("GoalsMode").equals("Unfinished") && !reader.text("GoalStatus").equals("Earned"),
+                "filter out completed work");
+            reader.click("GoalsFilter");
+        }, () -> {
+            test.expect(reader.text("GoalsMode").equals("Earned") && reader.text("GoalStatus").equals("Earned")
+                && !reader.seen().contains("#GoalNext"), "show only the earned milestones");
+            reader.click("GoalsFilter");
+        }, () -> reader.click("ChapterPrev"), () -> {
+            reader.type("GoalSearch", "kinetic");
+            reader.click("GoalPick4");
+        }, () -> {
+            test.expect(reader.text("GoalTitle").equals("Open the guide"), "ignore a result click during a milestone search");
+            reader.type("GoalSearch", "32 rpm");
+        }, () -> {
+            test.expect(reader.text("GoalTitle").equals("Picking up speed") && reader.text("GoalPartLabel0").equals("16 / 32")
+                && reader.text("GoalNeed0").contains("32+ RPM"), "the guide shows the best verified speed below a target");
+            reader.type("GoalSearch", "no matching milestone");
+        }, () -> {
+            test.expect(reader.seen().contains("#NoGoals") && !reader.seen().contains("#GoalDetail")
+                && !reader.seen().contains("#GoalPart0"), "blank searches hide goal parts");
+            reader.click("GoalTrace0");
+        }, () -> {
+            test.expect(!reader.seen().contains("#RecipePanel"), "a missing milestone cannot open a recipe");
+            reader.type("GoalSearch", "working in rows");
+        }, () -> {
+            test.expect(reader.text("GoalTitle").equals("Working in rows") && reader.slots("GoalPartIcon0")
+                .equals(List.of("1 Kinetic_Mechanical_Crafter")) && reader.text("GoalNeed0").contains("3 × ")
+                && reader.text("GoalNeed1").contains("Place"), "distinguish amounts to carry from blocks to place");
+            reader.click("GoalsMute");
+        }, () -> {
+            test.expect(reader.text("GoalsSound").equals("Unmute")
+                    && com.hytaleinfinite.kinetic.journal.MilestoneTracker.journal(reader.ref()).quiet(),
+                "muting workshop alerts is a personal choice");
+            reader.click("GoalsMute");
+        }, () -> {
+            reader.click("GoalTrace0");
+        }, () -> {
+            test.expect(reader.seen().contains("#RecipePanel") && reader.text("RecipeReturn").equals("Goals")
+                && reader.text("MatchLabel").equals("Makes") && reader.seen().contains("#Result0")
+                && reader.text("FocusName").contains("Crafter"), "a requirement opens its exact crafting recipes");
+            reader.click("Lessons");
+        }, () -> {
+            test.expect(reader.text("GoalTitle").equals("Working in rows") && reader.seen().contains("#JournalPanel"),
+                "return from a recipe to the same filtered milestone");
+            reader.click("GoalLesson");
+        }, () -> {
+            test.expect(reader.text("Lesson").equals("An automatic crafting grid") && reader.seen().contains("#LessonPanel")
+                && reader.text("Ribbon").contains("moving workshop"), "open a milestone lesson without replacing the bookmark");
+            reader.click("Goals");
+        }, () -> reader.click("GoalBook"), () -> {
+            test.expect(reader.text("Lesson").equals("An automatic crafting grid") && reader.seen().contains("#LessonPanel"),
+                "the lessons button returns to the same topic");
             reader.click("Close");
         }, () -> {
             test.expect(FieldGuide.recipes(world, reader.ref()), "primary action opens directly into recipes");

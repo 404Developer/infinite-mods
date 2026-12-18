@@ -16,6 +16,7 @@ import com.hytaleinfinite.kinetic.tutorial.GuideBook.Scene;
 import com.hytaleinfinite.kinetic.tutorial.GuideBook.Section;
 import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
 import com.hytaleinfinite.kinetic.journal.Milestones.Action;
+import com.hytaleinfinite.kinetic.journal.Milestones.Goal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +28,7 @@ final class GuidePage extends BlockScreen {
     private static final String MARK = "KineticFieldPage";
     private static final int ROWS = 6;
     private static final List<String> BUTTONS = java.util.stream.Stream.of(RecipeBrowser.BUTTONS, GuideProjection.BUTTONS,
+        JournalPage.BUTTONS,
         List.of("GroupPrev", "GroupNext", "PrevIndex", "NextIndex",
         "Read0", "Read1", "Read2", "Read3", "Read4", "Read5", "Choose0", "Choose1", "Choose2",
         "Back", "Play", "Next", "Save", "Resume")).flatMap(List::stream).toList();
@@ -43,7 +45,8 @@ final class GuidePage extends BlockScreen {
     private int step, index;
     private Lesson saved;
     private int savedStep;
-    private boolean changing, playing, recipes;
+    private boolean changing, playing, recipes, goals, fromGoals;
+    private JournalPage journal;
     private RecipeBrowser browser;
     private GuideProjection projection;
     private long advanceAt, soundAt;
@@ -105,7 +108,7 @@ final class GuidePage extends BlockScreen {
     }
 
     @Override protected List<String> buttons() { return BUTTONS; }
-    @Override protected List<String> textFields() { return List.of("Search", "RecipeSearch"); }
+    @Override protected List<String> textFields() { return List.of("Search", "RecipeSearch", "GoalSearch"); }
     @Override protected boolean requiresCurrentView(@Nonnull String button) { return true; }
 
     private int pages() {
@@ -126,6 +129,13 @@ final class GuidePage extends BlockScreen {
     @Override
     protected void input(@Nonnull String field, @Nonnull String value) {
         if (projection != null) return;
+        if (goals) {
+            if ("GoalSearch".equals(field) && KineticSettings.current().milestones()) {
+                journal.search(value);
+                changing = true;
+            }
+            return;
+        }
         if (recipes) {
             if ("RecipeSearch".equals(field)) {
                 browser.search(value);
@@ -136,6 +146,57 @@ final class GuidePage extends BlockScreen {
         if (!"Search".equals(field)) return;
         words = GuideBook.search(value);
         filter(Section.ALL);
+    }
+
+    private void readGoal(Goal goal) {
+        for (var page : book) {
+            if (!page.key().equals(goal.lesson())) continue;
+            lesson = page;
+            step = 0;
+            for (int i = 0; i < page.steps().size(); i++) {
+                String part = page.steps().get(i).item();
+                if (goal.needs().stream().anyMatch(n -> n.item().equals(part))) {
+                    step = i;
+                    break;
+                }
+            }
+            if (results.contains(lesson)) index = results.indexOf(lesson) / ROWS;
+            goals = false;
+            return;
+        }
+    }
+
+    private void goals(String button) {
+        if (projection != null || recipes || !KineticSettings.current().milestones()) return;
+        var record = MilestoneTracker.journal(playerRef);
+        if (record == null) return;
+        if (!goals) {
+            if (!"Goals".equals(button)) return;
+            if (journal == null) journal = new JournalPage(playerRef, record);
+            goals = true;
+        } else {
+            if (!JournalPage.BUTTONS.contains(button)) return;
+            if (journal.refresh()) {
+                changing = true;
+                return;
+            }
+            if ("GoalBook".equals(button)) goals = false;
+            else if ("GoalLesson".equals(button)) {
+                var goal = journal.selected();
+                if (goal == null) return;
+                readGoal(goal);
+            } else if ("GoalRecipe".equals(button) || button.startsWith("GoalTrace")) {
+                var need = journal.trace(button);
+                if (need == null) return;
+                if (browser == null) browser = new RecipeBrowser(playerRef.getLanguage(), "");
+                browser.product(need.item());
+                recipes = fromGoals = true;
+                goals = false;
+            } else journal.click(button);
+        }
+        playing = false;
+        changing = true;
+        turnSound();
     }
 
     private void turn(int delta) {
@@ -152,6 +213,10 @@ final class GuidePage extends BlockScreen {
     protected void click(@Nonnull String button) {
         // A search event and a click on an old row can arrive together, before a redraw.
         if (changing || !BUTTONS.contains(button)) return;
+        if (goals || JournalPage.BUTTONS.contains(button)) {
+            goals(button);
+            return;
+        }
         if (projection != null || GuideProjection.BUTTONS.contains(button)) {
             if (recipes) return;
             if (projection == null) {
@@ -175,8 +240,11 @@ final class GuidePage extends BlockScreen {
         }
         if (recipes || RecipeBrowser.BUTTONS.contains(button)) {
             if (recipes) {
-                if ("Lessons".equals(button)) recipes = false;
-                else if ("RecipeList".equals(button)) browser.write(inventory, slot, playerRef);
+                if ("Lessons".equals(button)) {
+                    recipes = false;
+                    goals = fromGoals && KineticSettings.current().milestones();
+                    fromGoals = false;
+                } else if ("RecipeList".equals(button)) browser.write(inventory, slot, playerRef);
                 else browser.click(button);
             } else if ("Recipes".equals(button)) {
                 recipes = true;
@@ -233,15 +301,28 @@ final class GuidePage extends BlockScreen {
         view.visible("#BookShade", projection == null);
         view.visible("#BookPaper", projection == null);
         view.visible("#ModelPanel", projection != null);
-        view.visible("#LessonPanel", !recipes && projection == null);
-        view.visible("#ModelOpen", !recipes && projection == null && GuideProjection.enabled(lesson));
+        boolean enabled = KineticSettings.current().milestones() && MilestoneTracker.journal(playerRef) != null;
+        if (!enabled) goals = fromGoals = false;
+        boolean reading = !goals && !recipes && projection == null;
+        view.visible("#LessonPanel", reading);
+        view.visible("#GuideHeading", !enabled);
+        view.visible("#GuideShort", enabled);
+        view.visible("#Goals", reading && enabled);
+        view.visible("#ModelOpen", reading && GuideProjection.enabled(lesson));
+        view.visible("#JournalPanel", goals);
         if (projection != null) {
             projection.show(view);
             changing = false;
             return;
         }
         view.visible("#RecipePanel", recipes);
+        if (goals) {
+            journal.show(view);
+            changing = false;
+            return;
+        }
         if (recipes) {
+            view.text("#RecipeReturn", fromGoals ? "Goals" : "Lessons");
             browser.show(view);
             changing = false;
             return;
@@ -299,6 +380,11 @@ final class GuidePage extends BlockScreen {
     protected void showLive(@Nonnull View view) {
         if (projection != null) {
             projection.tick(view);
+            return;
+        }
+        if (goals) {
+            if (!KineticSettings.current().milestones()) show(view);
+            else if (journal.refresh()) journal.show(view);
             return;
         }
         if (recipes && browser.refresh()) browser.show(view);
