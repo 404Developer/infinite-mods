@@ -152,6 +152,8 @@ final class WagonAssembly {
         for (int i = 0; i < n; i++) {
             var part = body.layout.get(i);
             long pos = part.at(pivot, turns);
+            if (release && CoachFittings.projects(part.id()) && CoachFittings.active(car, part))
+                return refuse(car, -4, pos, "Close the door or gate before setting down");
             if (!WagonBody.inside(x(pos) - x(pivot), y(pos) - y(pivot), z(pos) - z(pivot))) return -4;
             var type = BlockType.getAssetMap().getAsset(part.id());
             int index = BlockType.getAssetMap().getIndex(part.id());
@@ -286,6 +288,8 @@ final class WagonAssembly {
     /** Check closed storage, work heads and ordinary blocks against their own movement rules. */
     @Nullable
     private static String movementIssue(World world, long pos, String id) {
+        if (CoachFittings.projects(id) && Blocks.state(world, x(pos), y(pos), z(pos)).startsWith("OpenDoor"))
+            return "Close the door or gate first";
         if (WagonFurniture.accepts(BlockType.getAssetMap().getAsset(id)))
             return WagonFurniture.issue(world, pos, id);
         if (CoachFittings.handles(id))
@@ -357,7 +361,7 @@ final class WagonAssembly {
     private record Cell(long pos, BlockType type, int index, int rotation, BlockSection section, long[] shape) {
         long at(long extra) { return offset(pos, x(extra), y(extra), z(extra)); }
 
-        boolean door() { return Gadgets.DOOR.equals(type.getId()); }
+        boolean door() { return Gadgets.DOOR.equals(type.getId()) || CoachFittings.door(type.getId()); }
 
         boolean present() {
             int actual = section.get(x(pos), y(pos), z(pos));

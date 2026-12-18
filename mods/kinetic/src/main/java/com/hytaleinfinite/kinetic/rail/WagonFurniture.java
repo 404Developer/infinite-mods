@@ -41,6 +41,7 @@ final class WagonFurniture {
         if (bench(id)) return type.getBench() != null;
         if (!id.startsWith("Furniture_")) return false;
         if (id.endsWith("_Bed")) return type.getBeds() != null;
+        if (CoachFittings.door(id)) return type.getBlockEntity() == null && type.getBlockForState("OpenDoorOut") != null;
         return type.getBlockEntity() == null && (id.endsWith("_Table") || id.endsWith("_Stool")
             || id.endsWith("_Chair") || id.endsWith("_Bench"));
     }
@@ -68,6 +69,16 @@ final class WagonFurniture {
             || rotation < 0 || rotation >= RotationTuple.VALUES.length) return SINGLE;
         var type = BlockType.getAssetMap().getAsset(id);
         if (!accepts(type)) return SINGLE;
+        return shape(type, rotation);
+    }
+
+    static long[] swing(String id, int rotation) {
+        var block = BlockType.getAssetMap().getAsset(id);
+        var open = block == null ? null : block.getBlockForState("OpenDoorOut");
+        return open == null ? SINGLE : shape(open, rotation);
+    }
+
+    private static long[] shape(BlockType type, int rotation) {
         var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
         if (bounds == null || !bounds.protrudesUnitBox()) return SINGLE;
         var cells = new LongArrayList();

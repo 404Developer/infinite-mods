@@ -45,7 +45,7 @@ public final class WagonBody {
     private final Direction forward;
     private final List<Part> carried;
     final List<Part> doors;
-    private long[][] shapes;
+    private long[][] shapes, swings;
     private List<Part> crewPositions;
     final List<Part> layout;
     private final int[] edges;
@@ -76,6 +76,18 @@ public final class WagonBody {
             carried = List.copyOf(stored);
         }
         doors = carried.stream().filter(p -> TrainDoors.panel(p.id())).toList();
+    }
+
+    long[] shape(int index, RailWorkshopCargo cargo) {
+        var part = carried.get(index);
+        return cargo != null && CoachFittings.projects(part.id) && cargo.active(part) ? swing(index) : shape(index);
+    }
+
+    long[] swing(int index) {
+        if (swings == null) swings = new long[carried.size()][];
+        var p = carried.get(index);
+        if (swings[index] == null) swings[index] = WagonFurniture.swing(p.id, p.rotation);
+        return swings[index];
     }
 
     long[] shape(int index) {

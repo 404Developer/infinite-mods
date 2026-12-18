@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.ints.Int2LongMap;
@@ -136,7 +137,7 @@ final class WagonClearance {
                 int count = w.body == null ? 1 : w.body.parts().size();
                 if (workshop != null && !workshop.project(car, frames, sweep, count)) return false;
                 for (int j = 1; j < frames.size(); j++) {
-                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body, riders, null)) return false;
+                    if (!sweep(cells, sweep, count, frames.get(j - 1).body, frames.get(j).body, riders, null, w.workshop)) return false;
                 }
             }
             if (riders != null) cells.addAll(riders);
@@ -223,7 +224,7 @@ final class WagonClearance {
         var pose = car.body == null ? chassis : WagonPose.loadedBody(world, pos, car);
         if (pose == null) return false; // An unloaded partner has no displayed body.
         var occupied = new LongOpenHashSet();
-        if (!sweep(occupied, sweep, car.body == null ? 1 : car.body.parts().size(), pose, pose)) return true;
+        if (!sweep(occupied, sweep, car.body == null ? 1 : car.body.parts().size(), pose, pose, null, null, car.workshop)) return true;
         for (long cell : occupied) if (cells.contains(cell)) return true;
         return false;
     }
@@ -270,19 +271,50 @@ final class WagonClearance {
         return 1 - Math.cos(angle * .5);
     }
 
+    /** Reserve the panel's full swing before changing the model, even between track joints. */
+    static boolean swing(World world, long pos, Wagon car, WagonBody.Part part) {
+        var pose = WagonPose.loadedBody(world, pos, car);
+        var body = car.body;
+        if (pose == null || body == null) return false;
+        int index = body.parts().indexOf(part);
+        if (index < 0) return false;
+        var local = new LongOpenHashSet();
+        var cells = new LongOpenHashSet();
+        var extent = Basis.at(pose);
+        for (long extra : body.swing(index)) {
+            int dx = part.dx() + x(extra), dy = part.dy() + y(extra), dz = part.dz() + z(extra);
+            if (!WagonBody.inside(dx, dy, dz)) return false;
+            local.add(pack(dx, dy, dz));
+            var at = pose.center(dx, dy, dz, body.forward());
+            if (!volume(cells, at.x - extent.rx + FLUSH, at.y - extent.ry + FLUSH, at.z - extent.rz + FLUSH,
+                    at.x + extent.rx - FLUSH, at.y + extent.ry - FLUSH, at.z + extent.rz - FLUSH)) return false;
+        }
+        for (int i = 0; i < body.parts().size(); i++) {
+            if (i == index) continue;
+            var other = body.parts().get(i);
+            for (long extra : body.shape(i, car.workshop)) {
+                if (local.contains(offset(other.local(), x(extra), y(extra), z(extra)))) return false;
+            }
+        }
+        var own = LongSet.of(pos);
+        if (!RailSpace.open(world, own, cells) || Railways.intersects(world, own, cells)) return false;
+        for (long cell : cells) if (BlockMotion.occupied(world, cell)) return false;
+        return true;
+    }
+
     /** First count entries are carried blocks. The remainder are upright passengers' headroom. */
     static boolean sweep(LongSet cells, WagonBody body, int count, WagonPose a, WagonPose b) {
-        return sweep(cells, body, count, a, b, null, null);
+        return sweep(cells, body, count, a, b, null, null, null);
     }
 
     /** Only a moving blade's own cutting edge may overlap its target. Keep every neighbouring
      * part and passenger in this frame. The final clearance pass always checks the full volume. */
     static boolean toolFrame(LongSet cells, WagonBody body, int count, WagonPose pose, Int2LongMap edges) {
-        return sweep(cells, body, count, pose, pose, null, edges);
+        return sweep(cells, body, count, pose, pose, null, edges, null);
     }
 
     private static boolean sweep(LongSet cells, WagonBody body, int count, WagonPose a, WagonPose b,
-                                 @Nullable LongSet riders, @Nullable Int2LongMap edges) {
+                                 @Nullable LongSet riders, @Nullable Int2LongMap edges, @Nullable RailWorkshopCargo cargo) {
         Basis start = Basis.at(a), end = Basis.at(b);
         Axis right = Axis.of(start.right, end), up = Axis.of(start.up, end), front = Axis.of(start.front, end);
         double turn = bend(a, b);
@@ -291,7 +323,7 @@ final class WagonClearance {
         int index = 0;
         for (var part : body.parts()) {
             boolean rider = index++ >= count;
-            for (long offset : rider ? WagonFurniture.SINGLE : body.shape(index - 1)) {
+            for (long offset : rider ? WagonFurniture.SINGLE : body.shape(index - 1, cargo)) {
                 int dx = part.dx() + x(offset), dz = part.dz() + z(offset);
                 int h = part.dy() + y(offset) - (rider ? 1 : 0);
                 var from = a.center(dx, h, dz, forward);

@@ -411,7 +411,7 @@ final class RailDriverTests {
         var eye = new Vector3d(store.getComponent(actor, TransformComponent.getComponentType()).getPosition());
         eye.y += model == null || model.getModel() == null ? 1.6 : model.getModel().getEyeHeight(actor, store);
         double height = y + (row == SHUTTLE || id.startsWith("Furniture_") || MobileWorkshop.CHEST.equals(id)
-            || id.equals("Signals_Lever") || id.equals("Signals_Button") || id.equals("Kinetic_Riveted_Floor_Hatch") ? 2.5 : 1.5);
+            || id.endsWith("_Fence_Gate") || id.equals("Signals_Lever") || id.equals("Signals_Button") || id.equals("Kinetic_Riveted_Floor_Hatch") ? 2.5 : 1.5);
         var fitting = BlockType.getAssetMap().getAsset(id);
         var head = store.getComponent(actor, HeadRotation.getComponentType());
         store.forEachChunk(BlockEntity.getComponentType(), (chunk, entities) -> {
@@ -1356,7 +1356,7 @@ final class RailDriverTests {
                     "the bird is free and cannot be recaptured immediately");
                 if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
                 prepare();
-                leadPassenger(player, () -> coachChair(player, () -> coachCargo(player, () -> coachSwitches(player, () -> conductor(player, then)))));
+                leadPassenger(player, () -> coachChair(player, () -> coachCargo(player, () -> coachSwitches(player, () -> coachDoors(player, () -> conductor(player, then))))));
             });
         });
     }
@@ -1473,6 +1473,75 @@ final class RailDriverTests {
         var cargo = RailWorkshopCargo.aboard(rail);
         return cargo != null && rail.body() != null && rail.body().parts().stream()
             .anyMatch(part -> part.id().equals(id) && cargo.active(part));
+    }
+
+    private void coachDoors(PretendPlayer player, Runnable then) {
+        String door = "Furniture_Crude_Door", gate = "Wood_Softwood_Fence_Gate";
+        platform(player, LINE, 5.5);
+        var actor = player.ref().getReference();
+        long car = BlockPos.pack(x + 5, y, z + LINE);
+        long floor = BlockPos.offset(car, UP), next = BlockPos.offset(floor, EAST);
+        for (int i = 3; i <= 13; i++) {
+            for (int j = -1; j <= 1; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, i == 10 ? Rail.POWERED : Rail.STRAIGHT, EAST);
+        }
+        test.later(4, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED, "park a wagon with a gate and door");
+            for (int i = 5; i <= 6; i++) put(i, 1, LINE, "Wood_Hardwood_Planks");
+            test.expect(Blocks.place(world, x + 5, y + 2, z + LINE, door, RotationTuple.NONE)
+                && Blocks.place(world, x + 6, y + 2, z + LINE, gate, RotationTuple.NONE), "stand both panels upright");
+        });
+        test.later(9, () -> {
+            test.expect(Bonds.join(world, floor, next) == 1 && Bonds.join(world, floor, BlockPos.offset(floor, UP)) == 1
+                && WagonBody.attach(world, car, false) == 4 && Blocks.type(world, x + 5, y + 3, z + LINE) == BlockType.EMPTY,
+                "lift the complete door and an unglued gate · " + at(5, LINE).bodyStatus());
+            put(5, 3, LINE - 1, "Rock_Stone");
+        });
+        test.later(16, () -> {
+            var result = hit(actor, LINE, door, new Vector3d(0, 9, 0), false, 5.5);
+            test.expect(!result.used && result.events == 1 && !switched(at(5, LINE), door),
+                "a block across the upper swing prevents opening · " + result.props + " props");
+            put(5, 3, LINE - 1, "air");
+        });
+        test.later(22, () -> {
+            var result = hit(actor, LINE, door, new Vector3d(0, 9, 0), false, 5.5);
+            test.expect(result.used && switched(at(5, LINE), door) && WagonBody.attach(world, car, true) < 0
+                && at(5, LINE).bodyStatus().contains("Close"), "open the door and protect the projecting panel · " + result.events
+                + " events · " + at(5, LINE).bodyStatus());
+            platform(player, LINE, 6.5);
+        });
+        test.later(28, () -> {
+            var result = hit(actor, LINE, gate, new Vector3d(), false, 6.5);
+            test.expect(result.used && switched(at(5, LINE), gate), "swing out the gate · " + result.events + " events");
+            put(7, 2, LINE - 1, "Rock_Stone");
+            test.expect(use(5, LINE, "", false) == RELEASED, "start with a gate beside a wall");
+        });
+        test.later(48, () -> {
+            test.expect(switched(at(5, LINE), gate) && switched(at(5, LINE), door), "hold the train for an open gate");
+            put(7, 2, LINE - 1, "air");
+            platform(player, LINE, 8.5);
+        });
+        test.later(75, () -> {
+            var result = hit(actor, LINE, gate, new Vector3d(12, 0, 5), false, -1);
+            test.expect(result.used, "close the moving gate by its open panel · " + result.props + " props · " + result.events + " events");
+            platform(player, LINE, 10.5);
+        });
+        test.later(148, () -> {
+            test.expect(switched(at(10, LINE), door) && !switched(at(10, LINE), gate)
+                && use(10, LINE, "", false) == POWER && use(10, LINE, "", false) == PARKED,
+                "bring both hinges to the stop");
+            var result = hit(actor, LINE, door, new Vector3d(14, 6, 4), false, 10.5);
+            test.expect(result.used && !switched(at(10, LINE), door), "close the door by its open edge · " + result.props
+                + " props · " + result.events + " events");
+        });
+        test.later(154, () -> {
+            test.expect(WagonBody.attach(world, BlockPos.pack(x + 10, y, z + LINE), true) == 4
+                && Blocks.origin(world, x + 10, y + 3, z + LINE) == BlockPos.pack(x + 10, y + 2, z + LINE)
+                && gate.equals(Blocks.withoutState(Blocks.type(world, x + 11, y + 2, z + LINE)).getId()),
+                "restore a closed door with both halves and the gate · " + at(10, LINE).bodyStatus());
+            prepare();
+            then.run();
+        });
     }
 
     private void coachSwitches(PretendPlayer player, Runnable then) {

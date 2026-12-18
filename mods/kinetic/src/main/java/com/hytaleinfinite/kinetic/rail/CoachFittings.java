@@ -13,9 +13,17 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class CoachFittings {
     private CoachFittings() {}
 
+    static boolean door(String id) {
+        return id.startsWith("Furniture_") && id.endsWith("_Door");
+    }
+
+    static boolean projects(String id) {
+        return door(id) || id.startsWith("Wood_") && id.endsWith("_Fence_Gate");
+    }
+
     static boolean handles(String id) {
         return SignalFittings.control(id) != null || SignalFittings.fitting(id)
-            || BlockMotion.hinge(id) && id.endsWith("_Trapdoor");
+            || BlockMotion.hinge(id) || door(id);
     }
 
     static int capture(World world, long pos, String id) {
@@ -39,7 +47,7 @@ final class CoachFittings {
     }
 
     static String state(String id) {
-        if (BlockMotion.hinge(id)) return "OpenDoorOut";
+        if (BlockMotion.hinge(id) || door(id)) return "OpenDoorOut";
         return SignalFittings.control(id) == null ? "Manual" : "On";
     }
 
@@ -58,7 +66,9 @@ final class CoachFittings {
         var car = rail.car;
         if (car == null || car.body == null || car.body.standing != 0 || car.workshop == null
             || part == null || !handles(part.id())) return false;
-        if (SignalFittings.control(part.id()) == null && !part.id().endsWith("_Strip_Light") && active(car, part)) {
+        if (projects(part.id())) {
+            if (!WagonClearance.swing(world, pos, car, part)) return false;
+        } else if (SignalFittings.control(part.id()) == null && !part.id().endsWith("_Strip_Light") && active(car, part)) {
             var pose = WagonPose.loadedBody(world, pos, car);
             if (pose == null) return false;
             var point = pose.center(part.dx(), part.dy(), part.dz(), car.body.forward());
