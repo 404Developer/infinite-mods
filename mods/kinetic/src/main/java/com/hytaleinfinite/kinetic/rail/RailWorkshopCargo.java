@@ -14,6 +14,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
@@ -48,7 +50,7 @@ public final class RailWorkshopCargo {
             }, m -> m.hold == null ? null : m.hold.boxSnapshot())
             .documentation("A closed storage block with its original slots.").add()
             .append(new KeyedCodec<>("StorageSetting", Codec.INTEGER), (m, v) -> m.setting = v, m -> m.setting)
-            .documentation("The local configuration of a carried inventory, including a vault section's axis.").add()
+            .documentation("The local configuration of a carried inventory, a vault section's axis or a door spring.").add()
             .build();
 
         private int setting;
@@ -70,6 +72,8 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (Gadgets.DOOR.equals(id)) return tool == null && hold == null && control == null
+                && funnel == null && setting >= 0 && setting <= 2;
             if (control != null) return tool == null && hold == null && funnel == null && control.matches(id);
             if (funnel != null) return tool == null && hold == null && FunnelTransit.matches(id, funnel);
             if (tool != null) return hold == null && MobileWorkshop.tool(id);
@@ -186,7 +190,8 @@ public final class RailWorkshopCargo {
     }
 
     static boolean attachment(String id) {
-        return MobileWorkshop.attachment(id) || MountedControl.handles(id) || FunnelTransit.funnel(id) || ordinary(id);
+        return MobileWorkshop.attachment(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
+            || Gadgets.DOOR.equals(id) || ordinary(id);
     }
 
     /** Refuse a mismatched manifest before changing a single cell. */
@@ -223,6 +228,14 @@ public final class RailWorkshopCargo {
             String id = part.id();
             if (!attachment(id)) return true;
             long key = part.local();
+            if (Gadgets.DOOR.equals(id)) {
+                if (pending.containsKey(key)) return true;
+                var mount = new Mount(key, id, null, null);
+                mount.setting = WorkshopDoor.travelMode(world, pos);
+                if (!mount.valid()) return false;
+                pending.put(key, mount);
+                return true;
+            }
             if (ordinary(id)) {
                 var slots = BlockMotion.storage(world, pos);
                 if (slots == null) return false;
@@ -301,6 +314,8 @@ public final class RailWorkshopCargo {
                 if ((!kept || !lease.loaded) && !TrainJobs.restoreHold(world, pos, entry.hold)) {
                     return false;
                 }
+            } else if (Gadgets.DOOR.equals(entry.id)) {
+                if (!WorkshopDoor.lower(world, pos, entry.setting)) return false;
             } else if (entry.control != null) {
                 if (!entry.control.restoreMoved(world, pos, destinations)) return false;
             } else if (entry.funnel != null) {

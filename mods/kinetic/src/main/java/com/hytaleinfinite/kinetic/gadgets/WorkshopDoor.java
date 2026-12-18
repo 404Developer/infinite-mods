@@ -210,6 +210,21 @@ public final class WorkshopDoor implements Component<ChunkStore> {
 
     public int mode() { return mode; }
     public boolean latched() { return latched; }
+
+    public static int travelMode(World world, long pos) {
+        var d = root(world, pos);
+        if (d == null || d.latched || d.obstructed || d.travel > 0) return -1;
+        var state = Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return Blocks.DEFAULT_STATE.equals(phase(state)) ? d.mode : -1;
+    }
+
+    public static boolean lower(World world, long pos, int mode) {
+        var d = root(world, pos);
+        if (d == null || mode < 0 || mode >= MODES.length) return false;
+        d.mode = mode;
+        BlockEntities.markChanged(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return true;
+    }
     public boolean obstructed() { return obstructed; }
 
     /** A newly joined panel must not defeat a neighbouring signal lock or return spring. */

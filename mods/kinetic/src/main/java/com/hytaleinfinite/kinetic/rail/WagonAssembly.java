@@ -20,6 +20,9 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
@@ -137,6 +140,19 @@ final class WagonAssembly {
         if (!release) before.set(0, n);
         var footprint = new LongOpenHashSet(positions);
         if (footprint.size() != n) return refuse(car, -4, pivot, "Overlapping blocks");
+        for (int i = 0; i < n; i++) {
+            if (!cells[i].door()) continue;
+            long pos = positions[i], upper = offset(pos, Direction.UP);
+            if (body.layout.get(i).dy() >= WagonBody.SPAN || !inBounds(world, x(upper), y(upper), z(upper))
+                    || !footprint.add(upper) || KineticNetworks.of(world).isSwept(x(upper), y(upper), z(upper))
+                    || !before.get(i) && !BlockMotion.clear(world, upper))
+                return refuse(car, -4, upper, "Clear the full height of the door");
+            if (before.get(i) && (BlockMotion.occupied(world, upper) || !Bonds.selectable(world, pos)
+                    || Fluids.fluid(world, x(pos), y(pos), z(pos)) != null
+                    || Fluids.fluid(world, x(upper), y(upper), z(upper)) != null
+                    || supports(world, upper, cells[i].type, footprint)))
+                return refuse(car, -4, upper, "Clear the upper panel and its surroundings");
+        }
         var mate = train.buddy(car);
         if (car.buddy != 0 && mate == null) return refuse(car, -4, pivot, "Waiting for the other bogie");
         if (Railways.intersects(world, pivot, mate == null ? pivot : mate.pos(), footprint)) {
@@ -163,7 +179,7 @@ final class WagonAssembly {
                     return refuse(car, -3, pos, "Glue a full floor under the chest");
                 String issue = movementIssue(world, pos, body.layout.get(i).id());
                 if (issue != null) return refuse(car, release ? -4 : -3, pos, issue);
-                if (supports(world, cells[i], footprint)) return refuse(car, -4, pos, "Check attachments beside this block");
+                if (supports(world, cells[i].pos, cells[i].type, footprint)) return refuse(car, -4, pos, "Check attachments beside this block");
             } else if (!BlockMotion.clear(world, pos)) return refuse(car, -4, pos, "Clear the return space");
         }
         if (rail.car != car || Railways.at(world, pivot) != rail) return -4;
@@ -198,6 +214,8 @@ final class WagonAssembly {
     /** Check closed storage, work heads and ordinary blocks against their own movement rules. */
     @Nullable
     private static String movementIssue(World world, long pos, String id) {
+        if (Gadgets.DOOR.equals(id))
+            return WorkshopDoor.travelMode(world, pos) >= 0 ? null : "Close the workshop door first";
         if (MountedControl.handles(id))
             return BlockMotion.carryable(world, pos) && MountedControl.capture(world, pos) != null
                 ? null : "Check the control and its mounting";
@@ -234,20 +252,22 @@ final class WagonAssembly {
     }
 
     /** Leave surrounding fixtures intact. An unloaded neighbour may be supported by this build. */
-    private static boolean supports(World world, Cell cell, LongSet footprint) {
+    private static boolean supports(World world, long pos, BlockType type, LongSet footprint) {
         for (BlockFace face : BlockFace.VALUES) {
             var d = face.getDirection();
-            int a = x(cell.pos) - d.x(), b = y(cell.pos) - d.y(), c = z(cell.pos) - d.z();
+            int a = x(pos) - d.x(), b = y(pos) - d.y(), c = z(pos) - d.z();
             if (footprint.contains(pack(a, b, c)) || !inBounds(world, a, b, c)) continue;
             var other = Blocks.type(world, a, b, c);
             if (other == null || other.isUnknown() || other.hasSupport()
-                    && BlockMotion.dependsOn(other, Blocks.rotation(world, a, b, c).index(), face, cell.type)) return true;
+                    && BlockMotion.dependsOn(other, Blocks.rotation(world, a, b, c).index(), face, type)) return true;
         }
         return false;
     }
 
     /** Keep the section for this exchange only. A replacement section can never be a rollback target. */
     private record Cell(long pos, BlockType type, int index, int rotation, BlockSection section) {
+        boolean door() { return Gadgets.DOOR.equals(type.getId()); }
+
         boolean present() {
             int actual = section.get(x(pos), y(pos), z(pos));
             return actual == index || RailWorkshopCargo.attachment(type.getId())
@@ -255,6 +275,11 @@ final class WagonAssembly {
         }
 
         boolean matches(World world, boolean built) {
+            if (door()) {
+                var above = Blocks.type(world, x(pos), y(pos) + 1, z(pos));
+                if (built ? Blocks.withoutState(above) != type || Blocks.origin(world, x(pos), y(pos) + 1, z(pos)) != pos
+                          : above != BlockType.EMPTY) return false;
+            }
             return Blocks.section(world, x(pos), y(pos), z(pos)) == section
                 && section.getFiller(x(pos), y(pos), z(pos)) == FillerBlockUtil.NO_FILLER
                 && (built ? present() && section.getRotationIndex(x(pos), y(pos), z(pos)) == rotation
@@ -265,7 +290,8 @@ final class WagonAssembly {
             var ref = Blocks.sectionRef(world, x(pos), y(pos), z(pos));
             return ref != null && BlockOperations.setBlock(world.getChunkStore(), ref, x(pos), y(pos), z(pos),
                 built ? index : BlockType.EMPTY_ID, built ? type : BlockType.EMPTY, built ? rotation : RotationTuple.NONE_INDEX,
-                FillerBlockUtil.NO_FILLER, FLAGS) && matches(world, built);
+                FillerBlockUtil.NO_FILLER, door() ? FLAGS & ~(SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER)
+                    : FLAGS) && matches(world, built);
         }
     }
 

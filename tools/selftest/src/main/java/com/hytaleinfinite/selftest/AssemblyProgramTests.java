@@ -11,7 +11,10 @@ import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
+import com.hytaleinfinite.kinetic.gadgets.WorkshopDoor;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.ControllerRail;
 import com.hytaleinfinite.kinetic.rail.Rail;
@@ -130,6 +133,38 @@ final class AssemblyProgramTests {
         for (int i = 7; i <= 9; i++) if (rail(i).body() != null) carried = true;
     }
 
+    private void door() {
+        test.place(x + 4, y, z, Railways.TRACK.get(Rail.STRAIGHT), Direction.UP);
+        test.place(x + 4, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+        test.place(x + 4, y + 2, z, Gadgets.DOOR, Direction.UP);
+        var base = BlockPos.offset(floor(4), Direction.DOWN);
+        var panel = BlockPos.offset(floor(4), Direction.UP);
+        use(4, new ItemStack(Railways.WAGON), true, PARKED);
+        test.expect(Bonds.join(world, floor(4), panel) == 1 && WorkshopDoor.cycle(world, x + 4, y + 2, z) != null
+            && WorkshopDoor.toggle(world, x + 4, y + 3, z) && WagonBody.attach(world, base, false) < 0,
+            "an unlatched door is required for travel");
+        test.expect(WorkshopDoor.toggle(world, x + 4, y + 2, z), "close the timed panel");
+        int n = WagonBody.attach(world, base, false);
+        if (!test.expect(n == 2 && Blocks.type(world, x + 4, y + 3, z) == BlockType.EMPTY,
+                "mount both halves of the workshop door as one paid part · " + n + " " + rail(4).bodyStatus())) return;
+        var data = Rail.CODEC.encode(rail(4), new ExtraInfo());
+        var copy = Rail.CODEC.decode(data, new ExtraInfo());
+        test.expect(copy.body().parts().size() == 2 && data.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())),
+            "a door and its deck survive save and clone");
+        test.place(x + 4, y + 3, z, "Rock_Stone", Direction.UP);
+        test.expect(WagonBody.attach(world, base, true) < 0 && rail(4).body() != null
+            && "Rock_Stone".equals(Blocks.type(world, x + 4, y + 3, z).getId()),
+            "an obstruction at the upper handle prevents the entire return");
+        test.place(x + 4, y + 3, z, "air", Direction.UP);
+        int lowered = WagonBody.attach(world, base, true);
+        var restored = WorkshopDoor.at(world, x + 4, y + 3, z);
+        test.expect(lowered == 2 && restored != null && restored.mode() == 1 && !restored.latched()
+            && Blocks.origin(world, x + 4, y + 3, z) == panel && Bonds.linked(world, floor(4), panel),
+            "restore the upper handle, spring and glue · " + lowered + " " + rail(4).bodyStatus());
+        Bonds.release(world, floor(4));
+        if (lowered == 2) use(4, null, true, RECOVERED);
+    }
+
     int schedule() {
         test.step(1, this::clean);
         test.step(6, this::build);
@@ -158,6 +193,8 @@ final class AssemblyProgramTests {
         });
         test.step(302, this::clean);
         test.step(316, this::fitCasings);
-        return 317;
+        test.step(321, this::door);
+        test.step(325, this::clean);
+        return 326;
     }
 }

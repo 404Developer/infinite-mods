@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.gadgets.Gadgets;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
@@ -255,31 +256,34 @@ final class WagonClearance {
         int index = 0;
         for (var part : body.parts()) {
             boolean rider = index++ >= count;
-            int h = part.dy() - (rider ? 1 : 0);
-            var from = a.center(part.dx(), h, part.dz(), forward);
-            var to = b.center(part.dx(), h, part.dz(), forward);
-            double margin = turn == 0 ? -FLUSH : turn * (2 + Math.sqrt(part.dx() * part.dx() + h * h + part.dz() * part.dz()));
-            double vertical = a.pitch() == b.pitch() ? -FLUSH : margin;
-            if (rider) {
-                // The chair pitches with the carriage, but a seated player stays upright.
-                double feetA = from.y - .5 * Math.cos(a.pitch()), feetB = to.y - .5 * Math.cos(b.pitch());
-                if (!volume(cells, Math.min(from.x, to.x) - .5 - margin, Math.min(feetA, feetB) - vertical,
-                    Math.min(from.z, to.z) - .5 - margin, Math.max(from.x, to.x) + .5 + margin,
-                    Math.max(feetA, feetB) + 2 + vertical, Math.max(from.z, to.z) + .5 + margin)) return false;
-                continue;
-            }
-            int x0 = (int) Math.floor(Math.min(from.x - start.rx, to.x - end.rx) - margin);
-            int x1 = (int) Math.floor(Math.max(from.x + start.rx, to.x + end.rx) + margin);
-            int y0 = (int) Math.floor(Math.min(from.y - start.ry, to.y - end.ry) - vertical);
-            int y1 = (int) Math.floor(Math.max(from.y + start.ry, to.y + end.ry) + vertical);
-            int z0 = (int) Math.floor(Math.min(from.z - start.rz, to.z - end.rz) - margin);
-            int z1 = (int) Math.floor(Math.max(from.z + start.rz, to.z + end.rz) + margin);
-            if (!valid(x0, y0, z0) || !valid(x1, y1, z1)) return false;
-            for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) {
-                if (!cardinal && (right.apart(x + .5, y + .5, z + .5, from, to, margin)
-                    || up.apart(x + .5, y + .5, z + .5, from, to, margin)
-                    || front.apart(x + .5, y + .5, z + .5, from, to, margin))) continue;
-                cells.add(pack(x, y, z));
+            int height = !rider && Gadgets.DOOR.equals(part.id()) ? 2 : 1;
+            for (int dy = 0; dy < height; dy++) {
+                int h = part.dy() + dy - (rider ? 1 : 0);
+                var from = a.center(part.dx(), h, part.dz(), forward);
+                var to = b.center(part.dx(), h, part.dz(), forward);
+                double margin = turn == 0 ? -FLUSH : turn * (2 + Math.sqrt(part.dx() * part.dx() + h * h + part.dz() * part.dz()));
+                double vertical = a.pitch() == b.pitch() ? -FLUSH : margin;
+                if (rider) {
+                    // The chair pitches with the carriage, but a seated player stays upright.
+                    double feetA = from.y - .5 * Math.cos(a.pitch()), feetB = to.y - .5 * Math.cos(b.pitch());
+                    if (!volume(cells, Math.min(from.x, to.x) - .5 - margin, Math.min(feetA, feetB) - vertical,
+                        Math.min(from.z, to.z) - .5 - margin, Math.max(from.x, to.x) + .5 + margin,
+                        Math.max(feetA, feetB) + 2 + vertical, Math.max(from.z, to.z) + .5 + margin)) return false;
+                    continue;
+                }
+                int x0 = (int) Math.floor(Math.min(from.x - start.rx, to.x - end.rx) - margin);
+                int x1 = (int) Math.floor(Math.max(from.x + start.rx, to.x + end.rx) + margin);
+                int y0 = (int) Math.floor(Math.min(from.y - start.ry, to.y - end.ry) - vertical);
+                int y1 = (int) Math.floor(Math.max(from.y + start.ry, to.y + end.ry) + vertical);
+                int z0 = (int) Math.floor(Math.min(from.z - start.rz, to.z - end.rz) - margin);
+                int z1 = (int) Math.floor(Math.max(from.z + start.rz, to.z + end.rz) + margin);
+                if (!valid(x0, y0, z0) || !valid(x1, y1, z1)) return false;
+                for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) for (int y = y0; y <= y1; y++) {
+                    if (!cardinal && (right.apart(x + .5, y + .5, z + .5, from, to, margin)
+                        || up.apart(x + .5, y + .5, z + .5, from, to, margin)
+                        || front.apart(x + .5, y + .5, z + .5, from, to, margin))) continue;
+                    cells.add(pack(x, y, z));
+                }
             }
         }
         return true;
