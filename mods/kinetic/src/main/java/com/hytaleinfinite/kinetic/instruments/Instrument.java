@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.workshop.WorkshopAccess;
 import java.util.List;
 import javax.annotation.Nullable;
 
@@ -28,7 +29,8 @@ public final class Instrument implements Component<ChunkStore> {
         PASSED("Through"), PER_SECOND("Items/sec"), PER_MINUTE("Items/min"), PER_HOUR("Items/hr"),
         ARRIVALS("Arrivals"), TRAIN_STATUS("Train"), PASSING("Passing"),
         FLOOR("Floor"), SEATED("Seats"), TUBES("Tubes"), NOTES("Notes"),
-        DEATHS("Deaths"), SCORES("Scores"), ARCANE("Arcane power"), GAUGE_ROW("Gauge row"), FLOOR_CODE("Floor code");
+        DEATHS("Deaths"), SCORES("Scores"), ARCANE("Arcane power"), GAUGE_ROW("Gauge row"), FLOOR_CODE("Floor code"),
+        PLUGIN("Plugin");
 
         final String label;
 
@@ -76,6 +78,7 @@ public final class Instrument implements Component<ChunkStore> {
 
     static final int[] LIMITS = {1, 5, 10, 15, 25, 50, 75, 100, 500, 1000, 10000};
     static final int CHANNELS = 16;
+    public static final int MESSAGE_LIMIT = DisplayText.LIMIT;
     static ComponentType<ChunkStore, Instrument> type;
     static final String ID = "KineticInstrument";
 
@@ -200,6 +203,38 @@ public final class Instrument implements Component<ChunkStore> {
     @Nullable ItemRate rate;
     boolean paused;
     @Nullable Reading reading;
+    @Nullable private WorkshopAccess.Publication latest;
+    @Nullable private WorkshopAccess.Publication displayed;
+
+    public boolean accept(WorkshopAccess.Publication sample) {
+        if (mode != Mode.PLUGIN || sample == null || !sample.valid(this)) return false;
+        latest = sample;
+        return true;
+    }
+
+    void clearPublication() {
+        latest = displayed = null;
+        reading = null;
+        text = "";
+    }
+
+    /** Pause holds the original sample only until its own expiry, even when new samples arrive. */
+    void samplePublication(boolean hold) {
+        if (latest != null && !latest.valid(this)) latest = null;
+        if (displayed != null && displayed != latest && !displayed.valid(this)) displayed = null;
+        boolean changed = latest != displayed;
+        if (!hold) displayed = latest;
+        if (displayed == null) {
+            reading = null;
+            text = "";
+        } else if (!hold) {
+            if (changed || reading == null) {
+                reading = new Reading(displayed.value, "plugin", DisplayText.clean(displayed.lines));
+            }
+            text = DisplayText.render(this);
+        }
+    }
+
     @Nullable Long source;
     int digits;
     int row;
@@ -308,12 +343,13 @@ public final class Instrument implements Component<ChunkStore> {
         copy.throughput = throughput;
         copy.rate = rate == null ? null : rate.copy();
         copy.paused = paused;
-        copy.reading = reading;
+        copy.latest = copy.displayed = null;
+        copy.reading = mode == Mode.PLUGIN ? null : reading;
         copy.source = source;
         copy.digits = digits;
         copy.row = row;
         copy.height = height;
-        copy.text = text;
+        copy.text = mode == Mode.PLUGIN ? "" : text;
         copy.flap = flap;
         copy.flippingUntil = flippingUntil;
         copy.clackAfter = clackAfter;

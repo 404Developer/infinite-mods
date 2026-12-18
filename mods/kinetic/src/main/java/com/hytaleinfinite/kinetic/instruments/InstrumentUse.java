@@ -166,6 +166,7 @@ public final class InstrumentUse extends BlockInteraction {
                 s.output = 0;
             }
             case LINK -> {
+                if (s.mode == Instrument.Mode.PLUGIN && !wrench) s.clearPublication();
                 if (wrench) {
                     s.count = s.elapsed = s.throughput = 0;
                     s.rate = null;
@@ -174,6 +175,7 @@ public final class InstrumentUse extends BlockInteraction {
                     else s.channel = Instrument.tune(s.channel, false);
                 } else {
                     s.mode = s.mode.next(false);
+                    if (s.mode == Instrument.Mode.PLUGIN) s.clearPublication();
                 }
             }
             case BELL, VEIL -> {

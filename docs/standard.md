@@ -966,6 +966,27 @@ and actions check the original player, block, use permissions and machine state 
 An unsupported or blocked request returns false. Set `MachineControl` to false for
 read-only access through this interface.
 
+### Sending a temporary reading to a Display Link
+
+Choose **Plugin** under More on a Display Link. From the world thread, publish a
+nonnegative whole number, up to 96 characters of optional board text and a lifetime
+of 1 to 60 simulation seconds. Check the return value each time.
+
+```java
+var link = WorkshopAccess.connect(world, x, y, z, playerId);
+if (link != null) {
+    boolean accepted = link.publish(42, "READY|BAY 2", 5);
+}
+```
+
+Use an empty string for digits. A pipe starts a new row. Lettering uses the normal
+board alphabet. A caption on the link takes precedence and can include `#` for the
+number. A signal on the control face holds the current reading until its own expiry.
+Updates received during a pause can appear on release if still valid. The reading
+ends on expiry, disconnect, retuning, moving or replacing the link. To keep it live,
+send a fresh sample before the timer runs out. This uses the same access and control
+checks as other device writes.
+
 ### Controlling a freight station with Kinetic
 
 This extension requires the Kinetic plugin. Compile against the matching Kinetic jar as

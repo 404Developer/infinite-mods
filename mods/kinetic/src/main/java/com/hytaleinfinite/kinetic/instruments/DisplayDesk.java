@@ -165,6 +165,10 @@ final class DisplayDesk extends BlockScreen {
         view.text("#Normal", link.caption.isEmpty() ? normal : clip(link.caption));
         view.text("#High", link.litCaption.isEmpty() ? (arrivals ? "Destination *" : "Same as normal") : clip(link.litCaption));
         view.text("#Count", draft.length() + " / " + DisplayText.LIMIT);
+        if (link.mode == Instrument.Mode.PLUGIN) {
+            view.text("#Source", "Server plugin");
+            return;
+        }
         var side = link.port.side(front(world, x, y, z));
         var source = Blocks.withoutState(Blocks.type(world, x + side.dx, y + side.dy, z + side.dz));
         var item = source == null || Blocks.isClear(source) ? null : Item.getAssetMap().getAsset(source.getId());
@@ -178,7 +182,8 @@ final class DisplayDesk extends BlockScreen {
 
     @Override
     protected void showLive(@Nonnull View view) {
-        view.text("#LiveValue", link.paused ? "Paused" : link.reading == null ? "No source" : clip(link.reading.label()));
+        view.text("#LiveValue", link.paused ? "Paused" : link.reading == null
+            ? (link.mode == Instrument.Mode.PLUGIN ? "Awaiting plugin" : "No source") : clip(link.reading.label()));
         view.visible("#Online", link.reading != null);
         String preview = DisplayText.line(link.text, 1);
         if (link.reading != null && link.text.isEmpty() && link.mode != Instrument.Mode.TEXT) {

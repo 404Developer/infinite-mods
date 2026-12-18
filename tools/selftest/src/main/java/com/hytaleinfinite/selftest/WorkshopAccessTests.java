@@ -6,6 +6,8 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.signal.SignalReadings.Kind;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAccess.Action;
@@ -94,6 +96,20 @@ record WorkshopAccessTests(SelfTest test, World world, int x, int y, int z) {
                 && liquid != null && liquid.amount() == 0 && liquid.capacity() > 0,
             "read empty item and liquid capacity · " + storage + " and " + liquid);
         operate(access);
+        var link = access.get(Device.LINK);
+        test.expect(!link.publish(42, "", 1) && !dial.publish(42, "", 1),
+            "a player must opt in to plugin readings on a Display Link");
+        var p = at(Device.LINK);
+        test.expect(plugin(1) && !link.publish(-1, "", 1) && !link.publish(1, "", 0)
+                && !link.publish(1, "", 61) && !link.publish(1, null, 3) && !link.publish(1, "A".repeat(97), 1),
+            "validate the lifetime, number and lettering before publishing");
+        CanisterTests.FORBID.set(p);
+        try {
+            test.expect(!link.publish(1, "LOCKED", 5), "a claim can block plugin lettering on an opted-in display");
+        } finally {
+            CanisterTests.FORBID.remove();
+        }
+        test.expect(link.publish(42, "", 5), "offer a number on the link");
         var before = lever.read();
         try {
             before.metrics().put(Metric.LEVEL, 111d);
@@ -107,11 +123,19 @@ record WorkshopAccessTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(stop != null && lever.watch(changes::add) != null, "attach two independent listeners");
         if (stop != null) stop.close();
         test.later(15, () -> {
+            var duplicate = instrument(Device.LINK).clone();
+            test.expect(instrument(Device.LINK).value() == 42 && instrument(Device.TUBE).value() == 42
+                && duplicate.value() == -1 && duplicate.text().isEmpty(), "a live reading reaches the tube and stays out of copies");
+            test.expect(link.publish(7, "ready|cargo<>", 2), "offer two display rows");
             test.expect(changes.size() == 1 && changes.getFirst().previous() == null && before.equals(changes.getFirst().current())
                 && cancelled.isEmpty(), "send one initial reading and suppress unchanged or cancelled updates");
             test.expect(lever.level(3) && lever.level(11) && !lever.level(16), "use the lever within its signal range");
         });
         test.later(30, () -> {
+            test.expect(instrument(Device.LINK).text().equals("READY|CARGO>") && instrument(Device.BOARD).text().equals("READY")
+                && instrument(Device.TUBE).value() == 7, "plugin rows use normal display lettering · "
+                    + instrument(Device.LINK).text() + " / " + instrument(Device.BOARD).text());
+            test.place(p.x, p.y + 1, p.z, "Signals_Constant", Direction.UP);
             test.expect(changes.size() == 2 && changes.getLast().previous().equals(before) && changes.getLast().current() != null
                     && changes.getLast().current().metrics().get(Metric.LEVEL) == 11 && !lever.read().equals(before),
                 "coalesce lever changes and keep the original sample intact · " + changes);
@@ -119,11 +143,43 @@ record WorkshopAccessTests(SelfTest test, World world, int x, int y, int z) {
             place(Device.LEVER, Device.LEVER.block);
         });
         test.later(44, () -> {
+            test.expect(link.publish(99, "FRESH", 8), "offer a newer reading during a pause");
             test.expect(lever.read() == null && !lever.level(4) && changes.size() == 3 && changes.getLast().current() == null
                 && connect(Device.LEVER, user) != null, "a replacement at the same coordinates needs a new connection");
-            if ("ports".equals(System.getProperty("infinite.test"))) disconnect(reader, dial, then);
+        });
+        int expiry = 15 + 2 * world.getTps();
+        test.later(52, () -> {
+            test.expect(instrument(Device.LINK).value() == 7, "power holds the old sample while it remains valid");
+        });
+        test.later(expiry + 8, () -> {
+            test.expect(instrument(Device.LINK).value() == -1 && instrument(Device.TUBE).value() == 0 && instrument(Device.TUBE).text().isEmpty()
+                && instrument(Device.BOARD).text().isEmpty(), "a paused sample expires without keeping stale words on the board");
+            test.place(p.x, p.y + 1, p.z, "air", Direction.UP);
+        });
+        test.later(expiry + 23, () -> {
+            test.expect(instrument(Device.LINK).value() == 99 && instrument(Device.TUBE).value() == 99,
+                "release switches to the most recent live sample");
+            test.expect(plugin(2) && plugin(1), "retune twice without waiting for a frame");
+        });
+        test.later(expiry + 38, () -> {
+            test.expect(instrument(Device.LINK).value() == -1 && instrument(Device.TUBE).value() == 0 && instrument(Device.TUBE).text().isEmpty(),
+                "switching the channel clears the connection's previous sample");
+            if ("ports".equals(System.getProperty("infinite.test"))) {
+                test.expect(link.publish(17, "LAST", 60), "offer a long-lived value before leaving");
+                disconnect(reader, dial, then);
+            }
             else then.run();
         });
+    }
+
+    private boolean plugin(int channel) {
+        var p = at(Device.LINK);
+        return Instruments.configure(world, p.x, p.y, p.z, channel, Instrument.Port.BELOW, Instrument.Mode.PLUGIN, 0, "", "");
+    }
+
+    private Instrument instrument(Device device) {
+        var p = at(device);
+        return Instrument.at(world, p.x, p.y, p.z);
     }
 
     private void operate(EnumMap<Device, WorkshopAccess> access) {
@@ -181,6 +237,8 @@ record WorkshopAccessTests(SelfTest test, World world, int x, int y, int z) {
         dial.watch(stopped::add);
         test.later(9, () -> Universe.get().removePlayer(reader.ref()));
         test.later(35, () -> {
+            test.expect(instrument(Device.LINK).value() == -1 && instrument(Device.TUBE).value() == 0 && instrument(Device.TUBE).text().isEmpty(),
+                "disconnect withdraws an unexpired sample");
             test.expect(dial.read() == null && stopped.size() == 2 && stopped.getLast().current() == null,
                 "a session ends when its player leaves the world");
             then.run();

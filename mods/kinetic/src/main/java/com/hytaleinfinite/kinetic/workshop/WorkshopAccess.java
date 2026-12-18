@@ -261,6 +261,35 @@ public final class WorkshopAccess {
             && !KineticNetworks.of(world).isCarried(x, y, z);
     }
 
+    /**
+     * Offer one transient sample to a Display Link set to Plugin. Time is in simulation seconds.
+     * Empty lettering shows digits. Captions configured on the link still take precedence.
+     */
+    public boolean publish(long value, String lines, int seconds) {
+        if (device != Device.LINK || value < 0 || lines == null || lines.length() > Instrument.MESSAGE_LIMIT
+                || seconds < 1 || seconds > 60 || !writable()) return false;
+        var link = Instrument.at(world, x, y, z);
+        return link != null && link.accept(new Publication(value, lines, seconds));
+    }
+
+    /** Only a live endpoint can issue a publication. Never persist this connection in a block or blueprint. */
+    public final class Publication {
+        public final long value;
+        public final String lines;
+        private final long until;
+
+        private Publication(long value, String lines, int seconds) {
+            this.value = value;
+            this.lines = lines;
+            until = world.getTick() + (long) Math.max(1, world.getTps()) * seconds;
+        }
+
+        public boolean valid(Instrument link) {
+            return world.isInThread() && world.getTick() < until && KineticSettings.current().machineControl()
+                && current() && Instrument.at(world, x, y, z) == link && !KineticNetworks.of(world).isCarried(x, y, z);
+        }
+    }
+
     private boolean edit(ControlNotes type, int... data) {
         return type.valid(data) && writable() && type.apply(world, new Vector3i(x, y, z), data);
     }

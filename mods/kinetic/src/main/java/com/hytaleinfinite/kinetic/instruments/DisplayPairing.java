@@ -88,6 +88,7 @@ public final class DisplayPairing {
                 if (port.side(front) == attempt.source) link.port = port;
             }
             if (attempt.mark != null) {
+                if (link.mode == Instrument.Mode.PLUGIN) link.clearPublication();
                 link.destination = attempt.mark.target;
                 selections.remove(entry.getKey());
             }

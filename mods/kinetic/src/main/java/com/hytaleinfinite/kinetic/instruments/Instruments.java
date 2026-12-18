@@ -139,6 +139,10 @@ public final class Instruments {
         if (s == null) {
             return false;
         }
+        if ((s.mode == Instrument.Mode.PLUGIN || mode == Instrument.Mode.PLUGIN)
+                && (s.mode != mode || s.port != port || s.channel != channel || s.line != line)) {
+            s.clearPublication();
+        }
         s.channel = channel;
         if (s.port != port || s.mode.rate() != mode.rate()) {
             s.rate = null;
@@ -423,6 +427,13 @@ public final class Instruments {
         int input = SignalInputs.level(world, x(at.pos), y(at.pos), z(at.pos), side);
         // Use the opposite port for control. A powered source must still reach the counter.
         boolean paused = SignalInputs.level(world, x(at.pos), y(at.pos), z(at.pos), side.opposite()) > 0;
+        if (s.mode == Instrument.Mode.PLUGIN) {
+            s.paused = paused;
+            s.samplePublication(paused);
+            if (s.reading != null) frame.publish(at.pos, s);
+            at.show(world, s.reading == null ? Blocks.DEFAULT_STATE : "On");
+            return;
+        }
         if (paused) {
             s.paused = true;
             if (s.reading != null) frame.publish(at.pos, s);
