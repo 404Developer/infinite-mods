@@ -248,7 +248,7 @@ public final class GantryDisplays {
         for (long pos : load) {
             String part = id(world, pos);
             // At rest the child carriage needs its own display and can take a different path.
-            if (GANTRY.equals(part)) return false;
+            if (GANTRY.equals(part) || isActuator(part)) return false;
             if (visible) continue;
             visible = CAR.equals(part) || CONTROL.equals(part) || MobileWorkshop.attachment(part);
             if (!visible) for (var viewer : world.getPlayerRefs()) {

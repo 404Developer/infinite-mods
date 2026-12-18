@@ -82,6 +82,9 @@ public final class BlockMotion {
     public interface Settings {
         boolean restore(World world, long position);
 
+        /** Refuse a partial assembly before any source cell changes. */
+        default boolean canMove(Map<Long, Long> destinations) { return true; }
+
         /** References internal to a moving build can follow their target. Rollbacks retain the original references. */
         default boolean restoreMoved(World world, long position, Map<Long, Long> destinations) {
             return restore(world, position);
@@ -451,6 +454,7 @@ public final class BlockMotion {
                 return false;
             }
         }
+        for (Fitting fitting : fittings) if (!fitting.settings.canMove(destinations)) return false;
         FloorRiders riders = cargo ? FloorRiders.plan(world, destinations, axis, quarterTurns) : null;
         if (cargo && riders == null) return false;
         for (long to : after.keySet()) {
@@ -481,8 +485,12 @@ public final class BlockMotion {
             }
             edits.add(cell);
         }
-        if (!StorageTransfer.during(world, containers, () ->
-            apply(world, edits, after, containers, fittings, destinations))) return false;
+        // Removal callbacks for a moving fitting must not pay out its internal stock,
+        // including when a failed installation has to be rolled back.
+        if (containers.isEmpty() && fittings.isEmpty()) {
+            if (!apply(world, edits, after, containers, fittings, destinations)) return false;
+        } else if (!StorageTransfer.during(world, pos -> destinations.containsKey(pos) || after.containsKey(pos),
+                () -> apply(world, edits, after, containers, fittings, destinations))) return false;
         if (riders != null) riders.land(world);
         for (var cell : edits) {
             if (!cell.block.empty() && !destinations.containsKey(cell.pos)) cell.displaced(world);

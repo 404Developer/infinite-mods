@@ -51,6 +51,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(18, this::build);
         new MountedMachineTests(test, world, x + 19, y + 1, z + 22).schedule();
         nested();
+        cranes();
         test.step(25, this::start);
         test.step(36, this::travelling);
         test.step(78, this::out);
@@ -247,6 +248,79 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "two matching chassis select their own rows just once");
         test.expect(MotionGroup.discover(world, pos(15, 4, 6), pos(15, 4, 5)).length == 2,
             "adhesive carries a side block without swallowing the drive");
+    }
+
+    /** Two independent carriages feed their second axis through the same side outlet. */
+    private void cranes() {
+        test.step(18, () -> {
+            for (int i : new int[]{8, 12}) {
+                for (int a = i; a <= i + 2; a++) for (int j = 1; j <= 5; j++) for (int h = 10; h <= 13; h++) {
+                    if (!is(a, h, j, BlockType.EMPTY_KEY)) air(a, h, j);
+                }
+                int h = i == 8 ? 13 : 11;
+                put(i, h, 1, MOTOR, SOUTH);
+                speed(i, h, 1, 0);
+                for (int j = 2; j <= 5; j++) put(i, h, j, GANTRY, SOUTH);
+                put(i + 1, h, 2, CARRIAGE, EAST);
+                put(i, h - 1, 2, SIGNAL, UP);
+            }
+            test.expect(Blocks.place(world, x + 10, y + 13, z + 2, PULLEY, RotationTuple.NONE), "fit the crane drum");
+            put(10, 12, 2, STONE, UP);
+            put(14, 10, 2, POLE, UP);
+            test.expect(Blocks.place(world, x + 14, y + 11, z + 2, STICKY, RotationTuple.NONE), "fit a telescoping lift");
+            put(14, 12, 2, DIRT, UP);
+        });
+        test.step(25, () -> {
+            wrench(10, 13, 2, true);
+            wrench(10, 13, 2, true);
+            speed(8, 13, 1, 128);
+            speed(12, 11, 1, 128);
+        });
+        test.step(65, () -> {
+            var rope = drive(10, 13, 2);
+            var piston = drive(14, 11, 2);
+            test.expect(rope.length() == 2 && rope.loaded() && is(10, 10, 2, STONE)
+                && !BlockMotion.carry(world, new long[]{pos(10, 13, 2)}, EAST)
+                && !BlockMotion.carry(world, new long[]{pos(10, 11, 2)}, EAST),
+                "the lowered load cannot be split from its drum or hook · " + rope.status() + " · " + rope.position());
+            test.expect(piston.length() == 1 && piston.stock() == 1 && is(14, 13, 2, DIRT),
+                "the sticky piston spends one pole · " + piston.status() + " · " + piston.position());
+            air(8, 12, 2);
+            air(12, 10, 2);
+        });
+        test.step(115, () -> {
+            var rope = drive(10, 13, 5);
+            var hook = LinearPart.at(world, pos(10, 11, 5));
+            var piston = drive(14, 11, 5);
+            var head = LinearPart.at(world, pos(14, 12, 5));
+            test.expect(rope != null && rope.limit() == 2 && rope.length() == 2 && rope.loaded()
+                && hook != null && hook.owner() == pos(10, 13, 5) && is(10, 10, 5, STONE)
+                && is(10, 11, 2, BlockType.EMPTY_KEY) && is(10, 10, 2, BlockType.EMPTY_KEY),
+                "carriage carries the lowered hook, rebinds its owner and keeps the load · " + drive(8, 13, 2).issue());
+            test.expect(piston != null && piston.stock() == 1 && head != null && head.owner() == pos(14, 11, 5)
+                && is(14, 13, 5, DIRT) && is(14, 10, 2, BlockType.EMPTY_KEY) && is(14, 12, 2, BlockType.EMPTY_KEY),
+                "moving a paid piston never refunds the old pole in transit · " + drive(12, 11, 2).issue());
+            speed(8, 13, 1, -128);
+            speed(12, 11, 1, -128);
+            put(8, 12, 2, SIGNAL, UP);
+            put(12, 10, 2, SIGNAL, UP);
+        });
+        test.step(165, () -> {
+            test.expect(is(10, 13, 5, PULLEY) && is(10, 12, 5, STONE) && is(10, 10, 5, BlockType.EMPTY_KEY),
+                "a transferred rope retracts its original load at the new address");
+            test.expect(is(14, 11, 5, STICKY) && is(14, 12, 5, DIRT) && is(14, 10, 5, POLE)
+                && drive(14, 11, 5).stock() == 0 && is(14, 10, 2, BlockType.EMPTY_KEY),
+                "the new body returns the single paid pole to the new rear rack");
+            air(8, 12, 2);
+            air(12, 10, 2);
+        });
+        test.step(210, () -> {
+            test.expect(is(10, 13, 2, PULLEY) && is(10, 12, 2, STONE) && is(14, 12, 2, DIRT)
+                && is(14, 11, 2, STICKY) && is(14, 10, 2, POLE) && is(14, 10, 5, BlockType.EMPTY_KEY),
+                "retracted drives take their head loads and rear poles back home");
+            speed(8, 13, 1, 0);
+            speed(12, 11, 1, 0);
+        });
     }
 
     private void nested() {

@@ -166,6 +166,11 @@ public final class LinearDrive implements Component<ChunkStore> {
     @Override
     public LinearDrive clone() {
         LinearDrive copy = new LinearDrive();
+        copyTo(copy);
+        return copy;
+    }
+
+    void copyTo(LinearDrive copy) {
         copy.length = length;
         copy.stopMode = stopMode;
         copy.placed = placed;
@@ -185,6 +190,5 @@ public final class LinearDrive implements Component<ChunkStore> {
         copy.powered = powered;
         copy.status = status;
         copy.issue = issue;
-        return copy;
     }
 }

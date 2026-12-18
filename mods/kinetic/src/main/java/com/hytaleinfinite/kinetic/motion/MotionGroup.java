@@ -155,7 +155,8 @@ public final class MotionGroup {
         // has a viewer mask only, so checking the hardware's Sliding state alone would miss it.
         if (previous == null || !previous.contains(pos)) {
             String state = Blocks.state(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-            if (GantryDisplays.MASKS.contains(state) || GantryDisplays.sceneryMoving(world, pos)
+            boolean section = isPart(name) || POLE.equals(name);
+            if (!section && GantryDisplays.MASKS.contains(state) || GantryDisplays.sceneryMoving(world, pos)
                     || Bearings.swinging(world, pos)) {
                 return AssemblyIssue.fail(world, pos, "Already moving");
             }
@@ -170,6 +171,7 @@ public final class MotionGroup {
         while (!pending.isEmpty()) {
             long pos = pending.dequeueLong();
             String name = id(world, pos);
+            if (carriesHolds && isActuator(name) && !NestedDrive.collect(world, pos, name, this::add)) return NONE;
             boolean chassis = CHASSIS.equals(name);
             boolean radial = RADIAL.equals(name);
             Direction forward = MountedMachines.HARVESTER.equals(name) ? MobileWorkshop.face(world, pos) : facing(world, pos);

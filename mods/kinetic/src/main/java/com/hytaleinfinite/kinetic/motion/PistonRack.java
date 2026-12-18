@@ -54,6 +54,7 @@ final class PistonRack extends BlockTracker {
         if (pos != null) {
             World world = buffer.getExternalData().getWorld();
             long base = BlockPos.pack(pos.x, pos.y, pos.z);
+            if (com.hytaleinfinite.api.world.StorageTransfer.moving(world, base)) return;
             // A real break can occur inside the block store. Wait for that mutation to finish.
             world.execute(() -> {
                 LinearDrive current = LinearDrive.at(world, base);

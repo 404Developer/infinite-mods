@@ -67,6 +67,7 @@ public final class LinearMotion {
         var registry = plugin.getChunkStoreRegistry();
         LinearDrive.type = registry.registerComponent(LinearDrive.class, LinearDrive.ID, LinearDrive.CODEC);
         LinearPart.type = registry.registerComponent(LinearPart.class, LinearPart.ID, LinearPart.CODEC);
+        NestedDrive.setup();
         for (String name : List.of(PISTON, STICKY, PULLEY)) {
             SignalInputs.register(name);
             SignalReadings.register(name, LinearMotion::read);
