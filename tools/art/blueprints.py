@@ -485,6 +485,38 @@ def crafting_plan():
     })
 
 
+def launcher():
+    """A short tapered print head on a brass gimbal, aimed along the item's forward axis."""
+    key = "Kinetic_Print_Head"
+    b._made[0] = 42960
+    tube = []
+    for label, mask, low, high, metal in (
+        ("Collar", sh.disc(10), -4, -2, STEEL),
+        ("Breech", sh.disc(12), -2, 2, COBALT),
+        ("Clamp", sh.disc(12), 2, 3, BRASS),
+        ("Sleeve", sh.disc(10), 3, 9, COPPER),
+        ("Throat", sh.disc(8), 9, 12, GRAPHITE),
+        ("Lens", sh.disc(6), 12, 13, TEAL),
+        ("Lip", sh.ring(10, 6), 12, 15, BRASS),
+    ):
+        tube.extend(sh.slab(label, mask, low, high, b.metal(metal)))
+    for side, sign in enumerate((-1, 1)):
+        tube += [
+            part(f"Pivot{side}", (6.5 * sign, 0, 0), (1, 4, 4), BRASS),
+            part(f"Pin{side}", (7.5 * sign, 0, 0), (1, 2, 2), TEAL),
+            part(f"Stripe{side}", (5.5 * sign, 6, 0), (1, 6, 2), GRAPHITE),
+        ]
+    body = Model([Node("Nozzle", rot=sh.FACING["-Z"], children=tube)])
+    body.pack()
+    write_json(b.KINETIC / f"Server/Item/Items/Infinite/{key}.json", {
+        "TranslationProperties": {"Name": "kinetic.items.Kinetic_Blueprint_Printer.name"},
+        "Icon": "Icons/ItemsGenerated/Kinetic_Blueprint_Printer.png",
+        "Variant": True,
+        **b.held_item(b.KINETIC, key, body),
+        "ItemEntity": {"ParticleSystemId": None, "ShowItemParticles": False},
+    })
+
+
 def build_blueprints():
     from infinite_art.blueprint_screen import build_screen
 
@@ -496,6 +528,7 @@ def build_blueprints():
         target_outline()
         crafting_plan()
         compass()
+        launcher()
         build_screen()
     finally:
         b._made[0] = saved

@@ -112,14 +112,19 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private int missing;
     private int delay, stroke, previewDelay;
     private boolean refreshModel = true;
-    @Nullable private PrintFlight flight;
+    @Nullable private PrintFlight flight, aimed;
+    private long retract;
     @Nullable public org.joml.Vector3d projectile() {
         return flight == null ? null : flight.point((flight.duration() - delay + .5) / flight.duration());
     }
 
     boolean display(World world, com.hytaleinfinite.api.item.ItemDisplays shots, long position) {
-        if (flight == null) return false;
-        flight.show(world, shots, position, delay);
+        if (flight != null) flight.show(world, shots, position, delay);
+        else if (running && !paused && aimed != null && world.getTick() < retract) shots.show(world, position, aimed.head(0));
+        else {
+            aimed = null;
+            return false;
+        }
         return true;
     }
 
@@ -529,6 +534,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                 if (preview != job) return;
                 if (step == BlueprintPlacement.Step.LAUNCH) {
                     flight = PrintFlight.fire(cursor, cells.get(cursor).item(), x, y, z, target);
+                    aimed = flight;
+                    retract = world.getTick() + INTERVAL + 1;
                     delay = flight.duration();
                     stroke = INTERVAL;
                     refreshModel = true;

@@ -22,15 +22,27 @@ record PrintFlight(int index, ItemStack item, Vector3d from, Vector3d to, int du
         return new Vector3d(from).lerp(to, t).add(0, 4 * rise * t * (1 - t), 0);
     }
 
+    private static final String HEAD = "Kinetic_Print_Head";
+
+    /** The bore points along the initial tangent, independent of the projectile's later descent. */
+    ItemDisplays.Shown head(double recoil) {
+        var direction = new Vector3d(to).sub(from).add(0, 4 * rise, 0);
+        float pitch = (float) Math.atan2(direction.y, Math.hypot(direction.x, direction.z));
+        var pivot = new Vector3d(from);
+        if (direction.lengthSquared() > 1e-10) pivot.sub(direction.normalize(.075 * recoil));
+        return new ItemDisplays.Shown(new ItemStack(HEAD), pivot, yaw, pitch, 1);
+    }
+
     void show(World world, ItemDisplays displays, long pos, int remaining) {
         double t = Math.clamp((duration - remaining + .5) / duration, 0, 1);
         var at = point(t);
+        var nozzle = head((1 - t) * (1 - t));
         if (!BlueprintPlan.loaded(world, (int) Math.floor(at.x), (int) Math.floor(at.y), (int) Math.floor(at.z))) {
-            displays.show(world, pos);
+            displays.show(world, pos, nozzle);
             return;
         }
         double dy = to.y - from.y + 4 * rise * (1 - 2 * t);
         float pitch = (float) Math.atan2(dy, Math.hypot(to.x - from.x, to.z - from.z));
-        displays.show(world, pos, new ItemDisplays.Shown(item, at, yaw, pitch, .8f));
+        displays.show(world, pos, nozzle, new ItemDisplays.Shown(item, at, yaw, pitch, .8f));
     }
 }

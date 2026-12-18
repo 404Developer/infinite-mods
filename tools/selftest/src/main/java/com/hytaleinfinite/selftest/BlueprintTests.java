@@ -15,6 +15,10 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.component.query.Query;
+import com.hypixel.hytale.server.core.modules.entity.item.ItemComponent;
+import com.hypixel.hytale.server.core.modules.entity.item.PreventPickup;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.modules.interaction.InteractionModule;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Interaction;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
@@ -119,6 +123,22 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
 
     private static ItemStack save(ItemStack item) {
         return ItemStack.CODEC.decode(ItemStack.CODEC.encode(item, new ExtraInfo()), new ExtraInfo());
+    }
+
+    private boolean aimed() {
+        Query<EntityStore> heads = Query.and(ItemComponent.getComponentType(), PreventPickup.getComponentType(),
+            TransformComponent.getComponentType());
+        boolean[] seen = {false};
+        world.getEntityStore().getStore().forEachChunk(heads, (chunk, buffer) -> {
+            for (int i = 0; i < chunk.size(); i++) {
+                var item = chunk.getComponent(i, ItemComponent.getComponentType()).getItemStack();
+                if (!"Kinetic_Print_Head".equals(item.getItemId())) continue;
+                var t = chunk.getComponent(i, TransformComponent.getComponentType());
+                if (t.getPosition().distanceSquared(x + 10.5, y + 1.96, z + SINGLE + .5) < .01
+                        && Math.abs(t.getRotation().yaw() + Math.PI * .75) < .01 && t.getRotation().pitch() > .3) seen[0] = true;
+            }
+        });
+        return seen[0];
     }
 
     private BlueprintStation reload(BlueprintStation station) {
@@ -392,6 +412,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(8, () -> {
             var shot = printer.projectile();
+            test.expect(aimed(), "a noncollectible print head lifts and yaws diagonally along the initial shot tangent");
             test.expect(shot != null && shot.y > y + 2 && shot.x > x + 10.5 && shot.x < x + 11.5
                     && printer.progress() == 0 && stock(printer, STONE) == 1 && stock(printer, BlueprintStation.POWDER) == 1,
                 "a block arcs toward its rotated target before the powder and stone are spent · " + shot);
@@ -416,6 +437,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             Blocks.place(world, x + 9, y + 1, z + SINGLE, "Kinetic_Creative_Supply_Crate", UP);
         });
         test.later(27, () -> {
+            test.expect(!aimed(), "the nozzle retracts once a stalled shot cycle ends");
             test.expect(printer.progress() == 1 && printer.running() && !printer.working() && printer.status().startsWith("Need "),
                 "an inactive crate cannot bypass a missing survival plank");
             Blocks.place(world, x + 9, y + 1, z + SINGLE, "air", UP);
