@@ -33,6 +33,8 @@ final class RailBench {
     private BsonDocument table;
     private BsonDocument processor;
     private String state = "";
+    private float elapsed;
+    private boolean waiting;
 
     private RailBench() {}
 
@@ -77,7 +79,25 @@ final class RailBench {
         copy.table = table.clone();
         if (processor != null) copy.processor = processor.clone();
         copy.state = state;
+        copy.elapsed = elapsed;
         return copy;
+    }
+
+    boolean advance(World world, String id) {
+        if (waiting || processor == null || !processor.getBoolean("Active", org.bson.BsonBoolean.FALSE).getValue()) return false;
+        elapsed += 1f / Math.max(1, world.getTps());
+        if (elapsed < .2f) return false;
+        int tier = table.getInt32("TierLevel", new org.bson.BsonInt32(1)).getValue();
+        var next = TrainKitchen.advance(world, id, processor, tier, elapsed);
+        elapsed = 0;
+        if (next == null) {
+            // These sealed slots can change only after set-down. Avoid re-simulating a full tray every tick.
+            waiting = true;
+            return false;
+        }
+        processor = next;
+        if (!processor.getBoolean("Active").getValue()) state = "";
+        return true;
     }
 
     String model(String id) {

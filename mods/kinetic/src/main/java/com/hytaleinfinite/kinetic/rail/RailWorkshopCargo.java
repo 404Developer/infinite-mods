@@ -144,6 +144,7 @@ public final class RailWorkshopCargo {
     private List<MobileHold> holds = List.of();
     private final List<Burner> burners = new ArrayList<>();
     private final List<Mount> buttons = new ArrayList<>();
+    private final List<Mount> processors = new ArrayList<>();
     private int signalTime;
 
     private RailWorkshopCargo() {}
@@ -157,6 +158,7 @@ public final class RailWorkshopCargo {
             if (m.toolbox != null && !m.hold.protectDrawers()) throw new IllegalArgumentException("Invalid toolbox drawers");
             if (m.hold != null && BlockMotion.activeStorage(m.id) == null) cargo.add(m.hold);
             if (m.burner != null) burners.add(m.burner);
+            if (m.bench != null && RailBench.processing(m.id)) processors.add(m);
             var control = SignalFittings.control(m.id);
             if (control != null && control.pulse() > 0) buttons.add(m);
         }
@@ -234,6 +236,7 @@ public final class RailWorkshopCargo {
 
     boolean advance(World world) {
         boolean changed = pulse(world);
+        for (var m : processors) changed |= m.bench.advance(world, m.id);
         for (var burner : burners) {
             if (burner.fixed() || burner.left() <= 0) continue;
             burner.burn(1f / Math.max(1, world.getTps()));

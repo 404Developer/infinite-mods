@@ -8,6 +8,7 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -452,7 +453,97 @@ final class AssemblyProgramTests {
         }
     }
 
+    private ProcessingBenchBlock kitchenBench(int i) {
+        return BlockEntities.get(ProcessingBenchBlock.getComponentType(), world, x + i, y + 2, z);
+    }
+
+    private boolean light(int i, String id, int n) {
+        var work = kitchenBench(i);
+        var table = BlockEntities.get(BenchBlock.getComponentType(), world, x + i, y + 2, z);
+        var info = BlockEntities.get(BlockModule.BlockStateInfo.getComponentType(), world, x + i, y + 2, z);
+        return work != null && table != null && info != null
+            && ItemStack.isEmpty(work.getInputContainer().addItemStack(new ItemStack(id, n)).getRemainder())
+            && ItemStack.isEmpty(work.getFuelContainer().addItemStack(new ItemStack("Ingredient_Charcoal", 3)).getRemainder())
+            && work.setActive(true, table, info);
+    }
+
+    private void kitchen() {
+        var east = Arrays.stream(RotationTuple.VALUES).filter(r -> Direction.of(Blocks.rotate(r, 0, 1, 0)) == Direction.UP
+            && Direction.of(Blocks.rotate(r, 0, 0, -1)) == Direction.EAST).findFirst().orElseThrow();
+        test.step(1, () -> {
+            clean();
+            for (int i = 1; i <= 26; i++) {
+                test.place(x + i, y - 1, z, "Rock_Stone", Direction.UP);
+                test.expect(Blocks.place(world, x + i, y, z, Railways.TRACK.get(i == 21 ? Rail.POWERED : Rail.STRAIGHT), east),
+                    "lay a kitchen track " + i);
+            }
+        });
+        test.step(6, () -> {
+            use(3, new ItemStack(Railways.WAGON), true, PARKED);
+            for (int i = 3; i <= 6; i++) test.place(x + i, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+            test.expect(Blocks.place(world, x + 3, y + 2, z, "Bench_Campfire", RotationTuple.NONE)
+                && Blocks.place(world, x + 5, y + 2, z, "Bench_Furnace", RotationTuple.NONE)
+                && Blocks.place(world, x + 6, y + 2, z, "Bench_Campfire", RotationTuple.NONE), "place the galley and furnace");
+        });
+        test.step(12, () -> test.expect(light(3, "Food_Wildmeat_Raw", 2) && light(5, "Ore_Copper", 1)
+            && light(6, "Food_Wildmeat_Raw", 3),
+            "light the kitchen and furnace before lifting"));
+        test.step(22, () -> {
+            var third = kitchenBench(6);
+            if (!test.expect(third != null && third.isActive(), "begin a third job before filling the tray")) return;
+            var tray = third.getOutputContainer();
+            for (short slot = 0; slot < tray.getCapacity(); slot++)
+                tray.setItemStackForSlot(slot, new ItemStack("Ingredient_Stick"), false);
+            if (!test.expect(Bonds.join(world, floor(3), floor(6)) == 3
+                && Bonds.join(world, floor(5), BlockPos.offset(floor(5), Direction.UP)) == 1
+                && WagonBody.attach(world, BlockPos.offset(floor(3), Direction.DOWN), false) == 7
+                && rail(3).contents().contains(new ItemStack("Food_Wildmeat_Raw", 2)) && rail(3).contents().contains(new ItemStack("Ore_Copper")),
+                "lift three processors with ingredients · " + rail(3).bodyStatus())) return;
+            use(3, null, false, RELEASED);
+        });
+        test.step(93, () -> {
+            Rail rolling = null;
+            for (int i = 4; i < 21; i++) if (rail(i) != null && rail(i).body() != null) rolling = rail(i);
+            if (!test.expect(rolling != null, "check the stove between stations")) return;
+            var data = Rail.CODEC.encode(rolling, new ExtraInfo());
+            var copy = Rail.CODEC.decode(data, new ExtraInfo());
+            test.expect(copy.contents().contains(new ItemStack("Food_Wildmeat_Cooked"))
+                && copy.contents().contains(new ItemStack("Food_Wildmeat_Raw"))
+                && copy.contents().contains(new ItemStack("Ore_Copper")) && copy.contents().equals(rolling.contents()),
+                "a meal cooks in transit while a slower job retains its ingredients");
+        });
+        test.step(370, () -> {
+            var end = rail(21);
+            if (!test.expect(end != null && end.body() != null && end.contents().contains(new ItemStack("Food_Wildmeat_Cooked", 2))
+                && end.contents().contains(new ItemStack("Ingredient_Bar_Copper")),
+                "a parked carriage completes its furnace job · " + (end == null ? "" : end.contents()))) return;
+            test.expect(end.contents().contains(new ItemStack("Food_Wildmeat_Raw", 3))
+                && java.util.Collections.frequency(end.contents(), new ItemStack("Ingredient_Stick")) == 4,
+                "a full tray holds the next job without consuming or discarding ingredients");
+            use(21, null, false, POWER);
+            use(21, null, false, PARKED);
+            test.expect(WagonBody.attach(world, BlockPos.offset(floor(21), Direction.DOWN), true) == 7,
+                "return the finished jobs to native benches · " + end.bodyStatus());
+        });
+        test.step(379, () -> {
+            var fire = kitchenBench(21);
+            var smelter = kitchenBench(23);
+            test.expect(fire != null && smelter != null && fire.getInputContainer().isEmpty() && smelter.getInputContainer().isEmpty()
+                && new ItemStack("Food_Wildmeat_Cooked", 2).equals(fire.getOutputContainer().getItemStack((short) 0))
+                && new ItemStack("Ingredient_Bar_Copper").equals(smelter.getOutputContainer().getItemStack((short) 0))
+                && new ItemStack("Ingredient_Charcoal", 2).equals(fire.getFuelContainer().getItemStack((short) 0))
+                && new ItemStack("Ingredient_Charcoal").equals(smelter.getFuelContainer().getItemStack((short) 0))
+                && fire.getFuelTime() > 1 && smelter.getFuelTime() > 1,
+                "restore both trays with exact fuel debits and unused heat");
+            if (fire != null) fire.getItemContainer().clear();
+            if (smelter != null) smelter.getItemContainer().clear();
+            if (kitchenBench(24) != null) kitchenBench(24).getItemContainer().clear();
+            clean();
+        });
+    }
+
     int schedule() {
+        new AssemblyProgramTests(test, world, x, y + 5, z).kitchen();
         test.step(1, this::clean);
         test.step(6, this::build);
         test.step(16, this::prepare);

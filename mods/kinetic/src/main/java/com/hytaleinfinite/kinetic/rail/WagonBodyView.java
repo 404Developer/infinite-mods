@@ -142,7 +142,11 @@ final class WagonBodyView {
                 remove(world, i);
                 continue;
             }
-            if (travelling) MovingFire.show(world, blocks.get(i).id(), blocks.get(i).local(), center);
+            if (travelling) {
+                var p = blocks.get(i);
+                var model = wagon.workshop != null && RailBench.processing(p.id()) ? wagon.workshop.benchModel(p) : p.id();
+                MovingFire.show(world, model, p.local(), center);
+            }
             if (LinearMotion.CONTACT.equals(blocks.get(i).id()) && wagon.workshop != null) {
                 var mount = wagon.workshop.control(blocks.get(i));
                 if (mount != null) {
@@ -161,7 +165,8 @@ final class WagonBodyView {
                 }
             }
             boolean door = TrainDoors.panel(blocks.get(i).id());
-            if (!moved && !seats[i] && !interactive[i] && !door && tools[i] == null && filled[i] == null && prop.live(world) != null) {
+            if (!moved && !seats[i] && !interactive[i] && !door && !RailBench.processing(blocks.get(i).id())
+                && tools[i] == null && filled[i] == null && prop.live(world) != null) {
                 visible = true;
                 continue;
             }
