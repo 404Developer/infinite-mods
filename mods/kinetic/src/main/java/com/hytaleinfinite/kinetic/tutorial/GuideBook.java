@@ -112,7 +112,7 @@ public final class GuideBook {
             case "Kinetic_Creative_Supply_Crate", "Kinetic_Creative_Fluid_Tank" -> "supplies";
             case "Kinetic_Harvester", "Kinetic_Tree_Dressing" -> "harvesting";
             case "Kinetic_Market_Cloth", "Kinetic_Packing_Bale" -> "stalls";
-            case "Kinetic_Wooden_Bracket", "Kinetic_Metal_Bracket", "Kinetic_Riveted_Brace" -> "supports";
+            case "Kinetic_Wooden_Bracket", "Kinetic_Metal_Bracket" -> "supports";
             case "Kinetic_Belt_Side_Table", "Kinetic_Inspection_Arch", "Kinetic_Workshop_Rack" -> "inspection";
             case "Kinetic_Music_Box", "Kinetic_Sunrise_Cylinder", "Kinetic_Jungle_Cylinder", "Kinetic_Temple_Cylinder" -> "music";
             default -> construction(block);
@@ -132,12 +132,30 @@ public final class GuideBook {
     private static String construction(String id) {
         if (!id.startsWith("Kinetic_")) return "";
         String block = id.substring(8);
+        if (block.startsWith("Seat_")) return "drive_train";
+        if (block.startsWith("Toolbox_")) return "toolbox";
+        int end = block.indexOf('_');
+        if (end > 0) {
+            switch (block.substring(0, end)) {
+                case "Riveted", "Verdigris", "Steel", "Gilt", "Lacquer", "Porcelain" -> {
+                    return switch (block.substring(end + 1)) {
+                        case "Ladder", "Scaffold", "Bars" -> "access";
+                        case "Brace" -> "supports";
+                        case "Casing" -> "wrench";
+                        case "Pillar", "Girder", "Slab", "Stairs" -> "platforms";
+                        case "Grate", "Walkway", "Railing", "Corner_Rail" -> "edges";
+                        case "Service_Shutter", "Floor_Hatch", "Strip_Light" -> "shutters";
+                        case "Window", "Pane", "Vent" -> "infill";
+                        default -> "";
+                    };
+                }
+            }
+        }
         if (block.startsWith("Zinc_Ore_")) return "zinc";
         if (block.startsWith("Copperwork_")) return "roof";
         if (block.startsWith("Cladding_")) return "cladding";
         if (block.startsWith("Masonry_")) return "stone";
         if (block.startsWith("Stained_")) return "glazing";
-        if (block.endsWith("_Scaffold") || block.endsWith("_Ladder") || block.endsWith("_Bars")) return "access";
         return "";
     }
 
@@ -1212,6 +1230,42 @@ public final class GuideBook {
                 "Insert a Sunrise Cylinder to play Sunrise of Lutes. Remove it to stop. Try a Jungle Cylinder or Temple Cylinder next."),
             step("Mechanical_Arm", "Dance",
                 "Mark the Music Box as a delivery for a powered Mechanical Arm. Let it finish its other work. The empty arm dances while music plays.")),
+        lesson("platforms", "Frame a platform", Section.TOOLS, Scene.BUILD,
+            "workshop casing column pillar shaft girder reinforced wall stairs block rise slab",
+            "Match the finish or mix materials. Crouch to place a girder beside a shaft as a separate beam.",
+            step("Riveted_Pillar", "Columns",
+                "Stack two pillars at each end of a three-block span. Stand them on the floor. Leave the space in between clear."),
+            step("Steel_Girder", "Beam",
+                "Bridge the pillars with girders. Rotate them along the span. To carry a level shaft inside a beam, fit the girder directly over that shaft."),
+            step("Lacquer_Stairs", "Steps",
+                "Rotate the stairs so the high edge meets the landing. The steps rise one block. Use a slab for a half-height approach.")),
+        lesson("edges", "Walkways and edges", Section.TOOLS, Scene.BUILD,
+            "workshop platform height walkway grate corner rail railing horizontal edge guard",
+            "A walkway occupies the bottom of its cell. A grate occupies the top.",
+            step("Lacquer_Walkway", "Low deck",
+                "Lay Walkways edge to edge for a low service deck. Check their height against the foundation beside them."),
+            step("Steel_Grate", "Top deck",
+                "Place a Grate beside a full block for a flush upper landing. Check the difference in height beside a Walkway."),
+            step("Verdigris_Railing", "Guard",
+                "Trace a platform edge with railings above the deck. Rotate a Corner Rail to meet straight rails on both sides of a turn.")),
+        lesson("shutters", "Signal fittings", Section.SIGNAL, Scene.PULSE,
+            "workshop service shutter strip light hatch wrench signal latch open manual lock",
+            "Turn off the signal before using a wrench to latch or release any of these fittings.",
+            step("Gilt_Service_Shutter", "Counter",
+                "Fit a shutter in a one-block service window. Send a signal to roll it up. An unlatched shutter closes when the signal ends."),
+            step("Porcelain_Floor_Hatch", "Hatch",
+                "Place a hatch in the floor itself to cover an opening. Power retracts the cover. Keep the opening clear of people before switching."),
+            step("Riveted_Strip_Light", "Light",
+                "Place a strip on the wall. Send a signal to light it. To keep it lit after a pulse, switch off the power and latch it with a wrench.")),
+        lesson("infill", "Workshop windows", Section.TOOLS, Scene.BUILD,
+            "workshop fixed framed window pane vent wall partition casing trim glass",
+            "The trims come in six finishes. Use the Glass and panes lesson for joining glass edges.",
+            step("Riveted_Window", "Frame",
+                "Leave a one-block gap between casings. Fit a window with its centre bar facing the room. Each block keeps its own frame."),
+            step("Gilt_Pane", "Partition",
+                "Set a row of thin panes upright. Align the edges to divide two work areas without a solid wall."),
+            step("Steel_Vent", "Vent",
+                "Set a vent among the casings. Its fins are decorative. For a working air stream, leave a clear path from a Fan.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",

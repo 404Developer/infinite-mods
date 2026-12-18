@@ -230,6 +230,22 @@ record GuideSceneTests(SelfTest test) {
                 }
                 case "inspection" -> pointsAt(lesson, 1, "light", new Vector3d(0, -1, 0), "belt0");
                 case "music" -> pointsAt(lesson, 2, "drive", new Vector3d(0, 1, 0), "arm");
+                case "platforms" -> pointsAt(lesson, 1, "beam-1", new Vector3d(0, 0, 1), "beam1");
+                case "edges" -> {
+                    pointsAt(lesson, 2, "corner", new Vector3d(-1, 0, 0), "front0");
+                    pointsAt(lesson, 2, "corner", new Vector3d(0, 0, -1), "end0");
+                }
+                case "shutters" -> {
+                    test.expect(GuideScene.frame(lesson, 0, 2).pieces().getFirst().state().equals("Open")
+                            && GuideScene.frame(lesson, 1, 5).pieces().getFirst().state().equals("Closed")
+                            && GuideScene.frame(lesson, 2, 5).pieces().getFirst().state().equals("Manual"),
+                        "the cover follows power and the strip can be manually latched");
+                }
+                case "infill" -> {
+                    var row = GuideScene.frame(lesson, 1, 2).pieces();
+                    test.expect(row.stream().filter(p -> p.item().equals("Kinetic_Gilt_Pane") && p.center().y == .5).count() == 3,
+                        "three thin framed panes sit at one height");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

@@ -187,6 +187,17 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         topics("supports", "Wooden_Bracket", "Metal_Bracket", "Riveted_Brace");
         topics("inspection", "Belt_Side_Table", "Inspection_Arch", "Workshop_Rack");
         topics("music", "Music_Box", "Sunrise_Cylinder", "Jungle_Cylinder", "Temple_Cylinder");
+        for (String trim : List.of("Riveted_", "Steel_", "Gilt_", "Porcelain_", "Lacquer_", "Verdigris_")) {
+            topics("access", trim + "Ladder", trim + "Scaffold", trim + "Bars");
+            topics("supports", trim + "Brace");
+            topics("wrench", trim + "Casing");
+            topics("platforms", trim + "Pillar", trim + "Girder", trim + "Slab", trim + "Stairs");
+            topics("edges", trim + "Grate", trim + "Walkway", trim + "Railing", trim + "Corner_Rail");
+            topics("shutters", trim + "Service_Shutter", trim + "Floor_Hatch", trim + "Strip_Light");
+            topics("infill", trim + "Window", trim + "Pane", trim + "Vent");
+        }
+        topics("drive_train", "Seat_Orange_Light", "Seat_White");
+        topics("toolbox", "Toolbox_Orange", "Toolbox_Light_Gray");
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null
