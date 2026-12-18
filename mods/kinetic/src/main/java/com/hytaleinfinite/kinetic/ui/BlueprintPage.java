@@ -338,6 +338,7 @@ public final class BlueprintPage extends BlockScreen {
         view.visible("#MirrorTools", station.symmetry() && !crafting);
         view.visible("#Stock", !crafting);
         view.visible("#PreviewTip", !crafting);
+        if (!crafting) view.text("#PreviewTip", station.fuel(world, x, y, z, playerRef));
         view.visible("#TransferTip", !crafting);
         view.visible("#StockTip", crafting);
         view.visible("#BagTip", crafting);

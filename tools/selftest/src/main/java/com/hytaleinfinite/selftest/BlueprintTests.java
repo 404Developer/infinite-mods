@@ -220,6 +220,10 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                     && stock(station, STONE) == 0 && port.insert(stone, false) == amount
                     && port.extract(1, stack -> true, false) == null && stock(station, STONE) == amount,
                 "only a paid building supply changes stock at row " + row);
+            var powder = new ItemStack(BlueprintStation.POWDER);
+            test.expect(port.insert(powder.withMetadata("Marked", Codec.INTEGER, 1), false) == 0
+                && port.insert(powder, true) == 1 && station.shots() == 0 && port.insert(powder, false) == 1,
+                "load a plain powder through the supply port at row " + row);
             if (row == PAIR) port.insert(new ItemStack(PLANK, 2), false);
             if (row == SINGLE) port.insert(new ItemStack(STAIR), false);
             var saved = reload(station);
@@ -397,7 +401,10 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             click(visitor, GUARD, "Stop");
             visitor.stand(x + 8.5, y + 1, z + 14.5);
             Blocks.place(world, x + 9, y + 1, z + PAIR, "air", UP);
-            reload(printer);
+            test.expect(printer.shots() == 399 && stock(printer, BlueprintStation.POWDER) == 0
+                && reload(printer).shots() == 399 && mirror.shots() == 0 && stock(mirror, BlueprintStation.POWDER) == 1
+                && guard.shots() == 0 && stock(guard, BlueprintStation.POWDER) == 1,
+                "the first payment loads 400, leaving 399 across a save, while blocked and signalled jobs keep loose powder");
             Blocks.place(world, x + 9, y + 1, z + SINGLE, "Kinetic_Creative_Supply_Crate", UP);
         });
         test.later(27, () -> {
@@ -421,6 +428,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                     && stock(printer, SCROLL) == 1 && is(11, 1, SINGLE, PLANK) && is(11, 2, SINGLE, STAIR)
                     && Blocks.rotate(Blocks.rotation(world, x + 11, y + 2, z + SINGLE), 0, 0, 1).x == -1,
                 "the reflected stair faces west and the reusable scroll is the only thing left");
+            test.expect(printer.shots() == 397 && mirror.shots() == 396,
+                "stops and matching cells cost nothing and the mirror pays once per copy");
             test.expect(!mirror.running() && mirror.progress() == 4 && mirror.contents().size() == 1
                     && is(11, 1, PAIR, STONE) && is(12, 1, PAIR, PLANK)
                     && is(11, 1, PAIR + 1, STONE) && is(12, 1, PAIR + 1, PLANK),

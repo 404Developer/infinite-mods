@@ -133,6 +133,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             bag.setItemStackForSlot((short) 0, plan);
             bag.setItemStackForSlot((short) 1, new ItemStack(STONE, 4));
             bag.setItemStackForSlot((short) 2, new ItemStack(PLAN, 1));
+            bag.setItemStackForSlot((short) 3, new ItemStack(BlueprintStation.POWDER));
             player.open(page);
             exercise(player, printer, bag, bar, () -> {
                 bag.clear();
@@ -163,9 +164,12 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             test.expect(player.slots("Plan").equals(List.of("1 " + PLAN)) && player.slots("Supply0").equals(List.of("1 " + STONE))
                 && "1 / 2".equals(player.text("Count0")) && player.seen().contains("#Short0"),
                 "the drawing and one right-clicked block reach separate slots");
+            player.click("Storage", 3, false);
             player.click("Next");
         });
         test.later(15, () -> {
+            test.expect(player.slots("Supply1").equals(List.of("1 " + BlueprintStation.POWDER)),
+                "a separate supply square holds the loose powder");
             test.expect("2 / 2".equals(player.text("Page")) && !player.seen().contains("#Row1")
                 && player.slots("Icon0").equals(List.of("1 " + STRIP.getLast())), "the last page holds one material");
             var other = InstrumentSnapshot.read(open(InstrumentSnapshot.viewer(), 4));
@@ -180,7 +184,8 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             player.click("Print");
         });
         test.later(19, () -> {
-            test.expect(!printer.running() && printer.contents().size() == 2 && "1 / 2".equals(player.text("Page"))
+            test.expect(!printer.running() && printer.contents().size() == 3
+                && printer.contents().contains(new ItemStack(BlueprintStation.POWDER)) && "1 / 2".equals(player.text("Page"))
                 && "90° · Mirror X".equals(player.text("Transform")) && "1 × 1 × 6".equals(player.text("Dimensions"))
                 && "X 2  Y 1  Z -1".equals(player.text("Offset")), "rotation and offsets update before preview approval");
             player.click("Preview");
@@ -195,6 +200,8 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         });
         test.later(32, () -> player.click("Print"));
         test.later(38, () -> {
+            test.expect(printer.shots() == 399 && player.text("PreviewTip").contains("399"),
+                "the screen reports the remaining loaded placements");
             test.expect(printer.running() && printer.progress() == 1 && player.seen().contains("#Fill0")
                 && !player.seen().contains("#TopIdle") && "1 / 6".equals(player.text("Progress")),
                 "confirm after looking at the site to move the pen and count the first block");
@@ -408,10 +415,11 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         var at = new Vector3i(x + 4, y, z + 4);
         for (int i = 0; i < STRIP.size(); i++) Blocks.place(world, x + 4 + i, y + 3, z + 9, "air", RotationTuple.NONE);
         var stock = printer.contents();
+        int shots = printer.shots();
         printer.configure(world, at, new int[]{0, 0, 0, 3, 5});
         for (String key : List.of("Preview", "Print")) printer.click(world, at.x, at.y, at.z, player.ref(), key);
         test.later(4, () -> {
-            test.expect(!printer.running() && printer.progress() == STRIP.size() && stock.equals(printer.contents()),
+            test.expect(!printer.running() && printer.progress() == STRIP.size() && stock.equals(printer.contents()) && shots == printer.shots(),
                 "a creative visitor prints six cells in one batch with no payment");
             for (int i = 0; i < STRIP.size(); i++) {
                 test.expect(STRIP.get(i).equals(Blocks.type(world, x + 4 + i, y + 3, z + 9).getId()),

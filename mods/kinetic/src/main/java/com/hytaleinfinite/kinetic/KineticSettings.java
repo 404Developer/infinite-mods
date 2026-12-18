@@ -241,6 +241,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("RequireTrainConductor", Codec.BOOLEAN),
             (s, v) -> s.requireTrainConductor = v, s -> s.requireTrainConductor)
         .documentation("Require a Burner or a seated creature at Train Controls for every timetable, including older routes. Manual and numbered lines remain available.").add()
+        .append(new KeyedCodec<>("PrinterPlacementsPerPowder", Codec.INTEGER),
+            (s, v) -> s.printerPlacementsPerPowder = Math.clamp(v, 0, 65535), s -> s.printerPlacementsPerPowder)
+        .documentation("Successful survival placements per Boom Powder at a Blueprint Printer or Symmetry Mirror. Set to zero to disable fuel.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -363,6 +366,8 @@ public final class KineticSettings {
 
     private boolean requireTrainConductor;
 
+    private int printerPlacementsPerPowder = 400;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -429,6 +434,7 @@ public final class KineticSettings {
     public boolean trainImpacts() { return trainImpacts; }
     public boolean trainCrashes() { return trainCrashes; }
     public boolean requireTrainConductor() { return requireTrainConductor; }
+    public int printerPlacementsPerPowder() { return printerPlacementsPerPowder; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

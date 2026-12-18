@@ -42,6 +42,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     public static final int MATERIALS = BlueprintPlan.MATERIALS;
     public static final int MAX_LAYOUT = 4 * BlueprintPlan.MAX_BLOCKS; // A cross mirror uses four copies.
     private static final int INTERVAL = 15;
+    public static final String POWDER = "Ingredient_Powder_Boom";
     public enum Mode { STRICT, FILL, REPLACE }
 
     public static final BuilderCodec<BlueprintStation> CODEC = BuilderCodec.builder(BlueprintStation.class, BlueprintStation::new)
@@ -73,6 +74,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         .documentation("Allow extraction of plain materials through neighbouring automation ports.").add()
         .append(new KeyedCodec<>("SkipMissing", Codec.BOOLEAN), (s, v) -> s.skip = v, s -> s.skip)
         .documentation("Keep looking for supplied blocks after a missing item.").add()
+        .append(new KeyedCodec<>("Shots", Codec.INTEGER), (s, n) -> s.shots = Math.clamp(n, 0, 65535), s -> s.shots)
+        .documentation("Remaining loaded placements. Loose powder stays in the tray.").add()
         .append(new KeyedCodec<>("Progress", Codec.INTEGER), (s, v) -> s.cursor = Math.clamp(v, 0, 4 * BlueprintPlan.MAX_BLOCKS),
             s -> s.cursor)
         .documentation("Cells checked in the last run. After loading, a new preview reconciles them against the world.").add()
@@ -89,6 +92,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private int turns, mirror;
     private int dx = 1, dy, dz;
     private int cursor;
+    private int shots;
 
     // Drawings are immutable in use. No session, permission, player or timer survives an unload.
     private boolean initialized;
@@ -164,7 +168,27 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
 
     public boolean accepts(int slot, @Nullable ItemStack stack) {
         if (slot == 0) return !running && BlueprintPlan.read(stack) != null;
-        return slot > 0 && slot < items.getCapacity() && supply(stack);
+        return slot > 0 && slot < items.getCapacity() && (powder(stack) || supply(stack));
+    }
+
+    public int shots() { return shots; }
+
+    void fired(int charge) {
+        shots = Math.max(0, shots + charge - 1);
+    }
+
+    static boolean powder(@Nullable ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && POWDER.equals(stack.getItemId()) && stack.isValid()
+            && stack.getQuantity() <= stack.getItem().getMaxStack()
+            && stack.equals(new ItemStack(POWDER, stack.getQuantity()));
+    }
+
+    public String fuel(World world, int x, int y, int z, PlayerRef player) {
+        int per = com.hytaleinfinite.kinetic.KineticSettings.current().printerPlacementsPerPowder();
+        if (BlueprintPlacement.crate(world, x, y, z)) return "Creative Crate · Free supplies";
+        if (player != null && com.hytaleinfinite.kinetic.logistics.SupplyCrate.creative(world, player)) return "Creative · Free supplies";
+        if (per == 0) return "No powder needed";
+        return shots == 0 ? "Boom Powder · " + per + " shots each" : "Boom Powder · " + shots + " shots left";
     }
 
     public static boolean supply(@Nullable ItemStack stack) {
@@ -180,7 +204,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             private final ContainerPort input = new ContainerPort(List.of(items), List.of());
 
             @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
-                return supply(stack) ? input.insert(stack, simulate) : 0;
+                return powder(stack) || supply(stack) ? input.insert(stack, simulate) : 0;
             }
 
             @Override public boolean canExtract() { return false; }
@@ -431,6 +455,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         copy.dy = dy;
         copy.dz = dz;
         copy.cursor = cursor;
+        copy.shots = shots;
         copy.pull = pull;
         copy.skip = skip;
         Containers.copy(items, copy.items);

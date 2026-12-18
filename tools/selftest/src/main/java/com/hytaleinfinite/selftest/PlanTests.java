@@ -127,6 +127,10 @@ record PlanTests(SelfTest test, World world, int x, int y, int z) {
                 player.click("Stack");
             });
             test.later(106, () -> {
+                var bench = BlueprintStation.at(world, x - 3, y - 1, z);
+                test.expect(bench != null && bench.running() && bench.progress() == 0 && bench.contents().size() == 2
+                    && bench.status().contains("Boom Powder"), "missing fuel holds the entire supply and waits");
+                if (bench != null) bench.inventory().setItemStackForSlot((short) 2, new ItemStack(BlueprintStation.POWDER));
                 test.expect(player.text("Status").startsWith("Missing") && count(CASING, bag, bar) == 6
                     && card.equals(bar.getItemStack(slot)), "incompatible filters never replace recipe requirements or consume the card");
                 player.click("Rule0");

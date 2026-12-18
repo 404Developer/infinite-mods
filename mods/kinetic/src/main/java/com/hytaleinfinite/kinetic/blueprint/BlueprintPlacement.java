@@ -20,6 +20,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
+import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import java.util.List;
 import org.joml.Vector3i;
@@ -36,7 +38,7 @@ final class BlueprintPlacement {
     }
 
     enum Step {
-        PLACED(false), WAITING(true), OCCUPIED(true), DENIED(false), CHANGED(false), BLOCKED(false), SETTINGS(false);
+        PLACED(false), WAITING(true), FUEL(true), OCCUPIED(true), DENIED(false), CHANGED(false), BLOCKED(false), SETTINGS(false);
 
         final boolean retry;
         Step(boolean retry) { this.retry = retry; }
@@ -44,6 +46,7 @@ final class BlueprintPlacement {
         String reason(BlueprintPlan.Cell cell, Vector3i at) {
             String reason = switch (this) {
                 case WAITING -> "Need " + Format.items(new ItemStack(cell.item(), 1));
+                case FUEL -> "Need Boom Powder in Supply";
                 case OCCUPIED -> "Stand clear of " + BlueprintPreview.coordinates(at);
                 case DENIED -> "Refused at " + BlueprintPreview.coordinates(at);
                 case CHANGED -> "Site changed · Preview again";
@@ -71,7 +74,7 @@ final class BlueprintPlacement {
 
     private static boolean offers(ItemPort port, String id) {
         return port.canExtract() && !ItemStack.isEmpty(port.extract(1,
-            s -> id.equals(s.getItemId()) && BlueprintStation.supply(s), true));
+            s -> id.equals(s.getItemId()) && (BlueprintStation.powder(s) || BlueprintStation.supply(s)), true));
     }
 
     static boolean creative(World world, BlueprintPreview job) {
@@ -107,6 +110,9 @@ final class BlueprintPlacement {
         if (player == null) return Step.CHANGED;
         boolean free = free(world, job, x, y, z);
         if (!free && supply(station, world, x, y, z, cell.item()) == null) return Step.WAITING;
+        int rate = free ? 0 : KineticSettings.current().printerPlacementsPerPowder();
+        boolean reload = rate > 0 && station.shots() == 0;
+        if (reload && supply(station, world, x, y, z, BlueprintStation.POWDER) == null) return Step.FUEL;
 
         // Reacquire the port after both permission checks. An event listener may move inventory,
         // remove the machine, revise the layout or redirect the requested block.
@@ -127,8 +133,16 @@ final class BlueprintPlacement {
             s -> cell.item().equals(s.getItemId()) && BlueprintStation.supply(s), false);
         if (!free && ItemStack.isEmpty(paid)) return Step.WAITING;
         boolean attempted = false, placed = false;
+        ItemPort hopper = null;
+        ItemStack cartridge = null;
         try {
             if (!free && !unit.equals(paid)) return Step.WAITING;
+            if (reload) {
+                hopper = supply(station, world, x, y, z, BlueprintStation.POWDER);
+                if (hopper == null) return Step.FUEL;
+                cartridge = hopper.extract(1, BlueprintStation::powder, false);
+                if (!BlueprintStation.powder(cartridge) || cartridge.getQuantity() != 1) return Step.FUEL;
+            }
             if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
                     || free != free(world, job, x, y, z) || !edit.allowed(world) || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())
                     || !player.equals(BlueprintPreview.owner(world, job.viewer)) || SignalInputs.level(world, x, y, z) != 0)
@@ -136,6 +150,10 @@ final class BlueprintPlacement {
             attempted = true;
             placed = edit.write(world, x, y, z, free);
             if (!placed) return Step.BLOCKED;
+            if (rate > 0) {
+                station.fired(reload ? rate : 0);
+                BlockEntities.markChanged(world, x, y, z);
+            }
             if (!cell.settings().isEmpty()) {
                 boolean restored = CraftingPlan.ID.equals(cell.item()) ? CraftingPlan.restore(world, target, cell.settings())
                     : ControlNotes.restore(world, target, cell.item(), cell.settings());
@@ -143,11 +161,18 @@ final class BlueprintPlacement {
             }
             return Step.PLACED;
         } finally {
-            if (!placed && paid != null && (!attempted || !job.matches(world, index, target))) {
-                int given = source.canInsert() ? source.insert(paid, false) : 0;
-                if (given < paid.getQuantity()) DroppedItems.scatter(world, x, y, z,
-                    List.of(paid.withQuantity(paid.getQuantity() - given)));
+            if (!placed && (!attempted || !job.matches(world, index, target))) {
+                refund(world, station, x, y, z, hopper, cartridge);
+                refund(world, station, x, y, z, source, paid);
             }
         }
+    }
+
+    private static void refund(World world, BlueprintStation station, int x, int y, int z, ItemPort port, ItemStack item) {
+        if (ItemStack.isEmpty(item)) return;
+        int given = port != null && port.canInsert() && BlueprintStation.at(world, x, y, z) == station
+            ? port.insert(item, false) : 0;
+        if (given < item.getQuantity()) DroppedItems.scatter(world, x, y, z,
+            List.of(item.withQuantity(item.getQuantity() - given)));
     }
 }
