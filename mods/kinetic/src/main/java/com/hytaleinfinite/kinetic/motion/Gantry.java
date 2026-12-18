@@ -355,6 +355,7 @@ final class Gantry {
     }
 
     private static boolean supported(World world, long[] load, Direction way, boolean stopped) {
+        LongSet members = null;
         for (long part : load) {
             String name = id(world, part);
             if (MobileWorkshop.CAR.equals(name) && part != load[0]) {
@@ -363,6 +364,10 @@ final class Gantry {
             if (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) {
                 Direction side = facing(world, part);
                 long socket = BlockPos.offset(part, side.opposite());
+                if (part != load[0] && GANTRY.equals(id(world, socket)) && facing(world, socket).axis() != side.axis()) {
+                    if (members == null) members = new LongOpenHashSet(load);
+                    if (members.contains(socket)) continue;
+                }
                 if (side.axis() == way.axis() || !shaft(world, socket, way))
                     return AssemblyIssue.fail(world, socket, "Missing carriage support");
                 if (!stopped && !shaft(world, BlockPos.offset(socket, way), way)) {

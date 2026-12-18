@@ -72,6 +72,20 @@ public final class LinearMotion {
             SignalReadings.register(name, LinearMotion::read);
         }
         SignalInputs.register(GANTRY);
+        BlockMotion.registerFitting(GANTRY, (world, from) -> {
+            LinearDrive drive = LinearDrive.at(world, from);
+            if (drive == null || drive.passage != null || drive.servicing != 0) return null;
+            boolean reverse = drive.reverse;
+            double travel = drive.travel;
+            return (where, pos) -> {
+                LinearDrive next = LinearDrive.at(where, pos);
+                if (next == null || !GANTRY.equals(id(where, pos))) return false;
+                next.reverse = reverse;
+                next.travel = travel;
+                changed(where, pos);
+                return true;
+            };
+        });
         SignalInputs.register(STICKER, LinearMotion::pulse);
         SignalOutputs.register(CONTACT, LinearMotion::contact);
         BlockMotion.registerFitting(STICKER, (world, from) -> {
@@ -126,6 +140,8 @@ public final class LinearMotion {
         LongOpenHashSet drums = new LongOpenHashSet();
         try {
             for (long pos : drives) {
+                // A nested drive must not spend a second step at a freshly occupied position.
+                if (claimed.contains(pos)) continue;
                 LinearDrive drive = LinearDrive.at(world, pos);
                 if (drive == null) {
                     continue;

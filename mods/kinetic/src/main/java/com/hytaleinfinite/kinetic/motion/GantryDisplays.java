@@ -244,14 +244,21 @@ public final class GantryDisplays {
 
     /** No need to keep entities on an unattended screw with only plain building materials. */
     static boolean keepRig(World world, long[] load) {
+        boolean visible = false;
         for (long pos : load) {
             String part = id(world, pos);
-            if (CAR.equals(part) || CONTROL.equals(part) || MobileWorkshop.attachment(part)) return true;
-            for (var viewer : world.getPlayerRefs()) {
-                if (tracks(world, pos, viewer)) return true;
+            // At rest the child carriage needs its own display and can take a different path.
+            if (GANTRY.equals(part)) return false;
+            if (visible) continue;
+            visible = CAR.equals(part) || CONTROL.equals(part) || MobileWorkshop.attachment(part);
+            if (!visible) for (var viewer : world.getPlayerRefs()) {
+                if (tracks(world, pos, viewer)) {
+                    visible = true;
+                    break;
+                }
             }
         }
-        return false;
+        return visible;
     }
 
     /** Attach new parts and release removed ones at rest without starting a trip or resetting a stroke. */

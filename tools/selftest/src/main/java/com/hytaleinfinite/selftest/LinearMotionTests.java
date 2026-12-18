@@ -50,6 +50,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, this::clear);
         test.step(18, this::build);
         new MountedMachineTests(test, world, x + 19, y + 1, z + 22).schedule();
+        nested();
         test.step(25, this::start);
         test.step(36, this::travelling);
         test.step(78, this::out);
@@ -246,6 +247,52 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
             "two matching chassis select their own rows just once");
         test.expect(MotionGroup.discover(world, pos(15, 4, 6), pos(15, 4, 5)).length == 2,
             "adhesive carries a side block without swallowing the drive");
+    }
+
+    private void nested() {
+        test.step(18, () -> {
+            for (int i = 17; i <= 21; i++) for (int j = 4; j <= 8; j++) {
+                for (int h = 10; h <= 13; h++) if (!is(i, h, j, BlockType.EMPTY_KEY)) air(i, h, j);
+            }
+            put(17, 11, 4, MOTOR, EAST);
+            speed(17, 11, 4, 0);
+            for (int i = 18; i <= 21; i++) put(i, 11, 4, GANTRY, EAST);
+            put(18, 11, 5, CARRIAGE, SOUTH);
+            for (int j = 6; j <= 8; j++) put(18, 11, j, GANTRY, SOUTH);
+            put(18, 12, 6, CARRIAGE, UP);
+            put(18, 13, 6, STONE, UP);
+            put(19, 11, 8, FIXED, UP);
+        });
+        test.step(25, () -> speed(17, 11, 4, 128));
+        test.step(45, () -> {
+            test.expect(is(18, 11, 5, CARRIAGE) && is(18, 11, 8, GANTRY) && is(18, 13, 6, STONE),
+                "an obstruction on the far tip of a nested screw holds both axes");
+            air(19, 11, 8);
+        });
+        test.step(85, () -> {
+            var drive = drive(18, 11, 4);
+            test.expect(is(21, 11, 5, CARRIAGE) && is(21, 11, 6, GANTRY) && is(21, 11, 8, GANTRY)
+                && is(21, 12, 6, CARRIAGE) && is(21, 13, 6, STONE) && is(18, 11, 8, BlockType.EMPTY_KEY),
+                "one gantry carries a perpendicular screw, carriage and payload · " + drive.status() + " · " + drive.issue());
+            put(18, 10, 4, SIGNAL, UP);
+        });
+        test.step(146, () -> {
+            var drive = drive(21, 11, 6);
+            test.expect(is(21, 11, 5, CARRIAGE) && is(21, 12, 8, CARRIAGE) && is(21, 13, 8, STONE)
+                && is(21, 13, 6, BlockType.EMPTY_KEY), "the braked parent powers the nested axis · "
+                    + (drive == null ? "missing screw" : drive.status() + " · " + drive.issue()));
+            speed(17, 11, 4, -128);
+        });
+        test.step(199, () -> {
+            test.expect(is(21, 13, 6, STONE) && is(21, 13, 8, BlockType.EMPTY_KEY), "return the child independently");
+            air(18, 10, 4);
+        });
+        test.step(250, () -> {
+            test.expect(is(18, 11, 5, CARRIAGE) && is(18, 11, 8, GANTRY)
+                && is(18, 12, 6, CARRIAGE) && is(18, 13, 6, STONE) && is(21, 13, 6, BlockType.EMPTY_KEY),
+                "releasing the brake returns the whole machine without duplicate cargo");
+            speed(17, 11, 4, 0);
+        });
     }
 
     private void start() {

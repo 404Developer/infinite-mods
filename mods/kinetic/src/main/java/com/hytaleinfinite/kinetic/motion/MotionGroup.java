@@ -229,7 +229,11 @@ public final class MotionGroup {
                     }
                     continue;
                 }
-                boolean joins = ADHESIVE.equals(name) || ADHESIVE.equals(neighbour)
+                // Take the complete nested screw, including every saddle riding on it.
+                // Its own power comes through the outer carriage once that screw is braked.
+                boolean nested = carriesHolds && GANTRY.equals(name) && (side.axis() == forward.axis()
+                    ? Gantry.shaft(world, near, forward) : Gantry.rides(world, near, side));
+                boolean joins = nested || ADHESIVE.equals(name) || ADHESIVE.equals(neighbour)
                     || RADIAL.equals(neighbour) && side.axis() != facing(world, near).axis()
                     || (CARRIAGE.equals(name) || MobileWorkshop.CAR.equals(name)) && forward == side
                     || workshop && MobileWorkshop.mounted(name) && MobileWorkshop.mounted(neighbour)
