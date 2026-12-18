@@ -156,17 +156,24 @@ final class ToolboxShortcuts {
         }
 
         boolean allowed(World world, Ref<EntityStore> actor) {
-            if (!present(world, actor)) return false;
-            var store = actor.getStore();
-            var manager = store.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
-            var block = Blocks.type(world, pos.x, pos.y, pos.z);
-            if (manager == null || block == null || block.isUnknown()) return false;
-            var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, store);
-            var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(pos), block);
-            store.invoke(actor, event);
-            return !event.isCancelled() && pos.equals(event.getTargetBlock()) && block == Blocks.type(world, pos.x, pos.y, pos.z)
-                && present(world, actor);
+            return ToolboxShortcuts.allowed(world, actor, pos, box);
         }
+    }
+
+    /** Recheck an open drawer or saved link against the same use hook as the wheel. */
+    static boolean allowed(World world, Ref<EntityStore> actor, Vector3i pos, Toolbox box) {
+        if (!actor.isValid() || actor.getStore() != world.getEntityStore().getStore()
+                || !ToolboxPage.near(actor, pos) || Toolbox.at(world, pos.x, pos.y, pos.z) != box) return false;
+        var store = actor.getStore();
+        var manager = store.getComponent(actor, InteractionModule.get().getInteractionManagerComponent());
+        var block = Blocks.type(world, pos.x, pos.y, pos.z);
+        if (manager == null || block == null || block.isUnknown()) return false;
+        var context = InteractionContext.forInteraction(manager, actor, InteractionType.Use, store);
+        var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(pos), block);
+        store.invoke(actor, event);
+        return !event.isCancelled() && pos.equals(event.getTargetBlock()) && event.getBlockType() == block
+            && actor.isValid() && actor.getStore() == store && ToolboxPage.near(actor, pos)
+            && block == Blocks.type(world, pos.x, pos.y, pos.z) && Toolbox.at(world, pos.x, pos.y, pos.z) == box;
     }
 
     private static List<Nearby> nearby(World world, Ref<EntityStore> actor) {

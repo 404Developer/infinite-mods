@@ -66,6 +66,8 @@ public final class ToolboxLinks implements Component<EntityStore> {
         .build();
 
     private final Map<Short, Link> links = new TreeMap<>();
+    // Leave bindings in place across a temporary denial. Never persist the retry clock.
+    private final Map<Short, Long> retry = new TreeMap<>();
 
     private void read(Link[] saved) {
         for (var link : saved) {
@@ -98,9 +100,10 @@ public final class ToolboxLinks implements Component<EntityStore> {
         link.pos = BlockPos.pack(pos.x, pos.y, pos.z);
         link.item = item.withQuantity(1);
         links.put(slot, link);
+        retry.remove(slot);
     }
 
-    void unlink(short slot) { links.remove(slot); }
+    void unlink(short slot) { links.remove(slot); retry.remove(slot); }
 
     boolean linked(short slot) { return links.containsKey(slot); }
 
@@ -124,16 +127,17 @@ public final class ToolboxLinks implements Component<EntityStore> {
         var at = body.getPosition();
         // A native inventory callback may remove a link, change the player's inventory or replace the box.
         for (var link : links.values().toArray(Link[]::new)) {
+            if (!ref.isValid()) return;
             if (!link.world.equals(world.getWorldConfig().getUuid())) continue;
             short slot = (short) link.slot;
             if (links.get(slot) != link) continue;
             if (slot >= bar.getCapacity()) {
-                links.remove(slot);
+                unlink(slot);
                 continue;
             }
             var held = bar.getItemStack(slot);
             if (!ItemStack.isEmpty(held) && !Toolbox.same(held, link.item)) {
-                links.remove(slot);
+                unlink(slot);
                 continue;
             }
             int x = BlockPos.x(link.pos), y = BlockPos.y(link.pos), z = BlockPos.z(link.pos);
@@ -141,19 +145,28 @@ public final class ToolboxLinks implements Component<EntityStore> {
             var box = Toolbox.at(world, x, y, z);
             if (box == null) {
                 var block = Blocks.withoutState(Blocks.type(world, x, y, z));
-                if (block != null && !block.getId().startsWith("Kinetic_Toolbox_")) links.remove(slot);
+                if (block != null && !block.getId().startsWith("Kinetic_Toolbox_")) unlink(slot);
                 continue;
             }
             if (!link.box.equals(box.linkId)) {
-                links.remove(slot);
+                unlink(slot);
                 continue;
             }
             int target = Math.ceilDiv(link.item.getItem().getMaxStack(), 2);
             int count = ItemStack.isEmpty(held) ? 0 : held.getQuantity();
-            if (count == target) continue;
+            if (count == target || world.getTick() < retry.getOrDefault(slot, 0L)) continue;
+            if (count > target ? box.store(held, true) == 0 : box.find(link.item, false) < 0) continue;
+            var pos = new Vector3i(x, y, z);
+            if (!ToolboxShortcuts.allowed(world, ref, pos, box)) {
+                if (links.get(slot) == link) retry.put(slot, world.getTick() + Math.max(1, world.getTps()));
+                continue;
+            }
+            retry.remove(slot);
             BooleanSupplier live = () -> links.get(slot) == link && ref.isValid() && store.getComponent(ref, type) == this
                 && store.getComponent(ref, InventoryComponent.Hotbar.getComponentType()) == hotbar && bar == hotbar.getInventory()
-                && Toolbox.at(world, x, y, z) == box;
+                && ToolboxPage.near(ref, pos) && Toolbox.at(world, x, y, z) == box;
+            // A protection listener may have changed the player's slot or replaced the drawer.
+            if (!live.getAsBoolean() || !java.util.Objects.equals(held, bar.getItemStack(slot))) continue;
             int moved = count > target ? box.deposit(bar, slot, target, live)
                 : box.supply(box.find(link.item, false), bar, slot, target, live);
             if (moved > 0) ToolboxUse.changed(world, box, x, y, z);

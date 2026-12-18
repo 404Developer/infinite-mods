@@ -202,14 +202,22 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
         test.later(13, () -> {
             test.expect(visitor.hasPage() && visitor.text("Choice").equals("Drawer 2     /     Hotbar " + (spare + 1)),
                 "choose by grid cell · " + visitor.hasPage() + " / " + visitor.text("Choice"));
+            CanisterTests.FORBID.set(new Vector3i(at));
             visitor.click("Take");
         });
-        test.later(17, () -> {
+        test.later(16, () -> {
+            CanisterTests.FORBID.remove();
+            test.expect(ItemStack.isEmpty(bar.getItemStack(spare)) && box().count(1) == 4
+                && "Toolbox unavailable".equals(visitor.text("Notice")),
+                "a protection veto on an open drawer leaves stock and hotbar unchanged · " + visitor.text("Notice"));
+            visitor.click("Take");
+        });
+        test.later(19, () -> {
             test.expect(sample.equals(bar.getItemStack(spare)) && ItemStack.isEmpty(bar.getItemStack(active))
                 && box().count(1) == 0, "take only from the selected drawer into the chosen slot · " + visitor.text("Notice") + " / " + bar.getItemStack(spare) + " / " + box().count(1));
             visitor.click("Store");
         });
-        test.later(21, () -> {
+        test.later(22, () -> {
             test.expect(ItemStack.isEmpty(bar.getItemStack(spare)) && box().count(1) == 4,
                 "return the chosen slot without moving other items");
             visitor.click("Drawer1", 0, true);

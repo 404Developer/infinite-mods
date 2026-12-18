@@ -656,11 +656,33 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
             test.later(3, () -> {
                 test.expect(new ItemStack(CYAN, target).equals(bar.getItemStack(slot)) && box.count(0) == maxCrystals - target - 1,
                     "draw exactly the missing unit back from matching stock");
+                CanisterTests.FORBID.set(new Vector3i(boxAt));
+                bar.setItemStackForSlot(slot, new ItemStack(CYAN, target - 2), false);
+            });
+            test.later(5, () -> {
+                CanisterTests.FORBID.remove();
+                test.expect(new ItemStack(CYAN, target - 2).equals(bar.getItemStack(slot))
+                    && box.count(0) == maxCrystals - target - 1, "a revoked link cannot take items from a drawer");
+            });
+            test.later(world.getTps() + 6, () -> {
+                test.expect(new ItemStack(CYAN, target).equals(bar.getItemStack(slot))
+                    && box.count(0) == maxCrystals - target - 3, "the link resumes after protection allows use again");
+                CanisterTests.FORBID.set(new Vector3i(boxAt));
+                bar.setItemStackForSlot(slot, new ItemStack(CYAN, target + 1), false);
+            });
+            test.later(world.getTps() + 8, () -> {
+                CanisterTests.FORBID.remove();
+                test.expect(new ItemStack(CYAN, target + 1).equals(bar.getItemStack(slot))
+                    && box.count(0) == maxCrystals - target - 3, "a revoked link cannot deposit excess into a drawer");
+            });
+            test.later(2 * world.getTps() + 9, () -> {
+                test.expect(new ItemStack(CYAN, target).equals(bar.getItemStack(slot))
+                    && box.count(0) == maxCrystals - target - 2, "the next permitted deposit happens exactly once");
                 box.extract(maxCrystals, s -> CYAN.equals(s.getItemId()), false);
                 bar.setItemStackForSlot(slot, new ItemStack(CYAN, 8), false);
             });
             int second = Math.max(1, world.getTps());
-            int refill = second * 2 / 3 + 2;
+            int refill = 2 * second + 14;
             int polish = refill + second + 5;
             int reach = polish + second + 3;
             test.later(refill, () -> {

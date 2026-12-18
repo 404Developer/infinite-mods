@@ -84,6 +84,10 @@ public final class ToolboxPage extends BlockScreen {
     }
 
     @Override protected void click(@Nonnull String button) {
+        if (!ToolboxShortcuts.allowed(world, actor, pos, box) || !isThere()) {
+            notice = "Toolbox unavailable";
+            return;
+        }
         var store = actor.getStore();
         var links = store.getComponent(actor, ToolboxLinks.type);
         var sample = box.first(drawer);
