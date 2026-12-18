@@ -223,6 +223,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CartCouplingRange", Codec.INTEGER),
             (s, v) -> s.cartCouplingRange = Math.clamp(v, 1, 32), s -> s.cartCouplingRange)
         .documentation("Maximum distance between two parked Workshop Carts on a level straight.").add()
+        .append(new KeyedCodec<>("RailMap", Codec.BOOLEAN),
+            (s, v) -> s.railMap = v, s -> s.railMap)
+        .documentation("Show loaded trains and named stops in map range. A held signal also reveals track markers for that gauge.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -333,6 +336,8 @@ public final class KineticSettings {
 
     private int cartCouplingRange = 32;
 
+    private boolean railMap = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -393,6 +398,7 @@ public final class KineticSettings {
     public int gaugeRestockSeconds() { return gaugeRestockSeconds; }
     public int elevatorRange() { return elevatorRange; }
     public int cartCouplingRange() { return cartCouplingRange; }
+    public boolean railMap() { return railMap; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

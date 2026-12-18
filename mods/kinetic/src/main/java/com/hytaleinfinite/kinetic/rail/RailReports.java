@@ -33,7 +33,7 @@ public final class RailReports {
     private record Arrivals(long until, Map<Long, List<Arrival>> rows) {}
     private static final Map<World, Arrivals> boards = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private static String name(Wagon head) {
+    static String name(Wagon head) {
         if (!head.trainName.isEmpty()) return head.trainName;
         if (head.schedule != null && !head.schedule.title().isEmpty()) return head.schedule.title();
         return "Line " + head.line;

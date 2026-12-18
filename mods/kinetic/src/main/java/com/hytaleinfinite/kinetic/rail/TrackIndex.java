@@ -60,8 +60,10 @@ final class TrackIndex {
         return visible;
     }
 
-    void showSections(World world) {
-        if (regions.isEmpty() || world.getTick() % Math.max(1, world.getTps() / 4) != 0) return;
+    void showSections(World world, RailMap map) {
+        if (world.getTick() % Math.max(1, world.getTps() / 4) != 0) return;
+        map.beginView();
+        if (regions.isEmpty()) return;
         for (var player : world.getPlayerRefs()) {
             var ref = player.getReference();
             if (ref == null || !ref.isValid()) continue;
@@ -73,6 +75,7 @@ final class TrackIndex {
                 if (Railways.TRACKS.get(i).get(Rail.SIGNAL).equals(stack.getItemId())) gauge = i;
             }
             if (gauge < 0) continue;
+            map.view(player.getUuid(), gauge);
             var transform = store.getComponent(ref, TransformComponent.getComponentType());
             if (transform == null) continue;
             var marks = sections(world, nearby(transform.getPosition()), gauge);

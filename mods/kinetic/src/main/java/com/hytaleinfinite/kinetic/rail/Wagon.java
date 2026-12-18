@@ -133,6 +133,7 @@ public final class Wagon {
     // World-local display and scheduling data. No clocks elapse while unloaded.
     final TrainSpeed drive = new TrainSpeed();
     boolean manual;
+    long mapId;
     long display;
     final RailEffects effects = new RailEffects();
     long displayPos;

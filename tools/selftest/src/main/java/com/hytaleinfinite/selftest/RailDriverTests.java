@@ -1055,6 +1055,8 @@ final class RailDriverTests {
         });
     }
 
+    private String mapId;
+
     private void departure(PretendPlayer player, Runnable then) {
         var actor = player.ref().getReference();
         for (int i = 4; i <= 15; i++) {
@@ -1079,6 +1081,7 @@ final class RailDriverTests {
             var order = RailDispatch.order(world, first);
             test.expect(at(5, LINE).phase() == 0 && order != null && order.remaining() < 0,
                 "the platform holds indefinitely with no passenger");
+            mapId = RailMapTests.station(test, world, player, x, z + LINE);
             test.expect(RailRiders.board(world, actor, x + 5, y, z + LINE), "one live passenger boards the waiting train");
         });
         test.later(39, () -> {
@@ -1091,6 +1094,7 @@ final class RailDriverTests {
                 "the station template survives reload independently of progress on its train");
         });
         test.later(118, () -> {
+            RailMapTests.moving(test, world, player, x, z + LINE, mapId);
             double peak = 0;
             for (int i = 5; i <= 13; i++) peak = Math.max(peak, at(i, LINE).speed());
             test.expect(mounted(actor) && Math.abs(peak - 1.4) < .0001,
@@ -1186,6 +1190,7 @@ final class RailDriverTests {
         });
         bar.getInventory().setItemStackForSlot(slot, new ItemStack(Railways.TRACK.get(Rail.SIGNAL)));
         test.later(16, () -> {
+            RailMapTests.signal(test, world, player, x, z + LINE, true);
             Integer a = marks.get(4), b = marks.get(8);
             test.expect(a != null && b != null && a.equals(marks.get(5)) && b.equals(marks.get(7)) && !a.equals(b),
                 "a held signal colours both sides according to their section · " + marks);
@@ -1196,6 +1201,7 @@ final class RailDriverTests {
             marks.clear();
             test.later(12, () -> {
                 PacketAdapters.deregisterOutbound(watcher);
+                RailMapTests.signal(test, world, player, x, z + LINE, false);
                 test.expect(marks.isEmpty(), "putting the signal away ends the private track view");
                 prepare();
                 then.run();

@@ -30,6 +30,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
     private static final class Yard {
         // Gaps are real reservations and participate in broken-link recovery, but have no display.
         final TrackIndex tracks = new TrackIndex();
+        final RailMap map = new RailMap();
         final LongOpenHashSet cars = new LongOpenHashSet();
         final Long2IntOpenHashMap frames = new Long2IntOpenHashMap();
         final LongOpenHashSet controllers = new LongOpenHashSet();
@@ -83,7 +84,9 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         World world = buffer.getExternalData().getWorld();
         long key = BlockPos.pack(pos.x, pos.y, pos.z);
         RailBends.changed(world, key);
-        yard(world).tracks.add(key);
+        var yard = yard(world);
+        yard.tracks.add(key);
+        yard.map.add(key, rail);
         if (rail.occupied() || hasState(rail)) changed(world, key, rail);
     }
 
@@ -98,6 +101,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             Yard yard = yards.get(world);
             if (yard == null) return;
             yard.tracks.remove(key);
+            yard.map.remove(key);
             RailSections.remove(world, key);
             var removed = buffer.getComponent(ref, Rail.type);
             if (removed != null && removed.controller()) yard.controllers.add(key);
@@ -113,6 +117,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
     void changed(World world, long pos, Rail rail) {
         Yard yard = yard(world);
         RailSections.index(world, pos, rail);
+        if (rail.kind() == Rail.STOP) yard.map.station(pos, rail);
         yard.update(pos, rail);
         if (hasState(rail)) yard.dirty.add(pos);
         if (rail.kind() == Rail.CONTROLLER || rail.kind() == Rail.ASSEMBLER) yard.controllers.add(pos);
@@ -163,7 +168,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         RailBends.refresh(world);
         CouplerTakeup.tick(world);
         Yard yard = yard(world);
-        yard.tracks.showSections(world);
+        yard.tracks.showSections(world, yard.map);
         RailSections.rebuild(world, yard.cars);
         if (!yard.cars.isEmpty()) {
             long[] cars = yard.cars.toLongArray();
@@ -179,6 +184,7 @@ final class RailTraffic extends RefSystem<ChunkStore> {
                 }
             }
         }
+        yard.map.refresh(world, yard.cars);
         RailTickets.tick(world, yard.cars);
         RailSections.refresh(world, yard.dirty);
         ControllerRail.refresh(world, yard.controllers, yard.dirty);
