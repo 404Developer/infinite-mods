@@ -22,16 +22,25 @@ record Footprint(int left, int right, int top, int back, int front) {
     private static final Footprint ONE = new Footprint(0, 0, 0, 0, 0);
 
     @Nullable static Footprint of(BlockType type, RotationTuple rotation) {
+        return shape(type, rotation, false);
+    }
+
+    /** Live placement creates a new component from a real item. Nothing is copied from the original. */
+    @Nullable static Footprint live(BlockType type, RotationTuple rotation) {
+        return shape(type, rotation, true);
+    }
+
+    @Nullable private static Footprint shape(BlockType type, RotationTuple rotation, boolean live) {
         if (type == null) return null;
         var boxes = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
         if (boxes == null) return null;
         if (!boxes.protrudesUnitBox()) return ONE;
-        // Only upright rectangular pieces. Never synthesize an assembly or a second container.
         if (type.getVariantRotation() != VariantRotation.NESW || rotation.pitch() != Rotation.None
-                || rotation.roll() != Rotation.None || type.getBlockEntity() != null
+                || rotation.roll() != Rotation.None) return null;
+        if (!live && (type.getBlockEntity() != null
                 || type.getState() != null && !type.getState().getStateNames().isEmpty()
                 || type.getConnectedBlockRuleSet() != null
-                || type.getInteractions() != null && !type.getInteractions().isEmpty()) return null;
+                || type.getInteractions() != null && !type.getInteractions().isEmpty())) return null;
         var offsets = new HashSet<Vector3i>();
         offsets.add(new Vector3i());
         FillerBlockUtil.forEachFillerBlock(boxes.get(rotation.index()),
@@ -112,9 +121,9 @@ record Footprint(int left, int right, int top, int back, int front) {
     /** A reflection reverses the local right axis. Re-anchor the mirrored rectangle by its bounds. */
     static BlueprintPlan.Cell reflect(BlueprintPlan.Cell original, BlueprintPlan.Cell copy, int axis) {
         var type = BlockType.getAssetMap().getAsset(original.item());
-        var before = of(type, original.rotation());
+        var before = live(type, original.rotation());
         if (before == null || before.single()) return copy;
-        var after = of(type, copy.rotation());
+        var after = live(type, copy.rotation());
         if (after == null) return copy;
         int dx = (axis == 1 ? -before.right : before.left) - after.left;
         int dz = (axis == 2 ? -before.front : before.back) - after.back;

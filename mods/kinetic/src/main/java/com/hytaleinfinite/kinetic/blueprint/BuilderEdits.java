@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import org.joml.Vector3i;
 
-/** Single-cell edits made from the player's own stock, shared by the extension grip and live mirrors. */
+/** Single-item placements paid from the player's own stock, shared by the extension grip and live mirrors. */
 public final class BuilderEdits {
     private BuilderEdits() {}
 
@@ -39,8 +39,7 @@ public final class BuilderEdits {
                 || block.getMaterial() != BlockMaterial.Solid || block.getFarming() != null
                 || block.getExplosionConfig() != null || block.getDamageToEntities() > 0
                 || block.getFallingBlockSettings() != null || BlockBreaking.hardness(block) < 0) return false;
-        var footprint = Footprint.of(block, RotationTuple.NONE);
-        return footprint != null && footprint.single();
+        return Footprint.live(block, RotationTuple.NONE) != null;
     }
 
     static boolean supply(ItemStack stack) {
@@ -48,10 +47,13 @@ public final class BuilderEdits {
     }
 
     private static boolean allowed(World world, Vector3i at, String id, RotationTuple rotation) {
-        long pos = BlockPos.pack(at.x, at.y, at.z);
-        if (!clear(world, at) || !BlueprintMaterials.supported(world, pos, id, rotation)) return false;
+        if (!clear(world, at)) return false;
         var block = BlockType.getAssetMap().getAsset(id);
-        return KineticPlacement.decide(world, block, at, rotation, null, null, true).refusal() == null;
+        var shape = Footprint.live(block, rotation);
+        return shape != null && shape.clear(world, at.x, at.y, at.z, block, rotation, true)
+            && (!block.hasSupport() || block.shouldIgnoreSupportWhenPlaced()
+                || BlockMotion.canStand(world, BlockPos.pack(at.x, at.y, at.z), block, rotation))
+            && KineticPlacement.decide(world, block, at, rotation, null, null, true).refusal() == null;
     }
 
     private static boolean clear(World world, Vector3i at) {

@@ -180,6 +180,51 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true),
                 "a hidden belt end cannot be minted as a single machine");
             for (var p : java.util.List.of(source, copy)) Blocks.place(world, p.x, y - 1, z, "air", TURN);
+            bag.clear();
+            furniture(visitor, bag, then);
+        });
+    }
+
+    private void furniture(PretendPlayer visitor, ItemContainer bag, Runnable then) {
+        var source = new Vector3i(x + 4, y, z);
+        String bench = "Bench_WorkBench";
+        for (int column : new int[]{-4, -3, 3, 4}) Blocks.place(world, x + column, y - 1, z, STONE, TURN);
+        var item = new ItemStack(bench);
+        bag.setItemStackForSlot((short) 0, item);
+        bag.setItemStackForSlot((short) 1, item);
+        test.expect(BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true),
+            "place a workbench from physical stock");
+        test.later(7, () -> {
+            test.expect(bag.isEmpty() && bench.equals(Blocks.type(world, x - 3, y, z).getId())
+                    && Blocks.base(world, x - 4, y, z) == com.hytaleinfinite.api.world.BlockPos.pack(x - 3, y, z),
+                "a two-cell bench mirrors about its bounds and costs one spare item");
+            Blocks.place(world, x + 4, y, z, "air", TURN);
+            Blocks.place(world, x - 3, y, z, "air", TURN);
+            Blocks.place(world, x - 4, y, z, STONE, TURN);
+            bag.setItemStackForSlot((short) 0, item);
+            bag.setItemStackForSlot((short) 1, item);
+            test.expect(BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true),
+                "place across from an obstructed filler");
+        });
+        test.later(14, () -> {
+            test.expect(item.equals(bag.getItemStack((short) 1)) && rock(-4, 0, 0)
+                    && Blocks.isClear(Blocks.type(world, x - 3, y, z)),
+                "the whole bench requires clearance before purchasing the reflection");
+            Blocks.place(world, x + 4, y, z, "air", TURN);
+            Blocks.place(world, x - 4, y, z, "air", TURN);
+            bag.clear();
+            bag.setItemStackForSlot((short) 0, new ItemStack("Furniture_Crude_Door", 2));
+            test.expect(BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true),
+                "place an upright door as a single item");
+        });
+        test.later(21, () -> {
+            test.expect(bag.isEmpty() && Blocks.base(world, x - 4, y + 1, z)
+                    == com.hytaleinfinite.api.world.BlockPos.pack(x - 4, y, z),
+                "both cells of a reflected door share the second anchor");
+            for (int column : new int[]{-4, -3, 3, 4}) {
+                Blocks.place(world, x + column, y, z, "air", TURN);
+                Blocks.place(world, x + column, y - 1, z, "air", TURN);
+            }
             then.run();
         });
     }
