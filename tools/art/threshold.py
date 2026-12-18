@@ -135,7 +135,7 @@ def build_threshold():
     item = json.loads((items / "Kinetic_Chute.json").read_text(encoding="utf-8"))
     item["TranslationProperties"] = {k: f"kinetic.items.{KEY}.{k.lower()}" for k in ("Name", "Description")}
     item.update(Icon=f"Icons/ItemsGenerated/{KEY}.png", **b.held_item(b.KINETIC, KEY, carried))
-    ingredients = ("Kinetic_Plate_Bronze", "Ingredient_Bar_Copper", "Ingredient_Crystal_Red")
+    ingredients = ("Kinetic_Plate_Brass", "Ingredient_Bar_Copper", "Ingredient_Crystal_Red")
     item["Recipe"].update(OutputQuantity=1, Input=[{"ItemId": k, "Quantity": 1} for k in ingredients])
     block = item["BlockType"]
     block.pop("Supporting", None)

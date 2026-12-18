@@ -91,6 +91,7 @@ final class MechanicalCrafterTests {
     }
 
     private void build() {
+        new BrassTierTests(test).check();
         List<String> wrong = new ArrayList<>();
         for (var recipe : MechanicalRecipes.patterns()) {
             if (Item.getAssetMap().getAsset(recipe.output()) == null || MechanicalRecipes.find(String.join("/", recipe.rows())) != recipe) {

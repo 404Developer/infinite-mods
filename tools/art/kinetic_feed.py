@@ -121,7 +121,7 @@ def item(smart):
                      {"Type": "OpenCustomUI", "Page": {"Id": "Kinetic_Feed"}}]}})
     if smart:
         data["Recipe"].update(OutputQuantity=1, Input=[{"ItemId": k, "Quantity": 1} for k in
-                                                      ("Kinetic_Chute", "Kinetic_Plate_Bronze", "Ingredient_Crystal_Cyan")])
+                                                      ("Kinetic_Chute", "Kinetic_Plate_Brass", "Ingredient_Crystal_Cyan")])
         block["BlockEntity"]["Components"] = {"KineticChute": {"Smart": True}}
         block["Interactions"]["Use"]["Interactions"] = [{"Type": "Kinetic_Chute_Use"}]
         paused = chute(True)

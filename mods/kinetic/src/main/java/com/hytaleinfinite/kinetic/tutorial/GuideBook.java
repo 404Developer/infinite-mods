@@ -200,14 +200,14 @@ public final class GuideBook {
                 "Watch the head drop. Wait for it to lift and use the Depot with an empty hand to collect your plate.")),
 
         lesson("brass", "From calcite to brass", Section.PRODUCTION, Scene.PRESS,
-            "ferrule seed wheel sleeve copper valve fitting alloy",
+            "ferrule seed wheel sleeve copper valve fitting alloy crafter deployer filter tier",
             "Smelt Zinc Grit in a furnace or blast it in a fan stream.",
             step("Zinc_Grit", "Grit",
                 "At the Workbench, sort four blocks of calcite or calcite cobble. Milling calcite rubble also gives Zinc Grit."),
             step("Brass_Billet", "Billets",
-                "Mix one Zinc Bar and one copper bar in a heated Basin under a turning Mixer to get two Brass Billets."),
+                "One Zinc Bar and one copper bar make a billet at a Workbench or two in a heated Mixer. Use a billet to craft three Mechanical Crafters."),
             step("Brass_Ferrule", "Ferrules",
-                "Press a billet into a Brass Plate. Press that plate again for four Ferrules. Save two for a Seed Wheel.")),
+                "Press a billet into a Brass Plate for filters and controls. Press the plate again for four Ferrules. Use two in a Deployer.")),
 
         lesson("mill", "Grinding and crushing", Section.PRODUCTION, Scene.GEARS,
             "mill flour stone ore crushing wheels",

@@ -559,7 +559,7 @@ RECIPES = {
     EJECTOR: [("Kinetic_Depot", 1), ("Kinetic_Cogwheel", 1), ("Kinetic_Plate_Gold", 1)],
     HATCH: [("Kinetic_Plate_Iron", 2), ("Ingredient_Bar_Copper", 1)],
     FILTER: [("Kinetic_Plate_Iron", 1), ("Ingredient_Fibre", 2)],
-    ATTRIBUTE: [("Kinetic_Plate_Bronze", 1), ("Ingredient_Fibre", 2), ("Ingredient_Crystal_Cyan", 1)],
+    ATTRIBUTE: [("Kinetic_Plate_Brass", 1), ("Ingredient_Fibre", 2), ("Ingredient_Crystal_Cyan", 1)],
     WAND: [("Ingredient_Stick", 2), ("Ingredient_Bar_Copper", 1), ("Ingredient_Crystal_Cyan", 1)],
     TABLE: [("Kinetic_Riveted_Casing", 1), ("Ingredient_Bar_Iron", 1)],
     ARCH: [("Kinetic_Riveted_Casing", 1), ("Ingredient_Crystal_Yellow", 1), ("Ingredient_Bar_Copper", 1)],

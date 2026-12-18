@@ -39,6 +39,10 @@
       {
         "ItemId": "Ingredient_Crystal_Red",
         "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Brass_Ferrule",
+        "Quantity": 2
       }
     ],
     "OutputQuantity": 1,

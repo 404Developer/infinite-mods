@@ -45,7 +45,7 @@ items.Kinetic_Braced_Frame.description = Rugged Frame [===.] · Press to finish 
 items.Kinetic_Precision_Drive.name = Precision Drive
 items.Kinetic_Precision_Drive.description = Start with a Brass Plate. Apply a Cogwheel, a Shaft, then press. By default the fifth pass yields a drive 80% of the time, otherwise a recovered part.
 items.Kinetic_Control_Circuit.name = Control Circuit
-items.Kinetic_Control_Circuit.description = Fit to a Cogwheel in the Mechanical Crafter to make a Sequenced Gearshift.
+items.Kinetic_Control_Circuit.description = Fit to a Brass Ferrule in the Mechanical Crafter to make a Sequenced Gearshift.
 items.Kinetic_Molten_Blank.name = Molten Blank
 items.Kinetic_Molten_Blank.description = Tempered Sheet [=..] · Pour 500 mB of lava onto Cooled Magma. Press twice to seal a Tempered Sheet.
 items.Kinetic_Folded_Blank.name = Folded Blank
@@ -1588,7 +1588,7 @@ items.Kinetic_Brass_Billet.description = Use on a depot beneath a turning press 
 items.Kinetic_Plate_Brass.name = Brass Plate
 items.Kinetic_Plate_Brass.description = Right-click a stripped log for a Lacquer Casing. Start a Precision Drive by applying a Cogwheel. Also fits filtered funnels, upgrades chutes and presses into four ferrules.
 items.Kinetic_Brass_Ferrule.name = Brass Ferrule
-items.Kinetic_Brass_Ferrule.description = A sleeve for valves, harvesters and seed wheels. A Deployer can fit two to a fluid pipe or six to a shaft.
+items.Kinetic_Brass_Ferrule.description = A sleeve for Deployers, Packagers, valves, harvesters and seed wheels. A Deployer can fit two to a fluid pipe or six to a shaft.
 items.Kinetic_Seed_Meal.name = Seed Meal
 items.Kinetic_Seed_Meal.description = Mill hay or grind wheat with plant fibre at a Farmer's Workbench. Combine with a crop to save seed, or with dirt and fibre to feed the next row.
 items.Kinetic_Tree_Dressing.name = Tree Dressing

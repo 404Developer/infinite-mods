@@ -44,7 +44,10 @@ public final class MechanicalRecipes {
         Map.entry('v', "Kinetic_Speed_Gauge"),
         Map.entry('a', "Kinetic_Precision_Drive"),
         Map.entry('e', "Kinetic_Control_Circuit"),
-        Map.entry('r', "Kinetic_Rugged_Frame")
+        Map.entry('r', "Kinetic_Rugged_Frame"),
+        Map.entry('u', "Kinetic_Brass_Billet"),
+        Map.entry('y', "Kinetic_Plate_Brass"),
+        Map.entry('z', "Kinetic_Brass_Ferrule")
     );
 
     private static final List<Pattern> MACHINERY = List.of(
@@ -61,8 +64,8 @@ public final class MechanicalRecipes {
         recipe("Encased_Shaft", 1, ".b.", "isi"),
         recipe("Clutch", 1, "IsR"),
         recipe("Gearshift", 1, "IgR"),
-        recipe("Sequenced_Gearshift", 1, "bgR"),
-        recipe("Rotation_Speed_Controller", 1, "bvg"),
+        recipe("Sequenced_Gearshift", 1, "ygR"),
+        recipe("Rotation_Speed_Controller", 1, "avg"),
         recipe("Speed_Gauge", 1, "CsI"),
         recipe("Stress_Gauge", 1, "BsI"),
         recipe("Hand_Crank", 1, "TsB"),
@@ -71,20 +74,20 @@ public final class MechanicalRecipes {
         recipe("Pulse_Extender", 1, "CCC", "bR."),
         recipe("Powered_Latch", 1, "IR", "Ib"),
         recipe("Toggle_Latch", 1, "IR", "sb"),
-        recipe("Threshold_Switch", 1, "bCR"),
+        recipe("Threshold_Switch", 1, "yCR"),
         recipe("Timer", 1, "GR", "gb"),
         // Conveyors, inventories and pipes.
         recipe("Belt", 1, "LIL"),
         recipe("Belt_Tunnel", 2, "II", "FF"),
-        recipe("Sorting_Tunnel", 2, "CGC", "FYF"),
+        recipe("Sorting_Tunnel", 2, "CyC", "FYF"),
         recipe("Chute", 4, "I", "I"),
-        recipe("Smart_Chute", 1, "bhY"),
+        recipe("Smart_Chute", 1, "yhY"),
         recipe("Funnel", 2, "I", "F"),
-        recipe("Filtered_Funnel", 2, "CG", "FY"),
+        recipe("Filtered_Funnel", 2, "Cy", "FY"),
         recipe("Depot", 1, "III"),
         recipe("Basin", 1, "I.I", ".I."),
         recipe("Fluid_Pipe", 4, "cCc"),
-        recipe("Filtered_Fluid_Pipe", 1, "bpY"),
+        recipe("Filtered_Fluid_Pipe", 1, "ypY"),
         recipe("Fluid_Valve", 1, "i", "p"),
         recipe("Valve_Handle", 1, "ccc", ".B."),
         recipe("Fluid_Tank", 1, "WcW", "W.W", "WcW"),
@@ -106,8 +109,8 @@ public final class MechanicalRecipes {
         recipe("Mechanical_Saw", 1, ".s.", "iBi", ".i."),
         recipe("Drill", 1, ".s.", "IBI", "i.I"),
         recipe("Press", 1, "BsB", "III", "III"),
-        recipe("Mechanical_Crafter", 3, "WcW", ".gB", "WcW"),
-        recipe("Deployer", 1, "igi", "bsb"),
+        recipe("Mechanical_Crafter", 3, "WcW", ".gu", "WcW"),
+        recipe("Deployer", 1, "igi", "zsz"),
         recipe("Mixer", 1, "IgI", "i.i", "I.I"),
         recipe("Dynamo", 1, "CIC", ".I.", "CIC"),
         recipe("Millstone", 1, "KKK", "Ig.", "KKK"),
@@ -116,7 +119,7 @@ public final class MechanicalRecipes {
         recipe("Flywheel", 1, "..B..", ".B.B.", "B.s.B", ".B.B.", "..B.."),
         // Preassembled parts shorten the wall or make a pair in one operation.
         recipe("Rotation_Speed_Controller", 1, "ae"),
-        recipe("Sequenced_Gearshift", 1, "eg"),
+        recipe("Sequenced_Gearshift", 1, "ez"),
         recipe("Flywheel", 1, "BrB", ".a."),
         recipe("Mechanical_Pump", 2, "pap")
     );

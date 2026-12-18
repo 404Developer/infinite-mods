@@ -137,7 +137,7 @@ def make_filter(name, modes, initial):
     item = json.loads((ITEMS / "Kinetic_Fluid_Pipe.json").read_text(encoding="utf-8"))
     item["TranslationProperties"] = {k: f"kinetic.items.{name}.{k.lower()}" for k in ("Name", "Description")}
     item["Icon"] = f"Icons/ItemsGenerated/{name}.png"
-    recipe = ("Kinetic_Fluid_Pipe", "Kinetic_Plate_Bronze", "Ingredient_Crystal_Cyan" if name == ITEM else "Ingredient_Crystal_Yellow")
+    recipe = ("Kinetic_Fluid_Pipe", "Kinetic_Plate_Brass", "Ingredient_Crystal_Cyan" if name == ITEM else "Ingredient_Crystal_Yellow")
     item["Recipe"].update(Input=[{"ItemId": key, "Quantity": 1} for key in recipe], OutputQuantity=1)
     block = item["BlockType"]
     block.update(BlockEntity={"Components": {"KineticFluidPipe": {"Filter": initial}}})

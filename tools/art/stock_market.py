@@ -170,7 +170,7 @@ MACHINES = (
     ]),
 )
 RECIPES = {
-    "Factory_Gauge": [("Kinetic_Stock_Requester", 1), ("Kinetic_Plate_Bronze", 2), ("Kinetic_Cogwheel", 1)],
+    "Factory_Gauge": [("Kinetic_Stock_Requester", 1), ("Kinetic_Plate_Brass", 2), ("Kinetic_Cogwheel", 1)],
     "Market_Cloth": [("Ingredient_Fibre", 4), ("Kinetic_Plate_Copper", 1), ("Kinetic_Paper", 1)],
     "Sale_Table": [("Kinetic_Item_Vault", 1), ("Kinetic_Plate_Copper", 2), ("Wood_Planks", 3), ("Ingredient_Fibre", 2)],
     "Parcel_Filter": [("Kinetic_Address_Tag", 1), ("Kinetic_Plate_Bronze", 2), ("Kinetic_Cogwheel", 1)],

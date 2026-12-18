@@ -8016,9 +8016,10 @@ def build_routing():
         data["Icon"] = f"Icons/ItemsGenerated/{item}.png"
         cost = 2 if tunnel else 1
         inputs = [("Bar_Copper" if advanced else "Bar_Iron", cost), ("Fibre", cost)]
-        if advanced:
-            inputs += [("Bar_Gold", 1), ("Crystal_Cyan", 1)]
         data["Recipe"]["Input"] = [{"ItemId": "Ingredient_" + k, "Quantity": qty} for k, qty in inputs]
+        if advanced:
+            data["Recipe"]["Input"].extend([{"ItemId": "Kinetic_Plate_Brass", "Quantity": 1},
+                                           {"ItemId": "Ingredient_Crystal_Cyan", "Quantity": 1}])
         data["Recipe"]["OutputQuantity"] = 2
         b = data["BlockType"]
         b.pop("Supporting", None)  # The chute is a support for chests. Belt fittings are not.

@@ -36,6 +36,10 @@
       {
         "ItemId": "Kinetic_Plate_Iron",
         "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Brass",
+        "Quantity": 1
       }
     ],
     "OutputQuantity": 1,

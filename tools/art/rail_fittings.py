@@ -953,7 +953,7 @@ def train_casing():
     body = model(pieces)
     rail.check("Train_Casing", body)
     item = public_item("Train_Casing", body, 28, -34, recipe=(
-        1, ("Kinetic_Train_Bogie", 1), ("Kinetic_Riveted_Casing", 1), ("Kinetic_Plate_Iron", 2)))
+        1, ("Kinetic_Train_Bogie", 1), ("Kinetic_Riveted_Casing", 1), ("Kinetic_Plate_Iron", 2), ("Kinetic_Plate_Brass", 1)))
     item["MaxStack"] = 16
     write_json(item_file("Train_Casing"), item)
 

@@ -31,6 +31,10 @@
       {
         "ItemId": "Kinetic_Item_Vault",
         "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Brass_Billet",
+        "Quantity": 1
       }
     ],
     "OutputQuantity": 1,

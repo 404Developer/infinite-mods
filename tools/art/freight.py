@@ -589,11 +589,11 @@ MACHINES = (
 RECIPES = {
     "Packing_Bale": [("Ingredient_Fibre", 8), ("Wood_Planks", 2)],
     "Packager": [("Kinetic_Packing_Bale", 1), ("Ingredient_Bar_Iron", 4), ("Kinetic_Cogwheel", 2),
-                 ("Ingredient_Crystal_Red", 2)],
+                 ("Ingredient_Crystal_Red", 2), ("Kinetic_Brass_Ferrule", 2)],
     "Repackager": [("Kinetic_Packager", 1)],
     "Delivery_Port": [("Kinetic_Item_Vault", 1), ("Kinetic_Plate_Bronze", 2), ("Kinetic_Cogwheel", 1)],
     "Postbox": [("Kinetic_Item_Vault", 1), ("Kinetic_Plate_Copper", 2), ("Ingredient_Stick", 1)],
-    "Stock_Link": [("Kinetic_Wireless_Link", 1), ("Kinetic_Item_Vault", 1)],
+    "Stock_Link": [("Kinetic_Wireless_Link", 1), ("Kinetic_Item_Vault", 1), ("Kinetic_Brass_Billet", 1)],
     "Stock_Requester": [("Kinetic_Stock_Link", 1), ("Ingredient_Bar_Iron", 1), ("Ingredient_Crystal_Red", 1)],
     "Address_Tag": [("Ingredient_Fibre", 2), ("Ingredient_Bar_Copper", 1)],
 }
