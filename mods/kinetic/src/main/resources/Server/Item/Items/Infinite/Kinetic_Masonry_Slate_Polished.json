@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Masonry_Slate_Polished.name",
+    "Description": "kinetic.items.Kinetic_Masonry_Slate_Polished.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Masonry_Slate_Polished.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Group": "Slate",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#536173",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "Textures": [
+      {
+        "All": "BlockTextures/Infinite/Kinetic/Masonry_Slate_Polished.png",
+        "Weight": 1
+      }
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Rock"
+    ],
+    "Family": [
+      "Slate"
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Rock_Slate",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "TimeSeconds": 0,
+    "BenchRequirement": [
+      {
+        "Id": "Builders",
+        "Type": "StructuralCrafting",
+        "Categories": [
+          "Smooth"
+        ]
+      }
+    ]
+  }
+}

@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.AxialRotation;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
@@ -104,6 +105,7 @@ final class WrenchParts {
 
     static boolean trim(String id) {
         if (id == null || !id.startsWith("Kinetic_")) return false;
+        if (Masonry.cut(id)) return true;
         if ((id.startsWith("Kinetic_Clear_") || id.startsWith("Kinetic_Stained_"))
                 && (id.endsWith("_Glass") || id.endsWith("_Pane"))) return true;
         int split = id.indexOf('_', 8);

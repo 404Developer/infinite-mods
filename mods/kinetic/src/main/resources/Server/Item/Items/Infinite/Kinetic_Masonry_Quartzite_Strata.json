@@ -1,0 +1,58 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Masonry_Quartzite_Strata.name",
+    "Description": "kinetic.items.Kinetic_Masonry_Quartzite_Strata.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Masonry_Quartzite_Strata.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Cube",
+    "Group": "Quartzite",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#be9284",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "Textures": [
+      {
+        "All": "BlockTextures/Infinite/Kinetic/Masonry_Quartzite_Strata.png",
+        "Weight": 1
+      }
+    ]
+  },
+  "Tags": {
+    "Type": [
+      "Rock"
+    ],
+    "Family": [
+      "Quartzite"
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Rock_Quartzite",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "TimeSeconds": 0,
+    "BenchRequirement": [
+      {
+        "Id": "Builders",
+        "Type": "StructuralCrafting",
+        "Categories": [
+          "Decorative"
+        ]
+      }
+    ]
+  }
+}

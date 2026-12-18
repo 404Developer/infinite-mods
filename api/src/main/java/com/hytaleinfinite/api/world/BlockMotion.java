@@ -63,7 +63,7 @@ public final class BlockMotion {
     private static final Set<String> MOUNTED_FITTINGS = new HashSet<>();
     private static final Set<String> FLOOR_FITTINGS = new HashSet<>();
     private static final Set<String> REBUILDABLE = new HashSet<>();
-    private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper",
+    private static final Set<String> SHAPES = Set.of("Block", "Corner", "T", "Cross", "Topper", "Post", "End",
         "Corner_Left", "Corner_Right", "Inverted_Corner_Left", "Inverted_Corner_Right");
 
     private static final Set<String> GLASS_JOINS = glassJoins();

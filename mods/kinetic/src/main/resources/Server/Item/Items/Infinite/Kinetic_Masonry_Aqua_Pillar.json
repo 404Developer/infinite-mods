@@ -1,0 +1,61 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Masonry_Aqua_Pillar.name",
+    "Description": "kinetic.items.Kinetic_Masonry_Aqua_Pillar.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Masonry_Aqua_Pillar.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Solid",
+    "Group": "Aqua",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#518984",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Pillar.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Aqua_Pillar.png",
+        "Weight": 1
+      }
+    ],
+    "VariantRotation": "Pipe"
+  },
+  "Tags": {
+    "Type": [
+      "Rock"
+    ],
+    "Family": [
+      "Aqua"
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Rock_Aqua",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "TimeSeconds": 0,
+    "BenchRequirement": [
+      {
+        "Id": "Builders",
+        "Type": "StructuralCrafting",
+        "Categories": [
+          "Pillar"
+        ]
+      }
+    ]
+  }
+}

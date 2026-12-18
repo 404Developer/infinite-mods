@@ -1,0 +1,167 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Masonry_Sandstone_Brick_Stairs.name",
+    "Description": "kinetic.items.Kinetic_Masonry_Sandstone_Brick_Stairs.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Masonry_Sandstone_Brick_Stairs.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "Group": "Sandstone",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#c69760",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Stair.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Sandstone_Brick_Stairs.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Stairs",
+    "VariantRotation": "UpDownNESW",
+    "Supporting": {
+      "Down": [
+        {}
+      ],
+      "North": [
+        {}
+      ]
+    },
+    "PlacementSettings": {
+      "RotationMode": "StairFacingPlayer"
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "Stair",
+      "Straight": {
+        "State": "default"
+      },
+      "Corner_Left": {
+        "State": "Corner_Left"
+      },
+      "Corner_Right": {
+        "State": "Corner_Right"
+      },
+      "Inverted_Corner_Left": {
+        "State": "Inverted_Corner_Left"
+      },
+      "Inverted_Corner_Right": {
+        "State": "Inverted_Corner_Right"
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Corner_Left": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Stair_Corner_Left.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Sandstone_Brick_Stairs_Corner_Left.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs_Corner_Left",
+          "Supporting": {
+            "Down": [
+              {}
+            ]
+          }
+        },
+        "Corner_Right": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Stair_Corner_Right.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Sandstone_Brick_Stairs_Corner_Right.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs_Corner_Right",
+          "Supporting": {
+            "Down": [
+              {}
+            ]
+          }
+        },
+        "Inverted_Corner_Left": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Stair_Inverted_Corner_Left.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Sandstone_Brick_Stairs_Inverted_Corner_Left.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs_Inverted_Corner_Left",
+          "Supporting": {
+            "Down": [
+              {}
+            ],
+            "North": [
+              {}
+            ],
+            "West": [
+              {}
+            ]
+          }
+        },
+        "Inverted_Corner_Right": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Stair_Inverted_Corner_Right.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Sandstone_Brick_Stairs_Inverted_Corner_Right.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Stairs_Inverted_Corner_Right",
+          "Supporting": {
+            "Down": [
+              {}
+            ],
+            "North": [
+              {}
+            ],
+            "East": [
+              {}
+            ]
+          }
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Rock"
+    ],
+    "Family": [
+      "Sandstone"
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Rock_Sandstone",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "TimeSeconds": 0,
+    "BenchRequirement": [
+      {
+        "Id": "Builders",
+        "Type": "StructuralCrafting",
+        "Categories": [
+          "Stairs"
+        ]
+      }
+    ]
+  }
+}

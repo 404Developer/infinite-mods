@@ -40,7 +40,14 @@ public final class Blocks {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private static final List<ObjLongConsumer<World>> REPLACED = new CopyOnWriteArrayList<>();
 
+    private static final List<java.util.function.Predicate<String>> JOINING = new CopyOnWriteArrayList<>();
+
     private Blocks() {}
+
+    /** Opt in plain structural blocks that should reshape after printer and tool edits. */
+    public static void registerJoining(java.util.function.Predicate<String> applies) {
+        JOINING.add(applies);
+    }
 
     /**
      * Observe a player break or a replacement of an occupied cell by this class's place methods.
@@ -313,15 +320,21 @@ public final class Blocks {
     /** Re-evaluate simple connected building shapes after a committed edit. Bulk edits must wait
      * until all cells passed verification, so a new corner cannot invalidate an adjacent write. */
     public static void refreshJoins(World world, int x, int y, int z, @Nullable BlockType old, @Nullable BlockType placed) {
-        if (!joining(placed) && !joining(old)) return;
+        if (!shaped(placed) && !shaped(old)) return;
         refreshJoin(world, x, y, z);
         for (var side : Direction.ALL) refreshJoin(world, x + side.dx, y + side.dy, z + side.dz);
     }
 
     /** The orientation of a simple junction is selected by its neighbors. */
     public static boolean joining(@Nullable BlockType block) {
-        return block != null && block.getConnectedBlockRuleSet() != null && BlockMotion.buildingShape(block)
-            && !(block.getConnectedBlockRuleSet() instanceof StairLikeConnectedBlockRuleSet);
+        return shaped(block) && !(block.getConnectedBlockRuleSet() instanceof StairLikeConnectedBlockRuleSet);
+    }
+
+    private static boolean shaped(@Nullable BlockType block) {
+        if (block == null || block.getConnectedBlockRuleSet() == null || !BlockMotion.buildingShape(block)) return false;
+        String id = withoutState(block).getId();
+        for (var matcher : JOINING) if (matcher.test(id)) return true;
+        return false;
     }
 
     private static void refreshJoin(World world, int x, int y, int z) {
@@ -331,9 +344,11 @@ public final class Blocks {
         var section = chunk.getStore().getComponent(ref, BlockSection.getComponentType());
         if (section == null) return;
         var block = BlockType.getAssetMap().getAsset(section.get(x, y, z));
-        if (!joining(block)) return;
+        if (!shaped(block)) return;
         var rotation = section.getRotation(x, y, z);
-        if (Direction.of(rotate(rotation, 0, 1, 0)) != Direction.UP) return;
+        var up = Direction.of(rotate(rotation, 0, 1, 0));
+        if (up != Direction.UP && !(up == Direction.DOWN && block.getConnectedBlockRuleSet() instanceof StairLikeConnectedBlockRuleSet))
+            return;
         int turn = rotation.index();
         var join = ConnectedBlocksUtil.getDesiredConnectedBlockType(chunk, new Vector3i(x, y, z), block, turn,
             new Vector3i(0, 1, 0), false).orElse(null);

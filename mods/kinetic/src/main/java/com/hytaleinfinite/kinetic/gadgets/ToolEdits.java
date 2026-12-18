@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.FreightFacing;
@@ -176,7 +177,7 @@ final class ToolEdits {
         if (com.hytaleinfinite.kinetic.mobile.MobileWorkshop.TANK.equals(prior.id())) return;
         if (prior.id().startsWith(com.hytaleinfinite.kinetic.workshop.Toolbox.PREFIX)) return;
         if (ToolPlan.wrenchable(prior.id())) {
-            give(hand, bag, edit.pos(), new ItemStack(prior.id()));
+            give(hand, bag, edit.pos(), new ItemStack(prior.id(), Masonry.pair(prior.type()) ? 2 : 1));
             return;
         }
         for (var stack : drops(prior)) give(hand, bag, edit.pos(), stack);

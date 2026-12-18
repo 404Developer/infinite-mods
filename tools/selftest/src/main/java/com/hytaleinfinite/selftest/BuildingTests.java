@@ -1,7 +1,12 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.protocol.BenchType;
+import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
+import com.hypixel.hytale.server.core.modules.item.ItemModule;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil;
@@ -38,7 +43,87 @@ record BuildingTests(SelfTest test, World world, int x, int y, int z) {
             int mask = i ^ i >> 1;
             test.step(i + 4, () -> frame(mask, new Vector3i(x + 4, y, z + 5)));
         }
+        stone();
         return 75;
+    }
+
+    private void stone() {
+        var recipes = new java.util.HashMap<String, CraftingRecipe>();
+        for (var recipe : CraftingRecipe.getAssetMap().getAssetMap().values()) {
+            var out = recipe.getPrimaryOutput();
+            if (out == null || !Masonry.cut(out.getItemId()) || recipe.getBenchRequirement() == null) continue;
+            for (var bench : recipe.getBenchRequirement()) {
+                if (bench.type == BenchType.StructuralCrafting && "Builders".equals(bench.id))
+                    recipes.put(out.getItemId(), recipe);
+            }
+        }
+        var families = List.of("Stone", "Basalt", "Calcite", "Chalk", "Lime", "Marble", "Quartzite", "Sandstone",
+            "Sandstone_Red", "Sandstone_White", "Shale", "Slate", "Volcanic", "Aqua");
+        int tick = 3;
+        for (String family : families) {
+            String prefix = "Kinetic_Masonry_" + family + "_";
+            for (String style : List.of("Hewn", "Polished", "Brick", "Tile", "Pillar", "Strata", "Boss")) {
+                String base = prefix + style;
+                boolean trim = List.of("Pillar", "Strata", "Boss").contains(style);
+                for (String suffix : trim ? List.of("") : List.of("", "_Half", "_Stairs", "_Wall")) {
+                    String item = base + suffix;
+                    var recipe = recipes.get(item);
+                    test.expect(recipe != null && recipe.getInput().length == 1
+                        && ("Rock_" + family).equals(recipe.getInput()[0].getResourceTypeId())
+                        && recipe.getPrimaryOutput().getQuantity() == (suffix.equals("_Half") ? 2 : 1)
+                        && BlueprintStation.supply(new ItemStack(item)),
+                        "cut from the matching rock and supply the printer · " + item);
+                }
+                if (!trim) test.step(tick++, () -> stoneCut(base, new Vector3i(x + 12, y, z + 5)));
+            }
+        }
+    }
+
+    private void stoneCut(String base, Vector3i p) {
+        var slab = base + "_Half";
+        print(slab, p);
+        test.expect(Blocks.setState(world, p.x, p.y, p.z, "Block")
+            && Masonry.pair(Blocks.type(world, p.x, p.y, p.z)), "combine both halves · " + slab);
+        var pair = Blocks.type(world, p.x, p.y, p.z);
+        var drop = pair.getGathering().getBreaking().getDropListId();
+        test.expect(drop != null && ItemModule.get().getRandomItemDrops(drop).equals(List.of(new ItemStack(slab, 2))),
+            "break a pair for two slabs · " + slab);
+        var sheet = BlueprintStation.survey(world, p, p);
+        var printer = new BlueprintStation();
+        if (sheet != null) printer.inventory().setItemStackForSlot((short) 0, sheet);
+        test.expect(printer.materials().equals(List.of(new BlueprintStation.Material(base, 1, 0, 1))),
+            "print a combined pair as one full cut · " + base + " · " + printer.materials());
+        long at = BlockPos.pack(p.x, p.y, p.z);
+        test.expect(BlockMotion.translate(world, new long[]{at}, Direction.UP)
+                && Masonry.pair(Blocks.type(world, p.x, p.y + 1, p.z)),
+            "move both halves together · " + slab);
+        test.place(p.x, p.y + 1, p.z, "air", Direction.UP);
+        test.place(p.x, p.y, p.z, "air", Direction.UP);
+        stair(base + "_Stairs", p);
+        String wall = base + "_Wall";
+        print(wall, p);
+        check(wall, p, "Post");
+        print(wall, new Vector3i(p).add(1, 0, 0));
+        check(wall, p, "End");
+        print(wall, new Vector3i(p).add(0, 0, 1));
+        check(wall, p, "Corner");
+        test.place(p.x + 1, p.y, p.z, "air", Direction.UP);
+        test.place(p.x, p.y, p.z + 1, "air", Direction.UP);
+        test.place(p.x, p.y, p.z, "air", Direction.UP);
+    }
+
+    private void stair(String id, Vector3i p) {
+        print(id, p);
+        var turn = RotationTuple.of(Rotation.ofDegrees(90), Rotation.None, Rotation.None);
+        for (int dz : new int[]{1, -1}) {
+            test.expect(Blocks.place(world, p.x, p.y, p.z + dz, id, turn), "place a return · " + id);
+            var state = Blocks.state(world, p.x, p.y, p.z);
+            var expected = dz > 0 ? "Inverted_Corner_" : "Corner_";
+            test.expect(state.startsWith(expected), "turn adjacent steps · " + id + " · " + dz + " · " + state);
+            test.place(p.x, p.y, p.z + dz, "air", Direction.UP);
+            test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, p.x, p.y, p.z)), "straighten · " + id);
+        }
+        test.place(p.x, p.y, p.z, "air", Direction.UP);
     }
 
     private void chair(String tone, Vector3i p) {

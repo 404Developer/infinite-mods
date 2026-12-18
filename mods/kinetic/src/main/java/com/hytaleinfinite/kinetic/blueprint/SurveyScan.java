@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Cell;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Survey;
@@ -82,7 +83,7 @@ final class SurveyScan {
                     return new Survey(null, "unsupported", pos);
                 continue;
             }
-            var base = Blocks.withoutState(type);
+            var base = Masonry.stock(type);
             String id = base == null ? "" : base.getId();
             if ((palette.add(id) && !BlueprintPlan.printable(id)) || !BlueprintMaterials.readable(world, pos, id)) {
                 return new Survey(null, "unsupported", pos);

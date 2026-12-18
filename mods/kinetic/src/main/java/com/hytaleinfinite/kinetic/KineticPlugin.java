@@ -236,6 +236,7 @@ public final class KineticPlugin extends JavaPlugin {
         RailSeatTargets.setup(this);
         Elevators.setup(this);
         CabinFrames.setup();
+        Blocks.registerJoining(id -> id.startsWith("Kinetic_"));
         Cladding.setup(this);
         getCodecRegistry(Interaction.CODEC).register(CabinGlue.ID, CabinGlue.class, CabinGlue.CODEC);
         CabinGlue.setup();

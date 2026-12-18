@@ -17,25 +17,27 @@ JOINS = {
 RULES = "Kinetic_Workshop_Rails"
 
 
-def rules():
-    write_json(b.KINETIC / "Server/TagPatterns/Infinite_Railing.json", {"Op": "Equals", "Tag": "Infinite=Railing"})
+def rules(rule_id=RULES, kind="Railing", joins=JOINS):
+    tag = "Infinite_" + kind
+    write_json(b.KINETIC / f"Server/TagPatterns/{tag}.json", {"Op": "Equals", "Tag": "Infinite=" + kind})
     faces = {"E": "East", "W": "West", "N": "North", "S": "South"}
 
     def tags(sides):
-        return {faces[side]: ["Infinite_Railing"] for side in sides}
+        return {faces[side]: [tag] for side in sides}
 
     everywhere = tags("EWNS")
-    shapes = {"Railing": {"Type": "TagPattern", "TagPattern": "Infinite_Railing", "FaceTags": everywhere}}
-    for name in JOINS:
+    shapes = {kind: {"Type": "TagPattern", "TagPattern": tag, "FaceTags": everywhere}}
+    for name in joins:
         shapes[name] = {"Type": "Templated", "TemplateId": name, "FaceTags": everywhere}
     patterns = []
     for name, sides in (("Cross_Junction", "EWNS"), ("T_Junction", "EWS"), ("Corner", "WS"),
-                        ("Straight", "EW"), ("Straight", "E"), ("Straight", "")):
+                        ("Straight", "EW"), ("End" if "End" in joins else "Straight", "E"),
+                        ("Pier" if "Pier" in joins else "Straight", "")):
         match = {"Type": "FaceTag", "FaceTags": tags(sides or "EWNS"), "MatchType": "All" if sides else "Any"}
         patterns.append({"Rule": match if sides else {"Type": "Not", "Rule": match},
                          "TransformRulesWithOrientation": True, "RotationTransforms": [{"Yaw": "All"}],
                          "Output": {"ShapeId": name}})
-    write_json(b.KINETIC / f"Server/Item/ConnectedBlockRuleSets/{RULES}.json", {"Shapes": shapes, "Patterns": patterns})
+    write_json(b.KINETIC / f"Server/Item/ConnectedBlockRuleSets/{rule_id}.json", {"Shapes": shapes, "Patterns": patterns})
 
 
 def grille(arms, body, trim, accent):

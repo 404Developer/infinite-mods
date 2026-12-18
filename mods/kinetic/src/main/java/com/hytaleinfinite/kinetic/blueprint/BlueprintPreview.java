@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
 import java.util.BitSet;
@@ -91,7 +92,7 @@ final class BlueprintPreview {
         var cell = layout.cells().get(index);
         if (cell.mount()) return PlanDisplays.matches(world, cell, at);
         if (cell.belt() != null) return cell.belt().matches(world, at);
-        var type = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
+        var type = Masonry.stock(Blocks.type(world, at.x, at.y, at.z));
         var shape = Footprint.of(type, cell.rotation());
         return shape != null && type.getId().equals(cell.item()) && shape.complete(world, at.x, at.y, at.z)
             && (Blocks.joining(type) || type.getVariantRotation() == VariantRotation.None && !BlueprintMaterials.machine(cell.item())

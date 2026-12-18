@@ -1,0 +1,143 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Masonry_Lime_Tile_Wall.name",
+    "Description": "kinetic.items.Kinetic_Masonry_Lime_Tile_Wall.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Masonry_Lime_Tile_Wall.png",
+  "MaxStack": 100,
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "Group": "Lime",
+    "BlockSoundSetId": "Stone",
+    "BlockParticleSetId": "Stone",
+    "ParticleColor": "#adae85",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Rocks"
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Wall_Straight.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Lime_Tile_Wall.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Masonry_Wall_Straight",
+    "VariantRotation": "Wall",
+    "State": {
+      "Definitions": {
+        "Corner": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Wall_Corner.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Lime_Tile_Wall_Corner.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Masonry_Wall_Corner"
+        },
+        "T": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Wall_T_Junction.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Lime_Tile_Wall_T.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Masonry_Wall_T_Junction"
+        },
+        "Cross": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Wall_Cross_Junction.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Lime_Tile_Wall_Cross.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Masonry_Wall_Cross_Junction"
+        },
+        "Post": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Wall_Pier.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Lime_Tile_Wall_Post.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Masonry_Wall_Pier"
+        },
+        "End": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Stonework/Masonry_Wall_End.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Stonework/Masonry_Lime_Tile_Wall_End.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Masonry_Wall_End"
+        }
+      }
+    },
+    "ConnectedBlockRuleSet": {
+      "Type": "Patterned",
+      "RuleSetId": "Kinetic_Stone_Walls",
+      "TemplatedShapes": {
+        "Straight": {
+          "State": "default"
+        },
+        "Corner": {
+          "State": "Corner"
+        },
+        "T_Junction": {
+          "State": "T"
+        },
+        "Cross_Junction": {
+          "State": "Cross"
+        },
+        "Pier": {
+          "State": "Post"
+        },
+        "End": {
+          "State": "End"
+        }
+      }
+    }
+  },
+  "Tags": {
+    "Type": [
+      "Rock"
+    ],
+    "Family": [
+      "Lime"
+    ],
+    "Infinite": [
+      "Masonry"
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Rock_Lime",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "TimeSeconds": 0,
+    "BenchRequirement": [
+      {
+        "Id": "Builders",
+        "Type": "StructuralCrafting",
+        "Categories": [
+          "Wall"
+        ]
+      }
+    ]
+  }
+}

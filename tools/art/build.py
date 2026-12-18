@@ -4205,6 +4205,7 @@ def build_mechanical_fluids():
     import site_access
     import building_links
     import building_glass
+    import stonework
     from instruments import build_instruments
     from kinetic_tanks import tank
     from linear_motion import build_linear_motion
@@ -4248,6 +4249,7 @@ def build_mechanical_fluids():
         site_access.build()
         building_links.build()
         building_glass.build()
+        stonework.build()
         build_instruments()
         build_workshop_instruments()
         signal_desk_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite")

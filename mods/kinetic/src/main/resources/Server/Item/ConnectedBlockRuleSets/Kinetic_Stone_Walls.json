@@ -1,0 +1,285 @@
+{
+  "Shapes": {
+    "Masonry": {
+      "Type": "TagPattern",
+      "TagPattern": "Infinite_Masonry",
+      "FaceTags": {
+        "East": [
+          "Infinite_Masonry"
+        ],
+        "West": [
+          "Infinite_Masonry"
+        ],
+        "North": [
+          "Infinite_Masonry"
+        ],
+        "South": [
+          "Infinite_Masonry"
+        ]
+      }
+    },
+    "Straight": {
+      "Type": "Templated",
+      "TemplateId": "Straight",
+      "FaceTags": {
+        "East": [
+          "Infinite_Masonry"
+        ],
+        "West": [
+          "Infinite_Masonry"
+        ],
+        "North": [
+          "Infinite_Masonry"
+        ],
+        "South": [
+          "Infinite_Masonry"
+        ]
+      }
+    },
+    "Corner": {
+      "Type": "Templated",
+      "TemplateId": "Corner",
+      "FaceTags": {
+        "East": [
+          "Infinite_Masonry"
+        ],
+        "West": [
+          "Infinite_Masonry"
+        ],
+        "North": [
+          "Infinite_Masonry"
+        ],
+        "South": [
+          "Infinite_Masonry"
+        ]
+      }
+    },
+    "T_Junction": {
+      "Type": "Templated",
+      "TemplateId": "T_Junction",
+      "FaceTags": {
+        "East": [
+          "Infinite_Masonry"
+        ],
+        "West": [
+          "Infinite_Masonry"
+        ],
+        "North": [
+          "Infinite_Masonry"
+        ],
+        "South": [
+          "Infinite_Masonry"
+        ]
+      }
+    },
+    "Cross_Junction": {
+      "Type": "Templated",
+      "TemplateId": "Cross_Junction",
+      "FaceTags": {
+        "East": [
+          "Infinite_Masonry"
+        ],
+        "West": [
+          "Infinite_Masonry"
+        ],
+        "North": [
+          "Infinite_Masonry"
+        ],
+        "South": [
+          "Infinite_Masonry"
+        ]
+      }
+    },
+    "Pier": {
+      "Type": "Templated",
+      "TemplateId": "Pier",
+      "FaceTags": {
+        "East": [
+          "Infinite_Masonry"
+        ],
+        "West": [
+          "Infinite_Masonry"
+        ],
+        "North": [
+          "Infinite_Masonry"
+        ],
+        "South": [
+          "Infinite_Masonry"
+        ]
+      }
+    },
+    "End": {
+      "Type": "Templated",
+      "TemplateId": "End",
+      "FaceTags": {
+        "East": [
+          "Infinite_Masonry"
+        ],
+        "West": [
+          "Infinite_Masonry"
+        ],
+        "North": [
+          "Infinite_Masonry"
+        ],
+        "South": [
+          "Infinite_Masonry"
+        ]
+      }
+    }
+  },
+  "Patterns": [
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Masonry"
+          ],
+          "West": [
+            "Infinite_Masonry"
+          ],
+          "North": [
+            "Infinite_Masonry"
+          ],
+          "South": [
+            "Infinite_Masonry"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Cross_Junction"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Masonry"
+          ],
+          "West": [
+            "Infinite_Masonry"
+          ],
+          "South": [
+            "Infinite_Masonry"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "T_Junction"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "West": [
+            "Infinite_Masonry"
+          ],
+          "South": [
+            "Infinite_Masonry"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Corner"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Masonry"
+          ],
+          "West": [
+            "Infinite_Masonry"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Straight"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Masonry"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "End"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "Not",
+        "Rule": {
+          "Type": "FaceTag",
+          "FaceTags": {
+            "East": [
+              "Infinite_Masonry"
+            ],
+            "West": [
+              "Infinite_Masonry"
+            ],
+            "North": [
+              "Infinite_Masonry"
+            ],
+            "South": [
+              "Infinite_Masonry"
+            ]
+          },
+          "MatchType": "Any"
+        }
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Pier"
+      }
+    }
+  ]
+}

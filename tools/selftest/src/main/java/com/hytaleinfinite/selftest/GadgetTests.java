@@ -1018,7 +1018,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 "wrench pickup pays the press and shipment once");
             if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
         });
-        String[] empty = {crafter, "Kinetic_Millstone", "Kinetic_Mixer", "Kinetic_Depot", "Kinetic_Basin",
+        String[] empty = {"Kinetic_Masonry_Slate_Brick_Half", crafter, "Kinetic_Millstone", "Kinetic_Mixer", "Kinetic_Depot", "Kinetic_Basin",
             "Kinetic_Chute", "Kinetic_Hose_Pulley", "Kinetic_Spout", "Kinetic_Mechanical_Pump", "Kinetic_Fluid_Pipe",
             "Kinetic_Item_Vault", "Kinetic_Packager", "Kinetic_Stock_Link", "Kinetic_Factory_Gauge", "Kinetic_Postbox",
             "Kinetic_Timer", "Kinetic_Display_Board", "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank", "Kinetic_Toolbox_Red",
@@ -1052,6 +1052,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                     test.place(at.x + 1, at.y, at.z, "Signals_Hopper", Direction.WEST);
                 }
                 test.place(at.x, at.y, at.z, id, Direction.UP);
+                if (id.endsWith("_Half")) Blocks.setState(world, at.x, at.y, at.z, "Block");
                 if (id.startsWith(Toolbox.PREFIX)) {
                     var toolbox = Toolbox.at(world, at.x, at.y, at.z);
                     test.expect(toolbox != null && toolbox.insert(new ItemStack(SHAFT, 7), false) == 7,
@@ -1071,8 +1072,9 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 click(visitor, at, true, "request pickup of " + id);
             });
             test.later(start + 2 * delay - 1, () -> {
-                test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, id) == counts[index] + 1,
-                    "collect exactly one " + id);
+                int returned = id.endsWith("_Half") ? 2 : 1;
+                test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, id) == counts[index] + returned,
+                    "collect exactly " + returned + " " + id);
                 if (tagged != null) test.expect(Containers.stacks(bag).stream().filter(tagged::equals).count() == 1,
                     "one tagged shaft recovered from " + id);
                 if ("Kinetic_Mobile_Tank".equals(id)) {

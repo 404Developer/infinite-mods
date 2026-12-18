@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
@@ -34,7 +35,7 @@ public final class PrinterEdit {
     public static PrinterEdit matching(World world, Vector3i target, BlockType expected, RotationTuple rotation) {
         long pos = BlockPos.pack(target.x, target.y, target.z);
         var before = ToolPlan.block(world, pos);
-        if (before == null || before.empty() || Blocks.withoutState(before.type()) != expected
+        if (before == null || before.empty() || Masonry.stock(before.type()) != expected
                 || expected.getVariantRotation() != VariantRotation.None && !Blocks.joining(expected) && !before.rotation().equals(rotation)
                 || Blocks.spaces(world, target.x, target.y, target.z).length != 1) return null;
         return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(BlockType.EMPTY, RotationTuple.NONE)));
