@@ -33,6 +33,7 @@ public final class Blueprints {
         BlueprintArchive.setup(plugin.getDataDirectory());
         StorageLayers.type = plugin.getEntityStoreRegistry().registerResource(StorageLayers.class, StorageLayers::new);
         plugin.getEntityStoreRegistry().registerSystem(new StorageLayers.Observe());
+        plugin.getEntityStoreRegistry().registerSystem(new SurveyBox.Wheel());
         BlueprintGhosts.type = plugin.getEntityStoreRegistry().registerResource(BlueprintGhosts.class, BlueprintGhosts::new);
         LiveMirror.type = plugin.getEntityStoreRegistry().registerResource(LiveMirror.class, LiveMirror::new);
         plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.Observe());

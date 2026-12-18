@@ -4,9 +4,9 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 636, Height: 378);
-    Group { Anchor: (Left: 0, Top: 0, Width: 636, Height: 378); Background: #997348; }
-    Group { Anchor: (Left: 2, Top: 2, Width: 632, Height: 374); Background: #112332; }
+    Anchor: (Width: 636, Height: 454);
+    Group { Anchor: (Left: 0, Top: 0, Width: 636, Height: 454); Background: #997348; }
+    Group { Anchor: (Left: 2, Top: 2, Width: 632, Height: 450); Background: #112332; }
     Group { Anchor: (Left: 3, Top: 3, Width: 630, Height: 64); Background: #203c4a; }
     Group { Anchor: (Left: 3, Top: 65, Width: 630, Height: 2); Background: #eec988; }
     Label {
@@ -28,6 +28,7 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonsCancel
       );
     }
+    Group #Place { Anchor: (Left: 0, Top: 0, Width: 636, Height: 302); Visible: false;
     Group { Anchor: (Left: 24, Top: 86, Width: 588, Height: 42); Background: #0b1b23; }
     Label #Position {
       Anchor: (Left: 24, Top: 86, Width: 588, Height: 42);
@@ -197,9 +198,130 @@ $C.@PageOverlay {
       Text: "Move to corner";
     }
     }
-    Group { Anchor: (Left: 24, Top: 308, Width: 588, Height: 1); Background: #365968; }
+    }
+    Group #Survey { Anchor: (Left: 0, Top: 0, Width: 636, Height: 302); Visible: false;
+    Group { Anchor: (Left: 24, Top: 86, Width: 588, Height: 42); Background: #0b1b23; }
+    Label #Selection {
+      Anchor: (Left: 24, Top: 86, Width: 588, Height: 42);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #a9edda, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    TextField #Point {
+      Anchor: (Left: 24, Top: 138, Width: 288, Height: 36);
+      Background: #0c1c26;
+      Padding: (Left: 12, Right: 12);
+      Style: (FontSize: 16, TextColor: #baebdf);
+      PlaceholderStyle: (FontSize: 15, TextColor: #94aeb9);
+      PlaceholderText: "Distance (8) or X Y Z";
+      MaxLength: 42;
+    }
+    Button #First {
+      Anchor: (Left: 321, Top: 138, Width: 141, Height: 36);
+      Style: (
+        Default: (Background: #1a3b44),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 141, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Corner A";
+    }
+    }
+    Button #Last {
+      Anchor: (Left: 471, Top: 138, Width: 141, Height: 36);
+      Style: (
+        Default: (Background: #1a3b44),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 141, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Corner B";
+    }
+    }
+    Button #Face {
+      Anchor: (Left: 24, Top: 191, Width: 180, Height: 38);
+      Style: (
+        Default: (Background: #1a3b44),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label #FaceText {
+      Anchor: (Left: 0, Top: 0, Width: 180, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #Shrink {
+      Anchor: (Left: 212, Top: 191, Width: 196, Height: 38);
+      Style: (
+        Default: (Background: #1a3b44),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Shrink by one";
+    }
+    }
+    Button #Grow {
+      Anchor: (Left: 416, Top: 191, Width: 196, Height: 38);
+      Style: (
+        Default: (Background: #1a3b44),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 38);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Grow by one";
+    }
+    }
+    Label {
+      Anchor: (Left: 24, Top: 238, Width: 588, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #f4d49d, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Set A and B within 75 blocks, even in the air.";
+    }
+    Label {
+      Anchor: (Left: 24, Top: 265, Width: 588, Height: 32);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #99c9c4, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Choose a face here, then close and crouch-scroll to adjust it.";
+    }
+    }
+    TextField #Title {
+      Anchor: (Left: 24, Top: 324, Width: 389, Height: 36);
+      Background: #0c1c26;
+      Padding: (Left: 12, Right: 12);
+      Style: (FontSize: 16, TextColor: #baebdf);
+      PlaceholderStyle: (FontSize: 15, TextColor: #94aeb9);
+      PlaceholderText: "Drawing name";
+      MaxLength: 32;
+    }
+    Button #Save {
+      Anchor: (Left: 422, Top: 324, Width: 190, Height: 36);
+      Style: (
+        Default: (Background: #e8bc73),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label #SaveText {
+      Anchor: (Left: 0, Top: 0, Width: 190, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #162f36, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Group { Anchor: (Left: 24, Top: 384, Width: 588, Height: 1); Background: #365968; }
     Label #Notice {
-      Anchor: (Left: 12, Top: 320, Width: 612, Height: 40);
+      Anchor: (Left: 12, Top: 396, Width: 612, Height: 40);
       Style: (FontSize: 16, RenderBold: true, TextColor: #e9d0a1, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }

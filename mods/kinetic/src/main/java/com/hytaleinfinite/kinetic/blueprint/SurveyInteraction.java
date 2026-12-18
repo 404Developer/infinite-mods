@@ -29,8 +29,8 @@ public final class SurveyInteraction extends BlockInteraction {
     static final BuilderCodec<SurveyInteraction> CODEC = BuilderCodec
         .builder(SurveyInteraction.class, SurveyInteraction::new, SimpleBlockInteraction.CODEC)
         .documentation("Mark two opposite corners on a blueprint. Crouch to clear the scroll.").build();
-    private static final String CORNER = "KineticCorner";
-    private static final String WORLD = "KineticSurveyWorld";
+    static final String CORNER = "KineticCorner";
+    static final String WORLD = "KineticSurveyWorld";
 
     private static Message message(String id) {
         return Message.translation("kinetic.blueprint." + id);
@@ -111,9 +111,14 @@ public final class SurveyInteraction extends BlockInteraction {
     }
 
     static ItemStack finish(ItemStack held, BlueprintPlan plan) {
-        var name = Message.join(held.getItem().getTranslationMessage(), Message.raw(" · " + plan.dimensions()));
+        return title(plan.write(clean(held)), plan, "");
+    }
+
+    static ItemStack title(ItemStack held, BlueprintPlan plan, String label) {
+        var name = label.isBlank() ? Message.join(held.getItem().getTranslationMessage(), Message.raw(" · " + plan.dimensions()))
+            : Message.raw(label + " · " + plan.dimensions());
         var description = Message.join(Message.raw(summary(plan) + "\n"), message("instructions"));
-        return plan.write(clean(held)).withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(name, description));
+        return held.withMetadata(ItemDisplayMetadata.KEYED_CODEC, new ItemDisplayMetadata(name, description));
     }
 
     private static String summary(BlueprintPlan plan) {
@@ -138,7 +143,7 @@ public final class SurveyInteraction extends BlockInteraction {
     }
 
     @SuppressWarnings("deprecation") // Distinguish a damaged drawing from an unwritten scroll.
-    private static boolean hasDrawing(ItemStack stack) {
+    static boolean hasDrawing(ItemStack stack) {
         var data = stack.getMetadata();
         return data != null && data.containsKey(BlueprintPlan.KEY);
     }
@@ -149,6 +154,8 @@ public final class SurveyInteraction extends BlockInteraction {
         if (data == null) return stack;
         var copy = data.clone();
         copy.remove(CORNER);
+        copy.remove(SurveyBox.END);
+        copy.remove(SurveyBox.FACE);
         copy.remove(WORLD);
         copy.remove(BlueprintPlan.KEY);
         copy.remove(BlueprintPose.ORIENTATION);

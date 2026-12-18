@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -16,8 +18,11 @@ import org.joml.Vector3i;
 public final class ScrollPage extends HeldItemPage {
     public static final String ITEM = BlueprintPlan.ITEM;
     private static final List<String> BUTTONS = List.of("Pin", "Follow", "Rotate", "Mirror", "Move",
-        "XMinus", "XPlus", "YMinus", "YPlus", "ZMinus", "ZPlus");
-    private final BlueprintPlan plan;
+        "XMinus", "XPlus", "YMinus", "YPlus", "ZMinus", "ZPlus", "First", "Last", "Face", "Shrink", "Grow", "Save");
+    private BlueprintPlan plan;
+    private SurveyBox box;
+    private String point = "";
+    private String title = "";
     private BlueprintPose pose;
     private String coords = "";
     private String notice = "";
@@ -26,6 +31,7 @@ public final class ScrollPage extends HeldItemPage {
         super(reader, world, bar, slot, "Kinetic_Drawing");
         plan = BlueprintPlan.read(held);
         pose = BlueprintPose.read(world, held);
+        box = SurveyBox.read(world, held);
     }
 
     public static boolean open(PlayerRef reader, World world, @Nullable InteractionContext context) {
@@ -33,15 +39,91 @@ public final class ScrollPage extends HeldItemPage {
     }
 
     @Override @Nonnull protected List<String> buttons() { return BUTTONS; }
-    @Override @Nonnull protected List<String> textFields() { return List.of("Coords"); }
+    @Override @Nonnull protected List<String> textFields() { return List.of("Coords", "Point", "Title"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
-        coords = value.length() <= 42 ? value.strip() : "";
+        if (field.equals("Coords")) coords = value.length() <= 42 ? value.strip() : "";
+        if (field.equals("Point")) point = value.length() <= 42 ? value.strip() : "?";
+        if (field.equals("Title")) title = value.length() <= 32 && value.codePoints().noneMatch(Character::isISOControl)
+            ? value.strip() : "";
+    }
+
+    @Override protected boolean requiresCurrentView(@Nonnull String button) {
+        return button.equals("Save");
+    }
+
+    private void select(String button, Ref<EntityStore> ref) {
+        if (SurveyInteraction.hasDrawing(held) || box == null && !SurveyInteraction.blank(held)) {
+            notice = "Crouch and right-click to clear this scroll first";
+            return;
+        }
+        if (box == null && !button.equals("First")) {
+            notice = "Choose corner A first";
+            return;
+        }
+        SurveyBox next;
+        if (button.equals("First") || button.equals("Last")) {
+            var at = SurveyBox.point(world, ref, point);
+            if (at == null) {
+                notice = "Use a distance of 1–75 or a nearby loaded X Y Z";
+                return;
+            }
+            next = button.equals("First") ? new SurveyBox(at, box == null ? null : box.last(), box == null ? 0 : box.face())
+                : new SurveyBox(box.first(), at, box.face());
+        } else if (button.equals("Face")) {
+            next = new SurveyBox(box.first(), box.last(), (box.face() + 1) % SurveyBox.FACES.size());
+        } else if (button.equals("Shrink") || button.equals("Grow")) {
+            next = box.shift(world, ref, button.equals("Grow") ? 1 : -1);
+            if (next == null) {
+                notice = "Keep both corners loaded and at least one block apart";
+                return;
+            }
+        } else return;
+        if (update(next.write(world, held))) {
+            box = next;
+            notice = "";
+        }
+    }
+
+    private void save() {
+        var drawing = plan;
+        if (drawing == null) {
+            if (box == null || box.last() == null) {
+                notice = "Choose both corners before saving";
+                return;
+            }
+            var result = BlueprintPlan.survey(world, box.first(), box.last());
+            drawing = result.plan();
+            if (drawing == null) {
+                notice = switch (result.error()) {
+                    case "empty" -> "Include a building block";
+                    case "bounds" -> "Choose a smaller area or fewer materials";
+                    case "unsupported" -> "Cannot copy at " + BlockPos.toString(result.position());
+                    default -> "Keep the whole drawing in loaded terrain";
+                };
+                return;
+            }
+        }
+        var sheet = plan == null ? SurveyInteraction.finish(held, drawing) : held;
+        if (update(SurveyInteraction.title(sheet, drawing, title))) {
+            notice = plan == null ? "Drawing saved" : "Name updated";
+            plan = drawing;
+            box = null;
+        }
     }
 
     @Override protected void click(@Nonnull String button) {
         var ref = WorkshopKit.live(world, playerRef);
-        if (ref == null || plan == null) return;
+        if (ref == null || !BUTTONS.contains(button)) return;
+        if (button.equals("Save")) {
+            save();
+            return;
+        }
+        if (plan == null) {
+            select(button, ref);
+            return;
+        }
+        if (List.of("First", "Last", "Face", "Shrink", "Grow").contains(button)) return;
         var pos = pose.anchor();
         int turns = pose.turns(), mirror = pose.mirror();
         notice = "";
@@ -81,9 +163,18 @@ public final class ScrollPage extends HeldItemPage {
     }
 
     @Override protected void show(@Nonnull View view) {
+        view.visible("#Survey", plan == null);
+        view.visible("#Place", plan != null);
+        view.text("#SaveText", plan == null ? "Save drawing" : "Rename");
+        if (plan == null) {
+            view.text("#Size", "Choose two opposite corners");
+            view.text("#Selection", box == null ? "Start with corner A" : box.describe());
+            view.text("#FaceText", "Face   " + SurveyBox.FACES.get(box == null ? 0 : box.face()));
+            view.text("#Notice", notice.isEmpty() ? "A single number measures distance along your line of sight" : notice);
+            return;
+        }
         var at = pose.anchor();
-        view.text("#Size", plan == null ? "Right-click two corners to draw a plan"
-            : pose.layout(plan).dimensions() + "   ·   " + plan.cells().size() + " blocks");
+        view.text("#Size", pose.layout(plan).dimensions() + "   ·   " + plan.cells().size() + " blocks");
         view.text("#Position", at == null ? "Following aim" : "Pinned at " + BlockPos.toString(BlockPos.pack(at.x, at.y, at.z)));
         view.text("#RotateText", "Turn  ·  " + 90 * pose.turns() + "°");
         view.text("#MirrorText", "Flip  ·  " + List.of("Off", "X", "Z", "X + Z").get(pose.mirror()));

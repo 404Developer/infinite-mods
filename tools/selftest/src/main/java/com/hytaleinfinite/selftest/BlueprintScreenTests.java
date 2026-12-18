@@ -2,6 +2,8 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.builtin.crafting.CraftingPlugin;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hytaleinfinite.api.interaction.BlockHit;
@@ -216,12 +218,63 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             player.click("Close");
         });
         test.later(51, () -> {
+            var inventory = hotbar.getInventory();
+            inventory.setItemStackForSlot((short) 0, new ItemStack(PLAN));
+            test.expect(WorkshopUse.primary(world, player.ref()), "primary can start an air selection on a blank scroll");
+        });
+        test.later(55, () -> player.type("Point", "76"));
+        test.later(59, () -> player.click("First"));
+        test.later(63, () -> {
+            test.expect(player.text("Notice").contains("75") && player.seen().contains("#Survey"),
+                "the survey rejects an air corner beyond its reach");
+            player.type("Point", "1");
+        });
+        test.later(67, () -> player.click("First"));
+        test.later(71, () -> {
+            test.expect(player.text("Selection").startsWith((x + 4) + ", " + (y + 1) + ", " + (z + 7)),
+                "record a corner one block along the sight line in air · " + player.text("Selection"));
+            player.type("Point", (x + 4) + " " + (y + 1) + " " + (z + 8));
+        });
+        test.later(75, () -> player.click("Last"));
+        test.later(79, () -> player.click("Close"));
+        test.later(83, () -> {
+            var motion = store.getComponent(actor, MovementStatesComponent.getComponentType());
+            var before = motion.getMovementStates();
+            var crouch = new MovementStates();
+            crouch.crouching = true;
+            motion.setMovementStates(crouch);
+            test.expect(!player.requestHotbar(0, 3) && player.requestHotbar(0, 8),
+                "only a crouched wheel step resizes the active face on a marked scroll");
+            motion.setMovementStates(before);
+            test.expect(!player.requestHotbar(0, 8) && WorkshopUse.primary(world, player.ref()),
+                "ordinary slot changes are left alone");
+        });
+        test.later(87, () -> {
+            test.expect(player.text("Selection").endsWith("2 × 1 × 2"), "the expanded face is saved on this scroll");
+            player.click("Face");
+            player.click("Grow");
+            player.type("Title", "East tower");
+        });
+        test.later(91, () -> {
+            test.expect(player.text("Selection").endsWith("2 × 2 × 2") && player.text("FaceText").endsWith("Y+"),
+                "grow vertically without losing the horizontal adjustment");
+            player.click("Save");
+        });
+        test.later(96, () -> {
+            var saved = hotbar.getInventory().getItemStack((short) 0);
+            test.expect(station(4).accepts(0, saved) && player.text("Size").contains("2 × 2 × 2") && player.seen().contains("#Place"),
+                "save a drawing with the selected air boundary · " + player.text("Size") + " · " + player.text("Notice"));
+            test.expect("East tower · 2 × 2 × 2".equals(saved.getDisplayName().getRawText()),
+                "the saved scroll carries the chosen title and dimensions · " + saved.getDisplayName().getRawText());
+            player.click("Close");
+        });
+        test.later(101, () -> {
             hotbar.getInventory().clear();
             if (active != 0) hotbar.setActiveSlot(active, actor, store);
             head.setRotation(previous);
             Blocks.place(world, x + 4, y + 1, z + 8, "air", RotationTuple.NONE);
         });
-        test.later(58, () -> {
+        test.later(108, () -> {
             test.expect(player.blueprint == null, "stowing the scroll clears the private model");
             then.run();
         });
