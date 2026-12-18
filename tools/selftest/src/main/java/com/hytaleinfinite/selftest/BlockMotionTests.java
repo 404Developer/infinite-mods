@@ -53,9 +53,10 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
     private static final int SIDE = 16;
 
     int schedule() {
-        test.step(0, this::clear);
+        test.step(0, () -> clear(27));
         test.step(4, this::build);
-        new HearthTests(test, world, x + 21, y + 8, z + 6).schedule();
+        // Keep the fire outside the area cleared on step 33 so both recipes can finish.
+        new HearthTests(test, world, x + 21, y + 8, z + 24).schedule();
         test.step(9, this::push);
         test.step(10, this::mixed);
         test.step(12, this::obstructions);
@@ -73,13 +74,13 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(30, this::lower);
         test.step(33, this::finish);
         new MountedControlTests(test, world, x + 2, y + 1, z + 3).schedule();
-        return 91;
+        return Math.max(91, 40 + 6 * world.getTps());
     }
 
-    private void clear() {
+    private void clear(int depth) {
         for (int dy = 14; dy >= 0; dy--) {
             for (int dx = 1; dx <= 25; dx++) {
-                for (int dz = 1; dz <= 21; dz++) {
+                for (int dz = 1; dz <= depth; dz++) {
                     int bx = x + dx, by = y + dy, bz = z + dz;
                     if (Blocks.type(world, bx, by, bz) != BlockType.EMPTY) {
                         Blocks.place(world, bx, by, bz, "air", UP);
@@ -490,7 +491,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
     private void finish() {
         test.expect(DroppedItems.within(world, new Vector3d(x, y, z), new Vector3d(x + 24, y + 15, z + 21)).isEmpty(),
             "no moved or refused block turned into a dropped item");
-        clear();
+        clear(21);
     }
 
     /** Exercise both a fresh player position and its later spatial index entry. */

@@ -47,7 +47,14 @@ record HearthTests(SelfTest test, World world, int x, int y, int z) {
                 && ItemStack.isEmpty(processor.getInputContainer().addItemStack(new ItemStack("Food_Wildmeat_Raw", 2)).getRemainder())
                 && processor.setActive(true, bench, info), "light a travelling cooking fire with two meals");
         });
-        test.step(19, () -> carry(tried));
+        test.step(10, () -> test.when(() -> fire(0) != null && fire(0).getInputProgress() > 0,
+            10, () -> carry(tried)));
+    }
+
+    private static int meals(ProcessingBenchBlock processor, String kind) {
+        if (processor == null) return 0;
+        return Containers.stacks(processor.getItemContainer()).stream()
+            .filter(s -> s.getItemId().equals("Food_Wildmeat_" + kind)).mapToInt(ItemStack::getQuantity).sum();
     }
 
     private void carry(boolean[] tried) {
@@ -67,18 +74,33 @@ record HearthTests(SelfTest test, World world, int x, int y, int z) {
         if (!test.expect(BlockMotion.carry(world, new long[]{base, top}, EAST) && fire(0) == null
             && fire(1) != null, "move a cooking fire without unloading it")) return;
         var after = fire(1);
-        test.expect(after.isActive() && heat > 0 && heat == after.getFuelTime() && progress == after.getInputProgress()
+        test.expect(after.isActive() && heat > 0 && heat == after.getFuelTime() && progress > 0
+            && progress == after.getInputProgress() && meals(after, "Raw") == 2
             && items.equals(Containers.stacks(after.getItemContainer())), "a cooking fire keeps meals, fuel and partial progress · "
             + heat + " / " + after.getFuelTime() + " · " + progress + " / " + after.getInputProgress() + " · "
             + after.isActive() + " · " + items + " / " + Containers.stacks(after.getItemContainer()));
         test.later(10, () -> {
             var hot = fire(1);
-            test.expect(hot != null && hot.isActive() && hot.getFuelTime() < heat && hot.getInputProgress() > progress
-                && MovingFire.lit(Blocks.type(world, x + 1, y + 1, z)), "the cooking fire keeps cooking on its new floor");
+            int raw = meals(hot, "Raw"), cooked = meals(hot, "Cooked");
+            // The bench advances in elapsed seconds. Finishing a meal resets the input timer.
+            test.expect(hot != null && hot.getFuelTime() < heat && raw + cooked == 2
+                && (cooked > 0 || hot.getInputProgress() > progress)
+                && (raw == 0 || hot.isActive() && MovingFire.lit(Blocks.type(world, x + 1, y + 1, z))),
+                "the cooking fire keeps cooking on its new floor · raw " + raw + " · cooked " + cooked
+                    + " · timer " + progress + " to " + (hot == null ? "missing" : hot.getInputProgress()));
+        });
+        test.when(() -> meals(fire(1), "Cooked") == 2, 6 * world.getTps(), () -> {
+            var done = fire(1);
+            test.expect(meals(done, "Cooked") == 2 && meals(done, "Raw") == 0 && fire(0) == null,
+                "the moved fire finishes both meals exactly once");
             var loose = new SimpleItemContainer((short) 8);
             DroppedItems.collect(world, new Vector3d(x - 2, y - 6, z - 2), new Vector3d(x + 4, y + 4, z + 2),
                 ContainerPort.of(loose));
             test.expect(Containers.stacks(loose).isEmpty(), "a cooking fire spills no loose copies · " + Containers.stacks(loose));
+            if (done != null) done.getItemContainer().clear();
+            test.place(x + 1, y + 1, z, "air", UP);
+            test.place(x + 1, y, z, "air", UP);
+            test.place(x, y, z + 1, "air", UP);
         });
     }
 }
