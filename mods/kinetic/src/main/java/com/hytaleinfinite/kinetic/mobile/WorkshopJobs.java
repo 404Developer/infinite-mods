@@ -250,7 +250,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     }
 
     @Nullable
-    private Stroke plan(long head, String name, Direction forward, MobileTool tool, boolean end) {
+    Stroke plan(long head, String name, Direction forward, MobileTool tool, boolean end) {
         if (PLOUGH.equals(name) || ROLLER.equals(name)) {
             return new SurfaceWork(this).plan(head, name, forward, tool, end);
         }

@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.entity.Pushing;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.kinetic.KineticSource;
@@ -18,6 +19,7 @@ import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.bearing.DoorDisplays;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.Sequencer.Mode;
@@ -65,6 +67,10 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
         test.step(19, () -> {
             put(13, 10, 15, "Furniture_Crude_Chest_Small", UP);
             put(19, 10, 17, "Deco_Lantern", UP);
+            put(17, 10, 15, MobileWorkshop.DRILL, UP);
+            put(18, 10, 18, MobileWorkshop.TANK, UP);
+            for (int i = 15; i <= 17; i++) for (int k = 14; k <= 16; k++)
+                if (i != 16 || k != 15) put(i, 11, k, "Rock_Stone", UP);
         });
         test.step(26, () -> {
             test.expect(Bonds.join(world, pos(10, 9, 10), pos(22, 9, 20)) > 0
@@ -75,14 +81,20 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
                 stock.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Shaft", 7));
             }
             test.expect(Bonds.join(world, pos(13, 9, 15), pos(13, 10, 15)) > 0
-                    && Bonds.group(world, pos(19, 10, 17)).length == 1, "glue only the chest and leave the lantern on its support");
+                    && Bonds.join(world, pos(18, 9, 18), pos(18, 10, 18)) > 0
+                    && Bonds.join(world, pos(17, 9, 15), pos(17, 10, 15)) > 0
+                    && Bonds.group(world, pos(19, 10, 17)).length == 1, "glue the drill and chest and leave the lantern on its support");
             var msg = Windmills.use(world, a, b, c);
-            test.expect(msg == null && Windmills.at(world, a, b, c).rotorSize() == 145,
+            test.expect(msg == null && Windmills.at(world, a, b, c).rotorSize() == 147,
                 "select wool, chest and attached lantern on the large rotor · " + msg);
+        });
+        test.step(78, () -> {
+            var water = FluidLookup.find(world, x + 18, y + 10, z + 18, UP);
+            test.expect(water != null && water.insert("Water", 1280, false) == 1280, "fill a tank on a turning windmill");
         });
         test.step(98, () -> {
             var mill = Windmills.at(world, a, b, c);
-            test.expect(Windmills.displayed(world, a, b, c) == 145 && mill.sailCount() == 143
+            test.expect(Windmills.displayed(world, a, b, c) == 147 && mill.sailCount() == 143
                     && Windmills.display(world, pos(16, 8, 15), pos(19, 10, 17)) != null,
                 "a chest and supported lantern turn without contributing any sail area");
             test.expectSpeed(a, b, c, -16, "the larger selection still obeys the wind speed cap");
@@ -92,7 +104,24 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
             var stock = BlockMotion.storage(world, pos(13, 10, 15));
             test.expect(stock != null && new ItemStack("Kinetic_Shaft", 7).equals(stock.getItemStack((short) 0)),
                 "the chest keeps its seven shafts across the spin");
+            int removed = 0, away = 0;
+            for (int i = 15; i <= 17; i++) for (int k = 14; k <= 16; k++) {
+                if (i == 16 && k == 15) continue;
+                if (!has(i, 11, k, "Rock_Stone")) {
+                    removed++;
+                    if (i != 17 || k != 15) away++;
+                } else put(i, 11, k, "air", UP);
+            }
+            var drops = stock == null ? 0 : com.hytaleinfinite.api.item.Containers.stacks(stock).stream()
+                .filter(s -> s.getItemId().equals("Rock_Stone_Cobble")).mapToInt(ItemStack::getQuantity).sum();
+            test.expect(away > 0 && drops == removed && has(17, 10, 15, MobileWorkshop.DRILL),
+                "the windmill drill works away from its starting cell and deposits every cut · " + removed + "/" + drops);
             if (stock != null) stock.clear();
+            var water = FluidLookup.find(world, x + 18, y + 10, z + 18, UP);
+            test.expect(water != null && water.amount() == 1280 && water.extract("Water", 1280, false) == 1280,
+                "the windmill keeps turning through a tank state change and retains all water");
+            put(18, 10, 18, "air", UP);
+            put(17, 10, 15, "air", UP);
             put(13, 10, 15, "air", UP);
         });
         test.step(108, () -> {

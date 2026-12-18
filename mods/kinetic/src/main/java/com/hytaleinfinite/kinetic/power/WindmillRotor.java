@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.power;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -18,7 +19,12 @@ import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.machine.MountedMachines;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.RotorWorkshop;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import com.hytaleinfinite.kinetic.motion.MotionGroup;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -46,6 +52,12 @@ final class WindmillRotor {
     private record Part(int x, int y, int z, int rotation, String id) {
         long at(long pivot) {
             return BlockPos.offset(pivot, x, y, z);
+        }
+
+        boolean sameBlock(BlockType current) {
+            if (id.equals(current.getId())) return true;
+            var base = Blocks.withoutState(current);
+            return MobileWorkshop.cargo(base.getId()) && base == Blocks.withoutState(BlockType.getAssetMap().getAsset(id));
         }
 
         boolean allowed(Direction axis) {
@@ -167,6 +179,12 @@ final class WindmillRotor {
         var type = Blocks.type(world, x, y, z);
         if (type == null || Fluids.fluid(world, x, y, z) != null) return false;
         var base = Blocks.withoutState(type);
+        if (MobileWorkshop.cargo(base.getId())) return MotionGroup.looseCargo(world, pos, base.getId());
+        if (MobileWorkshop.head(base.getId())) {
+            if (MobileWorkshop.socket(base.getId()) || MountedMachines.SAW.equals(base.getId()) && !MountedMachines.emptySaw(world, pos))
+                return false;
+            return MobileTool.at(world, pos) != null && BlockMotion.carryable(world, pos);
+        }
         var block = KineticBlock.of(base);
         if (block != null) {
             return block.carried() && (!type.isState() || "Kinetic_Sail".equals(base.getId()) && Windmills.shaded(world, pos))
@@ -223,7 +241,7 @@ final class WindmillRotor {
             long[] sweep = networks.sweep(BlockPos.x(pivot), BlockPos.y(pivot), BlockPos.z(pivot), cells);
             if (!loaded(world, cells) || !loaded(world, sweep)) return Status.UNLOADED;
             if (reserved(world, cells) || reserved(world, sweep)) return Status.CHANGED;
-            frame = new Frame(this, front, cells, sweep);
+            frame = new Frame(world, this, front, cells, sweep);
             rigs.put(pivot, frame);
         }
         if (frame.rotor != this || frame.axis != front) return Status.CHANGED;
@@ -293,13 +311,15 @@ final class WindmillRotor {
         final long[] sweep;
         final BlockMasks.Frame mask;
         final BlockProp[] props;
+        @Nullable final RotorWorkshop workshop;
         long checkAt;
 
-        Frame(WindmillRotor rotor, Direction axis, long[] cells, long[] sweep) {
+        Frame(World world, WindmillRotor rotor, Direction axis, long[] cells, long[] sweep) {
             this.rotor = rotor;
             this.axis = axis;
             this.cells = cells;
             this.sweep = sweep;
+            workshop = RotorWorkshop.create(world, cells);
             mask = new BlockMasks.Frame(cells);
             props = new BlockProp[cells.length];
             Arrays.setAll(props, i -> new BlockProp());
@@ -332,10 +352,10 @@ final class WindmillRotor {
                 var section = Blocks.section(world, bx, by, bz);
                 var block = Blocks.type(world, bx, by, bz);
                 Part part = rotor.parts[i];
-                if (section == null || block == null || !part.id.equals(block.getId())
+                if (section == null || block == null || !part.sameBlock(block)
                     || section.getRotationIndex(bx, by, bz) != part.rotation) return false;
                 var center = new Vector3d(part.x, part.y, part.z).mul(rotation).add(x, y, z);
-                if (!props[i].move(world, part.id, part.rotation, center, axis.axis() == 1 ? angle : 0)) return false;
+                if (!props[i].move(world, block.getId(), part.rotation, center, axis.axis() == 1 ? angle : 0)) return false;
                 if (axis.axis() != 1) {
                     var ref = props[i].live(world);
                     if (ref == null) return false;
@@ -345,6 +365,8 @@ final class WindmillRotor {
                 }
             }
             mask.hide(world);
+            if (workshop != null) workshop.turn(world, pivot, axis.axis(), rotation, angle,
+                () -> FRAMES.get(world) != null && FRAMES.get(world).get(pivot) == this);
             return true;
         }
 

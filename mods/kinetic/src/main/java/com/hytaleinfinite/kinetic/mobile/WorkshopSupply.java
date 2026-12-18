@@ -98,11 +98,13 @@ final class WorkshopSupply {
         var settings = tool.settings;
         Mode mode = settings.mode(DEPLOYER);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        long gap = BlockPos.offset(pos, forward.opposite());
+        long base = settings.extended() ? BlockPos.offset(gap, forward.opposite()) : gap;
+        java.util.function.BooleanSupplier attached = () -> jobs.current(base, tool, forward) && tool.settings == settings
+            && (!settings.extended() || jobs.clear(gap));
         if (tool.arm != null) {
-            long base = BlockPos.offset(BlockPos.offset(pos, forward.opposite()), forward.opposite());
             var contact = CarriedHand.mounted(world, pos, forward, tool.arm, jobs.freight(), jobs::clear,
-                () -> jobs.current(base, tool, forward) && tool.settings == settings
-                    && jobs.reachable(pos) && jobs.clear(BlockPos.offset(pos, forward.opposite())));
+                () -> attached.getAsBoolean() && jobs.reachable(pos));
             return contact == null ? null : new Stroke(contact.key(), .2, contact.run());
         }
         if (mode == Mode.STRIKE) {
@@ -112,7 +114,7 @@ final class WorkshopSupply {
                 return null;
             }
             var hit = CarriedHand.strike(world, pos, forward, settings.operator(), item, jobs.freight(), jobs.waitForSpace(),
-                () -> tool.settings == settings && jobs.reachable(pos));
+                () -> attached.getAsBoolean() && jobs.reachable(pos));
             return hit == null ? null : new Stroke(hit.key(), .2, hit.run());
         }
         if (mode == Mode.USE) {
@@ -123,7 +125,7 @@ final class WorkshopSupply {
                 return null;
             }
             var contact = CarriedHand.use(world, pos, forward, settings.operator(), unit, jobs.freight(), jobs.waitForSpace(),
-                () -> tool.settings == settings && jobs.reachable(pos));
+                () -> attached.getAsBoolean() && jobs.reachable(pos));
             if (contact == null) return null;
             return new Stroke(contact.key(), .2, contact.run());
         }
@@ -161,7 +163,7 @@ final class WorkshopSupply {
             if (!CarriedHand.build(world, pos, forward, offer, settings.operator(), jobs::clear, true)) return null;
             return new Stroke(pos + "/build/" + offer.getItemId(), .15,
                 () -> spend(jobs, pos, offer, paid -> CarriedHand.build(world, pos, forward, paid, settings.operator(),
-                    cell -> tool.settings == settings && jobs.clear(cell), false)));
+                    cell -> attached.getAsBoolean() && jobs.clear(cell), false)));
         }
         long below = BlockPos.offset(pos, Direction.DOWN);
         boolean tilled = BlockEntities.get(TilledSoilBlock.getComponentType(), world, x, y - 1, z) != null;
