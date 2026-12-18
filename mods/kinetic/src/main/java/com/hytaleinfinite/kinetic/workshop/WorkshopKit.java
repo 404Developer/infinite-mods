@@ -41,12 +41,14 @@ public final class WorkshopKit {
     public static final String LENS = "Kinetic_Polished_Lens";
 
     private static ResourceType<EntityStore, Sessions> sessions;
+    static ToolboxTracker boxes;
 
     private WorkshopKit() {}
 
     public static void setup(JavaPlugin plugin) {
         Backtank.setup(plugin);
         PotatoCannon.setup(plugin);
+        ToolboxShortcuts.setup(plugin);
         var chunks = plugin.getChunkStoreRegistry();
         PlacedParcel.type = chunks.registerComponent(PlacedParcel.class, "KineticPlacedParcel", PlacedParcel.CODEC);
         PostedClipboard.type = chunks.registerComponent(PostedClipboard.class, "KineticPostedClipboard", PostedClipboard.CODEC);
@@ -81,6 +83,7 @@ public final class WorkshopKit {
         entities.registerSystem(new GripUse.BeforeCreature());
         entities.registerSystem(new GripUse.AfterCreature());
         var tracker = new ToolboxTracker();
+        boxes = tracker;
         entities.registerSystem(tracker.new Placing());
         entities.registerSystem(tracker.new Taking());
         entities.registerSystem(new ToolboxTracker.Strike());
@@ -122,6 +125,7 @@ public final class WorkshopKit {
         @Nullable ExtensionGrip.Open remote;
         final ToolboxUse.Selection selection = new ToolboxUse.Selection();
         long nextUse;
+        long nextToolbox;
         long nextShot;
         long nextThrow;
         final ArrayList<ParcelFlight> flights = new ArrayList<>();

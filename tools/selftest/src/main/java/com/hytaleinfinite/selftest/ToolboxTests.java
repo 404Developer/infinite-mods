@@ -215,6 +215,52 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
                 && ItemStack.isEmpty(bar.getItemStack(spare)), "return all matching items and end this box's links without touching stone · " + visitor.text("Notice") + " / " + box().count(1) + " / " + storage.getItemStack((short) 0));
             visitor.click("Close");
         });
-        test.later(34, finish);
+        test.later(34, () -> wheel(visitor, bar, spare, finish));
+    }
+
+    private void wheel(PretendPlayer visitor, ItemContainer bar, short spare, Runnable finish) {
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var links = store.getComponent(ref, ToolboxLinks.type());
+        visitor.input("Kinetic_Toolbox_Wheel", com.hypixel.hytale.protocol.InputActionTrigger.Started);
+        test.later(6, () -> {
+            int choice = -1;
+            for (int i = 0; i < 8; i++) if ("Bridge kit".equals(visitor.text("Name" + i))) choice = i;
+            if (!test.expect(choice >= 0 && visitor.hasPage() && visitor.slots("Icon" + choice).contains("1 " + ID),
+                "open the nearby wheel by key and see the named blue box · " + visitor.text("Name0") + visitor.slots("Icon0"))) {
+                if (visitor.hasPage()) visitor.click("Close");
+                test.later(3, finish);
+                return;
+            }
+            visitor.click("Icon" + choice, 0, false);
+            test.later(5, () -> {
+                test.expect("Bridge kit".equals(visitor.text("Title")) && visitor.text("Count0").endsWith("19")
+                    && visitor.text("Count1").endsWith("9") && visitor.text("Count7").equals("Empty"),
+                    "show stocked and empty drawers around the wheel");
+                visitor.click("Belt", spare, false);
+            });
+            test.later(10, () -> visitor.click("Icon1", 0, false));
+            test.later(16, () -> {
+                test.expect(links != null && links.size() == 1 && new ItemStack("Ingredient_Crystal_Cyan", 9)
+                    .equals(bar.getItemStack(spare)) && box().count(1) == 0, "choose a drawer to refill the indicated slot");
+                visitor.click("Unlink");
+            });
+            test.later(21, () -> {
+                test.expect(links != null && links.size() == 0, "disconnect from the wheel");
+                visitor.click("Back");
+            });
+            int target = choice;
+            test.later(26, () -> visitor.click("Icon" + target, 0, true));
+            test.later(31, () -> {
+                test.expect(visitor.hasPage() && visitor.slots("Drawer0").contains("19 Kinetic_Shaft")
+                    && visitor.text("Count1").equals("Empty"), "open a nearby toolbox directly from the wheel");
+                visitor.stand(at.x + 12.5, at.y, at.z + .5);
+            });
+            test.later(36, () -> {
+                test.expect(!visitor.hasPage(), "walking out of reach closes remote drawers");
+                visitor.stand(at.x + 2.5, at.y, at.z + .5);
+                finish.run();
+            });
+        });
     }
 }
