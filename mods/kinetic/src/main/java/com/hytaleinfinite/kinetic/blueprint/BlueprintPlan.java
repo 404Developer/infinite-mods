@@ -109,7 +109,9 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
         for (Cell cell : cells) {
             counts.merge(cell.item, 1, Integer::sum);
             if (PlanBelts.marked(cell)) counts.merge(PlanBelts.ITEM, 1, Integer::sum);
-            if (PlanDisplays.marked(cell)) counts.merge(PlanDisplays.sample(cell), 1, Integer::sum);
+            if (PlanDisplays.marked(cell)) {
+                for (String sample : PlanDisplays.samples(cell)) counts.merge(sample, 1, Integer::sum);
+            }
         }
         return counts;
     }

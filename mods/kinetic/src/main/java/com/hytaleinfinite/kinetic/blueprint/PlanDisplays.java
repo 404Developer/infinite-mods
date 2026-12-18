@@ -14,6 +14,7 @@ import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.instruments.ItemPlacard;
+import com.hytaleinfinite.kinetic.instruments.OutfitStand;
 import com.hytaleinfinite.kinetic.instruments.RemoteControl;
 import com.hytaleinfinite.kinetic.rail.RailDrawing;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
@@ -36,7 +37,7 @@ final class PlanDisplays {
     }
 
     static boolean backing(String id) { return Instruments.PLACARD.equals(id) || Instruments.STAND.equals(id)
-        || RailDrawing.track(id) || Cladding.frame(id); }
+        || Instruments.OUTFIT.equals(id) || RailDrawing.track(id) || Cladding.frame(id); }
 
     @Nullable static String capture(World world, int x, int y, int z, String id, PlanCarriages carriages) {
         if (RailDrawing.track(id)) {
@@ -55,6 +56,16 @@ final class PlanDisplays {
         }
         var placard = Instrument.at(world, x, y, z);
         if (placard == null) return null;
+        if (Instruments.OUTFIT.equals(id)) {
+            if (placard.outfit().isEmpty()) return "";
+            var pieces = new java.util.StringJoiner(",");
+            for (var piece : placard.outfit()) {
+                if (!BlueprintStation.plain(piece) || piece.getQuantity() != 1) return null;
+                pieces.add(piece.getItemId());
+            }
+            String note = PREFIX + pieces;
+            return accepts(id, note) ? note : null;
+        }
         var item = placard.displayItem();
         if (ItemStack.isEmpty(item)) return "";
         if (Instruments.STAND.equals(id)) return RemoteControl.ITEM.equals(item.getItemId()) ? PREFIX + RemoteControl.ITEM : null;
@@ -68,6 +79,18 @@ final class PlanDisplays {
             String frame = PlanCarriages.id(shown);
             return RailDrawing.frame(id, frame) && material(frame) && PlanCarriages.size(shown) >= 0;
         }
+        if (Instruments.OUTFIT.equals(id)) {
+            String[] pieces = shown.split(",", 5);
+            if (pieces.length > 4) return false;
+            int last = -1;
+            for (String piece : pieces) {
+                if (!material(piece)) return false;
+                var hook = OutfitStand.hook(new ItemStack(piece));
+                if (hook == null || hook.ordinal() <= last) return false;
+                last = hook.ordinal();
+            }
+            return true;
+        }
         if (Instruments.STAND.equals(id)) return RemoteControl.ITEM.equals(shown);
         return material(shown) && (Instruments.PLACARD.equals(id) || Cladding.accepts(id, shown));
     }
@@ -76,9 +99,10 @@ final class PlanDisplays {
         return backing(cell.item()) && cell.settings().startsWith(PREFIX);
     }
 
-    static String sample(Cell cell) {
+    static List<String> samples(Cell cell) {
         String item = cell.settings().substring(PREFIX.length());
-        return RailDrawing.track(cell.item()) ? PlanCarriages.id(item) : item;
+        if (Instruments.OUTFIT.equals(cell.item())) return List.of(item.split(","));
+        return List.of(RailDrawing.track(cell.item()) ? PlanCarriages.id(item) : item);
     }
 
     static boolean expand(List<Cell> cells, int copies) {
@@ -86,12 +110,14 @@ final class PlanDisplays {
         for (int i = 0; i < original; i++) {
             var cell = cells.get(i);
             if (!marked(cell)) continue;
-            if (cells.size() >= BlueprintPlan.MAX_BLOCKS * copies) return false;
+            var samples = samples(cell);
+            if (cells.size() + samples.size() > BlueprintPlan.MAX_BLOCKS * copies) return false;
             cells.set(i, new Cell(cell.x(), cell.y(), cell.z(), cell.item(), cell.rotation()));
             // The extra paid operation is transient. Bind it to the exact backing, including the frame profile.
             int count = RailDrawing.track(cell.item()) ? PlanCarriages.size(cell.settings()) : 0;
             String backing = count > 0 ? cell.item() + "#" + count : cell.item();
-            cells.add(new Cell(cell.x(), cell.y(), cell.z(), sample(cell), cell.rotation(), backing, null, true));
+            for (String sample : samples)
+                cells.add(new Cell(cell.x(), cell.y(), cell.z(), sample, cell.rotation(), backing, null, true));
         }
         return true;
     }
@@ -110,7 +136,18 @@ final class PlanDisplays {
             return part != null && cell.item().equals(part.material());
         }
         var backing = Instrument.at(world, at.x, at.y, at.z);
-        return backing != null && new ItemStack(cell.item()).equals(backing.displayItem());
+        if (backing == null) return false;
+        var sample = new ItemStack(cell.item());
+        return Instruments.OUTFIT.equals(cell.settings()) ? sample.equals(OutfitStand.on(backing, OutfitStand.hook(sample)))
+            : sample.equals(backing.displayItem());
+    }
+
+    static String occupied(Cell cell) {
+        String id = PlanCarriages.id(cell.settings());
+        if (Cladding.frame(id)) return "Occupied frame at ";
+        if (RailDrawing.track(id)) return "Occupied rail at ";
+        if (Instruments.STAND.equals(id) || Instruments.OUTFIT.equals(id)) return "Occupied stand at ";
+        return "Occupied placard at ";
     }
 
     static boolean clear(World world, Cell cell, Vector3i at, boolean preview) {
@@ -125,7 +162,12 @@ final class PlanDisplays {
             return frame != null && frame.material().isEmpty() && Cladding.accepts(cell.settings(), cell.item());
         }
         var backing = Instrument.at(world, at.x, at.y, at.z);
-        return backing != null && ItemStack.isEmpty(backing.displayItem());
+        if (backing == null) return false;
+        if (Instruments.OUTFIT.equals(cell.settings())) {
+            var hook = OutfitStand.hook(new ItemStack(cell.item()));
+            return hook != null && OutfitStand.on(backing, hook) == null;
+        }
+        return ItemStack.isEmpty(backing.displayItem());
     }
 
     static boolean mount(World world, Cell cell, Vector3i at) {
@@ -134,6 +176,7 @@ final class PlanDisplays {
         hand.setItemStackForSlot((short) 0, new ItemStack(cell.item()));
         if (RailDrawing.track(PlanCarriages.id(cell.settings()))) return RailOrders.use(world, at.x, at.y, at.z, hand, (short) 0, true)
             == RailOrders.Result.PARKED;
+        if (Instruments.OUTFIT.equals(cell.settings())) return OutfitStand.MOUNTED.equals(OutfitStand.use(world, at, false, hand, (short) 0));
         if (Instruments.STAND.equals(cell.settings())) return ItemPlacard.handset(world, at, hand, (short) 0);
         if (Cladding.frame(cell.settings())) {
             Cladding.use(world, BlockPos.pack(at.x, at.y, at.z), false, hand, (short) 0);

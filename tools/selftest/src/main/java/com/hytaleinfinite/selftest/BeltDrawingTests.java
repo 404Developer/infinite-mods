@@ -29,6 +29,7 @@ import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.instruments.ItemPlacard;
+import com.hytaleinfinite.kinetic.instruments.OutfitStand;
 import com.hytaleinfinite.kinetic.instruments.RemoteControl;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
 import com.hytaleinfinite.kinetic.rail.Rail;
@@ -303,7 +304,66 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 com.hytaleinfinite.kinetic.rail.RailDrawing.raise(world, at, 3, paid);
                 test.expect(to != null && to.body() == null && Bonds.group(world, root).length == 3,
                     "a matching count cannot pull an unpaid neighbour onto the wagon");
+                outfit(visitor, printer, then);
+            });
+        });
+    }
+
+    private void outfit(PretendPlayer visitor, BlueprintStation printer, Runnable then) {
+        var p = new Vector3i(x + 1, y + 10, z + 5);
+        var dest = new Vector3i(x + 5, y + 10, z + 5);
+        test.place(p.x, p.y, p.z, Instruments.OUTFIT, UP);
+        test.later(7, () -> {
+            var armor = List.of(new ItemStack("Armor_Iron_Head"), new ItemStack("Armor_Iron_Chest"),
+                new ItemStack("Armor_Iron_Hands"), new ItemStack("Armor_Iron_Legs"));
+            var hand = new SimpleItemContainer((short) 1);
+            var marked = armor.getFirst().withMetadata("Owner", Codec.INTEGER, 391);
+            hand.setItemStackForSlot((short) 0, marked);
+            test.expect(OutfitStand.MOUNTED.equals(OutfitStand.use(world, p, false, hand, (short) 0))
+                && BlueprintStation.survey(world, p, p) == null, "refuse to flatten custom armor into a fresh item");
+            OutfitStand.use(world, p, true, hand, (short) 0);
+            for (var piece : armor) {
+                hand.setItemStackForSlot((short) 0, piece);
+                test.expect(OutfitStand.MOUNTED.equals(OutfitStand.use(world, p, false, hand, (short) 0)),
+                    "prepare the " + piece.getItemId() + " display");
+            }
+            var sheet = BlueprintStation.survey(world, p, p);
+            if (!test.expect(sheet != null && printer.accepts(0, sheet), "save an equipped stand")) {
                 then.run();
+                return;
+            }
+            var stock = printer.inventory();
+            stock.setItemStackForSlot((short) 0, sheet);
+            stock.setItemStackForSlot((short) 1, new ItemStack(Instruments.OUTFIT));
+            printer.configure(world, new Vector3i(x, y, z), new int[]{1, 0, 5, 10, 5});
+            var port = printer.port(UP);
+            int shots = printer.shots();
+            test.expect(printer.total() == 5 && printer.materials().size() == 5 && port.insert(marked, true) == 0
+                && armor.stream().allMatch(piece -> port.insert(piece, false) == 1), "charge the rack plus four unmodified pieces");
+            java.util.function.Consumer<String> click = key -> printer.click(world, x, y, z, visitor.ref(), key);
+            click.accept("Preview");
+            click.accept("Print");
+            test.later(121, () -> {
+                var to = Instrument.at(world, dest.x, dest.y, dest.z);
+                test.expect(to != null && to.outfit().equals(armor) && Instrument.at(world, p.x, p.y, p.z).outfit().equals(armor)
+                    && !printer.running() && printer.shots() == shots - 5 && printer.contents().size() == 1,
+                    "print a rotated rack and four independent pieces · " + printer.status());
+                if (to != null) {
+                    OutfitStand.use(world, dest, true, hand, (short) 0);
+                    click.accept("Preview");
+                    test.expect(printer.materials().stream().mapToInt(row -> row.needed()).sum() == 1
+                        && armor.getFirst().equals(hand.getItemStack((short) 0)), "charge only the missing helmet");
+                    click.accept("Stop");
+                    hand.setItemStackForSlot((short) 0, marked);
+                    OutfitStand.use(world, dest, false, hand, (short) 0);
+                    test.later(7, () -> {
+                        click.accept("Preview");
+                        test.expect(printer.status().contains("Occupied stand") && to.outfit().getFirst().equals(marked),
+                            "protect the owner's replacement piece · " + printer.status());
+                        click.accept("Stop");
+                        then.run();
+                    });
+                } else then.run();
             });
         });
     }
