@@ -1,6 +1,5 @@
 package com.hytaleinfinite.kinetic.machine;
 
-import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.SoundCategory;
@@ -25,7 +24,6 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
-import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import com.hytaleinfinite.kinetic.assembly.DriveAssembly;
 import com.hytaleinfinite.kinetic.mixing.Basin;
 import com.hytaleinfinite.kinetic.mixing.BasinSurface;
@@ -136,20 +134,17 @@ public final class Presses {
     private static boolean make(Worktop top, CraftingRecipe recipe, boolean simulate) {
         if (DriveAssembly.press(recipe, top.held())) return DriveAssembly.make(top, simulate);
         int cost = Press.needed(recipe);
-        var output = AssemblySteps.label(CraftingManager.getOutputItemStacks(recipe));
-        if (!KineticSettings.current().bulkPressing()) return top.make(cost, output, simulate);
-        int high = ProcessingBatch.jobs(recipe, top.held(), cost, 9);
+        int high = KineticSettings.current().bulkPressing() ? ProcessingBatch.jobs(recipe, top.held(), cost, 9) : 1;
         if (high < 1) return false;
-        var made = ProcessingBatch.pressed(output, high);
-        if (top.make(high * cost, made, true)) return simulate || top.make(high * cost, made, false);
-        // A partially full depot can still make a smaller batch without spilling.
         int low = 0;
+        // Check the largest batch first. A partially full depot can take a smaller guaranteed fit.
+        if (top.make(high * cost, ProcessingBatch.pressed(recipe, high, true), true)) low = high;
         while (low + 1 < high) {
             int mid = (low + high) / 2;
-            if (top.make(mid * cost, ProcessingBatch.pressed(output, mid), true)) low = mid;
+            if (top.make(mid * cost, ProcessingBatch.pressed(recipe, mid, true), true)) low = mid;
             else high = mid;
         }
-        return low > 0 && (simulate || top.make(low * cost, ProcessingBatch.pressed(output, low), false));
+        return low > 0 && (simulate || top.make(low * cost, ProcessingBatch.pressed(recipe, low, false), false));
     }
 
     /** A press's ram comes down on what's under it. */
@@ -205,7 +200,7 @@ public final class Presses {
         }
         if (!simulate) {
             var outputs = DriveAssembly.press(lying.recipe, lying.input) ? List.of(DriveAssembly.pressed(lying.input))
-                : ProcessingBatch.pressed(AssemblySteps.label(CraftingManager.getOutputItemStacks(lying.recipe)), lying.jobs);
+                : ProcessingBatch.pressed(lying.recipe, lying.jobs, false);
             for (ItemStack made : outputs) {
                 DroppedItems.drop(world, x + 0.5, y - 0.9, z + 0.5, made);
             }

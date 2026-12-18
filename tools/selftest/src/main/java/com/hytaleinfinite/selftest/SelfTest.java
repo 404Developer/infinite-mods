@@ -84,6 +84,7 @@ final class SelfTest {
     private static final int MAIN_LINE = OX + 768;
     private static final int TOWER = OX + 832;
     private static final int GROVE = MAIN_LINE + 448;
+    private static final int RECIPE_TRIALS = GROVE + 64;
 
     private record Yard(int x, int[] heights) {}
 
@@ -100,7 +101,8 @@ final class SelfTest {
         new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(MAIN_LINE + 224, new int[]{168, 200, 232, 264}),
         new Yard(MAIN_LINE + 256, new int[]{168, 200, 232, 264}), new Yard(MAIN_LINE + 288, new int[]{168, 200, 232, 264}),
         new Yard(MAIN_LINE + 320, new int[]{264}), new Yard(MAIN_LINE + 352, new int[]{40, 264}),
-        new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}));
+        new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}),
+        new Yard(RECIPE_TRIALS, new int[]{232}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -282,6 +284,7 @@ final class SelfTest {
             } else if ("tuning".equals(System.getProperty("infinite.test"))) {
                 var tuning = new ProcessingSettingsTests(this, world, LAB + 2, 114, OZ + 2);
                 int last = Math.max(74, tuning.schedule());
+                last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());
                 last = Math.max(last, new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).tuning());
                 new ControllerRailTests(this, world, ROLLING_STOCK + 2, 112, OZ + 5).tuning();
                 new LongCartTests(this, world, MAIN_LINE + 106, 278, OZ + 14).restricted();
@@ -323,6 +326,7 @@ final class SelfTest {
                 last = Math.max(last, new BasinWorkTests(this, world, YARD + 2, 117, OZ + 2).schedule());
                 last = Math.max(last, new MechanicalCrafterTests(this, world, OX + 2, 12, OZ + 2).schedule());
                 last = Math.max(last, presses.schedule(24));
+                last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());
                 last = Math.max(last, mixers.schedule(34));
                 last = Math.max(last, new SawPlantTests(this, world, RAIL_YARD + 3, 130, OZ + 21).schedule());
                 last = Math.max(last, drills.schedule(36));
@@ -716,6 +720,7 @@ final class SelfTest {
         steps.put(200, this::checkStillWater);
         int last = Math.max(Math.max(machines.schedule(113), electric.schedule(16)), Math.max(cables.schedule(11), screens.schedule(11)));
         last = Math.max(last, Math.max(assemblies.schedule(16), presses.schedule(24)));
+        last = Math.max(last, new RecipeYieldTests(this, world, RECIPE_TRIALS + 3, 232, OZ + 4).schedule());
         last = Math.max(last, Math.max(belts.schedule(30), fans.schedule(32)));
         last = Math.max(last, mixers.schedule(34));
         // Taking sails up and putting them down solves networks again: after the stretches in

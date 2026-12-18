@@ -1,9 +1,9 @@
 package com.hytaleinfinite.kinetic.machine;
 
-import com.hypixel.hytale.builtin.crafting.component.CraftingManager;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -15,7 +15,7 @@ final class ProcessingBatch {
     static int jobs(CraftingRecipe recipe, ItemStack feed, int cost, int slots) {
         int most = Math.min(999, Math.min(feed.getQuantity(), feed.getItem().getMaxStack()) / cost);
         if (most <= 1) return most;
-        List<ItemStack> output = CraftingManager.getOutputItemStacks(recipe);
+        List<ItemStack> output = MachineRecipes.possible(recipe);
         if (output.isEmpty() || output.size() > slots) return 1;
         int low = 1, high = most;
         while (low < high) {
@@ -31,15 +31,36 @@ final class ProcessingBatch {
         return low;
     }
 
-    static List<ItemStack> pressed(List<ItemStack> output, int jobs) {
-        if (jobs == 1) return output;
+    /** Roll each pressing separately, then stack the successful copies of each product. */
+    static List<ItemStack> pressed(CraftingRecipe recipe, int jobs, boolean simulate) {
+        var random = ThreadLocalRandom.current();
+        var amounts = recipe.getOutputs();
+        if (jobs == 1 || amounts == null || amounts.length == 0) {
+            var made = simulate ? MachineRecipes.possible(recipe) : MachineRecipes.made(recipe, random);
+            if (jobs == 1) return AssemblySteps.label(made);
+            var stacks = new ArrayList<ItemStack>();
+            for (var item : made) stack(stacks, item, jobs);
+            return stacks;
+        }
         var stacks = new ArrayList<ItemStack>();
-        for (var item : output) {
-            int limit = Math.max(1, item.getItem().getMaxStack());
-            for (long left = (long) item.getQuantity() * jobs; left > 0; left -= limit)
-                stacks.add(item.withQuantity((int) Math.min(left, limit)));
+        for (var output : amounts) {
+            float chance = MachineRecipes.chance(output);
+            if (chance <= 0 || output.getItemId() == null || output.getQuantity() <= 0) continue;
+            int copies = jobs;
+            if (!simulate && chance < 1) {
+                copies = 0;
+                for (int j = 0; j < jobs; j++) if (random.nextFloat() < chance) copies++;
+            }
+            if (copies > 0) stack(stacks, MachineRecipes.product(output), copies);
         }
         return stacks;
+    }
+
+    private static void stack(List<ItemStack> stacks, ItemStack product, int copies) {
+        var item = AssemblySteps.label(product);
+        int limit = Math.max(1, item.getItem().getMaxStack());
+        for (long left = (long) item.getQuantity() * copies; left > 0; left -= limit)
+            stacks.add(item.withQuantity((int) Math.min(left, limit)));
     }
 
     static List<ItemStack> cut(CraftingRecipe recipe, int jobs) {

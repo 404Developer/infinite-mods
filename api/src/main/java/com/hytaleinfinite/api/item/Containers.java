@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.item;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.inventory.transaction.ItemStackSlotTransaction;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +34,23 @@ public final class Containers {
             }
         }
         return stacks;
+    }
+
+    /** Reserve the complete batch against one copy of an unfiltered machine buffer. Independent
+     * capacity checks can count the last empty slot more than once for different products. */
+    public static boolean fits(@Nonnull SimpleItemContainer target, @Nonnull List<ItemStack> products) {
+        if (products.isEmpty()) return true;
+        if (products.size() == 1) {
+            var stack = products.getFirst();
+            return !ItemStack.isEmpty(stack) && target.canAddItemStack(stack, false, true);
+        }
+        var trial = new SimpleItemContainer(target.getCapacity());
+        copy(target, trial);
+        var port = ContainerPort.of(trial);
+        for (var item : products) {
+            if (ItemStack.isEmpty(item) || port.insert(item, false) != item.getQuantity()) return false;
+        }
+        return true;
     }
 
     /** Puts one container's items in another's slots, as they are, whatever those are for: as to make a copy of it. */

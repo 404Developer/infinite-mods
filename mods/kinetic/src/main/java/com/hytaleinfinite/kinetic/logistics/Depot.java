@@ -99,12 +99,12 @@ public final class Depot implements Component<ChunkStore>, ItemPorts, Worktop {
     @Override
     public boolean make(int count, @Nonnull List<ItemStack> things, boolean simulate) {
         ItemStack stack = held();
-        if (ItemStack.isEmpty(stack) || stack.getQuantity() < count || !made.canAddItemStacks(things)) {
+        if (count <= 0 || ItemStack.isEmpty(stack) || stack.getQuantity() < count || !Containers.fits(made, things)) {
             return false;
         }
         if (!simulate) {
             items.removeItemStackFromSlot((short) 0, count);
-            made.addItemStacks(things);
+            if (!things.isEmpty()) made.addItemStacks(things);
             justMade = things.isEmpty() ? null : things.getFirst();
         }
         return true;

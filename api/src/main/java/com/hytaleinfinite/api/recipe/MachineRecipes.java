@@ -112,6 +112,16 @@ public final class MachineRecipes {
      */
     @Nonnull
     public static List<ItemStack> made(@Nonnull CraftingRecipe recipe, @Nonnull RandomGenerator random) {
+        return outputs(recipe, random);
+    }
+
+    /** Reserve enough space for every possible product without advancing a random generator. */
+    @Nonnull
+    public static List<ItemStack> possible(@Nonnull CraftingRecipe recipe) {
+        return outputs(recipe, null);
+    }
+
+    private static List<ItemStack> outputs(CraftingRecipe recipe, @Nullable RandomGenerator random) {
         MaterialQuantity[] outputs = recipe.getOutputs();
         if (outputs == null || outputs.length == 0) {
             return CraftingManager.getOutputItemStacks(recipe);
@@ -119,24 +129,33 @@ public final class MachineRecipes {
         List<ItemStack> made = new ArrayList<>(outputs.length);
         for (MaterialQuantity output : outputs) {
             float chance = chance(output);
-            if (output.getItemId() == null || output.getQuantity() <= 0 || (chance < 1 && random.nextFloat() >= chance)) {
+            if (output.getItemId() == null || output.getQuantity() <= 0 || chance <= 0
+                    || random != null && chance < 1 && random.nextFloat() >= chance) {
                 continue;
             }
-            BsonDocument metadata = output.getMetadata();
-            if (metadata != null && metadata.containsKey(CHANCE)) {
-                metadata = metadata.clone();
-                metadata.remove(CHANCE);
-            }
-            made.add(new ItemStack(output.getItemId(), output.getQuantity(), metadata == null || metadata.isEmpty() ? null : metadata));
+            made.add(product(output));
         }
         return made;
+    }
+
+    /** Strip only the probability instruction. Keep the rest of the product's metadata intact. */
+    @Nonnull
+    public static ItemStack product(@Nonnull MaterialQuantity output) {
+        BsonDocument metadata = output.getMetadata();
+        if (metadata != null && metadata.containsKey(CHANCE)) {
+            metadata = metadata.clone();
+            metadata.remove(CHANCE);
+        }
+        return new ItemStack(output.getItemId(), output.getQuantity(), metadata == null || metadata.isEmpty() ? null : metadata);
     }
 
     /** How often an output comes, from 0 to 1: its {@value #CHANCE}, or always. New in 0.5. */
     public static float chance(@Nonnull MaterialQuantity output) {
         BsonDocument metadata = output.getMetadata();
         BsonValue chance = metadata == null ? null : metadata.get(CHANCE);
-        return chance != null && chance.isNumber() ? (float) Math.clamp(chance.asNumber().doubleValue(), 0, 1) : 1f;
+        if (chance == null || !chance.isNumber()) return 1f;
+        double value = chance.asNumber().doubleValue();
+        return Double.isNaN(value) ? 0 : (float) Math.clamp(value, 0, 1);
     }
 
     private static Machine machine(String name) {
