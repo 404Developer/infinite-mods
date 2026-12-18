@@ -80,8 +80,12 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
                     "the board at " + face + " supplies an address without rewriting the press");
             });
             if (face != Direction.EAST) {
-                test.later(step + 3, () -> Blocks.place(world, target.x, target.y, target.z, "air", Direction.UP));
-                test.later(step + 8, () -> recover(board));
+                test.later(step + 3, () -> {
+                    // Only fit the floor after aiming, so the underside remains reachable.
+                    floor("Rock_Stone");
+                    Blocks.place(world, target.x, target.y, target.z, "air", Direction.UP);
+                });
+                test.later(step + 8, () -> recover(board, face));
             }
             step += Math.max(12, world.getTps() / 2 + 2);
         }
@@ -164,6 +168,7 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
             var box = output == null ? null : output.extract(1, Parcel::box, false);
             test.expect("Workshop west".equals(Parcel.destination(box)) && Parcel.contents(box)
                 .equals(List.of(new ItemStack("Ingredient_Bar_Iron"))), "the repackager keeps the contents and follows the board");
+            floor("Rock_Stone");
             Blocks.place(world, at.x, at.y, at.z, "air", Direction.UP);
             test.expect(AddressBook.at(world, x, y, z).isEmpty(), "taking the board down restores unpack mode");
             Blocks.place(world, x, y, z, "air", Direction.UP);
@@ -171,7 +176,7 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
         test.later(step + 100, () -> {
             var changed = ClipboardBook.write(board, false, List.of(new ClipboardBook.Line("#Workshop west", false),
                 new ClipboardBook.Line("Prepare spare shafts", false)));
-            recover(changed);
+            recover(changed, Direction.EAST);
             if (ItemStack.isEmpty(before)) bar.removeItemStackFromSlot(slot, false);
             else bar.setItemStackForSlot(slot, before, false);
             if (active < 0) hotbar.setActiveSlot(active, ref, store);
@@ -181,10 +186,19 @@ record PostedClipboardTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
-    private void recover(ItemStack expected) {
+    // A fixed number of ticks can be long enough for a dropped board to fall past the search box.
+    private void floor(String id) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+            Blocks.place(world, x + dx, y - 2, z + dz, id, Direction.UP);
+    }
+
+    private void recover(ItemStack expected, Direction face) {
         var out = ContainerPort.of(new SimpleItemContainer((short) 3));
         int count = DroppedItems.collect(world, new Vector3d(x - 3, y - 5, z - 3), new Vector3d(x + 4, y + 4, z + 4), out);
-        test.expect(count == 1 && expected.equals(out.extract(1, item -> true, false)),
-            "taking a clipboard down restores the one marked item and latest notes");
+        var recovered = out.extract(1, item -> true, false);
+        test.expect(count == 1 && expected.equals(recovered),
+            "taking a clipboard down restores the one marked item and latest notes · " + face
+                + " · recovered " + count + (expected.equals(recovered) ? "" : " · " + recovered));
+        floor("air");
     }
 }

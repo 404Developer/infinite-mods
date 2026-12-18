@@ -124,20 +124,29 @@ record PolishingTests(SelfTest test, World world, int x, int y, int z) {
     private void ground(PretendPlayer visitor, Ref<EntityStore> ref, ItemContainer bar, short slot, boolean wall) {
         var store = ref.getStore();
         var eye = BlockHit.eye(store, ref);
-        var aim = new Vector3d(store.getComponent(ref, HeadRotation.getComponentType()).getDirection()).normalize();
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var original = new Rotation3f(head.getRotation());
+        var aim = new Vector3d(head.getDirection()).normalize();
         var barrier = new Vector3d(eye).fma(1.5, aim).floor();
         var position = new Vector3d(eye).fma(3, aim);
+        var floor = new Vector3d(position).floor().sub(0, 1, 0);
+        test.place((int) floor.x, (int) floor.y, (int) floor.z, "Rock_Stone", UP);
         if (wall) test.place((int) barrier.x, (int) barrier.y, (int) barrier.z, "Rock_Stone", UP);
         var loose = DroppedItems.spawn(world, position, new Vector3d(), new ItemStack(CYAN, 2));
         int before = count(bar, WorkshopKit.LENS);
         test.later(3, () -> {
+            // Aim at the actual loose stack after physics runs, including in the obstructed case.
+            var pose = loose != null && loose.isValid() ? store.getComponent(loose, TransformComponent.getComponentType()) : null;
+            if (pose != null) head.setRotation(Rotation3f.lookAt(BlockHit.eye(store, ref), pose.getPosition()));
             boolean success = WorkshopUse.primary(world, visitor.ref());
+            head.setRotation(original);
             var item = loose != null && loose.isValid() ? store.getComponent(loose, ItemComponent.getComponentType()) : null;
             test.expect(success != wall && item != null && new ItemStack(CYAN, wall ? 2 : 1).equals(item.getItemStack())
                 && count(bar, WorkshopKit.LENS) == before + (wall ? 0 : 1)
                 && DepotTools.remaining(bar.getItemStack(slot)) == (wall ? 6 : 5),
                 wall ? "polishing never reaches through a wall or spends wear on failure" : "polish one visible dropped crystal");
             if (loose != null && loose.isValid()) store.removeEntity(loose, RemoveReason.REMOVE);
+            Blocks.place(world, (int) floor.x, (int) floor.y, (int) floor.z, "air", UP);
             if (wall) Blocks.place(world, (int) barrier.x, (int) barrier.y, (int) barrier.z, "air", UP);
         });
     }
