@@ -51,6 +51,7 @@ record BuildingTests(SelfTest test, World world, int x, int y, int z) {
             int mask = i ^ i >> 1;
             test.step(i + 4, () -> frame(mask, new Vector3i(x + 4, y, z + 5)));
         }
+        test.step(1, this::nativeCorners);
         stone();
         roofing();
         weather();
@@ -218,6 +219,44 @@ record BuildingTests(SelfTest test, World world, int x, int y, int z) {
         test.place(p.x + 1, p.y, p.z, "air", Direction.UP);
         test.place(p.x, p.y, p.z + 1, "air", Direction.UP);
         test.place(p.x, p.y, p.z, "air", Direction.UP);
+    }
+
+    private void nativeCorners() {
+        var p = new Vector3i(x + 20, y, z + 14);
+        var turn = RotationTuple.of(Rotation.ofDegrees(90), Rotation.None, Rotation.None);
+        for (var id : List.of("Rock_Stone_Brick_Stairs", "Wood_Hardwood_Stairs", "Wood_Hardwood_Roof", "Wood_Hardwood_Roof_Hollow")) {
+            boolean span = id.endsWith("_Hollow");
+            String item = span ? "Wood_Hardwood_Roof" : id;
+            for (int dz : new int[]{-1, 1}) {
+                var end = new Vector3i(p).add(0, 0, dz);
+                if (!span) {
+                    test.place(p.x, p.y - 1, p.z, "Rock_Stone", Direction.UP);
+                    test.place(end.x, end.y - 1, end.z, "Rock_Stone", Direction.UP);
+                }
+                print(item, p);
+                var edit = PrinterEdit.prepare(world, BlockPos.pack(end.x, end.y, end.z), item, turn, false);
+                test.expect(edit != null && edit.allowed(world) && edit.write(world, x, y, z, false),
+                    "print a rotated return for " + id);
+                String state = Blocks.state(world, p.x, p.y, p.z);
+                var type = Blocks.type(world, p.x, p.y, p.z);
+                var desired = ConnectedBlocksUtil.getDesiredConnectedBlockType(world.getChunkStore(), p, type,
+                    Blocks.rotation(world, p.x, p.y, p.z).index(), new Vector3i(0, 1, 0), false)
+                    .map(ConnectedBlocksUtil.ConnectedBlockResult::blockTypeKey).orElse("none");
+                test.expect(state.contains("Corner") && BlockMotion.buildingShape(type) && id.equals(Blocks.withoutState(type).getId()),
+                    "printer forms a joined corner · " + id + " " + dz + " " + state + " rule " + desired);
+                var sheet = BlueprintStation.survey(world, p, end);
+                var printer = new BlueprintStation();
+                if (sheet != null) printer.inventory().setItemStackForSlot((short) 0, sheet);
+                test.expect(printer.materials().equals(List.of(new BlueprintStation.Material(item, 2, 0, 2))),
+                    "joined corner uses two ordinary items · " + id + " " + state + " " + printer.materials());
+                test.place(end.x, end.y, end.z, "air", Direction.UP);
+                test.place(p.x, p.y, p.z, "air", Direction.UP);
+                if (!span) {
+                    test.place(end.x, end.y - 1, end.z, "air", Direction.UP);
+                    test.place(p.x, p.y - 1, p.z, "air", Direction.UP);
+                }
+            }
+        }
     }
 
     private void stair(String id, Vector3i p) {

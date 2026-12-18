@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil;
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.RoofConnectedBlockRuleSet;
 import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.StairLikeConnectedBlockRuleSet;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
@@ -234,6 +235,22 @@ public final class Blocks {
         return base == null ? type : base;
     }
 
+    /** The ordinary building block paid for a connected shape. A hollow roof over an open
+     * span is a separate block asset, but it names the same billable roof in its drop. */
+    @Nullable
+    public static BlockType buildingBase(@Nullable BlockType type) {
+        var base = withoutState(type);
+        if (base == null || !(base.getConnectedBlockRuleSet() instanceof RoofConnectedBlockRuleSet)
+            || !base.getId().endsWith("_Hollow") || !BlockMotion.buildingShape(base)) return base;
+        var gathering = base.getGathering();
+        var breaking = gathering == null ? null : gathering.getBreaking();
+        String item = breaking == null ? null : breaking.getItemId();
+        if (item == null || !base.getId().equals(item + "_Hollow")) return base;
+        var regular = BlockType.getAssetMap().getAsset(item);
+        return regular != null && regular.getConnectedBlockRuleSet() instanceof RoofConnectedBlockRuleSet
+            && BlockMotion.buildingShape(regular) ? regular : base;
+    }
+
     /** The first rotation that turns a model's +Y toward the given face. */
     public static int rotationFacing(@Nonnull Direction direction) {
         for (RotationTuple rotation : RotationTuple.VALUES) {
@@ -354,7 +371,7 @@ public final class Blocks {
             new Vector3i(0, 1, 0), false).orElse(null);
         if (join == null || turn == join.rotationIndex() && block.getId().equals(join.blockTypeKey())) return;
         var shape = BlockType.getAssetMap().getAsset(join.blockTypeKey());
-        if (shape == null || withoutState(block) != withoutState(shape)) return;
+        if (shape == null || buildingBase(block) != buildingBase(shape)) return;
         int flags = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK
             | SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER
             | SetBlockSettings.NO_SEND_AUDIO | SetBlockSettings.NO_SEND_PARTICLES

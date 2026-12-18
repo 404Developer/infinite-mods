@@ -238,7 +238,9 @@ public final class KineticPlugin extends JavaPlugin {
         RailSeatTargets.setup(this);
         Elevators.setup(this);
         CabinFrames.setup();
-        Blocks.registerJoining(id -> id.startsWith("Kinetic_"));
+        // Rebuild corners from their neighbours after rotation, reflection or staged printing.
+        Blocks.registerJoining(id -> id.startsWith("Kinetic_") || id.endsWith("_Stairs")
+            || id.endsWith("_Roof") || id.contains("_Roof_"));
         Cladding.setup(this);
         getCodecRegistry(Interaction.CODEC).register(CabinGlue.ID, CabinGlue.class, CabinGlue.CODEC);
         CabinGlue.setup();

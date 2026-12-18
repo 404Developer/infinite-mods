@@ -19,7 +19,7 @@ public final class Masonry {
     }
 
     @Nullable public static BlockType stock(@Nullable BlockType type) {
-        var base = Blocks.withoutState(type);
+        var base = Blocks.buildingBase(type);
         if (base == null || !pair(type)) return base;
         String id = base.getId();
         return BlockType.getAssetMap().getAsset(id.substring(0, id.length() - "_Half".length()));
