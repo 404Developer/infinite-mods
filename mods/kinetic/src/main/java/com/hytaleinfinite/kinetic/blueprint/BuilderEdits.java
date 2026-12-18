@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import org.joml.Vector3i;
 
-/** Single-item placements paid from the player's own stock, shared by the extension grip and live mirrors. */
+/** Single-item building checks shared by deployers, extension grips and live mirrors. */
 public final class BuilderEdits {
     private BuilderEdits() {}
 
@@ -43,8 +43,13 @@ public final class BuilderEdits {
         return Footprint.live(block, RotationTuple.NONE) != null;
     }
 
-    static boolean supply(ItemStack stack) {
+    public static boolean supply(ItemStack stack) {
         return BlueprintStation.plain(stack) && material(stack.getItemId());
+    }
+
+    /** Preflight a plain supply. The caller owns the event, final recheck, placement and payment. */
+    public static boolean canPlace(World world, Vector3i at, ItemStack stack, RotationTuple rotation) {
+        return supply(stack) && allowed(world, at, stack.getItemId(), rotation);
     }
 
     private static boolean allowed(World world, Vector3i at, String id, RotationTuple rotation) {

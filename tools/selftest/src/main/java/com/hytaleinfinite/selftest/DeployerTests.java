@@ -25,6 +25,7 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
@@ -265,6 +266,13 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         place(4, 1, 4, "Kinetic_Depot");
         place(11, 0, 4, "Soil_Dirt");
         place(18, 1, 4, "Kinetic_Burner");
+        for (int i : new int[] {3, 10, 17}) {
+            test.place(x + i, y + 2, z + 8, Deployer.BLOCK, WEST);
+            test.place(x + i - 1, y + 2, z + 8, MOTOR, EAST);
+            if (i != 3) place(i + 2, 1, 8, STONE);
+        }
+        place(6, 2, 8, STONE);
+        place(12, 3, 8, STONE);
         // A horizontal stroke has no floor, just the backing wall at the far side of its target.
         test.place(x + 3, y + 2, z + 11, Deployer.BLOCK, WEST);
         test.place(x + 2, y + 2, z + 11, MOTOR, EAST);
@@ -295,6 +303,10 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         put(4, 1, 4, "Ingredient_Crystal_Cyan", 3);
         put(11, 3, 4, "Plant_Sapling_Oak", 2);
         put(18, 3, 4, STICK, 1);
+        put(3, 2, 8, SHAFT, 2);
+        put(10, 2, 8, "Furniture_Crude_Door", 2);
+        put(17, 2, 8, "Furniture_Crude_Chest_Small", 1);
+        for (int i : new int[] {2, 9, 16}) KineticSource.set(world, x + i, y + 2, z + 8, 256);
         put(3, 2, 11, "Wood_Oak_Trunk", 2);
         test.expect(ItemLookup.find(world, x + 11, y + 1, z + 11, WEST).insert(new ItemStack(STONE, 2), false) == 2,
             "feed a ceiling builder from the side");
@@ -307,11 +319,26 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void burning() {
+        test.expect(Deployer.at(world, x + 10, y + 2, z + 8).hand().getQuantity() == 2
+                && Blocks.type(world, x + 12, y + 3, z + 8).getId().equals(STONE),
+            "a blocked upper door cell prevents the entire placement and charge");
+        Blocks.place(world, x + 12, y + 3, z + 8, "air", UP);
         test.expect(arm(18, 4).hand() == null && Burners.at(world, x + 18, y + 1, z + 4).left() > 0,
             "the burner accepts a stick delivered by a deployer");
     }
 
     private void checkBench() {
+        test.expect(Blocks.type(world, x + 5, y + 2, z + 8).getId().equals(SHAFT)
+                && Direction.of(Blocks.rotate(Blocks.rotation(world, x + 5, y + 2, z + 8), 0, 1, 0)) == WEST
+                && Deployer.at(world, x + 3, y + 2, z + 8).hand().getQuantity() == 1,
+            "place and orient one shaft back along the stroke");
+        test.expect(Blocks.type(world, x + 12, y + 2, z + 8).getId().equals("Furniture_Crude_Door")
+                && Blocks.base(world, x + 12, y + 3, z + 8) == BlockPos.pack(x + 12, y + 2, z + 8)
+                && Deployer.at(world, x + 10, y + 2, z + 8).hand().getQuantity() == 1,
+            "retry a whole upright door once its upper cell clears");
+        test.expect(Blocks.type(world, x + 19, y + 2, z + 8).getId().equals("Furniture_Crude_Chest_Small")
+                && Deployer.at(world, x + 17, y + 2, z + 8).hand() == null,
+            "a plain chest spends one supply and initializes its block");
         test.expect(arm(4, 4).hand() == null && count(4, 4, WorkshopKit.LENS) == 2
                 && count(4, 4, "Ingredient_Crystal_Cyan") == 1, "a cloth with two uses polishes two lenses and expires");
         test.expect(count(18, 11, "Rock_Stone_Brick_Smooth") == 2 && DepotTools.remaining(arm(18, 11).hand()) == 6,

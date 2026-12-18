@@ -2,6 +2,8 @@ package com.hytaleinfinite.kinetic.assembly;
 
 import com.hypixel.hytale.builtin.adventure.farming.states.TilledSoilBlock;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -15,6 +17,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.farm.FarmSupplies;
 import com.hytaleinfinite.kinetic.farm.FieldMaterials;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -23,6 +26,7 @@ import com.hytaleinfinite.kinetic.workshop.CasingWork;
 import com.hytaleinfinite.kinetic.workshop.CopperWork;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import javax.annotation.Nullable;
+import org.joml.Vector3i;
 
 import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
@@ -35,7 +39,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         String id = stack.getItemId();
         return FluidContainers.empty(stack) || !FluidContainers.fluid(stack).isEmpty()
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
-            || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack) || CasingWork.FINISHES.containsKey(id);
+            || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack)
+            || CasingWork.FINISHES.containsKey(id) || BuilderEdits.supply(stack);
     }
 
     @Nullable
@@ -108,13 +113,30 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             if (tree ? bed || !floor.getId().startsWith("Soil_") : !bed) return null;
             return new DeployerUse(tree ? Action.PLANT : Action.SOW, id, plant, type, floor, face);
         }
-        if (!FieldMaterials.paving(hand)) return null;
         // Build on a floor, against a wall or under a ceiling. A support never supplies an item.
         BlockType support = solid(world, x, y - 1, z);
         if (support == null && face != Direction.DOWN) {
             support = solid(world, x + face.dx, y + face.dy, z + face.dz);
         }
-        return support == null ? null : new DeployerUse(Action.BUILD, id, id, type, support, face);
+        if (support == null) return null;
+        var build = new DeployerUse(Action.BUILD, id, id, type, support, face);
+        return FieldMaterials.paving(hand) || BuilderEdits.canPlace(world, new Vector3i(x, y, z), hand, build.rotation())
+            ? build : null;
+    }
+
+    /** Point shafts back at the hand and keep doors and furniture upright. */
+    RotationTuple rotation() {
+        if (action != Action.BUILD) return RotationTuple.NONE;
+        var block = BlockType.getAssetMap().getAsset(product);
+        if (block == null) return RotationTuple.NONE;
+        return switch (block.getVariantRotation()) {
+            case None -> RotationTuple.NONE;
+            case Pipe, DoublePipe -> RotationTuple.get(Blocks.rotationFacing(face.opposite()));
+            default -> {
+                int angle = face.dx > 0 ? 270 : face.dx < 0 ? 90 : face.dz > 0 ? 180 : 0;
+                yield RotationTuple.of(Rotation.ofDegrees(angle), Rotation.None, Rotation.None);
+            }
+        };
     }
 
     @Nullable
@@ -160,7 +182,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case FINISH -> CopperWork.apply(world, x, y, z, supply, product);
             case CASE -> CasingWork.apply(world, x, y, z, product);
             case FEED -> Burners.use(world, x, y, z, hand) == 1;
-            case SOW, PLANT, BUILD -> Blocks.place(world, x, y, z, product, Direction.UP);
+            case SOW, PLANT, BUILD -> Blocks.place(world, x, y, z, product, rotation());
         };
         if (applied && action != Action.PRESS) {
             if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();

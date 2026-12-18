@@ -12,7 +12,6 @@ import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.protocol.InteractionType;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -27,8 +26,6 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
-import com.hytaleinfinite.api.world.Blocks;
-import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.workshop.CasingWork;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
@@ -155,7 +152,7 @@ public final class MachineOwners implements Resource<EntityStore> {
         }
         if (action.action() == DeployerUse.Action.BUILD || action.action() == DeployerUse.Action.PLANT
                 || action.action() == DeployerUse.Action.SOW) {
-            var rotation = RotationTuple.get(Blocks.rotationFacing(Direction.UP));
+            var rotation = action.rotation();
             var unit = arm.hand().withQuantity(1);
             var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(at), rotation);
             LiveMirror.generated(ref, event);
