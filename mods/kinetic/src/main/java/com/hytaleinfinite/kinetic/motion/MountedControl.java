@@ -10,6 +10,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.control.Control;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
+import com.hytaleinfinite.kinetic.steam.SteamPart;
+import com.hytaleinfinite.kinetic.steam.SteamPower;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -18,7 +20,7 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 
 /** Detached settings for non-inventory controls. A failed move restores the original wiring and references. */
 public final class MountedControl implements BlockMotion.Settings {
-    public enum Kind { SWITCH, THRESHOLD, INSTRUMENT, CONTACT }
+    public enum Kind { SWITCH, THRESHOLD, INSTRUMENT, CONTACT, WHISTLE }
 
     public static final BuilderCodec<MountedControl> CODEC = BuilderCodec.builder(MountedControl.class, MountedControl::new)
         .append(new KeyedCodec<>("Block", Codec.STRING), (s, v) -> s.id = v, s -> s.id)
@@ -31,6 +33,8 @@ public final class MountedControl implements BlockMotion.Settings {
         .documentation("Threshold settings and latch.").add()
         .append(new KeyedCodec<>("Instrument", Instrument.CODEC), (s, v) -> s.instrument = v, s -> s.instrument)
         .documentation("Instrument programme and samples.").add()
+        .append(new KeyedCodec<>("Whistle", SteamPart.Whistle.CODEC), (s, v) -> s.whistle = v, s -> s.whistle)
+        .documentation("Tuned note and register of an unpressurised whistle.").add()
         .append(new KeyedCodec<>("Contact", Codec.INTEGER), (s, v) -> s.contact = v, s -> s.contact)
         .documentation("Contact options for inverted output and solid faces.").add()
         .build();
@@ -43,6 +47,7 @@ public final class MountedControl implements BlockMotion.Settings {
     @Nullable private Control control;
     @Nullable private ThresholdSwitch threshold;
     @Nullable private Instrument instrument;
+    @Nullable private SteamPart.Whistle whistle;
 
     private MountedControl() {}
 
@@ -55,11 +60,14 @@ public final class MountedControl implements BlockMotion.Settings {
     public long origin() { return origin; }
     @Nullable public Instrument instrument() { return instrument; }
 
+    @Nullable public SteamPart.Whistle whistle() { return whistle; }
+
     public boolean matches(String expected) {
         var kind = KINDS.get(id);
         if (!id.equals(expected) || kind == null) return false;
         return (control != null) == (kind == Kind.SWITCH) && (threshold != null) == (kind == Kind.THRESHOLD)
             && (instrument != null) == (kind == Kind.INSTRUMENT) && (instrument == null || instrument.displayItem() == null)
+            && (whistle != null) == (kind == Kind.WHISTLE) && (whistle == null || whistle.detached())
             && (kind == Kind.CONTACT ? contact >= 0 && contact <= 3 : contact == -1);
     }
 
@@ -72,6 +80,7 @@ public final class MountedControl implements BlockMotion.Settings {
         copy.control = control == null ? null : control.clone();
         copy.threshold = threshold == null ? null : threshold.clone();
         copy.instrument = instrument == null ? null : instrument.clone();
+        copy.whistle = whistle == null ? null : whistle.tuning();
         return copy;
     }
 
@@ -105,6 +114,10 @@ public final class MountedControl implements BlockMotion.Settings {
                 if (s == null) return null;
                 copy.threshold = s.clone();
             }
+            case WHISTLE -> {
+                if (!(SteamPower.at(world, x, y, z) instanceof SteamPart.Whistle s) || !s.detached()) return null;
+                copy.whistle = s.tuning();
+            }
             case INSTRUMENT -> {
                 var s = Instrument.at(world, x, y, z);
                 if (s == null || s.displayItem() != null) return null;
@@ -129,6 +142,9 @@ public final class MountedControl implements BlockMotion.Settings {
             var target = ThresholdSwitch.at(world, x, y, z);
             if (target == null) return false;
             threshold.copyInto(target);
+        } else if (whistle != null) {
+            if (!(SteamPower.at(world, x, y, z) instanceof SteamPart.Whistle target) || !target.detached()) return false;
+            whistle.copyTuning(target);
         } else if (instrument != null) {
             var target = Instrument.at(world, x, y, z);
             if (target == null || target.displayItem() != null) return false;

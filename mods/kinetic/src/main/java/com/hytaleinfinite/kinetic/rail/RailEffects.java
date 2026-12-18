@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.steam.SteamPower;
 import org.joml.Vector3d;
 
 /** One pair of axle strikes per train, spaced by distance and rate limited on fast lines. */
@@ -13,6 +15,34 @@ final class RailEffects {
     private long next;
     private double lastSpeed;
     private boolean exhaust;
+
+    /** Limit an assembled chord to four sources, in order from the front of the train. */
+    static boolean horn(Train train) {
+        var world = train.world();
+        var store = world.getEntityStore().getStore();
+        int played = 0;
+        for (var car : train.cars()) {
+            var wagon = car.wagon();
+            if (wagon.body == null || wagon.workshop == null || wagon.spacer) continue;
+            var pose = WagonPose.loadedBody(world, car.pos(), wagon);
+            if (pose == null) continue;
+            for (var part : wagon.body.parts()) {
+                boolean whistle = SteamPower.WHISTLE.equals(part.id());
+                if (!whistle && !Instruments.isBell(part.id())) continue;
+                var mount = wagon.workshop.control(part);
+                if (mount == null || (whistle ? mount.whistle() == null : mount.instrument() == null)) continue;
+                var at = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
+                if (!WagonDisplays.loaded(world, at, null)) continue;
+                var tone = whistle ? mount.whistle().tone() : mount.instrument().chime();
+                int index = SoundEvent.getAssetMap().getIndexOrDefault(tone, -1);
+                if (index < 0) continue;
+                SoundUtil.playSoundEvent3d(index, SoundCategory.SFX, at.x, at.y, at.z, 1f, 1f, store);
+                if (whistle) ParticleUtil.spawnParticleEffect("Kinetic_Whistle_Steam", at.add(0, .5, 0), store);
+                if (++played == 4) return true;
+            }
+        }
+        return played > 0;
+    }
 
     void advance(int distance, boolean powered) {
         travel += distance;

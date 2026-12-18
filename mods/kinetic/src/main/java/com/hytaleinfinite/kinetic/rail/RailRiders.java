@@ -333,7 +333,7 @@ public final class RailRiders implements Resource<EntityStore> {
         var registry = of(world);
         if (command == HORN) {
             registry.horn(wagon, board, world.getTick(), world.getTps());
-            sound(world, panel, "Whistle");
+            if (!RailEffects.horn(train)) sound(world, panel, "Whistle");
             return true;
         }
         if (command != 0 && registry.keys.busy(wagon)) return false;

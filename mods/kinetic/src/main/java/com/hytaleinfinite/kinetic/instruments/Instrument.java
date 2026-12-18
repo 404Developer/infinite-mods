@@ -230,6 +230,7 @@ public final class Instrument implements Component<ChunkStore> {
     public String litCaption() { return litCaption; }
     public String text() { return text; }
     public Tone tone() { return tone; }
+    public String chime() { return tone.sound; }
     @Nullable public ItemStack displayItem() { return displayItem; }
     public WorkshopSign sign() { return sign; }
     public int row() { return row; }

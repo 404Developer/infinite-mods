@@ -96,7 +96,18 @@ public abstract class SteamPart implements Component<ChunkStore> {
                 + (length > 0 ? " · " + length / 2.0 + " extensions" : "");
         }
 
-        String tone() {
+        public Whistle tuning() {
+            var copy = new Whistle();
+            copyTuning(copy);
+            return copy;
+        }
+
+        public void copyTuning(Whistle target) {
+            target.note = selected();
+            target.band = band;
+        }
+
+        public String tone() {
             return "SFX_Kinetic_Whistle_" + (band < 0 ? "Low_" : band > 0 ? "High_" : "") + selected();
         }
 

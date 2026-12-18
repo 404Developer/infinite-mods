@@ -20,6 +20,7 @@ import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Engine;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Gauge;
+import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.kinetic.steam.SteamPart.Whistle;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -38,6 +39,7 @@ public final class SteamPower {
         var chunks = plugin.getChunkStoreRegistry();
         Engine.type = chunks.registerComponent(Engine.class, "KineticSteamEngine", Engine.CODEC);
         Whistle.type = chunks.registerComponent(Whistle.class, "KineticSteamWhistle", Whistle.CODEC);
+        MountedControl.register(WHISTLE, MountedControl.Kind.WHISTLE);
         Gauge.type = chunks.registerComponent(Gauge.class, "KineticBoilerGauge", Gauge.CODEC);
         SignalInputs.register(ENGINE);
         SignalInputs.register(WHISTLE, (world, x, y, z, previous, level) -> {
