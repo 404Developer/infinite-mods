@@ -31,14 +31,18 @@ final class BlueprintPlacement {
     private BlueprintPlacement() {}
 
     static void sound(World world, int x, int y, int z) {
-        int sound = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Blueprint", -1);
+        sound(world, x, y, z, "SFX_Kinetic_Blueprint");
+    }
+
+    static void sound(World world, int x, int y, int z, String name) {
+        int sound = SoundEvent.getAssetMap().getIndexOrDefault(name, -1);
         if (sound >= 0) {
             SoundUtil.playSoundEvent3d(sound, SoundCategory.SFX, x + .5, y + .5, z + .5, world.getEntityStore().getStore());
         }
     }
 
     enum Step {
-        PLACED(false), WAITING(true), FUEL(true), OCCUPIED(true), DENIED(false), CHANGED(false), BLOCKED(false), SETTINGS(false);
+        LAUNCH(false), PLACED(false), WAITING(true), FUEL(true), OCCUPIED(true), DENIED(false), CHANGED(false), BLOCKED(false), SETTINGS(false);
 
         final boolean retry;
         Step(boolean retry) { this.retry = retry; }
@@ -51,6 +55,7 @@ final class BlueprintPlacement {
                 case DENIED -> "Refused at " + BlueprintPreview.coordinates(at);
                 case CHANGED -> "Site changed · Preview again";
                 case BLOCKED -> "Blocked at " + BlueprintPreview.coordinates(at);
+                case LAUNCH -> "In flight";
                 case PLACED -> "Printing";
                 case SETTINGS -> "Check settings at " + BlueprintPreview.coordinates(at);
             };
@@ -98,7 +103,7 @@ final class BlueprintPlacement {
     }
 
     static Step place(BlueprintStation station, BlueprintPreview job, World world, int x, int y, int z,
-                      int index, Vector3i target) {
+                      int index, Vector3i target, boolean launch) {
         var cell = job.layout.cells().get(index);
         long pos = BlockPos.pack(target.x, target.y, target.z);
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
@@ -113,6 +118,8 @@ final class BlueprintPlacement {
         int rate = free ? 0 : KineticSettings.current().printerPlacementsPerPowder();
         boolean reload = rate > 0 && station.shots() == 0;
         if (reload && supply(station, world, x, y, z, BlueprintStation.POWDER) == null) return Step.FUEL;
+
+        if (launch) return Step.LAUNCH;
 
         // Reacquire the port after both permission checks. An event listener may move inventory,
         // remove the machine, revise the layout or redirect the requested block.

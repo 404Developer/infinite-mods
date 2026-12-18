@@ -388,8 +388,14 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             click(visitor, GUARD, "Preview");
             click(visitor, GUARD, "Print");
         });
+        test.later(8, () -> {
+            var shot = printer.projectile();
+            test.expect(shot != null && shot.y > y + 2 && shot.x > x + 10.5 && shot.x < x + 11.5
+                    && printer.progress() == 0 && stock(printer, STONE) == 1 && stock(printer, BlueprintStation.POWDER) == 1,
+                "a block arcs toward its rotated target before the powder and stone are spent · " + shot);
+        });
         test.later(12, () -> {
-            test.expect(printer.progress() == 1 && printer.working() && is(11, 1, SINGLE + 1, STONE)
+            test.expect(printer.projectile() == null && printer.progress() == 1 && printer.working() && is(11, 1, SINGLE + 1, STONE)
                     && stock(printer, STONE) == 0 && stock(printer, STAIR) == 1,
                 "the first stroke pays for exactly one rotated block");
             test.expect(mirror.running() && mirror.progress() == 0 && stock(mirror, STONE) == 2
@@ -577,7 +583,18 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 for (String key : List.of("Preview", "Print")) click(visitor, GUARD, key);
             });
         }
-        test.later(23, () -> {
+        int before = station.shots();
+        test.later(10, () -> {
+            test.expect(station.projectile() != null && stock(station, table) == 1, "a displayed table is still in stock");
+            station.inventory().removeItemStackFromSlot((short) 1);
+        });
+        test.later(16, () -> {
+            test.expect(station.progress() == 0 && station.projectile() == null && station.shots() == before
+                    && Blocks.type(world, to.x, to.y, to.z) == BlockType.EMPTY,
+                "removing a supply in flight cannot create a block or debit a shot");
+            station.inventory().setItemStackForSlot((short) 1, new ItemStack(table));
+        });
+        test.later(41, () -> {
             long base = Blocks.origin(world, to.x, to.y, to.z);
             boolean complete = true;
             for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {

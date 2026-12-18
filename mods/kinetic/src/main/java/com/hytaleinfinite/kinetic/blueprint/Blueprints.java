@@ -67,14 +67,19 @@ public final class Blueprints {
         var stations = new BlockTracker(BlueprintStation.type) {};
         plugin.getChunkStoreRegistry().registerSystem(stations);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(BlueprintStation.type, BlueprintStation::contents) {});
+        var projections = new com.hytaleinfinite.api.item.ItemDisplays();
         WorldTicks.register(world -> {
             world.getEntityStore().getStore().getResource(StorageLayers.type).tick(world);
             world.getEntityStore().getStore().getResource(LiveMirror.type).tick(world);
+            var showing = new it.unimi.dsi.fastutil.longs.LongArrayList();
             for (long pos : stations.positions(world)) {
                 int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
                 var station = BlueprintStation.at(world, x, y, z);
-                if (station != null) station.tick(world, x, y, z);
+                if (station == null) continue;
+                station.tick(world, x, y, z);
+                if (station.display(world, projections, pos)) showing.add(pos);
             }
+            projections.keep(world, showing.toLongArray());
         });
     }
 

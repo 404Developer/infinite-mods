@@ -105,6 +105,16 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private int missing;
     private int delay, stroke, previewDelay;
     private boolean refreshModel = true;
+    @Nullable private PrintFlight flight;
+    @Nullable public org.joml.Vector3d projectile() {
+        return flight == null ? null : flight.point((flight.duration() - delay + .5) / flight.duration());
+    }
+
+    boolean display(World world, com.hytaleinfinite.api.item.ItemDisplays shots, long position) {
+        if (flight == null) return false;
+        flight.show(world, shots, position, delay);
+        return true;
+    }
 
     public BlueprintStation() {
         for (short i = 0; i < items.getCapacity(); i++) {
@@ -235,6 +245,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
 
     private void stop(String reason) {
         preview = null;
+        flight = null;
         running = paused = false;
         if (mode == Mode.REPLACE) mode = Mode.STRICT;
         delay = 0;
@@ -303,6 +314,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             if (!running) return;
             paused = !paused;
             if (!paused) delay = 0;
+            else flight = null;
         } else if (button.equals("Stock")) {
             if (layout == null) return;
             int sent = RecipeBoard.stock(this, world, new Vector3i(x, y, z), player);
@@ -388,6 +400,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     }
 
     private void advance(World world, int x, int y, int z, BlueprintPreview job) {
+        var arriving = flight;
+        flight = null;
         delay = INTERVAL;
         if (SignalInputs.level(world, x, y, z) > 0) {
             status = "Paused by signal";
@@ -408,8 +422,18 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             }
             if (!job.matches(world, cursor, target) && !job.ignore(world, target)) {
                 job.present.clear(cursor);
-                var step = BlueprintPlacement.place(this, job, world, x, y, z, cursor, target);
+                boolean launch = !creative && (arriving == null || arriving.index() != cursor);
+                var step = BlueprintPlacement.place(this, job, world, x, y, z, cursor, target, launch);
                 if (preview != job) return;
+                if (step == BlueprintPlacement.Step.LAUNCH) {
+                    flight = PrintFlight.fire(cursor, cells.get(cursor).item(), x, y, z, target);
+                    delay = flight.duration();
+                    stroke = INTERVAL;
+                    refreshModel = true;
+                    status = step.reason(cells.get(cursor), target);
+                    BlueprintPlacement.sound(world, x, y, z, "SFX_Kinetic_Eject");
+                    return;
+                }
                 if (skip && step == BlueprintPlacement.Step.WAITING) {
                     job.skipped.set(cursor++);
                     missing++;
@@ -424,8 +448,12 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                 stroke = INTERVAL;
                 refreshModel = true;
                 status = "Printing";
-                if (!creative || budget == 255) BlueprintPlacement.sound(world, x, y, z);
-                if (!creative) break;
+                if (!creative) {
+                    delay = INTERVAL - arriving.duration();
+                    BlueprintPlacement.sound(world, target.x, target.y, target.z);
+                    break;
+                }
+                if (budget == 255) BlueprintPlacement.sound(world, x, y, z);
                 continue;
             }
             cursor++;
