@@ -214,8 +214,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         legacy.put("Settings", new org.bson.BsonArray(List.of(new org.bson.BsonString("0:99"))));
         test.expect(!reader.accepts(0, new ItemStack(SCROLL).withMetadata("KineticDrawing", legacy)),
             "a control cannot be grafted onto a rock through item metadata");
-        test.expect(BlueprintStation.survey(world, start, new Vector3i(start).add(64, 0, 0)) == null
-                && BlueprintStation.survey(world, start, new Vector3i(start).add(32, 32, 32)) == null
+        test.expect(BlueprintStation.survey(world, start, new Vector3i(start).add(65535, 0, 0)) == null
+                && BlueprintStation.survey(world, start, new Vector3i(start).add(0, 65535, 0)) == null
                 && BlueprintStation.survey(world, start, new Vector3i(Integer.MIN_VALUE, y + 1, z)) == null
                 && BlueprintStation.survey(world, new Vector3i(x, -1, z), new Vector3i(x, -1, z)) == null,
             "bounds are checked before scanning, including oversized, overflowing and off-world corners");

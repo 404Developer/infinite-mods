@@ -1,0 +1,95 @@
+package com.hytaleinfinite.kinetic.blueprint;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Fluids;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Cell;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintPlan.Survey;
+import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/** Walk loaded terrain in drawing order. Empty space consumes time but no per-cell memory. */
+final class SurveyScan {
+    private static final int BUDGET = 4096;
+    private final int x0, y0, z0, w, h, d;
+    private final List<Cell> cells = new ArrayList<>();
+    private final HashSet<String> palette = new HashSet<>();
+    private final long volume;
+    private long next;
+    private int settingsBytes;
+
+    SurveyScan(Vector3i a, Vector3i b) {
+        x0 = Math.min(a.x, b.x);
+        y0 = Math.min(a.y, b.y);
+        z0 = Math.min(a.z, b.z);
+        w = span(a.x, b.x);
+        h = span(a.y, b.y);
+        d = span(a.z, b.z);
+        volume = (long) w * h * d;
+    }
+
+    private static int span(int a, int b) {
+        long n = Math.abs((long) a - b) + 1;
+        return n <= BlueprintPlan.SIDE ? (int) n : 0;
+    }
+
+    boolean large() { return volume > BUDGET; }
+    int percent() { return volume == 0 ? 0 : (int) (100 * next / volume); }
+
+    /** Null while scanning. Only a complete, validated drawing is written back to an item. */
+    @Nullable
+    Survey advance(World world) {
+        if (volume == 0) return new Survey("bounds");
+        if (!world.isInThread() || !BlueprintPlan.loaded(world, x0, y0, z0)
+                || !BlueprintPlan.loaded(world, x0 + (w - 1), y0 + (h - 1), z0 + (d - 1))) return new Survey("unloaded");
+        long end = Math.min(next + BUDGET, volume);
+        for (; next < end; next++) {
+            int dx = (int) (next % w), dy = (int) (next / w / d), dz = (int) (next / w % d);
+            int x = x0 + dx, y = y0 + dy, z = z0 + dz;
+            if (!BlueprintPlan.loaded(world, x, y, z)) return new Survey("unloaded");
+            BlockType type = Blocks.type(world, x, y, z);
+            if (type == null) return new Survey("unloaded");
+            long pos = BlockPos.pack(x, y, z);
+            if (Fluids.fluid(world, x, y, z) != null) return new Survey(null, "unsupported", pos);
+            long master = Blocks.origin(world, x, y, z);
+            if (master != pos) {
+                int ox = BlockPos.x(master), oy = BlockPos.y(master), oz = BlockPos.z(master);
+                if (ox < x0 || oy < y0 || oz < z0 || ox - x0 >= w || oy - y0 >= h || oz - z0 >= d
+                    || Blocks.type(world, ox, oy, oz) == BlockType.EMPTY) return new Survey(null, "unsupported", pos);
+                continue;
+            }
+            if (type == BlockType.EMPTY) continue;
+            var base = Blocks.withoutState(type);
+            String id = base == null ? "" : base.getId();
+            if ((palette.add(id) && !BlueprintPlan.printable(id)) || !BlueprintMaterials.readable(world, pos, id)) {
+                return new Survey(null, "unsupported", pos);
+            }
+            if (palette.size() > BlueprintPlan.MATERIALS || cells.size() == BlueprintPlan.MAX_BLOCKS) return new Survey("bounds");
+            String settings;
+            if (CraftingPlan.ID.equals(id)) {
+                var sheet = CraftingPlan.at(world, x, y, z);
+                settings = sheet == null ? null : sheet.drawing();
+                if (settings == null) return new Survey(null, "unsupported", pos);
+            } else settings = BlueprintMaterials.machine(id) ? ControlNotes.drawing(world, new Vector3i(x, y, z)) : "";
+            settingsBytes += settings.length();
+            if (settingsBytes > BlueprintPlan.NOTES) return new Survey("bounds");
+            cells.add(new Cell(dx, dy, dz, id, Blocks.rotation(world, x, y, z), settings));
+        }
+        if (next < volume) return null;
+        if (cells.isEmpty()) return new Survey("empty");
+        if (!Footprint.valid(w, h, d, cells)) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
+        var plan = new BlueprintPlan(w, h, d, List.copyOf(cells), PlanBonds.survey(world, cells, x0, y0, z0));
+        try {
+            if (BlueprintArchive.pack(plan.drawing()).length > BlueprintArchive.LIMIT) return new Survey("bounds");
+        } catch (java.io.IOException invalid) {
+            return new Survey("bounds");
+        }
+        return new Survey(plan, "", 0);
+    }
+}

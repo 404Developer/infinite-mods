@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.HashSet;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -65,17 +66,14 @@ record Footprint(int left, int right, int top, int back, int front) {
     }
 
     @Nullable
-    static java.util.BitSet occupied(int w, int h, int d, List<BlueprintPlan.Cell> cells) {
-        var used = new java.util.BitSet(w * h * d);
+    static LongOpenHashSet occupied(int w, int h, int d, List<BlueprintPlan.Cell> cells) {
+        var used = new LongOpenHashSet(cells.size());
         for (var cell : cells) {
             var fp = of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
             if (fp == null || !fp.all((dx, dy, dz) -> {
                 int x = cell.x() + dx, y = cell.y() + dy, z = cell.z() + dz;
                 if (x < 0 || x >= w || y < 0 || y >= h || z < 0 || z >= d) return false;
-                int n = (y * d + z) * w + x;
-                if (used.get(n)) return false;
-                used.set(n);
-                return true;
+                return used.add(((long) y * d + z) * w + x);
             })) return null;
         }
         return used;

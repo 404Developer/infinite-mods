@@ -6,17 +6,17 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
-import java.util.BitSet;
 import java.util.List;
 import org.joml.Vector3i;
 
 /** Scan the negative space of a single drawing, top down. Each removal is tied to its exact previewed state. */
 final class AirPlan {
     private final int width, depth;
-    private final BitSet occupied;
+    private final LongSet occupied;
     private final Vector3i origin;
-    private int next;
+    private long next;
     private String problem = "";
     private final List<PrinterEdit> edits = new ArrayList<>();
     int cleared;
@@ -25,7 +25,7 @@ final class AirPlan {
         this.origin = origin;
         width = drawing.width();
         depth = drawing.depth();
-        next = width * depth * drawing.height() - 1;
+        next = (long) width * depth * drawing.height() - 1;
         occupied = Footprint.occupied(width, drawing.height(), depth, drawing.cells());
         if (occupied == null) problem = "Invalid block footprint";
     }
@@ -37,10 +37,11 @@ final class AirPlan {
 
     void scan(World world) {
         if (!checking()) return;
-        int limit = Math.max(-1, next - 512);
+        long limit = Math.max(-1, next - 1024);
         for (; next > limit; next--) {
-            if (occupied.get(next)) continue;
-            int x = origin.x + next % width, y = origin.y + next / width / depth, z = origin.z + next / width % depth;
+            if (occupied.contains(next)) continue;
+            int x = origin.x + (int) (next % width), y = origin.y + (int) (next / width / depth);
+            int z = origin.z + (int) (next / width % depth);
             if (!BlueprintPlan.loaded(world, x, y, z)) {
                 problem = "Keep the full site loaded";
                 return;

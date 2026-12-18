@@ -5,16 +5,15 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.math.util.ChunkUtil;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,11 +24,12 @@ import org.joml.Vector3i;
 /** A sparse, bottom-up drawing. No references to a source world or to the contents of its blocks. */
 record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<PlanBonds.Face> faces) {
     static final String ITEM = "Kinetic_Blueprint";
-    static final int MAX_BLOCKS = 4096;
-    private static final int SIDE = 64;
-    private static final int VOLUME = 32768;
-    static final int MATERIALS = 64;
-    private static final int NOTES = 32768;
+    // An extended drawing needs eight bytes per block even before the header, palette and CRC.
+    static final int MAX_BLOCKS = BlueprintArchive.LIMIT / Long.BYTES - 1;
+    static final int MATERIALS = 256;
+    static final int SIDE = 65535;
+    static final int NOTES = 32768;
+    private static final String PACKED = "KBP3:";
 
     record Cell(int x, int y, int z, String item, RotationTuple rotation, String settings) {
         Cell(int x, int y, int z, String item, RotationTuple rotation) { this(x, y, z, item, rotation, ""); }
@@ -108,62 +108,24 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
     static boolean printable(String id) { return BlueprintMaterials.printable(id); }
 
     record Survey(@Nullable BlueprintPlan plan, String error, long position) {
-        private Survey(String error) { this(null, error, 0); }
+        Survey(String error) { this(null, error, 0); }
     }
 
-    private static boolean fits(long w, long h, long d) {
-        return w > 0 && w <= SIDE && h > 0 && h <= SIDE && d > 0 && d <= SIDE && w * h * d <= VOLUME;
+    static boolean fits(long w, long h, long d) {
+        return w > 0 && w <= SIDE && h > 0 && h <= SIDE && d > 0 && d <= SIDE;
+    }
+
+    private static boolean compact(int w, int h, int d, int kinds, int count) {
+        return w <= 64 && h <= 64 && d <= 64 && w * h * d <= 32768 && kinds <= 64 && count <= 4096;
     }
 
     static Survey survey(World world, Vector3i a, Vector3i b) {
-        int x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y), z0 = Math.min(a.z, b.z);
-        long w = 1L + Math.max(a.x, b.x) - x0;
-        long h = 1L + Math.max(a.y, b.y) - y0;
-        long d = 1L + Math.max(a.z, b.z) - z0;
-        if (!fits(w, h, d)) return new Survey("bounds");
-        if (!world.isInThread()) return new Survey("unloaded");
-        var cells = new ArrayList<Cell>();
-        var palette = new HashSet<String>();
-        int settingsBytes = 0;
-        for (int dy = 0; dy < h; dy++) {
-            for (int dz = 0; dz < d; dz++) {
-                for (int dx = 0; dx < w; dx++) {
-                    int x = x0 + dx, y = y0 + dy, z = z0 + dz;
-                    if (!loaded(world, x, y, z)) return new Survey("unloaded");
-                    BlockType type = Blocks.type(world, x, y, z);
-                    if (type == null) return new Survey("unloaded");
-                    long pos = BlockPos.pack(x, y, z);
-                    if (Fluids.fluid(world, x, y, z) != null) return new Survey(null, "unsupported", pos);
-                    long master = Blocks.origin(world, x, y, z);
-                    if (master != pos) {
-                        int ox = BlockPos.x(master), oy = BlockPos.y(master), oz = BlockPos.z(master);
-                        if (ox < x0 || oy < y0 || oz < z0 || ox >= x0 + w || oy >= y0 + h || oz >= z0 + d
-                            || Blocks.type(world, ox, oy, oz) == BlockType.EMPTY) return new Survey(null, "unsupported", pos);
-                        continue;
-                    }
-                    if (type == BlockType.EMPTY) continue;
-                    var base = Blocks.withoutState(type);
-                    String id = base == null ? "" : base.getId();
-                    if ((palette.add(id) && !printable(id)) || !BlueprintMaterials.readable(world, pos, id)) {
-                        return new Survey(null, "unsupported", pos);
-                    }
-                    if (palette.size() > MATERIALS || cells.size() == MAX_BLOCKS) return new Survey("bounds");
-                    String settings;
-                    if (CraftingPlan.ID.equals(id)) {
-                        var sheet = CraftingPlan.at(world, x, y, z);
-                        settings = sheet == null ? null : sheet.drawing();
-                        if (settings == null) return new Survey(null, "unsupported", pos);
-                    } else settings = BlueprintMaterials.machine(id) ? ControlNotes.drawing(world, new Vector3i(x, y, z)) : "";
-                    settingsBytes += settings.length();
-                    if (settingsBytes > NOTES) return new Survey("bounds");
-                    cells.add(new Cell(dx, dy, dz, id, Blocks.rotation(world, x, y, z), settings));
-                }
-            }
-        }
-        if (!Footprint.valid((int) w, (int) h, (int) d, cells)) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
-        return cells.isEmpty() ? new Survey("empty")
-            : new Survey(new BlueprintPlan((int) w, (int) h, (int) d, List.copyOf(cells),
-                PlanBonds.survey(world, cells, x0, y0, z0)), "", 0);
+        var scan = new SurveyScan(a, b);
+        Survey result;
+        do {
+            result = scan.advance(world);
+        } while (result == null);
+        return result;
     }
 
     /** Format 1 packs three six-bit axes, six palette bits and an eight-bit rotation. Old scrolls omit Format. */
@@ -203,6 +165,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
         int format, width, height, depth;
         String[] settings = {};
         String[] palette = {};
+        // Only the packed archive carries the extended coordinates. Legacy item metadata has none.
+        long[] positions = {};
         Integer[] blocks = {};
         Integer[] faces = {};
     }
@@ -210,12 +174,21 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
     static final String KEY = "KineticDrawing";
 
     ItemStack write(ItemStack scroll) {
-        return scroll.withMetadata(KEY, Drawing.CODEC, drawing());
+        var data = drawing();
+        if (data.format == 3) {
+            try {
+                return scroll.withMetadata(KEY, Codec.STRING, PACKED + Base64.getEncoder().encodeToString(BlueprintArchive.pack(data)));
+            } catch (java.io.IOException invalid) {
+                throw new IllegalArgumentException("Drawing cannot be stored", invalid);
+            }
+        }
+        return scroll.withMetadata(KEY, Drawing.CODEC, data);
     }
 
     Drawing drawing() {
         var drawing = new Drawing();
-        drawing.format = faces.isEmpty() ? 1 : 2;
+        drawing.format = compact(width, height, depth, costs().size(), cells.size()) ? (faces.isEmpty() ? 1 : 2) : 3;
+        if (drawing.format == 3) drawing.positions = new long[cells.size()];
         drawing.faces = faces.stream().map(PlanBonds.Face::packed).toArray(Integer[]::new);
         var notes = new ArrayList<String>();
         drawing.width = width;
@@ -227,7 +200,14 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
         for (var cell : cells) {
             int index = palette.computeIfAbsent(cell.item, ignored -> palette.size());
             if (!cell.settings.isEmpty()) notes.add(i + ":" + cell.settings);
-            drawing.blocks[i++] = cell.y << 26 | cell.z << 20 | cell.x << 14 | index << 8 | cell.rotation.index();
+            int material = index << 8 | cell.rotation.index();
+            if (drawing.format == 3) {
+                drawing.positions[i] = (long) cell.y << 32 | (long) cell.z << 16 | cell.x;
+                drawing.blocks[i] = material;
+            } else {
+                drawing.blocks[i] = cell.y << 26 | cell.z << 20 | cell.x << 14 | material;
+            }
+            i++;
         }
         drawing.settings = notes.toArray(String[]::new);
         drawing.palette = palette.keySet().toArray(String[]::new);
@@ -235,9 +215,16 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
     }
 
     @Nullable
+    @SuppressWarnings("deprecation") // Existing drawings are documents, extended drawings are bounded strings.
     static BlueprintPlan read(@Nullable ItemStack scroll) {
         if (ItemStack.isEmpty(scroll) || !ITEM.equals(scroll.getItemId()) || scroll.getQuantity() != 1) return null;
         try {
+            var raw = scroll.getMetadata();
+            if (raw != null && raw.get(KEY) instanceof org.bson.BsonString packed) {
+                String text = packed.getValue();
+                if (!text.startsWith(PACKED) || text.length() > PACKED.length() + 4 * Math.ceilDiv(BlueprintArchive.LIMIT, 3)) return null;
+                return BlueprintArchive.unpack(Base64.getDecoder().decode(text.substring(PACKED.length())));
+            }
             Drawing data = scroll.getFromMetadataOrNull(KEY, Drawing.CODEC);
             return decode(data);
         } catch (RuntimeException invalid) {
@@ -248,9 +235,12 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
 
     @Nullable
     static BlueprintPlan decode(Drawing data) {
-        if (data == null || data.format < 0 || data.format > 2 || !fits(data.width, data.height, data.depth)
-                || (data.format == 2) != (data.faces.length > 0)
-                || data.format == 0 && (data.width > 16 || data.height > 16 || data.depth > 16 || data.settings.length != 0)
+        if (data == null || data.format < 0 || data.format > 3 || !fits(data.width, data.height, data.depth)
+                || data.format < 3 && (!compact(data.width, data.height, data.depth, data.palette.length, data.blocks.length)
+                    || (data.format == 2) != (data.faces.length > 0))
+                || data.format == 3 && data.positions.length != data.blocks.length
+                || data.format == 0 && (data.width > 16 || data.height > 16 || data.depth > 16
+                    || data.palette.length > 16 || data.settings.length != 0)
                 || data.blocks.length < 1 || data.blocks.length > MAX_BLOCKS
                 || data.palette.length < 1 || data.palette.length > MATERIALS) return null;
         var seen = new HashSet<String>();
@@ -258,12 +248,13 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             if (!seen.add(id) || !printable(id)) return null;
         }
         var cells = new ArrayList<Cell>(data.blocks.length);
-        int axis = data.format == 0 ? 4 : 6;
+        int axis = data.format == 3 ? 16 : data.format == 0 ? 4 : 6;
         int mask = (1 << axis) - 1;
-        int previous = -1;
-        for (int bits : data.blocks) {
-            int xyz = bits >>> (8 + axis);
-            int x = xyz & mask, z = (xyz >>> axis) & mask, y = xyz >>> (2 * axis);
+        long previous = -1;
+        for (int i = 0; i < data.blocks.length; i++) {
+            int bits = data.blocks[i];
+            long xyz = data.format == 3 ? data.positions[i] : bits >>> (8 + axis);
+            int x = (int) xyz & mask, z = (int) (xyz >>> axis) & mask, y = (int) (xyz >>> (2 * axis));
             int index = (bits >>> 8) & mask, rotation = bits & 255;
             if (xyz <= previous || x >= data.width || y >= data.height || z >= data.depth
                     || index >= data.palette.length || rotation >= RotationTuple.VALUES.length) return null;
@@ -273,9 +264,9 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
         if (!Footprint.valid(data.width, data.height, data.depth, cells)) return null;
         int last = -1, bytes = 0;
         for (String note : data.settings) {
-            if (note == null || note.length() > 16389) return null;
+            if (note == null || note.length() > 16390) return null;
             int split = note.indexOf(':');
-            if (split <= 0 || split > 4) return null;
+            if (split <= 0 || split > 5) return null;
             int index = Integer.parseInt(note.substring(0, split));
             if (index <= last || index >= cells.size()) return null;
             String settings = note.substring(split + 1);

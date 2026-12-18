@@ -31,6 +31,7 @@ public final class Blueprints {
 
     public static void setup(KineticPlugin plugin) {
         BlueprintArchive.setup(plugin.getDataDirectory());
+        SurveyTasks.type = plugin.getEntityStoreRegistry().registerResource(SurveyTasks.class, SurveyTasks::new);
         StorageLayers.type = plugin.getEntityStoreRegistry().registerResource(StorageLayers.class, StorageLayers::new);
         plugin.getEntityStoreRegistry().registerSystem(new StorageLayers.Observe());
         plugin.getEntityStoreRegistry().registerSystem(new SurveyBox.Wheel());
@@ -71,6 +72,7 @@ public final class Blueprints {
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(BlueprintStation.type, BlueprintStation::contents) {});
         var projections = new com.hytaleinfinite.api.item.ItemDisplays();
         WorldTicks.register(world -> {
+            world.getEntityStore().getStore().getResource(SurveyTasks.type).tick(world);
             world.getEntityStore().getStore().getResource(StorageLayers.type).tick(world);
             world.getEntityStore().getStore().getResource(LiveMirror.type).tick(world);
             var showing = new it.unimi.dsi.fastutil.longs.LongArrayList();

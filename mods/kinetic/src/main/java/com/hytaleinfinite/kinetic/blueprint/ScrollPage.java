@@ -23,6 +23,8 @@ public final class ScrollPage extends HeldItemPage {
         "XMinus", "XPlus", "YMinus", "YPlus", "ZMinus", "ZPlus", "First", "Last", "Face", "Shrink", "Grow", "Save", "Direct");
     private BlueprintPlan plan;
     private SurveyBox box;
+    private SurveyScan scan;
+    private boolean redraw;
     private String point = "";
     private String title = "";
     private BlueprintPose pose;
@@ -94,21 +96,41 @@ public final class ScrollPage extends HeldItemPage {
                 notice = "Choose both corners before saving";
                 return;
             }
-            var result = BlueprintPlan.survey(world, box.first(), box.last());
-            drawing = result.plan();
-            if (drawing == null) {
-                notice = switch (result.error()) {
-                    case "empty" -> "Include a building block";
-                    case "bounds" -> "Choose a smaller area or fewer materials";
-                    case "unsupported" -> "Cannot copy at " + BlockPos.toString(result.position());
-                    default -> "Keep the whole drawing in loaded terrain";
-                };
+            var pending = new SurveyScan(box.first(), box.last());
+            if (pending.large()) {
+                var name = title;
+                if (SurveyTasks.begin(world, playerRef, pending, () -> {
+                    var actor = WorkshopKit.live(world, playerRef);
+                    return actor != null && isThere()
+                        && actor.getStore().getComponent(actor, Player.getComponentType()).getPageManager().getCustomPage() == this;
+                }, result -> {
+                    scan = null;
+                    redraw = true;
+                    complete(result, name);
+                })) scan = pending;
+                else notice = "A survey is already in progress";
                 return;
             }
+            complete(pending.advance(world), title);
+            return;
         }
-        var sheet = plan == null ? SurveyInteraction.finish(held, drawing) : held;
-        if (update(SurveyInteraction.title(sheet, drawing, title))) {
-            notice = plan == null ? "Drawing saved" : "Name updated";
+        if (update(SurveyInteraction.title(held, drawing, title))) notice = "Name updated";
+    }
+
+    private void complete(BlueprintPlan.Survey result, String name) {
+        var drawing = result.plan();
+        if (drawing == null) {
+            notice = switch (result.error()) {
+                case "empty" -> "Include a building block";
+                case "bounds" -> "Use at most 256 KB and 256 different building materials";
+                case "unsupported" -> "Cannot copy at " + BlockPos.toString(result.position());
+                default -> "Keep the whole drawing in loaded terrain";
+            };
+            return;
+        }
+        var sheet = SurveyInteraction.finish(held, drawing);
+        if (update(SurveyInteraction.title(sheet, drawing, name))) {
+            notice = "Drawing saved";
             plan = drawing;
             box = null;
         }
@@ -116,7 +138,7 @@ public final class ScrollPage extends HeldItemPage {
 
     @Override protected void click(@Nonnull String button) {
         var ref = WorkshopKit.live(world, playerRef);
-        if (ref == null || paste != null || !BUTTONS.contains(button)) return;
+        if (ref == null || paste != null || scan != null || !BUTTONS.contains(button)) return;
         if (button.equals("Direct")) {
             if (plan != null) startPaste(ref);
             return;
@@ -226,6 +248,11 @@ public final class ScrollPage extends HeldItemPage {
     }
 
     @Override protected void showLive(@Nonnull View view) {
+        if (redraw) {
+            redraw = false;
+            show(view);
+        }
+        if (scan != null) view.text("#Notice", "Surveying   " + scan.percent() + "%   ·   Close to stop");
         view.visible("#Paste", plan != null && creative());
         if (paste != null) {
             notice = advance(paste);

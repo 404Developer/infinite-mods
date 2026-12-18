@@ -117,6 +117,7 @@ final class BlueprintPreview {
         if (!checkingAir || air == null) return false;
         air.scan(world);
         checkingAir = air.checking();
+        if (!checkingAir) age = 0;
         return true;
     }
 
@@ -197,6 +198,6 @@ final class BlueprintPreview {
                     new Vector3d(p.x + .5, p.y + .5, p.z + .5), List.of(player), player.getStore());
             }
         }
-        return ++age < Math.max(12 * REFRESH, 2 * frames);
+        return ++age < Math.max(12 * REFRESH, 2 * frames) || checkingAir;
     }
 }

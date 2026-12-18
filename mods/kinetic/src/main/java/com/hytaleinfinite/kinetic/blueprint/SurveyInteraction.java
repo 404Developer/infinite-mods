@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
@@ -56,6 +57,24 @@ public final class SurveyInteraction extends BlockInteraction {
         if (player == null || transform == null || !(transform.getPosition().distanceSquared(center) <= 75 * 75)) return false;
         var motion = buffer.getComponent(ref, MovementStatesComponent.getComponentType());
         boolean clear = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+        var selection = clear ? null : SurveyBox.read(world, held);
+        if (selection != null) {
+            var scan = new SurveyScan(selection.first(), block);
+            if (scan.large()) {
+                boolean started = SurveyTasks.begin(world, player, scan, () -> {
+                    if (!ref.isValid()) return false;
+                    var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+                    return bar != null && bar.getInventory() == hand && bar.getActiveSlot() == slot
+                        && held.equals(hand.getItemStack(slot));
+                }, result -> {
+                    var choice = complete(held, result);
+                    if (choice.stack == held || hand.replaceItemStackInSlot(slot, held, choice.stack).succeeded())
+                        player.sendMessage(choice.feedback);
+                });
+                player.sendMessage(message(started ? "scanning" : "busy"));
+                return true;
+            }
+        }
         Selection choice = select(world, held, block, clear);
         if (choice.stack != held) {
             if (!hand.replaceItemStackInSlot(slot, held, choice.stack).succeeded()) return false;
@@ -99,7 +118,10 @@ public final class SurveyInteraction extends BlockInteraction {
         }
         if (!here.equals(dimension)) return new Selection(held, message("world"));
         Vector3i first = new Vector3i(BlockPos.x(corner), BlockPos.y(corner), BlockPos.z(corner));
-        var result = BlueprintPlan.survey(world, first, block);
+        return complete(held, BlueprintPlan.survey(world, first, block));
+    }
+
+    private static Selection complete(ItemStack held, BlueprintPlan.Survey result) {
         var plan = result.plan();
         if (plan == null) {
             var error = message(result.error());

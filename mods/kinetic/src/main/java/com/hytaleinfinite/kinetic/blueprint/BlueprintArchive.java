@@ -26,7 +26,8 @@ import javax.annotation.Nullable;
 public final class BlueprintArchive {
     private static final int MAGIC = 0x4b425001; // KBP, format 1
     private static final int GLUED = 0x4b425002;
-    private static final int LIMIT = 256 * 1024;
+    private static final int EXTENDED = 0x4b425003;
+    static final int LIMIT = 256 * 1024;
     public static final int SLOTS = 10;
     private static final Set<UUID> PENDING = ConcurrentHashMap.newKeySet();
     private static Path root;
@@ -55,34 +56,42 @@ public final class BlueprintArchive {
     }
 
     @Nullable
-    private static BlueprintPlan unpack(byte[] file) {
+    static BlueprintPlan unpack(byte[] file) {
         if (file.length < 18 || file.length > LIMIT) return null;
         var crc = new CRC32();
         crc.update(file, 0, file.length - 4);
         if (ByteBuffer.wrap(file, file.length - 4, 4).getInt() != (int) crc.getValue()) return null;
         try (var in = new DataInputStream(new ByteArrayInputStream(file, 0, file.length - 4))) {
             int magic = in.readInt();
-            if (magic != MAGIC && magic != GLUED) return null;
+            boolean extended = magic == EXTENDED;
+            if (magic != MAGIC && magic != GLUED && !extended) return null;
             var drawing = new BlueprintPlan.Drawing();
-            drawing.format = magic == GLUED ? 2 : 1;
-            drawing.width = in.readUnsignedByte();
-            drawing.height = in.readUnsignedByte();
-            drawing.depth = in.readUnsignedByte();
-            int colours = in.readUnsignedByte();
+            drawing.format = extended ? 3 : magic == GLUED ? 2 : 1;
+            drawing.width = extended ? in.readUnsignedShort() : in.readUnsignedByte();
+            drawing.height = extended ? in.readUnsignedShort() : in.readUnsignedByte();
+            drawing.depth = extended ? in.readUnsignedShort() : in.readUnsignedByte();
+            int colours = extended ? in.readUnsignedShort() : in.readUnsignedByte();
             if (colours == 0 || colours > BlueprintPlan.MATERIALS) return null;
             drawing.palette = new String[colours];
             for (int i = 0; i < colours; i++) drawing.palette[i] = in.readUTF();
             int cells = in.readUnsignedShort();
             if (cells == 0 || cells > BlueprintPlan.MAX_BLOCKS) return null;
             drawing.blocks = new Integer[cells];
-            for (int i = 0; i < cells; i++) drawing.blocks[i] = in.readInt();
+            if (extended) drawing.positions = new long[cells];
+            for (int i = 0; i < cells; i++) {
+                if (extended) {
+                    long record = in.readLong();
+                    drawing.positions[i] = record >>> 16;
+                    drawing.blocks[i] = (int) record & 65535;
+                } else drawing.blocks[i] = in.readInt();
+            }
             int count = in.readUnsignedShort();
             if (count > cells) return null;
             drawing.settings = new String[count];
             for (int i = 0; i < count; i++) drawing.settings[i] = in.readUTF();
-            if (magic == GLUED) {
+            if (extended || magic == GLUED) {
                 int faces = in.readUnsignedShort();
-                if (faces < 1 || faces > 3 * cells) return null;
+                if (!extended && faces < 1 || faces > 3 * cells) return null;
                 drawing.faces = new Integer[faces];
                 for (int i = 0; i < faces; i++) drawing.faces[i] = in.readInt();
             }
@@ -95,17 +104,22 @@ public final class BlueprintArchive {
     static byte[] pack(BlueprintPlan.Drawing drawing) throws IOException {
         var bytes = new ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) {
-            out.writeInt(drawing.format == 2 ? GLUED : MAGIC);
-            out.writeByte(drawing.width);
-            out.writeByte(drawing.height);
-            out.writeByte(drawing.depth);
-            out.writeByte(drawing.palette.length);
+            boolean extended = drawing.format == 3;
+            out.writeInt(extended ? EXTENDED : drawing.format == 2 ? GLUED : MAGIC);
+            for (int n : new int[]{drawing.width, drawing.height, drawing.depth, drawing.palette.length}) {
+                if (extended) out.writeShort(n);
+                else out.writeByte(n);
+            }
             for (String id : drawing.palette) out.writeUTF(id);
             out.writeShort(drawing.blocks.length);
-            for (int cell : drawing.blocks) out.writeInt(cell);
+            for (int i = 0; i < drawing.blocks.length; i++) {
+                if (extended) out.writeLong(drawing.positions[i] << 16 | drawing.blocks[i]);
+                else out.writeInt(drawing.blocks[i]);
+            }
             out.writeShort(drawing.settings.length);
             for (String setting : drawing.settings) out.writeUTF(setting);
-            if (drawing.format == 2) {
+            if (extended || drawing.format == 2) {
+                if (drawing.faces.length > 65535) throw new IOException("Too many glued faces");
                 out.writeShort(drawing.faces.length);
                 for (int face : drawing.faces) out.writeInt(face);
             }

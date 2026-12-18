@@ -100,7 +100,7 @@ final class SelfTest {
         new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(MAIN_LINE + 224, new int[]{264}),
         new Yard(MAIN_LINE + 256, new int[]{264}), new Yard(MAIN_LINE + 288, new int[]{264}),
         new Yard(MAIN_LINE + 320, new int[]{264}), new Yard(MAIN_LINE + 352, new int[]{264}),
-        new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168}));
+        new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -495,7 +495,8 @@ final class SelfTest {
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect the workshop builder")) {
-                            later(15, () -> printing.use(visitor, () -> controls.use(visitor, this::finish)));
+                            later(15, () -> new LargeDrawingTests(this, world, GROVE + 3, 201, OZ + 3)
+                                .use(visitor, () -> printing.use(visitor, () -> controls.use(visitor, this::finish))));
                         } else finish();
                     });
                 });
@@ -856,6 +857,7 @@ final class SelfTest {
         last = Math.max(last, new MobileWorkshopTests(this, world, WORKS + 2, 98, OZ + 2).schedule());
         var printing = new BlueprintTests(this, world, WORKS + 2, 114, OZ + 2);
         last = Math.max(last, printing.schedule());
+        screens.visit(new LargeDrawingTests(this, world, GROVE + 3, 201, OZ + 3)::use);
         screens.visit(printing::use);
         var blueprints = new BlueprintScreenTests(this, world, screens, WORKS + 2, 130, OZ + 2);
         last = Math.max(last, blueprints.schedule());
