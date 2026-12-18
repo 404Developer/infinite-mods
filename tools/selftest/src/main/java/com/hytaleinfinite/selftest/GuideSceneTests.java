@@ -159,11 +159,40 @@ record GuideSceneTests(SelfTest test) {
                         "both gates open at arrival and the landing gate never travels");
                 }
                 case "gripping" -> {
+                    pointsAt(lesson, 2, "light", new Vector3d(0, 0, -1), "fixed");
                     var back = GuideScene.frame(lesson, 1, 5.75).pieces();
                     test.expect(back.getFirst().center().x < -1.9 && back.getLast().center().x == 2
                             && GuideScene.frame(lesson, 2, 3).pieces().getLast().state().equals("Green"),
                         "a sticker releases the load and facing contacts light the lamp");
                 }
+                case "memory" -> {
+                    pointsAt(lesson, 0, "light", new Vector3d(0, 0, -1), "memory");
+                    test.expect(GuideScene.frame(lesson, 0, 3).pieces().getLast().state().equals("Green")
+                            && GuideScene.frame(lesson, 1, 4.25).pieces().getLast().state().isEmpty()
+                            && GuideScene.frame(lesson, 2, 3.99).pieces().getLast().state().equals("Green")
+                            && GuideScene.frame(lesson, 2, 4).pieces().getLast().state().isEmpty(),
+                        "reset and toggle on a second pulse or let a two-second tail expire");
+                }
+                case "operator" -> {
+                    for (int i = 0; i < 2; i++) pointsAt(lesson, 2, "lamp" + i, new Vector3d(0, 0, -1), "link" + i);
+                    test.expect(GuideScene.frame(lesson, 2, 3).pieces().stream()
+                            .filter(p -> p.state().equals("ReceiveOn")).count() == 2
+                            && GuideScene.frame(lesson, 2, 4.5).pieces().stream()
+                            .filter(p -> p.state().equals("ReceiveOn")).count() == 1,
+                        "two held remote keys overlap before one releases");
+                }
+                case "readouts" -> {
+                    var pair = GuideScene.frame(lesson, 1, 5.9).pieces();
+                    test.expect(pair.getFirst().state().equals("Level_15") && pair.getLast().state().equals("Value15"),
+                        "a single number tube shows both digits of a full-strength signal");
+                }
+                case "alarms" -> {
+                    test.expect(GuideScene.frame(lesson, 0, 3).pieces().getLast().state().equals("Value15")
+                            && GuideScene.frame(lesson, 2, 4).pieces().stream().noneMatch(p -> p.name().equals("case")),
+                        "the alarm powers the tube below and the surprise clock is spent at noon");
+                }
+                case "remote" -> pointsAt(lesson, 2, "lamp", new Vector3d(0, 0, -1), "receive");
+                case "placard" -> pointsAt(lesson, 2, "lamp", new Vector3d(0, 0, -1), "wall");
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

@@ -103,6 +103,10 @@ public final class GuideBook {
             case "Kinetic_Elevator_Post", "Kinetic_Elevator_Girder", "Kinetic_Elevator_Anchor" -> "roofing";
             case "Kinetic_Elevator_Contact", "Kinetic_Elevator_Indicator", "Kinetic_Elevator_Gate" -> "landings";
             case "Kinetic_Adhesive_Block", "Kinetic_Sticker", "Kinetic_Contact" -> "gripping";
+            case "Kinetic_Powered_Latch", "Kinetic_Toggle_Latch", "Kinetic_Pulse_Extender" -> "memory";
+            case "Kinetic_Control_Stand" -> "operator";
+            case "Kinetic_Analog_Lever", "Kinetic_Number_Tube", "Kinetic_Workshop_Sign" -> "readouts";
+            case "Kinetic_Clock", "Kinetic_Surprise_Clock" -> "alarms";
             default -> construction(block);
         };
         Lesson first = null;
@@ -406,7 +410,7 @@ public final class GuideBook {
             step("Threshold_Switch", "Limits",
                 "Attach a Threshold Switch to storage. By default the signal starts at 75% and ends at 25%. Press F to change the limits and units."),
             step("Indicator_Lamp", "Show",
-                "Set an Indicator Lamp at the output. Fill the store, then drain it below halfway. The lamp stays lit until the low mark.")),
+                "Put the back of a lamp at the output. Crouch and wrench to Green. Fill storage to 75%, then drain it. The lamp stays lit until 25%.")),
 
         lesson("parcel", "Packing and forwarding", Section.SUPPLY, Scene.BELT,
             "freight postbox shipping redirect address",
@@ -919,7 +923,7 @@ public final class GuideBook {
             step("Item_Filter", "Filter",
                 "Try a set filter as the key instead. Offer a matching item with F to send a short pulse. The key stays on display."),
             step("Indicator_Lamp", "Lamp",
-                "Read the pulse with an Indicator Lamp on the other side of the solid support. Try the wrong item, then the right one.")),
+                "Place the back of a lamp against the far side of the support. Crouch and wrench to Green. Try the wrong item, then the right one.")),
 
         lesson("batches", "Measured batches", Section.SUPPLY, Scene.BELT,
             "filtered funnel insert depot exact size grouped stacks signal pauses settings",
@@ -1092,6 +1096,42 @@ public final class GuideBook {
                 "Mount the back of a Sticker on the frame with its green face toward the load. Use a wrench or a pulse to toggle its grip."),
             step("Contact", "Sense",
                 "Aim at one Contact while holding a second to fit a facing pair. A match powers the other five sides. Wrench to invert, or crouch and wrench to sense solids.")),
+        lesson("memory", "Remember a pulse", Section.SIGNAL, Scene.PULSE,
+            "latch rear reset side pulse invert extending strength analog lever timer delay",
+            "Aim a lamp away from the output. Crouch and wrench to Green so it follows the signal.",
+            step("Powered_Latch", "Set",
+                "Put an Analog Lever at the rear. Turn it on, then off. The front stays on. Power either side to reset. Press F to flip when both inputs agree."),
+            step("Toggle_Latch", "Toggle",
+                "A new rear pulse flips the front once. Holding the lever on keeps the last result. Press F for a manual flip."),
+            step("Pulse_Extender", "Extend",
+                "Set a two-second tail with F. Release the rear input. The lamp stays on for two more seconds. The settings also let you invert the output.")),
+        lesson("operator", "A control desk", Section.SIGNAL, Scene.PULSE,
+            "wireless link remote keys mounted control stand page up down left right six receiver",
+            "Press F empty-handed to stop. Crouch and press F empty-handed to take the idle remote back.",
+            step("Wireless_Link", "Receive",
+                "Place two Wireless Links. Press F empty-handed on each to make it a receiver. Crouch and press F empty-handed to give the second a different channel."),
+            step("Remote_Control", "Tune",
+                "With A selected, press F on the first link using the remote. Crouch and right-click to choose B. Copy the second link to B."),
+            step("Control_Stand", "Operate",
+                "Press F with the remote to mount it. Press F empty-handed to operate. Hold Up and Down together to power both receivers. Stay within six blocks.")),
+        lesson("readouts", "Signs and tubes", Section.SIGNAL, Scene.PULSE,
+            "text address tag workshop sign notes display link number tube channel wool signal lever words",
+            "Press F with wool to colour a tube row. Use a Water Canister to reset the colour.",
+            step("Analog_Lever", "Level",
+                "Mount an Analog Lever and press F to set a value from 0 to 15. It powers all sides and can pass a signal through a solid support."),
+            step("Number_Tube", "Digits",
+                "Set an untuned tube by the lever to read the signal. Aim at an end to extend the row. Each tube shows up to two digits or two letters."),
+            step("Workshop_Sign", "Words",
+                "Press F to write four lines. Select the tubes with a Display Link, then place the link on the sign. Choose Notes to repeat the message.")),
+        lesson("alarms", "At the hour", Section.SIGNAL, Scene.PULSE,
+            "clock alarm time world rear drive surprise clock hour minutes display link noon moon owl",
+            "The one-use Surprise Clock bursts at noon or 18:31. Stay more than three blocks away.",
+            step("Clock", "Time",
+                "Power the rear shaft. Press F to advance the alarm one hour. Crouch and press F to go back. The clock sends a signal below for that game hour."),
+            step("Display_Link", "Minutes",
+                "Fit a Display Link to read world time with minutes. Listen for the sunfinch at noon and the moon owl at 18:31."),
+            step("Surprise_Clock", "One use",
+                "The Surprise Clock needs a rear drive as well. Give it room and step back before either chime. Servers may allow the blast to damage blocks.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",
@@ -1118,9 +1158,9 @@ public final class GuideBook {
             step("Wireless_Link", "Pair",
                 "Place a sender and receiver within 256 blocks. Press F to change roles. Feed the input into the sender's back."),
             step("Remote_Control", "Tune",
-                "Crouch and press F to set the link channel. Use F with the Remote Control on a link to copy its channel."),
+                "Use F with the remote on a link to copy its channel or ordered item pair. Crouch and right-click the remote to select a different key."),
             step("Indicator_Lamp", "Pulse",
-                "Left-click the remote to send a pulse. Collect it from the receiver's front. Right-click the remote to retune.")),
+                "Face the back of a lamp toward the receiver. Crouch and wrench to Green. Left-click the remote for a pulse. Right-click to retune.")),
 
         lesson("door", "Open a double doorway", Section.SIGNAL, Scene.PULSE,
             "workshop door detector sliding motion trigger",
@@ -1136,7 +1176,7 @@ public final class GuideBook {
             "text instrument message channel number bell",
             "Check the rear drive and the channel. Keep the reader within 64 blocks.",
             step("Display_Link", "Reader",
-                "Put a source behind a Display Link. Press F to choose a reading and text. Use # for its value. Crouch and press F to tune."),
+                "Put a source behind a Display Link. Press F to choose a reading, channel and text. Use # for its value. Crouch and press F to stop targeting a specific board."),
             step("Display_Board", "Board",
                 "Line up the boards and drive their rear gears at 30 RPM or more. Press F to tune the row to the link."),
             step("Workshop_Bell", "Chime",

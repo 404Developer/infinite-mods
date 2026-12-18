@@ -57,7 +57,7 @@ final class CabinScenes {
     static void gripping(GuideScene s) {
         s.cue("Blocks touching the adhesive move together.",
             "Grip for the outward trip. Release and return without the load.",
-            "Both contacts switch on when the faces meet.");
+            "When the faces meet, the rear of a lamp set to Green receives power.");
         double t = s.cycle(6);
         double offset = 2 * (ease(t * 2.5) - ease((t - .6) * 2.5));
         if (s.step == 0) {
@@ -72,7 +72,7 @@ final class CabinScenes {
             String active = offset == 2 ? "On" : "";
             s.state("car", s.part(2), offset - 1.5, 0, 0, QUARTER, QUARTER, active);
             s.state("fixed", s.part(2), 1.5, 0, 0, -QUARTER, QUARTER, active);
-            s.state("light", "Kinetic_Indicator_Lamp", 1.5, 1, 0, 0, 0, active.isEmpty() ? "" : "Green");
+            s.state("light", "Kinetic_Indicator_Lamp", 1.5, 0, 1, 0, 0, active.isEmpty() ? "" : "Green");
         }
     }
 }

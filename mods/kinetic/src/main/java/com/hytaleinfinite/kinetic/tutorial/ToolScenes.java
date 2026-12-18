@@ -126,11 +126,11 @@ final class ToolScenes {
     static void remote(GuideScene s) {
         s.cue("Match a sender and receiver within the link range. Default range is 256 blocks.",
             "Use the remote on the link to copy its frequency.", "Send a pulse. Read the output at the front of the receiver.");
-        boolean on = s.cycle(3) < .35;
+        boolean on = s.cycle(3) < .5;
         s.state("send", s.part(0), -1, 0, 0, QUARTER, 0, on ? "On" : "");
         s.state("receive", s.part(0), 1, 0, 0, QUARTER, 0, on ? "ReceiveOn" : "Receive");
         if (s.step > 0) s.loose("remote", s.part(1), -1 + ease(s.cycle(3)), .5, .65);
-        if (s.step == 2) s.state("lamp", s.part(2), 2, 0, 0, 0, 0, on ? "Green" : "");
+        if (s.step == 2) s.state("lamp", s.part(2), 2, 0, 0, QUARTER, 0, on ? "Green" : "");
     }
 
     static void door(GuideScene s) {

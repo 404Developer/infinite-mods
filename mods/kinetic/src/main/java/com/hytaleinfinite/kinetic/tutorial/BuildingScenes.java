@@ -102,7 +102,7 @@ final class BuildingScenes {
         boolean pulse = s.step == 2 && t >= .5 && t < .69;
         s.still("wall", "Kinetic_Masonry_Stone_Brick", 0, 0, 0);
         s.state("placard", s.part(0), 0, 0, 1, 0, 0, pulse ? "On" : "");
-        if (s.step == 2) s.state("lamp", s.part(2), 0, 0, -1, 0, 0, pulse ? "Green" : "");
+        if (s.step == 2) s.state("lamp", s.part(2), 0, 0, -1, Math.PI, 0, pulse ? "Green" : "");
         double gap = s.step == 2 ? 0 : 1 - ease(t * 3);
         s.loose("sample", s.step == 0 ? "Kinetic_Plate_Iron" : s.part(1), 0, 0, .87 + gap);
         if (s.step == 2)
