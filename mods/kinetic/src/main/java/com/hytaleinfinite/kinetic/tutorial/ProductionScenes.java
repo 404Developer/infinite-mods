@@ -11,7 +11,7 @@ final class ProductionScenes {
     static void steam(GuideScene s) {
         s.cue("Give the burner fuel and leave room for the crank.", "Join four tanks above the burner. Bring a water supply to the side.",
             "Mount the engine on a tank face. Attach a shaft to its crank.");
-        s.still("fire", s.part(0), -.5, -1, -.5);
+        s.state("fire", s.part(0), -.5, -1, -.5, 0, 0, s.step == 0 && s.cycle(2) < .5 ? "" : "Lit");
         if (s.step == 0) {
             s.loose("fuel", "Ingredient_Charcoal", -.5, .7 - 1.2 * ease(s.cycle(2) * 2), -.5);
             return;
@@ -75,7 +75,7 @@ final class ProductionScenes {
                 -1 + 2.4 * ease((t - .4) * 2), 1.6 - t * 2, 0);
         } else if (s.step == 1) {
             s.still("basin", "Kinetic_Basin", 0, -.4, 0);
-            s.still("heat", "Kinetic_Burner", 0, -1.4, 0);
+            s.state("heat", "Kinetic_Burner", 0, -1.4, 0, 0, 0, "Lit");
             s.still("mixer", "Kinetic_Mixer", 0, 1.6, 0);
             for (int i = -1; i <= 1; i += 2) {
                 double side = t < .5 ? 1 - ease(t * 3) : ease((t - .55) * 3);
@@ -123,7 +123,7 @@ final class ProductionScenes {
             s.still("mixer", s.part(1), 0, 1.5, 0);
             s.face("drive", "Kinetic_Cogwheel", 1, 1.5, 0, s.rpm(-32), 0);
         }
-        if (s.step == 2) s.still("burner", s.part(2), 0, -1.5 - s.approach() * .45, 0);
+        if (s.step == 2) s.state("burner", s.part(2), 0, -1.5 - s.approach() * .45, 0, 0, 0, "Lit");
         double spin = s.step == 0 ? .4 : s.rpm(32);
         for (int i = -1; i <= 1; i += 2) {
             s.loose("load" + i, i == 1 ? "Ingredient_Bar_Copper" : "Kinetic_Zinc_Bar",
@@ -237,7 +237,7 @@ final class ProductionScenes {
         double t = s.cycle(4);
         if (s.step == 1) {
             s.still("basin", "Kinetic_Basin", 0, -.8, 0);
-            s.still("heat", "Kinetic_Burner", 0, -1.8, 0);
+            s.state("heat", "Kinetic_Burner", 0, -1.8, 0, 0, 0, "Lit");
             s.still("mixer", "Kinetic_Mixer", 0, 1.2, 0);
         }
         if (t < .6) {

@@ -102,13 +102,14 @@ final class SupplyScenes {
     static void pump(GuideScene s) {
         s.cue("Mesh a powered cog beside the pump. Keep their axles parallel.",
             "Fit a sight glass in line with the outlet arrow.", "Pump toward the receiving tank. Wrench the pump to reverse.");
-        s.still("supply", "Kinetic_Fluid_Tank", -2, 0, 0);
+        int level = s.step == 2 ? (int) (8 * s.cycle(4)) : 0;
+        s.state("supply", "Kinetic_Fluid_Tank", -2, 0, 0, 0, 0, "Fill" + (8 - level));
         s.across("inlet", "Kinetic_Fluid_Pipe", -1, 0, 0, 0);
         s.across("pump", s.part(0), 0, 0, 0, 0);
         s.across("drive", "Kinetic_Cogwheel", 0, 1, 0, s.rpm(-24));
         if (s.step > 0) s.across("glass", s.part(1), 1, 0, 0, 0);
         if (s.step == 2) {
-            s.still("tank", s.part(2), 2, 0, 0);
+            s.state("tank", s.part(2), 2, 0, 0, 0, 0, level == 0 ? "" : "Fill" + level);
             s.loose("water", "Infinite_Canister_Water", -2 + 4 * s.cycle(4), 0, .62);
         }
     }

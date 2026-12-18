@@ -35,6 +35,14 @@ record GuideSceneTests(SelfTest test) {
                     pointsAt(lesson, 1, "saw", new Vector3d(1, 0, 0), "drive");
                 }
                 case "controls" -> pointsAt(lesson, 2, "control", new Vector3d(0, 1, 0), "output");
+                case "timing" -> {
+                    var early = GuideScene.frame(lesson, 1, .399).pieces();
+                    var due = GuideScene.frame(lesson, 1, .4).pieces();
+                    test.expect(early.stream().anyMatch(p -> p.name().equals("trigger") && p.state().equals("On"))
+                            && early.stream().anyMatch(p -> p.name().equals("lamp") && p.state().isEmpty())
+                            && due.stream().anyMatch(p -> p.name().equals("lamp") && p.state().equals("On")),
+                        "delay four holds the lamp dark until 0.4 seconds after the button");
+                }
                 case "arm" -> {
                     var parts = GuideScene.frame(lesson, 2, 4.95).pieces();
                     test.expect(parts.stream().anyMatch(p -> p.name().equals("cargo") && p.center().x == 2)
@@ -96,7 +104,7 @@ record GuideSceneTests(SelfTest test) {
                     "the two wheels mesh on a diagonal and turn at +12 and -24 RPM");
             }
         }
-        test.expect(count == 49, "interactive topics in the Field Guide · " + count);
+        test.expect(count == 58, "interactive topics in the Field Guide · " + count);
     }
 
     private void pointsAt(GuideBook.Lesson page, int step, String from, Vector3d local, String to) {
@@ -130,6 +138,7 @@ record GuideSceneTests(SelfTest test) {
             var names = new HashSet<String>();
             for (var part : parts) {
                 var item = Item.getAssetMap().getAsset(part.item());
+                if (!part.state().isEmpty() && part.block() <= 0) problems.add(part.item() + "@" + part.state());
                 focus |= part.item().equals(lesson.steps().get(step).item());
                 if (item == null || !part.item().equals(item.getId()) || !names.add(part.name())) problems.add(part.item());
                 if (!part.center().isFinite() || part.center().length() > 4.5 || !part.rotation().isFinite()

@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.tutorial;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -9,7 +10,16 @@ import org.joml.Vector3d;
 
 /** A tabletop in local block coordinates. Positive Z faces the reader. Each named piece keeps its own pivot. */
 public final class GuideScene {
-    public record Piece(String name, String item, Vector3d center, Quaterniond rotation, double size) {}
+    public record Piece(String name, String item, Vector3d center, Quaterniond rotation, double size, String state) {
+        /** Resolve named operating states without storing numeric block IDs across asset reloads. */
+        public int block() {
+            var assets = BlockType.getAssetMap();
+            if (state.isEmpty()) return assets.getIndexOrDefault(item, -1);
+            var base = assets.getAsset(item);
+            var model = base == null ? null : base.getBlockForState(state);
+            return model == null ? -1 : assets.getIndexOrDefault(model.getId(), -1);
+        }
+    }
 
     static final double QUARTER = Math.PI * .5;
     static final double TURN = Math.PI * 2;
@@ -68,7 +78,16 @@ public final class GuideScene {
         Map.entry("dispatch", RailScenes::dispatch),
         Map.entry("cart", RailScenes::cart),
         Map.entry("work_train", RailScenes::workshop),
-        Map.entry("train_dock", RailScenes::dock)
+        Map.entry("train_dock", RailScenes::dock),
+        Map.entry("plans", ToolScenes::plans),
+        Map.entry("copy", ToolScenes::copy),
+        Map.entry("land", ToolScenes::land),
+        Map.entry("toolbox", ToolScenes::toolbox),
+        Map.entry("wire", ToolScenes::wire),
+        Map.entry("timing", ToolScenes::timing),
+        Map.entry("remote", ToolScenes::remote),
+        Map.entry("door", ToolScenes::door),
+        Map.entry("display", ToolScenes::display)
     );
 
     public static boolean supports(String key) { return LESSONS.containsKey(key); }
@@ -90,6 +109,7 @@ public final class GuideScene {
         time = seconds;
     }
 
+    String lessonKey() { return lesson.key(); }
     String part(int index) { return lesson.steps().get(index).item(); }
 
     void cue(String a, String b, String c) {
@@ -106,7 +126,7 @@ public final class GuideScene {
     double approach() { return 1 - ease(time / .8); }
 
     void add(String key, String item, double x, double y, double z, Quaterniond turn, double size) {
-        pieces.add(new Piece(key, item, new Vector3d(x, y, z), turn, size));
+        pieces.add(new Piece(key, item, new Vector3d(x, y, z), turn, size, ""));
     }
 
     void still(String key, String item, double x, double y, double z) {
@@ -127,6 +147,10 @@ public final class GuideScene {
     /** A loose ingredient, tool or output, shown smaller than a placed block. */
     void loose(String name, String id, double x, double y, double z) {
         add(name, id, x, y, z, new Quaterniond().rotateY(.4), .58);
+    }
+
+    void state(String name, String id, double x, double y, double z, double yaw, double pitch, String state) {
+        pieces.add(new Piece(name, id, new Vector3d(x, y, z), new Quaterniond().rotationYXZ(yaw, pitch, 0), 1, state));
     }
 
     void face(String name, String id, double x, double y, double z, double yaw, double pitch) {

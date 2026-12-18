@@ -141,7 +141,7 @@ final class GuideProjection {
         Pose pose(GuideScene.Piece piece) {
             var turn = new Quaterniond(orientation).mul(piece.rotation());
             // A held rail has a deliberately short silhouette. The placed model meets its neighbours.
-            int block = BlockType.getAssetMap().getIndexOrDefault(piece.item(), -1);
+            int block = piece.block();
             var at = new Vector3d(piece.center()).rotate(orientation);
             double size = unit * piece.size();
             float scale = (float) size;

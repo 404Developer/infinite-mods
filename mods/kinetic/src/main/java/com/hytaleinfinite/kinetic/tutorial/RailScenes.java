@@ -17,7 +17,11 @@ final class RailScenes {
     }
 
     private static void rail(GuideScene s, int x, String id) {
-        s.face("rail" + x, id, x, -.45, 0, -QUARTER, 0);
+        if (SIGNAL.equals(id)) {
+            boolean cab = s.lessonKey().equals("drive_train");
+            boolean clear = s.cycle(cab ? 7 : 8) >= (cab ? .7 : .6);
+            s.state("rail" + x, id, x, -.45, 0, -QUARTER, 0, clear ? "Clear" : "");
+        } else s.face("rail" + x, id, x, -.45, 0, -QUARTER, 0);
     }
 
     private static void car(GuideScene s, String name, String id, double x) {
