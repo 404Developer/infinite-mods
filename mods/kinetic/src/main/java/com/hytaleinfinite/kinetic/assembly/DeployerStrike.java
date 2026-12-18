@@ -38,7 +38,7 @@ record DeployerStrike(long pos, Direction face, ItemStack tool, BlockType block,
     @Nullable
     static DeployerStrike plan(World world, int x, int y, int z, Direction face, Deployer arm) {
         var held = arm.hand();
-        if (!tool(held)) return null;
+        if (!tool(held) || arm.returnsFull() || arm.excluded()) return null;
         var target = Blocks.type(world, x, y, z);
         if (target == null || target.isUnknown()) return null;
         long pos = BlockPos.pack(x, y, z);
@@ -46,7 +46,7 @@ record DeployerStrike(long pos, Direction face, ItemStack tool, BlockType block,
             return WorkshopDrops.strike(world, pos, face, held, arm.output, true)
                 ? new DeployerStrike(pos, face, held, target, null) : null;
         }
-        if (!Blocks.isClear(target) || KineticNetworks.of(world).isSwept(x, y, z) || arm.products().size() >= 10) return null;
+        if (!Blocks.isClear(target) || KineticNetworks.of(world).isSwept(x, y, z)) return null;
         var store = world.getEntityStore().getStore();
         var low = new Vector3d(x + .04, y + .04, z + .04);
         var high = new Vector3d(x + .96, y + .96, z + .96);

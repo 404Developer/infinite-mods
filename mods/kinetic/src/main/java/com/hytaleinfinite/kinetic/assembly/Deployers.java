@@ -131,6 +131,13 @@ public final class Deployers {
             && Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz));
         if (!ready) {
             arm.cancel();
+        } else if (arm.returnsFull() || arm.excluded()) {
+            arm.cancel();
+            arm.blocked = arm.excluded() ? "Remove the supply excluded by the filter" : "Empty an output slot to resume";
+            if (!arm.punching()) {
+                var top = ItemLookup.worktop(world, x + 2 * d.dx, y + 2 * d.dy, z + 2 * d.dz);
+                if (top != null && SequencedAssembly.find(top.held(), arm.hand()) != null) top.claim(false);
+            }
         } else if (arm.punching()) {
             arm.aiming = d;
             strike(world, x, y, z, arm, drive, stroke);
@@ -151,7 +158,8 @@ public final class Deployers {
     /** A protection listener can turn, unload or remove the machine during the callback. */
     private static boolean current(World world, int x, int y, int z, Deployer arm, Direction d, ItemStack hand) {
         return Deployer.at(world, x, y, z) == arm && arm.aiming == d && facing(world, x, y, z) == d
-            && java.util.Objects.equals(hand, arm.hand()) && SignalInputs.level(world, x, y, z) == 0
+            && !arm.returnsFull() && !arm.excluded() && java.util.Objects.equals(hand, arm.hand())
+            && SignalInputs.level(world, x, y, z) == 0
             && Blocks.isClear(Blocks.type(world, x + d.dx, y + d.dy, z + d.dz));
     }
 
@@ -302,7 +310,7 @@ public final class Deployers {
         lines.add(hand == null ? "Empty hand · load a supply, tool or polishing cloth" : "Hand · " + Format.items(hand));
         var products = arm.products();
         if (!products.isEmpty()) {
-            lines.add("Output · " + products.size() + " / 10 stacks · empty-hand F to take " + Format.items(products.getFirst()));
+            lines.add("Output · " + products.size() + " / " + Deployer.OUTPUT_SLOTS + " stacks · empty-hand F to take " + Format.items(products.getFirst()));
         }
         if (arm.spent()) {
             lines.add("Broken tool · remove it with an empty hand");

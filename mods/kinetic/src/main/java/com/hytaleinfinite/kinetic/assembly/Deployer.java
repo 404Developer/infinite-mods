@@ -30,6 +30,7 @@ import javax.annotation.Nullable;
 /** A single supply stack, separate from the work on the belt or depot within reach. */
 public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPort, MachineOwners.Machine {
     public static final String BLOCK = "Kinetic_Deployer";
+    static final short OUTPUT_SLOTS = 10;
     static final String ID = "KineticDeployer";
     static ComponentType<ChunkStore, Deployer> type;
     public static final BuilderCodec<Deployer> CODEC = BuilderCodec.builder(Deployer.class, Deployer::new)
@@ -46,7 +47,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         .append(new KeyedCodec<>("Owner", Codec.UUID_STRING), (d, v) -> d.owner = v, d -> d.owner)
         .documentation("The player who placed this hand, used for terrain permission checks.").add().build();
 
-    private final SimpleItemContainer returns = new SimpleItemContainer((short) 10);
+    private final SimpleItemContainer returns = new SimpleItemContainer(OUTPUT_SLOTS);
     final ContainerPort output = ContainerPort.of(returns);
     @Nullable private ItemStack hand;
     private String supply = "";
@@ -106,6 +107,16 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     private boolean matches(ItemStack stack) {
         return rule != null ? rule.accepts(stack) : supply.isEmpty() || supply.equals(stack.getItemId());
     }
+
+    /** Pause on ten occupied stacks, even if another copy could merge into one of them. */
+    boolean returnsFull() {
+        for (short i = 0; i < OUTPUT_SLOTS; i++) {
+            if (ItemStack.isEmpty(returns.getItemStack(i))) return false;
+        }
+        return true;
+    }
+
+    boolean excluded() { return hand != null && !matches(hand); }
 
     void wearCloth() {
         var worn = DepotTools.worn(hand);
@@ -187,7 +198,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     /** Return containers, drops, spent tools and supplies excluded by a changed filter. */
     @Override
     public boolean canExtract() {
-        return !returns.isEmpty() || hand != null && (!matches(hand) || !usable(hand));
+        return !returns.isEmpty() || excluded() || hand != null && !usable(hand);
     }
 
     @Override

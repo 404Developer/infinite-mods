@@ -80,6 +80,32 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
         for (short i = 0; i < 10; i++) full.setItemStackForSlot(i, new ItemStack("Ingredient_Stick", 1), false);
         test.expect(!WorkshopDrops.strike(world, BlockPos.pack(x + 3, y + 1, z + 6), DOWN,
             arm(3).hand(), ContainerPort.of(full), true), "ten occupied slots leave no room for stone drops");
+        // Load the real arm with ten saved output stacks, including room to merge this exact drop.
+        full.setItemStackForSlot((short) 0, new ItemStack("Rock_Stone_Cobble", 1), false);
+        var loaded = Deployer.CODEC.encode(arm(3), new ExtraInfo()).asDocument();
+        loaded.put("Returns", SimpleItemContainer.CODEC.encode(full, new ExtraInfo()));
+        Deployer.CODEC.decode(loaded, arm(3), new ExtraInfo());
+        test.later(18, () -> {
+            var arm = arm(3);
+            test.expect(arm.products().size() == 10 && arm.hand().getDurability() == 20
+                    && KineticNetworks.of(world).stroke(x + 3, y + 3, z + 6) < 0,
+                "ten saved outputs pause the actual hand even when its next drop could stack");
+            var supply = arm.hand();
+            test.expect(Deployers.filter(world, x + 3, y + 3, z + 6, arm(7).hand())
+                    && supply.equals(arm.extract(1, s -> PICK.equals(s.getItemId()), true))
+                    && arm.hand().equals(supply), "a changed sample exposes only the excluded tool in a simulated pull");
+            var port = ItemLookup.find(world, x + 3, y + 3, z + 6, UP);
+            test.expect(port.extract(1, s -> "Rock_Stone_Cobble".equals(s.getItemId()), false) != null
+                    && arm.products().size() == 9, "one extracted return opens one output slot");
+            test.later(16, () -> {
+                test.expect(supply.equals(arm.hand()) && supply.equals(port.extract(1, s -> PICK.equals(s.getItemId()), false))
+                        && arm.hand() == null, "an excluded pick stays intact until a machine retrieves it");
+                for (int i = 0; i < 9; i++) port.extract(64, s -> "Ingredient_Stick".equals(s.getItemId()), false);
+                test.expect(Deployers.filter(world, x + 3, y + 3, z + 6, supply) && arm.insert(supply, false) == 1
+                        && port.extract(1, s -> true, false) == null,
+                    "a matching replacement stays in the hand and the cleared machine can resume");
+            });
+        });
         DroppedItems.drop(world, x + 3.5, y + 2.1, z + 6.5, new ItemStack("Ingredient_Bar_Iron", 1));
         test.when(() -> KineticNetworks.of(world).stroke(x + 15, y + 3, z + 6) >= 0, 20, () -> {
             test.expect(KineticNetworks.of(world).stroke(x + 15, y + 3, z + 6) >= 0, "first pick stroke in flight");
