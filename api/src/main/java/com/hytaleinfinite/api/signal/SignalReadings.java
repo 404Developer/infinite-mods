@@ -21,7 +21,11 @@ public final class SignalReadings {
     public enum Kind { AUTO, ITEMS, FLUID, ENERGY, ACTIVITY }
 
     /** Inventory amounts use filled slot equivalents, so each stack counts against its own limit. */
-    public record Reading(Kind kind, double amount, double capacity) {
+    public record Reading(Kind kind, double amount, double capacity, int signalOverride) {
+        public Reading(Kind kind, double amount, double capacity) {
+            this(kind, amount, capacity, -1);
+        }
+
         public double fraction() {
             return capacity > 0 ? Math.clamp(amount / capacity, 0.0, 1.0) : 0;
         }
@@ -32,7 +36,9 @@ public final class SignalReadings {
             return fill <= 0 ? 0 : fill >= 1 ? 100 : Math.clamp(Math.round(fill * 100), 1, 99);
         }
 
+        /** A dial with numbered stages can expose the exact stage without changing its measured fraction. */
         public int level() {
+            if (signalOverride >= 0) return Math.min(signalOverride, SignalInputs.MAX);
             double fill = fraction();
             return fill <= 0 ? 0 : 1 + (int) Math.floor((SignalInputs.MAX - 1) * fill);
         }

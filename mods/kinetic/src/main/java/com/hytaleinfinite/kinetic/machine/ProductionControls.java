@@ -41,8 +41,11 @@ public final class ProductionControls {
             var mixer = Mixers.at(world, x, y, z);
             return mixer == null || kind != Kind.ACTIVITY ? null : new Reading(kind, mixer.progress(), 1);
         });
-        SignalReadings.register("Kinetic_Burner", (world, x, y, z, kind) -> kind == Kind.ACTIVITY
-            ? new Reading(kind, Burners.heat(world, x, y, z).ordinal(), 3) : null);
+        SignalReadings.register("Kinetic_Burner", (world, x, y, z, kind) -> {
+            if (kind != Kind.ACTIVITY) return null;
+            int heat = Burners.heat(world, x, y, z).ordinal();
+            return new Reading(kind, heat, 3, heat);
+        }, Kind.ACTIVITY);
         SignalReadings.register(EmberCage.ID, (world, x, y, z, kind) -> {
             if (kind != Kind.ACTIVITY) return null;
             String state = Blocks.state(world, x, y, z);

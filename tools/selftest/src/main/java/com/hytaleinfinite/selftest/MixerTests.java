@@ -31,6 +31,7 @@ import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.mixing.Basin;
 import com.hytaleinfinite.kinetic.mixing.Basins;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.kinetic.mixing.Burner;
 import com.hytaleinfinite.kinetic.mixing.Burners;
 import com.hytaleinfinite.kinetic.mixing.Mixer;
@@ -364,9 +365,18 @@ final class MixerTests {
         test.expect(Blocks.DEFAULT_STATE.equals(Blocks.state(world, hot, y, z)) && Burners.heat(world, hot, y, z) == Burner.Heat.COLD,
             "a burner starts out cold");
 
+        heatSignal(hot, 0);
+        var testFuel = Burners.at(world, hot, y, z);
+        if (test.expect(testFuel != null && testFuel.feed(new ItemStack(CHARCOAL), false), "light a short test fire")) {
+            testFuel.burn(testFuel.left() - 1);
+            heatSignal(hot, 1);
+            testFuel.burn(1);
+        }
+
         // Fed by hand, one thing at a time.
         test.expect(Burners.use(world, hot, y, z, new ItemStack(CHARCOAL, 5)) == 1 && Burners.heat(world, hot, y, z) == Burner.Heat.LIT,
             "a burner takes one piece of charcoal at a time, and burns");
+        heatSignal(hot, 2);
         test.expect(Burners.use(world, hot, y, z, new ItemStack(STICK, 1)) == 1, "and a stick, to burn longer");
         test.expect(Burners.use(world, hot, y, z, new ItemStack(STONE, 1)) == 0, "but not stone");
         Burners.use(world, slow, y, z, new ItemStack(CHARCOAL, 1));
@@ -448,6 +458,14 @@ final class MixerTests {
 
         test.expect(Burners.use(world, cold, y, z, new ItemStack(FIRE, 1)) == 1 && Burners.heat(world, cold, y, z) == Burner.Heat.HOT,
             "fire essence makes a cold burner burn fiercely");
+        heatSignal(cold, 3);
+    }
+
+    private void heatSignal(int at, int level) {
+        var reading = SignalReadings.read(world, at, y, z, SignalReadings.Kind.AUTO);
+        test.expect(reading != null && reading.level() == level && reading.amount() == level
+            && reading.percent() == Math.round(100.0 * level / 3),
+            "burner comparator stage " + level + " and independent heat percentage · " + reading);
     }
 
     private void checkFierce() {
