@@ -9,9 +9,12 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.item.DroppedItems;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 
@@ -23,6 +26,52 @@ public final class StorageTransfer {
     private static final HytaleLogger LOGGER = HytaleLogger.forEnclosingClass();
     private record Moving(World world, java.util.function.LongPredicate includes) {}
     private static final ScopedValue<Moving> MOVING = ScopedValue.newInstance();
+
+    // A page owns its watch. Closing the page must not pin an unloaded container or its world.
+    private static final Set<Watch> WATCHES = Collections.newSetFromMap(new WeakHashMap<>());
+
+    public static final class Watch {
+        private final World world;
+        private long pos;
+        private ItemContainer slots;
+
+        private Watch(World world, long pos, ItemContainer slots) {
+            this.world = world;
+            this.pos = pos;
+            this.slots = slots;
+        }
+
+        public long pos() { return pos; }
+
+        /** A different chest in the same cell never inherits this view. */
+        @Nullable public ItemContainer live() {
+            return world.isInThread() && storage(world, pos) == slots ? slots : null;
+        }
+    }
+
+    @Nullable public static Watch watch(World world, long pos) {
+        var slots = world.isInThread() ? storage(world, pos) : null;
+        if (slots == null) return null;
+        var watch = new Watch(world, pos, slots);
+        synchronized (WATCHES) { WATCHES.add(watch); }
+        return watch;
+    }
+
+    /** Publish only a complete permutation. A chain of identical boxes advances each watch once. */
+    static void landed(World world, ArrayList<StorageTransfer> moves) {
+        if (moves.isEmpty()) return;
+        synchronized (WATCHES) {
+            for (var watch : WATCHES) {
+                if (watch.world != world) continue;
+                for (var move : moves) {
+                    if (watch.pos != move.from || watch.slots != move.source) continue;
+                    watch.pos = move.to;
+                    watch.slots = move.destination;
+                    break;
+                }
+            }
+        }
+    }
 
     /** Removal observers can distinguish a moving shell from a block being broken, including rollback. */
     public static boolean moving(World world, long pos) {
@@ -88,6 +137,7 @@ public final class StorageTransfer {
             written = true;
             for (var box : boxes) if (!box.reserve(world)) return false;
             for (var box : boxes) if (!box.install(world)) return false;
+            landed(world, boxes);
             committed = true;
             return true;
         } catch (RuntimeException failure) {

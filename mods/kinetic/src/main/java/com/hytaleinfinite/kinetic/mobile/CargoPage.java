@@ -7,7 +7,12 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.StorageTransfer;
+import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +34,17 @@ public final class CargoPage extends BlockScreen {
         void changed();
     }
 
-    private record Sheet(MobileHold hold, int start) {}
+    private record Sheet(@Nullable MobileHold hold, @Nullable Location mobile, @Nullable StorageTransfer.Watch box, int start) {
+        long pos() { return box != null ? box.pos() : mobile.pos; }
+
+        @Nullable ItemContainer items(World world) {
+            if (box != null) return box.live();
+            var source = hold != null ? hold : MobileHold.at(world, mobile.pos);
+            if (source == null || source.tank || source.inTransit || source.retired
+                || mobile != null && source.viewed != mobile) return null;
+            return source.items;
+        }
+    }
 
     private final Location location;
     private final Manifest manifest;
@@ -40,7 +55,7 @@ public final class CargoPage extends BlockScreen {
     private int start;
     private int count;
     private List<Slot> slots;
-    private MobileHold current;
+    private ItemContainer current;
 
     private CargoPage(PlayerRef player, World world, Vector3i block, @Nullable Location location,
                       @Nullable Manifest manifest, List<Sheet> sheets, int page) {
@@ -56,7 +71,27 @@ public final class CargoPage extends BlockScreen {
         var hold = MobileHold.at(world, pos);
         if (hold == null || hold.tank || hold.inTransit || hold.retired) return null;
         if (hold.viewed == null) hold.viewed = new Location(pos);
-        var page = new CargoPage(player, world, block, hold.viewed, null, List.of(), 0);
+        var sheets = new ArrayList<Sheet>();
+        sheets.add(new Sheet(null, hold.viewed, null, 0));
+        for (long part : Bonds.group(world, pos)) {
+            if (part == pos) continue;
+            var extra = MobileHold.at(world, part);
+            if (extra != null) {
+                if (extra.tank || extra.inTransit || extra.retired) continue;
+                if (extra.viewed == null) extra.viewed = new Location(part);
+                sheets.add(new Sheet(null, extra.viewed, null, 0));
+                continue;
+            }
+            var type = Blocks.type(world, BlockPos.x(part), BlockPos.y(part), BlockPos.z(part));
+            if (BlockMotion.storageTemplate(type) == null) continue;
+            var watch = StorageTransfer.watch(world, part);
+            if (watch == null) continue;
+            var inventory = watch.live();
+            if (inventory == null) continue;
+            for (int i = 0; i < inventory.getCapacity(); i += MobileHold.SLOTS)
+                sheets.add(new Sheet(null, null, watch, i));
+        }
+        var page = new CargoPage(player, world, block, hold.viewed, null, List.copyOf(sheets), 0);
         return page.isThere() ? page : null;
     }
 
@@ -67,7 +102,7 @@ public final class CargoPage extends BlockScreen {
         for (var hold : holds) {
             if (hold.tank || hold.slots() <= 0) continue;
             if (hold == first) selected = sheets.size();
-            for (int i = 0; i < hold.slots(); i += MobileHold.SLOTS) sheets.add(new Sheet(hold, i));
+            for (int i = 0; i < hold.slots(); i += MobileHold.SLOTS) sheets.add(new Sheet(hold, null, null, i));
         }
         if (selected < 0) return null;
         var page = new CargoPage(player, world, block, null, manifest, List.copyOf(sheets), selected);
@@ -79,32 +114,32 @@ public final class CargoPage extends BlockScreen {
         if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()) return false;
         var pose = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
         if (pose == null || ref.getStore().getComponent(ref, DeathComponent.getComponentType()) != null) return false;
-        MobileHold hold;
-        int first;
+        var sheet = sheets.get(page);
         if (manifest != null) {
             var target = manifest.center();
             if (target == null || !target.isFinite() || pose.getPosition().distanceSquared(target) > 144) return false;
-            var sheet = sheets.get(page);
-            hold = sheet.hold;
-            first = sheet.start;
         } else {
             long pos = location.pos;
             if (pose.getPosition().distanceSquared(BlockPos.x(pos) + .5, BlockPos.y(pos) + .5, BlockPos.z(pos) + .5) > 144)
                 return false;
-            hold = MobileHold.at(world, pos);
-            if (hold == null || hold.viewed != location) return false;
-            first = 0;
+            if (page != 0) {
+                if (sheets.getFirst().items(world) == null) return false;
+                boolean connected = false;
+                for (long member : Bonds.group(world, pos)) if (member == sheet.pos()) { connected = true; break; }
+                if (!connected) return false;
+            }
         }
-        if (hold.inTransit || hold.retired || hold.tank || first >= hold.slots()) return false;
-        if (hold != current || start != first) {
-            current = hold;
-            start = first;
-            count = Math.min(MobileHold.SLOTS, hold.slots() - start);
+        var items = sheet.items(world);
+        if (items == null || sheet.start >= items.getCapacity()) return false;
+        if (items != current || start != sheet.start) {
+            current = items;
+            start = sheet.start;
+            count = Math.min(MobileHold.SLOTS, items.getCapacity() - start);
             // Bind the full grid once. Short final rows have no insertion targets.
             var fresh = new ArrayList<Slot>(MobileHold.SLOTS);
             for (int i = 0; i < MobileHold.SLOTS; i++) {
                 String grid = "Cargo" + i;
-                fresh.add(i < count ? new Slot(grid, hold.items, (short) (start + i), stack -> true)
+                fresh.add(i < count ? new Slot(grid, items, (short) (start + i), stack -> true)
                     : Slot.output(grid, blank, 0));
             }
             slots = List.copyOf(fresh);
@@ -119,7 +154,7 @@ public final class CargoPage extends BlockScreen {
 
     @Override protected void inventoryChanged() {
         if (manifest != null) manifest.changed();
-        else MobileWorkshop.changed(world, location.pos);
+        else MobileWorkshop.changed(world, sheets.get(page).pos());
     }
 
     @Override @Nonnull protected List<Slot> slots() { return slots; }
@@ -142,12 +177,10 @@ public final class CargoPage extends BlockScreen {
 
     @Override protected void showLive(@Nonnull View view) {
         displayed = page;
-        view.text("#Used", current.contents().size() + " / " + current.slots());
-        if (manifest == null) view.text("#Position", BlockPos.toString(location.pos));
-        else {
-            view.text("#PageNumber", (page + 1) + " / " + sheets.size());
-            view.text("#Position", (start + 1) + " – " + (start + count) + " / " + current.slots());
-            for (int i = 0; i < MobileHold.SLOTS; i++) view.visible("#Cargo" + i, i < count);
-        }
+        view.text("#Used", Containers.stacks(current).size() + " / " + current.getCapacity());
+        view.text("#PageNumber", (page + 1) + " / " + sheets.size());
+        if (manifest == null) view.text("#Position", BlockPos.toString(sheets.get(page).pos()));
+        else view.text("#Position", (start + 1) + " – " + (start + count) + " / " + current.getCapacity());
+        for (int i = 0; i < MobileHold.SLOTS; i++) view.visible("#Cargo" + i, i < count);
     }
 }

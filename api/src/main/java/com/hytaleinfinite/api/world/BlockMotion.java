@@ -761,6 +761,7 @@ public final class BlockMotion {
             }
             for (var cargo : containers) if (!cargo.reserve(world)) return false;
             for (var cargo : containers) if (!cargo.install(world)) return false;
+            StorageTransfer.landed(world, containers);
             committed = true;
             return true;
         } catch (RuntimeException failure) {
