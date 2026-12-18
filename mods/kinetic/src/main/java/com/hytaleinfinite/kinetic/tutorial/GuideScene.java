@@ -87,7 +87,21 @@ public final class GuideScene {
         Map.entry("timing", ToolScenes::timing),
         Map.entry("remote", ToolScenes::remote),
         Map.entry("door", ToolScenes::door),
-        Map.entry("display", ToolScenes::display)
+        Map.entry("display", ToolScenes::display),
+        Map.entry("electric", CircuitryScenes::electric),
+        Map.entry("modules", CircuitryScenes::modules),
+        Map.entry("quarry", CircuitryScenes::quarry),
+        Map.entry("refine", CircuitryScenes::refine),
+        Map.entry("prism", CircuitryScenes::prism),
+        Map.entry("ducts", CircuitryScenes::ducts),
+        Map.entry("plant", CircuitryScenes::plant),
+        Map.entry("ring", CircuitryScenes::ring),
+        Map.entry("reclaim", CircuitryScenes::reclaim),
+        Map.entry("field", CircuitryScenes::field),
+        Map.entry("laps", CircuitryScenes::field),
+        Map.entry("quantum", CircuitryScenes::quantum),
+        Map.entry("arcane", CircuitryScenes::arcane),
+        Map.entry("archive", CircuitryScenes::archive)
     );
 
     public static boolean supports(String key) { return LESSONS.containsKey(key); }

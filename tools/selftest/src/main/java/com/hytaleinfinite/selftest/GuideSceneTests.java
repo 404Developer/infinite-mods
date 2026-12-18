@@ -12,6 +12,14 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 record GuideSceneTests(SelfTest test) {
+    void standalone() {
+        var book = GuideBook.LESSONS.stream().filter(GuideBook.Lesson::available).toList();
+        test.expect(book.size() == 56 && book.stream().allMatch(l -> GuideScene.supports(l.key())
+                && l.steps().stream().allMatch(s -> s.item().startsWith("Kinetic_"))),
+            "standalone lessons exclude only the absent Circuitry and Signals chapters · " + book.size());
+        for (var lesson : book) for (int i = 0; i < 3; i++) sample(lesson, i);
+    }
+
     void check() {
         var options = KineticSettings.CODEC.decode(BsonDocument.parse("""
             {"GuideFrameRate":-1,"GuideStepSeconds":200}
@@ -42,6 +50,30 @@ record GuideSceneTests(SelfTest test) {
                             && early.stream().anyMatch(p -> p.name().equals("lamp") && p.state().isEmpty())
                             && due.stream().anyMatch(p -> p.name().equals("lamp") && p.state().equals("On")),
                         "delay four holds the lamp dark until 0.4 seconds after the button");
+                }
+                case "field", "laps" -> {
+                    loop(lesson);
+                    if (lesson.key().equals("laps")) {
+                        var before = GuideScene.frame(lesson, 2, 10.499).pieces();
+                        var after = GuideScene.frame(lesson, 2, 10.5).pieces();
+                        test.expect(before.stream().anyMatch(p -> p.item().equals("Circuitry_Exotic_Matter"))
+                                && after.stream().anyMatch(p -> p.item().equals("Circuitry_Phase_Crystal"))
+                                && after.stream().noneMatch(p -> p.state().equals("Pulse")),
+                            "a phase crystal appears after three complete circuits");
+                    }
+                }
+                case "quarry" -> {
+                    var layers = GuideScene.frame(lesson, 0, 5).pieces();
+                    test.expect(layers.stream().filter(p -> p.item().equals("Circuitry_Machine_Frame")).count() == 26
+                            && layers.stream().map(GuideScene.Piece::center).distinct().count() == 28,
+                        "the installed drill assembly occupies 27 distinct sites above the deposit");
+                }
+                case "ring" -> {
+                    var parts = GuideScene.frame(lesson, 2, 5).pieces();
+                    test.expect(parts.size() == 18 && parts.stream().map(GuideScene.Piece::center).distinct().count() == 18
+                            && parts.stream().filter(p -> p.item().equals("Circuitry_Prism_Rod")
+                                && p.center().x == 0 && p.center().z == 0).count() == 2,
+                        "installed reactor and ring have two centred prism rods");
                 }
                 case "arm" -> {
                     var parts = GuideScene.frame(lesson, 2, 4.95).pieces();
@@ -104,7 +136,7 @@ record GuideSceneTests(SelfTest test) {
                     "the two wheels mesh on a diagonal and turn at +12 and -24 RPM");
             }
         }
-        test.expect(count == 58, "interactive topics in the Field Guide · " + count);
+        test.expect(count == GuideBook.LESSONS.size(), "interactive topics in the Field Guide · " + count);
     }
 
     private void pointsAt(GuideBook.Lesson page, int step, String from, Vector3d local, String to) {
@@ -125,6 +157,22 @@ record GuideSceneTests(SelfTest test) {
         return 2 * Math.atan2(q.y, q.w);
     }
 
+    private void loop(GuideBook.Lesson lesson) {
+        var parts = GuideScene.frame(lesson, 2, 3).pieces().stream().filter(p -> p.name().startsWith("path")).toList();
+        boolean connected = parts.size() == 14 && parts.stream().map(GuideScene.Piece::center).distinct().count() == 14;
+        for (int i = 0; i < parts.size(); i++) {
+            var cell = parts.get(i);
+            var prior = new Vector3d(parts.get(Math.floorMod(i - 1, parts.size())).center()).sub(cell.center());
+            var next = new Vector3d(parts.get((i + 1) % parts.size()).center()).sub(cell.center());
+            var left = new Vector3d(-1, 0, 0).rotate(cell.rotation());
+            var right = cell.item().equals("Circuitry_Field_Bend") ? new Vector3d(0, 0, -1) : new Vector3d(1, 0, 0);
+            right.rotate(cell.rotation());
+            connected &= left.equals(prior, 1e-6) && right.equals(next, 1e-6)
+                || right.equals(prior, 1e-6) && left.equals(next, 1e-6);
+        }
+        test.expect(connected, "the 14-piece diagram closes every straight and corner socket · " + lesson.key());
+    }
+
     private void sample(GuideBook.Lesson lesson, int step) {
         boolean focus = false, changed = false;
         var problems = new HashSet<String>();
@@ -134,7 +182,7 @@ record GuideSceneTests(SelfTest test) {
             if (scene.cue() == null || scene.cue().isBlank() || scene.cue().length() > 94) problems.add("cue");
             var parts = scene.pieces();
             changed |= !parts.equals(first.pieces());
-            if (parts.isEmpty() || parts.size() > 24) problems.add("size");
+            if (parts.isEmpty() || parts.size() > 30) problems.add("size");
             var names = new HashSet<String>();
             for (var part : parts) {
                 var item = Item.getAssetMap().getAsset(part.item());

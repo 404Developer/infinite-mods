@@ -178,7 +178,10 @@ final class SelfTest {
                 ref.getStore().getComponent(ref, ChunkSection.getComponentType()).addKeepLoaded();
                 if (stockWorld) later(4, () -> new WorldStockTests(this, world, OX + 12, DY + 5, OZ + 12).run(this::finish));
                 else if (gate) later(4, () -> new WorldGateTests(this, world, OX + 12, DY + 5, OZ + 12, new java.util.UUID(7, 18)).run(this::finish));
-                else if (direct) later(4, () -> new DirectSignalTests(this, world, OX + 4, DY + 2, OZ + 4).run(this::finish));
+                else if (direct) later(4, () -> {
+                    new GuideSceneTests(this).standalone();
+                    new DirectSignalTests(this, world, OX + 4, DY + 2, OZ + 4).run(this::finish);
+                });
                 else later(4, () -> new GridTrial(this, world).run(() ->
                     new GridWagonTests(this, world, OX + 6, DY, OZ + 14).run(this::finish)));
             }));
