@@ -31,13 +31,28 @@ import javax.annotation.Nullable;
 import org.joml.Vector3d;
 
 /** A single livestock contact. Animal and player harvests share the NPC's persistent alarm. */
-record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable LiquidMeasure milk) {
+record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable LiquidMeasure milk,
+                 @Nullable AnimalMeals.Pair pair) {
     static final String SHEARS = "Tool_Shears_Basic";
     private static final String READY = "Harvest_Ready";
 
     static boolean supply(String id) {
         return SHEARS.equals(id) || AnimalMeals.supply(id) || LiquidMeasure.BUCKET.equals(id) || LiquidMeasure.WOODEN_BUCKET.equals(id)
             || FluidContainers.EMPTY.equals(id);
+    }
+
+    @Nullable
+    static String role(Ref<EntityStore> ref) {
+        if (!ref.isValid()) return null;
+        var store = ref.getStore();
+        var npc = store.getComponent(ref, NPCComponent.getComponentType());
+        if (npc == null || npc.isDespawning() || npc.isReserved() || npc.getRoleName() == null
+                || npc.getRole() == null || npc.getRole().isRoleChangeRequested()
+                || store.getComponent(ref, DeathComponent.getComponentType()) != null
+                || store.getComponent(ref, Invulnerable.getComponentType()) != null
+                || MountPlugin.getInstance() != null && (store.getComponent(ref, MountedByComponent.getComponentType()) != null
+                    || store.getComponent(ref, MountedComponent.getComponentType()) != null)) return null;
+        return npc.getRoleName();
     }
 
     @Nullable
@@ -48,18 +63,12 @@ record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable L
         Livestock contact = null;
         for (var ref : Creatures.touching(world, low, high)) {
             if (store.getComponent(ref, Player.getComponentType()) != null) return null;
-            var npc = store.getComponent(ref, NPCComponent.getComponentType());
-            if (npc == null || npc.isDespawning() || npc.isReserved() || npc.getRoleName() == null
-                    || npc.getRole() == null || npc.getRole().isRoleChangeRequested()
-                    || store.getComponent(ref, DeathComponent.getComponentType()) != null
-                    || store.getComponent(ref, Invulnerable.getComponentType()) != null
-                    || MountPlugin.getInstance() != null && (store.getComponent(ref, MountedByComponent.getComponentType()) != null
-                        || store.getComponent(ref, MountedComponent.getComponentType()) != null)) continue;
-            String role = npc.getRoleName();
+            String role = role(ref);
+            if (role == null) continue;
             if (AnimalMeals.supply(hand.getItemId())) {
-                if (AnimalMeals.ready(ref, role, hand)) {
+                if (AnimalMeals.standsAt(ref, x, y, z) && AnimalMeals.ready(ref, role, hand)) {
                     if (contact != null) return null;
-                    contact = new Livestock(ref, role, "", null);
+                    contact = new Livestock(ref, role, "", null, AnimalMeals.pair(world, x, y, z, ref, role, hand));
                 }
                 continue;
             }
@@ -78,12 +87,12 @@ record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable L
             var alarms = store.getComponent(ref, AlarmStore.getComponentType());
             if (alarms == null || alarms.get(READY) == null || alarms.get(READY).isSet()) continue;
             if (contact != null) return null;
-            contact = new Livestock(ref, role, drops, milk);
+            contact = new Livestock(ref, role, drops, milk, null);
         }
         return contact;
     }
 
-    private boolean friendly(World world, @Nullable UUID owner) {
+    static boolean friendly(Ref<EntityStore> animal, World world, @Nullable UUID owner) {
         if (owner == null) return true;
         var player = MachineOwners.player(world, owner);
         var store = animal.getStore();
@@ -98,8 +107,8 @@ record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable L
     boolean feeding() { return drops.isEmpty(); }
 
     boolean use(World world, Deployer arm) {
-        if (!animal.isValid() || !friendly(world, arm.owner)) return false;
-        if (feeding()) return AnimalMeals.feed(animal, arm);
+        if (!animal.isValid() || !friendly(animal, world, arm.owner)) return false;
+        if (feeding()) return pair == null ? AnimalMeals.feed(animal, arm) : pair.breed(world, animal, arm);
         if (ItemDropList.getAssetMap().getAsset(drops) == null) return false;
         var store = animal.getStore();
         var timer = store.getComponent(animal, AlarmStore.getComponentType()).get(READY);

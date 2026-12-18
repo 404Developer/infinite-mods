@@ -267,7 +267,8 @@ final class SelfTest {
                 });
             } else if ("tuning".equals(System.getProperty("infinite.test"))) {
                 var tuning = new ProcessingSettingsTests(this, world, LAB + 2, 114, OZ + 2);
-                int last = tuning.schedule();
+                int last = Math.max(74, tuning.schedule());
+                step(4, () -> new LivestockTests(this, world, GROVE + 3, 248, OZ + 3).pair(false));
                 step(last + 4, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();

@@ -364,7 +364,7 @@ tasks.register("selfTest") {
             kinetic.writeText("""
                 {
                     "BulkPressing": true, "BulkCutting": true, "CreativeCrateAlwaysActive": true,
-                    "FanRange": 12, "FanProcessingTicks": 45, "CrushingDamage": 0,
+                    "FanRange": 12, "FanProcessingTicks": 45, "CrushingDamage": 0, "HerdSizeLimit": 0,
                     "AutomaticPacking": false, "AutomaticMixing": false,
                     "AutomaticBrewing": false, "AutomaticSawRecipes": false
                 }

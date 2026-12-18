@@ -7,7 +7,9 @@ import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.storage.AlarmStore;
+import com.hytaleinfinite.api.entity.Creatures;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.kinetic.KineticSource;
@@ -38,7 +40,53 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
         pen(18, 14, "Tamed_Chicken", "Plant_Crop_Lettuce_Item", null);
         pen(0, 21, "Tamed_Chicken", "Plant_Crop_Corn_Item", "meal");
         pen(6, 21, "Tamed_Cow_Calf", "Plant_Crop_Lettuce_Item", "meal");
+        if ("grove".equals(System.getProperty("infinite.test"))) {
+            test.step(114, () -> pair(true));
+            return 193;
+        }
         return 112;
+    }
+
+    void pair(boolean breed) {
+        int px = x + 13, pz = z + 21;
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            for (int h = 0; h < 4; h++) {
+                boolean wall = h < 3 && (Math.abs(dx) == 2 || Math.abs(dz) == 2);
+                Blocks.place(world, px + dx, y + h, pz + dz, wall || h == 0 ? STONE : "air", UP);
+            }
+        }
+        var config = world.getWorldConfig();
+        boolean spawning = config.isSpawningNPC();
+        test.expect(!spawning, "the farm fixture starts with automatic NPC spawning disabled");
+        test.later(67, () -> config.setSpawningNPC(spawning));
+        var store = world.getEntityStore().getStore();
+        var first = NPCPlugin.get().spawnNPC(store, "Tamed_Chicken", null, new Vector3d(px + .5, y + 1.01, pz + .5), new Rotation3f());
+        var second = NPCPlugin.get().spawnNPC(store, "Tamed_Chicken", null, new Vector3d(px + 1.5, y + 1.01, pz + .5), new Rotation3f());
+        if (!test.expect(first != null && second != null, "place adjacent adult chickens")) return;
+        test.place(px, y + 3, pz, Deployer.BLOCK, UP);
+        test.place(px, y + 4, pz, "Kinetic_Creative_Motor", DOWN);
+        test.later(6, () -> {
+            var arm = Deployer.at(world, px, y + 3, pz);
+            test.expect(arm.insert(new ItemStack("Plant_Crop_Corn_Item", 4), false) == 4, "load two meals per adult");
+            config.setSpawningNPC(true);
+            KineticSource.set(world, px, y + 4, pz, 256);
+        });
+        test.later(58, () -> {
+            config.setSpawningNPC(spawning);
+            KineticSource.set(world, px, y + 4, pz, 0);
+            var arm = Deployer.at(world, px, y + 3, pz);
+            var flock = Creatures.touching(world, new Vector3d(px - 2, y, pz - 2), new Vector3d(px + 3, y + 4, pz + 3));
+            long chicks = flock.stream().map(ref -> store.getComponent(ref, NPCComponent.getComponentType()))
+                .filter(npc -> npc != null && "Tamed_Chicken_Chick".equals(npc.getRoleName())).count();
+            test.expect(chicks == (breed ? 1 : 0) && new ItemStack("Plant_Crop_Corn_Item", breed ? 2 : 3).equals(arm.hand()),
+                (breed ? "a pair spends two meals and has one chick" : "a zero herd limit feeds one adult without breeding")
+                    + " · " + chicks + " · " + arm.hand());
+            for (var ref : flock) {
+                if (ref.isValid() && store.getComponent(ref, NPCComponent.getComponentType()) != null) {
+                    store.removeEntity(ref, RemoveReason.REMOVE);
+                }
+            }
+        });
     }
 
     private void pen(int i, int j, String role, String tool, String product) {

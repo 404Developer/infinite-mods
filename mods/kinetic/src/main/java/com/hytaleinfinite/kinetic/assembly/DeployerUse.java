@@ -204,7 +204,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     String describe() {
         return switch (action) {
-            case TEND -> animal.feeding() ? "Feed tamed livestock"
+            case TEND -> animal.pair() != null ? "Feed both adults to raise a young animal"
+                : animal.feeding() ? "Feed tamed livestock"
                 : measure == null ? "Shear tamed livestock" : "Collect " + FluidContainers.name(measure.liquid());
             case PRESS -> "Operate the control with an empty hand";
             case SCOOP, FILL -> "Collect " + measure.amount() + " mB of " + FluidContainers.name(product);

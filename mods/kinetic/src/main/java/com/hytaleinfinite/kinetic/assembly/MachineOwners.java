@@ -159,7 +159,8 @@ public final class MachineOwners implements Resource<EntityStore> {
             return !event.isCancelled() && at.equals(event.getTargetBlock()) && rotation.equals(event.getRotation())
                 && unit.equals(event.getItemInHand()) && ref.equals(player(world, arm.owner));
         }
-        return permitUse(world, arm.owner, x, y, z, action.target());
+        return permitUse(world, arm.owner, x, y, z, action.target())
+            && (action.animal() == null || action.animal().pair() == null || action.animal().pair().permit(world, arm.owner));
     }
 
     /** Run the same cancellable use hook before altering terrain, without taking anything from the player. */
