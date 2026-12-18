@@ -46,6 +46,7 @@ public final class Instruments {
 
     public static boolean isClock(String id) { return CLOCK.equals(id) || SURPRISE.equals(id); }
     public static final String STAND = "Kinetic_Control_Stand";
+    public static final String OUTFIT = "Kinetic_Outfit_Stand";
     public static final String PLACARD = "Kinetic_Item_Placard";
     public static final String SIGN = "Kinetic_Workshop_Sign";
     public static final String BELL = "Kinetic_Workshop_Bell";
@@ -111,7 +112,7 @@ public final class Instruments {
     public static void start(JavaPlugin plugin) {
         plugin.getEntityStoreRegistry().registerSystem(new InstrumentPlacement());
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Instrument.type,
-            s -> s.displayItem == null ? List.of() : List.of(s.displayItem)) {});
+            s -> s.displayItem == null ? s.outfit : List.of(s.displayItem)) {});
         BlockTracker tracker = new BlockTracker(Instrument.type) {};
         plugin.getChunkStoreRegistry().registerSystem(tracker);
         WorldTicks.register(world -> tick(world, tracker.positions(world)));
@@ -239,6 +240,12 @@ public final class Instruments {
                         s.output = 0;
                         s.reading = Reading.signal(level);
                         at.show(world, level > 0 ? "On" : Blocks.DEFAULT_STATE);
+                    }
+                }
+                case OUTFIT -> {
+                    if (!s.outfit.isEmpty()) {
+                        mounted.add(pos);
+                        OutfitStand.show(placards, world, pos, at.front, s);
                     }
                 }
                 case STAND -> {
@@ -450,6 +457,7 @@ public final class Instruments {
     static String setting(String id, Instrument s) {
         String channel = s.destination == null ? "Channel " + s.channel : "Display " + BlockPos.toString(s.destination);
         return switch (id) {
+            case OUTFIT -> OutfitStand.describe(s);
             case STAND -> s.displayItem == null ? "Empty stand · F with a remote"
                 : s.output > 0 ? "In use · Comparator 15" : "Ready · F empty-handed";
             case PLACARD -> s.displayItem == null ? "Item Placard · F to mount one sample"

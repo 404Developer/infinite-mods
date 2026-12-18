@@ -64,7 +64,7 @@ final class WrenchParts {
         "Glass_Fluid_Pipe", "Encased_Fluid_Pipe", "Filtered_Fluid_Pipe", "Industrial_Filter", "Item_Drain", "Spout", "Apiary", "Cauldron",
         "Millstone", "Mixer", "Basin", "Burner", "Ember_Cage", "Depot", "Chute", "Smart_Chute", "Item_Vault", "Item_Hatch",
         "Belt_Tunnel", "Filtered_Funnel", "Funnel", "Sorting_Tunnel", "Blueprint_Printer", "Symmetry_Mirror",
-        "Crafting_Plan", "Drafting_Table", "Item_Placard", "Workshop_Sign", "Control_Stand", "Fan_Nozzle",
+        "Crafting_Plan", "Drafting_Table", "Item_Placard", "Outfit_Stand", "Workshop_Sign", "Control_Stand", "Fan_Nozzle",
         "Posted_Clipboard", "Mounted_Copper_Backtank", "Mounted_Adamantite_Backtank", "Honey_Block",
         "Elevator_Pulley", "Elevator_Platform", "Elevator_Gate", "Elevator_Controls", "Elevator_Contact", "Elevator_Indicator",
         "Chain_Station", "Chain_Conveyor", "Chain_Junction", "Delivery_Port", "Packager", "Postbox", "Repackager",

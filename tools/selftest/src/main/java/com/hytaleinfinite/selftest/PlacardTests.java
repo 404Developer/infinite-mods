@@ -15,6 +15,7 @@ import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.InstrumentPlacement;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.instruments.ItemPlacard;
+import com.hytaleinfinite.kinetic.instruments.OutfitStand;
 import com.hytaleinfinite.kinetic.instruments.ItemPlacard.Action;
 import com.hytaleinfinite.signals.SignalNetwork;
 import org.joml.Vector3d;
@@ -87,6 +88,41 @@ record PlacardTests(SelfTest test, World world, Vector3i at) {
             test.expect(count == 1 && rule.equals(out.extract(1, item -> true, false)), "broken placard returns the one configured filter");
             test.expect(SignalInputs.level(world, x - 2, y, z) == 0, "taking down the placard clears its support");
             for (int i : new int[]{-2, -1, 1}) Blocks.place(world, x + i, y, z, "air", Direction.UP);
+            test.place(x, y, z, Instruments.OUTFIT, Direction.UP);
+        });
+        var helmet = new ItemStack("Armor_Iron_Head").withMetadata("Owner", com.hypixel.hytale.codec.Codec.INTEGER, 8);
+        var armor = java.util.List.of(helmet, new ItemStack("Armor_Iron_Chest"), new ItemStack("Armor_Iron_Hands"),
+            new ItemStack("Armor_Iron_Legs"));
+        var hand = new SimpleItemContainer((short) 1);
+        test.step(104, () -> {
+            for (var item : armor.reversed()) {
+                hand.setItemStackForSlot((short) 0, item);
+                test.expect(OutfitStand.MOUNTED.equals(OutfitStand.use(world, at, false, hand, (short) 0))
+                    && ItemStack.isEmpty(hand.getItemStack((short) 0)), "hang a real " + item.getItemId());
+            }
+            var stand = Instrument.at(world, x, y, z);
+            if (!test.expect(stand != null && stand.outfit().equals(armor), "order all four hooks from the helmet down")) return;
+            var copy = Instrument.CODEC.decode(Instrument.CODEC.encode(stand));
+            test.expect(copy.outfit().equals(armor) && stand.clone().outfit().equals(armor), "outfit persists with metadata");
+            for (var other : java.util.List.of(stick, new ItemStack("Armor_Iron_Head"))) {
+                hand.setItemStackForSlot((short) 0, other);
+                test.expect(!OutfitStand.MOUNTED.equals(OutfitStand.use(world, at, false, hand, (short) 0))
+                    && other.equals(hand.getItemStack((short) 0)) && stand.outfit().equals(armor), "refuse duplicates and tools");
+            }
+            hand.clear();
+            test.expect(OutfitStand.use(world, at, false, hand, (short) 0).contains("4/4")
+                && ItemStack.isEmpty(hand.getItemStack((short) 0)), "empty-hand inspection does not take armor");
+        });
+        test.step(111, () -> {
+            OutfitStand.use(world, at, true, hand, (short) 0);
+            test.expect(helmet.equals(hand.getItemStack((short) 0)), "return the actual marked helmet first");
+            Blocks.place(world, x, y, z, "air", Direction.UP);
+        });
+        test.step(117, () -> {
+            var out = ContainerPort.of(new SimpleItemContainer((short) 4));
+            int count = DroppedItems.collect(world, new Vector3d(x - 2, y - 5, z - 2), new Vector3d(x + 3, y + 4, z + 3), out);
+            test.expect(count == 3 && armor.subList(1, 4).stream().allMatch(item -> item.equals(out.extract(1, item::equals, false))),
+                "breaking the rack returns all remaining armor exactly once");
         });
     }
 }

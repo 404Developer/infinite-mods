@@ -27,6 +27,7 @@ CLOCK = "Clock"
 SIGN = "Workshop_Sign"
 PLACARD = "Item_Placard"
 STAND = "Control_Stand"
+OUTFIT = "Outfit_Stand"
 PRESS_FRAMES = 12
 PRESS_SECONDS = PRESS_FRAMES / 60
 KEY_TRAVEL = 1.35
@@ -498,6 +499,32 @@ def control_stand(state):
     return parts
 
 
+def outfit_stand(state):
+    """A blue enamel valet with a crown, saddle and four copper pegs."""
+    parts = [
+        Box("Shoe", (0, 1, 0), size=(24, 2, 14), paint=b.metal(STEEL)),
+        Box("Plinth", (0, 2.5, 0), size=(20, 1, 12), paint=b.metal(BRASS)),
+        Box("Stem", (0, 14, -2), size=(4, 22, 4), paint=b.metal(COBALT)),
+        Box("Belt", (0, 11, 0), size=(12, 2, 6), paint=b.metal(COPPER)),
+        Box("Buckle", (0, 11, 3.5), size=(4, 3, 1), paint=b.metal(BRASS)),
+        Box("Shoulders", (0, 21, 0), size=(20, 4, 6), paint=b.metal(COBALT)),
+        Box("Lapels", (0, 20, 3.5), size=(8, 2, 1), paint=b.metal(IVORY)),
+        Box("Neck", (0, 24, 0), size=(5, 2, 5), paint=b.metal(COPPER)),
+        Box("Crown", (0, 27, 0), size=(8, 4, 8), paint=b.metal(COBALT)),
+        Box("Cap", (0, 30, 0), size=(6, 2, 6), paint=b.metal(BRASS)),
+    ]
+    for i, s in enumerate((-1, 1)):
+        parts += [
+            Box(f"Epaulet{i}", (10 * s, 21, 0), size=(4, 3, 7), paint=b.metal(BRASS)),
+            Box(f"Sleeve{i}", (10 * s, 18, 0), size=(3, 4, 4), paint=b.metal(COBALT)),
+            Box(f"Cuff{i}", (10 * s, 15, 1), size=(4, 2, 6), paint=b.metal(COPPER)),
+            Box(f"Leg{i}", (4 * s, 6.5, 0), size=(3, 7, 4), paint=b.metal(COBALT)),
+            Box(f"Pin{i}", (4 * s, 5, 3), size=(2, 2, 4), paint=b.metal(COPPER)),
+            Box(f"Hinge{i}", (6 * s, 21, 3.5), size=(2, 2, 1), paint=b.metal(STEEL)),
+        ]
+    return parts
+
+
 def item_placard(state):
     """A square enamel sample tray with brass retaining clips and a status light."""
     active = state == "On"
@@ -767,6 +794,8 @@ def clock(state):
 # past the block edge that the other small cogwheels use. Its hitbox stays inside.
 BOUNDS = {
     STAND: [((-11, 0, -9), (11, 5, 9)), ((-6, 5, -6), (6, 22, 6)), ((-12, 22, -10), (12, 27, 10))],
+    OUTFIT: [((-12, 0, -7), (12, 3, 7)), ((-6, 3, -4), (6, 14, 5)),
+             ((-12, 14, -4), (12, 23, 5)), ((-4, 23, -4), (4, 31, 4))],
     PLACARD: [((-12, 4, -16), (12, 28, -9))],
     SIGN: [((-16, 4, -16), (16, 28, -10)), ((-14, 5, -10), (14, 7, -9)), ((-14, 25, -10), (14, 27, -9))],
     RADIO: [((-13, 0, -12), (13, 6, 12)), ((-11, 6, -8), (11, 20, 10)),
@@ -791,6 +820,7 @@ BOUNDS = {
 # Workbench, Tinkering. A single craft makes a pair of links or boards, or a row of four tubes.
 RECIPES = {
     STAND: (1, [("Kinetic_Plate_Bronze", 2), ("Kinetic_Shaft", 1), ("Ingredient_Bar_Iron", 1)]),
+    OUTFIT: (1, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Stick", 4), ("Ingredient_Bar_Iron", 1)]),
     PLACARD: (2, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Stick", 2), ("Ingredient_Crystal_Red", 1)]),
     SIGN: (2, [("Kinetic_Plate_Copper", 1), ("Ingredient_Stick", 2), ("Ingredient_Charcoal", 1)]),
     RADIO: (2, [("Kinetic_Plate_Bronze", 1), ("Ingredient_Bar_Copper", 2), ("Ingredient_Crystal_Red", 1)]),
@@ -816,6 +846,7 @@ BLOCKS = {
     SIGN: (workshop_sign, [], ""),
     PLACARD: (item_placard, ["On"], "On"),
     STAND: (control_stand, ["On"], ""),
+    OUTFIT: (outfit_stand, [], ""),
 }
 DRIVES = {
     CLOCK: {"Shape": "Back", "Axis": "Z", "Impact": 1},
@@ -951,6 +982,9 @@ def build_block(name):
     }
     if name in (TUBE, BOARD):
         display_inks(name, looks)
+    if name == OUTFIT:
+        data["Categories"] = ["Infinite.Building"]
+        data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.outfit"
     if name == STAND:
         data["BlockType"]["InteractionHint"] = "kinetic.interactionHints.stand"
     if name == PLACARD:

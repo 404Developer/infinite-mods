@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.EnumCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -12,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import java.util.List;
 import javax.annotation.Nullable;
 
 /** Only the settings, counter and latch travel with a saved block. Radio reception is always live. */
@@ -134,6 +136,11 @@ public final class Instrument implements Component<ChunkStore> {
         .append(new KeyedCodec<>("DisplayItem", ItemStack.CODEC),
             (s, v) -> s.displayItem = ItemStack.isEmpty(v) ? null : v.withQuantity(1), s -> s.displayItem)
         .documentation("The real sample installed in an item placard.").add()
+        .append(new KeyedCodec<>("Outfit", new ArrayCodec<>(ItemStack.CODEC, n -> {
+            if (n > 4) throw new IllegalArgumentException("Too many armor pieces");
+            return new ItemStack[n];
+        })), (s, v) -> s.outfit = List.of(v), s -> s.outfit.isEmpty() ? null : s.outfit.toArray(ItemStack[]::new))
+        .documentation("Equipped armor in retrieval order.").add()
         .append(new KeyedCodec<>("SignText", Codec.STRING), (s, v) -> s.sign = WorkshopSign.read(v),
             s -> s.sign == WorkshopSign.EMPTY ? null : s.sign.save())
         .documentation("Four workshop sign lines and an optional stamped address.").add()
@@ -167,6 +174,7 @@ public final class Instrument implements Component<ChunkStore> {
     String litCaption = "";
     Tone tone = Tone.MIDDLE;
     @Nullable ItemStack displayItem;
+    List<ItemStack> outfit = List.of();
     int placardSteps;
     WorkshopSign sign = WorkshopSign.EMPTY;
 
@@ -231,6 +239,7 @@ public final class Instrument implements Component<ChunkStore> {
     public String text() { return text; }
     public Tone tone() { return tone; }
     public String chime() { return tone.sound; }
+    public List<ItemStack> outfit() { return outfit; }
     @Nullable public ItemStack displayItem() { return displayItem; }
 
     /** The mover has already reserved this exact item in a detached copy. */
@@ -281,6 +290,7 @@ public final class Instrument implements Component<ChunkStore> {
         copy.tone = tone;
         copy.sign = sign;
         copy.displayItem = displayItem;
+        copy.outfit = outfit;
         copy.placardSteps = placardSteps;
         copy.output = output;
         copy.lampMask = lampMask;

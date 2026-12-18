@@ -63,7 +63,7 @@ public final class InstrumentUse extends BlockInteraction {
         if ((BOARD.equals(id) || TUBE.equals(id)) && !ItemStack.isEmpty(held) && LINK.equals(held.getItemId())) {
             return DisplayPairing.select(world, player, at, crouch);
         }
-        if (PLACARD.equals(id) || STAND.equals(id)) {
+        if (PLACARD.equals(id) || STAND.equals(id) || OUTFIT.equals(id)) {
             var bar = entities.getComponent(entity, InventoryComponent.Hotbar.getComponentType());
             if (bar == null) return false;
             short slot = bar.getActiveSlot();
@@ -74,6 +74,7 @@ public final class InstrumentUse extends BlockInteraction {
                 : !stack.equals(held) || context.getHeldItemContainer() != items || context.getHeldItemSlot() != slot) return false;
             String result;
             if (STAND.equals(id)) result = RemoteStand.use(world, entity, at, crouch);
+            else if (OUTFIT.equals(id)) result = OutfitStand.use(world, at, crouch, items, slot);
             else {
                 var action = ItemPlacard.use(world, at, crouch, items, slot);
                 result = action == null ? null : action.label;
