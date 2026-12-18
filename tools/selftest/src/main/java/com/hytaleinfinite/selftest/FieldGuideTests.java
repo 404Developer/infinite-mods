@@ -198,6 +198,11 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         }
         topics("drive_train", "Seat_Orange_Light", "Seat_White");
         topics("toolbox", "Toolbox_Orange", "Toolbox_Light_Gray");
+        topics("wardrobe", "Outfit_Stand", "Stockkeeper_Cap", "Conductor_Cap");
+        topics("parcelwear", "Cardboard_Helmet", "Cardboard_Chestpiece", "Cardboard_Gloves", "Cardboard_Boots", "Cardboard_Sword");
+        topics("reinforced", "Capacity_Rune", "Adamantite_Diving_Helmet", "Adamantite_Backtank", "Adamantite_Diving_Boots", "Adamantite_Diving_Gloves");
+        topics("produce", "Potato_Cannon", "Power_Rune", "Punch_Rune", "Recovery_Rune", "Looting_Rune");
+        topics("dive", "Diving_Gloves");
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null

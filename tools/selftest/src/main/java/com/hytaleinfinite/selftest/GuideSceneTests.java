@@ -246,6 +246,30 @@ record GuideSceneTests(SelfTest test) {
                     test.expect(row.stream().filter(p -> p.item().equals("Kinetic_Gilt_Pane") && p.center().y == .5).count() == 3,
                         "three thin framed panes sit at one height");
                 }
+                case "wardrobe" -> {
+                    var first = GuideScene.frame(lesson, 2, 0).pieces().getLast();
+                    var caps = GuideScene.frame(lesson, 2, 4.5).pieces();
+                    test.expect(first.item().equals("Kinetic_Stockkeeper_Cap")
+                            && caps.getLast().item().equals("Kinetic_Conductor_Cap")
+                            && first.center().distanceSquared(caps.getLast().center()) < 1e-8
+                            && caps.stream().noneMatch(p -> p.item().equals("Kinetic_Stockkeeper_Cap")),
+                        "a second helmet occupies the same hook after retrieving the first one");
+                }
+                case "parcelwear" -> {
+                    test.expect(GuideScene.frame(lesson, 1, 2).pieces().getFirst().item().equals("Kinetic_Package")
+                            && GuideScene.frame(lesson, 1, 4.5).pieces().size() == 4,
+                        "the parcel clears when its wearer stands");
+                }
+                case "reinforced" -> {
+                    var suit = GuideScene.frame(lesson, 2, 1).pieces();
+                    test.expect(suit.size() == 4 && suit.stream().allMatch(p -> p.item().startsWith("Kinetic_Adamantite_")),
+                        "the reinforced outfit shows the four matching pieces");
+                }
+                case "produce" -> {
+                    test.expect(GuideScene.frame(lesson, 0, 2.25).pieces().size() == 1
+                            && GuideScene.frame(lesson, 0, 3).pieces().getLast().name().equals("shot"),
+                        "the next-slot potato is loaded before the shot appears");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

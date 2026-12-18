@@ -74,7 +74,8 @@ public final class GuideBook {
             case "Kinetic_Chute" -> "chutes";
             case "Kinetic_Smart_Observer", "Kinetic_Threshold_Switch" -> "sensing";
             case "Kinetic_Boiler_Gauge" -> "whistles";
-            case "Kinetic_Mounted_Copper_Backtank", "Kinetic_Mounted_Adamantite_Backtank" -> "dive";
+            case "Kinetic_Mounted_Copper_Backtank" -> "dive";
+            case "Kinetic_Mounted_Adamantite_Backtank" -> "reinforced";
             case "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel" -> "wrench";
             case "Kinetic_Fluid_Tank" -> "pump";
             case "Kinetic_Pulse_Repeater" -> "sequence";
@@ -115,6 +116,11 @@ public final class GuideBook {
             case "Kinetic_Wooden_Bracket", "Kinetic_Metal_Bracket" -> "supports";
             case "Kinetic_Belt_Side_Table", "Kinetic_Inspection_Arch", "Kinetic_Workshop_Rack" -> "inspection";
             case "Kinetic_Music_Box", "Kinetic_Sunrise_Cylinder", "Kinetic_Jungle_Cylinder", "Kinetic_Temple_Cylinder" -> "music";
+            case "Kinetic_Outfit_Stand", "Kinetic_Stockkeeper_Cap", "Kinetic_Conductor_Cap" -> "wardrobe";
+            case "Kinetic_Cardboard_Helmet", "Kinetic_Cardboard_Chestpiece", "Kinetic_Cardboard_Gloves", "Kinetic_Cardboard_Boots", "Kinetic_Cardboard_Sword" -> "parcelwear";
+            case "Kinetic_Capacity_Rune", "Kinetic_Adamantite_Diving_Helmet", "Kinetic_Adamantite_Backtank", "Kinetic_Adamantite_Diving_Boots", "Kinetic_Adamantite_Diving_Gloves" -> "reinforced";
+            case "Kinetic_Potato_Cannon", "Kinetic_Power_Rune", "Kinetic_Punch_Rune", "Kinetic_Recovery_Rune", "Kinetic_Looting_Rune" -> "produce";
+            case "Kinetic_Diving_Gloves" -> "dive";
             default -> construction(block);
         };
         Lesson first = null;
@@ -1266,6 +1272,42 @@ public final class GuideBook {
                 "Set a row of thin panes upright. Align the edges to divide two work areas without a solid wall."),
             step("Steel_Vent", "Vent",
                 "Set a vent among the casings. Its fins are decorative. For a working air stream, leave a clear path from a Fan.")),
+        lesson("wardrobe", "Store an outfit", Section.TOOLS, Scene.BUILD,
+            "outfit stand armour armor hat helmet gloves boots chestpiece stockkeeper cap conductor seat",
+            "Crouch and press F empty-handed to take a piece back. Make space in your pack first.",
+            step("Outfit_Stand", "Rack",
+                "Press F with a helmet, chestpiece, gloves or leg armour to hang one piece. Use an empty hand to check which item comes off next."),
+            step("Stockkeeper_Cap", "Shop",
+                "Try a Stockkeeper Cap on the rack. A seated keeper beside a single Stock Link shows the cap automatically."),
+            step("Conductor_Cap", "Train",
+                "Wear a Conductor Cap or put it on display. A seated creature at the controls on a train shows the cap while working.")),
+        lesson("parcelwear", "Dress as a parcel", Section.TOOLS, Scene.BUILD,
+            "cardboard disguise parcel boots chestpiece gloves helmet sword crouch knockback",
+            "Keep the complete suit on while crouching. Stand up to leave the disguise.",
+            step("Cardboard_Helmet", "Set",
+                "Collect the Cardboard Helmet, Chestpiece, Gloves and Boots. Equip one in each armour slot."),
+            step("Cardboard_Chestpiece", "Disguise",
+                "Crouch in the full set to hide in a parcel. Removing a piece breaks the disguise."),
+            step("Cardboard_Sword", "Practice",
+                "Left-click with the Cardboard Sword to knock a nearby creature back without dealing damage. The sword does not wear out.")),
+        lesson("reinforced", "Reinforced air gear", Section.TOOLS, Scene.HOIST,
+            "adamantite diving helmet boots gloves fire lava backtank capacity rune air tank",
+            "Fire protection takes all four Adamantite pieces. Check your air before leaving the workshop.",
+            step("Capacity_Rune", "Capacity",
+                "Place an Adamantite Backtank. Use up to three Capacity Runes on the tank. Drive the top shaft to fill the extra space."),
+            step("Adamantite_Backtank", "Charge",
+                "Break the charged tank to recover it. Left-click to equip it. Wear the matching Adamantite Diving Helmet with the tank for air in lava."),
+            step("Adamantite_Diving_Gloves", "Seal",
+                "Add Adamantite Diving Boots and Gloves. The reinforced gloves complete the seal if the helmet, tank and boots all match.")),
+        lesson("produce", "Tune the cannon", Section.TOOLS, Scene.BUILD,
+            "potato cannon ammo charge air power rune punch recovery looting arcanist workbench",
+            "At an Arcanist's Workbench, crouch and right-click. Power 4, 8, 12 or 15 fits up to 2, 3, 4 or 5 runes.",
+            step("Potato_Cannon", "Load",
+                "Place potatoes in the next hotbar slot. Left-click the cannon to launch one. A shot uses backtank air or one point of durability."),
+            step("Power_Rune", "Tune",
+                "Put a Power Rune in the next slot and right-click the cannon. Each level adds one damage per pellet up to V. Punch increases knockback up to II."),
+            step("Recovery_Rune", "Recover",
+                "Recovery adds 25% per level to drop one round on a direct creature hit. Looting can add materials on a defeat. Both stop at III.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",
