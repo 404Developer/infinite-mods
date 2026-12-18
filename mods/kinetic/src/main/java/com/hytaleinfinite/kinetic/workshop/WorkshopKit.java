@@ -107,6 +107,7 @@ public final class WorkshopKit {
             for (var visit : visits.values()) {
                 if (!visit.flights.isEmpty()) visit.flights.removeIf(flight -> flight.done(world));
                 if (visit.remote != null && !visit.remote.current()) visit.remote = null;
+                if (visit.chest != null && !visit.chest.current()) visit.chest = null;
             }
             int period = Math.max(1, world.getTps() / 4);
             if (world.getTick() % period == 0) {
@@ -128,6 +129,7 @@ public final class WorkshopKit {
 
     static final class Session {
         @Nullable ExtensionGrip.Open remote;
+        @Nullable GripChest chest;
         @Nullable FilterWheel.Selection filter;
         final ToolboxUse.Selection selection = new ToolboxUse.Selection();
         long nextUse;

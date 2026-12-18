@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.ui.BlueprintPage;
@@ -92,7 +93,7 @@ final class ExtensionGrip {
             if (buffer == null) return false;
             var event = new UseBlockEvent.Pre(world.getChunkStore(), InteractionType.Use, context, new Vector3i(at), block);
             buffer.invoke(context.getEntity(), event);
-            if (event.isCancelled() || !at.equals(event.getTargetBlock())) return hand.fail("blocked");
+            if (event.isCancelled() || event.getBlockType() != block || !at.equals(event.getTargetBlock())) return hand.fail("blocked");
             // Opening a page or raising a placement event must happen outside the interaction's entity iteration.
             var request = hand.detached();
             var source = material(hand);
@@ -104,7 +105,8 @@ final class ExtensionGrip {
             });
             return true;
         }
-        return apply(hand, at);
+        return MachineOwners.permitUse(world, hand.player().getUuid(), at.x, at.y, at.z, block)
+            && block == Blocks.type(world, at.x, at.y, at.z) && apply(hand, at);
     }
 
     private static boolean aimed(WorkshopUse.Hand hand, Vector3i at) {
@@ -123,7 +125,9 @@ final class ExtensionGrip {
         var block = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
         if (block == null || Blocks.origin(world, at.x, at.y, at.z) != BlockPos.pack(at.x, at.y, at.z)) return false;
         if (Depots.at(world, at.x, at.y, at.z) != null) return DepotTools.grip(hand, at);
-        var control = MachineControls.at(Blocks.type(world, at.x, at.y, at.z));
+        var actual = Blocks.type(world, at.x, at.y, at.z);
+        if (!hand.crouch() && GripChest.ordinary(actual)) return GripChest.open(hand, ref, at, actual);
+        var control = MachineControls.at(actual);
         if (control != null && !hand.crouch()) {
             if (!control.press(world, at.x, at.y, at.z)) return hand.fail("blocked");
             hand.feedback(at, "Grip", "Mark", .7);

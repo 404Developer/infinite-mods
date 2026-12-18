@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.event.events.ecs.UseEntityEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.modules.entity.component.BoundingBox;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -255,6 +257,39 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
         test.later(delay * 16, () -> {
             test.expect(WorkshopUse.activate(world, visitor.ref()) && Blocks.state(world, x, y, z).startsWith("CloseDoor")
                     && bar.getItemStack(slot).getDurability() == 196, "close a distant trapdoor with the grip");
+            put(0, "air");
+            put(0, "Furniture_Crude_Chest_Small");
+        });
+        test.later(delay * 17, () -> {
+            var box = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x, y, z);
+            box.getItemContainer().setItemStackForSlot((short) 0, new ItemStack(OAK, 7));
+            test.expect(WorkshopUse.activate(world, visitor.ref()), "request an ordinary chest at grip range");
+        });
+        test.later(delay * 18, () -> {
+            var box = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x, y, z);
+            var windows = store.getComponent(ref, Player.getComponentType()).getWindowManager();
+            var window = box.getWindows().get(visitor.ref().getUuid());
+            test.expect(window != null && windows.getWindow(window.getId()) == window
+                    && window.getItemContainer() == box.getItemContainer() && bar.getItemStack(slot).getDurability() == 195,
+                "open the actual distant chest and spend one stroke · " + box.getWindows().size() + " windows, "
+                    + bar.getItemStack(slot).getDurability() + " uses, " + Blocks.state(world, x, y, z));
+            test.expect(window != null && window.validate(ref, store), "the held grip keeps the native window in reach");
+            put(3, "Rock_Stone");
+            test.expect(window != null && !window.validate(ref, store), "a wall immediately invalidates the chest window");
+        });
+        test.later(delay * 20, () -> {
+            var box = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x, y, z);
+            var windows = store.getComponent(ref, Player.getComponentType()).getWindowManager();
+            var window = box.getWindows().get(visitor.ref().getUuid());
+            test.expect(window == null && box.getItemContainer().getItemStack((short) 0).getQuantity() == 7,
+                "the distant chest closes on loss of sight without taking stock");
+            if (window != null) windows.closeWindow(ref, window.getId(), store);
+            put(3, "air");
+            box.setDroplist("Reserved");
+            test.expect(!WorkshopUse.activate(world, visitor.ref()) && box.getWindows().isEmpty()
+                    && bar.getItemStack(slot).getDurability() == 195, "the grip cannot open unrolled loot and refunds its stroke");
+            box.setDroplist(null);
+            box.getItemContainer().clear();
             put(0, "air");
             restore(utility, other, shield);
             if (chosen < 0) off.setActiveSlot(chosen, ref, store);
