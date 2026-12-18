@@ -1,7 +1,12 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.MouseButtonEvent;
+import com.hypixel.hytale.protocol.MouseButtonState;
+import com.hypixel.hytale.protocol.MouseButtonType;
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
@@ -9,7 +14,10 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.DamageBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.event.events.player.PlayerMouseButtonEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
@@ -258,7 +266,69 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
             });
             test.later(36, () -> {
                 test.expect(!visitor.hasPage(), "walking out of reach closes remote drawers");
-                visitor.stand(at.x + 2.5, at.y, at.z + .5);
+                visitor.stand(at.x + 5.5, at.y, at.z + .5);
+                pick(visitor, bar, finish);
+            });
+        });
+    }
+
+    private boolean middle(PretendPlayer visitor, Vector3i target) {
+        var ref = visitor.ref().getReference();
+        var player = ref.getStore().getComponent(ref, Player.getComponentType());
+        var button = new MouseButtonEvent(MouseButtonType.Middle, MouseButtonState.Pressed, (byte) 1);
+        var event = new PlayerMouseButtonEvent(ref, player, visitor.ref(), 0L, null, target, null,
+            new org.joml.Vector2f(), button);
+        HytaleServer.get().getEventBus().dispatchFor(PlayerMouseButtonEvent.class).dispatch(event);
+        return event.isCancelled();
+    }
+
+    private void pick(PretendPlayer visitor, ItemContainer bar, Runnable finish) {
+        var actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var head = store.getComponent(actor, HeadRotation.getComponentType());
+        var hotbar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var active = hotbar.getActiveSlot();
+        var old = new Rotation3f(head.getRotation());
+        head.setRotation(new Rotation3f());
+        var aim = new Vector3d(BlockHit.eye(store, actor)).fma(4, new Vector3d(head.getDirection()));
+        var target = new Vector3i((int) Math.floor(aim.x), (int) Math.floor(aim.y), (int) Math.floor(aim.z));
+        var held = new ItemStack("Ingredient_Crystal_Cyan", 6);
+        put(bar, active, held);
+        var shafts = new ItemStack("Kinetic_Shaft", 19);
+        test.expect(Blocks.place(world, target.x, target.y, target.z, "Kinetic_Shaft", RotationTuple.NONE),
+            "aim at a shaft beyond the box");
+        test.later(4, () -> {
+            Player.setGameMode(actor, GameMode.Creative, store);
+            test.expect(!middle(visitor, target) && box().count(0) == 19, "creative picking uses no stock");
+            Player.setGameMode(actor, GameMode.Adventure, store);
+            test.expect(!middle(visitor, at) && box().count(0) == 19, "ignore a client target off the server ray");
+            var seen = com.hytaleinfinite.kinetic.workshop.WorkshopAim.find(world, actor, 10);
+            var actual = Blocks.withoutState(Blocks.type(world, target.x, target.y, target.z));
+            test.expect(target.equals(seen) && actual != null && actual.getItem() != null
+                && "Kinetic_Shaft".equals(actual.getItem().getId()),
+                "server crosshair matches target · " + target + " / " + seen + " / " + actual.getId()
+                    + " / " + (actual.getItem() == null ? "-" : actual.getItem().getId())
+                    + " / " + BlockHit.eye(store, actor) + " / " + head.getDirection());
+            boolean picked = middle(visitor, target);
+            short slot = hotbar.getActiveSlot();
+            test.expect(picked && slot != active && shafts.equals(bar.getItemStack(slot))
+                && held.equals(bar.getItemStack(active)) && box().count(0) == 0,
+                "middle click takes real supplies and selects a free slot · " + picked + " / " + bar.getItemStack(slot));
+            if (picked && shafts.equals(bar.getItemStack(slot))) {
+                put(bar, slot, null);
+                var mode = box().mode();
+                while (!box().canInsert()) box().cycle();
+                box().insert(shafts, false);
+                while (box().mode() != mode) box().cycle();
+            }
+            hotbar.setActiveSlot(active, actor, store);
+            test.later(10, () -> visitor.input("Kinetic_Toolbox_Pick", com.hypixel.hytale.protocol.InputActionTrigger.Started));
+            test.later(16, () -> {
+                test.expect(shafts.equals(bar.getItemStack(hotbar.getActiveSlot())) && box().count(0) == 0,
+                    "the alternate key can also pick a block from a drawer");
+                Blocks.place(world, target.x, target.y, target.z, "air", RotationTuple.NONE);
+                head.setRotation(old);
+                hotbar.setActiveSlot(active, actor, store);
                 finish.run();
             });
         });

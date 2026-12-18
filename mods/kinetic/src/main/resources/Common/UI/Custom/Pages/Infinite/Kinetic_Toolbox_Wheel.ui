@@ -214,7 +214,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 138, Height: 34);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %server.kinetic.toolbox.boxes;
+      Text: %kinetic.toolbox.boxes;
     }
     }
     Button #Open {
@@ -228,7 +228,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 138, Height: 34);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %server.kinetic.toolbox.open;
+      Text: %kinetic.toolbox.open;
     }
     }
     Button #Unlink {
@@ -242,7 +242,7 @@ $C.@PageOverlay {
     Label {
       Anchor: (Left: 0, Top: 0, Width: 284, Height: 34);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffcea8, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: %server.kinetic.toolbox.unlink;
+      Text: %kinetic.toolbox.unlink;
     }
     }
     Group { Anchor: (Left: 125, Top: 488, Width: 562, Height: 78); Background: #0d1b26; }
