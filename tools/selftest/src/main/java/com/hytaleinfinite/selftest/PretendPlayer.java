@@ -3,7 +3,9 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.ChangeVelocityType;
+import com.hypixel.hytale.protocol.BlockUpdate;
 import com.hypixel.hytale.protocol.ComponentUpdate;
+import com.hypixel.hytale.protocol.ComponentUpdateType;
 import com.hypixel.hytale.protocol.EntityUpdate;
 import com.hypixel.hytale.protocol.ItemUpdate;
 import com.hypixel.hytale.protocol.NetworkChannel;
@@ -110,6 +112,10 @@ final class PretendPlayer {
     private final List<Vector3d> moves = new CopyOnWriteArrayList<>();
     /** Items they see in the world, and where each is, by the game's number for it. */
     private final Map<Integer, ItemUpdate> items = new ConcurrentHashMap<>();
+    private final Map<Integer, BlockUpdate> models = new ConcurrentHashMap<>();
+
+    @Nullable
+    BlockUpdate model(int id) { return models.get(id); }
 
     @Nullable
     ItemUpdate item(int number) {
@@ -228,6 +234,10 @@ final class PretendPlayer {
 
     Set<Integer> displayNumbers(String item) {
         var result = new java.util.HashSet<Integer>();
+        int block = com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.getAssetMap().getIndexOrDefault(item, -1);
+        models.forEach((number, seen) -> {
+            if (block > 0 && seen.blockId == block && places.containsKey(number)) result.add(number);
+        });
         items.forEach((number, seen) -> {
             if (seen.item != null && seen.item.overrideDroppedItemAnimation && item.equals(seen.item.itemId)
                     && places.containsKey(number)) result.add(number);
@@ -388,8 +398,14 @@ final class PretendPlayer {
             });
         } else if (packet instanceof EntityUpdates entities) {
             for (EntityUpdate entity : entities.updates == null ? new EntityUpdate[0] : entities.updates) {
+                if (entity.removed != null) for (var remove : entity.removed) {
+                    if (remove == ComponentUpdateType.Item) items.remove(entity.networkId);
+                    if (remove == ComponentUpdateType.Block) models.remove(entity.networkId);
+                }
                 for (ComponentUpdate update : entity.updates == null ? new ComponentUpdate[0] : entity.updates) {
-                    if (update instanceof ItemUpdate item) {
+                    if (update instanceof BlockUpdate model) {
+                        models.put(entity.networkId, model);
+                    } else if (update instanceof ItemUpdate item) {
                         items.put(entity.networkId, item);
                     } else if (update instanceof TransformUpdate place && place.transform.position != null) {
                         places.put(entity.networkId, place.transform.position);
@@ -397,6 +413,7 @@ final class PretendPlayer {
                 }
             }
             for (int number : entities.removed == null ? new int[0] : entities.removed) {
+                models.remove(number);
                 items.remove(number);
                 places.remove(number);
             }

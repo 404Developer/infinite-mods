@@ -1,6 +1,8 @@
 package com.hytaleinfinite.kinetic.tutorial;
 
+import com.hypixel.hytale.protocol.BlockUpdate;
 import com.hypixel.hytale.protocol.ComponentUpdate;
+import com.hypixel.hytale.protocol.ComponentUpdateType;
 import com.hypixel.hytale.protocol.Direction;
 import com.hypixel.hytale.protocol.EntityUpdate;
 import com.hypixel.hytale.protocol.IntangibleUpdate;
@@ -10,6 +12,7 @@ import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.PropUpdate;
 import com.hypixel.hytale.protocol.TransformUpdate;
 import com.hypixel.hytale.protocol.packets.entities.EntityUpdates;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -49,6 +52,7 @@ final class GuideProjection {
     private long lastTick;
     private boolean dirty = true;
     private double elapsed;
+    private Camera previous;
 
     GuideProjection(World world, PlayerRef reader, GuideBook.Lesson lesson, int step) {
         this.world = world;
@@ -114,8 +118,10 @@ final class GuideProjection {
         if (!dirty && now - lastTick < Math.ceilDiv(tps, fps)) return;
         if (!paused) elapsed += SPEED[speed] * (now - lastTick) / tps;
         lastTick = now;
-        dirty = false;
         var camera = camera();
+        if (paused && !dirty && camera != null && camera.equals(previous)) return;
+        dirty = false;
+        previous = camera;
         if (camera == null) {
             clear();
             view.text("#ModelCue", "Face some open space and try again.");
@@ -134,11 +140,17 @@ final class GuideProjection {
     private record Camera(Vector3d center, Quaterniond orientation, double unit) {
         Pose pose(GuideScene.Piece piece) {
             var turn = new Quaterniond(orientation).mul(piece.rotation());
-            // Dropped item origins lie at the bottom. Rotate the origin around the part's center.
-            var offset = new Vector3d(0, -.5 * piece.size(), 0).rotate(turn);
-            var at = new Vector3d(piece.center()).rotate(orientation).add(offset).mul(unit).add(center);
-            return new Pose(piece.item(), ItemDisplays.blockScale(unit * piece.size()), at,
-                turn.getEulerAnglesYXZ(new Vector3d()));
+            // A held rail has a deliberately short silhouette. The placed model meets its neighbours.
+            int block = BlockType.getAssetMap().getIndexOrDefault(piece.item(), -1);
+            var at = new Vector3d(piece.center()).rotate(orientation);
+            double size = unit * piece.size();
+            float scale = (float) size;
+            if (block <= BlockType.EMPTY_ID) {
+                // Only dropped items pivot about the bottom of the mesh.
+                at.add(new Vector3d(0, -.5 * piece.size(), 0).rotate(turn));
+                scale = ItemDisplays.blockScale(size);
+            }
+            return new Pose(piece.item(), block, scale, at.mul(unit).add(center), turn.getEulerAnglesYXZ(new Vector3d()));
         }
     }
 
@@ -173,21 +185,31 @@ final class GuideProjection {
         return new Camera(eye.fma(distance, look), orientation, unit);
     }
 
-    private record Pose(String item, float scale, Vector3d at, Vector3d angles) {
+    private record Pose(String item, int block, float scale, Vector3d at, Vector3d angles) {
+        boolean placed() { return block > BlockType.EMPTY_ID; }
+
         EntityUpdate update(int number, Pose before) {
             var changes = new ArrayList<ComponentUpdate>(4);
             if (before == null) {
                 changes.add(new PropUpdate());
                 changes.add(new IntangibleUpdate());
             }
-            if (before == null || !item.equals(before.item) || scale != before.scale) {
-                var model = new ItemStack(item);
-                model.setOverrideDroppedItemAnimation(true);
-                changes.add(new ItemUpdate(model.toPacket(), scale));
+            ComponentUpdateType[] remove = null;
+            if (before != null && before.placed() != placed()) {
+                remove = new ComponentUpdateType[]{before.placed() ? ComponentUpdateType.Block : ComponentUpdateType.Item};
+            }
+            if (before == null || !item.equals(before.item) || block != before.block || scale != before.scale) {
+                if (placed()) {
+                    changes.add(new BlockUpdate(block, scale));
+                } else {
+                    var model = new ItemStack(item);
+                    model.setOverrideDroppedItemAnimation(true);
+                    changes.add(new ItemUpdate(model.toPacket(), scale));
+                }
             }
             var facing = new Direction((float) angles.y, (float) angles.x, (float) angles.z);
             changes.add(new TransformUpdate(new ModelTransform(new Position(at.x, at.y, at.z), facing, facing)));
-            return new EntityUpdate(number, null, changes.toArray(ComponentUpdate[]::new));
+            return new EntityUpdate(number, remove, changes.toArray(ComponentUpdate[]::new));
         }
     }
 

@@ -166,6 +166,7 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             return;
         }
         int[] model = {-1};
+        float[] width = new float[1];
         var pose = new com.hypixel.hytale.protocol.Position[1];
         sequence(0, () -> {
             test.expect(reader.text("Lesson").equals("Your first drive") && reader.seen().contains("#SceneDRIVE")
@@ -180,6 +181,9 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
                     && !reader.seen().contains("#LessonPanel") && !reader.seen().contains("#BookShade")
                     && reader.text("ModelStep").startsWith("STEP 1") && model[0] >= 0 && pose[0] != null,
                 "3D mode sends only the reader a model without a world entity · " + model[0]);
+            width[0] = reader.model(model[0]) == null ? 0 : reader.model(model[0]).entityScale;
+            test.expect(width[0] > 0 && width[0] < 1 && reader.item(model[0]) == null,
+                "a shaft uses the real centred block model at tabletop scale");
             reader.click("ModelPlay");
         }, () -> {
             pose[0] = reader.position(model[0]);
@@ -198,7 +202,8 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(pose[0] != reader.position(model[0]), "orbit the shaft in place while paused");
             reader.click("ModelZoom");
         }, () -> {
-            test.expect(reader.text("ModelZoomLabel").contains("130%"), "inspect a larger model");
+            test.expect(reader.text("ModelZoomLabel").contains("130%") && reader.model(model[0]) != null
+                    && Math.abs(width[0] * 1.3 - reader.model(model[0]).entityScale) < .0001, "inspect a larger model");
             reader.click("ModelTilt");
         }, () -> {
             test.expect(reader.text("ModelTiltLabel").contains("45"), "tilt down to inspect the top");
@@ -219,7 +224,7 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
                 "a backward step removes only the gauge and keeps the shaft");
             reader.click("ModelBook");
         }, () -> {
-            test.expect(reader.item(model[0]) == null && reader.position(model[0]) == null
+            test.expect(reader.model(model[0]) == null && reader.item(model[0]) == null && reader.position(model[0]) == null
                     && reader.seen().contains("#BookPaper") && reader.seen().contains("#LessonPanel"),
                 "returning to the book removes all its private models");
             reader.click("ModelOpen");
@@ -227,7 +232,7 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             model[0] = projected(reader, SHAFT);
             reader.dismiss();
         }, () -> {
-            test.expect(model[0] >= 0 && reader.item(model[0]) == null && !reader.hasPage()
+            test.expect(model[0] >= 0 && reader.model(model[0]) == null && reader.item(model[0]) == null && !reader.hasPage()
                     && FieldGuide.open(world, reader.ref()), "Escape dismisses the projection and releases the reader");
         }, () -> {
             reader.click("ModelOpen");
@@ -236,7 +241,7 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
             bar.setItemStackForSlot(slot, new ItemStack(SHAFT), false);
             reader.click("ModelNext");
         }, () -> {
-            test.expect(model[0] >= 0 && reader.item(model[0]) == null && !reader.hasPage(),
+            test.expect(model[0] >= 0 && reader.model(model[0]) == null && reader.item(model[0]) == null && !reader.hasPage(),
                 "putting the guide away rejects the click and removes the projection");
             bar.setItemStackForSlot(slot, book, false);
             test.expect(FieldGuide.open(world, reader.ref()), "open the illustrated book again");
