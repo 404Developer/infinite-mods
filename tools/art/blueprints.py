@@ -435,6 +435,65 @@ def compass():
     })
 
 
+def drafting_table():
+    """A blue flat file on two trestles, with a rolled survey and a sliding brass square."""
+    key = "Kinetic_Drafting_Table"
+    base = FOLDER + "Drafting_Table"
+    b._made[0] = 42740
+    nodes = []
+    for i, x in enumerate((-11, 11)):
+        nodes += [part(f"Foot{i}", (x, 1, 0), (6, 2, 26), GRAPHITE),
+                  part(f"Shoe{i}", (x, 2.5, 0), (6, 1, 24), BRASS)]
+        for j, z in enumerate((-9, 9)):
+            nodes += [part(f"Leg{i}{j}", (x, 9, z), (4, 12, 4), COPPER),
+                      part(f"Collar{i}{j}", (x, 16, z), (6, 2, 6), STEEL)]
+        nodes.append(part(f"Trestle{i}", (x, 18, 0), (6, 2, 26), GRAPHITE))
+    nodes += [part("Brace", (0, 7, -9), (18, 4, 2), STEEL),
+              part("Case", (0, 22, 0), (28, 6, 24), COBALT),
+              part("Lip", (0, 25.5, 0), (32, 1, 28), BRASS),
+              part("Desk", (0, 27, 0), (32, 2, 28), COPPER),
+              part("Survey", (-2, 28.5, 1), (22, 1, 20), COBALT, top=drawing()),
+              part("Roll", (-2, 30, -11), (16, 4, 4), IVORY),
+              part("Tee", (12, 29, 0), (4, 2, 24), BRASS),
+              part("Rule", (1, 30.5, 4), (24, 1, 2), BRASS, top=ruler()),
+              part("Guide", (12, 31.5, 4), (2, 1, 4), TEAL)]
+    for i, x in enumerate((-7, 7)):
+        nodes += [part(f"Drawer{i}", (x, 22, 12.5), (12, 4, 1), GRAPHITE),
+                  part(f"Handle{i}", (x, 22, 13.5), (6, 2, 1), BRASS)]
+    for i, x in enumerate((-11, 7)):
+        nodes.append(part(f"Band{i}", (x, 30, -11), (2, 4, 4), TEAL))
+    held = Model(nodes)
+    held.pack()
+    b.write_report(key, held, px.KINETIC)
+    common = b.KINETIC / "Common"
+    b.write_small_json(common / (base + ".blockymodel"), held.to_json())
+    save_png(held.texture, common / (base + ".png"))
+    icon = f"Icons/ItemsGenerated/{key}.png"
+    save_png(render_icon(held, yaw=-28, pitch=33), common / icon)
+    write_json(b.KINETIC / f"Server/Item/Block/Hitboxes/Infinite/{key}.json",
+               hitbox_json([((-16, 17, -14), (16, 31, 14)), ((-14, 0, -13), (-8, 17, 13)),
+                            ((8, 0, -13), (14, 17, 13))]))
+    write_json(b.KINETIC / f"Server/Item/Items/Infinite/{key}.json", {
+        "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
+        "Categories": ["Infinite.Building"], "Icon": icon, "PlayerAnimationsId": "Block",
+        **b.held_item(b.KINETIC, key, held, miniature=True, center_height=True),
+        "Recipe": {
+            "Input": [{"ResourceTypeId": "Wood_Planks", "Quantity": 4}, {"ItemId": "Kinetic_Paper", "Quantity": 2},
+                      {"ItemId": "Kinetic_Plate_Copper", "Quantity": 2}],
+            "OutputQuantity": 1,
+            "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
+        },
+        "BlockType": {
+            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "NESW",
+            "CustomModel": base + ".blockymodel", "CustomModelTexture": [{"Texture": base + ".png", "Weight": 1}],
+            "HitboxType": key, "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#244D8F",
+            "Gathering": {"Breaking": {"GatherType": "Benches"}},
+            "InteractionHint": "kinetic.interactionHints.draftingTable",
+            "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticDraftingTable"}]}},
+        },
+    })
+
+
 def crafting_plan():
     key = "Kinetic_Crafting_Plan"
     base = FOLDER + "Crafting_Plan"
@@ -527,6 +586,7 @@ def build_blueprints():
             item(name)
         target_outline()
         crafting_plan()
+        drafting_table()
         compass()
         launcher()
         build_screen()

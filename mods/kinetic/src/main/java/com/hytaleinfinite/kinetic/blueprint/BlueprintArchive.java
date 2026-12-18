@@ -47,15 +47,7 @@ public final class BlueprintArchive {
             if (contents == null) return "Invalid or incompatible drawing";
             var plan = unpack(contents.drawing);
             if (plan == null) return "Invalid or incompatible drawing";
-            for (short slot = 0; slot < bag.getCapacity(); slot++) {
-                var sheet = bag.getItemStack(slot);
-                if (!SurveyInteraction.blank(sheet)) continue;
-                var printed = SurveyInteraction.finish(sheet, plan);
-                if (!contents.title.isEmpty()) printed = SurveyInteraction.title(printed, plan, contents.title);
-                return bag.replaceItemStackInSlot(slot, sheet, printed).succeeded()
-                    ? "Copied " + plan.cells().size() + " blocks to your scroll" : "Blank scroll changed";
-            }
-            return "Carry one blank Blueprint to import";
+            return writeBlank(bag, plan, contents.title);
         }
     }
 
@@ -67,13 +59,32 @@ public final class BlueprintArchive {
     }
 
     /** Only the scroll editor's short title travels with an exported file. Do not include the pin or owner. */
-    private static String title(ItemStack sheet, BlueprintPlan plan) {
+    static String title(ItemStack sheet, BlueprintPlan plan) {
         var display = sheet.getDisplayName();
         String value = display == null ? null : display.getRawText();
         String suffix = " · " + plan.dimensions();
         if (value == null || !value.endsWith(suffix)) return "";
         String name = value.substring(0, value.length() - suffix.length());
         return validTitle(name) ? name : "";
+    }
+
+    /** Duplicate one drawing onto an actual blank. The new copy has no pin or stored world location. */
+    static String duplicate(ItemStack source, ItemContainer bag) {
+        var plan = BlueprintPlan.read(source);
+        if (plan == null) return "Choose a saved drawing";
+        return writeBlank(bag, plan, title(source, plan));
+    }
+
+    private static String writeBlank(ItemContainer bag, BlueprintPlan plan, String title) {
+        for (short slot = 0; slot < bag.getCapacity(); slot++) {
+            var sheet = bag.getItemStack(slot);
+            if (!SurveyInteraction.blank(sheet)) continue;
+            var printed = SurveyInteraction.finish(sheet, plan);
+            if (!title.isEmpty()) printed = SurveyInteraction.title(printed, plan, title);
+            return bag.replaceItemStackInSlot(slot, sheet, printed).succeeded()
+                ? "Copied " + plan.cells().size() + " blocks to your scroll" : "Blank scroll changed";
+        }
+        return "Carry one blank Blueprint to import";
     }
 
     private static byte[] named(String title, byte[] drawing) throws IOException {

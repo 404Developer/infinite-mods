@@ -326,7 +326,8 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                     test.expect(new BlueprintArchive.Result("", bad, false).copyTo(bag).startsWith("Invalid")
                         && new ItemStack(PLAN).equals(bag.getItemStack((short) 0)), "edited title bytes cannot pass the checksum");
                 }
-                new MobilePrintTests(test, world, x + 7, y + 1, z + 3).run(player, pinned[0], plan, then);
+                new DraftingTableTests(test, world, x + 8, y + 2, z + 11).run(player, pinned[0], plan, named[0],
+                    () -> new MobilePrintTests(test, world, x + 7, y + 1, z + 3).run(player, pinned[0], plan, then));
             });
         });
     }

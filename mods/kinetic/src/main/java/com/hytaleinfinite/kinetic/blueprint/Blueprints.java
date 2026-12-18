@@ -31,6 +31,8 @@ public final class Blueprints {
 
     public static void setup(KineticPlugin plugin) {
         BlueprintArchive.setup(plugin.getDataDirectory());
+        plugin.getCodecRegistry(Interaction.CODEC).register("KineticDraftingTable", DraftingTable.Use.class, DraftingTable.Use.CODEC);
+        com.hytaleinfinite.api.ui.BlockScreen.register(DraftingTable.ITEM, DraftingTable::open);
         SurveyTasks.type = plugin.getEntityStoreRegistry().registerResource(SurveyTasks.class, SurveyTasks::new);
         StorageLayers.type = plugin.getEntityStoreRegistry().registerResource(StorageLayers.class, StorageLayers::new);
         plugin.getEntityStoreRegistry().registerSystem(new StorageLayers.Observe());

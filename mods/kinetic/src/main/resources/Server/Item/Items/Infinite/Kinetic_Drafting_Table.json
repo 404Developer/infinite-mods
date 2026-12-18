@@ -1,0 +1,73 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Drafting_Table.name",
+    "Description": "kinetic.items.Kinetic_Drafting_Table.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Drafting_Table.png",
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Drafting_Table_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Drafting_Table_Held.png",
+  "Scale": 1.0,
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Kinetic_Paper",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Blueprints/Drafting_Table.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Blueprints/Drafting_Table.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Drafting_Table",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#244D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.draftingTable",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticDraftingTable"
+          }
+        ]
+      }
+    }
+  }
+}

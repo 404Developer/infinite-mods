@@ -1,0 +1,384 @@
+$C = "../../Common.ui";
+
+$C.@PageOverlay {
+  LayoutMode: Middle;
+  Group {
+    LayoutMode: Full;
+    Anchor: (Width: 922, Height: 664);
+    Group { Anchor: (Left: 0, Top: 0, Width: 922, Height: 664); Background: #9d7748; }
+    Group { Anchor: (Left: 2, Top: 2, Width: 918, Height: 660); Background: #0e202b; }
+    Group { Anchor: (Left: 3, Top: 3, Width: 916, Height: 63); Background: #172e3c; }
+    Group { Anchor: (Left: 28, Top: 19, Width: 4, Height: 30); Background: #ebc369; }
+    Label {
+      Anchor: (Left: 46, Top: 12, Width: 310, Height: 42);
+      Style: (FontSize: 24, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "Drafting Table";
+    }
+    Button #Close {
+      Anchor: (Left: 865, Top: 19, Width: 30, Height: 30);
+      Style: (
+        Default: (Background: "Kinetic_Motor_Speed/Close.png"),
+        Hovered: (Background: "Kinetic_Motor_Speed/CloseHovered.png"),
+        Pressed: (Background: "Kinetic_Motor_Speed/ClosePressed.png"),
+        Sounds: $C.@ButtonsCancel
+      );
+    }
+    Label #Heading {
+      Anchor: (Left: 32, Top: 79, Width: 254, Height: 38);
+      Style: (FontSize: 19, RenderBold: true, TextColor: #ebc369, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Refresh {
+      Anchor: (Left: 285, Top: 79, Width: 102, Height: 36);
+      Style: (
+        Default: (Background: #172e3c),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 102, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #93b8bd, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Refresh";
+    }
+    }
+    Button #Shelf {
+      Anchor: (Left: 395, Top: 79, Width: 106, Height: 36);
+      Style: (
+        Default: (Background: #235b66),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label #ShelfText {
+      Anchor: (Left: 0, Top: 0, Width: 106, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File1 {
+      Anchor: (Left: 30, Top: 126, Width: 472, Height: 44);
+      Style: (Default: (Background: #162f3e), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected1 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "01";
+    }
+    Label #Name1 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail1 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File2 {
+      Anchor: (Left: 30, Top: 173, Width: 472, Height: 44);
+      Style: (Default: (Background: #132b37), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected2 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "02";
+    }
+    Label #Name2 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail2 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File3 {
+      Anchor: (Left: 30, Top: 220, Width: 472, Height: 44);
+      Style: (Default: (Background: #162f3e), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected3 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "03";
+    }
+    Label #Name3 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail3 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File4 {
+      Anchor: (Left: 30, Top: 267, Width: 472, Height: 44);
+      Style: (Default: (Background: #132b37), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected4 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "04";
+    }
+    Label #Name4 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail4 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File5 {
+      Anchor: (Left: 30, Top: 314, Width: 472, Height: 44);
+      Style: (Default: (Background: #162f3e), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected5 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "05";
+    }
+    Label #Name5 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail5 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File6 {
+      Anchor: (Left: 30, Top: 361, Width: 472, Height: 44);
+      Style: (Default: (Background: #132b37), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected6 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "06";
+    }
+    Label #Name6 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail6 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File7 {
+      Anchor: (Left: 30, Top: 408, Width: 472, Height: 44);
+      Style: (Default: (Background: #162f3e), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected7 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "07";
+    }
+    Label #Name7 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail7 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File8 {
+      Anchor: (Left: 30, Top: 455, Width: 472, Height: 44);
+      Style: (Default: (Background: #132b37), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected8 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "08";
+    }
+    Label #Name8 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail8 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File9 {
+      Anchor: (Left: 30, Top: 502, Width: 472, Height: 44);
+      Style: (Default: (Background: #162f3e), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected9 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "09";
+    }
+    Label #Name9 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail9 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Button #File10 {
+      Anchor: (Left: 30, Top: 549, Width: 472, Height: 44);
+      Style: (Default: (Background: #132b37), Hovered: (Background: #305366), Pressed: (Background: #254353), Sounds: $C.@ButtonSounds);
+    Group #Selected10 { Anchor: (Left: 0, Top: 0, Width: 5, Height: 44); Background: #ebc369; Visible: false; }
+    Label {
+      Anchor: (Left: 9, Top: 0, Width: 42, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "10";
+    }
+    Label #Name10 {
+      Anchor: (Left: 57, Top: 1, Width: 396, Height: 23);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Detail10 {
+      Anchor: (Left: 57, Top: 23, Width: 392, Height: 18);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #93b8bd, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Group { Anchor: (Left: 522, Top: 80, Width: 2, Height: 510); Background: #30505b; }
+    Label {
+      Anchor: (Left: 548, Top: 80, Width: 342, Height: 36);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #ebc369, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Carried drawings";
+    }
+    Group { Anchor: (Left: 548, Top: 126, Width: 344, Height: 252); Background: #172e3c; }
+    Label #Chosen {
+      Anchor: (Left: 554, Top: 144, Width: 332, Height: 34);
+      Style: (FontSize: 18, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Label #Size {
+      Anchor: (Left: 554, Top: 178, Width: 332, Height: 24);
+      Style: (FontSize: 14, RenderBold: true, TextColor: #93b8bd, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    ItemGrid #Materials {
+      Anchor: (Left: 572, Top: 219, Width: 296, Height: 56);
+      SlotsPerRow: 5;
+      AreItemsDraggable: false;
+      RenderItemQualityBackground: false;
+      RenderEmptySlots: true;
+      ShowScrollbar: false;
+      Style: (SlotSize: 56, SlotIconSize: 48, SlotSpacing: 4, SlotBackground: "Kinetic_Routing/Slot.png");
+    }
+    Button #Previous {
+      Anchor: (Left: 576, Top: 303, Width: 60, Height: 43);
+      Style: (
+        Default: (Background: #284a59),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 60, Height: 43);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "‹";
+    }
+    }
+    Label #Position {
+      Anchor: (Left: 642, Top: 303, Width: 156, Height: 43);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Next {
+      Anchor: (Left: 802, Top: 303, Width: 60, Height: 43);
+      Style: (
+        Default: (Background: #284a59),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 60, Height: 43);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "›";
+    }
+    }
+    Label #Blanks {
+      Anchor: (Left: 549, Top: 390, Width: 341, Height: 32);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #93b8bd, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Copy {
+      Anchor: (Left: 548, Top: 428, Width: 344, Height: 44);
+      Style: (
+        Default: (Background: #1e4955),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 344, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Copy to a blank Blueprint";
+    }
+    }
+    Label #FileNumber {
+      Anchor: (Left: 548, Top: 482, Width: 344, Height: 34);
+      Style: (FontSize: 17, RenderBold: true, TextColor: #ebc369, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Import {
+      Anchor: (Left: 548, Top: 526, Width: 166, Height: 56);
+      Style: (
+        Default: (Background: #21635f),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label {
+      Anchor: (Left: 0, Top: 0, Width: 166, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Import";
+    }
+    }
+    Button #Export {
+      Visible: false;
+      Anchor: (Left: 726, Top: 526, Width: 166, Height: 56);
+      Style: (
+        Default: (Background: #d4ae60),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label #ExportText {
+      Anchor: (Left: 0, Top: 0, Width: 166, Height: 56);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #0e202b, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+    Label #ReadOnly {
+      Visible: false;
+      Anchor: (Left: 726, Top: 526, Width: 166, Height: 56);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #93b8bd, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Read-only";
+    }
+    Group { Anchor: (Left: 26, Top: 604, Width: 870, Height: 1); Background: #30505b; }
+    Label #Notice {
+      Anchor: (Left: 24, Top: 611, Width: 874, Height: 36);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+  }
+}
