@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.ui.HeldItemPage;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.List;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -231,7 +232,7 @@ public final class ScrollPage extends HeldItemPage {
             if (!problem.isEmpty()) return problem;
         }
         var cells = job.layout.cells();
-        int limit = Math.min(cursor + 256, cells.size());
+        int limit = Math.min(cursor + KineticSettings.current().creativePrintBudget(), cells.size());
         for (; cursor < limit; cursor++) {
             var target = job.target(cursor);
             if (!BlueprintPlan.loaded(world, target.x, target.y, target.z)) return "Keep the full site loaded";

@@ -8,11 +8,12 @@ import org.joml.Vector3i;
 
 /** A noncollectible projection. Inventory, permissions and terrain are checked again on arrival. */
 record PrintFlight(int index, ItemStack item, Vector3d from, Vector3d to, int duration, double rise, float yaw) {
-    static PrintFlight fire(int index, String material, int x, int y, int z, Vector3i target) {
+    static PrintFlight fire(int index, String material, int x, int y, int z, Vector3i target, int interval) {
         var start = new Vector3d(x + .5, y + .96, z + .5);
         var end = new Vector3d(target.x + .5, target.y + .5, target.z + .5);
         double distance = start.distance(end);
-        int duration = Math.clamp(3 + (int) (distance / 4), 3, 13);
+        // Leave at least one recovery tick. A negative countdown would stall this job indefinitely.
+        int duration = Math.min(interval - 1, Math.clamp(3 + (int) (distance / 4), 3, 13));
         float yaw = (float) Math.atan2(start.x - end.x, start.z - end.z);
         return new PrintFlight(index, new ItemStack(material), start, end, duration,
             Math.min(7, .48 + .065 * distance + .03 * duration * duration), yaw);

@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,7 +42,6 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     public static final int OFFSET = 256;
     public static final int MATERIALS = BlueprintPlan.MATERIALS;
     public static final int MAX_LAYOUT = 4 * BlueprintPlan.MAX_BLOCKS; // A cross mirror uses four copies.
-    private static final int INTERVAL = 15;
     public static final String POWDER = "Ingredient_Powder_Boom";
     public enum Mode {
         STRICT, FILL, REPLACE, SOLID, EXACT;
@@ -213,7 +213,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     }
 
     public String fuel(World world, int x, int y, int z, PlayerRef player) {
-        int per = com.hytaleinfinite.kinetic.KineticSettings.current().printerPlacementsPerPowder();
+        int per = KineticSettings.current().printerPlacementsPerPowder();
         if (BlueprintPlacement.crate(world, x, y, z)) return "Creative Crate · Free supplies";
         if (player != null && com.hytaleinfinite.kinetic.logistics.SupplyCrate.creative(world, player)) return "Creative · Free supplies";
         if (per == 0) return "No powder needed";
@@ -513,14 +513,17 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private void advance(World world, int x, int y, int z, BlueprintPreview job) {
         var arriving = flight;
         flight = null;
-        delay = INTERVAL;
+        var settings = KineticSettings.current();
+        int interval = settings.printerIntervalTicks();
+        delay = interval;
         if (SignalInputs.level(world, x, y, z) > 0) {
             status = "Paused by signal";
             return;
         }
         var cells = job.layout.cells();
         boolean creative = BlueprintPlacement.creative(world, job);
-        int budget = creative ? 256 : 64;
+        int steps = creative ? settings.creativePrintBudget() : settings.printerScanBudget();
+        int budget = steps;
         var air = job.air;
         while (air != null && air.cleared < air.count()) {
             if (budget-- == 0) {
@@ -542,7 +545,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             }
             status = "Clearing " + ++air.cleared + " / " + air.count();
             if (!creative) {
-                stroke = INTERVAL;
+                stroke = interval;
                 refreshModel = true;
                 BlueprintPlacement.sound(world, at.x, at.y, at.z);
                 return;
@@ -565,11 +568,11 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                 var step = BlueprintPlacement.place(this, job, world, x, y, z, cursor, target, launch);
                 if (preview != job) return;
                 if (step == BlueprintPlacement.Step.LAUNCH) {
-                    flight = PrintFlight.fire(cursor, cells.get(cursor).item(), x, y, z, target);
+                    flight = PrintFlight.fire(cursor, cells.get(cursor).item(), x, y, z, target, interval);
                     aimed = flight;
-                    retract = world.getTick() + INTERVAL + 1;
+                    retract = world.getTick() + interval + 1;
                     delay = flight.duration();
-                    stroke = INTERVAL;
+                    stroke = interval;
                     refreshModel = true;
                     status = step.reason(cells.get(cursor), target);
                     BlueprintPlacement.sound(world, x, y, z, "SFX_Kinetic_Eject");
@@ -586,15 +589,15 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                     return;
                 }
                 job.built.set(cursor++);
-                stroke = INTERVAL;
+                stroke = interval;
                 refreshModel = true;
                 status = "Printing";
                 if (!creative) {
-                    delay = INTERVAL - arriving.duration();
+                    delay = interval - arriving.duration();
                     BlueprintPlacement.sound(world, target.x, target.y, target.z);
                     break;
                 }
-                if (budget == 255) BlueprintPlacement.sound(world, x, y, z);
+                if (budget == steps - 1) BlueprintPlacement.sound(world, x, y, z);
                 continue;
             }
             cursor++;

@@ -16,6 +16,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -42,7 +43,6 @@ final class BlueprintPreview {
     private final BlueprintStation.Mode mode;
     @Nullable final AirPlan air;
     private record Existing(BlockType type, int rotation) {}
-    private static final int SITE_BATCH = 1024;
     private boolean scanned, checkingAir, checkingSite;
     boolean confirming;
     private int offset;
@@ -153,7 +153,7 @@ final class BlueprintPreview {
     }
 
     private String checkSite(World world) {
-        int end = Math.min(offset + SITE_BATCH, layout.cells().size());
+        int end = Math.min(offset + KineticSettings.current().printerCheckBudget(), layout.cells().size());
         for (int i = offset; i < end; i++) {
             var at = target(i);
             if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) {

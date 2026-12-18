@@ -374,7 +374,9 @@ tasks.register("selfTest") {
                     "AutomaticBrewing": false, "AutomaticSawRecipes": false,
                     "BacktankMinutes": 20, "HelmetMinutes": 6, "CapacityRuneMinutes": 4,
                     "CompressorPercent": 50, "GripAirTenths": 3, "CannonAirTenths": 17,
-                    "GripReach": 7, "PairedGripReach": 9, "ToolboxRange": 14, "DisplayRange": 4
+                    "GripReach": 7, "PairedGripReach": 9, "ToolboxRange": 14, "DisplayRange": 4,
+                    "PrinterIntervalTicks": 20, "CreativePrintBudget": 1, "PrinterScanBudget": 2,
+                    "PrinterCheckBudget": 16
                 }
             """.trimIndent())
         }

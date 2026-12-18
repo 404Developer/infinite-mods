@@ -241,8 +241,12 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
             for (var key : List.of("Preview", "Print")) station.click(world, at.x, at.y, at.z, player.ref(), key);
             test.later(6, () -> {
                 test.expect(station.progress() == 1 && "Rock_Stone".equals(Blocks.type(world, at.x + 1, at.y, at.z).getId()),
-                    "an enabled adjacent crate supplies the first block at normal printing speed");
+                    "an enabled adjacent crate supplies the first block at the start of a print");
                 Blocks.place(world, at.x - 1, at.y, at.z, "air", UP);
+            });
+            test.later(18, () -> {
+                test.expect(station.running() && station.progress() == 1 && !station.status().startsWith("Need"),
+                    "wait for the configured twenty-tick interval before asking for another block");
             });
             test.later(24, () -> {
                 test.expect(station.running() && station.progress() == 1 && station.status().startsWith("Need"),
@@ -253,7 +257,21 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
                 test.expect(station.progress() == 2 && station.contents().size() == 1
                         && "Rock_Basalt".equals(Blocks.type(world, at.x + 2, at.y, at.z).getId()),
                     "returning the crate supplies the second material without a sample");
-                then.run();
+                var ref = player.ref().getReference();
+                Player.setGameMode(ref, GameMode.Creative, ref.getStore());
+                var stock = station.contents();
+                test.expect(station.configure(world, at, new int[]{0, 0, 1, 1, 0}), "move the drawing up for a second copy");
+                for (var key : List.of("Preview", "Print")) station.click(world, at.x, at.y, at.z, player.ref(), key);
+                test.later(1, () -> {
+                    test.expect(station.running() && station.progress() == 1 && stock.equals(station.contents()),
+                        "a one-cell Creative budget spreads a two-block layout over two ticks");
+                });
+                test.later(3, () -> {
+                    test.expect(!station.running() && station.progress() == 2 && stock.equals(station.contents())
+                        && "Rock_Basalt".equals(Blocks.type(world, at.x + 2, at.y + 1, at.z).getId()),
+                        "the second Creative block needs no supply and leaves the drawing alone");
+                    then.run();
+                });
             });
         });
     }

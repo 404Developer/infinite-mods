@@ -350,6 +350,18 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("DisplayRange", Codec.INTEGER),
             (s, v) -> s.displayRange = Math.clamp(v, 1, 256), s -> s.displayRange)
         .documentation("Maximum distance from a Display Link to a board, number tube or indicator lamp in blocks.").add()
+        .append(new KeyedCodec<>("PrinterIntervalTicks", Codec.INTEGER),
+            (s, v) -> s.printerIntervalTicks = Math.clamp(v, 4, 300), s -> s.printerIntervalTicks)
+        .documentation("Ticks between printer shots in Survival. The block must arrive before the next shot.").add()
+        .append(new KeyedCodec<>("PrinterScanBudget", Codec.INTEGER),
+            (s, v) -> s.printerScanBudget = Math.clamp(v, 1, 1024), s -> s.printerScanBudget)
+        .documentation("Maximum planned cells the printer examines in one survival step, including skipped cells.").add()
+        .append(new KeyedCodec<>("CreativePrintBudget", Codec.INTEGER),
+            (s, v) -> s.creativePrintBudget = Math.clamp(v, 1, 1024), s -> s.creativePrintBudget)
+        .documentation("Maximum planned cells per Creative placement step for both scrolls and printers.").add()
+        .append(new KeyedCodec<>("PrinterCheckBudget", Codec.INTEGER),
+            (s, v) -> s.printerCheckBudget = Math.clamp(v, 16, 4096), s -> s.printerCheckBudget)
+        .documentation("Maximum planned cells checked per pass when previewing or confirming a print site.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -525,6 +537,11 @@ public final class KineticSettings {
     private int pairedGripReach = 12;
     private int displayRange = 64;
 
+    private int printerIntervalTicks = 15;
+    private int printerScanBudget = 64;
+    private int creativePrintBudget = 256;
+    private int printerCheckBudget = 1024;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -627,6 +644,10 @@ public final class KineticSettings {
     public int gripReach() { return gripReach; }
     public int pairedGripReach() { return Math.max(gripReach, pairedGripReach); }
     public int displayRange() { return displayRange; }
+    public int printerIntervalTicks() { return printerIntervalTicks; }
+    public int printerScanBudget() { return printerScanBudget; }
+    public int creativePrintBudget() { return creativePrintBudget; }
+    public int printerCheckBudget() { return printerCheckBudget; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
