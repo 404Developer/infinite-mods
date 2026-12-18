@@ -30,6 +30,8 @@ import com.hypixel.hytale.protocol.packets.player.ClientReady;
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.protocol.packets.world.CancelParticleSystems;
+import com.hypixel.hytale.protocol.packets.player.ShowTriggerVolumePastePrefabPreview;
+import com.hypixel.hytale.protocol.packets.player.HideTriggerVolumePastePrefabPreview;
 import com.hypixel.hytale.protocol.packets.world.SpawnParticleSystem;
 import com.hypixel.hytale.server.core.auth.PlayerAuthentication;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -82,6 +84,8 @@ final class PretendPlayer {
     /** What takes what they send. */
     private volatile ConnectionHandler game;
     private volatile boolean invited;
+    volatile ShowTriggerVolumePastePrefabPreview blueprint;
+    final AtomicInteger projections = new AtomicInteger();
     private boolean readyToJoin;
     private boolean readyToPlay;
 
@@ -330,6 +334,11 @@ final class PretendPlayer {
             if (keepsUp) {
                 confirm();
             }
+        } else if (packet instanceof ShowTriggerVolumePastePrefabPreview model) {
+            blueprint = model;
+            projections.incrementAndGet();
+        } else if (packet instanceof HideTriggerVolumePastePrefabPreview) {
+            blueprint = null;
         } else if (packet instanceof SpawnParticleSystem effect && effect.position != null) {
             String seen = effect.particleSystemId + " " + effect.position.x + " " + effect.position.y + " " + effect.position.z;
             particles.add(seen);

@@ -33,6 +33,7 @@ public final class Blueprints {
         BlueprintArchive.setup(plugin.getDataDirectory());
         StorageLayers.type = plugin.getEntityStoreRegistry().registerResource(StorageLayers.class, StorageLayers::new);
         plugin.getEntityStoreRegistry().registerSystem(new StorageLayers.Observe());
+        BlueprintGhosts.type = plugin.getEntityStoreRegistry().registerResource(BlueprintGhosts.class, BlueprintGhosts::new);
         LiveMirror.type = plugin.getEntityStoreRegistry().registerResource(LiveMirror.class, LiveMirror::new);
         plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.Observe());
         plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.ObserveBreak());
@@ -80,6 +81,7 @@ public final class Blueprints {
                 if (station.display(world, projections, pos)) showing.add(pos);
             }
             projections.keep(world, showing.toLongArray());
+            world.getEntityStore().getStore().getResource(BlueprintGhosts.type).finish(world);
         });
     }
 

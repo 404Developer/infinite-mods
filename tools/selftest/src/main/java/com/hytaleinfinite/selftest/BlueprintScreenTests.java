@@ -1,6 +1,11 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.builtin.crafting.CraftingPlugin;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hytaleinfinite.api.interaction.BlockHit;
+import org.joml.Vector3d;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.protocol.BenchType;
@@ -134,15 +139,47 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             bag.setItemStackForSlot((short) 1, new ItemStack(STONE, 4));
             bag.setItemStackForSlot((short) 2, new ItemStack(PLAN, 1));
             bag.setItemStackForSlot((short) 3, new ItemStack(BlueprintStation.POWDER));
-            player.open(page);
-            exercise(player, printer, bag, bar, () -> {
-                bag.clear();
-                bar.clear();
-                Containers.copy(savedBag, bag);
-                Containers.copy(savedBar, bar);
-                clear();
-                then.run();
+            handPreview(player, plan, () -> {
+                player.open(page);
+                exercise(player, printer, bag, bar, () -> {
+                    bag.clear();
+                    bar.clear();
+                    Containers.copy(savedBag, bag);
+                    Containers.copy(savedBar, bar);
+                    clear();
+                    then.run();
+                });
             });
+        });
+    }
+
+    private void handPreview(PretendPlayer player, ItemStack plan, Runnable then) {
+        var actor = player.ref().getReference();
+        var store = actor.getStore();
+        var head = store.getComponent(actor, HeadRotation.getComponentType());
+        var previous = new Rotation3f(head.getRotation());
+        var hotbar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var active = hotbar.getActiveSlot();
+        Blocks.place(world, x + 4, y + 1, z + 8, STONE, RotationTuple.NONE);
+        head.setRotation(Rotation3f.lookAt(BlockHit.eye(store, actor), new Vector3d(x + 4.5, y + 1.5, z + 8.5)));
+        hotbar.getInventory().setItemStackForSlot((short) 0, plan);
+        if (active != 0) hotbar.setActiveSlot((byte) 0, actor, store);
+        int sent = player.projections.get();
+        test.later(17, () -> {
+            var model = player.blueprint;
+            test.expect(model != null && model.blocksChange.length == STRIP.size() && model.position.x() == x + 4
+                && model.position.y() == y + 1 && model.position.z() == z + 7
+                && model.blocksChange[5].block == BlockType.getAssetMap().getIndex(STRIP.getLast())
+                && player.projections.get() == sent + 1 && Blocks.type(world, x + 4, y + 1, z + 7) == BlockType.EMPTY,
+                "one handheld model packet with six actual blocks, aimed at the near face, without a world edit");
+            hotbar.getInventory().clear();
+            if (active != 0) hotbar.setActiveSlot(active, actor, store);
+            head.setRotation(previous);
+            Blocks.place(world, x + 4, y + 1, z + 8, "air", RotationTuple.NONE);
+        });
+        test.later(24, () -> {
+            test.expect(player.blueprint == null, "stowing the scroll clears the private model");
+            then.run();
         });
     }
 
@@ -196,10 +233,15 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         });
         test.later(28, () -> {
             test.expect(!player.hasPage(), "close the controls to see the outlines");
+            var model = player.blueprint;
+            test.expect(model != null && model.position.x() == x + 6 && model.position.y() == y + 1 && model.position.z() == z + 3
+                && model.blocksChange.length == 6 && model.blocksChange[0].z == 5 && model.blocksChange[0].x == 0
+                && model.blocksChange[0].rotation != 0, "a station projects actual block ids, transformed coordinates and rotations");
             player.open(open(player.ref(), 4));
         });
         test.later(32, () -> player.click("Print"));
         test.later(38, () -> {
+            test.expect(player.blueprint == null, "printing withdraws the model preview");
             test.expect(printer.shots() == 399 && player.text("PreviewTip").contains("399"),
                 "the screen reports the remaining loaded placements");
             test.expect(printer.running() && printer.progress() == 1 && player.seen().contains("#Fill0")

@@ -244,6 +244,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("PrinterPlacementsPerPowder", Codec.INTEGER),
             (s, v) -> s.printerPlacementsPerPowder = Math.clamp(v, 0, 65535), s -> s.printerPlacementsPerPowder)
         .documentation("Successful survival placements per Boom Powder at a Blueprint Printer or Symmetry Mirror. Set to zero to disable fuel.").add()
+        .append(new KeyedCodec<>("BlueprintGhosts", Codec.BOOLEAN),
+            (s, v) -> s.blueprintGhosts = v, s -> s.blueprintGhosts)
+        .documentation("Show the player a block-model preview at a printer or while holding a completed Blueprint.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -368,6 +371,8 @@ public final class KineticSettings {
 
     private int printerPlacementsPerPowder = 400;
 
+    private boolean blueprintGhosts = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -435,6 +440,7 @@ public final class KineticSettings {
     public boolean trainCrashes() { return trainCrashes; }
     public boolean requireTrainConductor() { return requireTrainConductor; }
     public int printerPlacementsPerPowder() { return printerPlacementsPerPowder; }
+    public boolean blueprintGhosts() { return blueprintGhosts; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

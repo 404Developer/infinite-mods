@@ -386,6 +386,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                     stop("Visit the printer · Preview to resume");
                 } else if (!running) {
                     if (!active.show(world, player)) stop("Preview ended · Preview again");
+                    else player.getStore().getResource(BlueprintGhosts.type).request(active);
                 } else if (!paused && (delay == 0 || --delay == 0)) {
                     int before = cursor;
                     advance(world, x, y, z, active);

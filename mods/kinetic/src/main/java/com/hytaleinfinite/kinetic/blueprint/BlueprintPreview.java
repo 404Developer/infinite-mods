@@ -30,6 +30,8 @@ final class BlueprintPreview {
     private static final int REFRESH = 36;
     private static final int BATCH = 32;
 
+    private static final java.util.concurrent.atomic.AtomicLong sequence = new java.util.concurrent.atomic.AtomicLong();
+    final long order = sequence.incrementAndGet();
     final PlayerRef viewer;
     final BlueprintPlan layout;
     final BitSet present = new BitSet();
@@ -71,6 +73,8 @@ final class BlueprintPreview {
                 || store.getComponent(ref, DeathComponent.getComponentType()) != null) return null;
         return store.getComponent(ref, TransformComponent.getComponentType()) == null ? null : ref;
     }
+
+    Vector3i targetOrigin() { return new Vector3i(origin); }
 
     Vector3i target(int index) {
         var cell = layout.cells().get(index);
