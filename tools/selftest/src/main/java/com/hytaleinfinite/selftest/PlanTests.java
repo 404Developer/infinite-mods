@@ -1,0 +1,92 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.ui.BlockScreen;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.blueprint.CraftingPlan;
+import com.hytaleinfinite.kinetic.instruments.InstrumentPlacement;
+import java.util.List;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.selftest.BlueprintScreenTests.count;
+
+record PlanTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String STAIRS = "Kinetic_Riveted_Stairs";
+    private static final String CASING = "Kinetic_Riveted_Casing";
+
+    private void grid(int side) {
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
+            if (side == 0 || i < side && j < side && Math.max(i, j) == side - 1) {
+                Blocks.place(world, x + i, y + j, z, side == 0 ? "air" : CraftingPlan.ID, RotationTuple.NONE);
+            }
+        }
+    }
+
+    void run(PretendPlayer player, ItemContainer bag, ItemContainer bar, Runnable then) {
+        var at = new Vector3i(x, y, z);
+        for (var face : Direction.ALL) {
+            var turn = InstrumentPlacement.align(world, at, CraftingPlan.ID, face, RotationTuple.NONE);
+            test.expect(turn != null && Direction.of(Blocks.rotate(turn, 0, 0, 1)) == face, "plan faces " + face);
+        }
+        bag.clear();
+        bar.clear();
+        bag.setItemStackForSlot((short) 0, new ItemStack(CASING, 13));
+        grid(1);
+        test.later(5, () -> {
+            var sheet = CraftingPlan.at(world, x, y, z);
+            if (!test.expect(sheet != null && sheet.side(world, at) == 1 && sheet.use(world, player.ref(), at, false, false),
+                    "a single blank plan opens its picker")) {
+                grid(0);
+                then.run();
+                return;
+            }
+            grid(2);
+            test.later(4, () -> {
+                test.expect(sheet.side(world, at) == 2, "a two by two square holds four bookmarks");
+                grid(3);
+                player.type("Search", "Riveted stairs");
+            });
+            test.later(9, () -> {
+                test.expect(sheet.side(world, at) == 3 && CraftingPlan.at(world, x + 2, y + 2, z)
+                        .side(world, new Vector3i(x + 2, y + 2, z)) == 3, "all nine mounted plans share the square");
+                test.expect(player.slots("Results0").contains("4 " + STAIRS), "filter the output grid");
+                player.click("Results0", 0, false);
+            });
+            test.later(14, () -> {
+                test.expect(player.slots("Output").equals(List.of("4 " + STAIRS)) && "13 / 3".equals(player.text("Count0")),
+                    "a plan previews the visitor's real supplies");
+                player.click("Pin");
+            });
+            test.later(19, () -> {
+                var saved = CraftingPlan.CODEC.decode(CraftingPlan.CODEC.encode(sheet, new ExtraInfo()), new ExtraInfo());
+                test.expect(STAIRS.equals(saved.recipe()) && saved.recipe().equals(sheet.clone().recipe())
+                    && CraftingPlan.at(world, x + 1, y, z).recipe().isEmpty(), "each recipe survives reload independently");
+                player.click(BlockScreen.CLOSE);
+            });
+            test.later(24, () -> {
+                test.expect(sheet.use(world, player.ref(), at, false, false) && count(STAIRS, bag, bar) == 4
+                    && count(CASING, bag, bar) == 10 && !player.hasPage(), "use directly for one batch");
+            });
+            test.later(68, () -> {
+                test.expect(sheet.use(world, player.ref(), at, false, true) && count(STAIRS, bag, bar) == 16
+                    && count(CASING, bag, bar) == 1 && !player.hasPage(), "crouch and use buys the remaining three batches");
+                test.expect(sheet.use(world, player.ref(), at, true, false) && player.hasPage(), "edit a pinned plan");
+            });
+            test.later(73, () -> player.click("Clear"));
+            test.later(78, () -> {
+                test.expect(sheet.recipe().isEmpty(), "clear the bookmark without changing another sheet");
+                player.click(BlockScreen.CLOSE);
+                grid(0);
+            });
+            test.later(83, () -> {
+                test.expect(!sheet.use(world, player.ref(), at, true, false), "removed plans ignore queued actions");
+                then.run();
+            });
+        });
+    }
+}

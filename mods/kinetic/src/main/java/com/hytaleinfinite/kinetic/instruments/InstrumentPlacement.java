@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.instruments;
 
 import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
+import com.hytaleinfinite.kinetic.blueprint.CraftingPlan;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.dependency.Dependency;
 import com.hypixel.hytale.component.dependency.Order;
@@ -59,7 +60,8 @@ public final class InstrumentPlacement extends EntityEventSystem<EntityStore, Pl
             return;
         }
         if (!Instruments.WIRELESS.equals(key) && !Instruments.isBell(key) && !Instruments.TUBE.equals(key) && !Instruments.BOARD.equals(key)
-            && !Instruments.OBSERVER.equals(key) && !Instruments.SIGN.equals(key) && !Instruments.PLACARD.equals(key)) return;
+            && !Instruments.OBSERVER.equals(key) && !Instruments.SIGN.equals(key) && !Instruments.PLACARD.equals(key)
+            && !CraftingPlan.ID.equals(key)) return;
         var movement = chunk.getComponent(index, MovementStatesComponent.getComponentType());
         var states = movement == null ? null : movement.getMovementStates();
         if (states != null && states.crouching) return;
@@ -115,7 +117,7 @@ public final class InstrumentPlacement extends EntityEventSystem<EntityStore, Pl
         for (var turn : RotationTuple.VALUES) {
             Direction up = Direction.of(Blocks.rotate(turn, 0, 1, 0));
             Direction nose = Direction.of(Blocks.rotate(turn, 0, 0, 1));
-            boolean panel = Instruments.SIGN.equals(key) || Instruments.PLACARD.equals(key);
+            boolean panel = Instruments.SIGN.equals(key) || Instruments.PLACARD.equals(key) || CraftingPlan.ID.equals(key);
             if ((observer || panel ? nose : up) != outward) continue;
             if (panel) {
                 if (outward.dy == 0 && up == Direction.UP || outward.dy != 0 && up == front) return turn;

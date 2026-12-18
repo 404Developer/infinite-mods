@@ -1,0 +1,78 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Crafting_Plan.name",
+    "Description": "kinetic.items.Kinetic_Crafting_Plan.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Crafting_Plan.png",
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Crafting_Plan_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Crafting_Plan_Held.png",
+  "Scale": 1.0,
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Paper",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Kinetic_Plate_Copper",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "DoublePipe",
+    "CustomModel": "Blocks/Infinite/Kinetic/Blueprints/Crafting_Plan.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Blueprints/Crafting_Plan.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Crafting_Plan",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#244D8F",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticCraftingPlan": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.craftingPlan",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticCraftingPlanUse"
+          }
+        ]
+      }
+    }
+  }
+}

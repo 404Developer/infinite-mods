@@ -164,7 +164,7 @@ public final class WorkshopKit {
     }
 
     @Nullable
-    static Ref<EntityStore> live(World world, PlayerRef player) {
+    public static Ref<EntityStore> live(World world, PlayerRef player) {
         var ref = player.getReference();
         var store = world.getEntityStore().getStore();
         return player.isValid() && ref != null && ref.isValid() && ref.getStore() == store

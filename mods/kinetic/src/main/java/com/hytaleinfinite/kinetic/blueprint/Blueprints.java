@@ -35,6 +35,10 @@ public final class Blueprints {
         plugin.getEntityStoreRegistry().registerSystem(new StorageLayers.Observe());
         LiveMirror.type = plugin.getEntityStoreRegistry().registerResource(LiveMirror.class, LiveMirror::new);
         plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.Observe());
+        CraftingPlan.type = plugin.getChunkStoreRegistry().registerComponent(
+            CraftingPlan.class, "KineticCraftingPlan", CraftingPlan.CODEC);
+        plugin.getCodecRegistry(Interaction.CODEC)
+            .register("KineticCraftingPlanUse", CraftingPlan.Use.class, CraftingPlan.Use.CODEC);
         BlueprintStation.type = plugin.getChunkStoreRegistry().registerComponent(
             BlueprintStation.class, BlueprintStation.ID, BlueprintStation.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC)
@@ -58,6 +62,7 @@ public final class Blueprints {
     }
 
     public static void start(KineticPlugin plugin) {
+        CraftingPlan.start(plugin);
         var stations = new BlockTracker(BlueprintStation.type) {};
         plugin.getChunkStoreRegistry().registerSystem(stations);
         plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(BlueprintStation.type, BlueprintStation::contents) {});

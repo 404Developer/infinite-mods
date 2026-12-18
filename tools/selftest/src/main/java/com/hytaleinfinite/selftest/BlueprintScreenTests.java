@@ -352,7 +352,8 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
                     && count("Rock_Stone", bag, bar) == 0 && markedLog.equals(bag.getItemStack((short) 2))
                     && count("Wood_Oak_Trunk", bag, bar) == 3, "charge six logs across stacks and three rock · " + result);
             }
-            archive(player, printer, bag, done);
+            new PlanTests(test, world, x + 4, y + 1, z + 8).run(player, bag, bar,
+                () -> archive(player, printer, bag, done));
         });
     }
 
@@ -422,7 +423,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         });
     }
 
-    private static int count(String id, ItemContainer... pockets) {
+    static int count(String id, ItemContainer... pockets) {
         return List.of(pockets).stream().flatMap(p -> Containers.stacks(p).stream())
             .filter(stack -> id.equals(stack.getItemId())).mapToInt(ItemStack::getQuantity).sum();
     }

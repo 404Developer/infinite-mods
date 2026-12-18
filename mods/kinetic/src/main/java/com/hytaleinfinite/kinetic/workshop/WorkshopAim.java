@@ -25,7 +25,7 @@ public final class WorkshopAim {
 
     private WorkshopAim() {}
 
-    static boolean visible(World world, Ref<EntityStore> ref, Vector3i block) {
+    public static boolean visible(World world, Ref<EntityStore> ref, Vector3i block) {
         var eye = BlockHit.eye(ref.getStore(), ref);
         if (eye == null) {
             return false;

@@ -386,6 +386,56 @@ def item(name):
     write_json(b.KINETIC / f"Server/Item/Items/Infinite/{key}.json", data)
 
 
+def crafting_plan():
+    key = "Kinetic_Crafting_Plan"
+    base = FOLDER + "Crafting_Plan"
+    b._made[0] = 42680
+    nodes = [
+        part("Back", (0, 16, -15), (30, 30, 2), GRAPHITE),
+        part("Paper", (0, 16, -13), (26, 26, 2), COBALT, front=drawing()),
+        part("Roll", (0, 30, -12), (26, 2, 4), IVORY),
+        part("Weight", (0, 2, -12), (26, 2, 4), COPPER),
+        part("Clip", (0, 30, -9), (8, 4, 2), BRASS),
+        part("Tab", (0, 30, -7.5), (4, 2, 1), STEEL),
+    ]
+    for i, x in enumerate((-14, 14)):
+        nodes.append(part(f"Edge{i}", (x, 16, -12), (2, 26, 4), STEEL))
+        for j, y in enumerate((2, 30)):
+            nodes.append(part(f"Cap{i}{j}", (x, y, -12), (4, 4, 6), BRASS))
+            nodes.append(part(f"Pin{i}{j}", (x, y, -8.5), (2, 2, 1), GRAPHITE))
+    held = Model(nodes)
+    held.pack()
+    b.write_report(key, held, px.KINETIC)
+    common = b.KINETIC / "Common"
+    b.write_small_json(common / (base + ".blockymodel"), held.to_json())
+    save_png(held.texture, common / (base + ".png"))
+    icon = f"Icons/ItemsGenerated/{key}.png"
+    save_png(render_icon(held, yaw=-20, pitch=10), common / icon)
+    write_json(b.KINETIC / f"Server/Item/Block/Hitboxes/Infinite/{key}.json",
+               hitbox_json([((-16, 0, -16), (16, 32, -8))]))
+    write_json(b.KINETIC / f"Server/Item/Items/Infinite/{key}.json", {
+        "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
+        "Categories": ["Infinite.Building"],
+        "Icon": icon, "PlayerAnimationsId": "Block",
+        **b.held_item(b.KINETIC, key, held, miniature=True, center_height=True),
+        "Recipe": {
+            "Input": [{"ItemId": "Kinetic_Paper", "Quantity": 4}, {"ItemId": "Kinetic_Plate_Copper", "Quantity": 1},
+                      {"ItemId": "Ingredient_Crystal_Cyan", "Quantity": 1}],
+            "OutputQuantity": 4,
+            "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
+        },
+        "BlockType": {
+            "Material": "Solid", "DrawType": "Model", "Opacity": "Transparent", "VariantRotation": "DoublePipe",
+            "CustomModel": base + ".blockymodel", "CustomModelTexture": [{"Texture": base + ".png", "Weight": 1}],
+            "HitboxType": key, "BlockSoundSetId": "Metal", "BlockParticleSetId": "Metal", "ParticleColor": "#244D8F",
+            "Gathering": {"Breaking": {"GatherType": "Benches"}},
+            "BlockEntity": {"Components": {"KineticCraftingPlan": {}}},
+            "InteractionHint": "kinetic.interactionHints.craftingPlan",
+            "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [{"Type": "KineticCraftingPlanUse"}]}},
+        },
+    })
+
+
 def build_blueprints():
     from infinite_art.blueprint_screen import build_screen
 
@@ -395,6 +445,7 @@ def build_blueprints():
         for name in COSTS:
             item(name)
         target_outline()
+        crafting_plan()
         build_screen()
     finally:
         b._made[0] = saved
