@@ -292,6 +292,22 @@ record GuideSceneTests(SelfTest test) {
                         .filter(p -> p.item().equals("Kinetic_Paper")).count() == 2
                         && GuideScene.frame(lesson, 1, 4).pieces().getLast().name().equals("water"),
                     "a pair of wet sheets gives water back");
+                case "ores" -> {
+                    int bonus = 0;
+                    for (int i = 0; i < 4; i++) {
+                        var frame = GuideScene.frame(lesson, 0, 4 * i + 3);
+                        bonus += frame.pieces().stream().anyMatch(p -> p.name().equals("extra")) ? 1 : 0;
+                    }
+                    test.expect(bonus == 3, "show a single drop as well as a double from copper ore");
+                }
+                case "wrapping" -> test.expect(GuideScene.frame(lesson, 1, 4).pieces().getLast().item().equals("Kinetic_Riveted_Casing")
+                        && GuideScene.frame(lesson, 2, 4).pieces().getLast().item().equals("Kinetic_Lacquer_Casing"),
+                    "bronze and brass wrap the same blank in different finishes");
+                case "tempering", "rugged", "circuits" -> {
+                    var last = GuideScene.frame(lesson, 2, 4).pieces();
+                    test.expect(last.getLast().item().equals(lesson.steps().get(2).item()),
+                        "the last press makes the named part · " + lesson.key());
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

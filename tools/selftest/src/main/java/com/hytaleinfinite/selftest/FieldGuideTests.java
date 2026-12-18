@@ -209,6 +209,11 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         topics("flours", "Rice_Flour", "Potato_Starch", "Corn_Kernels");
         topics("pies", "Cornmeal", "Pie_Crust", "Raw_Apple_Pie", "Raw_Meat_Pie", "Raw_Pumpkin_Pie");
         topics("paperwork", "Paper_Pulp", "Paper");
+        topics("wrapping", "Plate_Bronze", "Plate_Brass");
+        topics("rugged", "Braced_Plate", "Half_Frame", "Braced_Frame", "Rugged_Frame");
+        topics("tempering", "Molten_Blank", "Folded_Blank", "Tempered_Sheet");
+        topics("circuits", "Plate_Copper", "Plate_Gold", "Traced_Plate", "Crystal_Board", "Control_Circuit");
+        topics("precision", "Unfinished_Drive");
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null

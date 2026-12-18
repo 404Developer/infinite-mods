@@ -127,6 +127,11 @@ public final class GuideBook {
             case "Kinetic_Rice_Flour", "Kinetic_Potato_Starch", "Kinetic_Corn_Kernels" -> "flours";
             case "Kinetic_Cornmeal", "Kinetic_Pie_Crust", "Kinetic_Raw_Apple_Pie", "Kinetic_Raw_Meat_Pie", "Kinetic_Raw_Pumpkin_Pie" -> "pies";
             case "Kinetic_Paper_Pulp", "Kinetic_Paper" -> "paperwork";
+            case "Kinetic_Plate_Bronze", "Kinetic_Plate_Brass" -> "wrapping";
+            case "Kinetic_Braced_Plate", "Kinetic_Half_Frame", "Kinetic_Braced_Frame", "Kinetic_Rugged_Frame" -> "rugged";
+            case "Kinetic_Molten_Blank", "Kinetic_Folded_Blank", "Kinetic_Tempered_Sheet" -> "tempering";
+            case "Kinetic_Plate_Copper", "Kinetic_Plate_Gold", "Kinetic_Traced_Plate", "Kinetic_Crystal_Board", "Kinetic_Control_Circuit" -> "circuits";
+            case "Kinetic_Unfinished_Drive" -> "precision";
             default -> construction(block);
         };
         Lesson first = null;
@@ -163,6 +168,8 @@ public final class GuideBook {
                 }
             }
         }
+        if (block.startsWith("Crushed_")) return "ores";
+        if (block.startsWith("Stripped_")) return "wrapping";
         if (block.startsWith("Zinc_Ore_")) return "zinc";
         if (block.startsWith("Copperwork_")) return "roof";
         if (block.startsWith("Cladding_")) return "cladding";
@@ -1368,6 +1375,51 @@ public final class GuideBook {
                 "Compact two pulp at a time with a Press. Each pair makes two sheets and returns 250 mB of water. Pump the water back for reuse."),
             step("Address_Tag", "Write",
                 "Craft a sheet with a copper bar at a Workbench for an Address Tag. Press F with paper on a Display Board to change its lettering.")),
+        lesson("ores", "Wash crushed ore", Section.PRODUCTION, Scene.GEARS,
+            "wash ore crushing wheel smelt copper iron gold silver cobalt prisma adamantite thorium mithril onyxium fan byproduct",
+            "A furnace smelts crushed ore directly. Washing gives a chance at a second material.",
+            step("Crushing_Wheel", "Crush",
+                "Feed copper ore between two inward-turning Crushing Wheels. One Crushed Copper is guaranteed. A second has a 75% chance."),
+            step("Crushed_Copper", "Wash",
+                "Blow air through a Mist Screen onto the Crushed Copper. Each piece gives a copper bar and a 50% chance of clay."),
+            step("Crushed_Iron", "Repeat",
+                "Try Crushed Iron next. Each piece gives an iron bar and a 75% chance of an iron stud. Check Recipes for other metals.")),
+        lesson("wrapping", "Make a casing", Section.PRODUCTION, Scene.PRESS,
+            "stripped trunks saw hardwood log wrapping plate brass bronze copper gold iron polished lens deployer finish",
+            "Right-click a stripped log with a plate or a Polished Lens. You can also wrap a blank on a Depot.",
+            step("Stripped_Hardwood", "Strip",
+                "Pass a hardwood trunk across a Mechanical Saw once to strip it. Save that piece for a casing. A second cut gives six planks instead."),
+            step("Plate_Bronze", "Wrap",
+                "Put the stripped piece on a Depot. Use a Bronze Plate for a Riveted Casing. A Deployer can apply the plate too."),
+            step("Plate_Brass", "Finish",
+                "Try brass for Lacquer, iron for Steel, copper for Verdigris, gold for Gilt or a Polished Lens for Porcelain. Choose one per blank.")),
+        lesson("rugged", "Brace a frame", Section.PRODUCTION, Scene.PRESS,
+            "braced plate half frame rugged assembly line iron twice deployer press Flywheel",
+            "Keep the marked workpiece moving through the operations. An iron bar is needed for each brace.",
+            step("Braced_Plate", "First brace",
+                "Use a Deployer to apply one iron bar to an Iron Plate. Send the Braced Plate under a powered Press."),
+            step("Half_Frame", "Second",
+                "Apply another iron bar to the Half Frame with a Deployer. Check the workpiece for the next operation."),
+            step("Rugged_Frame", "Finish",
+                "Press the Braced Frame once for a Rugged Frame. Use the finished part for a Work Carriage or a compact Flywheel recipe.")),
+        lesson("tempering", "Temper a sheet", Section.PRODUCTION, Scene.HEAT,
+            "folded blank molten blank tempered sheet lava cooled magma rugged frame spout iron plate",
+            "Keep the same blank through two press strokes. Send it back under the Press or add a second Press.",
+            step("Molten_Blank", "Pour",
+                "Set Cooled Magma on a Depot under a Spout. Supply 500 mB of lava to start a Molten Blank."),
+            step("Folded_Blank", "Fold",
+                "Press the Molten Blank once. The Folded Blank still needs one more stroke to close the rim."),
+            step("Tempered_Sheet", "Seal",
+                "Press the folded piece again to seal the sheet. Use a Deployer to apply an Iron Plate to the Tempered Sheet for a Rugged Frame.")),
+        lesson("circuits", "Make a circuit", Section.PRODUCTION, Scene.PRESS,
+            "control circuit traced plate copper plate gold cyan crystal board sequenced gearshift brass ferrule line",
+            "Use a circuit with a Brass Ferrule in the Mechanical Crafter for a Sequenced Gearshift.",
+            step("Plate_Copper", "Base",
+                "Press a copper bar into a Copper Plate. Set the plate down on a Depot or feed it along a belt."),
+            step("Plate_Gold", "Trace",
+                "Fit a Gold Plate to the Copper Plate using a Deployer. Apply a Cyan Crystal to the Traced Plate to make a Crystal Board."),
+            step("Control_Circuit", "Seal",
+                "Drive a Press two blocks over the work surface. One stroke turns the Crystal Board into a Control Circuit.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",
