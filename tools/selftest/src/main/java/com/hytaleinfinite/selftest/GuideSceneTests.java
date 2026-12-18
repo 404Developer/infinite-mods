@@ -49,6 +49,32 @@ record GuideSceneTests(SelfTest test) {
         return book;
     }
 
+    void configured() {
+        var book = GuideIndex.read("en-US").lessons();
+        var tips = new java.util.HashMap<String, String>();
+        for (var page : book) {
+            String text = page.tip();
+            for (var step : page.steps()) text += " " + step.text();
+            tips.put(page.key(), text);
+        }
+        test.expect(book.stream().allMatch(l -> GuideBook.lines(l.tip()).size() <= 3
+                && l.steps().stream().allMatch(s -> GuideBook.lines(s.text()).size() <= 5)),
+            "configured instructions stay inside the guide");
+        test.expect(tips.get("wind").contains("12") && tips.get("wind").contains("22 RPM")
+                && tips.get("wind").contains("per RPM · 4") && tips.get("chain").contains("27"),
+            "show the configured sail requirements, RPM cap and chain load count");
+        test.expect(tips.get("pump").endsWith("within 1 block.") && tips.get("post").contains("41 blocks")
+                && tips.get("remote").contains("40 blocks") && tips.get("display").contains("4 blocks."),
+            "the pump, delivery, radio and display ranges come from this world");
+        test.expect(tips.get("carttypes").contains("4096 blocks") && tips.get("grades").contains("4 blocks."),
+            "the fuel and controller distances reflect train settings");
+        test.expect(tips.get("wrench").contains("extension is off") && tips.get("zinc").contains("deposits are disabled"),
+            "recommend hand placement and an alternate ore supply when features are disabled");
+        test.expect(tips.get("precision").contains("single pass") && tips.get("precision").contains("always gives")
+                && !tips.get("precision").contains("Unfinished"),
+            "a guaranteed single pass needs no return loop");
+    }
+
     void check() {
         coverage();
         var options = KineticSettings.CODEC.decode(BsonDocument.parse("""

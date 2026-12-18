@@ -209,6 +209,23 @@ public final class GuideBook {
         return lines;
     }
 
+    private static String blocks(int n) {
+        return n + (n == 1 ? " block" : " blocks");
+    }
+
+    private static String driveResult(KineticSettings settings) {
+        int passes = settings.precisionPasses(), chance = settings.precisionYieldPercent();
+        String count = passes == 1 ? "Press the core once. " : "Press the core on each of " + passes + " passes. ";
+        return count + switch (chance) {
+            case 0 -> "The final press always returns a part. This server has disabled precision output.";
+            case 100 -> "The final press always gives a Precision Drive.";
+            default -> "The final press has a " + chance + "% chance to give a Precision Drive. Otherwise it returns a part.";
+        };
+    }
+
+    // These settings are installed once at plugin setup, before the book is opened.
+    private static final KineticSettings SETTINGS = KineticSettings.current();
+
     public static final List<Lesson> LESSONS = List.of(
         lesson("drive", "Your first drive", Section.POWER, Scene.DRIVE,
             "starter beginner rpm gauge crank basics power",
@@ -242,13 +259,14 @@ public final class GuideBook {
 
         lesson("wind", "Raising a windmill", Section.POWER, Scene.WIND,
             "sail rotor glue wind",
-            "Each eight sails add 1 RPM, up to 16. Wrench to reverse.",
+            "Sails per RPM · " + SETTINGS.sailsPerRpm() + ". Top speed · "
+                + Math.min(SETTINGS.windmillMaxRpm(), SETTINGS.maxRotationSpeed()) + " RPM. Wrench to reverse.",
             step("Windmill_Bearing", "Hub",
                 "Fix a Windmill Bearing facing out of a tower. The back feeds the drive shaft inside."),
             step("Sail_Frame", "Frame",
                 "Build the rotor out from the nose. Glue its sails and spokes to the block on the nose with Assembly Glue."),
             step("Sail", "Sails",
-                "Fit at least eight sails. Press F on the bearing to run. Stop it with F before changing the rotor.")),
+                "Minimum sail count · " + SETTINGS.minimumSails() + ". Press F on the bearing to run. Stop it with F before changing the rotor.")),
 
         lesson("controls", "Clutch and direction", Section.POWER, Scene.DRIVE,
             "reverse gearbox stop speed controller",
@@ -294,7 +312,10 @@ public final class GuideBook {
             "ore grit crush calcite stone limestone basalt slate shale sandstone volcanic brass billet",
             "On explored ground, mill calcite rubble for Zinc Grit.",
             step("Zinc_Ore_Stone", "Ore",
-                "Look for pale blue crystals in fresh underground rock. By default, deposits form between heights 8 and 95."),
+                SETTINGS.zincVeins() == 0 || SETTINGS.zincMinHeight() > SETTINGS.zincMaxHeight()
+                    ? "New zinc deposits are disabled. Look in older mines or mill calcite rubble."
+                    : "Look for pale blue crystals in fresh rock between heights " + SETTINGS.zincMinHeight()
+                        + " and " + SETTINGS.zincMaxHeight() + "."),
             step("Raw_Zinc", "Mine",
                 "Break the ore for Raw Zinc and a piece of rock. A furnace smelts each chunk into a Zinc Bar."),
             step("Crushing_Wheel", "Bonus",
@@ -472,7 +493,7 @@ public final class GuideBook {
 
         lesson("post", "Deliver a parcel", Section.SUPPLY, Scene.BELT,
             "packager address postbox sealed package parcel",
-            "Stay within 64 blocks. A powered Postbox pauses deliveries.",
+            "Delivery range · " + blocks(SETTINGS.deliveryRange()) + ". A powered Postbox pauses deliveries.",
             step("Postbox", "Receive",
                 "Press F with the matching Address Tag on a Postbox. Place storage in front to catch arriving packages."),
             step("Delivery_Port", "Send",
@@ -488,7 +509,7 @@ public final class GuideBook {
             step("Glass_Fluid_Pipe", "Pipe",
                 "Align the Glass Fluid Pipe with the outlet. Wrench the pump if its arrow points toward the source."),
             step("Fluid_Tank", "Reach",
-                "Check the far tank with the Probe. Keep storage or the next driven pump within 16 blocks.")),
+                "Check the far tank with the Probe. Keep storage or the next driven pump within " + blocks(SETTINGS.pumpRange()) + ".")),
 
         lesson("valves", "Stop and filter a line", Section.SUPPLY, Scene.PIPE,
             "valve stop reverse wrench sample card steam oil water lava industrial filter pump head",
@@ -582,7 +603,7 @@ public final class GuideBook {
 
         lesson("chain", "Chain deliveries", Section.SUPPLY, Scene.BELT,
             "spool station shipping overhead",
-            "Each wheel has 20 hooks. A station holds 18 parcels. Use one spool per 2.5 blocks, rounded up.",
+            "Loads per wheel · " + SETTINGS.chainCapacity() + ". A station holds 18 parcels. Use one spool per 2.5 blocks, rounded up.",
             step("Chain_Conveyor", "Wheels",
                 "Run up to four lines per wheel, 2.5 to 32 blocks each. Climb up to 45°. Shaft power travels both ways."),
             step("Chain_Spool", "Join",
@@ -804,7 +825,10 @@ public final class GuideBook {
             "wrench setting pick up rotate turn case casing cover extend reach shaft cog cap",
             "Crouch to place a single shaft. Both bearings on an encased shaft stay connected.",
             step("Shaft", "Extend",
-                "Aim a second Shaft at the nearer half of a straight run. Use it to keep laying along the axle, up to 16 blocks away."),
+                SETTINGS.placementRange() == 0
+                    ? "Automatic extension is off here. Place each Shaft against the end of the previous one."
+                    : "Aim a second Shaft at the nearer half of a straight run. Use it to keep laying along the axle, up to "
+                        + blocks(SETTINGS.placementRange()) + " away."),
             step("Infinite_Wrench", "Wrench",
                 "Left-click a compatible part to turn it. Crouch and left-click to recover it. Use Ability 1 to choose a direction."),
             step("Riveted_Casing", "Cover",
@@ -842,13 +866,14 @@ public final class GuideBook {
 
         lesson("precision", "Assemble a precision drive", Section.PRODUCTION, Scene.PRESS,
             "automation brass sequence drive precision steps pass toothed disc core cogwheel shaft unfinished loop",
-            "Leave a gap below each working head. Return an Unfinished Drive to the first hand for another pass.",
+            SETTINGS.precisionPasses() == 1 ? "Leave a gap below each working head. A single pass is enough here."
+                : "Leave a gap below each working head. Return an Unfinished Drive to the first hand for another pass.",
             step("Toothed_Disc", "First hand",
                 "Start with a Brass Plate. Power a Deployer two blocks over the work and load a Cogwheel with F. Let the hand fit the gear."),
             step("Drive_Core", "Next hand",
                 "Send the Toothed Disc to a second Deployer holding a Shaft. The fitted assembly is a Drive Core."),
             step("Precision_Drive", "Press",
-                "Press the core. By default you repeat the sequence five times. The last press gives an 80% chance of a Precision Drive or returns one part.")),
+                driveResult(SETTINGS))),
 
         lesson("nozzle", "Spread and gather", Section.PRODUCTION, Scene.HEAT,
             "nozzle radial fan loose gather spread items blast draw suction reverse",
@@ -862,12 +887,12 @@ public final class GuideBook {
 
         lesson("dive", "Store air for a dive", Section.TOOLS, Scene.HOIST,
             "copper helmet pressure diving boots air capacity backtank recharge oxygen weighted suit",
-            "Base tank · " + KineticSettings.current().backtankMinutes() + " min. Fit up to three Capacity Runes to a placed tank for "
-                + KineticSettings.current().capacityRuneMinutes() + " min each.",
+            "Base tank · " + SETTINGS.backtankMinutes() + " min. Fit up to three Capacity Runes to a placed tank for "
+                + SETTINGS.capacityRuneMinutes() + " min each.",
             step("Copper_Backtank", "Tank",
                 "Right-click to set down a Backtank. Drive it from above to store air. Break it to take the charge with you. Left-click to wear it."),
             step("Diving_Helmet", "Helmet",
-                "Right-click a turning drive with the helmet for a " + KineticSettings.current().helmetMinutes()
+                "Right-click a turning drive with the helmet for a " + SETTINGS.helmetMinutes()
                     + "-minute reserve. Wear the helmet and a filled Backtank to use the tank first."),
             step("Diving_Boots", "Boots",
                 "Equip weighted boots to walk along the bottom and jump higher underwater. On a moving belt the boots help you stand still.")),
@@ -890,7 +915,7 @@ public final class GuideBook {
             step("Timer", "Apply",
                 "Crouch and right-click a second Timer with that clipboard. Compare both settings before connecting the second timer."),
             step("Extension_Grip", "Reach",
-                "Reach " + KineticSettings.current().gripReach() + " blocks with one grip, " + KineticSettings.current().pairedGripReach()
+                "Reach " + SETTINGS.gripReach() + " blocks with one grip, " + SETTINGS.pairedGripReach()
                     + " with two. Right-click a control or aim at a face with blocks in the next slot.")),
 
         lesson("land", "Shape a small site", Section.TOOLS, Scene.BUILD,
@@ -905,7 +930,7 @@ public final class GuideBook {
 
         lesson("toolbox", "Keep supplies close", Section.TOOLS, Scene.BUILD,
             "toolbox refills clipboard note grip remote build",
-            "Bring the toolbox within " + KineticSettings.current().toolboxRange() + " blocks for automatic refills.",
+            "Bring the toolbox within " + SETTINGS.toolboxRange() + " blocks for automatic refills.",
             step("Toolbox_Brass", "Toolbox",
                 "Wrench to select a drawer. Press F with a stack to store it. Crouch and press F to link that hotbar slot for refills."),
             step("Work_Clipboard", "Notes",
@@ -1062,7 +1087,8 @@ public final class GuideBook {
             step("Powered_Rail", "Brake",
                 "An unpowered rail of this kind holds a wagon. Send power to boost it. On an empty Powered Rail, press F to switch manual power."),
             step("Controller_Rail", "Speed",
-                "A signal from 0 to 15 sets speed along a run of Controller Rails. Wrench one to reverse its arrows. By default, an input reaches eight rails each way.")),
+                "A signal from 0 to 15 sets speed. Wrench a rail to reverse its arrows. Controller Rail range each way · "
+                    + blocks(SETTINGS.controllerRailRange()) + ".")),
         lesson("lineside", "Trackside posts", Section.RAIL, Scene.TRAIN,
             "rail trackside detector signal station post turn curve crossing ramp occupancy freight item filter canister",
             "Hold the post and press F on a free rail. Place it within 16 blocks. Each post needs its own rail.",
@@ -1107,7 +1133,7 @@ public final class GuideBook {
             step("Chest_Cart", "Supply",
                 "Press F with supplies to fill the cart for onboard tools. It holds 27 stacks. Crouch and press F to load the separate station slot."),
             step("Furnace_Cart", "Fuel",
-                "Use burnable freight for the train. One Charcoal gives 512 blocks of boost by default. An empty Furnace Cart can draw fuel from onboard chests.")),
+                "One Charcoal gives " + blocks(SETTINGS.railFuelDistance()) + " of boost. An empty Furnace Cart can draw fuel from onboard chests.")),
         lesson("freighteye", "Detect a load", Section.RAIL, Scene.TRAIN,
             "wide standard compact detector rail sensor train filter liquid freight carriage load signal",
             "Set the detector while the rail is free. Press F empty-handed to clear or change its mode.",
@@ -1510,7 +1536,7 @@ public final class GuideBook {
             "wireless remote link channel",
             "Hold the arrow keys or Page Up and Page Down for A to F. You can hold several keys together.",
             step("Wireless_Link", "Pair",
-                "Place two links in range (256 blocks by default). Press F empty-handed on one to make it receive. Feed the other from the back."),
+                "Place two links within " + blocks(SETTINGS.wirelessRange()) + ". Press F empty-handed on one to make it receive. Feed the other from the back."),
             step("Remote_Control", "Tune",
                 "Use F with the remote on a link to copy its channel or ordered item pair. Crouch and right-click the remote to select a different key."),
             step("Indicator_Lamp", "Pulse",
@@ -1528,7 +1554,7 @@ public final class GuideBook {
 
         lesson("display", "Run a display board", Section.SIGNAL, Scene.PULSE,
             "text instrument message channel number bell",
-            "Check the rear drive and the channel. Keep the reader within 64 blocks.",
+            "Check the rear drive and the channel. Keep the reader within " + blocks(SETTINGS.displayRange()) + ".",
             step("Display_Link", "Reader",
                 "Put a source behind a Display Link. Press F to choose a reading, channel and text. Use # for its value. Crouch and press F to stop targeting a specific board."),
             step("Display_Board", "Board",

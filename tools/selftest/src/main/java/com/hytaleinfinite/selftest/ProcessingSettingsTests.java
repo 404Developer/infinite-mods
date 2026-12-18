@@ -44,6 +44,7 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
     private static final String MOTOR = "Kinetic_Creative_Motor";
 
     int schedule() {
+        new GuideSceneTests(test).configured();
         test.step(0, () -> {
             for (int i = 0; i <= 18; i++) for (int j = -1; j <= 15; j++) for (int h = -1; h <= 3; h++)
                 Blocks.place(world, x + i, y + h, z + j, "air", UP);

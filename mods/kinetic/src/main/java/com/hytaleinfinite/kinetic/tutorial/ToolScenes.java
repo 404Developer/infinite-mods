@@ -124,7 +124,7 @@ final class ToolScenes {
     }
 
     static void remote(GuideScene s) {
-        s.cue("Match a sender and receiver within the link range. Default range is 256 blocks.",
+        s.cue("Match the channel or both items in order. Keep the two links within range.",
             "Use the remote on the link to copy its frequency.", "Send a pulse. Read the output at the front of the receiver.");
         boolean on = s.cycle(3) < .5;
         s.state("send", s.part(0), -1, 0, 0, QUARTER, 0, on ? "On" : "");
