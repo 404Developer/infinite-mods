@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import java.util.BitSet;
 import javax.annotation.Nullable;
 
 /** Landing latch or moving cabin cell. A temporary support carries its own original block. */
@@ -35,8 +36,11 @@ public final class ElevatorStop implements Component<ChunkStore> {
         .documentation("Original rotation including pitch and roll.").add()
         .append(new KeyedCodec<>("Layer", Codec.INTEGER), (s, v) -> s.layer = v, s -> s.layer)
         .documentation("Height of this moving cell above its floor.").add()
-        .append(new KeyedCodec<>("Custom", Codec.LONG), (s, v) -> s.custom = v, s -> s.custom)
-        .documentation("Custom cells awaiting restoration, stored on the controls in four layers of nine.").add()
+        .append(new KeyedCodec<>("Custom", Codec.LONG), (s, v) -> CabinCells.readCore(s.custom, v), s -> CabinCells.core(s.custom))
+        .documentation("Custom cells over the central nine panels awaiting restoration.").add()
+        .append(new KeyedCodec<>("ExtendedCustom", Codec.INT_ARRAY),
+            (s, v) -> CabinCells.readExtra(s.custom, v), s -> CabinCells.extra(s.custom))
+        .documentation("Additional custom floor, wall and roof cells awaiting restoration.").add()
         .build();
 
     enum Doors {
@@ -71,7 +75,7 @@ public final class ElevatorStop implements Component<ChunkStore> {
     String original = "";
     int rotation;
     int layer;
-    long custom;
+    BitSet custom = new BitSet(0);
     long link = NONE;
 
     @Nullable
@@ -103,7 +107,7 @@ public final class ElevatorStop implements Component<ChunkStore> {
         copy.original = original;
         copy.rotation = rotation;
         copy.layer = layer;
-        copy.custom = custom;
+        copy.custom = (BitSet) custom.clone();
         return copy;
     }
 }

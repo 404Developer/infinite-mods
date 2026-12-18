@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import java.util.ArrayList;
+import java.util.BitSet;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.kinetic.elevator.ElevatorCabin.carries;
@@ -51,7 +52,7 @@ final class ElevatorShift {
     }
 
     private record Panel(long carrier, long link, int glue, boolean high, String original, int rotation,
-                         int layer, long custom) {
+                         int layer, BitSet custom) {
         static Panel read(ElevatorStop stop) {
             return new Panel(stop.carrier, stop.link, stop.glue, stop.high, stop.original, stop.rotation,
                 stop.layer, stop.custom);
@@ -60,7 +61,7 @@ final class ElevatorShift {
         boolean matches(ElevatorStop stop) {
             return stop != null && stop.carrier == carrier && stop.link == link && stop.glue == glue
                 && stop.high == high && original.equals(stop.original) && stop.rotation == rotation
-                && stop.layer == layer && stop.custom == custom;
+                && stop.layer == layer && stop.custom.equals(custom);
         }
 
         boolean restore(World world, long pos) {
@@ -145,14 +146,14 @@ final class ElevatorShift {
     private record Edit(long pos, Block before, Block after) {}
 
     /** Capture all cells before changing any. Each position is written at most once per step. */
-    static boolean apply(ElevatorDeck deck, int load, int dy, int next, int glue, long custom) {
+    static boolean apply(ElevatorDeck deck, int load, int dy, int next, int glue, BitSet custom) {
         World world = deck.world();
         ElevatorStop center = ElevatorStop.at(world, deck.center());
         if (center == null) return false;
         // The first fraction can move less than one support step. Hide upper cells
         // at the same time as the floor, then leave them alone until a cell change.
-        boolean boarding = center.custom == 0 && custom != 0;
-        boolean upper = dy != 0 || boarding && (custom >>> 9) != 0;
+        boolean boarding = center.custom.isEmpty() && !custom.isEmpty();
+        boolean upper = dy != 0 || boarding;
         String support = deck.support(next);
         int count = Integer.bitCount(deck.mask()) + Integer.bitCount(load);
         long[] fromCells = dy == 0 ? null : new long[count];
@@ -178,7 +179,7 @@ final class ElevatorShift {
                     return false;
                 }
                 Block after = source;
-                if ((custom & 1L << (h * 9 + bit)) != 0) {
+                if (custom.get(CabinCells.slot(bit, h))) {
                     BlockType base = BlockType.getAssetMap().getAsset(PLATFORM);
                     String state = h == 0 ? support : "Sliding";
                     BlockType shape = base == null ? null : base.getBlockForState(state);
@@ -186,7 +187,7 @@ final class ElevatorShift {
                     String original = source.panel == null ? source.type.getId() : source.panel.original;
                     int rotation = source.panel == null ? source.rotation : source.panel.rotation;
                     if (original.isEmpty()) return false;
-                    Panel panel = new Panel(deck.pulley(), deck.pulley(), 0, false, original, rotation, h, 0);
+                    Panel panel = new Panel(deck.pulley(), deck.pulley(), 0, false, original, rotation, h, new BitSet(0));
                     after = new Block(shape, RotationTuple.NONE_INDEX, panel);
                 } else if (h == 0) {
                     BlockType shape = Blocks.withoutState(source.type).getBlockForState(support);
@@ -194,7 +195,7 @@ final class ElevatorShift {
                         return false;
                     }
                     Panel panel = new Panel(deck.pulley(), deck.pulley(), bit == 4 ? glue : 0, source.panel.high,
-                        "", 0, 0, bit == 4 ? custom : 0);
+                        "", 0, 0, bit == 4 ? custom : new BitSet(0));
                     after = new Block(shape, source.rotation, panel);
                 }
                 if (dy != 0) {
@@ -249,20 +250,19 @@ final class ElevatorShift {
     static boolean dock(ElevatorDeck deck) {
         World world = deck.world();
         ElevatorStop center = ElevatorStop.at(world, deck.center());
-        if (center == null || center.custom == 0) return true;
+        if (center == null || center.custom.isEmpty()) return true;
         if (center.carrier != ElevatorStop.NONE && center.carrier != deck.pulley()) return false;
         var edits = new ArrayList<Edit>();
-        for (long left = center.custom; left != 0; left &= left - 1) {
-            int index = Long.numberOfTrailingZeros(left);
-            if (index >= 36 || index == 4) return false;
-            long floor = ElevatorDeck.panel(deck.center(), index % 9);
-            long pos = BlockPos.offset(floor, 0, index / 9, 0);
+        for (int index = center.custom.nextSetBit(0); index >= 0; index = center.custom.nextSetBit(index + 1)) {
+            if (index >= CabinCells.SIZE || index == 4) return false;
+            long floor = ElevatorDeck.panel(deck.center(), CabinCells.column(index));
+            long pos = BlockPos.offset(floor, 0, CabinCells.layer(index), 0);
             BlockType current = Elevators.type(world, pos);
             if (current == null || current.isUnknown()) return false;
             // The mask is only an index. A missing tile must never be recreated from it.
             ElevatorStop stop = ElevatorStop.at(world, pos);
             if (stop == null || stop.carrier != deck.pulley() || stop.original.isEmpty()) continue;
-            if (stop.layer != index / 9) return false;
+            if (stop.layer != CabinCells.layer(index)) return false;
             if (occupiedPartial(world, pos, stop)) return false;
             Edit edit = release(world, pos, stop);
             if (edit == null) return false;
@@ -270,7 +270,7 @@ final class ElevatorShift {
         }
         if (!commit(world, edits)) return false;
         rebind(world, edits);
-        center.custom = 0;
+        center.custom.clear();
         dirty(world, deck.center());
         return true;
     }
@@ -307,7 +307,7 @@ final class ElevatorShift {
         long center = center(pos, stop);
         ElevatorStop controls = stop.carrier != ElevatorStop.NONE && CONTROLS.equals(id(world, center))
             ? ElevatorStop.at(world, center) : null;
-        if (controls != null && controls.custom != 0 && PULLEY.equals(id(world, stop.carrier))) {
+        if (controls != null && !controls.custom.isEmpty() && PULLEY.equals(id(world, stop.carrier))) {
             return dock(new ElevatorDeck(world, stop.carrier, center, 0));
         }
         Edit edit = release(world, pos, stop);
@@ -316,12 +316,13 @@ final class ElevatorShift {
         edits.add(edit);
         if (!commit(world, edits)) return false;
         Bonds.rebind(world, pos);
-        if (controls != null && controls.custom != 0
+        if (controls != null && !controls.custom.isEmpty()
             && (controls.carrier == stop.carrier || controls.carrier == ElevatorStop.NONE)) {
             int dx = BlockPos.x(pos) - BlockPos.x(center);
             int dz = BlockPos.z(pos) - BlockPos.z(center);
-            if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
-                controls.custom &= ~(1L << (stop.layer * 9 + dx + 3 * dz + 4));
+            int column = CabinCells.column(dx, dz);
+            if (column >= 0 && stop.layer >= 0 && stop.layer <= 3) {
+                controls.custom.clear(CabinCells.slot(column, stop.layer));
                 dirty(world, center);
             }
         }

@@ -63,7 +63,23 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
     private static final List<Part> CORNER = List.of(new Part(0, 0, 0, CONTROLS, UP),
         new Part(0, 0, -1, STONE, WEST), new Part(-1, 0, -1, BASALT, SOUTH));
 
+    private void savedCells() {
+        long old = 1L << 35 | 1L << 9 | 1;
+        var legacy = new org.bson.BsonDocument("Custom", new org.bson.BsonInt64(old));
+        var stop = ElevatorStop.CODEC.decode(legacy, new ExtraInfo());
+        var saved = ElevatorStop.CODEC.encode(stop.clone(), new ExtraInfo()).asDocument();
+        test.expect(saved.getInt64("Custom").getValue() == old && !saved.containsKey("ExtendedCustom"),
+            "load a legacy floor, wall and roof without changing any slot");
+        int[] extra = {36, 95, 97, 388, 1027};
+        saved.put("ExtendedCustom", com.hypixel.hytale.codec.Codec.INT_ARRAY.encode(extra, new ExtraInfo()));
+        stop = ElevatorStop.CODEC.decode(saved, new ExtraInfo());
+        var again = ElevatorStop.CODEC.encode(stop.clone(), new ExtraInfo()).asDocument();
+        test.expect(again.getInt64("Custom").getValue() == old && saved.get("ExtendedCustom").equals(again.get("ExtendedCustom")),
+            "extra cabin cells survive the production codec without aliasing a core tile");
+    }
+
     int schedule() {
+        test.step(at(1), this::savedCells);
         var car = new Shaft(x + 6, CABIN);
         var corner = new Shaft(x + 18, CORNER);
         for (var shaft : List.of(car, corner)) {

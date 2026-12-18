@@ -432,7 +432,9 @@ final class SelfTest {
             } else if ("lift".equals(System.getProperty("infinite.test"))) {
                 new ExpressLiftTests(this, world, TOWER + 8, OZ + 8).schedule();
                 var lift = new ElevatorTests(this, world, WORKS + 2, 2, OZ + 2);
-                step(lift.schedule() + 5, () -> {
+                int last = Math.max(lift.schedule(), new CabinGlueTests(this, world, YARD + 12, 226, OZ + 12).schedule());
+                last = Math.max(last, new CustomCabinTests(this, world, MOVING + 2, 226, OZ + 2).schedule());
+                step(last + 5, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
