@@ -1681,6 +1681,8 @@ customUI.guide.back = Back
 customUI.guide.next = Next
 
 interactionHints.board = Board
+interactionHints.onboardCargo = Open carriage cargo
+mobile.trainTitle = Carriage Cargo
 rail.block_post = Block signal. Check the section ahead.
 rail.chain_post = Chain signal. Enter the junction only when the selected exit is clear.
 rail.one_way = One-way signal. Trains may only follow the arrow.

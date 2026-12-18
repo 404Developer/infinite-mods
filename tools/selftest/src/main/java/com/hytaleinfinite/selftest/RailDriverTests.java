@@ -44,6 +44,8 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Int
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -406,7 +408,7 @@ final class RailDriverTests {
         var model = store.getComponent(actor, ModelComponent.getComponentType());
         var eye = new Vector3d(store.getComponent(actor, TransformComponent.getComponentType()).getPosition());
         eye.y += model == null || model.getModel() == null ? 1.6 : model.getModel().getEyeHeight(actor, store);
-        double height = y + (row == SHUTTLE || id.startsWith("Furniture_") ? 2.5 : 1.5);
+        double height = y + (row == SHUTTLE || id.startsWith("Furniture_") || MobileWorkshop.CHEST.equals(id) ? 2.5 : 1.5);
         var fitting = BlockType.getAssetMap().getAsset(id);
         var head = store.getComponent(actor, HeadRotation.getComponentType());
         store.forEachChunk(BlockEntity.getComponentType(), (chunk, entities) -> {
@@ -1351,7 +1353,7 @@ final class RailDriverTests {
                     "the bird is free and cannot be recaptured immediately");
                 if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
                 prepare();
-                coachChair(player, () -> conductor(player, then));
+                coachChair(player, () -> coachCargo(player, () -> conductor(player, then)));
             });
         });
     }
@@ -1400,6 +1402,79 @@ final class RailDriverTests {
                 "return an ordinary chair after the passenger steps off · " + at(10, LINE).bodyStatus());
             prepare();
             then.run();
+        });
+    }
+
+    private void coachCargo(PretendPlayer player, Runnable then) {
+        var visit = new StorageScreenTests.Visit(player, then);
+        String chest = "Furniture_Crude_Chest_Small", iron = "Ingredient_Bar_Iron", stick = "Ingredient_Stick";
+        platform(player, LINE, 5.5);
+        var actor = player.ref().getReference();
+        long car = BlockPos.pack(x + 5, y, z + LINE);
+        long floor = BlockPos.offset(car, UP), next = BlockPos.offset(floor, EAST);
+        for (int i = 3; i <= 13; i++) {
+            for (int j = -1; j <= 1; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, i == 10 ? Rail.POWERED : Rail.STRAIGHT, EAST);
+        }
+        test.later(4, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED, "park a wagon with two kinds of storage");
+            put(5, 1, LINE, "Wood_Hardwood_Planks");
+            put(6, 1, LINE, "Wood_Hardwood_Planks");
+            put(5, 2, LINE, MobileWorkshop.CHEST);
+            put(6, 2, LINE, chest);
+        });
+        test.later(9, () -> {
+            var portable = MobileHold.at(world, x + 5, y + 2, z + LINE);
+            var wooden = BlockMotion.storage(world, BlockPos.offset(next, UP));
+            test.expect(portable != null && portable.port(null).insert(new ItemStack(iron, 7), false) == 7
+                && wooden != null && ItemStack.isEmpty(wooden.addItemStack(new ItemStack(stick, 13)).getRemainder())
+                && Bonds.join(world, floor, next) == 1 && Bonds.join(world, floor, BlockPos.offset(floor, UP)) == 1
+                && Bonds.join(world, next, BlockPos.offset(next, UP)) == 1 && WagonBody.attach(world, car, false) == 4,
+                "mount two paid chests with their own supplies · " + at(5, LINE).bodyStatus());
+        });
+        test.later(15, () -> {
+            var refused = hit(actor, LINE, chest, new Vector3d(0, -4, 0), true, 6.5);
+            test.expect(!refused.used && refused.events == 1 && !player.hasPage(), "protect the rail before opening carriage cargo");
+        });
+        test.later(18, () -> {
+            var result = hit(actor, LINE, chest, new Vector3d(0, -4, 0), false, 6.5);
+            test.expect(result.used, "press F directly on a wooden chest aboard a coach · " + result.props);
+        });
+        test.later(24, () -> {
+            test.expect(player.hasPage() && player.slots("Cargo0").equals(List.of("13 " + stick)),
+                "start on the selected wooden chest · " + player.text("PageNumber"));
+            test.expect(use(5, LINE, "", false) == RELEASED, "release the train with the cargo page open");
+            player.click("Cargo0", 0, true);
+        });
+        test.later(33, () -> {
+            test.expect(visit.count(stick) == 1 && player.slots("Cargo0").equals(List.of("12 " + stick)),
+                "take just one stick while the coach moves");
+            player.click("Next");
+        });
+        test.later(40, () -> {
+            test.expect(player.slots("Cargo0").equals(List.of("7 " + iron)), "reach the other chest across a rail joint");
+            player.click("Cargo0", 0, false);
+        });
+        test.later(51, () -> {
+            test.expect(visit.count(iron) == 7 && player.slots("Cargo0").equals(List.of("")), "collect one paid stack in transit");
+            player.click("Previous");
+        });
+        test.later(113, () -> {
+            test.expect(player.hasPage() && player.slots("Cargo0").equals(List.of("12 " + stick)),
+                "return to the original box at the stop");
+            test.expect(use(10, LINE, "", false) == POWER && use(10, LINE, "", false) == PARKED
+                && WagonBody.attach(world, BlockPos.pack(x + 10, y, z + LINE), true) == 4, "land both open chests");
+            player.click("Cargo0", 0, false);
+        });
+        test.later(119, () -> {
+            var landed = BlockMotion.storage(world, BlockPos.pack(x + 11, y + 2, z + LINE));
+            var portable = MobileHold.at(world, x + 10, y + 2, z + LINE);
+            test.expect(!player.hasPage() && visit.count(stick) == 1 && visit.count(iron) == 7
+                && landed != null && new ItemStack(stick, 12).equals(landed.getItemStack((short) 0))
+                && portable != null && portable.contents().isEmpty(), "a stale page cannot take a second copy at set-down");
+            if (landed != null) landed.clear();
+            prepare();
+            visit.finish();
         });
     }
 

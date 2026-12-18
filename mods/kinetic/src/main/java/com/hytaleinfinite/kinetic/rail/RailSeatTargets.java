@@ -95,7 +95,8 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         // The entity origin is the middle of the block. RailPlatforms owns the walking surface.
         var interactions = new Interactions();
         interactions.setInteractionId(InteractionType.Use, ROOT);
-        interactions.setInteractionHint(controls ? "kinetic.interactionHints.controls" : "kinetic.interactionHints.board");
+        interactions.setInteractionHint(controls ? "kinetic.interactionHints.controls"
+            : RailCargo.accessible(id) ? "kinetic.interactionHints.onboardCargo" : "kinetic.interactionHints.board");
         if (store.getComponent(ref, NetworkId.getComponentType()) == null) {
             store.addComponent(ref, NetworkId.getComponentType(), new NetworkId(world.getEntityStore().takeNextNetworkId()));
         }
@@ -203,6 +204,8 @@ public final class RailSeatTargets implements Resource<EntityStore> {
         boolean used;
         if (key != null) {
             used = RailRiders.press(world, actor, pos, car, seat, key.command(input.fast()));
+        } else if (RailCargo.accessible(seat.id())) {
+            used = RailCargo.open(world, actor, car, seat);
         } else {
             used = RailRiders.isChair(seat.id()) && RailRiders.requestSeat(world, actor, pos, car, seat);
         }

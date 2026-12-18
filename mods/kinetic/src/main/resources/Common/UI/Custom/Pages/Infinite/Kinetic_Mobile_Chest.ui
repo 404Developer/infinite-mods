@@ -42,10 +42,48 @@ $C.@PageOverlay {
     Group { Anchor: (Left: 24, Top: 382, Width: 552, Height: 252); Background: #14232e; }
     Group { Anchor: (Left: 24, Top: 636, Width: 552, Height: 64); Background: #14232e; }
 
-    Label {
+    Label #MobileTitle {
       Anchor: (Left: 32, Top: 53, Width: 360, Height: 34);
       Style: (FontSize: 21, RenderBold: true, TextColor: #ffe2a3, VerticalAlignment: Center);
       Text: %kinetic.mobile.chestTitle;
+    }
+    Label #TrainTitle {
+      Anchor: (Left: 32, Top: 53, Width: 190, Height: 34);
+      Style: (FontSize: 21, RenderBold: true, TextColor: #ffe2a3, VerticalAlignment: Center);
+      Text: %kinetic.mobile.trainTitle;
+    }
+    Button #Previous {
+      Anchor: (Left: 226, Top: 53, Width: 34, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: -1, Width: 34, Height: 34);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "<";
+      }
+    }
+    Label #PageNumber {
+      Anchor: (Left: 260, Top: 54, Width: 110, Height: 34);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #e7f7f1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    Button #Next {
+      Anchor: (Left: 370, Top: 53, Width: 34, Height: 34);
+      Style: (
+        Default: (Background: "Kinetic_Controls/Small.png"),
+        Hovered: (Background: "Kinetic_Controls/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Controls/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+        Anchor: (Left: 0, Top: -1, Width: 34, Height: 34);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #3a2205, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: ">";
+      }
     }
     Label #Used {
       Anchor: (Left: 410, Top: 54, Width: 104, Height: 34);

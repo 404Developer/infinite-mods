@@ -34,6 +34,7 @@ final class WagonBodyView {
     private final String[] filled;
     private final Vector3d[] offsets;
     private final boolean[] seats;
+    private final boolean[] cargo;
     private final int[] rotations;
     private final Rotation3f[] orientations = new Rotation3f[RotationTuple.VALUES.length];
     private final Vector3d center = new Vector3d();
@@ -50,6 +51,7 @@ final class WagonBodyView {
         offsets = new Vector3d[size];
         Arrays.setAll(offsets, i -> new Vector3d());
         seats = new boolean[size];
+        cargo = new boolean[size];
         rotations = new int[size];
     }
 
@@ -71,6 +73,7 @@ final class WagonBodyView {
     private void bind(World world, int i, WagonBody.Part block) {
         String id = block.id();
         seats[i] = RailRiders.coachSeat(id);
+        cargo[i] = RailCargo.accessible(id);
         if (tools[i] != null && !tools[i].id.equals(id)) {
             tools[i].remove(world);
             tools[i] = null;
@@ -158,7 +161,7 @@ final class WagonBodyView {
                 }
             }
             boolean door = TrainDoors.panel(blocks.get(i).id());
-            if (!moved && !seats[i] && !door && tools[i] == null && filled[i] == null && prop.live(world) != null) {
+            if (!moved && !seats[i] && !cargo[i] && !door && tools[i] == null && filled[i] == null && prop.live(world) != null) {
                 visible = true;
                 continue;
             }
@@ -182,7 +185,7 @@ final class WagonBodyView {
                 if (hold != null && hold.filled()) id = filled[i];
             }
             if (!move(world, prop, id, center, turn)) continue;
-            if (seats[i]) RailSeatTargets.attach(world, wagon, block, prop);
+            if (seats[i] || cargo[i]) RailSeatTargets.attach(world, wagon, block, prop);
             visible = true;
         }
         pose = at;
