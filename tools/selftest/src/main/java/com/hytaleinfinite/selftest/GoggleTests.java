@@ -10,6 +10,9 @@ import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
@@ -231,7 +234,14 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         test.later(30 * wait, () -> {
             test.expect("LOGISTICS".equals(text.get("Mode")) && "No matching postbox".equals(text.get("Line0"))
                     && text.getOrDefault("Line1", "").contains("Range"), "the goggles add the port range · " + text);
-            test.place(x, y, z, "Kinetic_Basin", Direction.UP);
+            // The port pays out the stranded parcel. It must not become the basin's first ingredient.
+            test.place(x, y, z, "air", Direction.UP);
+            test.later(4, () -> {
+                var recovery = new SimpleItemContainer((short) 4);
+                DroppedItems.collect(world, new Vector3d(x - 2, y - 2, z - 2), new Vector3d(x + 3, y + 3, z + 3),
+                    ContainerPort.of(recovery));
+                test.place(x, y, z, "Kinetic_Basin", Direction.UP);
+            });
         });
         test.later(31 * wait, () -> {
             var bowl = Basins.at(world, x, y, z);
