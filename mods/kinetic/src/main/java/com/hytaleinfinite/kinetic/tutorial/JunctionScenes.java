@@ -16,6 +16,10 @@ final class JunctionScenes {
     static void junctions(GuideScene s) {
         s.cue("Turn through a quarter circle.", "Throw the switch toward the chosen branch.",
             "The crossing runs straight until you allow turns.");
+        junction(s, false);
+    }
+
+    static void junction(GuideScene s, boolean cab) {
         double t = s.cycle(8);
         boolean second = t >= .5;
         double f = ease((t % .5) * 2);
@@ -41,6 +45,7 @@ final class JunctionScenes {
             yaw -= sign * angle;
         }
         s.face("wagon", WAGON, x, -.15, z, yaw, 0);
+        if (cab) s.face("cab", s.part(0), x + .5 * Math.sin(yaw), .72, z + .5 * Math.cos(yaw), yaw - Math.PI, 0);
     }
 
     static void grades(GuideScene s) {

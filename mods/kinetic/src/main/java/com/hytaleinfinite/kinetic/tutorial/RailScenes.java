@@ -12,11 +12,11 @@ final class RailScenes {
     private static final String SIGNAL = "Kinetic_Rail_Signal";
     private static final String BOGIE = "Kinetic_Train_Bogie";
 
-    private static void line(GuideScene s, int cell, String special) {
+    static void line(GuideScene s, int cell, String special) {
         for (int i = -3; i <= 3; i++) rail(s, i, i == cell ? special : TRACK);
     }
 
-    private static void rail(GuideScene s, int x, String id) {
+    static void rail(GuideScene s, int x, String id) {
         if (SIGNAL.equals(id)) {
             boolean cab = s.lessonKey().equals("drive_train");
             boolean clear = s.cycle(cab ? 7 : 8) >= (cab ? .7 : .6);
@@ -24,7 +24,7 @@ final class RailScenes {
         } else s.face("rail" + x, id, x, -.45, 0, -QUARTER, 0);
     }
 
-    private static void car(GuideScene s, String name, String id, double x) {
+    static void car(GuideScene s, String name, String id, double x) {
         s.face(name, id, x, -.15, 0, QUARTER, 0);
     }
 

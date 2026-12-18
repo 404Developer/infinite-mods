@@ -343,6 +343,27 @@ record GuideSceneTests(SelfTest test) {
                 case "brushes" -> test.expect(GuideScene.frame(lesson, 2, 4).pieces().stream()
                         .filter(p -> p.item().equals("Kinetic_Steel_Casing")).count() == 3,
                     "a narrow brush replaces exactly three of the nine blocks");
+                case "cab" -> test.expect(GuideScene.frame(lesson, 2, 6).pieces().stream()
+                        .anyMatch(p -> p.name().equals("wagon") && p.center().x == 2),
+                    "queued docking rests on the stop");
+                case "crew" -> {
+                    var train = GuideScene.frame(lesson, 1, 2).pieces();
+                    var burner = train.getLast();
+                    var cab = train.get(train.size() - 2);
+                    test.expect(burner.item().equals("Kinetic_Burner") && cab.center().x - burner.center().x == 1
+                            && cab.center().y == burner.center().y,
+                        "mount the conductor on the deck directly behind the controls");
+                }
+                case "mailtrain" -> test.expect(GuideScene.frame(lesson, 2, 7.75).pieces().stream()
+                        .anyMatch(p -> p.name().equals("east") && p.state().equals("Loaded")),
+                    "the address at the second station receives the mail");
+                case "gates" -> {
+                    var left = GuideScene.frame(lesson, 2, 3).pieces();
+                    var right = GuideScene.frame(lesson, 2, 3.75).pieces();
+                    test.expect(left.size() == 8 && right.size() == 8 && left.getLast().center().z == -1
+                            && right.getLast().center().z == 1,
+                        "the same seat arrives at the opposite station");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();
