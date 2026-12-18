@@ -54,7 +54,7 @@ import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import java.util.Set;
 import javax.annotation.Nullable;
 
-/** Physical wrench actions. Only a single-cell part with known removal rules may refund its item. */
+/** Physical wrench actions. Only parts with known removal rules may refund their items. */
 final class WrenchParts {
     private static final Set<String> DRIVES = Set.of(
         "Shaft", "Cogwheel", "Gearbox", "Large_Cogwheel", "Encased_Shaft", "Encased_Cogwheel",

@@ -198,7 +198,7 @@ final class ToolEdits {
         if (WrenchParts.mounted(prior.id())) return;
         if (com.hytaleinfinite.kinetic.mobile.MobileWorkshop.TANK.equals(prior.id())) return;
         if (prior.id().startsWith(com.hytaleinfinite.kinetic.workshop.Toolbox.PREFIX)) return;
-        if (ToolPlan.wrenchable(prior.id())) {
+        if (Gadgets.wrenchable(prior.id())) {
             give(hand, bag, edit.pos(), new ItemStack(prior.id(), Masonry.pair(prior.type()) ? 2 : 1));
             return;
         }

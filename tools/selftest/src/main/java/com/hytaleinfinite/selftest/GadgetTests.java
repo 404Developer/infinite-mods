@@ -73,9 +73,40 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
     private static final String SHAFT = "Kinetic_Shaft", COPPER = "Ingredient_Bar_Copper";
     private static final int LEFT = 8, GATE = 5;
 
+    private void wrenchCatalog() {
+        var missed = new java.util.TreeSet<String>();
+        var oversized = new java.util.TreeSet<String>();
+        int ores = 0, parts = 0;
+        for (var entry : Item.getAssetMap().getAssetMap().entrySet()) {
+            var item = entry.getValue();
+            String id = entry.getKey();
+            if (!id.startsWith("Kinetic_") || !id.equals(item.getId()) || item.isState() || !item.hasBlockType()
+                    || item.getCategories() == null || item.getCategories().length == 0) continue;
+            var block = BlockType.getAssetMap().getAsset(item.getBlockId());
+            if (block == null || block.isUnknown()) {
+                missed.add(id);
+                continue;
+            }
+            // Natural ore must pay the mining cost, including when placed in Creative.
+            if (id.startsWith("Kinetic_Zinc_Ore_")) {
+                ores++;
+                if (Gadgets.wrenchable(block.getId())) missed.add(id);
+                continue;
+            }
+            parts++;
+            if (!Gadgets.wrenchable(block.getId())) missed.add(id);
+            var hit = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
+            if (hit == null || hit.protrudesUnitBox() && !Gadgets.DOOR.equals(block.getId())) oversized.add(id);
+        }
+        test.expect(parts >= 704 && ores == 8 && missed.isEmpty(),
+            "wrench recognizes " + parts + " visible placeable parts and leaves " + ores + " ores for mining · " + missed);
+        test.expect(oversized.isEmpty(), "multi-cell wrench pickups have explicit handling · " + oversized);
+    }
+
     int schedule() {
         int span = Math.max(10, world.getTps() / 2 + 7);
         test.step(2, this::build);
+        test.step(3, this::wrenchCatalog);
         mixedDoors(span);
         test.step(10, () -> {
             for (String id : com.hytaleinfinite.kinetic.GroundMaterials.NATURAL) {

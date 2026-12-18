@@ -76,7 +76,7 @@ final class ToolSafety {
                 || BlockBreaking.hardness(old.type()) < 0 || BlockMotion.occupied(world, pos)
                 || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))
                 || Bonds.group(world, pos).length != 1 || supportsSomething(world, pos, old.type())) return false;
-        if (ToolPlan.wrenchable(old.id()) && (edit.rotate() || edit.after().empty())) {
+        if (Gadgets.wrenchable(old.id()) && (edit.rotate() || edit.after().empty())) {
             return WrenchParts.allowed(world, edit, pickup);
         }
         return BlockMotion.movable(world, pos);

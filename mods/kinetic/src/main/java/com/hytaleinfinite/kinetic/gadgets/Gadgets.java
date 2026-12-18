@@ -44,6 +44,9 @@ public final class Gadgets {
 
     private Gadgets() {}
 
+    /** Registered block families. Reach, ownership, contents and safety are checked on each click. */
+    public static boolean wrenchable(String id) { return id != null && WrenchParts.matches(id); }
+
     public static void setup(JavaPlugin plugin) {
         sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
         var registry = plugin.getCodecRegistry(Interaction.CODEC);
@@ -63,7 +66,7 @@ public final class Gadgets {
         });
         Inspector.register((world, x, y, z, lines) -> {
             var block = Blocks.withoutState(Blocks.type(world, x, y, z));
-            if (block == null || !ToolPlan.wrenchable(block.getId())) return;
+            if (block == null || !wrenchable(block.getId())) return;
             var part = WrenchInteraction.part(block.getId());
             lines.add(part != null && part.turn(block, Blocks.rotation(world, x, y, z)) == null
                 ? "Wrench · Crouch and left-click to pick up"
@@ -237,7 +240,7 @@ public final class Gadgets {
             aim = new GadgetHand.Aim(aim.pos(), aim.face(), aim.forward(), chosen);
         }
         var anchor = ToolPlan.block(world, aim.pos());
-        if (anchor == null || anchor.empty() || wrench && !ToolPlan.wrenchable(anchor.id())) return false;
+        if (anchor == null || anchor.empty() || wrench && !wrenchable(anchor.id())) return false;
         if (decorate && !PowerPaint.accepts(anchor.id(), id)) return false;
         session.pending = new Request(hand, aim, primary, anchor);
         session.next = world.getTick() + Math.max(1, world.getTps() / 4);

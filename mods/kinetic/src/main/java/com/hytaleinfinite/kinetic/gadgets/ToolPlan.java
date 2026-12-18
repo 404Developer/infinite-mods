@@ -28,7 +28,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
             // Reverse animation and open axle ends are states of the same refundable part.
             if (type.isState()) {
                 var base = Blocks.withoutState(type);
-                if (base != null && wrenchable(base.getId())) return base.getId();
+                if (base != null && Gadgets.wrenchable(base.getId())) return base.getId();
             }
             return type.getId();
         }
@@ -62,8 +62,6 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         return (!terrain || GroundMaterials.terrain(id)) && ToolSafety.buildable(id, terrain);
     }
 
-    static boolean wrenchable(String id) { return WrenchParts.matches(id); }
-
     @Nullable
     static ToolPlan prepare(GadgetHand hand, GadgetHand.Aim aim, GadgetSettings settings) {
         var world = hand.world();
@@ -73,7 +71,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         var edits = new ArrayList<Edit>();
         String label = settings.label();
         if (WrenchInteraction.ID.equals(settings.id())) {
-            if (!wrenchable(target.id())) return null;
+            if (!Gadgets.wrenchable(target.id())) return null;
             if (Gadgets.DOOR.equals(target.id())) {
                 if (!hand.crouch()) {
                     hand.tell("Right-click to change door mode. Crouch and left-click to collect a closed panel.");
@@ -142,7 +140,7 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
                     return null;
                 }
                 hand.tell("Protected, occupied or unsupported at " + BlockPos.toString(edit.pos)
-                    + (wrenchable(target.id()) ? ". Check fluids, moving parts and supports." : "."));
+                    + (Gadgets.wrenchable(target.id()) ? ". Check fluids, moving parts and supports." : "."));
                 return null;
             }
         }
