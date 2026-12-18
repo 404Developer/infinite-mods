@@ -21,7 +21,7 @@ final class PlanBonds {
         int packed() { return a << 16 | b; }
     }
 
-    static List<Face> survey(World world, List<BlueprintPlan.Cell> cells, int x, int y, int z) {
+    static List<Face> survey(World world, List<BlueprintPlan.Cell> cells, int x, int y, int z, PlanCarriages carriages) {
         var indices = new Long2IntOpenHashMap(cells.size());
         indices.defaultReturnValue(-1);
         var faces = new ArrayList<Face>();
@@ -31,7 +31,7 @@ final class PlanBonds {
             for (var side : List.of(Direction.WEST, Direction.DOWN, Direction.NORTH)) {
                 long before = BlockPos.offset(pos, side);
                 int other = indices.get(before);
-                if (other >= 0 && Bonds.linked(world, before, pos)) faces.add(new Face(other, i));
+                if (other >= 0 && (carriages.linked(before, pos) || Bonds.linked(world, before, pos))) faces.add(new Face(other, i));
             }
             indices.put(pos, i);
         }
@@ -108,6 +108,7 @@ final class PlanBonds {
             }
             added += Math.max(0, Bonds.restore(world, points, pairs.toIntArray()));
         }
+        if (added > 0) PlanCarriages.finish(world, job, fresh);
         return added;
     }
 }

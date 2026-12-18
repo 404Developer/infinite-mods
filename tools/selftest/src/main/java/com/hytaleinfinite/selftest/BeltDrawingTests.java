@@ -13,6 +13,9 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.rail.WagonBody;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
@@ -242,6 +245,64 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 click.accept("Preview");
                 test.expect(printer.materials().stream().allMatch(row -> row.needed() == 0), "a matching parked frame is already paid");
                 click.accept("Stop");
+                carriage(visitor, printer, then);
+            });
+        });
+    }
+
+    private void carriage(PretendPlayer visitor, BlueprintStation printer, Runnable then) {
+        var origin = new Vector3i(x + 1, y + 7, z + 7);
+        var dest = new Vector3i(x + 5, y + 7, z + 7);
+        String track = Railways.TRACK.get(Rail.STRAIGHT);
+        long pivot = BlockPos.pack(origin.x, origin.y, origin.z);
+        long base = BlockPos.offset(pivot, UP);
+        test.place(origin.x, origin.y, origin.z, track, UP);
+        test.place(origin.x, origin.y + 1, origin.z, "Rock_Stone", UP);
+        test.place(origin.x, origin.y + 2, origin.z, "Rock_Basalt", UP);
+        test.later(7, () -> {
+            var hand = new SimpleItemContainer((short) 1);
+            hand.setItemStackForSlot((short) 0, new ItemStack(Railways.WAGON));
+            test.expect(RailOrders.use(world, origin.x, origin.y, origin.z, hand, (short) 0, true) == RailOrders.Result.PARKED
+                && Bonds.join(world, base, BlockPos.offset(base, UP)) == 1 && WagonBody.attach(world, pivot, false) == 2,
+                "raise an original two-block mast over a parked wagon");
+            test.expect(BlueprintStation.survey(world, origin, new Vector3i(origin).add(0, 1, 0)) == null,
+                "refuse a survey cutting off a raised mast");
+            var sheet = BlueprintStation.survey(world, origin, new Vector3i(origin).add(0, 2, 0));
+            if (!test.expect(sheet != null && printer.accepts(0, sheet), "record the whole raised mast and parking rail")) {
+                then.run();
+                return;
+            }
+            var stock = printer.inventory();
+            stock.setItemStackForSlot((short) 0, sheet);
+            stock.setItemStackForSlot((short) 1, new ItemStack(track));
+            stock.setItemStackForSlot((short) 2, new ItemStack("Rock_Stone"));
+            stock.setItemStackForSlot((short) 3, new ItemStack("Rock_Basalt"));
+            stock.setItemStackForSlot((short) 4, new ItemStack(Railways.WAGON));
+            printer.configure(world, new Vector3i(x, y, z), new int[]{0, 0, 5, 7, 7});
+            int shots = printer.shots();
+            test.expect(printer.total() == 4 && printer.materials().size() == 4, "include raised materials and frame exactly once");
+            java.util.function.Consumer<String> click = key -> printer.click(world, x, y, z, visitor.ref(), key);
+            click.accept("Preview");
+            click.accept("Print");
+            test.later(104, () -> {
+                var source = Rail.at(world, origin.x, origin.y, origin.z);
+                var to = Rail.at(world, dest.x, dest.y, dest.z);
+                test.expect(source != null && source.body() != null && to != null && to.body() != null
+                    && to.body().parts().size() == 2 && !printer.running() && printer.shots() == shots - 4
+                    && printer.contents().size() == 1, "raise a freshly paid deck and leave its original intact · " + printer.status());
+                click.accept("Preview");
+                test.expect(printer.status().contains("Occupied rail"), "refuse to print through an assembled body · " + printer.status());
+                click.accept("Stop");
+                long at = BlockPos.pack(dest.x, dest.y, dest.z);
+                test.expect(WagonBody.attach(world, at, true) == 2 && Bonds.group(world, BlockPos.offset(at, UP)).length == 2,
+                    "the printed mast has its own two-block joint on set-down");
+                long root = BlockPos.offset(at, UP);
+                var paid = new it.unimi.dsi.fastutil.longs.LongOpenHashSet(new long[] { root, BlockPos.offset(root, UP) });
+                test.place(dest.x + 1, dest.y + 1, dest.z, "Rock_Stone", UP);
+                test.expect(Bonds.join(world, root, BlockPos.offset(root, EAST)) == 1, "add a neighbouring owner's block");
+                com.hytaleinfinite.kinetic.rail.RailDrawing.raise(world, at, 3, paid);
+                test.expect(to != null && to.body() == null && Bonds.group(world, root).length == 3,
+                    "a matching count cannot pull an unpaid neighbour onto the wagon");
                 then.run();
             });
         });

@@ -21,6 +21,7 @@ final class SurveyScan {
     private final List<Cell> cells = new ArrayList<>();
     private final HashSet<String> palette = new HashSet<>();
     private final PlanBelts.Capture belts = new PlanBelts.Capture();
+    private final PlanCarriages carriages = new PlanCarriages();
     private final long volume;
     private long next;
     private int settingsBytes;
@@ -58,6 +59,15 @@ final class SurveyScan {
             if (type == null) return new Survey("unloaded");
             long pos = BlockPos.pack(x, y, z);
             if (Fluids.fluid(world, x, y, z) != null) return new Survey(null, "unsupported", pos);
+            var raised = carriages.pending.isEmpty() ? null : carriages.pending.remove(pos);
+            if (raised != null) {
+                String id = raised.item();
+                if (type != BlockType.EMPTY || !BlueprintPlan.printable(id)) return new Survey(null, "unsupported", pos);
+                palette.add(id);
+                if (palette.size() > BlueprintPlan.MATERIALS || cells.size() == BlueprintPlan.MAX_BLOCKS) return new Survey("bounds");
+                cells.add(new Cell(dx, dy, dz, id, raised.rotation()));
+                continue;
+            }
             long master = Blocks.origin(world, x, y, z);
             if (master != pos) {
                 int ox = BlockPos.x(master), oy = BlockPos.y(master), oz = BlockPos.z(master);
@@ -80,7 +90,7 @@ final class SurveyScan {
             if (palette.size() > BlueprintPlan.MATERIALS || cells.size() == BlueprintPlan.MAX_BLOCKS) return new Survey("bounds");
             String settings;
             if (PlanDisplays.backing(id)) {
-                settings = PlanDisplays.capture(world, x, y, z, id);
+                settings = PlanDisplays.capture(world, x, y, z, id, carriages);
             } else if (CraftingPlan.ID.equals(id)) {
                 var sheet = CraftingPlan.at(world, x, y, z);
                 settings = sheet == null ? null : sheet.drawing();
@@ -91,12 +101,13 @@ final class SurveyScan {
             cells.add(new Cell(dx, dy, dz, id, Blocks.rotation(world, x, y, z), settings));
         }
         if (next < volume) return null;
+        if (!carriages.pending.isEmpty()) return new Survey(null, "unsupported", carriages.pending.keySet().iterator().nextLong());
         int bytes = belts.finish(cells, palette);
         if (bytes < 0) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
         if (settingsBytes + bytes > BlueprintPlan.NOTES || palette.size() > BlueprintPlan.MATERIALS) return new Survey("bounds");
         if (cells.isEmpty()) return new Survey("empty");
         if (!Footprint.valid(w, h, d, cells)) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
-        var plan = new BlueprintPlan(w, h, d, List.copyOf(cells), PlanBonds.survey(world, cells, x0, y0, z0));
+        var plan = new BlueprintPlan(w, h, d, List.copyOf(cells), PlanBonds.survey(world, cells, x0, y0, z0, carriages));
         try {
             if (BlueprintArchive.pack(plan.drawing()).length > BlueprintArchive.LIMIT) return new Survey("bounds");
         } catch (java.io.IOException invalid) {

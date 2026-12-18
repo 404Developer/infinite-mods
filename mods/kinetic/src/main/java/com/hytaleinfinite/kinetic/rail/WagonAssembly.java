@@ -78,7 +78,7 @@ final class WagonAssembly {
     }
 
     /** A fixture can ride its backing without creating any new glue on set-down. */
-    private static long[] fittings(World world, long[] glued) {
+    static long[] fittings(World world, long[] glued) {
         var found = new LongOpenHashSet(glued);
         var result = new LongArrayList(glued);
         for (int i = 0; i < result.size(); i++) {
