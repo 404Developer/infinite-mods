@@ -1,7 +1,6 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
-import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.npc.NPCPlugin;
@@ -11,10 +10,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
-import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import com.hytaleinfinite.api.tick.WorldTicks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -53,22 +49,7 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                 test.later(16, () -> cold(other, finish));
                 return;
             }
-            var loaded = other.getChunkStore().getChunkSectionReferenceAtBlockAsync(x, y, z);
-            var prepared = loaded.thenApplyAsync(ref -> {
-                if (ref == null) return false;
-                var store = ref.getStore();
-                var section = store.getComponent(ref, ChunkSection.getComponentType());
-                var chunk = other.getChunkStore().getChunkComponent(ChunkUtil.indexChunkFromBlock(x, z), WorldChunk.getComponentType());
-                chunk.addKeepLoaded();
-                section.addKeepLoaded();
-                WorldTicks.register(w -> {
-                    if (w != other || !ref.isValid()) return;
-                    section.resetActiveTimer();
-                    var sleeping = ChunkStore.REGISTRY.getNonTickingComponentType();
-                    if (store.getComponent(ref, sleeping) != null) store.tryRemoveComponent(ref, sleeping);
-                });
-                return resume || build(other, Direction.SOUTH);
-            }, other);
+            var prepared = PeerWorld.prepare(other, x, y, z, () -> resume || build(other, Direction.SOUTH));
             test.expect(resume || build(world, Direction.EAST), "lay the departure station and its approach");
             test.when(prepared::isDone, 420, () -> {
                 if (!test.expect(prepared.getNow(false), "lay a receiving station on the other world's own thread")) {

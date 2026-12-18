@@ -86,6 +86,7 @@ public final class FreightSystem {
                 }
             }
             routes.advance(world, positions);
+            WorldStock.publish(world, positions);
             FreightAccess.publish(world);
         });
     }

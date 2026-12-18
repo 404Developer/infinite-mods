@@ -42,6 +42,11 @@ final class StockNetwork {
     }
 
     private static List<Store> stores(World world, long origin, int network, @Nullable Demand ordering, @Nullable StockMarket gauge) {
+        return stores(world, origin, network, ordering, gauge, FreightSystem.nearby(world, origin, LINK));
+    }
+
+    private static List<Store> stores(World world, long origin, int network, @Nullable Demand ordering,
+                                       @Nullable StockMarket gauge, long[] candidates) {
         List<Store> stores = new ArrayList<>();
         Freight sourceLink = FreightSystem.at(world, origin);
         if (gauge == null && sourceLink == null) gauge = StockMarket.at(world, x(origin), y(origin), z(origin));
@@ -50,7 +55,7 @@ final class StockNetwork {
         UUID group = sourceLink != null ? sourceLink.group : gauge == null ? null : gauge.group;
         var inventories = new IdentityHashMap<Object, Long>();
         int range = owner == null ? KineticSettings.current().publicStockRange() : 0;
-        for (long pos : FreightSystem.nearby(world, origin, LINK)) {
+        for (long pos : candidates) {
             if (range > 0 && FreightSystem.distanceSquared(origin, pos) > (long) range * range) continue;
             Freight link = FreightSystem.at(world, pos);
             if (link == null || link.paused() || link.network() != network || !Objects.equals(link.owner(), owner)
@@ -97,8 +102,21 @@ final class StockNetwork {
     }
 
     static List<Offer> offers(World world, long origin, int network) {
+        var amounts = new LinkedHashMap<ItemStack, Integer>();
+        for (var item : local(world, origin, network, FreightSystem.nearby(world, origin, LINK)))
+            amounts.put(item.sample(), item.count());
+        var source = FreightSystem.at(world, origin);
+        if (source != null && source.network() == network) {
+            for (var peer : WorldStock.others(world, source)) {
+                for (var item : peer.offers()) amounts.merge(item.sample(), item.count(), StockNetwork::sum);
+            }
+        }
+        return amounts.entrySet().stream().map(e -> new Offer(e.getKey(), e.getValue())).toList();
+    }
+
+    static List<Offer> local(World world, long origin, int network, long[] candidates) {
         var inventories = new HashMap<Long, Map<ItemStack, Integer>>();
-        for (Store store : stores(world, origin, network, null, null)) {
+        for (Store store : stores(world, origin, network, null, null, candidates)) {
             // Filters can expose overlapping sets of slots. Count every equal stack within a
             // single view, then take the union of views of each physical inventory.
             var visible = new HashMap<ItemStack, Integer>();
