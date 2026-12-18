@@ -84,7 +84,7 @@ final class RailWrenchTests {
     int schedule() {
         test.step(0, this::clear);
         test.step(5, this::build);
-        // Move the same paid cart from just outside reach to the five-cell limit.
+        // A mixed pair reels in at five cells. Two workshop carts keep a long drawbar instead.
         test.step(12, () -> frames.forEach(p -> park(p == back ? remote : p, frame(p))));
         test.step(15, () -> test.expect(RailOrders.wrench(world, x(other), y, z(other), true) == COUPLED
                 && rail(other).length() == 2 && rail(neighbor).index() == 1 && !rail(outside).coupled(),
@@ -133,7 +133,7 @@ final class RailWrenchTests {
     }
 
     private ItemStack frame(long p) {
-        return new ItemStack(p == front || p == back ? CartWorks.CART : CartWorks.bogie(rail(p).gauge()), 1)
+        return new ItemStack(p == back ? CartWorks.CART : CartWorks.bogie(rail(p).gauge()), 1)
             .withMetadata("Frame", Codec.INTEGER, frames.indexOf(p));
     }
 

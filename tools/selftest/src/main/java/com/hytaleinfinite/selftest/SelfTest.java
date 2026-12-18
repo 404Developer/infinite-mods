@@ -190,12 +190,13 @@ final class SelfTest {
                 new MainLineTests(this, world, MAIN_LINE, 264, OZ + 5).freeze(this::finish);
             } else if ("cab".equals(System.getProperty("infinite.test"))) {
                 var driver = new RailDriverTests(this, world, RAIL_YARD + 2, 242, OZ + 2);
-                step(driver.schedule() + 5, () -> {
+                var wrench = new RailWrenchTests(this, world, ROUTE_TESTS, 290, OZ);
+                step(Math.max(driver.schedule(), wrench.schedule()) + 5, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect a cab driver")) {
-                            later(15, () -> driver.use(visitor, this::finish));
+                            later(15, () -> wrench.use(visitor, () -> driver.use(visitor, this::finish)));
                         } else finish();
                     });
                 });
