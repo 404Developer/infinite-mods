@@ -34,7 +34,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** Open the adjacent ledger empty-handed, or pay a list without exposing its private stock. */
-final class StockKeeper {
+public final class StockKeeper {
     private StockKeeper() {}
 
     static void start(JavaPlugin plugin) {
@@ -66,6 +66,11 @@ final class StockKeeper {
         if (ref == null || !ref.isValid()) return null;
         var chair = ref.getStore().getComponent(ref, BlockMountComponent.getComponentType());
         return chair == null || chair.isDead() || !chair.getSeatedEntities().contains(target) ? null : chair.getBlockPos();
+    }
+
+    public static boolean serving(World world, Ref<EntityStore> actor) {
+        var at = seat(world.getEntityStore().getStore(), actor);
+        return at != null && counter(world, at) != null;
     }
 
     private static boolean burner(World world, Vector3i at) {

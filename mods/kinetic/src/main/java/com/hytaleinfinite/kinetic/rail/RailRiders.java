@@ -625,6 +625,15 @@ public final class RailRiders implements Resource<EntityStore> {
         return false;
     }
 
+    public static boolean conducting(World world, Ref<EntityStore> actor) {
+        var ride = of(world).people.get(actor);
+        if (ride == null || ride.leaving || ride.wagon == null || ride.seat.part() == null
+            || ride.wagon.spacer || ride.wagon.body == null || ride.wagon.body.standing != 0
+            || !SeatVisitors.creature(actor) || !ride.valid()) return false;
+        for (var part : ride.wagon.body.crewPositions()) if (ride.seat.part() == part) return true;
+        return false;
+    }
+
     static boolean conductor(Train train) {
         var registry = of(train.world());
         for (var car : train.cars()) {

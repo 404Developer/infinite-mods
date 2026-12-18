@@ -61,6 +61,8 @@ CLIPBOARD, CLOTH, GRIP = "Work_Clipboard", "Polishing_Cloth", "Extension_Grip"
 
 # Nothing that can store items, air or a saved setting is consumed at the bench.
 RECIPES = {
+    "Conductor_Cap": [("Ingredient_Fibre", 6), ("Ingredient_Leather_Light", 1), ("Kinetic_Plate_Brass", 1)],
+    "Stockkeeper_Cap": [("Ingredient_Fibre", 6), ("Kinetic_Paper", 1), ("Kinetic_Plate_Copper", 1)],
     GOGGLES: [("Kinetic_Polished_Lens", 2), ("Kinetic_Plate_Gold", 1), ("Ingredient_Fibre", 2)],
     HELMET: [("Kinetic_Polished_Lens", 1), ("Kinetic_Plate_Copper", 5),
              ("Kinetic_Fluid_Pipe", 2), ("Kinetic_Shaft", 1)],
@@ -690,6 +692,54 @@ def write_action(data, name, model):
     }
 
 
+def cap(rail):
+    """Peaked blue cap with a wing badge or a brick-red cloth cap with a folded manifest."""
+    cloth, band = (COBALT, GRAPHITE) if rail else (RED, COPPER)
+    round_top = (6, 4, 3, 2, 1, 1)
+    pieces = [
+        *shell("Band", 36, 36, 6, 10, band, steps=round_top, left=binding(band), right=binding(band)),
+        *shell("Piping", 36, 36, 10, 11, BRASS, steps=round_top),
+        *shell("Crown", 38, 36, 11, 17, cloth, steps=round_top, left=weave(cloth), right=weave(cloth)),
+        *shell("Peak", 30, 8, 5, 7, GRAPHITE if rail else RED, z=22, steps=(3, 1)),
+    ]
+    if rail:
+        pieces += [
+            *shell("Top", 36, 34, 17, 20, COBALT, steps=round_top, top=weave(COBALT)),
+            *shell("Seam", 34, 32, 20, 21, BRASS, steps=round_top),
+            *shell("Lid", 32, 30, 21, 22, COBALT, steps=(4, 2, 1, 1)),
+            part("Rosette", (0, 13, 19), (8, 8, 2), BRASS),
+            part("Stone", (0, 13, 20.5), (4, 4, 1), TEAL),
+        ]
+        for sign in (-1, 1):
+            pieces += [part("Wing", (sign * 8, 14, 18.5), (8, 2, 1), BRASS),
+                       part("Feather", (sign * 6.5, 11.5, 18.5), (5, 1, 1), BRASS),
+                       part("Stud", (sign * 18.5, 8, 4), (1, 3, 3), BRASS)]
+    else:
+        pieces += [
+            *shell("Fold", 36, 34, 17, 19, RED, x=-1, z=-1, steps=round_top, top=weave(RED)),
+            *shell("Dome", 30, 30, 19, 21, RED, x=-2, z=-2, steps=round_top, top=weave(RED)),
+            part("Button", (-2, 22, -2), (6, 2, 6), BRASS),
+            part("Pocket", (6, 9, 19), (12, 4, 2), GRAPHITE),
+            part("Paper", (6, 14, 18.5), (10, 6, 1), IVORY),
+            part("Line", (5, 15.5, 19.5), (6, 1, 1), GRAPHITE),
+            part("Mark", (3, 13.5, 19.5), (2, 1, 1), RED),
+            part("Rivet", (6, 9, 20.5), (3, 2, 1), BRASS),
+            part("Tab", (-9, 9, 18.5), (4, 5, 1), TEAL),
+        ]
+    return Headgear(pieces)
+
+
+def caps():
+    for i, name in enumerate(("Conductor_Cap", "Stockkeeper_Cap")):
+        b._made[0] = 187300 + i * 220
+        data = item(name, identify(cap(i == 0)), "Tools", -26, 18)
+        data.update(Tags={"Type": ["Armor"]},
+                    Armor={"ArmorSlot": "Head", "BaseDamageResistance": 0,
+                           "CosmeticsToHide": ["HeadAccessory", "EarAccessory", "Haircut"]},
+                    Interactions={k: {"Interactions": [{"Type": "EquipItem"}]} for k in ("Primary", "Secondary")})
+        write_json(ITEMS / f"Kinetic_{name}.json", data)
+
+
 def equipment():
     for name, factory, yaw, pitch in (
         (LENS, lens, -27, 25), (GOGGLES, goggles, -24, 16), (HELMET, helmet, -34, 17),
@@ -837,6 +887,7 @@ def build():
         produce_cannon.build()
         import cardboard
         cardboard.build()
+        caps()
         build_screen()
     finally:
         b._made[0] = seed

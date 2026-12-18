@@ -10,7 +10,9 @@ HELMET = {"HeadAccessory", "EarAccessory", "Ear", "Haircut"}
 
 # Each of these models uses independent top-level sockets. Keep this list independent
 # of the generators so omitting a bone or changing the item slot cannot update the test.
+CAPS = {"Kinetic_Conductor_Cap", "Kinetic_Stockkeeper_Cap"}
 RIGS = {
+    **{name: ("Head", {"Head"}, {"HeadAccessory", "EarAccessory", "Haircut"}) for name in sorted(CAPS)},
     "Kinetic_Cardboard_Helmet": ("Head", {"Head"}, HELMET),
     "Kinetic_Cardboard_Chestpiece": ("Chest", {"Chest"}, {"Cape", "Overtop"}),
     "Kinetic_Cardboard_Gloves": ("Hands", {"L-Hand", "R-Hand"}, {"Gloves"}),
@@ -44,7 +46,7 @@ def _check_descendants(node):
         _check_descendants(child)
 
 
-def _check_shell(root, goggles):
+def _check_shell(root, goggles, cap):
     # The main shell uses axis-aligned boxes directly under the socket. Ignore moving
     # details and the socket's carry position when measuring the fit on the player.
     boxes = [
@@ -64,13 +66,18 @@ def _check_shell(root, goggles):
             center = box["position"][axis] + shape["offset"][axis]
             radius = shape["settings"]["size"][axis] * shape["stretch"][axis] / 2
             low, high = min(low, center - radius), max(high, center + radius)
+        # A peaked cap covers the crown above the eyes. It must leave the face unobstructed.
+        if cap and bone == "Head" and axis == "y":
+            if not (3 <= low <= 8 and 17 <= high <= 26):
+                raise ValueError(f"cap misses the crown, local span {low:g} to {high:g}")
+            continue
         if not (-32 <= low <= -margin and margin <= high <= 32):
             raise ValueError(f"{bone} shell misses its socket on {axis}, local span {low:g} to {high:g}")
         if bone == "Head" and abs((low + high) / 2) > 4:
             raise ValueError(f"headgear is off center on {axis}, local span {low:g} to {high:g}")
 
 
-def _check_rig(model, bones, goggles):
+def _check_rig(model, bones, goggles, cap=False):
     if model.get("format", "character") != "character":
         raise ValueError("expected a character model")
     names = [root["name"] for root in model["nodes"]]
@@ -86,7 +93,7 @@ def _check_rig(model, bones, goggles):
         if shape["stretch"] != {"x": 1, "y": 1, "z": 1} or root["orientation"] != IDENTITY:
             raise ValueError(f"{bone} requires unit stretch and identity orientation")
         _check_descendants(root)
-        _check_shell(root, goggles)
+        _check_shell(root, goggles, cap)
 
 
 def _check_item(base, slot, bones, hidden):
@@ -110,7 +117,7 @@ def _check_item(base, slot, bones, hidden):
         if not suffix:
             model = item["Model"]
             rig = json.loads((common / model).read_text(encoding="utf-8"))
-            _check_rig(rig, bones, base == "Kinetic_Engineer_Goggles")
+            _check_rig(rig, bones, base == "Kinetic_Engineer_Goggles", base in CAPS)
         elif item["Model"] != model:
             raise ValueError(f"{key} must share its uncharged rig")
 

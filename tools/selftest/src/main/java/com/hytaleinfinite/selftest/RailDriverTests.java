@@ -1393,6 +1393,11 @@ final class RailDriverTests {
             test.later(48, () -> {
                 test.expect(bird.isValid() && RailRiders.riding(world, bird) && position(bird) > 6,
                     "the train leaves when crewed");
+                if (bird.isValid()) {
+                    var here = store.getComponent(bird, TransformComponent.getComponentType()).getPosition();
+                    test.expect(CrewCapTests.count(world, CrewCapTests.BLUE, here.x, here.y, here.z) == 1,
+                        "the temporary conductor cap follows its seated wearer");
+                }
                 if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
             });
             test.later(90, () -> {

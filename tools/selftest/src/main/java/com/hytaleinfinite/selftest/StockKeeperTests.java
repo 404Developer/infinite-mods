@@ -53,6 +53,7 @@ record StockKeeperTests(SelfTest test, World world, int x, int y, int z) {
         var held = bar.getInventory().getItemStack(slot);
         if (active < 0) bar.setActiveSlot((byte) slot, actor, store);
         visitor.keepUp(true);
+        CrewCapTests.wear(test, actor);
         visitor.stand(x + .5, y, z - 2.5);
         for (int i = -1; i <= 2; i++) Blocks.place(world, x + i, y - 1, z, "Rock_Stone", Direction.UP);
         place(0, "Kinetic_Burner");
@@ -93,6 +94,8 @@ record StockKeeperTests(SelfTest test, World world, int x, int y, int z) {
                 var seated = new UseEntityEvent.Pre(InteractionType.Use, context(actor), npc);
                 store.invoke(actor, seated);
                 test.expect(seated.isCancelled(), "a native seat identifies the keeper's ledger");
+                test.expect(CrewCapTests.count(world, CrewCapTests.RED, x + 2.5, y + .8, z + .5) == 1,
+                    "the seated shopkeeper has a single noncollectible cap");
             });
             test.later(8, () -> {
                 test.expect(visitor.hasPage() && visitor.text("Network").equals("6"), "a seated chicken can serve the same shop");
@@ -101,6 +104,8 @@ record StockKeeperTests(SelfTest test, World world, int x, int y, int z) {
             });
         });
         test.later(30, () -> {
+            test.expect(CrewCapTests.count(world, CrewCapTests.RED, x + 2.5, y + .8, z + .5) == 0,
+                "closing the staffed seat withdraws the cap");
             if (ItemStack.isEmpty(held)) bar.getInventory().removeItemStackFromSlot(slot, false);
             else bar.getInventory().setItemStackForSlot(slot, held, false);
             if (active < 0) bar.setActiveSlot(active, actor, store);

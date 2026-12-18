@@ -74,6 +74,8 @@ public final class WorkshopKit {
     }
 
     public static void start(JavaPlugin plugin) {
+        var caps = new CrewCaps();
+        WorldTicks.register(caps::show);
         Backtank.start(plugin);
         var entities = plugin.getEntityStoreRegistry();
         entities.registerSystem(new DivingSuit());
