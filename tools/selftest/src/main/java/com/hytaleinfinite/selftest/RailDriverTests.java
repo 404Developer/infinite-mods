@@ -1059,7 +1059,8 @@ final class RailDriverTests {
                 new RailSchedule.Visit("Hill", RailSchedule.Action.VISIT, 0, 5, List.of(vacancy))), false);
             test.expect(RailDispatch.name(world, first, "Mill") && RailDispatch.name(world, last, "Hill")
                 && use(5, LINE, Railways.WAGON, true) == PARKED && fit(5, LINE, hand(SEAT, 1))
-                && RailDispatch.program(world, first, order) && use(5, LINE, "", false) == RELEASED,
+                && RailDispatch.automatic(world, first, order) && RailDispatch.order(world, first) == null
+                && use(5, LINE, "", false) == RELEASED,
                 "start a slow passenger trip with an out-of-view final stop");
         });
         test.later(26, () -> {
@@ -1071,6 +1072,11 @@ final class RailDriverTests {
         test.later(39, () -> {
             var order = RailDispatch.order(world, first);
             test.expect(order != null && order.remaining() > 0 && order.remaining() < 17, "boarding starts the seventeen-tick timer");
+            var station = at(5, LINE);
+            var saved = Rail.CODEC.decode(Rail.CODEC.encode(station, new ExtraInfo()), new ExtraInfo());
+            test.expect(saved.stationRoute() != null && saved.stationRoute().remaining() < 0
+                && saved.stationRoute().next().ticks() == 17 && station.clone().stationRoute().index() == 0,
+                "the station template survives reload independently of progress on its train");
         });
         test.later(118, () -> {
             double peak = 0;

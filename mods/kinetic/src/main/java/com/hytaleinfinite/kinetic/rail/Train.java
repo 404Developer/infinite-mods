@@ -182,6 +182,7 @@ record Train(World world, List<Car> cars) {
             }
             if (head.rail.kind() == ASSEMBLER && CartWorks.arrive(this)) return null;
             if (head.rail.kind() == STOP && RailRiders.of(world).keys.dock(this)) return null;
+            if (head.rail.kind() == STOP) RailDispatch.assign(this);
             if (head.rail.kind() == STOP && high(world, head.pos)) {
                 if (!RailRiders.driven(this)) RailDispatch.pulse(this);
                 status("Held by signal");

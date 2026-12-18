@@ -89,6 +89,27 @@ public final class RailDispatch {
         return true;
     }
 
+    /** Keep a clean route template at a stop. Each departing service owns its own progress. */
+    public static boolean automatic(World world, long pos, @Nullable RailSchedule sheet) {
+        if (!world.isInThread() || sheet != null && sheet.next() == null) return false;
+        Rail stop = at(world, pos);
+        if (stop == null || stop.kind() != STOP || stop.occupied() && editable(world, pos) == null) return false;
+        stop.automatic = sheet == null ? null : sheet.startingAt(0);
+        changed(world, pos, stop);
+        return true;
+    }
+
+    static void assign(Train train) {
+        var head = train.head();
+        var car = head.wagon();
+        var station = head.rail();
+        if (station.automatic == null || car.schedule != null || car.dwell != Wagon.ARRIVING
+                || RailRiders.driven(train)) return;
+        car.schedule = station.automatic.startingAt(0);
+        car.retry = 0;
+        train.save();
+    }
+
     /** Install a fresh copy on the head. A null order restores numbered-line service. */
     public static boolean program(World world, long pos, @Nullable RailSchedule schedule) {
         return program(world, pos, schedule, 0);
@@ -288,7 +309,9 @@ public final class RailDispatch {
             }
         }
         if (rail.kind() == STOP) {
-            lines.add((rail.name.isEmpty() ? "Unnamed stop" : rail.name) + " · Crouch-F with timetable to name");
+            lines.add((rail.name.isEmpty() ? "Unnamed stop" : rail.name) + " · Crouch-F with timetable to edit");
+            if (rail.automatic != null) lines.add("Automatic route · " + rail.automatic.visits().size()
+                + " stops · " + rail.automatic.next().station());
         }
         if (!rail.occupied() || rail.car.spacer) return;
         if (!rail.trainName().isEmpty()) lines.add("Train · " + rail.trainName());

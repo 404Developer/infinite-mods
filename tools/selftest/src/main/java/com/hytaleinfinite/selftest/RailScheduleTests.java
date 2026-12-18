@@ -776,6 +776,25 @@ final class RailScheduleTests {
                 && sheet != null && sheet.visits().get(1).waitTicks(30) == 17 && sheet.visits().get(1).waitTicks(60) == 17
                 && sheet.next().waitTicks(30) == 216000 && "17 t".equals(player.text("Delay1")),
                 "reset parks at stop one and preserves ticks and minutes when the timetable is reloaded");
+            player.dismiss();
+        });
+        test.later(253, () -> {
+            var station = TimetablePage.open(player.ref(), world, new Vector3i(x + 15, y, z + 20), true);
+            if (test.expect(station != null, "open the neighbouring station's dispatch page")) player.open(station);
+        });
+        test.later(257, () -> player.click("Assembly"));
+        test.later(261, () -> player.click("Assembly"));
+        test.later(265, () -> player.click("Install"));
+        test.later(270, () -> {
+            var template = rail(15, 20).stationRoute();
+            test.expect(template != null && template.index() == 0 && "Copper Local".equals(template.title())
+                && template.visits().size() == 9 && "9 stops".equals(player.text("Current"))
+                && rail(15, 22).stationRoute() == null, "a copied timetable programs only this station");
+            player.click("Uninstall");
+        });
+        test.later(275, () -> {
+            test.expect(rail(15, 20).stationRoute() == null && "No automatic route".equals(player.text("Current")),
+                "clear the station template without consuming the route card");
             finish.run();
         });
     }

@@ -57,6 +57,10 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("Standard track. Track without either gauge flag is compact.").add()
         .append(new KeyedCodec<>("Name", Codec.STRING), (r, v) -> r.name = v == null ? "" : v, r -> r.name)
         .documentation("Station name shown on timetables.").add()
+        .append(new KeyedCodec<>("StationRoute", RailSchedule.CODEC),
+            (r, v) -> r.automatic = v == null || v.next() == null ? null : v.startingAt(0),
+            r -> r.kind == STOP ? r.automatic : null)
+        .documentation("Route template offered to arriving trains without a timetable.").add()
         .append(new KeyedCodec<>("AssemblyProgram", Codec.INTEGER), (r, v) -> r.works = CartWorks.Program.read(v),
             r -> r.kind == ASSEMBLER && r.works != CartWorks.Program.CLAMP ? r.works.ordinal() : null)
         .documentation("How the clamp responds to cart arrivals and power.").add()
@@ -92,6 +96,7 @@ public final class Rail implements Component<ChunkStore> {
     private int kind;
     private int gauge = COMPACT;
     String name = "";
+    @Nullable RailSchedule automatic;
     CartWorks.Program works = CartWorks.Program.CLAMP;
     boolean mode, left, redOutput;
     int signalMode;
@@ -139,6 +144,7 @@ public final class Rail implements Component<ChunkStore> {
     /** Standard and wide share large running gear. Track joints require exactly matching gauges. */
     public boolean broad() { return gauge != COMPACT; }
     public String name() { return name; }
+    @Nullable public RailSchedule stationRoute() { return automatic == null ? null : automatic.startingAt(0); }
     public boolean mode() { return mode; }
     public CartWorks.Program program() { return works; }
     boolean controller() {
@@ -216,6 +222,7 @@ public final class Rail implements Component<ChunkStore> {
         copy.kind = kind;
         copy.gauge = gauge;
         copy.name = name;
+        copy.automatic = stationRoute();
         copy.mode = mode;
         copy.works = works;
         copy.detector = detector;

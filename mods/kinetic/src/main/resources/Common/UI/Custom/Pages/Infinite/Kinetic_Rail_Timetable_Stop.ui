@@ -210,6 +210,38 @@ $C.@PageOverlay {
     }
     }
     }
+    Group #Routing {
+      Visible: false;
+      LayoutMode: Full;
+      Button #Install {
+      Anchor: (Left: 46, Top: 182, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Commit.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CommitHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CommitPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #3b2208, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.install;
+    }
+    }
+      Button #Uninstall {
+      Anchor: (Left: 406, Top: 182, Width: 220, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.uninstall;
+    }
+    }
+    }
 
     Label #Notice {
       Anchor: (Left: 38, Top: 264, Width: 592, Height: 34);

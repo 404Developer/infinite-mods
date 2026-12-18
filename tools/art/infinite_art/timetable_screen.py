@@ -287,6 +287,10 @@ $C.@PageOverlay {{
                 key("Mount", "Commit", 140, 91, TEXT+"mount"),
                 key("Lower", "Small", 263, 91, TEXT+"lower")
             ])
+            works += "\n    " + panel("Routing", [
+                key("Install", "Commit", 23, 91, TEXT+"install"),
+                key("Uninstall", "Action", 203, 91, TEXT+"uninstall")
+            ])
             station = station.replace(key("Save", "Commit", 203, 91, TEXT+"rename"),
                                       key("Save", "Commit", 203, 91, TEXT+"rename") + "\n    " + works)
         (ROOT / f"{title}.ui").write_text(station, encoding="utf-8", newline="\n")

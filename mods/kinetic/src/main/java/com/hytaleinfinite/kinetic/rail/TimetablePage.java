@@ -40,6 +40,8 @@ public final class TimetablePage extends BlockScreen {
     private String delay = "";
     private boolean tools;
     private boolean works;
+    private boolean routing;
+    private RailSchedule automatic;
     private Wagon inspected;
     private WagonBody mounted;
     private Conditions conditions;
@@ -50,6 +52,7 @@ public final class TimetablePage extends BlockScreen {
         super(player, world, block, "Pages/Infinite/" + RailDispatch.TIMETABLE + (train == null ? "_Stop" : "") + ".ui");
         pos = BlockPos.pack(x, y, z);
         this.rail = rail;
+        automatic = rail.automatic;
         current = train == null || train.head().rail().name.isEmpty() ? rail.name : train.head().rail().name;
         lead = train == null ? null : train.head().wagon();
         cars = train == null ? List.of() : List.copyOf(train.cars());
@@ -97,12 +100,12 @@ public final class TimetablePage extends BlockScreen {
         var item = hand.getInventory().getItemStack(hand.getActiveSlot());
         if (ItemStack.isEmpty(item) || !RailDispatch.TIMETABLE.equals(item.getItemId())) return false;
         Train train = RailDispatch.editable(world, pos);
-        if (lead == null) return rail.name.equals(current) && (!rail.occupied() || train != null);
+        if (lead == null) return rail.automatic == automatic && rail.name.equals(current) && (!rail.occupied() || train != null);
         // A replaced middle frame, reloaded component or changed gap also invalidates a private draft.
         return train != null && lead.schedule == installed && lead.trainName.equals(originalName) && cars.equals(train.cars());
     }
 
-    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower") : BUTTONS; }
+    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower", "Install", "Uninstall") : BUTTONS; }
     @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title", "Threshold", "Match", "TimeValue"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
@@ -343,11 +346,29 @@ public final class TimetablePage extends BlockScreen {
 
     private void station(String key) {
         if (key.equals("Assembly")) {
-            works = !works;
+            boolean dispatch = works;
+            works = !works && !routing;
+            routing = dispatch;
             if (works) {
                 inspected = rail.car;
                 mounted = rail.body();
                 if (!TrackBuilder.marked(world, playerRef, pos)) TrackBuilder.markStation(world, playerRef, pos, rail);
+            }
+        } else if (routing) {
+            if (!key.equals("Install") && !key.equals("Uninstall")) return;
+            RailSchedule sheet = null;
+            if (key.equals("Install")) {
+                var ref = playerRef.getReference();
+                var bar = ref.getStore().getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+                sheet = RailSchedule.readCard(bar.getInventory().getItemStack(bar.getActiveSlot()));
+                if (sheet == null) {
+                    notice = "Copy a route onto this timetable first";
+                    return;
+                }
+            }
+            if (RailDispatch.automatic(world, pos, sheet)) {
+                automatic = rail.automatic;
+                notice = automatic == null ? "Automatic route cleared" : "Saved for trains without a route";
             }
         } else if (!works) {
             if (!key.equals("Save")) return;
@@ -467,10 +488,17 @@ public final class TimetablePage extends BlockScreen {
 
     @Override protected void show(@Nonnull View view) {
         if (lead == null) {
-            view.visible("#Entry", !works);
-            view.visible("#Save", !works);
+            view.visible("#Entry", !works && !routing);
+            view.visible("#Save", !works && !routing);
+            view.visible("#Routing", routing);
             view.visible("#Workshop", works);
-            view.text("#AssemblyText", works ? "Station name" : "Assembly");
+            view.text("#AssemblyText", works ? "Dispatch" : routing ? "Station name" : "Assembly");
+            if (routing) {
+                view.text("#Current", automatic == null ? "No automatic route" : automatic.visits().size() + " stops");
+                view.text("#Notice", !notice.isEmpty() ? notice : automatic == null
+                    ? "Assign a copy to trains without a timetable" : "First stop · " + automatic.next().station());
+                return;
+            }
             if (works) {
                 view.text("#Current", rail.car == null ? "Empty track" : rail.body() == null
                     ? rail.buddy() != 0 ? "Shared deck" : "Parked" : rail.body().parts().size() + " blocks");
