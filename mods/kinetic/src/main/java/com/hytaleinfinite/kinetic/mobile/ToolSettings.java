@@ -28,7 +28,7 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
         AUTO("Automatic", "Plant seed packets on farmland or place simple blocks on solid ground"),
         BUILD("Build", "Set one supported building block from a Mobile Chest"),
         PLANT("Plant", "Sow seed packets or plant saplings in suitable soil"),
-        DRESS("Fertilize", "Spend one Field Dressing to advance a growing crop"),
+        DRESS("Fertilize", "Use Field Dressing for crops or Tree Dressing for saplings"),
         WATER("Water", "Supply 250 mB of water from a Mobile Tank per dry plot"),
         FEED("Supply", "Deliver one matching item to an adjacent input");
 

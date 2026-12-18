@@ -34,7 +34,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
         String id = stack.getItemId();
         return FluidContainers.empty(stack) || !FluidContainers.fluid(stack).isEmpty()
-            || FarmSupplies.DRESSING.equals(id) || FieldMaterials.plant(id) != null
+            || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
             || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack) || CasingWork.FINISHES.containsKey(id);
     }
 
@@ -90,8 +90,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             return new DeployerUse(Action.FEED, id, "", type, floor, face);
         }
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return null;
-        if (FarmSupplies.DRESSING.equals(id)) {
-            return FarmSupplies.canFertilize(world, x, y, z)
+        if (FarmSupplies.dressing(id)) {
+            return FarmSupplies.canFeed(world, x, y, z, id)
                 ? new DeployerUse(Action.GROW, id, "", type, floor, face) : null;
         }
         String casing = CasingWork.FINISHES.get(id);
@@ -156,7 +156,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             }
             case SCOOP -> Fluids.set(world, x, y, z, null, 0);
             case POUR -> Fluids.set(world, x, y, z, product + "_Source", 1);
-            case GROW -> FarmSupplies.fertilize(world, x, y, z);
+            case GROW -> FarmSupplies.feed(world, x, y, z, hand, false);
             case FINISH -> CopperWork.apply(world, x, y, z, supply, product);
             case CASE -> CasingWork.apply(world, x, y, z, product);
             case FEED -> Burners.use(world, x, y, z, hand) == 1;
@@ -175,7 +175,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case PRESS -> "Operate the control with an empty hand";
             case SCOOP, FILL -> "Collect a canister of " + FluidContainers.name(product);
             case DRAIN, POUR -> "Empty a canister of " + FluidContainers.name(product);
-            case GROW -> "Advance the crop one stage";
+            case GROW -> FarmSupplies.TREE.equals(supply) ? "Grow a sapling to maturity" : "Advance the crop one stage";
             case FEED -> "Refill the burner";
             case FINISH -> CopperWork.WAX.equals(supply) ? "Seal the copper" : "Polish the copper";
             case CASE -> "Wrap the stripped log in a casing";

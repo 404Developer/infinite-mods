@@ -83,6 +83,7 @@ final class SelfTest {
     private static final int ROLLING_STOCK = OX + 704;
     private static final int MAIN_LINE = OX + 768;
     private static final int TOWER = OX + 832;
+    private static final int GROVE = MAIN_LINE + 448;
 
     private record Yard(int x, int[] heights) {}
 
@@ -99,7 +100,7 @@ final class SelfTest {
         new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(MAIN_LINE + 224, new int[]{264}),
         new Yard(MAIN_LINE + 256, new int[]{264}), new Yard(MAIN_LINE + 288, new int[]{264}),
         new Yard(MAIN_LINE + 320, new int[]{264}), new Yard(MAIN_LINE + 352, new int[]{264}),
-        new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}));
+        new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168}));
 
     private final World world;
     private final HytaleLogger logger;
@@ -464,6 +465,18 @@ final class SelfTest {
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect a workshop mechanic")) {
                             later(15, () -> gadgets.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
+            } else if ("grove".equals(System.getProperty("infinite.test"))) {
+                var tree = new TreeDressingTests(this, world, GROVE + 16, 134, OZ + 16);
+                var field = new FarmSupplyTests(this, world, RAIL_YARD + 2, 194, OZ + 2);
+                step(field.schedule() + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a gardener")) {
+                            later(12, () -> field.use(visitor, () -> tree.use(visitor, this::finish)));
                         } else finish();
                     });
                 });
@@ -936,6 +949,7 @@ final class SelfTest {
         var farmSupplies = new FarmSupplyTests(this, world, RAIL_YARD + 2, 194, OZ + 2);
         last = Math.max(last, farmSupplies.schedule());
         screens.visit(farmSupplies::use);
+        screens.visit(new TreeDressingTests(this, world, GROVE + 16, 134, OZ + 16)::use);
         last = Math.max(last, new PressureNetworkTests(this, world, RAIL_YARD + 2, 210, OZ + 2).schedule());
         step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
         var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);

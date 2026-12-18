@@ -145,6 +145,25 @@ def shaker():
     ]
 
 
+def nursery():
+    """A red clay flask with brass shoulders and a green pine-shaped mark."""
+    cap = [*disk("Top", 10, 0, 2, BRASS, 3), *disk("Knob", 6, 2, 4, COPPER)]
+    cap.append(part("Sprout", (0, 4.5, 0), (2, 1, 2), GREEN))
+    return [
+        *disk("Rim", 14, -4, -2, COPPER),
+        *disk("Pot", 14, -2, 8, RED, 2, left=enamel(RED), right=enamel(RED)),
+        *disk("Shoulder", 14, 8, 10, BRASS),
+        *disk("Taper", 12, 10, 11, COPPER),
+        *disk("Neck", 8, 11, 13, GRAPHITE),
+        part("Badge", (0, 3, 7.5), (8, 10, 1), IVORY),
+        part("Stem", (0, -.5, 8.5), (2, 1, 1), COPPER),
+        part("Skirt", (0, 1, 8.5), (6, 2, 1), GREEN),
+        part("Bough", (0, 3, 8.5), (4, 2, 1), GREEN),
+        part("Crown", (0, 5, 8.5), (2, 2, 1), GREEN),
+        Node("ShakerCap", (0, 13, 0), children=cap),
+    ]
+
+
 def wheel():
     """A five-pocket metering drum under a red grain hopper. Its bearings ride in a brass fork."""
     body = [
@@ -464,7 +483,7 @@ def edible(data, tier, colour, bonuses):
 
 def save(name, pieces, yaw, pitch):
     key = "Kinetic_" + name
-    tool = name in ("Seed_Wheel", "Field_Dressing")
+    tool = name in ("Seed_Wheel", "Field_Dressing", "Tree_Dressing")
     category = "Infinite.Tools" if tool else "Items.Foods" if name in MEALS else "Infinite.Materials"
     model = (Model([Node("R-Attachment", children=[Node("Origin_Item", (0, -3, 0), children=pieces)])],
                    fmt="character") if tool else Model(pieces))
@@ -495,6 +514,12 @@ def save(name, pieces, yaw, pitch):
         data["Tags"] = {"Type": ["Ingredient"]}
     if name in ("Plate_Brass", "Sealing_Wax"):
         data["Interactions"] = {"Secondary": {"RequireNewClick": True, "Interactions": [{"Type": "KineticWorkshopUse"}]}}
+    if name == "Tree_Dressing":
+        data["Recipe"] = {
+            "Input": [{"ItemId": "Kinetic_Field_Dressing", "Quantity": 1}, {"ItemId": "Ingredient_Life_Essence", "Quantity": 2}],
+            "OutputQuantity": 1,
+            "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
+        }
     if name == "Sealing_Wax":
         data["Recipe"] = {
             "Input": [{"ItemId": "Kinetic_Honey_Block", "Quantity": 1}, {"ItemId": "Ingredient_Fibre", "Quantity": 1}],
@@ -540,6 +565,7 @@ def build_farm_provisions():
             ("Soaked_Sponge", lambda: sponge(True), -32, 34),
             ("Paper", paper, -26, 42),
             ("Sealing_Wax", sealing_wax, -25, 39),
+            ("Tree_Dressing", nursery, -26, 23),
         )):
             b._made[0] = 151400 + index * 250
             save(name, factory(), yaw, pitch)

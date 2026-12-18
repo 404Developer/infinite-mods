@@ -73,7 +73,7 @@ public final class FarmUse extends BlockInteraction {
         if (ItemStack.isEmpty(held) || (context != null && (context.getHeldItemContainer() != items
                 || context.getHeldItemSlot() != slot || !held.equals(context.getHeldItem())))) return false;
         boolean sow = FarmSupplies.WHEEL.equals(held.getItemId());
-        if (!sow && !FarmSupplies.DRESSING.equals(held.getItemId())) return false;
+        if (!sow && !FarmSupplies.dressing(held.getItemId())) return false;
         var eye = BlockHit.eye(store, ref);
         if (eye == null) return false;
         var sight = new Vector3d(block.x + .5, block.y + (sow ? .95 : .5), block.z + .5).sub(eye);
@@ -86,7 +86,8 @@ public final class FarmUse extends BlockInteraction {
             if (BlockPos.x(origin) != x || BlockPos.z(origin) != z || y < block.y - 1 || y > block.y) return false;
             boolean fed = pass.apply(x, y, z, slot, null);
             if (fed && context != null) context.setHeldItem(items.getItemStack(slot));
-            if (!fed) player.sendMessage(Message.translation("kinetic.farm.growing"));
+            if (!fed) player.sendMessage(Message.translation(FarmSupplies.TREE.equals(held.getItemId())
+                ? "kinetic.farm.sapling" : "kinetic.farm.growing"));
             return fed;
         }
         short source = (short) ((slot + 1) % items.getCapacity());
@@ -145,7 +146,7 @@ public final class FarmUse extends BlockInteraction {
 
         private boolean ready(int x, int y, int z, boolean sow) {
             return live(x, y, z) && (sow ? held.equals(items.getItemStack(slot)) && FarmSupplies.bed(world, x, y, z)
-                && BlockMotion.clear(world, BlockPos.pack(x, y, z)) : FarmSupplies.canFertilize(world, x, y, z));
+                && BlockMotion.clear(world, BlockPos.pack(x, y, z)) : FarmSupplies.canFeed(world, x, y, z, held.getItemId()));
         }
 
         private boolean apply(int x, int y, int z, short source, @Nullable BlockType crop) {
@@ -160,6 +161,7 @@ public final class FarmUse extends BlockInteraction {
             if (buffer == null) ref.getStore().invoke(ref, event);
             else buffer.invoke(ref, event);
             if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !rotation.equals(event.getRotation())
+                    || !stock.withQuantity(1).equals(event.getItemInHand())
                     || !ready(x, y, z, sow) || before != Blocks.type(world, x, y, z)
                     || !stock.equals(items.getItemStack(source))) return false;
 
@@ -171,7 +173,7 @@ public final class FarmUse extends BlockInteraction {
                 if (!ready(x, y, z, sow) || before != Blocks.type(world, x, y, z)) return false;
                 attempted = true;
                 done = sow ? Blocks.place(world, x, y, z, crop.getId(), rotation)
-                    : FarmSupplies.fertilize(world, x, y, z);
+                    : FarmSupplies.feed(world, x, y, z, stock, !pay);
                 return done;
             } finally {
                 if (pay && !done && (!attempted || before == Blocks.type(world, x, y, z))) {

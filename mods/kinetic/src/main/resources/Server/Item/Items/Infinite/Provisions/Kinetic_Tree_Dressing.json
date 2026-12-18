@@ -1,0 +1,74 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Tree_Dressing.name",
+    "Description": "kinetic.items.Kinetic_Tree_Dressing.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Tree_Dressing.png",
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "IconProperties": {
+    "Scale": 0.7,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -4
+    ]
+  },
+  "Model": "Items/Infinite/Kinetic/Provisions/Tree_Dressing.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Provisions/Tree_Dressing.png",
+  "PlayerAnimationsId": "Kinetic_Tree_Dressing",
+  "MaxStack": 64,
+  "DropOnDeath": true,
+  "ItemEntity": {
+    "ParticleSystemId": null
+  },
+  "Interactions": {
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.4666666666666667
+      },
+      "Interactions": [
+        {
+          "Type": "KineticFarmUse",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.4666666666666667,
+            "Effects": {
+              "ItemAnimationId": "DressCrop",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Field_Dressing",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Ingredient_Life_Essence",
+        "Quantity": 2
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

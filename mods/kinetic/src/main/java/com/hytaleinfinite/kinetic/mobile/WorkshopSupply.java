@@ -38,7 +38,7 @@ final class WorkshopSupply {
         Mode mode = settings.mode(name);
         if (ROLLER.equals(name)) return paving(held) ? settings.withSample(id) : null;
         if (mode != Mode.FEED) {
-            if (FarmSupplies.DRESSING.equals(id)) mode = Mode.DRESS;
+            if (FarmSupplies.dressing(id)) mode = Mode.DRESS;
             else if (plant(id) != null) mode = Mode.PLANT;
             else if (paving(held)) mode = Mode.BUILD;
             else return null;
@@ -103,14 +103,15 @@ final class WorkshopSupply {
         if (mode == Mode.PRINT) return print(jobs, pos, tool);
         if (mode == Mode.WATER) return water(jobs, pos, tool);
         if (mode == Mode.DRESS) {
-            if (!FarmSupplies.canFertilize(world, x, y, z)) return null;
-            var dressing = jobs.freight().extract(1, s -> FarmSupplies.DRESSING.equals(s.getItemId()), true);
+            var kind = FarmSupplies.canFeed(world, x, y, z, FarmSupplies.TREE) ? FarmSupplies.TREE : FarmSupplies.DRESSING;
+            if (!settings.accepts(kind) || !FarmSupplies.canFeed(world, x, y, z, kind)) return null;
+            var dressing = jobs.freight().extract(1, s -> kind.equals(s.getItemId()), true);
             if (ItemStack.isEmpty(dressing)) {
-                tool.status = "Supply Field Dressing in a Mobile Chest";
+                tool.status = "Supply " + (FarmSupplies.TREE.equals(kind) ? "Tree" : "Field") + " Dressing in cargo";
                 return null;
             }
             return new Stroke(pos + "/dress/" + id(world, pos), .2,
-                () -> spend(jobs, pos, dressing, paid -> FarmSupplies.fertilize(world, x, y, z)));
+                () -> spend(jobs, pos, dressing, paid -> FarmSupplies.feed(world, x, y, z, paid, false)));
         }
         if (!jobs.clear(pos)) return null;
         long below = BlockPos.offset(pos, Direction.DOWN);

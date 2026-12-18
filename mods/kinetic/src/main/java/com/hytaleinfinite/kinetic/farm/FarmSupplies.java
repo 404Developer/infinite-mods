@@ -4,6 +4,7 @@ import com.hypixel.hytale.builtin.adventure.farming.config.stages.BlockStateFarm
 import com.hypixel.hytale.builtin.adventure.farming.states.FarmingBlock;
 import com.hypixel.hytale.builtin.adventure.farming.states.TilledSoilBlock;
 import com.hypixel.hytale.protocol.SoundCategory;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
@@ -27,13 +28,29 @@ import javax.annotation.Nullable;
 /** Shared field operations for the seed wheel, hand feeding and both kinds of deployer. */
 public final class FarmSupplies {
     public static final String DRESSING = "Kinetic_Field_Dressing";
+    public static final String TREE = "Kinetic_Tree_Dressing";
     public static final String WHEEL = "Kinetic_Seed_Wheel";
 
     private FarmSupplies() {}
 
     public static void setup(JavaPlugin plugin) {
         plugin.getCodecRegistry(Interaction.CODEC).register("KineticFarmUse", FarmUse.class, FarmUse.CODEC);
+        TreeGrowth.setup(plugin);
         Inspector.register(FarmSupplies::inspect);
+    }
+
+    public static boolean dressing(String item) {
+        return DRESSING.equals(item) || TREE.equals(item);
+    }
+
+    public static boolean canFeed(World world, int x, int y, int z, String item) {
+        return TREE.equals(item) ? TreeGrowth.ready(world, x, y, z) : DRESSING.equals(item) && canFertilize(world, x, y, z);
+    }
+
+    public static boolean feed(World world, int x, int y, int z, ItemStack stack, boolean creative) {
+        if (ItemStack.isEmpty(stack)) return false;
+        return TREE.equals(stack.getItemId()) ? TreeGrowth.grow(world, x, y, z, creative ? null : stack.withQuantity(1))
+            : DRESSING.equals(stack.getItemId()) && fertilize(world, x, y, z);
     }
 
     /** Check only. The target is the base of a growing crop, one cell above the tilled soil. */
