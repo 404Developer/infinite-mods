@@ -23,7 +23,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** A sparse, bottom-up drawing. No references to a source world or to the contents of its blocks. */
-record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
+record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<PlanBonds.Face> faces) {
     static final String ITEM = "Kinetic_Blueprint";
     static final int MAX_BLOCKS = 4096;
     private static final int SIDE = 64;
@@ -84,7 +84,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
                 if (mirror == 3) result.add(acrossX.reflect(2, fullWidth, fullDepth));
             }
         }
-        return new BlueprintPlan(fullWidth, height, fullDepth, List.copyOf(result));
+        return new BlueprintPlan(fullWidth, height, fullDepth, List.copyOf(result),
+            PlanBonds.repeat(faces, result.size() / cells.size()));
     }
 
     String dimensions() {
@@ -161,7 +162,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
         }
         if (!Footprint.valid((int) w, (int) h, (int) d, cells)) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
         return cells.isEmpty() ? new Survey("empty")
-            : new Survey(new BlueprintPlan((int) w, (int) h, (int) d, List.copyOf(cells)), "", 0);
+            : new Survey(new BlueprintPlan((int) w, (int) h, (int) d, List.copyOf(cells),
+                PlanBonds.survey(world, cells, x0, y0, z0)), "", 0);
     }
 
     /** Format 1 packs three six-bit axes, six palette bits and an eight-bit rotation. Old scrolls omit Format. */
@@ -169,7 +171,12 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
         private static final BuilderCodec<Drawing> CODEC = BuilderCodec.builder(Drawing.class, Drawing::new)
             .documentation("A portable list of building materials and their relative positions.")
             .append(new KeyedCodec<>("Format", Codec.INTEGER), (p, n) -> p.format = n, p -> p.format)
-            .documentation("Zero for original four-bit drawings, one for six-bit drawings.").add()
+            .documentation("Zero for original four-bit drawings, one for six-bit drawings and two for glued faces.").add()
+            .append(new KeyedCodec<>("GluedFaces", new ArrayCodec<>(Codec.INTEGER, n -> {
+                if (n > 3 * MAX_BLOCKS) throw new IllegalArgumentException("Too many glued faces");
+                return new Integer[n];
+            })), (p, v) -> p.faces = v, p -> p.faces)
+            .documentation("Two ordered cell indexes per adhesive joint.").add()
             .append(new KeyedCodec<>("Settings", new ArrayCodec<>(Codec.STRING, n -> {
                 if (n > MAX_BLOCKS) throw new IllegalArgumentException("Too many settings");
                 return new String[n];
@@ -197,6 +204,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
         String[] settings = {};
         String[] palette = {};
         Integer[] blocks = {};
+        Integer[] faces = {};
     }
 
     static final String KEY = "KineticDrawing";
@@ -207,7 +215,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
 
     Drawing drawing() {
         var drawing = new Drawing();
-        drawing.format = 1;
+        drawing.format = faces.isEmpty() ? 1 : 2;
+        drawing.faces = faces.stream().map(PlanBonds.Face::packed).toArray(Integer[]::new);
         var notes = new ArrayList<String>();
         drawing.width = width;
         drawing.height = height;
@@ -239,7 +248,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
 
     @Nullable
     static BlueprintPlan decode(Drawing data) {
-        if (data == null || data.format < 0 || data.format > 1 || !fits(data.width, data.height, data.depth)
+        if (data == null || data.format < 0 || data.format > 2 || !fits(data.width, data.height, data.depth)
+                || (data.format == 2) != (data.faces.length > 0)
                 || data.format == 0 && (data.width > 16 || data.height > 16 || data.depth > 16 || data.settings.length != 0)
                 || data.blocks.length < 1 || data.blocks.length > MAX_BLOCKS
                 || data.palette.length < 1 || data.palette.length > MATERIALS) return null;
@@ -276,6 +286,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
             cells.set(index, new Cell(cell.x, cell.y, cell.z, cell.item, cell.rotation, settings));
             last = index;
         }
-        return new BlueprintPlan(data.width, data.height, data.depth, List.copyOf(cells));
+        var faces = PlanBonds.decode(cells, data.faces);
+        return faces == null ? null : new BlueprintPlan(data.width, data.height, data.depth, List.copyOf(cells), faces);
     }
 }

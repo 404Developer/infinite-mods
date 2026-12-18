@@ -25,6 +25,7 @@ import javax.annotation.Nullable;
  * Files carry only the dimensions, palette, cell words and validated settings of a drawing. */
 public final class BlueprintArchive {
     private static final int MAGIC = 0x4b425001; // KBP, format 1
+    private static final int GLUED = 0x4b425002;
     private static final int LIMIT = 256 * 1024;
     public static final int SLOTS = 10;
     private static final Set<UUID> PENDING = ConcurrentHashMap.newKeySet();
@@ -60,9 +61,10 @@ public final class BlueprintArchive {
         crc.update(file, 0, file.length - 4);
         if (ByteBuffer.wrap(file, file.length - 4, 4).getInt() != (int) crc.getValue()) return null;
         try (var in = new DataInputStream(new ByteArrayInputStream(file, 0, file.length - 4))) {
-            if (in.readInt() != MAGIC) return null;
+            int magic = in.readInt();
+            if (magic != MAGIC && magic != GLUED) return null;
             var drawing = new BlueprintPlan.Drawing();
-            drawing.format = 1;
+            drawing.format = magic == GLUED ? 2 : 1;
             drawing.width = in.readUnsignedByte();
             drawing.height = in.readUnsignedByte();
             drawing.depth = in.readUnsignedByte();
@@ -78,6 +80,12 @@ public final class BlueprintArchive {
             if (count > cells) return null;
             drawing.settings = new String[count];
             for (int i = 0; i < count; i++) drawing.settings[i] = in.readUTF();
+            if (magic == GLUED) {
+                int faces = in.readUnsignedShort();
+                if (faces < 1 || faces > 3 * cells) return null;
+                drawing.faces = new Integer[faces];
+                for (int i = 0; i < faces; i++) drawing.faces[i] = in.readInt();
+            }
             return in.read() == -1 ? BlueprintPlan.decode(drawing) : null;
         } catch (IOException | RuntimeException invalid) {
             return null;
@@ -87,7 +95,7 @@ public final class BlueprintArchive {
     private static byte[] pack(BlueprintPlan.Drawing drawing) throws IOException {
         var bytes = new ByteArrayOutputStream();
         try (var out = new DataOutputStream(bytes)) {
-            out.writeInt(MAGIC);
+            out.writeInt(drawing.format == 2 ? GLUED : MAGIC);
             out.writeByte(drawing.width);
             out.writeByte(drawing.height);
             out.writeByte(drawing.depth);
@@ -97,6 +105,10 @@ public final class BlueprintArchive {
             for (int cell : drawing.blocks) out.writeInt(cell);
             out.writeShort(drawing.settings.length);
             for (String setting : drawing.settings) out.writeUTF(setting);
+            if (drawing.format == 2) {
+                out.writeShort(drawing.faces.length);
+                for (int face : drawing.faces) out.writeInt(face);
+            }
             var crc = new CRC32();
             crc.update(bytes.toByteArray());
             out.writeInt((int) crc.getValue());

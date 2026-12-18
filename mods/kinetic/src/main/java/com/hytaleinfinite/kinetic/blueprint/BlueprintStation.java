@@ -396,7 +396,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                     if (!step.retry) stop(status);
                     return;
                 }
-                cursor++;
+                job.built.set(cursor++);
                 stroke = INTERVAL;
                 refreshModel = true;
                 status = "Printing";
@@ -407,7 +407,10 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             cursor++;
         }
         if (cursor == cells.size()) {
-            stop(missing == 0 ? "Complete · Move to print another" : "Skipped " + missing + " · Preview to retry");
+            int joined = PlanBonds.restore(world, job);
+            int joints = job.layout.faces().size();
+            String message = missing == 0 ? "Complete · Move to print another" : "Skipped " + missing + " · Preview to retry";
+            stop(joints > 0 ? message + " · Joined " + joined + " / " + joints : message);
             if (missing > 0) cursor = 0;
         }
     }

@@ -28,6 +28,9 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintArchive;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
@@ -529,7 +532,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             for (var action : List.of("Obstructions", "Obstructions", "Preview", "Print")) click(visitor, GUARD, action);
             test.expect(!station.running() && is(11, 1, GUARD + 1, CHEST) && stock(station, STONE) == 1,
                 "even explicit replacement cannot remove storage");
-            test.later(8, () -> table(visitor, station, at, then));
+            test.later(8, () -> table(visitor, station, at, () -> glue(visitor, station, at, then)));
         });
     }
 
@@ -576,6 +579,43 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, p.x + i, p.y - 1, p.z + j, "air", UP);
             }
             then.run();
+        });
+    }
+
+    private void glue(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
+        var source = new Vector3i(x + 4, y + 6, z + 17);
+        for (int i = 0; i < 4; i++) Blocks.place(world, source.x + i, source.y, source.z, STONE, UP);
+        long a = BlockPos.pack(source.x, source.y, source.z);
+        long b = BlockPos.pack(source.x + 1, source.y, source.z);
+        long c = BlockPos.pack(source.x + 2, source.y, source.z);
+        long d = BlockPos.pack(source.x + 3, source.y, source.z);
+        test.expect(Bonds.join(world, a, b) == 1 && Bonds.join(world, c, d) == 1, "two independent glued pairs touch");
+        var drawing = BlueprintStation.survey(world, source, new Vector3i(source).add(2, 0, 0));
+        var owner = visitor.ref().getUuid();
+        var transfer = BlueprintArchive.request(owner, 7, false, true, true, drawing)
+            .thenCompose(done -> BlueprintArchive.request(owner, 7, false, false, false, null));
+        var bag = new SimpleItemContainer((short) 1);
+        bag.setItemStackForSlot((short) 0, new ItemStack(SCROLL));
+        test.when(transfer::isDone, 90, () -> {
+            var result = transfer.getNow(null);
+            test.expect(result != null && result.copyTo(bag).startsWith("Copied 3"), "transfer a glued drawing through a file");
+            station.inventory().clear();
+            station.inventory().setItemStackForSlot((short) 0, save(bag.getItemStack((short) 0)));
+            station.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
+            station.configure(world, at, new int[]{1, 2, 1, 5, -3});
+            for (String key : List.of("Preview", "Print")) click(visitor, GUARD, key);
+            test.later(60, () -> {
+                int dx = at.x + 1, dy = at.y + 5, dz = at.z - 3;
+                long first = BlockPos.pack(dx, dy, dz);
+                long next = BlockPos.pack(dx, dy, dz + 1);
+                long last = BlockPos.pack(dx, dy, dz + 2);
+                test.expect(station.progress() == 3 && Bonds.linked(world, first, next) && !Bonds.linked(world, next, last)
+                        && Bonds.group(world, last).length == 1 && Bonds.linked(world, c, d),
+                    "mirror and rotate exactly one interior bond, preserving the original external bond · " + station.status());
+                for (int i = 0; i < 4; i++) Blocks.place(world, source.x + i, source.y, source.z, "air", UP);
+                for (int i = 0; i < 3; i++) Blocks.place(world, dx, dy, dz + i, "air", UP);
+                then.run();
+            });
         });
     }
 

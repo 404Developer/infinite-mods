@@ -34,6 +34,7 @@ final class BlueprintPreview {
     final BlueprintPlan layout;
     final BitSet present = new BitSet();
     final BitSet skipped = new BitSet();
+    final BitSet built = new BitSet();
     private final Map<Integer, Existing> replacements = new HashMap<>();
     private final BlueprintStation.Mode mode;
     private record Existing(BlockType type, int rotation) {}
