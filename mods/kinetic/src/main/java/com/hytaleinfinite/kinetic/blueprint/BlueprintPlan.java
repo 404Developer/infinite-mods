@@ -36,8 +36,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
 
         Cell flipHeight() {
             // Invert vertical facing, retaining upright yaw for blocks that only offer compass rotations.
-            return new Cell(x, -y, z, item, RotationTuple.of(rotation.yaw(),
-                rotation.pitch().toInverse(), rotation.roll().toInverse()), settings);
+            return Footprint.reflect(this, new Cell(x, -y, z, item, RotationTuple.of(rotation.yaw(),
+                rotation.pitch().toInverse(), rotation.roll().toInverse()), settings), 3);
         }
 
         Cell quarter(int size) {
@@ -49,7 +49,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
         Cell reflect(int axis, int width, int depth) {
             var yaw = (axis == 1 ? Rotation.None : Rotation.OneEighty).subtract(rotation.yaw());
             var turned = RotationTuple.of(yaw, rotation.pitch(), rotation.roll().toInverse());
-            return new Cell(axis == 1 ? width - 1 - x : x, y, axis == 2 ? depth - 1 - z : z, item, turned, settings);
+            return Footprint.reflect(this, new Cell(axis == 1 ? width - 1 - x : x, y,
+                axis == 2 ? depth - 1 - z : z, item, turned, settings), axis);
         }
     }
 
@@ -132,6 +133,13 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
                     if (type == null) return new Survey("unloaded");
                     long pos = BlockPos.pack(x, y, z);
                     if (Fluids.fluid(world, x, y, z) != null) return new Survey(null, "unsupported", pos);
+                    long master = Blocks.origin(world, x, y, z);
+                    if (master != pos) {
+                        int ox = BlockPos.x(master), oy = BlockPos.y(master), oz = BlockPos.z(master);
+                        if (ox < x0 || oy < y0 || oz < z0 || ox >= x0 + w || oy >= y0 + h || oz >= z0 + d
+                            || Blocks.type(world, ox, oy, oz) == BlockType.EMPTY) return new Survey(null, "unsupported", pos);
+                        continue;
+                    }
                     if (type == BlockType.EMPTY) continue;
                     var base = Blocks.withoutState(type);
                     String id = base == null ? "" : base.getId();
@@ -151,6 +159,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
                 }
             }
         }
+        if (!Footprint.valid((int) w, (int) h, (int) d, cells)) return new Survey(null, "unsupported", BlockPos.pack(x0, y0, z0));
         return cells.isEmpty() ? new Survey("empty")
             : new Survey(new BlueprintPlan((int) w, (int) h, (int) d, List.copyOf(cells)), "", 0);
     }
@@ -251,6 +260,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
             cells.add(new Cell(x, y, z, data.palette[index], RotationTuple.get(rotation)));
             previous = xyz;
         }
+        if (!Footprint.valid(data.width, data.height, data.depth, cells)) return null;
         int last = -1, bytes = 0;
         for (String note : data.settings) {
             if (note == null || note.length() > 16389) return null;

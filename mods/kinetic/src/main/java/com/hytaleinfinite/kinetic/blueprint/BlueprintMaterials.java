@@ -2,7 +2,6 @@ package com.hytaleinfinite.kinetic.blueprint;
 
 import com.hypixel.hytale.builtin.randomtick.procedures.SpreadToProcedure;
 import com.hypixel.hytale.protocol.BlockMaterial;
-import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
@@ -14,7 +13,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import java.util.Set;
 
-/** Every approved cell has a real matching item, a single footprint and a safe empty placement. */
+/** Every approved anchor has a matching item and a known footprint. */
 final class BlueprintMaterials {
     private BlueprintMaterials() {}
 
@@ -70,8 +69,8 @@ final class BlueprintMaterials {
                 || block.getDamageToEntities() > 0 || block.isTrigger() || block.getTickProcedure() != null
                 || block.getRandomTickProcedure() != null && !(block.getRandomTickProcedure() instanceof SpreadToProcedure)
                 || BlockBreaking.hardness(block) < 0) return false;
-        var boxes = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
-        if (boxes == null || boxes.protrudesUnitBox()) return false;
+        var footprint = Footprint.of(block, RotationTuple.NONE);
+        if (footprint == null || !footprint.single() && machine(id)) return false;
         if (storage(block)) return block.hasSupport();
         if (block.hasSupport() && !block.shouldIgnoreSupportWhenPlaced()
                 && !BlockMotion.needsFullFloor(block, RotationTuple.NONE)) return false;
@@ -87,13 +86,16 @@ final class BlueprintMaterials {
         if (storage(BlockType.getAssetMap().getAsset(id))) return BlockMotion.carryable(world, pos);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var type = Blocks.type(world, x, y, z);
-        return type != null && type.getBlockEntity() == null && BlockMotion.intact(world, pos)
-            && Blocks.spaces(world, x, y, z).length == 1 && (type.getInteractions() == null || type.getInteractions().isEmpty());
+        var shape = Footprint.of(type, Blocks.rotation(world, x, y, z));
+        return shape != null && type.getBlockEntity() == null && BlockMotion.intact(world, pos)
+            && shape.complete(world, x, y, z) && (type.getInteractions() == null || type.getInteractions().isEmpty());
     }
 
     static boolean supported(World world, long pos, String id, RotationTuple rotation) {
         BlockType type = BlockType.getAssetMap().getAsset(id);
-        return type != null && (!type.hasSupport() || !storage(type) && type.shouldIgnoreSupportWhenPlaced()
+        var shape = Footprint.of(type, rotation);
+        return shape != null && shape.clear(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), type, rotation, true)
+            && (!type.hasSupport() || !storage(type) && type.shouldIgnoreSupportWhenPlaced()
             || BlockMotion.canStand(world, pos, type, rotation));
     }
 }

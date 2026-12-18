@@ -529,6 +529,52 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             for (var action : List.of("Obstructions", "Obstructions", "Preview", "Print")) click(visitor, GUARD, action);
             test.expect(!station.running() && is(11, 1, GUARD + 1, CHEST) && stock(station, STONE) == 1,
                 "even explicit replacement cannot remove storage");
+            test.later(8, () -> table(visitor, station, at, then));
+        });
+    }
+
+    private void table(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
+        String table = "Furniture_Crude_Table";
+        var from = new Vector3i(x + 4, y + 6, z + 17);
+        var to = new Vector3i(x + 11, y + 6, z + 17);
+        for (var p : List.of(from, to)) for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {
+            Blocks.place(world, p.x + i, p.y - 1, p.z + j, STONE, UP);
+        }
+        var far = new Vector3i(to).add(1, 0, 1);
+        Blocks.place(world, from.x, from.y, from.z, table, RotationTuple.NONE);
+        Blocks.place(world, far.x, far.y, far.z, PLANK, UP);
+        var corner = new Vector3i(from).add(1, 0, 1);
+        test.expect(BlueprintStation.survey(world, from, from) == null && BlueprintStation.survey(world, corner, corner) == null,
+            "a cut through a four-cell table cannot leave a partial plan");
+        var drawing = BlueprintStation.survey(world, from, corner);
+        station.inventory().clear();
+        if (test.expect(drawing != null && station.accepts(0, drawing),
+                "a full two by two selection records the table once · " + BlueprintStation.supply(new ItemStack(table))
+                    + " · spaces " + Blocks.spaces(world, from.x, from.y, from.z).length)) {
+            station.inventory().setItemStackForSlot((short) 0, save(drawing));
+            station.inventory().setItemStackForSlot((short) 1, new ItemStack(table));
+            station.configure(world, at, new int[]{1, 1, 1, 5, -2});
+            for (String key : List.of("Preview", "Print")) click(visitor, GUARD, key);
+            test.expect(!station.running() && stock(station, table) == 1 && station.total() == 1 && station.status().startsWith("Blocked")
+                    && PLANK.equals(Blocks.type(world, far.x, far.y, far.z).getId()),
+                "a far corner obstruction blocks the rotated, mirrored table without payment · " + station.status());
+            Blocks.place(world, far.x, far.y, far.z, "air", UP);
+            test.later(8, () -> {
+                for (String key : List.of("Preview", "Print")) click(visitor, GUARD, key);
+            });
+        }
+        test.later(23, () -> {
+            long base = Blocks.origin(world, to.x, to.y, to.z);
+            boolean complete = true;
+            for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {
+                complete &= Blocks.origin(world, to.x + i, to.y, to.z + j) == base;
+            }
+            test.expect(drawing != null && complete && station.progress() == 1 && stock(station, table) == 0,
+                "one paid rotated table fills all and only four selected cells · " + station.status());
+            for (var p : List.of(from, to)) for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {
+                Blocks.place(world, p.x + i, p.y, p.z + j, "air", UP);
+                Blocks.place(world, p.x + i, p.y - 1, p.z + j, "air", UP);
+            }
             then.run();
         });
     }

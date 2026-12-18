@@ -79,9 +79,16 @@ final class BlueprintPreview {
     boolean matches(World world, int index, Vector3i at) {
         var cell = layout.cells().get(index);
         var type = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
-        return type != null && type.getId().equals(cell.item())
+        var shape = Footprint.of(type, cell.rotation());
+        return shape != null && type.getId().equals(cell.item()) && shape.complete(world, at.x, at.y, at.z)
             && (type.getVariantRotation() == VariantRotation.None && !BlueprintMaterials.machine(cell.item())
                 || Blocks.rotation(world, at.x, at.y, at.z).equals(cell.rotation()));
+    }
+
+    private static boolean fits(World world, BlueprintPlan.Cell cell, Vector3i at) {
+        var type = BlockType.getAssetMap().getAsset(cell.item());
+        var shape = Footprint.of(type, cell.rotation());
+        return shape != null && shape.clear(world, at.x, at.y, at.z, type, cell.rotation(), false);
     }
 
     boolean ignore(World world, Vector3i at) {
@@ -108,6 +115,8 @@ final class BlueprintPreview {
                 present.set(i);
             } else if (ignore(world, at)) {
                 present.set(i);
+            } else if (!fits(world, layout.cells().get(i), at)) {
+                if (problem.isEmpty()) problem = "Blocked footprint at " + coordinates(at);
             } else if (Fluids.fluid(world, at.x, at.y, at.z) != null) {
                 if (problem.isEmpty()) problem = "Fluid at " + coordinates(at);
             } else if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY) {
