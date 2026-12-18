@@ -1,0 +1,97 @@
+package com.hytaleinfinite.kinetic.blueprint;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.asset.type.item.config.metadata.ItemDisplayMetadata;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockPos;
+import javax.annotation.Nullable;
+import org.joml.Vector3i;
+
+/** The centre and symmetry travel with the compass. Read the actual hotbar again before each edit. */
+public final class SymmetryCompass {
+    public static final String ID = "Kinetic_Symmetry_Compass";
+    private static final String CENTRE = "CompassCentre", WORLD = "CompassWorld", SETTING = "CompassMode";
+    private static final String[] MODES = {"X", "Z", "Cross XZ", "Spin 90°", "X + Y + Z", "Y", "X + Y", "Z + Y",
+        "Diagonal /", "Diagonal \\", "Diagonal cross", "Diagonal cross + Y"};
+
+    private SymmetryCompass() {}
+
+    record Mark(Vector3i pivot, int mode) {
+        boolean diagonal() { return mode >= 9; }
+        boolean horizontal() { return mode >= 5 && mode <= 8 || mode == 12; }
+        int planes() {
+            return switch (mode) {
+                case 5, 11, 12 -> 3;
+                case 6 -> 0;
+                case 7, 9 -> 1;
+                case 8, 10 -> 2;
+                default -> mode;
+            };
+        }
+    }
+
+    public record Setting(ItemStack item, String message) {}
+
+    private static int mode(ItemStack stack) {
+        try {
+            Integer value = stack.getFromMetadataOrNull(SETTING, Codec.INTEGER);
+            if (value != null && value >= 1 && value <= MODES.length) return value;
+        } catch (RuntimeException ignored) {
+            // A damaged selector can be reset with the tool.
+        }
+        return 1;
+    }
+
+    @Nullable
+    static Mark read(World world, ItemStack stack) {
+        if (ItemStack.isEmpty(stack) || stack.getQuantity() != 1 || !ID.equals(stack.getItemId())) return null;
+        try {
+            var centre = stack.getFromMetadataOrNull(CENTRE, Codec.LONG);
+            if (centre == null || !world.getWorldConfig().getUuid().toString().equals(stack.getFromMetadataOrNull(WORLD, Codec.STRING))) {
+                return null;
+            }
+            return new Mark(new Vector3i(BlockPos.x(centre), BlockPos.y(centre), BlockPos.z(centre)), mode(stack));
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    @Nullable
+    static Mark find(World world, PlayerRef player) {
+        var actor = BlueprintPreview.owner(world, player);
+        var bar = actor == null ? null : actor.getStore().getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        if (bar == null) return null;
+        var slots = bar.getInventory();
+        for (short i = 0; i < slots.getCapacity(); i++) {
+            var mark = read(world, slots.getItemStack(i));
+            if (mark == null) continue;
+            var p = mark.pivot;
+            if (BlueprintPreview.nearby(world, player, p.x, p.y, p.z, LiveMirror.RADIUS) != null
+                && BlueprintPlan.loaded(world, p.x, p.y, p.z)) return mark;
+        }
+        return null;
+    }
+
+    public static Setting adjust(World world, ItemStack held, @Nullable Vector3i aim, boolean primary, boolean crouch) {
+        int mode = mode(held);
+        if (primary) {
+            mode = Math.floorMod(mode - 1 + (crouch ? -1 : 1), MODES.length) + 1;
+            held = held.withMetadata(SETTING, Codec.INTEGER, mode);
+        } else if (crouch) {
+            held = held.withMetadata(WORLD, Codec.STRING, "");
+        } else if (aim != null && BlueprintPlan.loaded(world, aim.x, aim.y, aim.z)) {
+            held = held.withMetadata(CENTRE, Codec.LONG, BlockPos.pack(aim.x, aim.y, aim.z))
+                .withMetadata(WORLD, Codec.STRING, world.getWorldConfig().getUuid().toString());
+        } else return new Setting(held, "Aim at a loaded block within 50 blocks to set the centre");
+        Mark mark = read(world, held);
+        String location = mark == null ? "Off" : BlueprintPreview.coordinates(mark.pivot);
+        String name = MODES[mode - 1] + "   ·   " + location;
+        var tooltip = new ItemDisplayMetadata(Message.raw("Symmetry Compass   ·   " + name),
+            held.getItem().getDescriptionTranslationMessage());
+        return new Setting(held.withMetadata(ItemDisplayMetadata.KEYED_CODEC, tooltip), name);
+    }
+}

@@ -601,9 +601,10 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(25, () -> {
             test.expect(!LiveMirror.linked(world, visitor.ref(), mirror, true), "a transform change ends live placement");
-            bag.clear();
-            Containers.copy(saved, bag);
-            then.run();
+            new CompassTests(test, world, x + 5, y + 7, z + 7).run(visitor, bag, () -> {
+                Containers.copy(saved, bag);
+                then.run();
+            });
         });
     }
 }

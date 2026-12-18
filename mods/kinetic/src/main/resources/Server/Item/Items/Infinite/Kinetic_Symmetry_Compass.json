@@ -1,0 +1,82 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Symmetry_Compass.name",
+    "Description": "kinetic.items.Kinetic_Symmetry_Compass.description"
+  },
+  "Categories": [
+    "Infinite.Tools"
+  ],
+  "MaxStack": 1,
+  "Icon": "Icons/ItemsGenerated/Kinetic_Symmetry_Compass.png",
+  "PlayerAnimationsId": "Kinetic_Blueprint",
+  "Model": "Items/Infinite/Kinetic/Symmetry_Compass_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Symmetry_Compass_Held.png",
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Blueprint",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Gold",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Cyan",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Interactions": {
+    "Primary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.3
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.3,
+            "Effects": {
+              "ItemAnimationId": "Survey",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    },
+    "Secondary": {
+      "RequireNewClick": true,
+      "ClickQueuingTimeout": 0,
+      "Cooldown": {
+        "Cooldown": 0.3
+      },
+      "Interactions": [
+        {
+          "Type": "KineticWorkshopUse",
+          "Next": {
+            "Type": "Simple",
+            "RunTime": 0.3,
+            "Effects": {
+              "ItemAnimationId": "Survey",
+              "ClearAnimationOnFinish": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

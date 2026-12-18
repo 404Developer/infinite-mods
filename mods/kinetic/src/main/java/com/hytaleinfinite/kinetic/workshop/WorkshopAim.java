@@ -42,11 +42,24 @@ public final class WorkshopAim {
     }
 
     @Nullable
+    public static Vector3i survey(World world, Ref<EntityStore> ref, int limit) {
+        if (limit <= 0 || limit > 75) return null;
+        var head = ref.getStore().getComponent(ref, HeadRotation.getComponentType());
+        var eye = BlockHit.eye(ref.getStore(), ref);
+        return head == null || eye == null ? null : traceWorld(world, eye, new Vector3d(head.getDirection()), limit);
+    }
+
+    @Nullable
     public static Vector3i trace(World world, Vector3d eye, Vector3d look, int limit) {
+        return limit <= PAIRED_REACH ? traceWorld(world, eye, look, limit) : null;
+    }
+
+    @Nullable
+    private static Vector3i traceWorld(World world, Vector3d eye, Vector3d look, int limit) {
         if (!world.isInThread()) {
             return null;
         }
-        return trace(eye, look, limit, (x, y, z) -> {
+        return ray(eye, look, limit, (x, y, z) -> {
             if (!world.getChunkStore().canContainSection(ChunkUtil.chunkCoordinate(x),
                 ChunkUtil.chunkCoordinate(y), ChunkUtil.chunkCoordinate(z))) {
                 return Cell.UNKNOWN;
@@ -108,8 +121,13 @@ public final class WorkshopAim {
 
     @Nullable
     static Vector3i trace(Vector3d eye, Vector3d look, int limit, Grid grid) {
+        return limit <= PAIRED_REACH ? ray(eye, look, limit, grid) : null;
+    }
+
+    @Nullable
+    private static Vector3i ray(Vector3d eye, Vector3d look, int limit, Grid grid) {
         double len = look.lengthSquared();
-        if (!eye.isFinite() || !Double.isFinite(len) || len < 1e-8 || limit < 1 || limit > PAIRED_REACH) {
+        if (!eye.isFinite() || !Double.isFinite(len) || len < 1e-8 || limit < 1 || limit > 75) {
             return null;
         }
         var dir = new Vector3d(look).normalize();

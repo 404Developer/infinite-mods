@@ -42,11 +42,36 @@ public final class LiveMirror implements Resource<EntityStore> {
 
     @Override public LiveMirror clone() { return new LiveMirror(); }
 
-    private record Link(BlueprintStation station, Vector3i at, int[] settings, boolean diagonal, Vector3i pivot) {
+    private record Link(BlueprintStation station, Vector3i at, int[] settings, boolean diagonal, Vector3i pivot,
+                        SymmetryCompass.Mark compass) {
+        static Link portable(SymmetryCompass.Mark mark) {
+            return new Link(null, null, null, mark.diagonal(), mark.pivot(), mark);
+        }
+
+        int mode() { return compass == null ? station.axis() : compass.planes(); }
+        boolean vertical() { return compass != null && compass.horizontal(); }
+
         boolean active(World world, PlayerRef player) {
+            if (compass != null) return compass.equals(SymmetryCompass.find(world, player));
             return station == BlueprintStation.at(world, at.x, at.y, at.z) && !station.running()
                 && Arrays.equals(settings, station.settings())
                 && BlueprintPreview.nearby(world, player, pivot.x, pivot.y, pivot.z, RADIUS) != null;
+        }
+
+        boolean enabled(World world, PlayerRef player) {
+            var sessions = world.getEntityStore().getStore().getResource(type);
+            var linked = sessions.links.get(player);
+            return (compass != null ? linked == null : this == linked) && active(world, player)
+                && (station == null || SignalInputs.level(world, at.x, at.y, at.z) == 0);
+        }
+
+        List<BlueprintPlan.Cell> copies(BlueprintPlan.Cell source) {
+            var horizontal = LiveMirror.copies(source, mode(), diagonal);
+            if (!vertical()) return horizontal;
+            var all = new ArrayList<>(horizontal);
+            all.add(source.flipHeight());
+            for (var copy : horizontal) all.add(copy.flipHeight());
+            return all;
         }
 
         boolean within(Vector3i p) {
@@ -56,7 +81,14 @@ public final class LiveMirror implements Resource<EntityStore> {
         void mark(World world, PlayerRef player) {
             var ref = player.getReference();
             if (ref == null || !ref.isValid()) return;
-            int mode = station.axis();
+            int mode = mode();
+            if (vertical()) {
+                for (int dx : new int[]{-2, 2}) for (int dz : new int[]{-2, 2}) {
+                    if (!BlueprintPlan.loaded(world, pivot.x + dx, pivot.y, pivot.z + dz)) continue;
+                    ParticleUtil.spawnParticleEffect(BlueprintPreview.OUTLINE,
+                        new Vector3d(pivot.x + .5 + dx, pivot.y + .5, pivot.z + .5 + dz), List.of(ref), ref.getStore());
+                }
+            }
             for (int i = -3; i <= 3; i++) {
                 for (int line = 1; line <= 2; line++) {
                     if (i == 0 ? line != 1 : mode == 4 || (line & mode) == 0) continue;
@@ -93,7 +125,7 @@ public final class LiveMirror implements Resource<EntityStore> {
             player.sendMessage(Message.translation("kinetic.blueprint.pivot"));
             return;
         }
-        var link = new Link(station, at, settings, diagonal, pivot);
+        var link = new Link(station, at, settings, diagonal, pivot, null);
         sessions.links.put(player, link);
         link.mark(world, player);
         player.sendMessage(Message.translation("kinetic.blueprint.link")
@@ -117,6 +149,17 @@ public final class LiveMirror implements Resource<EntityStore> {
         }
     }
 
+    public static void handheld(World world, PlayerRef player) {
+        world.getEntityStore().getStore().getResource(type).links.remove(player);
+    }
+
+    private Link link(World world, PlayerRef player) {
+        var linked = links.get(player);
+        if (linked != null) return linked;
+        var mark = SymmetryCompass.find(world, player);
+        return mark == null ? null : Link.portable(mark);
+    }
+
     static final class Observe extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
         Observe() { super(PlaceBlockEvent.class); }
         @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
@@ -125,13 +168,14 @@ public final class LiveMirror implements Resource<EntityStore> {
         public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                            @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
             var state = store.getResource(type);
-            if (state.generated || state.links.isEmpty() || event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) return;
+            if (state.generated || event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) return;
             var viewer = chunk.getComponent(index, PlayerRef.getComponentType());
-            var link = state.links.get(viewer);
             var point = event.getTargetBlock();
             var stack = event.getItemInHand();
             var world = store.getExternalData().getWorld();
-            if (link == null || point == null || !link.within(point) || !BlueprintStation.supply(stack)
+            if (viewer == null || point == null) return;
+            var link = state.link(world, viewer);
+            if (link == null || !link.within(point) || !BlueprintStation.supply(stack)
                     || Blocks.type(world, point.x, point.y, point.z) != BlockType.EMPTY
                     || state.pending.size() >= 64) return;
             state.pending.add(new Edit(viewer, link, new Vector3i(point), stack.getItemId(), event));
@@ -141,13 +185,18 @@ public final class LiveMirror implements Resource<EntityStore> {
     /** Check the final event and the new source block only after the original placement has returned. */
     void tick(World world) {
         links.entrySet().removeIf(entry -> !entry.getValue().active(world, entry.getKey()));
-        if (world.getTick() % 36 == 0) links.forEach((viewer, link) -> link.mark(world, viewer));
+        if (world.getTick() % 36 == 0) {
+            for (var viewer : world.getPlayerRefs()) {
+                var current = link(world, viewer);
+                if (current != null) current.mark(world, viewer);
+            }
+        }
         if (pending.isEmpty()) return;
         var edits = List.copyOf(pending);
         pending.clear();
         for (var edit : edits) {
             if (edit.event.isCancelled() || !edit.at.equals(edit.event.getTargetBlock())
-                    || links.get(edit.player) != edit.link || !unchanged(world, edit)) continue;
+                    || !unchanged(world, edit)) continue;
             apply(world, edit);
         }
     }
@@ -155,13 +204,12 @@ public final class LiveMirror implements Resource<EntityStore> {
     private boolean unchanged(World world, Edit edit) {
         var p = edit.at;
         var block = Blocks.type(world, p.x, p.y, p.z);
-        var station = edit.link.at;
-        return block != null && edit.item.equals(block.getId()) && links.get(edit.player) == edit.link
-            && edit.link.active(world, edit.player) && SignalInputs.level(world, station.x, station.y, station.z) == 0;
+        return block != null && edit.item.equals(block.getId()) && edit.link.enabled(world, edit.player);
     }
 
     /** Coordinates are relative to a block-centred pivot. One cell on an axis is never charged twice. */
     static List<BlueprintPlan.Cell> copies(BlueprintPlan.Cell source, int mode, boolean diagonal) {
+        if (mode == 0) return List.of();
         if (mode == 4) {
             var first = source.quarter(1);
             var second = first.quarter(1);
@@ -190,7 +238,7 @@ public final class LiveMirror implements Resource<EntityStore> {
             Blocks.rotation(world, p.x, p.y, p.z));
         var destinations = new LinkedHashMap<Vector3i, BlueprintPlan.Cell>();
         Vector3i blocked = null;
-        for (var copy : copies(cell, edit.link.station.axis(), edit.link.diagonal)) {
+        for (var copy : edit.link.copies(cell)) {
             var target = new Vector3i(pivot).add(copy.x(), copy.y(), copy.z());
             if (target.equals(p)) continue;
             if (!edit.link.within(target) || !BlueprintPlan.loaded(world, target.x, target.y, target.z)) {

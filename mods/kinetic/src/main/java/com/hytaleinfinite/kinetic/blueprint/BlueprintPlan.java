@@ -34,6 +34,12 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
     record Cell(int x, int y, int z, String item, RotationTuple rotation, String settings) {
         Cell(int x, int y, int z, String item, RotationTuple rotation) { this(x, y, z, item, rotation, ""); }
 
+        Cell flipHeight() {
+            // Invert vertical facing, retaining upright yaw for blocks that only offer compass rotations.
+            return new Cell(x, -y, z, item, RotationTuple.of(rotation.yaw(),
+                rotation.pitch().toInverse(), rotation.roll().toInverse()), settings);
+        }
+
         Cell quarter(int size) {
             return new Cell(z, y, size - 1 - x, item, RotationTuple.of(
                 rotation.yaw().add(Rotation.ofDegrees(90)), rotation.pitch(), rotation.roll()), settings);

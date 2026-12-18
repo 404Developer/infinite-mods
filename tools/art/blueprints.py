@@ -386,6 +386,52 @@ def item(name):
     write_json(b.KINETIC / f"Server/Item/Items/Infinite/{key}.json", data)
 
 
+def compass():
+    key = "Kinetic_Symmetry_Compass"
+    b._made[0] = 42710
+    # Brass sighting ring on a turned handle. The crossed needles denote the two mirror axes.
+    nodes = [
+        part("Handle", (0, 5, 0), (4, 14, 4), GRAPHITE),
+        part("Pommel", (0, -1, 0), (6, 3, 6), BRASS),
+        part("Collar", (0, 11, 0), (6, 4, 6), COPPER),
+        part("Glass", (0, 22, 0), (16, 16, 2), COBALT, front=drawing(True)),
+        part("Latch", (0, 22, 2), (6, 6, 4), BRASS),
+        part("Jewel", (0, 22, 5), (4, 4, 2), TEAL),
+    ]
+    for i, sign in enumerate((-1, 1)):
+        nodes.extend([
+            part(f"Pillar{i}", (10 * sign, 22, 0), (4, 16, 4), BRASS),
+            part(f"Arc{i}", (0, 22 + 10 * sign, 0), (16, 4, 4), BRASS),
+            part(f"Vertical{i}", (0, 22 + 6 * sign, 2), (2, 6, 2), IVORY),
+            part(f"Horizontal{i}", (6 * sign, 22, 2), (6, 2, 2), RED),
+            part(f"Mark{i}", (10 * sign, 22, 3), (4, 4, 2), STEEL),
+            part(f"Band{i}", (0, 5 + 2 * sign, 0), (5, 2, 5), TEAL),
+        ])
+        for j, end in enumerate((-1, 1)):
+            nodes.append(part(f"Rivet{i}{j}", (8 * sign, 22 + 8 * end, 0), (4, 4, 6), COPPER))
+    held = Model(nodes)
+    held.pack()
+    b.write_report(key, held, px.KINETIC)
+    icon = f"Icons/ItemsGenerated/{key}.png"
+    save_png(render_icon(held, yaw=-28, pitch=9), b.KINETIC / "Common" / icon)
+    use = {"RequireNewClick": True, "ClickQueuingTimeout": 0, "Cooldown": {"Cooldown": .3},
+           "Interactions": [{"Type": "KineticWorkshopUse", "Next": {"Type": "Simple", "RunTime": .3,
+                             "Effects": {"ItemAnimationId": "Survey", "ClearAnimationOnFinish": True}}}]}
+    write_json(b.KINETIC / f"Server/Item/Items/Infinite/{key}.json", {
+        "TranslationProperties": {k: f"kinetic.items.{key}.{k.lower()}" for k in ("Name", "Description")},
+        "Categories": ["Infinite.Tools"], "MaxStack": 1,
+        "Icon": icon, "PlayerAnimationsId": "Kinetic_Blueprint",
+        **b.held_item(b.KINETIC, key, held),
+        "Recipe": {
+            "Input": [{"ItemId": "Kinetic_Blueprint", "Quantity": 1}, {"ItemId": "Kinetic_Plate_Gold", "Quantity": 2},
+                      {"ItemId": "Ingredient_Crystal_Cyan", "Quantity": 1}],
+            "OutputQuantity": 1,
+            "BenchRequirement": [{"Type": "Crafting", "Id": "Workbench", "Categories": ["Workbench_Tinkering"]}],
+        },
+        "Interactions": {"Primary": use, "Secondary": use},
+    })
+
+
 def crafting_plan():
     key = "Kinetic_Crafting_Plan"
     base = FOLDER + "Crafting_Plan"
@@ -446,6 +492,7 @@ def build_blueprints():
             item(name)
         target_outline()
         crafting_plan()
+        compass()
         build_screen()
     finally:
         b._made[0] = saved

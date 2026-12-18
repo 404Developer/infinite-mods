@@ -7,6 +7,8 @@ import com.hypixel.hytale.protocol.InteractionState;
 import com.hypixel.hytale.protocol.InteractionType;
 import com.hypixel.hytale.protocol.WaitForDataFrom;
 import com.hypixel.hytale.server.core.Message;
+import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
+import com.hytaleinfinite.kinetic.blueprint.SymmetryCompass;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -154,8 +156,9 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         String id = held.getItemId();
         boolean primaryOnly = EmberCage.ID.equals(id) || WorkshopKit.CARDBOARD_SWORD.equals(id);
         if (primaryOnly && !freehand || freehand && !primaryOnly && !WorkshopKit.CLOTH.equals(id)
-                && !WorkshopKit.GRIP.equals(id) && !WorkshopKit.CLIPBOARD.equals(id)) return false;
+                && !WorkshopKit.GRIP.equals(id) && !WorkshopKit.CLIPBOARD.equals(id) && !SymmetryCompass.ID.equals(id)) return false;
         int span = switch (id) {
+            case SymmetryCompass.ID -> world.getTps() / 4;
             case WorkshopKit.GRIP, WorkshopKit.CARDBOARD_SWORD, WorkshopKit.CLIPBOARD, EmberCage.ID, Backtank.COPPER, Backtank.ADAMANTITE -> world.getTps() / 2;
             case CopperWork.WAX, WorkshopKit.CLOTH, WorkshopKit.HELMET, DivingSuit.HELMET -> world.getTps();
             default -> CasingWork.FINISHES.containsKey(id) ? world.getTps() / 4 : -1;
@@ -167,6 +170,16 @@ public final class WorkshopUse extends SimpleInstantInteraction {
         session.nextUse = world.getTick() + Math.max(1, span);
         boolean creative = store.getComponent(ref, Player.getComponentType()).getGameMode() == GameMode.Creative;
         var hand = new Hand(world, player, bar, slot, held, creative, WorkshopKit.crouching(store, ref), context);
+        if (SymmetryCompass.ID.equals(id)) {
+            var aim = freehand || hand.crouch() ? null : WorkshopAim.survey(world, ref, 50);
+            var change = SymmetryCompass.adjust(world, held, aim, freehand, hand.crouch());
+            if (change.item() != held) {
+                if (!hand.replace(change.item())) return false;
+                LiveMirror.handheld(world, player);
+            }
+            player.sendMessage(Message.raw(change.message()));
+            return true;
+        }
         if (freehand && !WorkshopKit.CLIPBOARD.equals(id)) {
             if (context == null) return primary(hand);
             // Both actions may remove an entity. Recheck the active tool outside the entity iteration.
