@@ -14,6 +14,10 @@ final class CarriageAssembly {
     private CarriageAssembly() {}
 
     static int attach(World world, long pos, boolean release) {
+        return attach(world, pos, release, null);
+    }
+
+    static int attach(World world, long pos, boolean release, WagonRecovery recovery) {
         if (!WagonAssembly.ready(world)) return -4;
         Rail rail = Railways.at(world, pos);
         if (rail == null || !rail.occupied() || rail.spacer()) return 0;
@@ -25,7 +29,7 @@ final class CarriageAssembly {
             return refuse(car, -1, "Park on level straight track");
         }
         if (occupied(train)) return refuse(car, -4, "Let everyone step off first");
-        if (release) return release(train, selected);
+        if (release) return release(train, selected, recovery);
         if (car.buddy != 0 || car.body != null) return -5;
         if (car.fitting != null) return refuse(car, -4, "Remove the seat or driving stand first");
         if (!complete(train)) return refuse(car, -4, "Finish setting down the other build first");
@@ -112,9 +116,9 @@ final class CarriageAssembly {
     }
 
     /** Both links must be reciprocal. Use the original owner even when arriving cab-last. */
-    private static int release(Train train, Car selected) {
+    private static int release(Train train, Car selected, WagonRecovery recovery) {
         var car = selected.wagon();
-        if (car.buddy == 0) return WagonAssembly.apply(train.world(), selected.pos(), true);
+        if (car.buddy == 0) return WagonAssembly.apply(train.world(), selected.pos(), true, recovery);
         var mate = train.buddy(car);
         if (mate == null || !aligned(train, selected, mate)) {
             return refuse(car, -4, "Park the entire carriage on level straight track");
@@ -123,7 +127,7 @@ final class CarriageAssembly {
             return refuse(car, -4, "Check the shared carriage body");
         }
         var owner = car.body != null ? selected : mate;
-        int result = WagonAssembly.apply(train.world(), owner.pos(), true);
+        int result = WagonAssembly.apply(train.world(), owner.pos(), true, recovery);
         car.assembly = mate.wagon().assembly = owner.wagon().assembly;
         if (result > 0) TrainFormation.unpair(train, selected, mate);
         return result;

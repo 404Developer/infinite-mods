@@ -288,10 +288,14 @@ public final class RailWorkshopCargo {
     }
 
     /** A break pays the shell once. The sealed tank replaces its plain building item. */
-    static List<ItemStack> drops(Wagon car) {
+    static List<ItemStack> drops(Wagon car) { return drops(car, null); }
+
+    static List<ItemStack> drops(Wagon car, @Nullable java.util.BitSet selected) {
         if (car.body == null || car.spacer) return List.of();
         var drops = new ArrayList<ItemStack>(car.body.parts().size());
+        int index = 0;
         for (var part : car.body.parts()) {
+            if (selected != null && !selected.get(index++)) continue;
             var hold = car.workshop == null ? null : car.workshop.hold(part);
             var mount = car.workshop == null ? null : car.workshop.mounts.get(part.local());
             if (hold != null && mount != null && mount.toolbox != null) {
@@ -343,10 +347,11 @@ public final class RailWorkshopCargo {
 
         private final java.util.Map<Long, Long> destinations = new java.util.HashMap<>();
 
-        Transfer(@Nullable RailWorkshopCargo cargo, WagonBody body, long[] positions) {
+        Transfer(@Nullable RailWorkshopCargo cargo, WagonBody body, long[] positions, java.util.BitSet omitted) {
             if (cargo == null) return;
             pending.putAll(cargo.mounts);
             for (int i = 0; i < body.layout.size(); i++) {
+                if (omitted.get(i)) continue;
                 var mounted = cargo.control(body.layout.get(i));
                 if (mounted != null) destinations.put(mounted.origin(), positions[i]);
             }
@@ -508,6 +513,8 @@ public final class RailWorkshopCargo {
         }
 
         /** Invalidate only ports that left the wagon. An interrupted exchange can leave some aboard. */
+        void recovered() { pending.clear(); }
+
         void commit(Wagon car, WagonBody body) {
             RailWorkshopCargo cargo = null;
             if (!pending.isEmpty()) {

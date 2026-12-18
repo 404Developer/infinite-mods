@@ -16,6 +16,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
@@ -963,13 +965,56 @@ final class RailScheduleTests {
         test.later(27, () -> {
             test.expect(rail(15, 22).body() == null && Bonds.group(world, base).length == 2,
                 "station lowers the same two blocks with their glue");
-            player.click("Mark");
+            test.place(x + 16, y + 1, z + 22, "Wood_Hardwood_Planks", UP);
+            test.place(x + 15, y + 3, z + 22, "Furniture_Crude_Chest_Small", UP);
         });
         test.later(32, () -> {
+            var mast = BlockPos.offset(base, UP);
+            var top = BlockPos.offset(mast, UP);
+            var box = BlockMotion.storage(world, top);
+            test.expect(box != null && ItemStack.isEmpty(box.addItemStack(new ItemStack("Ingredient_Stick", 7)).getRemainder())
+                && Bonds.join(world, base, BlockPos.offset(base, Direction.EAST)) == 1 && Bonds.join(world, mast, top) == 1,
+                "add a paid chest and an unobstructed deck section");
+            player.click("Mount");
+        });
+        test.later(38, () -> {
+            test.expect(rail(15, 22).body() != null && rail(15, 22).body().parts().size() == 4,
+                "prepare a loaded return over an obstruction · " + player.text("Notice"));
+            test.place(x + 15, y + 2, z + 22, "Rock_Stone", UP);
+            player.click("Lower");
+        });
+        test.later(44, () -> {
+            test.expect(rail(15, 22).body() != null && "Drop 2 blocked parts".equals(player.text("RecoverText")),
+                "station keeps blocked goods on board until confirmed · " + player.text("Notice") + " " + player.text("RecoverText"));
+            test.place(x + 16, y + 1, z + 22, "Rock_Stone", UP);
+            player.click("Recover");
+        });
+        test.later(50, () -> {
+            test.expect(rail(15, 22).body() != null && player.text("Notice").contains("again"),
+                "an obstruction changed after the preview so no items can drop");
+            test.place(x + 16, y + 1, z + 22, "air", UP);
+            player.click("Lower");
+        });
+        test.later(56, () -> player.click("Recover"));
+        test.later(62, () -> {
+            test.expect(rail(15, 22).body() == null && Bonds.group(world, base).length == 2
+                && "Rock_Stone".equals(Blocks.type(world, x + 15, y + 2, z + 22).getId())
+                && player.text("Notice").contains("Dropped 2"),
+                "return the deck with its valid glue and keep the obstruction · " + player.text("Notice"));
+            var loot = new SimpleItemContainer((short) 48);
+            DroppedItems.collect(world, new Vector3d(x, y - 4, z), new Vector3d(x + 27, y + 6, z + 27), ContainerPort.of(loot));
+            var items = Containers.stacks(loot);
+            test.expect(items.contains(new ItemStack("Ingredient_Stick", 7)) && items.contains(new ItemStack("Rock_Stone_Brick"))
+                && items.contains(new ItemStack("Furniture_Crude_Chest_Small")),
+                "recover the obstructed mast, its dependent chest and seven sticks exactly once · " + items);
+            player.click("Mark");
+        });
+        test.later(67, () -> {
             test.expect("Mark rails".equals(player.text("MarkText")), "switch off the rail outlines");
             player.dismiss();
             Bonds.release(world, base);
-            for (int h = 2; h >= 1; h--) Blocks.place(world, x + 15, y + h, z + 22, "air", UP);
+            for (int h = 3; h >= 1; h--) Blocks.place(world, x + 15, y + h, z + 22, "air", UP);
+            Blocks.place(world, x + 16, y + 1, z + 22, "air", UP);
             // The dismiss packet is consumed on the next tick, before opening the train editor.
             test.later(4, finish);
         });

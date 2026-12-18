@@ -45,6 +45,7 @@ public final class TimetablePage extends BlockScreen {
     private RailSchedule automatic;
     private Wagon inspected;
     private WagonBody mounted;
+    @Nullable private WagonRecovery recovery;
     private Conditions conditions;
     private boolean repeat = true;
     private boolean crew;
@@ -109,7 +110,7 @@ public final class TimetablePage extends BlockScreen {
         return train != null && lead.schedule == installed && lead.trainName.equals(originalName) && cars.equals(train.cars());
     }
 
-    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower", "Install", "Uninstall", "Gate") : BUTTONS; }
+    @Override @Nonnull protected List<String> buttons() { return lead == null ? List.of("Save", "Assembly", "Mark", "Mount", "Lower", "Recover", "Install", "Uninstall", "Gate") : BUTTONS; }
     @Override @Nonnull protected List<String> textFields() { return lead == null ? List.of("Entry") : List.of("Target", "Title", "Threshold", "Match", "TimeValue"); }
 
     @Override protected void input(@Nonnull String field, @Nonnull String value) {
@@ -385,6 +386,7 @@ public final class TimetablePage extends BlockScreen {
 
     private void station(String key) {
         if (key.equals("Assembly")) {
+            recovery = null;
             boolean dispatch = works;
             works = !works && !routing;
             routing = dispatch;
@@ -431,7 +433,20 @@ public final class TimetablePage extends BlockScreen {
         } else if (key.equals("Mark")) {
             notice = TrackBuilder.markStation(world, playerRef, pos, rail)
                 ? "Straight rails marked for 90 seconds" : "Track marks off";
+        } else if (key.equals("Recover") && recovery != null) {
+            var offer = recovery;
+            recovery = null;
+            int returned = offer.recover(world, pos, rail, playerRef);
+            if (returned <= 0) {
+                notice = "Check the carriage and press Lower again";
+                return;
+            }
+            Railways.sound(world, pos, "Couple");
+            int count = offer.blocked().cardinality();
+            notice = "Returned " + (returned - count) + " blocks · Dropped " + count + " at your feet";
+            mounted = rail.body();
         } else if (key.equals("Mount") || key.equals("Lower")) {
+            recovery = null;
             if (inspected != rail.car || mounted != rail.body()) {
                 notice = "Carriage changed · Reopen Assembly";
                 return;
@@ -445,6 +460,10 @@ public final class TimetablePage extends BlockScreen {
                 notice = (lower ? "Returned " : "Assembled ") + changed + " blocks";
             } else {
                 notice = rail.bodyStatus().isEmpty() ? assemblyHint() : rail.bodyStatus();
+                if (lower && (notice.startsWith("Clear the return space") || notice.startsWith("Clear the full height"))) {
+                    recovery = WagonRecovery.preview(world, pos, rail);
+                    if (recovery != null) notice = "Clear the space or drop the blocked parts";
+                }
                 // Keep coordinates readable even when the sign has room only for a short hint.
                 if (notice.length() > 54) {
                     playerRef.sendMessage(com.hypixel.hytale.server.core.Message.raw(notice));
@@ -555,6 +574,12 @@ public final class TimetablePage extends BlockScreen {
             if (works) {
                 view.text("#Current", rail.car == null ? "Empty track" : rail.body() == null
                     ? rail.buddy() != 0 ? "Shared deck" : "Parked" : rail.body().parts().size() + " blocks");
+                view.visible("#Mount", recovery == null);
+                view.visible("#Recover", recovery != null);
+                if (recovery != null) {
+                    int count = recovery.blocked().cardinality();
+                    view.text("#RecoverText", "Drop " + count + (count == 1 ? " blocked part" : " blocked parts"));
+                }
                 view.text("#MarkText", TrackBuilder.marked(world, playerRef, pos) ? "Clear marks" : "Mark rails");
                 view.text("#Notice", notice.isEmpty() ? assemblyHint() : notice);
                 return;

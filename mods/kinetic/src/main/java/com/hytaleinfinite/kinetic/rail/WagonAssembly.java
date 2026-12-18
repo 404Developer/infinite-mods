@@ -102,6 +102,10 @@ final class WagonAssembly {
     }
 
     static int apply(World world, long pivot, boolean release) {
+        return apply(world, pivot, release, null);
+    }
+
+    static int apply(World world, long pivot, boolean release, @Nullable WagonRecovery recovery) {
         if (!ready(world)) return -4;
         Rail rail = Railways.at(world, pivot);
         if (rail == null || rail.car == null || rail.car.spacer) return 0;
@@ -149,6 +153,9 @@ final class WagonAssembly {
             if (body.glued() != glued.length || !body.complete()) return refuse(car, -3, pivot, "Reconnect the wagon body with glue");
         }
         int n = body.layout.size(), turns = body.turns(car.bodyFacing());
+        if (recovery != null && (!release || body != recovery.body() || pivot != recovery.pivot()
+            || car != recovery.owner() || turns != recovery.turns() || body.standing != 0)) return -4;
+        var omitted = recovery == null ? new BitSet() : recovery.blocked();
         long[] positions = new long[n];
         Cell[] cells = new Cell[n];
         for (int i = 0; i < n; i++) {
@@ -190,6 +197,10 @@ final class WagonAssembly {
         }
         for (int i = 0; i < n; i++) {
             Cell cell = cells[i];
+            if (omitted.get(i)) {
+                for (long extra : cell.shape) footprint.remove(cell.at(extra));
+                continue;
+            }
             for (long extra : cell.shape) {
                 if (extra == 0) continue;
                 long slot = cell.at(extra);
@@ -209,6 +220,7 @@ final class WagonAssembly {
         }
         var networks = KineticNetworks.of(world);
         for (int i = 0; i < n; i++) {
+            if (omitted.get(i)) continue;
             long pos = positions[i];
             if (networks.isSwept(x(pos), y(pos), z(pos))) return refuse(car, -4, pos, "Moving machinery");
             if (WagonFurniture.accepts(cells[i].type) && cells[i].type.hasSupport()) {
@@ -259,7 +271,7 @@ final class WagonAssembly {
                         cleared++;
                         if (!surface.clear(world)) return false;
                     }
-                    complete = exchange(world, car, layout, cells, positions, before, release, cover);
+                    complete = exchange(world, car, layout, cells, positions, before, release, cover, recovery, omitted);
                     return complete;
                 } finally {
                     if (!complete) while (cleared > 0) cover.get(--cleared).restore(world);
@@ -421,17 +433,18 @@ final class WagonAssembly {
     }
 
     private static boolean exchange(World world, Wagon car, WagonBody body, Cell[] cells, long[] positions,
-                                    BitSet before, boolean release, ArrayList<BlockMotion.Surface> cover) {
+                                    BitSet before, boolean release, ArrayList<BlockMotion.Surface> cover,
+                                    @Nullable WagonRecovery recovery, BitSet omitted) {
         int[] edges = body.bonds();
         var touched = new BitSet(cells.length);
-        var cargo = new RailWorkshopCargo.Transfer(car.workshop, body, positions);
+        var cargo = new RailWorkshopCargo.Transfer(car.workshop, body, positions, omitted);
         try {
             // Remove exactly this graph while all its vertices can still be identified.
             if (!release && Bonds.release(world, bonded(positions, body), edges) < 0) return false;
             boolean complete = true;
             for (int i = 0; i < cells.length; i++) {
                 boolean built = before.get(i);
-                if (built == release) continue;
+                if (built == release || omitted.get(i)) continue;
                 if (!cells[i].matches(world, built)
                         || !release && !cargo.take(world, positions[i], body.layout.get(i))) {
                     complete = false;
@@ -444,8 +457,8 @@ final class WagonAssembly {
                 }
             }
             if (complete) {
-                for (Cell cell : cells) {
-                    if (!cell.matches(world, release)) {
+                for (int i = 0; i < cells.length; i++) {
+                    if (!omitted.get(i) && !cells[i].matches(world, release)) {
                         complete = false;
                         break;
                     }
@@ -464,7 +477,9 @@ final class WagonAssembly {
                 }
             }
             if (complete) for (var surface : cover) surface.replaced(world);
-            if (complete && (!release || Bonds.restore(world, bonded(positions, body), edges) >= 0)) {
+            if (complete && (!release || (recovery == null ? Bonds.restore(world, bonded(positions, body), edges)
+                    : recovery.glue(world, positions, edges)) >= 0)) {
+                if (recovery != null) cargo.recovered();
                 cargo.commit(car, body);
                 return true;
             }
