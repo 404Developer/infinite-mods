@@ -27,7 +27,7 @@ import org.joml.Vector3i;
 /**
  * Windmills: bearings facing up, each with its sails flat on the plane over it, in a layer of their
  * own between the mixers and the fans' floor. One has a cross of seventeen sails; one five, too
- * few; one none; one a row of twelve, too far out; one eight bare frames; and one eight sails with
+ * few; one none; one a long row of twelve; one eight bare frames; and one eight sails with
  * a stone where they'd turn.
  */
 final class WindmillTests {
@@ -70,7 +70,7 @@ final class WindmillTests {
         main = new Vector3i(ox + 8, y, oz + 8);
         few = new Vector3i(ox + 20, y, oz + 4);
         none = new Vector3i(ox + 26, y, oz + 4);
-        far = new Vector3i(ox + 2, y, oz + 16);
+        far = new Vector3i(ox + 16, y + 3, oz + 16);
         frames = new Vector3i(ox + 20, y, oz + 22);
         crowded = new Vector3i(ox + 27, y, oz + 11);
         stone = new Vector3i(crowded.x + 2, sy, crowded.z);
@@ -115,7 +115,7 @@ final class WindmillTests {
     private void clear() {
         for (int x = ox; x <= ox + 31; x++) {
             for (int z = oz; z <= oz + 31; z++) {
-                for (int dy = 0; dy <= 2; dy++) {
+                for (int dy = 0; dy <= 4; dy++) {
                     Blocks.place(world, x, y + dy, z, "air", Direction.UP);
                 }
             }
@@ -141,7 +141,7 @@ final class WindmillTests {
         test.place(none.x, none.y, none.z, BEARING, Direction.UP);
         test.place(far.x, far.y, far.z, BEARING, Direction.UP);
         for (int k = 0; k < 12; k++) {
-            test.place(far.x + k, sy, far.z, SAIL, Direction.UP);
+            test.place(far.x + k, far.y + 1, far.z, SAIL, Direction.UP);
         }
         // Eight frames in a cross, one arm short: so that they turn clear of the others.
         test.place(frames.x, frames.y, frames.z, BEARING, Direction.UP);
@@ -249,7 +249,18 @@ final class WindmillTests {
         test.expect(started == null, "a windmill with seventeen sails starts (" + (started == null ? "" : started.getMessageId()) + ")");
         expectRefused(few, "fewSails", "five sails are too few");
         expectRefused(none, "noSails", "a bearing with nothing in front of it has nothing to turn it");
-        expectRefused(far, "tooFar", "a sail eleven blocks out is too far");
+        var wide = Windmills.use(world, far.x, far.y, far.z);
+        test.expect(wide == null, "a bare row extends past the built-in orbit states · " + wide);
+        test.later(93, () -> {
+            var mill = Windmills.at(world, far.x, far.y, far.z);
+            test.expect(Windmills.displayed(world, far.x, far.y, far.z) == 12 && mill.sailCount() == 12
+                    && Math.abs(KineticNetworks.of(world).speed(far.x, far.y, far.z)) == 1,
+                "a twelve-panel row turns as one frame at 1 RPM");
+            if (mill.isTurning()) Windmills.use(world, far.x, far.y, far.z);
+            test.expect(Windmills.displayed(world, far.x, far.y, far.z) == 0
+                    && SAIL.equals(Blocks.type(world, far.x + 11, far.y + 1, far.z).getId()),
+                "the long tip returns to its original position");
+        });
         test.expect(Windmills.use(world, frames.x, frames.y, frames.z) == null, "eight bare frames are enough");
     }
 

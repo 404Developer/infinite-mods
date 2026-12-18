@@ -44,6 +44,14 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
             && rules.tier(29.99f) == DriveRules.Tier.MODERATE && rules.tier(-30) == DriveRules.Tier.FAST,
             "configured speed tiers include their lower bounds in either direction");
         test.expect(settings.crankStaminaCost() == 0, "servers can disable hand crank effort");
+        var rotor = KineticSettings.CODEC.decode(BsonDocument.parse("""
+            {"MinimumSails":0, "SailsPerRpm":9999, "CrankStaminaCost":-1.0, "WindmillMaxRpm":9999,
+             "MaxBeltLength":0, "MovingBlocks":9999, "BearingRadius":9999, "BearingHeight":9999}
+            """), new ExtraInfo());
+        test.expect(rotor.minimumSails() == 1 && rotor.sailsPerRpm() == 2048 && rotor.crankStaminaCost() == 0
+                && rotor.windmillMaxRpm() == 256 && rotor.maxBeltLength() == 2 && rotor.movingBlocks() == 2048
+                && rotor.bearingRadius() == 64 && rotor.bearingHeight() == 128,
+            "windmill, motion, stamina and belt limits stay in range on malformed input");
         var limits = KineticSettings.CODEC.decode(BsonDocument.parse("{\"ModerateSpeed\":1024,\"FastSpeed\":2}"), new ExtraInfo());
         test.expect(limits.moderateSpeed() == 1023 && limits.fastSpeed() == 1024
             && limits.driveRules().tier(1023) == DriveRules.Tier.MODERATE, "configured thresholds match their effective maximum");

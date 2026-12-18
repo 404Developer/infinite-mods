@@ -110,7 +110,7 @@ final class WindmillRotor {
     @Nullable
     private static long[] withFixtures(World world, long[] selected) {
         int limit = KineticSettings.current().movingBlocks();
-        if (selected == null || selected.length < 2 || selected.length > limit) return null;
+        if (selected == null || selected.length == 0 || selected.length > limit) return null;
         var members = new LongOpenHashSet(selected);
         var order = new LongArrayList(selected);
         for (int i = 0; i < order.size(); i++) {

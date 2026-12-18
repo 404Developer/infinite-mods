@@ -27,6 +27,7 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
@@ -44,8 +45,7 @@ import org.joml.Vector3i;
  * Windmills. A bearing, used, takes up the sails built on the block in front of it, joined side to
  * side on the plane across its axis, and turns, carrying them round: 1 RPM for every
  * {@value #SAILS_PER_RPM} sails, at least 1 and at most {@value #MOST_RPM}, the way a wrench last set
- * it. It needs {@value #LEAST_SAILS} sails at least, all within
- * {@value KineticAnimation#ORBIT_REACH} blocks of its axis, and room for them to turn: nothing in
+ * it. It needs enough sails within the configured spindle radius and room for them to turn, with nothing in
  * the way of them as they go round, as the API's networks work it out. As it starts, the sail on its
  * axis runs an axle out to it, and each sail locks on in turn, out from the middle, before they turn.
  * Used again, it stops and puts them down where they were built. A sail broken while it turns is
@@ -299,7 +299,10 @@ public final class Windmills {
         Found found = rotor == WindmillRotor.EMPTY ? sails(world, x, y, z, front)
             : new Found(rotor.sails(world, pivot), false);
         if (found.tooFar()) {
-            return Message.translation(MESSAGES + "tooFar").param("reach", KineticAnimation.ORBIT_REACH);
+            return Message.translation(MESSAGES + "tooFar").param("reach", KineticSettings.current().bearingRadius());
+        }
+        if (found.sails().length > KineticSettings.current().movingBlocks()) {
+            return Message.translation(MESSAGES + "invalidRotor");
         }
         if (found.sails().length == 0) {
             return Message.translation(MESSAGES + "noSails");
@@ -310,16 +313,24 @@ public final class Windmills {
         KineticNetworks networks = KineticNetworks.of(world);
         if (rotor == WindmillRotor.EMPTY) {
             // A loose sail bank must never tear off part of an adjacent glued build.
-            boolean cloth = false;
+            boolean displays = false;
             for (long sail : found.sails()) {
                 if (Bonds.group(world, sail).length != 1) return Message.translation(MESSAGES + "glueHub");
-                cloth |= wool(world, sail) || shaded(world, sail);
+                if (displays) continue;
+                int reach = KineticAnimation.ORBIT_REACH;
+                displays = wool(world, sail) || shaded(world, sail)
+                    || Math.abs(BlockPos.x(sail) - x) > reach || Math.abs(BlockPos.y(sail) - y) > reach
+                    || Math.abs(BlockPos.z(sail) - z) > reach;
+                if (!displays) for (var d : Direction.ALL) {
+                    if (BlockMotion.attachedTo(world, BlockPos.offset(sail, d), sail)) {
+                        displays = true;
+                        break;
+                    }
+                }
             }
-            // Full wool has no built-in orbit states. Render the whole sheet in one
-            // frame so it cannot slip out of phase with its neighbouring sails.
-            if (cloth) {
-                joined = found.sails();
-                rotor = WindmillRotor.select(world, pivot, front, joined, true);
+            // Keep every panel in phase when any one of them needs a display or exceeds the built-in orbit states.
+            if (displays) {
+                rotor = WindmillRotor.select(world, pivot, front, found.sails(), true);
                 if (rotor == null) return Message.translation(MESSAGES + "invalidRotor");
             }
         }
@@ -460,8 +471,7 @@ public final class Windmills {
 
     /**
      * The sails a bearing at x, y, z would take up: the one on the block in front of it, and those
-     * joined to it side by side, on the plane across its axis, each facing along it. Too far if any
-     * is more than {@link KineticAnimation#ORBIT_REACH} blocks from the axis either way across it.
+     * joined to it side by side, on the plane across its axis. Use the same radius as glued rotors.
      */
     private record Found(long[] sails, boolean tooFar) {}
 
@@ -491,7 +501,8 @@ public final class Windmills {
         seen.add(first);
         found.add(first);
         queue.enqueue(first);
-        boolean tooFar = false;
+        var settings = KineticSettings.current();
+        int radius = settings.bearingRadius();
         while (!queue.isEmpty()) {
             long pos = queue.dequeueLong();
             for (Direction d : Direction.ALL) {
@@ -504,15 +515,15 @@ public final class Windmills {
                 }
                 int[] off = {BlockPos.x(next) - x, BlockPos.y(next) - y, BlockPos.z(next) - z};
                 off[axis] = 0;
-                if (Math.max(Math.abs(off[0]), Math.max(Math.abs(off[1]), Math.abs(off[2]))) > KineticAnimation.ORBIT_REACH) {
-                    tooFar = true;
-                    continue;
+                if (off[0] * off[0] + off[1] * off[1] + off[2] * off[2] > radius * radius) {
+                    return new Found(new long[0], true);
                 }
                 found.add(next);
+                if (found.size() > settings.movingBlocks()) return new Found(found.toLongArray(), false);
                 queue.enqueue(next);
             }
         }
-        return new Found(found.toLongArray(), tooFar);
+        return new Found(found.toLongArray(), false);
     }
 
     /** Whether the block at {@code pos} is a sail facing along this axis, and nothing carries it yet. */
