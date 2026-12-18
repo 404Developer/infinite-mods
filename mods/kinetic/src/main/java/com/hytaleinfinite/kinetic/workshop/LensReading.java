@@ -6,20 +6,26 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hytaleinfinite.kinetic.blueprint.CraftingPlan;
 import com.hytaleinfinite.kinetic.blueprint.RecipeBoard;
 import com.hytaleinfinite.api.Format;
+import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.belt.BeltRouting;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
+import com.hytaleinfinite.kinetic.fluid.HosePulley;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.freight.FreightReading;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
+import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
+import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import java.util.ArrayList;
 import com.hytaleinfinite.api.kinetic.DriveRules;
 import java.util.List;
@@ -33,6 +39,7 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         this(name, heading, lines, bar, warning, DriveRules.Tier.NONE);
     }
 
+    private static final List<Direction> BASIN_PORTS = List.of(Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH);
     static final int LINES = 6;
     static final int SEGMENTS = 12;
     private static final Set<String> INSTRUMENTS = Set.of(
@@ -158,10 +165,15 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         }
         if (warning != null) lines.add(fit(warning, 41));
         int limit = crouching ? LINES : 3;
+        if (lines.size() < limit) contents(world, x, y, z, id, lines, limit);
         if (lines.size() < limit && (INSTRUMENTS.contains(id) || id.startsWith("Belt_"))) {
             for (String line : Inspector.inspect(world, x, y, z)) {
                 if (lines.size() >= limit) break;
-                if (extra(line) && !lines.contains(fit(line, 41))) lines.add(fit(line, 41));
+                if ("Basin".equals(id) && (line.startsWith("In · West ") || line.startsWith("Out · East "))) continue;
+                if (extra(line)) {
+                    var shortLine = fit(line, 41);
+                    if (!lines.contains(shortLine)) lines.add(shortLine);
+                }
             }
         }
         if (lines.isEmpty()) return null;
@@ -170,6 +182,45 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         }
         return new LensReading(name, heading, List.copyOf(lines), bar, warning != null,
             node == null ? DriveRules.Tier.NONE : DriveRules.current().tier(node.speed()));
+    }
+
+    /** Put what is being processed ahead of configuration help on the three-line panel. */
+    private static void contents(World world, int x, int y, int z, String id, List<String> lines, int limit) {
+        switch (id) {
+            case "Basin" -> {
+                var basin = Basins.at(world, x, y, z);
+                if (basin == null) return;
+                var items = basin.contents();
+                if (!items.isEmpty()) lines.add(fit("Contents · " + Format.items(items.getFirst())
+                    + (items.size() > 1 ? " · +" + (items.size() - 1) + " stacks" : ""), 41));
+                for (var side : BASIN_PORTS) {
+                    var tank = basin.fluidPort(side);
+                    if (tank.amount() == 0 || lines.size() >= limit) continue;
+                    String role = side == Direction.WEST || side == Direction.NORTH ? "In" : "Out";
+                    lines.add(fit(role + " " + side + " · " + Format.number(tank.amount())
+                        + " mB " + FluidContainers.name(tank.fluid()), 41));
+                }
+                if (lines.isEmpty()) lines.add("Empty basin");
+            }
+            case "Deployer" -> {
+                var arm = Deployer.at(world, x, y, z);
+                if (arm != null && arm.hand() != null) lines.add(fit("Hand · " + Format.items(arm.hand()), 41));
+            }
+            case "Mechanical_Piston", "Sticky_Mechanical_Piston" -> {
+                var drive = LinearDrive.at(world, x, y, z);
+                if (drive != null) {
+                    int behind = LinearMotion.poles(world, x, y, z);
+                    lines.add("Poles · " + behind + " behind · " + drive.stock() + " in arm");
+                }
+            }
+            case "Hose_Pulley" -> {
+                var hose = HosePulley.at(world, x, y, z);
+                if (hose == null) return;
+                String buffer = hose.buffered() == 0 ? "Empty" : Format.number(hose.buffered()) + " mB "
+                    + FluidContainers.name(hose.fluid());
+                lines.add(fit("Depth " + Format.number((float) hose.depth()) + " · " + buffer, 41));
+            }
+        }
     }
 
     private static LensReading chute(World world, String name, Chute chute, boolean details) {

@@ -24,7 +24,12 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.kinetic.power.HandCranks;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.assembly.Deployers;
+import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.fluid.Spout;
+import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.api.item.ItemLookup;
@@ -226,6 +231,61 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         test.later(30 * wait, () -> {
             test.expect("LOGISTICS".equals(text.get("Mode")) && "No matching postbox".equals(text.get("Line0"))
                     && text.getOrDefault("Line1", "").contains("Range"), "the goggles add the port range · " + text);
+            test.place(x, y, z, "Kinetic_Basin", Direction.UP);
+        });
+        test.later(31 * wait, () -> {
+            var bowl = Basins.at(world, x, y, z);
+            test.expect(bowl != null && bowl.insert(new ItemStack("Kinetic_Shaft", 2), false) == 2
+                && bowl.fluidPort(Direction.WEST).insert("Water", 423, false) == 423
+                && bowl.fluidPort(Direction.NORTH).insert("Lava", 341, false) == 341,
+                "put two fluids and an ingredient into one basin");
+        });
+        test.later(32 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("2 Shaft")
+                    && text.getOrDefault("Line1", "").contains("423 mB Water")
+                    && text.getOrDefault("Line2", "").contains("341 mB Lava"),
+                "a standing player sees the ingredients and both independent fluids · " + text);
+            test.place(x, y, z, "Kinetic_Spout", Direction.UP);
+        });
+        test.later(33 * wait, () -> {
+            var nozzle = Spout.at(world, x, y, z);
+            test.expect(nozzle != null && nozzle.insert("Water", 531, false) == 531, "half fill the overhead nozzle");
+        });
+        test.later(34 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("531") && text.get("Line0").contains("Water"),
+                "a spout reports its actual liquid and volume · " + text);
+            test.place(x, y, z, Deployer.BLOCK, Direction.UP);
+        });
+        test.later(35 * wait, () -> {
+            var cog = new ItemStack("Kinetic_Cogwheel", 3);
+            var hand = Deployer.at(world, x, y, z);
+            test.expect(hand != null && hand.insert(cog, false) == 3 && Deployers.filter(world, x, y, z, cog),
+                "filter a hand that already holds three cogs");
+        });
+        test.later(36 * wait, () -> {
+            test.expect(text.values().stream().anyMatch(s -> s.contains("Hand · 3 Cogwheel")),
+                "a selected filter cannot push the held item off the compact panel · " + text);
+            test.place(x, y, z, "Kinetic_Analog_Lever", Direction.UP);
+        });
+        test.later(37 * wait, () -> Controls.configure(world, x, y, z, 11));
+        test.later(38 * wait, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("11 / 15"), "goggles follow lever strength · " + text);
+            test.place(x, y, z, "Kinetic_Mechanical_Piston", Direction.UP);
+            test.place(x, y - 1, z, "Kinetic_Extension_Pole", Direction.UP);
+        });
+        test.later(39 * wait, () -> {
+            test.expect(text.values().stream().anyMatch(s -> s.contains("1 behind") && s.contains("0 in arm")),
+                "an unpowered piston shows fitted pole stock · " + text);
+            test.place(x, y - 1, z, "air", Direction.UP);
+            test.place(x, y, z, "Kinetic_Hose_Pulley", Direction.UP);
+        });
+        test.later(40 * wait, () -> {
+            test.expect(text.values().stream().anyMatch(s -> s.contains("Depth 0")), "show hose depth and buffer · " + text);
+            test.place(x, y, z, "Kinetic_Steam_Whistle", Direction.UP);
+        });
+        test.later(41 * wait, () -> {
+            test.expect(text.values().stream().anyMatch(s -> s.contains("Note ") && s.contains("/ 13")),
+                "the whistle reports its selected note · " + text);
             test.place(x, y, z, "air", Direction.UP);
             checkCrank(store.getComponent(ref, EntityStatMap.getComponentType()));
             equip(armor, original);
