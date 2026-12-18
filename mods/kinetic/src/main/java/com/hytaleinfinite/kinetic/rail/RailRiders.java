@@ -35,6 +35,7 @@ public final class RailRiders implements Resource<EntityStore> {
     private static ResourceType<EntityStore, RailRiders> type;
     final CabKeys keys = new CabKeys();
     final RailTransfer transfer = new RailTransfer();
+    final Trackside trackside = new Trackside();
     final TrainImpact.Cooldown impacts = new TrainImpact.Cooldown();
     @Nullable RailRide riding(Ref<EntityStore> actor) { return people.get(actor); }
 

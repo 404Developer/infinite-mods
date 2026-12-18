@@ -307,7 +307,7 @@ record Train(World world, List<Car> cars) {
             halt("Track gauge changes · Use matching rails");
             return null;
         }
-        if (next.oneWay() && TrackPath.at(world, target).front() != w.out) {
+        if (next.oneWay() && TrackPath.at(world, target).entry(next) != w.out.opposite()) {
             halt(RailSections.Aspect.WRONG_WAY.description);
             return null;
         }
@@ -335,6 +335,8 @@ record Train(World world, List<Car> cars) {
         if (w.phase == 0) {
             RailSections.commit(this);
             TrainWorkshop.depart(this);
+            // A car may have been placed and loaded directly on the detector.
+            if (head.rail.kind() == Rail.DETECTOR) RailReports.enter(world, head.pos, head.rail, w);
             if (head.rail.kind() == POWERED) {
                 for (var car : cars) car.wagon.boost = BOOST;
             }

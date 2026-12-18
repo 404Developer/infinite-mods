@@ -56,6 +56,7 @@ public final class Railways {
 
     public static void setup(JavaPlugin plugin) {
         Rail.type = plugin.getChunkStoreRegistry().registerComponent(Rail.class, "KineticRail", Rail.CODEC);
+        RailPost.setup(plugin);
         RailTickets.setup(plugin);
         RailRiders.setup(plugin);
         FlexRails.setup(plugin);
@@ -98,6 +99,7 @@ public final class Railways {
         WorldTicks.register(world -> {
             RailRiders.begin(world);
             try {
+                RailRiders.of(world).trackside.tick(world);
                 traffic.tick(world);
                 FlexRails.tick(world);
             } finally {
@@ -132,14 +134,20 @@ public final class Railways {
         return block != null && Blocks.template(block, Rail.type) == null && at(world, pos) == null;
     }
 
+    static void reindex(World world, long pos, Rail rail) {
+        traffic.reindex(world, pos, rail);
+        changed(world, pos, rail);
+    }
+
     static void changed(World world, long pos, Rail rail) {
         BlockEntities.markChanged(world, x(pos), y(pos), z(pos));
         traffic.changed(world, pos, rail);
     }
 
     static boolean high(World world, long pos) {
-        if (SignalInputs.level(world, x(pos), y(pos), z(pos)) == 0) return false;
         var post = at(world, pos);
+        if (post != null && post.post != 0) return RailPost.powered(world, pos, post);
+        if (SignalInputs.level(world, x(pos), y(pos), z(pos)) == 0) return false;
         if (post == null || !post.reportsRed()) return true;
         // Exclude the output face so the first wire cannot latch its own signal red.
         Direction output = TrackPath.at(world, pos).right();
@@ -159,14 +167,15 @@ public final class Railways {
     }
 
     @Nullable
-    private static SignalReadings.Reading read(World world, int x, int y, int z, SignalReadings.Kind kind) {
+    static SignalReadings.Reading read(World world, int x, int y, int z, SignalReadings.Kind kind) {
         Rail rail = Rail.at(world, x, y, z);
         if (rail == null) return null;
         return switch (kind) {
             case ACTIVITY -> {
                 if (rail.controller())
                     yield new SignalReadings.Reading(kind, ControllerRail.level(world, pack(x, y, z)), 15);
-                boolean active = rail.kind() == SIGNAL ? Blocks.DEFAULT_STATE.equals(Blocks.state(world, x, y, z))
+                long face = rail.post == 0 ? pack(x, y, z) : RailPost.post(pack(x, y, z), rail.post);
+                boolean active = rail.kind() == SIGNAL ? Blocks.DEFAULT_STATE.equals(Blocks.state(world, x(face), y(face), z(face)))
                     : rail.occupied();
                 yield new SignalReadings.Reading(kind, active ? 1 : 0, 1);
             }
@@ -205,6 +214,10 @@ public final class Railways {
             case ASSEMBLER -> CartWorks.state(world, pos, rail);
             default -> null;
         };
+        if (rail.post != 0) {
+            pos = RailPost.post(pos, rail.post);
+            if (RailPost.linked(world, pos) != rail) return;
+        }
         if (state == null || state.equals(Blocks.state(world, x(pos), y(pos), z(pos)))) return;
         if (Blocks.setState(world, x(pos), y(pos), z(pos), state) && rail.kind() == SWITCH) {
             sound(world, pos, "Switch");
@@ -243,7 +256,7 @@ public final class Railways {
             + " / " + Format.number(tanks * MobileHold.CAPACITY) + " mB");
     }
 
-    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+    static void inspect(World world, int x, int y, int z, List<String> lines) {
         Rail rail = Rail.at(world, x, y, z);
         long pos = pack(x, y, z);
         if (rail == null) {
@@ -298,7 +311,7 @@ public final class Railways {
         if (w.body != null) {
             lines.add("Wagon body · " + w.body.parts().size()
                 + " blocks · Park on straight track, then crouch and use Assembly Glue to restore");
-        } else if (w.parked && w.buddy == 0 && w.fitting == null && rail.kind() != ASSEMBLER && rail.kind() != RAMP) {
+        } else if (w.parked && w.buddy == 0 && w.fitting == null && rail.kind() != ASSEMBLER && rail.shape() != RAMP) {
             lines.add("Glue a build above the wagon, then use Assembly Glue on the rail to carry it");
         }
         boolean works = rail.kind() == ASSEMBLER || CartWorks.rolling(w);

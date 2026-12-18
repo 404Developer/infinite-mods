@@ -17,6 +17,9 @@ FOLDER = "Blocks/Infinite/Kinetic/Railway/"
 SIDES = ((-1, "West"), (1, "East"))
 ORIGIN = (0, 0, 0)
 RECIPES = {
+    "Station_Post": (1, ("Kinetic_Rail_Stop", 1), ("Kinetic_Plate_Iron", 1)),
+    "Signal_Post": (1, ("Kinetic_Rail_Signal", 1), ("Kinetic_Plate_Iron", 1)),
+    "Detector_Post": (1, ("Kinetic_Detector_Rail", 1), ("Kinetic_Plate_Iron", 1)),
     "Seat": (1, ("Wood_Planks", 2), ("Ingredient_Leather_Light", 1), ("Ingredient_Fibre", 2)),
     "Train_Controls": (1, ("Kinetic_Analog_Lever", 1), ("Kinetic_Riveted_Casing", 1),
                        ("Kinetic_Precision_Drive", 1)),
@@ -820,6 +823,88 @@ def workshop_cart():
     packed_cart()
     train_casing()
     fallen_frame()
+    trackside()
+
+
+def trackside():
+    """Compact equipment built on the same bolted foot, without running rails."""
+    b._made[0] = 96410
+
+    def base(enamel):
+        out = [
+            part("Foot", (0, 1, 0), (18, 2, 14), GRAPHITE),
+            part("Pedestal", (0, 3, 0), (12, 2, 10), enamel),
+            part("Collar", (0, 4.5, 0), (10, 1, 8), BRASS),
+        ]
+        for side in SIGNS:
+            for end in SIGNS:
+                out.append(part("Bolt", (side * 7, 2.5, end * 5), (2, 1, 2), STEEL))
+        return out
+
+    def station(state):
+        out = base(RED)
+        board = rail.board(state or "Load")
+        out.extend([
+            part("Pillar", (0, 10, 0), (6, 10, 6), RED, left=rail.louvers(), right=rail.louvers()),
+            part("Crown", (0, 15.5, 0), (12, 1, 8), BRASS),
+            part("Sign", (0, 20, 0), (24, 8, 6), COBALT, front=board, back=board),
+            part("Eave", (0, 24.5, 0), (28, 1, 12), BRASS),
+            part("Roof", (0, 26, 0), (26, 2, 10), RED),
+            part("Ridge", (0, 27.5, 0), (22, 1, 6), GRAPHITE),
+        ])
+        for side in SIGNS:
+            out.extend([
+                part("Rivet", (side * 11, 20, 0), (2, 2, 7), IVORY),
+                part("Stop", (side * 12.5, 20, 0), (1, 8, 8), BRASS),
+            ])
+        return model(out), [((-9, 0, -7), (9, 5, 7)), ((-3, 5, -3), (3, 15, 3)),
+                            ((-14, 15, -6), (14, 28, 6))], None
+
+    def semaphore(state):
+        row = ("", "Approach", "Clear").index(state)
+        out = base(COBALT)
+        out.extend([
+            part("Mast", (0, 7.5, 0), (4, 5, 4), STEEL),
+            part("Signal", (0, 20, 0), (9, 20, 5), GRAPHITE),
+            part("Cap", (0, 30.5, 0), (11, 1, 8), COBALT),
+        ])
+        for i in range(3):
+            y = 26 - 6 * i
+            paint = aspect(i if i == row else None)
+            for side in SIGNS:
+                out.extend([
+                    part("Hood", (0, y + 3, side * 4), (9, 1, 3), BRASS if i == row else COBALT),
+                    part("Glass", (0, y, side * 3), (5, 5, 1), ASPECTS[i] if i == row else GRAPHITE,
+                         front=paint, back=paint, lit=i == row),
+                ])
+        return model(out), [((-9, 0, -7), (9, 5, 7)), ((-2, 5, -2), (2, 10, 2)),
+                            ((-5.5, 10, -5.5), (5.5, 31, 5.5))], None
+
+    def observer(state):
+        active = state == "Active"
+        lens = px.EMERALD if active else BRASS
+        out = base(TEAL)
+        out.extend([
+            part("Core", (0, 10, 0), (8, 10, 8), GRAPHITE),
+            part("Shoulder", (0, 15.5, 0), (12, 1, 12), TEAL),
+            part("Beacon", (0, 20, 0), (8, 8, 8), lens, lit=active),
+            part("Shade", (0, 25, 0), (12, 2, 12), TEAL),
+            part("Key", (0, 27, 0), (6, 2, 6), BRASS),
+        ])
+        for i in range(3):
+            out.append(part("Coil", (0, 6.5 + 3 * i, 0), (10, 2, 10), COPPER))
+        for side in SIGNS:
+            for end in SIGNS:
+                out.append(part("Guard", (side * 4.5, 20, end * 4.5), (1, 8, 1), BRASS))
+        return model(out), [((-9, 0, -7), (9, 5, 7)), ((-6, 5, -6), (6, 26, 6)),
+                            ((-3, 26, -3), (3, 28, 3))], None
+
+    for name, kind, states, draw in [
+        ("Station_Post", 5, ("Load", "Unload", "Waiting", "Active", "Blocked"), station),
+        ("Signal_Post", 6, ("Approach", "Clear"), semaphore),
+        ("Detector_Post", 4, ("Active",), observer),
+    ]:
+        block(name, states, draw, "trackside", {"KineticRailPost": {"Kind": kind}})
 
 
 def fallen_frame():

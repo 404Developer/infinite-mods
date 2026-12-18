@@ -136,6 +136,7 @@ public final class RailTickets implements Resource<ChunkStore> {
                 near(p, 0, 0, cap);
                 near(p, car.out.dx, car.out.dz, cap);
                 near(p, car.in.dx, car.in.dz, cap);
+                if (rail.post != 0) near(RailPost.post(p, rail.post), 0, 0, cap);
             }
             for (long p : cars) {
                 if (wanted.size() >= cap) break;

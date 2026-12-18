@@ -32,6 +32,8 @@ record TrackPath(Direction front, Direction right) {
         return ORIENTATIONS[Blocks.rotation(world, x(pos), y(pos), z(pos)).index()];
     }
 
+    Direction entry(Rail rail) { return rail.shape() == CURVE ? right : front.opposite(); }
+
     Direction branch(Rail rail) {
         return rail.left() ? right.opposite() : right;
     }
@@ -39,17 +41,17 @@ record TrackPath(Direction front, Direction right) {
     @Nullable
     Direction exit(Rail rail, Direction from, boolean divert) {
         if (front == null || right == null || front.dy != 0 || right.dy != 0) return null;
-        if (rail.oneWay() && from != front.opposite()) return null;
-        if (rail.kind() == CROSSING) return from.dy == 0 ? from.opposite() : null;
-        if (rail.kind() == CURVE) return from == front ? right : from == right ? front : null;
-        if (from == front || rail.kind() == SWITCH && from == branch(rail)) return front.opposite();
+        if (rail.oneWay() && from != entry(rail)) return null;
+        if (rail.shape() == CROSSING) return from.dy == 0 ? from.opposite() : null;
+        if (rail.shape() == CURVE) return from == front ? right : from == right ? front : null;
+        if (from == front || rail.shape() == SWITCH && from == branch(rail)) return front.opposite();
         if (from != front.opposite()) return null;
-        return rail.kind() == SWITCH && divert ? branch(rail) : front;
+        return rail.shape() == SWITCH && divert ? branch(rail) : front;
     }
 
     @Nullable
     static Direction route(World world, long pos, Rail rail, Direction from, int line) {
-        boolean divert = rail.kind() == SWITCH && (rail.line() == line || Railways.on(world, pos, rail));
+        boolean divert = rail.shape() == SWITCH && (rail.line() == line || Railways.on(world, pos, rail));
         return at(world, pos).exit(rail, from, divert);
     }
 
@@ -108,7 +110,7 @@ record TrackPath(Direction front, Direction right) {
             Rail rail = Railways.at(world, pos);
             if (rail == null) continue;
             var path = at(world, pos);
-            boolean facing = rail.kind() == SWITCH && from.opposite() == path.front;
+            boolean facing = rail.shape() == SWITCH && from.opposite() == path.front;
             boolean locked = facing && Railways.high(world, pos);
             Direction exit = path.exit(rail, from, locked);
             if (exit == null) continue;
@@ -136,7 +138,7 @@ record TrackPath(Direction front, Direction right) {
     static Direction manual(Train train, long pos, Rail rail, Direction from) {
         World world = train.world();
         Wagon lead = train.head().wagon();
-        if (rail.kind() == SWITCH) {
+        if (rail.shape() == SWITCH) {
             TrackPath path = at(world, pos);
             if (from == path.front.opposite()) {
                 var claimed = lead.reservation;
@@ -188,8 +190,8 @@ record TrackPath(Direction front, Direction right) {
     /** Treat a turnout as one physical block, including the unused branch. */
     boolean touches(Rail rail, Direction side) {
         return front != null && right != null && front.dy == 0 && right.dy == 0 && side.dy == 0
-            && (rail.kind() == CROSSING || side == front || (rail.kind() != CURVE && side == front.opposite())
-            || ((rail.kind() == CURVE || rail.kind() == SWITCH) && side == branch(rail)));
+            && (rail.shape() == CROSSING || side == front || (rail.shape() != CURVE && side == front.opposite())
+            || ((rail.shape() == CURVE || rail.shape() == SWITCH) && side == branch(rail)));
     }
 
     static boolean connects(World world, long pos, Direction face) {

@@ -1,0 +1,115 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Signal_Post.name",
+    "Description": "kinetic.items.Kinetic_Signal_Post.description"
+  },
+  "Icon": "Icons/ItemsGenerated/Kinetic_Signal_Post.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Signal_Post_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Signal_Post_Held.png",
+  "Scale": 1.032258,
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Rail_Signal",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Iron",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#235CA3",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.trackside",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticRailUse"
+          }
+        ]
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticRailPost": {
+          "Kind": 6
+        }
+      }
+    },
+    "CustomModel": "Blocks/Infinite/Kinetic/Railway/Signal_Post.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Railway/Signal_Post.png",
+        "Weight": 1
+      }
+    ],
+    "HitboxType": "Kinetic_Signal_Post",
+    "InteractionHitboxType": "Kinetic_Signal_Post",
+    "State": {
+      "Definitions": {
+        "Approach": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Signal_Post_Approach.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Signal_Post_Approach.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Signal_Post",
+          "InteractionHitboxType": "Kinetic_Signal_Post"
+        },
+        "Clear": {
+          "CustomModel": "Blocks/Infinite/Kinetic/Railway/Signal_Post_Clear.blockymodel",
+          "CustomModelTexture": [
+            {
+              "Texture": "Blocks/Infinite/Kinetic/Railway/Signal_Post_Clear.png",
+              "Weight": 1
+            }
+          ],
+          "HitboxType": "Kinetic_Signal_Post",
+          "InteractionHitboxType": "Kinetic_Signal_Post"
+        }
+      }
+    }
+  }
+}

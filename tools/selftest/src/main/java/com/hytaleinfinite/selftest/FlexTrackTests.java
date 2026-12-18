@@ -742,7 +742,7 @@ final class FlexTrackTests {
         test.later(48, () -> {
             displays(false);
             test.expect(sweep() == 0, "clearing the freeform lines leaves no loose display items");
-            then.run();
+            new TracksideTests(test, world, offset(origin, 12, 13, 6)).run(visitor, then);
         });
     }
 }

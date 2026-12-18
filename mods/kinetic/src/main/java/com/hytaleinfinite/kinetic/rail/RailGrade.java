@@ -13,7 +13,7 @@ public final class RailGrade {
     /** Signed rise across this cell in the direction of travel. Curves and switches stay level. */
     public static int grade(World world, long pos, Direction exit) {
         Rail rail = Railways.at(world, pos);
-        if (rail == null || rail.kind() != Rail.RAMP || exit.dy != 0) return 0;
+        if (rail == null || rail.shape() != Rail.RAMP || exit.dy != 0) return 0;
         Direction uphill = TrackPath.at(world, pos).front();
         return uphill == exit ? 1 : uphill == exit.opposite() ? -1 : 0;
     }
@@ -45,8 +45,8 @@ public final class RailGrade {
         TrackPath b = TrackPath.at(world, next);
         Direction entry = exit.opposite();
         if (!a.touches(first, exit) || !b.touches(second, entry)) return false;
-        boolean highA = first.kind() == Rail.RAMP && a.front() == exit;
-        boolean highB = second.kind() == Rail.RAMP && b.front() == entry;
+        boolean highA = first.shape() == Rail.RAMP && a.front() == exit;
+        boolean highB = second.shape() == Rail.RAMP && b.front() == entry;
         return y(pos) + (highA ? 1 : 0) == y(next) + (highB ? 1 : 0)
             && (!highA || openAbove(world, pos)) && (!highB || openAbove(world, next));
     }
@@ -76,6 +76,6 @@ public final class RailGrade {
         var block = Blocks.type(world, x(below), y(below), z(below));
         if (block == null) return true;
         var waiting = Blocks.template(block, Rail.type);
-        return waiting != null && waiting.kind() == Rail.RAMP && TrackPath.at(world, below).front() == exit.opposite();
+        return waiting != null && waiting.shape() == Rail.RAMP && TrackPath.at(world, below).front() == exit.opposite();
     }
 }

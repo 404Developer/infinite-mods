@@ -103,7 +103,7 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
                 return;
             }
             train.derail();
-            String item = Railways.track(selected.gauge()).get(selected.kind());
+            String item = Railways.track(selected.gauge()).get(selected.shape());
             if (!FallenFrame.remove(world, pos, selected)) {
                 RailUse.report(player, selected, RailOrders.Result.DERAILED);
                 return;

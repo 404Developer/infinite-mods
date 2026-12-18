@@ -65,7 +65,7 @@ public final class TrackLaying {
                 if (side != path.front() && path.touches(rail, side)) sides.add(side);
             }
         }
-        return new TrackRoute.End(pos, sides, rail.kind() == RAMP ? path.front() : null);
+        return new TrackRoute.End(pos, sides, rail.shape() == RAMP ? path.front() : null);
     }
 
     public static TrackRoute route(World world, long start, long end, boolean extend, int gauge) {
@@ -83,12 +83,12 @@ public final class TrackLaying {
         if (first == null || !extend && last == null) return new TrackRoute(List.of(), "changed");
         if (first.gauge() != gauge || last != null && last.gauge() != gauge) return new TrackRoute(List.of(), "gauge");
         if (extend && last != null) return new TrackRoute(List.of(), "changed");
-        if (first.kind() == RAMP && !loaded(world, offset(start, UP))
-                || last != null && last.kind() == RAMP && !loaded(world, offset(end, UP))) {
+        if (first.shape() == RAMP && !loaded(world, offset(start, UP))
+                || last != null && last.shape() == RAMP && !loaded(world, offset(end, UP))) {
             return new TrackRoute(List.of(), "unloaded");
         }
-        if (first.kind() == RAMP && at(world, offset(start, UP)) != null
-                || last != null && last.kind() == RAMP && at(world, offset(end, UP)) != null) {
+        if (first.shape() == RAMP && at(world, offset(start, UP)) != null
+                || last != null && last.shape() == RAMP && at(world, offset(end, UP)) != null) {
             return new TrackRoute(List.of(), "blocked");
         }
         if (first.flex() != null || last != null && last.flex() != null) return new TrackRoute(List.of(), "align");
@@ -141,8 +141,8 @@ public final class TrackLaying {
     /** A compatible track may be a station, turnout or signal. Preserve its state, stock and occupants. */
     static boolean matches(World world, TrackRoute.Cell cell, Rail rail) {
         var path = TrackPath.at(world, cell.pos());
-        if (rail.kind() == RAMP && at(world, offset(cell.pos(), UP)) != null) return false;
-        if (cell.uphill() != (rail.kind() == RAMP ? path.front() : null)) return false;
+        if (rail.shape() == RAMP && at(world, offset(cell.pos(), UP)) != null) return false;
+        if (cell.uphill() != (rail.shape() == RAMP ? path.front() : null)) return false;
         return path.exit(rail, cell.entry(), false) == cell.exit() || path.exit(rail, cell.entry(), true) == cell.exit();
     }
 
@@ -151,7 +151,7 @@ public final class TrackLaying {
         if (ramp && !BlockMotion.openWater(world, offset(pos, UP))) return false;
         // A downhill joint must continue to resolve to its lower root, even when building from the other end.
         Rail below = y(pos) > 0 ? at(world, offset(pos, Direction.DOWN)) : null;
-        return below == null || below.kind() != RAMP;
+        return below == null || below.shape() != RAMP;
     }
 
     static boolean available(World world, TrackRoute.Cell cell) {

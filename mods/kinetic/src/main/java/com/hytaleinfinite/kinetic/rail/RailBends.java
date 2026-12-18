@@ -108,10 +108,10 @@ final class RailBends {
                 continue;
             }
             if (yard.spans.remove(pos) != null) FlexRails.changed(world, pos);
-            if (rail == null || !rail.broad() || rail.kind() > Rail.CURVE) {
+            if (rail == null || !rail.broad() || rail.shape() > Rail.CURVE) {
                 yard.pieces.remove(pos);
                 // A compact or ramp proxy can also lose its saved span or reload in a new position.
-                if (rail != null && (rail.kind() <= Rail.CURVE || rail.kind() == Rail.RAMP)
+                if (rail != null && (rail.shape() <= Rail.CURVE || rail.shape() == Rail.RAMP)
                         && "Flex".equals(Blocks.state(world, x(pos), y(pos), z(pos)))) {
                     Blocks.setState(world, x(pos), y(pos), z(pos), Blocks.DEFAULT_STATE);
                 }
@@ -136,7 +136,7 @@ final class RailBends {
 
     private static boolean corner(World world, long pos) {
         Rail rail = Railways.at(world, pos);
-        return rail != null && rail.flex == null && rail.broad() && rail.kind() == Rail.CURVE;
+        return rail != null && rail.flex == null && rail.broad() && rail.shape() == Rail.CURVE;
     }
 
     private static boolean level(TrackPath path) {
@@ -146,14 +146,14 @@ final class RailBends {
     private static Segment resolve(World world, long pos, Rail rail, TrackPath path) {
         if (!level(path)) return null;
         int gauge = rail.gauge();
-        if (rail.kind() == Rail.CURVE) {
+        if (rail.shape() == Rail.CURVE) {
             return room(world, pos, path, gauge) ? new Segment(pos, path.front(), path.right(), 0) : null;
         }
         for (int step = -2; step <= 2; step++) {
             if (step == 0) continue;
             long center = offset(pos, step * path.front().dx, 0, step * path.front().dz);
             Rail bend = Railways.at(world, center);
-            if (bend == null || bend.flex != null || bend.kind() != Rail.CURVE || bend.gauge() != gauge) continue;
+            if (bend == null || bend.flex != null || bend.shape() != Rail.CURVE || bend.gauge() != gauge) continue;
             var turn = TrackPath.at(world, center);
             var arm = step > 0 ? path.front().opposite() : path.front();
             if (level(turn) && (turn.front() == arm || turn.right() == arm) && room(world, center, turn, gauge)) {
@@ -177,10 +177,10 @@ final class RailBends {
             if (rail == null || rail.flex != null || rail.gauge() != gauge) return d > 2;
             TrackPath next = TrackPath.at(world, cell);
             if (!level(next)) return d > 2;
-            if (rail.kind() == Rail.CURVE) {
+            if (rail.shape() == Rail.CURVE) {
                 return d > 2 && next.front() != side.opposite() && next.right() != side.opposite();
             }
-            if (rail.kind() != Rail.STRAIGHT || next.front().axis() != side.axis()) return d > 2;
+            if (rail.shape() != Rail.STRAIGHT || next.front().axis() != side.axis()) return d > 2;
         }
         return true;
     }

@@ -43,10 +43,12 @@ public final class Rail implements Component<ChunkStore> {
         .documentation("A piece of freight track and its resident wagon.")
         .append(new KeyedCodec<>("Kind", Codec.INTEGER), (r, v) -> r.kind = Math.clamp(v, STRAIGHT, CONTROLLER), r -> r.kind)
         .documentation("Straight, bend, switch, powered, detector, stop, signal, cart assembler, ramp or crossing.").add()
+        .append(new KeyedCodec<>("Post", Codec.LONG), (r, v) -> r.post = RailPost.check(v), r -> r.post == 0 ? null : r.post)
+        .documentation("Optional link to a station, signal or detector beside this track.").add()
         .append(new KeyedCodec<>("Left", Codec.BOOLEAN), (r, v) -> r.left = v, r -> r.left() ? Boolean.TRUE : null)
         .documentation("The turnout branches left when viewed from the approach.").add()
         .append(new KeyedCodec<>("SignalMode", Codec.INTEGER), (r, v) -> r.signalMode = Math.clamp(v, 0, 3),
-            r -> r.kind == SIGNAL && r.signalMode != 0 ? r.signalMode : null)
+            r -> r.kind() == SIGNAL && r.signalMode != 0 ? r.signalMode : null)
         .documentation("Ordinary, chain, one-way or one-way chain post.").add()
         .append(new KeyedCodec<>("RedOutput", Codec.BOOLEAN), (r, v) -> r.redOutput = v,
             r -> r.reportsRed() ? Boolean.TRUE : null)
@@ -58,11 +60,11 @@ public final class Rail implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Name", Codec.STRING), (r, v) -> r.name = v == null ? "" : v, r -> r.name)
         .documentation("Station name shown on timetables.").add()
         .append(new KeyedCodec<>("DoorSide", Codec.INTEGER), (r, v) -> r.doorSide = Math.clamp(v, 0, 3),
-            r -> r.kind == STOP && r.doorSide != 0 ? r.doorSide : null)
+            r -> r.kind() == STOP && r.doorSide != 0 ? r.doorSide : null)
         .documentation("Platform sides relative to the stop arrow. Both, left, right or neither.").add()
         .append(new KeyedCodec<>("StationRoute", RailSchedule.CODEC),
             (r, v) -> r.automatic = v == null || v.next() == null ? null : v.startingAt(0),
-            r -> r.kind == STOP ? r.automatic : null)
+            r -> r.kind() == STOP ? r.automatic : null)
         .documentation("Route template offered to arriving trains without a timetable.").add()
         .append(new KeyedCodec<>("AssemblyProgram", Codec.INTEGER), (r, v) -> r.works = CartWorks.Program.read(v),
             r -> r.kind == ASSEMBLER && r.works != CartWorks.Program.CLAMP ? r.works.ordinal() : null)
@@ -74,7 +76,7 @@ public final class Rail implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Delay", Codec.INTEGER), (r, v) -> r.delay = Math.clamp(v, 0, DELAYS.length - 1), r -> r.delay)
         .documentation("Departure delay setting.").add()
         .append(new KeyedCodec<>("Detector", RailDetector.CODEC), (r, v) -> r.detector = v,
-            r -> r.kind == DETECTOR ? r.detector : null)
+            r -> r.kind() == DETECTOR ? r.detector : null)
         .documentation("Optional freight selection for a detector rail.").add()
         .append(new KeyedCodec<>("Flex", Codec.DOUBLE_ARRAY), (r, v) -> r.flex = FlexSpan.decode(v),
             r -> r.flex == null ? null : r.flex.encode())
@@ -98,6 +100,7 @@ public final class Rail implements Component<ChunkStore> {
         car.extended = CartWorks.longBogie(car.frame.getItemId());
     }
 
+    long post;
     private boolean wreck;
     private int kind;
     private int gauge = COMPACT;
@@ -140,7 +143,9 @@ public final class Rail implements Component<ChunkStore> {
         car = wagon;
     }
 
-    public int kind() { return kind; }
+    /** The role on the line and the physical sockets can differ when a post is linked. */
+    public int kind() { return post == 0 ? kind : RailPost.role(post); }
+    public int shape() { return kind; }
     public int gauge() { return gauge; }
     @Nullable public FlexSpan flex() { return flex; }
 
@@ -174,10 +179,10 @@ public final class Rail implements Component<ChunkStore> {
         return kind == CONTROLLER || kind == ASSEMBLER && !mode && works == CartWorks.Program.SPEED;
     }
     public boolean left() { return kind == SWITCH && left; }
-    public boolean chain() { return kind == SIGNAL && (signalMode & 1) != 0; }
-    public boolean oneWay() { return kind == SIGNAL && (signalMode & 2) != 0; }
-    public boolean reportsRed() { return kind == SIGNAL && redOutput; }
-    public int line() { return kind == STOP ? Math.max(1, line) : line; }
+    public boolean chain() { return kind() == SIGNAL && (signalMode & 1) != 0; }
+    public boolean oneWay() { return kind() == SIGNAL && (signalMode & 2) != 0; }
+    public boolean reportsRed() { return kind() == SIGNAL && redOutput; }
+    public int line() { return kind() == STOP ? Math.max(1, line) : line; }
     public int dwell() { return DELAYS[delay]; }
     /** A gap between bogies still reserves its track, including on a detector. */
     public boolean occupied() { return car != null; }
@@ -215,7 +220,7 @@ public final class Rail implements Component<ChunkStore> {
     public String bodyStatus() { return car == null ? "" : car.assembly; }
 
     public boolean detects(World world, long pos) {
-        if (kind != DETECTOR || !occupied()) return false;
+        if (kind() != DETECTOR || !occupied()) return false;
         // Keep the original per-car load sensor. It can be adjacent to a stop and must
         // drop power when the empty trailer arrives, so the lead car can unload.
         if (detector == null) return !mode || cargo() != null || !mail().isEmpty();
@@ -245,6 +250,7 @@ public final class Rail implements Component<ChunkStore> {
         Rail copy = new Rail();
         copy.kind = kind;
         copy.wreck = wreck;
+        copy.post = post;
         copy.gauge = gauge;
         copy.name = name;
         copy.automatic = stationRoute();

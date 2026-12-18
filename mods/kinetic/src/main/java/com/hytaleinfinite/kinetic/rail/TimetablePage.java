@@ -50,7 +50,7 @@ public final class TimetablePage extends BlockScreen {
 
     private TimetablePage(PlayerRef player, World world, Vector3i block, Rail rail, @Nullable Train train) {
         super(player, world, block, "Pages/Infinite/" + RailDispatch.TIMETABLE + (train == null ? "_Stop" : "") + ".ui");
-        pos = BlockPos.pack(x, y, z);
+        pos = RailPost.target(world, BlockPos.pack(x, y, z));
         this.rail = rail;
         automatic = rail.automatic;
         current = train == null || train.head().rail().name.isEmpty() ? rail.name : train.head().rail().name;
@@ -69,9 +69,10 @@ public final class TimetablePage extends BlockScreen {
 
     @Nullable
     public static TimetablePage open(PlayerRef player, World world, Vector3i block, boolean naming) {
-        Rail rail = Rail.at(world, block.x, block.y, block.z);
+        long track = RailPost.target(world, BlockPos.pack(block.x, block.y, block.z));
+        Rail rail = Railways.at(world, track);
         if (rail == null || naming && rail.kind() != Rail.STOP) return null;
-        Train train = RailDispatch.editable(world, BlockPos.pack(block.x, block.y, block.z));
+        Train train = RailDispatch.editable(world, track);
         if (train == null && (!naming || rail.occupied())) return null;
         var page = new TimetablePage(player, world, block, rail, naming ? null : train);
         return page.isThere() ? page : null;
@@ -90,7 +91,7 @@ public final class TimetablePage extends BlockScreen {
     @Override protected boolean isThere() {
         var ref = playerRef.getReference();
         if (ref == null || !ref.isValid() || ref.getStore() != world.getEntityStore().getStore()
-            || Railways.at(world, pos) != rail) return false;
+            || Railways.at(world, pos) != rail || RailPost.target(world, BlockPos.pack(x, y, z)) != pos) return false;
         var store = ref.getStore();
         var pose = store.getComponent(ref, TransformComponent.getComponentType());
         var hand = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());

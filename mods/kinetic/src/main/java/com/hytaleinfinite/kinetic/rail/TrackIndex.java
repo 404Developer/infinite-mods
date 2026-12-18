@@ -129,6 +129,6 @@ final class TrackIndex {
             var pose = rail.flex().sample(.5);
             return new Vector3d(pose.x(), pose.y() - .24, pose.z());
         }
-        return new Vector3d(x(pos) + .5, y(pos) + (rail.kind() == Rail.RAMP ? .76 : .26), z(pos) + .5);
+        return new Vector3d(x(pos) + .5, y(pos) + (rail.shape() == Rail.RAMP ? .76 : .26), z(pos) + .5);
     }
 }

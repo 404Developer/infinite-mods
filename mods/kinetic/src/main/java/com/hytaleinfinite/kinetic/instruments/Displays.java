@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.instruments.Instruments.Station;
 import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailPost;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -187,6 +188,7 @@ final class Displays {
             long p = BlockPos.offset(pos, face);
             int x = BlockPos.x(p), y = BlockPos.y(p), z = BlockPos.z(p);
             Rail rail = Rail.at(world, x, y, z);
+            if (rail == null) rail = RailPost.linked(world, p);
             if (rail == null || rail.kind() != Rail.SIGNAL) continue;
             return switch (Blocks.state(world, x, y, z)) {
                 case "Clear" -> "Green";

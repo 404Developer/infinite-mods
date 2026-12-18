@@ -46,10 +46,14 @@ public final class RailUse extends BlockInteraction {
     }
 
     static boolean wrench(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i at) {
-        Rail rail = Rail.at(world, at.x, at.y, at.z);
+        long here = BlockPos.pack(at.x, at.y, at.z);
+        long pos = RailPost.target(world, here);
+        Rail rail = Railways.at(world, pos);
         PlayerRef player = rail == null ? null : nearby(entities, entity, at);
         if (player == null) return false;
-        report(player, rail, RailOrders.wrench(world, at.x, at.y, at.z, crouching(entities, entity)));
+        boolean live = pos != here && rail.occupied() && !(rail.kind() == Rail.SIGNAL && rail.mode() && !crouching(entities, entity));
+        report(player, rail, live ? RailOrders.Result.BUSY
+            : RailOrders.wrench(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), crouching(entities, entity)));
         return true;
     }
 
@@ -62,7 +66,12 @@ public final class RailUse extends BlockInteraction {
         if (player == null) return false;
         if (RailSeatTargets.intercept(entities, context, at)) return true;
         long pos = BlockPos.pack(at.x, at.y, at.z);
-        if (rail == null) return RailRiders.useSeat(world, entity, pos);
+        boolean post = rail == null;
+        if (post) {
+            rail = RailPost.linked(world, pos);
+            if (rail == null) return RailRiders.useSeat(world, entity, pos);
+            pos = RailPost.target(world, pos);
+        }
         var hand = context.getHeldItemContainer();
         short slot = context.getHeldItemSlot();
         if (ItemStack.isEmpty(held)) {
@@ -75,6 +84,19 @@ public final class RailUse extends BlockInteraction {
         ItemStack actual = hand.getItemStack(slot);
         if (ItemStack.isEmpty(held) ? !ItemStack.isEmpty(actual) : !held.equals(actual)) return false;
         boolean crouch = crouching(entities, entity);
+        if (post) {
+            if (rail.kind() == Rail.STOP && RailDispatch.open(world, entities, entity, at, actual, crouch)) return true;
+            // A remote control may never pick up stock or put a train on the line.
+            if (rail.occupied() || !ItemStack.isEmpty(actual) && (CartWorks.frame(actual.getItemId())
+                || CartWorks.CASING.equals(actual.getItemId()) || PackedCart.ID.equals(actual.getItemId()))) {
+                report(player, rail, RailOrders.Result.BUSY);
+                return true;
+            }
+            report(player, rail, RailOrders.use(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), hand, slot, crouch, player));
+            context.setHeldItem(hand.getItemStack(slot));
+            return true;
+        }
+        if (!ItemStack.isEmpty(actual) && RailPost.role(actual.getItemId()) >= 0) return Trackside.select(world, player, pos, crouch);
         if (!ItemStack.isEmpty(actual) && !CartWorks.matches(actual.getItemId(), rail.gauge())) {
             String key = switch (rail.gauge()) {
                 case Rail.STANDARD -> "standard";

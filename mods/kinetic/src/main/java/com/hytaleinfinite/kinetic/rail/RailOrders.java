@@ -296,7 +296,7 @@ public final class RailOrders {
         if (TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, null)) return Result.BUSY;
         TrackPath path = TrackPath.at(world, pos);
         int line = rail.kind() == STOP ? rail.line() : 1;
-        Direction from = rail.kind() == CURVE ? path.right() : path.front().opposite();
+        Direction from = rail.shape() == CURVE ? path.right() : path.front().opposite();
         Direction to = TrackPath.route(world, pos, rail, from, line);
         if (to == null) return Result.NO_TRACK;
         if (!TrackPath.connects(world, pos, to) && TrackPath.connects(world, pos, from)) {

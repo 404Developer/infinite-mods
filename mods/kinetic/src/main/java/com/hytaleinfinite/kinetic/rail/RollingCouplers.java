@@ -18,7 +18,7 @@ final class RollingCouplers {
 
     /** Even a straight proxy block can carry a curved segment or a transition into a bend. */
     static boolean level(World world, long pos, Rail rail) {
-        return rail.kind() != Rail.CURVE && rail.kind() != Rail.RAMP && rail.flex() == null
+        return rail.shape() != Rail.CURVE && rail.shape() != Rail.RAMP && rail.flex() == null
             && !RailBends.curved(world, pos);
     }
 

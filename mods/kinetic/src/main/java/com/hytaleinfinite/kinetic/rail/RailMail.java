@@ -23,11 +23,17 @@ final class RailMail {
     }
 
     static List<Counter> counters(World world, long stop) {
-        var side = TrackPath.at(world, stop).right();
-        if (side == null || side.dy != 0) return List.of();
         var boxes = new ArrayList<Counter>(3);
+        for (long point : RailPost.platforms(world, stop)) addCounters(world, point, boxes);
+        return boxes;
+    }
+
+    private static void addCounters(World world, long stop, List<Counter> boxes) {
+        var side = TrackPath.at(world, stop).right();
+        if (side == null || side.dy != 0) return;
         for (var face : new Direction[]{side, side.opposite(), Direction.DOWN}) {
             long pos = offset(stop, face);
+            if (boxes.stream().anyMatch(c -> c.pos == pos)) continue;
             var box = Freight.at(world, x(pos), y(pos), z(pos));
             if (box != null && box.kind() == Freight.POSTBOX && !box.powered()) {
                 boxes.add(new Counter(pos, box.destination(), box));
@@ -36,7 +42,6 @@ final class RailMail {
                 if (address != null) boxes.add(new Counter(pos, address, null));
             }
         }
-        return boxes;
     }
 
     /** The manifest is removed only on actual acceptance. Try exact local destinations before catch-alls. */

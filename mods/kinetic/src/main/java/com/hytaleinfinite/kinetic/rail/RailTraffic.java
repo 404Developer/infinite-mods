@@ -90,6 +90,8 @@ final class RailTraffic extends RefSystem<ChunkStore> {
         yard.gaps.remove(key);
         yard.tracks.add(key);
         yard.map.add(key, rail);
+        long link = rail.post;
+        if (link != 0) world.execute(() -> RailPost.validateTrack(world, key, link));
         if (rail.occupied() || hasState(rail)) changed(world, key, rail);
     }
 
@@ -107,6 +109,10 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             yard.map.remove(key);
             RailSections.remove(world, key);
             var removed = buffer.getComponent(ref, Rail.type);
+            if (removed != null && removed.post != 0 && reason == RemoveReason.REMOVE) {
+                long link = removed.post;
+                world.execute(() -> RailPost.validatePost(world, RailPost.post(key, link), link));
+            }
             if (removed != null && removed.controller()) yard.controllers.add(key);
             if (removed != null && !removed.wreck() && reason == RemoveReason.REMOVE) {
                 while (yard.gaps.size() >= 4096) yard.gaps.removeFirstLong();
@@ -119,6 +125,13 @@ final class RailTraffic extends RefSystem<ChunkStore> {
 
     private static boolean hasState(Rail rail) {
         return rail.kind() == Rail.CONTROLLER || rail.kind() >= Rail.SWITCH && rail.kind() <= Rail.ASSEMBLER;
+    }
+
+    void reindex(World world, long pos, Rail rail) {
+        var map = yard(world).map;
+        map.remove(pos);
+        RailSections.remove(world, pos);
+        map.add(pos, rail);
     }
 
     void changed(World world, long pos, Rail rail) {

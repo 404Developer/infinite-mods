@@ -37,7 +37,7 @@ public final class RailDispatch {
     static boolean open(World world, CommandBuffer<EntityStore> entities, Ref<EntityStore> entity, Vector3i pos,
                         @Nullable ItemStack held, boolean crouching) {
         if (ItemStack.isEmpty(held) || !TIMETABLE.equals(held.getItemId())) return false;
-        Rail rail = Rail.at(world, pos.x, pos.y, pos.z);
+        Rail rail = at(world, RailPost.target(world, pack(pos.x, pos.y, pos.z)));
         if (rail == null) return false;
         boolean naming = rail.kind() == STOP && (crouching || !rail.occupied());
         if (!BlockScreen.open(naming ? NAME_PAGE : TIMETABLE, entity, entities.getStore(), world, pos)) {
@@ -289,7 +289,7 @@ public final class RailDispatch {
         return null;
     }
 
-    private static void inspect(World world, int x, int y, int z, List<String> lines) {
+    static void inspect(World world, int x, int y, int z, List<String> lines) {
         long pos = pack(x, y, z);
         Rail rail = at(world, pos);
         if (rail == null) return;

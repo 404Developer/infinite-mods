@@ -41,12 +41,16 @@ final class RailService {
 
     /** Resolve the live ports once per visit or retry. Never keep a reference across world ticks. */
     private static List<ItemPort> platform(World world, long stop) {
-        Direction side = TrackPath.at(world, stop).right();
-        if (side == null || side.dy != 0) return List.of();
         var ports = new ArrayList<ItemPort>(3);
-        for (Direction face : new Direction[]{side, side.opposite(), Direction.DOWN}) {
-            ItemPort port = adjacent(world, stop, face);
-            if (port != null) ports.add(port);
+        var seen = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (long point : RailPost.platforms(world, stop)) {
+            Direction side = TrackPath.at(world, point).right();
+            if (side == null || side.dy != 0) continue;
+            for (Direction face : new Direction[]{side, side.opposite(), Direction.DOWN}) {
+                if (!seen.add(offset(point, face))) continue;
+                ItemPort port = adjacent(world, point, face);
+                if (port != null) ports.add(port);
+            }
         }
         return ports;
     }

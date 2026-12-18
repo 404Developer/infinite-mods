@@ -1,0 +1,178 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.signal.SignalOutputs;
+import com.hytaleinfinite.kinetic.rail.RailReports;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.rail.Rail;
+import com.hytaleinfinite.kinetic.rail.RailDispatch;
+import com.hytaleinfinite.kinetic.rail.RailGrade;
+import com.hytaleinfinite.kinetic.rail.RailOrders;
+import com.hytaleinfinite.kinetic.rail.RailPost;
+import com.hytaleinfinite.kinetic.rail.RailSchedule;
+import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.TimetablePage;
+import com.hytaleinfinite.kinetic.rail.Trackside;
+import java.util.List;
+import org.joml.Vector3d;
+import org.joml.Vector3i;
+
+import static com.hytaleinfinite.api.world.BlockPos.*;
+import static com.hytaleinfinite.api.world.Direction.*;
+import static com.hytaleinfinite.kinetic.rail.Rail.*;
+import static com.hytaleinfinite.kinetic.rail.RailOrders.Result.*;
+import static com.hytaleinfinite.selftest.TrackBuilderTests.facing;
+
+record TracksideTests(SelfTest test, World world, long corner) {
+    private static final String STONE = "Rock_Stone";
+
+    private Rail rail(long pos) { return Rail.at(world, x(pos), y(pos), z(pos)); }
+
+    private void put(long p, String id, Direction face) {
+        test.expect(Blocks.place(world, x(p), y(p), z(p), id, facing(face)), "trackside fixture " + id + " at " + BlockPos.toString(p));
+    }
+
+    private void clean() {
+        for (int i = -7; i <= 5; i++) for (int j = -1; j <= 17; j++) {
+            for (int h = 3; h >= -1; h--) {
+                long p = offset(corner, i, h, j);
+                if (Blocks.type(world, x(p), y(p), z(p)) != BlockType.EMPTY)
+                    Blocks.place(world, x(p), y(p), z(p), "air", RotationTuple.NONE);
+            }
+        }
+    }
+
+    private void choose(PretendPlayer player, long p, String item) {
+        var actor = player.ref().getReference();
+        var bar = actor.getStore().getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        bar.getInventory().setItemStackForSlot(bar.getActiveSlot(), new ItemStack(item), false);
+        player.stand(x(p) + 2.5, y(p), z(p) + 2.5);
+        test.expect(Trackside.select(world, player.ref(), p, false), "mark track in hand with " + item);
+    }
+
+    private void place(PretendPlayer player, long p, boolean cancelled, boolean veto) {
+        var ref = player.ref().getReference();
+        player.stand(x(p) + 2.5, y(p), z(p) + 2.5);
+        var stack = InventoryComponent.getItemInHand(ref.getStore(), ref);
+        var event = new PlaceBlockEvent(world.getChunkStore(), stack, new Vector3i(x(p), y(p), z(p)), RotationTuple.NONE);
+        ref.getStore().invoke(ref, event);
+        test.expect(event.isCancelled() == cancelled, "post placement checks the selected track and radius · " + BlockPos.toString(p));
+        if (veto) event.setCancelled(true);
+        if (!event.isCancelled()) put(p, stack.getItemId(), NORTH);
+    }
+
+    private void use(long p, String item, boolean crouch, RailOrders.Result expected) {
+        var hand = new SimpleItemContainer((short) 1);
+        if (!item.isEmpty()) hand.setItemStackForSlot((short) 0, new ItemStack(item));
+        var result = RailOrders.use(world, x(p), y(p), z(p), hand, (short) 0, crouch);
+        test.expect(result == expected, "posted rail " + expected + " got " + result);
+    }
+
+    private int signal(long p) {
+        var source = SignalOutputs.source(Blocks.type(world, x(p), y(p), z(p)));
+        return source == null ? -1 : source.sample(world, x(p), y(p), z(p)).level();
+    }
+
+    void run(PretendPlayer visitor, Runnable then) {
+        clean();
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var home = new Vector3d(store.getComponent(ref, TransformComponent.getComponentType()).getPosition());
+        var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        byte original = bar.getActiveSlot();
+        if (original < 0) bar.setActiveSlot((byte) 0, ref, store);
+        byte slot = bar.getActiveSlot();
+        var before = bar.getInventory().getItemStack(slot);
+        long detector = offset(corner, -5, 0, 0), ramp = offset(corner, 0, 0, 4);
+        long station = offset(corner, 0, 0, 16), mast = offset(ramp, 3, 0, 0), beacon = offset(detector, 0, 0, 3);
+        for (int i = -6; i < 0; i++) put(offset(corner, i, 0, 0), Railways.TRACK.get(STRAIGHT), EAST);
+        put(corner, Railways.TRACK.get(CURVE), SOUTH);
+        for (int i = 1; i < 8; i++) put(offset(corner, 0, i > 4 ? 1 : 0, i), Railways.TRACK.get(i == 4 ? RAMP : STRAIGHT), SOUTH);
+        for (long p : new long[]{station, mast, beacon}) put(offset(p, DOWN), STONE, NORTH);
+        long depot = offset(station, WEST);
+        test.place(x(depot), y(depot), z(depot), "Kinetic_Depot", UP);
+        test.later(6, () -> {
+            choose(visitor, corner, RailPost.STATION);
+            place(visitor, offset(station, SOUTH), true, false);
+            place(visitor, station, false, true);
+        });
+        test.later(10, () -> {
+            test.expect(rail(corner).kind() == CURVE, "a post denied by another listener leaves the curve alone");
+            place(visitor, station, false, false);
+        });
+        test.later(16, () -> {
+            var post = RailPost.at(world, station);
+            var saved = post == null ? null : RailPost.CODEC.decode(RailPost.CODEC.encode(post, new ExtraInfo()), new ExtraInfo());
+            var road = Rail.CODEC.decode(Rail.CODEC.encode(rail(corner), new ExtraInfo()), new ExtraInfo());
+            test.expect(saved != null && saved.clone().track(station) == corner && RailPost.linked(world, station) == rail(corner)
+                && road.kind() == STOP && road.clone().shape() == CURVE && RailDispatch.name(world, corner, "Summit"),
+                "a platform exactly sixteen blocks away retains its curve and station address after reload");
+            bar.getInventory().setItemStackForSlot(slot, new ItemStack(RailDispatch.TIMETABLE), false);
+            test.expect(TimetablePage.open(visitor.ref(), world, new Vector3i(x(station), y(station), z(station)), true) != null,
+                "a timetable at the post can edit a stop beyond normal reach");
+            choose(visitor, ramp, RailPost.LIGHT);
+            place(visitor, mast, false, false);
+        });
+        test.later(22, () -> {
+            test.expect(rail(ramp).kind() == SIGNAL && RailGrade.grade(world, ramp, SOUTH) == 1
+                && RailGrade.joins(world, ramp, SOUTH, offset(ramp, 0, 1, 1)), "a signal on a slope keeps the uphill socket");
+            use(ramp, "", false, HOLD);
+            test.expect(RailOrders.wrench(world, x(ramp), y(ramp), z(ramp), true) == RED_OUTPUT, "enable the remote lamp output");
+            choose(visitor, detector, RailPost.OBSERVER);
+            place(visitor, beacon, false, false);
+        });
+        test.later(30, () -> {
+            test.expect(signal(mast) == 15 && signal(station) == 0 && signal(beacon) == 0,
+                "the red post alone produces a signal before the train arrives");
+            use(detector, STONE, false, FILTERED);
+            use(detector, Railways.WAGON, true, PARKED);
+            test.expect(signal(beacon) == 0, "a freight post ignores an empty car");
+            use(detector, STONE, false, LOADED);
+            test.expect(signal(beacon) == 15, "a freight post reads a matching shipment");
+            var order = new RailSchedule(List.of(new RailSchedule.Visit("Summit", RailSchedule.Action.UNLOAD, 0)), false);
+            test.expect(RailDispatch.program(world, detector, order), "a linked platform can be the destination of a timetable");
+            use(detector, "", false, RELEASED);
+        });
+        test.later(50, () -> {
+            var arrivals = RailReports.arrivals(world, station, "", "");
+            var passing = RailReports.passing(world, beacon);
+            test.expect(arrivals != null && arrivals.number() == 1,
+                "the station post lists the inbound train · " + arrivals);
+            test.expect(passing != null && !passing.lines().isBlank(),
+                "the detector remembers a train loaded directly on it · " + passing);
+        });
+        test.later(178, () -> {
+            test.expect(rail(corner).parked() && rail(corner).heading() == SOUTH && signal(station) == 15
+                && signal(beacon) == 0 && "Waiting".equals(Blocks.state(world, x(station), y(station), z(station))),
+                "a loaded train takes the bend and parks at a station beyond the track");
+            if (rail(corner).parked()) {
+                var stock = ItemLookup.find(world, x(depot), y(depot), z(depot), null);
+                test.expect(stock != null && new ItemStack(STONE).equals(stock.extract(1, it -> true, false))
+                    && rail(corner).cargo() == null, "a depot beside the remote station receives the original freight");
+                use(corner, "", true, RECOVERED);
+            }
+            put(station, "air", NORTH);
+            put(ramp, "air", NORTH);
+        });
+        test.later(186, () -> {
+            test.expect(rail(corner).kind() == CURVE && rail(corner).name().isEmpty() && RailPost.linked(world, mast) == null
+                && signal(mast) == 0, "breaking either side releases the remote connection and turns off its output");
+            bar.getInventory().setItemStackForSlot(slot, before, false);
+            if (original < 0) bar.setActiveSlot(original, ref, store);
+            visitor.stand(home.x, home.y, home.z);
+            clean();
+            test.later(4, then);
+        });
+    }
+}

@@ -47,6 +47,7 @@ public final class RailReports {
 
     @Nullable
     public static Board passing(World world, long pos) {
+        pos = RailPost.target(world, pos);
         Rail detector = Railways.at(world, pos);
         if (detector == null || detector.kind() != Rail.DETECTOR) return null;
         boolean active = detector.detects(world, pos);
@@ -63,6 +64,7 @@ public final class RailReports {
 
     @Nullable
     public static Board status(World world, long pos) {
+        pos = RailPost.target(world, pos);
         Rail rail = Railways.at(world, pos);
         if (rail == null) return null;
         Train train = rail.occupied() ? Train.find(world, pos, rail) : null;
@@ -119,6 +121,7 @@ public final class RailReports {
 
     @Nullable
     public static Board arrivals(World world, long pos, String filter, String target) {
+        pos = RailPost.target(world, pos);
         Rail stop = Railways.at(world, pos);
         if (stop == null || stop.kind() != Rail.STOP) return null;
         if (stop.name.isEmpty()) return new Board(0, "NAME STATION");
