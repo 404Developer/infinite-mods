@@ -61,6 +61,7 @@ import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafters;
 import com.hytaleinfinite.kinetic.vault.ItemVaults;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.building.Cladding;
 import com.hytaleinfinite.kinetic.fluid.PipeFluids;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.ChuteUse;
@@ -234,6 +235,7 @@ public final class KineticPlugin extends JavaPlugin {
         RailSeatTargets.setup(this);
         Elevators.setup(this);
         CabinFrames.setup();
+        Cladding.setup(this);
         getCodecRegistry(Interaction.CODEC).register(CabinGlue.ID, CabinGlue.class, CabinGlue.CODEC);
         CabinGlue.setup();
         MobileWorkshop.setup(this);
@@ -372,6 +374,7 @@ public final class KineticPlugin extends JavaPlugin {
         FluidValves.start(this);
         HosePulleys.start(this);
         PipeFluids.start();
+        Cladding.start(this);
         MechanicalPumps.start(this);
         Controls.start(this);
         ValveHandle.start(this);

@@ -630,7 +630,8 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             for (var id : new String[]{"Kinetic_Extension_Pole", "Kinetic_Gantry_Shaft", "Kinetic_Sail",
                     "Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer", "Kinetic_Mobile_Roller",
                     "Kinetic_Harvester", "Kinetic_Seat", "Kinetic_Market_Cloth", "Kinetic_Display_Board",
-                    "Kinetic_Number_Tube"}) {
+                    "Kinetic_Number_Tube", "Kinetic_Cladding_Block", "Kinetic_Cladding_Step",
+                    "Kinetic_Cladding_Panel", "Kinetic_Cladding_Bars"}) {
                 var normal = switch (id) {
                     case "Kinetic_Extension_Pole", "Kinetic_Gantry_Shaft" -> Direction.EAST;
                     case "Kinetic_Sail", "Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer",
@@ -641,11 +642,13 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                 test.place(at.x + 1, at.y, at.z, id.equals("Kinetic_Sail") ? "Kinetic_Sail_Frame" : id, normal);
                 slot(bar, hand, new ItemStack(id, 2));
                 PlaceBlockEvent line;
-                if (id.equals("Kinetic_Market_Cloth") || id.equals("Kinetic_Harvester") || id.equals("Kinetic_Seat")) {
+                if (id.equals("Kinetic_Market_Cloth") || id.equals("Kinetic_Harvester") || id.equals("Kinetic_Seat")
+                        || id.equals("Kinetic_Cladding_Block") || id.equals("Kinetic_Cladding_Step")) {
                     // Aim down at the right edge of the actual top face, including the thin cloth.
-                    visitor.stand(at.x + .5, at.y + 2, at.z + .5);
+                    double depth = id.equals("Kinetic_Cladding_Step") ? .75 : .5;
+                    visitor.stand(at.x + .5, at.y + 2, at.z + depth);
                     head.setRotation(Rotation3f.lookAt(BlockHit.eye(ref.getStore(), ref),
-                        new Vector3d(at.x + .88, at.y + .04, at.z + .5)));
+                        new Vector3d(at.x + .88, at.y + .04, at.z + depth)));
                     line = new PlaceBlockEvent(world.getChunkStore(), bar.getItemStack(hand), new Vector3i(at).add(0, 1, 0), side);
                     ref.getStore().invoke(ref, line);
                     visitor.stand(at.x + .5, at.y - 2, at.z + 4.5);

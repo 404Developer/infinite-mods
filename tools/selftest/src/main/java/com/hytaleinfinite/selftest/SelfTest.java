@@ -93,7 +93,7 @@ final class SelfTest {
         new Yard(RAIL_YARD, LAB_HEIGHTS), new Yard(FACTORY, LAB_HEIGHTS),
         new Yard(FREIGHT_LOOP, new int[]{136, 264}), new Yard(LIFT_TESTS, new int[]{136, 264}),
         new Yard(BOARDING_TESTS, new int[]{40, 72, 104, 136, 168, 200, 232, 264, 296, 18}),
-        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168, 200, 232}),
+        new Yard(ROUTE_TESTS, LAB_HEIGHTS), new Yard(ROLLING_STOCK, new int[]{40, 72, 104, 136, 168, 200, 232, 264}),
         new Yard(MAIN_LINE, new int[]{264}), new Yard(MAIN_LINE + 32, new int[]{264}),
         new Yard(MAIN_LINE + 64, new int[]{264}), new Yard(MAIN_LINE + 96, new int[]{264}),
         new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
@@ -471,6 +471,7 @@ final class SelfTest {
                 var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
                 int last = Math.max(gadgets.schedule(),
                     new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(80));
+                last = Math.max(last, new CladdingTests(this, world, ROLLING_STOCK + 7, 258, OZ + 5).schedule());
                 last = Math.max(last, new FilteredPipeTests(this, world, OX + 18, PIPE_Y + 2, OZ + 16).schedule());
                 step(last + 5, () -> {
                     var visitor = new PretendPlayer();
@@ -964,6 +965,7 @@ final class SelfTest {
         step(0, () -> clearStation(RAIL_YARD + 2, 178, OZ + 2, 28, 5, 28));
         var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
         last = Math.max(last, gadgets.schedule());
+        last = Math.max(last, new CladdingTests(this, world, ROLLING_STOCK + 7, 258, OZ + 5).schedule());
         screens.visit(gadgets::use);
         screens.visit(new GoggleTests(this, world, RAIL_YARD + 9, 182, OZ + 24)::use);
         var farmSupplies = new FarmSupplyTests(this, world, RAIL_YARD + 2, 194, OZ + 2);

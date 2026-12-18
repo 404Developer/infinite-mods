@@ -1,0 +1,85 @@
+{
+  "Model": "Items/Infinite/Kinetic/Cladding_Step_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Cladding_Step_Held.png",
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Cladding_Step.name",
+    "Description": "kinetic.items.Kinetic_Cladding_Step.description"
+  },
+  "Categories": [
+    "Infinite.Building"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Cladding_Step.png",
+  "PlayerAnimationsId": "Block",
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "CustomModel": "Blocks/Infinite/Kinetic/Fittings/Cladding_Step.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Fittings/Cladding_Step.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#3A4046",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches"
+      }
+    },
+    "VariantRotation": "NESW",
+    "HitboxType": "Kinetic_Cladding_Step",
+    "BlockEntity": {
+      "Components": {
+        "KineticCladding": {}
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.cladding",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticCladding"
+          }
+        ]
+      }
+    }
+  },
+  "IconProperties": {
+    "Scale": 0.59,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -12
+    ]
+  },
+  "Recipe": {
+    "Input": [
+      {
+        "ItemId": "Kinetic_Plate_Brass",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Riveted_Casing",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 4,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  }
+}

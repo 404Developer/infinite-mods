@@ -52,8 +52,10 @@ public final class DriveFittings extends EntityEventSystem<EntityStore, PlaceBlo
     private static final Set<String> SHAFTS = Set.of(SHAFT, "Kinetic_Encased_Shaft");
     private static final Set<String> RUNS = Set.of(SHAFT, LinearMotion.GANTRY, LinearMotion.POLE);
     private static final Set<String> SAILS = Set.of("Kinetic_Sail", "Kinetic_Sail_Frame");
-    private static final Set<String> PANELS = Set.of(Instruments.BOARD, Instruments.TUBE);
-    private static final Set<String> FLOORS = Set.of("Kinetic_Market_Cloth", "Kinetic_Seat", "Kinetic_Harvester");
+    private static final Set<String> PANELS = Set.of(Instruments.BOARD, Instruments.TUBE,
+        "Kinetic_Cladding_Bars", "Kinetic_Cladding_Panel");
+    private static final Set<String> FLOORS = Set.of("Kinetic_Market_Cloth", "Kinetic_Seat", "Kinetic_Harvester",
+        "Kinetic_Cladding_Step", "Kinetic_Cladding_Block");
     private static final Set<String> ROWS = Set.of("Kinetic_Drill", "Kinetic_Mechanical_Saw", "Kinetic_Deployer",
         "Kinetic_Mobile_Drill", "Kinetic_Mobile_Saw", "Kinetic_Mobile_Deployer", "Kinetic_Mobile_Roller",
         "Kinetic_Mobile_Plough", "Kinetic_Mobile_Harvester");
