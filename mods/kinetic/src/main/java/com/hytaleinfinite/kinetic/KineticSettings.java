@@ -371,6 +371,12 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("MirrorRange", Codec.INTEGER),
             (s, v) -> s.mirrorRange = Math.clamp(v, 6, 128), s -> s.mirrorRange)
         .documentation("Radius of a live Symmetry Compass or Mirror in blocks.").add()
+        .append(new KeyedCodec<>("BlueprintFileSlots", Codec.INTEGER),
+            (s, v) -> s.blueprintFileSlots = Math.clamp(v, 1, 100), s -> s.blueprintFileSlots)
+        .documentation("Private numbered drawing files per player. Reducing the limit leaves higher numbered files on disk.").add()
+        .append(new KeyedCodec<>("SharedBlueprintSlots", Codec.INTEGER),
+            (s, v) -> s.sharedBlueprintSlots = Math.clamp(v, 0, 100), s -> s.sharedBlueprintSlots)
+        .documentation("Read-only drawing files on the shared shelf. Set to zero to hide the shelf.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -555,6 +561,9 @@ public final class KineticSettings {
     private int surveyCellsPerTick = 4096;
     private int mirrorRange = 50;
 
+    private int blueprintFileSlots = 10;
+    private int sharedBlueprintSlots = 10;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -664,6 +673,8 @@ public final class KineticSettings {
     public int surveyReach() { return surveyReach; }
     public int surveyCellsPerTick() { return surveyCellsPerTick; }
     public int mirrorRange() { return mirrorRange; }
+    public int blueprintFileSlots() { return blueprintFileSlots; }
+    public int sharedBlueprintSlots() { return sharedBlueprintSlots; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

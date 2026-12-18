@@ -58,6 +58,6 @@ record SurveySettingsTests(SelfTest test, World world, int x, int y, int z) {
                 "queued survey reaches the last cell before writing a drawing · " + player.text("Notice") + " / " + player.text("Size"));
             player.click("Close");
         });
-        test.later(52, then);
+        test.later(52, () -> new ArchiveSettingsTests(test, world, x + 5, y + 4, z + 1).run(player, then));
     }
 }

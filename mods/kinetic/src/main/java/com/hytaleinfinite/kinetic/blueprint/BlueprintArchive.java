@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.blueprint;
 
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -29,7 +30,14 @@ public final class BlueprintArchive {
     private static final int EXTENDED = 0x4b425003;
     private static final int NAMED = 0x4b425004;
     static final int LIMIT = 256 * 1024;
+    /** Default number of files on each shelf. Read slots(shared) to get the live limit. */
     public static final int SLOTS = 10;
+
+    public static int slots(boolean shared) {
+        var settings = KineticSettings.current();
+        return shared ? settings.sharedBlueprintSlots() : settings.blueprintFileSlots();
+    }
+
     private static final Set<UUID> PENDING = ConcurrentHashMap.newKeySet();
     private static Path root;
 
@@ -196,7 +204,7 @@ public final class BlueprintArchive {
     /** No path components come from text fields or file contents. Only a server UUID and a slot. */
     public static CompletableFuture<Result> request(UUID owner, int slot, boolean shared, boolean write,
                                                      boolean overwrite, @Nullable ItemStack sheet) {
-        if (slot < 1 || slot > SLOTS || owner == null || root == null || shared && write)
+        if (slot < 1 || slot > slots(shared) || owner == null || root == null || shared && write)
             return CompletableFuture.completedFuture(new Result("Unavailable file slot"));
         BlueprintPlan plan = write ? BlueprintPlan.read(sheet) : null;
         if (write && plan == null) return CompletableFuture.completedFuture(new Result("Insert a saved drawing first"));
@@ -225,7 +233,7 @@ public final class BlueprintArchive {
     public static CompletableFuture<Info> inspect(UUID owner, int slot, boolean shared) {
         var base = root;
         var unavailable = new Info("Unavailable", "");
-        if (base == null || owner == null || slot < 1 || slot > SLOTS) return CompletableFuture.completedFuture(unavailable);
+        if (base == null || owner == null || slot < 1 || slot > slots(shared)) return CompletableFuture.completedFuture(unavailable);
         return CompletableFuture.supplyAsync(() -> {
             try {
                 var result = transfer(base, shared ? "Shared" : owner.toString(), slot, null, "", false);

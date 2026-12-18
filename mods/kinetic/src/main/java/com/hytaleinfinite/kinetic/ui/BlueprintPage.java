@@ -170,9 +170,13 @@ public final class BlueprintPage extends BlockScreen {
         }
         if (files) {
             switch (button) {
-                case "PrevFile" -> file = 1 + Math.floorMod(file - 2, BlueprintArchive.SLOTS);
-                case "NextFile" -> file = 1 + file % BlueprintArchive.SLOTS;
-                case "Shelf" -> shared = !shared;
+                case "PrevFile" -> file = 1 + Math.floorMod(file - 2, BlueprintArchive.slots(shared));
+                case "NextFile" -> file = 1 + file % BlueprintArchive.slots(shared);
+                case "Shelf" -> {
+                    if (BlueprintArchive.slots(!shared) == 0) return;
+                    shared = !shared;
+                    file = Math.min(file, BlueprintArchive.slots(shared));
+                }
                 case "Import", "Export" -> {
                     if (!Objects.equals(plan, station.inventory().getItemStack((short) 0))) return;
                     exportSource = button.equals("Export") ? plan : null;
@@ -359,8 +363,9 @@ public final class BlueprintPage extends BlockScreen {
                 case SOLID -> "Cubes";
                 case EXACT -> "Match air";
             });
+            view.visible("#Shelf", BlueprintArchive.slots(!shared) > 0);
             view.text("#ShelfText", shared ? "Shared" : "Mine");
-            view.text("#File", file + " / " + BlueprintArchive.SLOTS);
+            view.text("#File", file + " / " + BlueprintArchive.slots(shared));
             view.text("#ExportText", overwrite ? "Replace" : "Export");
             view.visible("#Export", !shared);
             view.text("#FilesText", files ? "Options" : "Files");

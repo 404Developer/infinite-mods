@@ -377,7 +377,8 @@ tasks.register("selfTest") {
                     "GripReach": 7, "PairedGripReach": 9, "ToolboxRange": 14, "DisplayRange": 4,
                     "PrinterIntervalTicks": 20, "CreativePrintBudget": 1, "PrinterScanBudget": 2,
                     "PrinterCheckBudget": 16,
-                    "SurveyReach": 12, "SurveyCellsPerTick": 64, "MirrorRange": 8
+                    "SurveyReach": 12, "SurveyCellsPerTick": 64, "MirrorRange": 8,
+                    "BlueprintFileSlots": 12, "SharedBlueprintSlots": 0
                 }
             """.trimIndent())
         }

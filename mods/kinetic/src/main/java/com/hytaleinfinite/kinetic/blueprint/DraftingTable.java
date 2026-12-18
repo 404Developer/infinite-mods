@@ -24,7 +24,8 @@ import org.joml.Vector3i;
 /** One visitor's file browser. The physical table owns no inventory or private drawings. */
 public final class DraftingTable extends BlockScreen {
     public static final String ITEM = "Kinetic_Drafting_Table";
-    private static final List<String> ACTIONS = List.of("Shelf", "Refresh", "Import", "Export", "Copy", "Previous", "Next",
+    private static final int ROWS = 10;
+    private static final List<String> ACTIONS = List.of("BackPage", "MorePage", "Shelf", "Refresh", "Import", "Export", "Copy", "Previous", "Next",
         "File1", "File2", "File3", "File4", "File5", "File6", "File7", "File8", "File9", "File10");
 
     public static final class Use extends BlockInteraction {
@@ -72,13 +73,17 @@ public final class DraftingTable extends BlockScreen {
     @Override @Nonnull protected List<String> buttons() { return ACTIONS; }
 
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
-        return button.equals("Import") || button.equals("Export") || button.equals("Copy");
+        return button.startsWith("File") || button.equals("Import") || button.equals("Export") || button.equals("Copy");
     }
 
     private ItemContainer bag() {
         var actor = playerRef.getReference();
         return InventoryComponent.getCombined(actor.getStore(), actor, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
     }
+
+    private int offset() { return (file - 1) / ROWS * ROWS; }
+
+    private int pages() { return Math.ceilDiv(BlueprintArchive.slots(shared), ROWS); }
 
     private void refresh() {
         shelf = List.of();
@@ -87,7 +92,8 @@ public final class DraftingTable extends BlockScreen {
         boolean common = shared;
         // Read sequentially off the world thread. A visitor can have at most one shelf scan in flight.
         CompletableFuture<List<BlueprintArchive.Info>> scan = CompletableFuture.completedFuture(new ArrayList<>());
-        for (int i = 1; i <= BlueprintArchive.SLOTS; i++) {
+        int end = Math.min(offset() + ROWS, BlueprintArchive.slots(shared));
+        for (int i = offset() + 1; i <= end; i++) {
             int index = i;
             scan = scan.thenCompose(list -> BlueprintArchive.inspect(owner, index, common).thenApply(info -> {
                 list.add(info);
@@ -141,13 +147,24 @@ public final class DraftingTable extends BlockScreen {
             return;
         }
         if (button.startsWith("File")) {
-            file = Integer.parseInt(button.substring(4));
+            int next = offset() + Integer.parseInt(button.substring(4));
+            if (next <= BlueprintArchive.slots(shared)) file = next;
             return;
         }
         switch (button) {
+            case "BackPage", "MorePage" -> {
+                if (listing != null || pages() < 2) return;
+                int page = Math.floorMod(offset() / ROWS + (button.equals("MorePage") ? 1 : -1), pages());
+                file = page * ROWS + 1;
+                refresh();
+            }
             case "Refresh", "Shelf" -> {
                 if (listing != null || button.equals("Refresh") && world.getTick() < nextRefresh) return;
-                if (button.equals("Shelf")) shared = !shared;
+                if (button.equals("Shelf")) {
+                    if (BlueprintArchive.slots(!shared) == 0) return;
+                    shared = !shared;
+                    file = Math.min(file, BlueprintArchive.slots(shared));
+                }
                 refresh();
             }
             case "Previous", "Next" -> {
@@ -202,11 +219,18 @@ public final class DraftingTable extends BlockScreen {
         inventory(bag());
         view.text("#Heading", shared ? "Shared drawings" : "My drawings");
         view.text("#ShelfText", shared ? "My files" : "Shared");
-        for (int i = 1; i <= BlueprintArchive.SLOTS; i++) {
+        view.visible("#Shelf", BlueprintArchive.slots(!shared) > 0);
+        view.visible("#ShelfNavigation", pages() > 1);
+        view.text("#ShelfPage", "Page " + (offset() / ROWS + 1) + " / " + pages());
+        for (int i = 1; i <= ROWS; i++) {
+            int index = offset() + i;
+            boolean present = index <= BlueprintArchive.slots(shared);
+            view.visible("#File" + i, present);
+            view.text("#Index" + i, !present ? "" : index < 10 ? "0" + index : Integer.toString(index));
             var info = shelf.size() < i ? null : shelf.get(i - 1);
-            view.text("#Name" + i, info == null ? "…" : info.title());
+            view.text("#Name" + i, !present ? "" : info == null ? "…" : info.title());
             view.text("#Detail" + i, info == null ? "" : info.detail());
-            view.visible("#Selected" + i, file == i);
+            view.visible("#Selected" + i, file == index);
         }
         view.visible("#Export", !shared);
         view.visible("#ReadOnly", shared);
