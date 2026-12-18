@@ -54,6 +54,10 @@ public final class BlueprintPage extends BlockScreen {
     private String origin = "";
     private String notice = "";
     @Nullable private CompletableFuture<BlueprintArchive.Result> pending;
+    @Nullable private ItemStack exportSource;
+    @Nullable private CompletableFuture<BlueprintArchive.Info> details;
+    private int inspecting;
+    private long nextInspection;
 
     private BlueprintPage(PlayerRef player, World world, Vector3i pos, BlueprintStation station) {
         super(player, world, pos, "Pages/Infinite/" + (station.symmetry() ? "Kinetic_Symmetry_Mirror" : ID) + ".ui");
@@ -156,11 +160,12 @@ public final class BlueprintPage extends BlockScreen {
 
     private void manage(String button) {
         if (pending != null) return;
-        boolean replace = overwrite && button.equals("Export");
+        boolean replace = overwrite && Objects.equals(plan, exportSource) && button.equals("Export");
         overwrite = false;
         notice = "";
         if (button.equals("Files")) {
             files = !files;
+            inspecting = 0;
             return;
         }
         if (files) {
@@ -170,6 +175,7 @@ public final class BlueprintPage extends BlockScreen {
                 case "Shelf" -> shared = !shared;
                 case "Import", "Export" -> {
                     if (!Objects.equals(plan, station.inventory().getItemStack((short) 0))) return;
+                    exportSource = button.equals("Export") ? plan : null;
                     pending = BlueprintArchive.request(playerRef.getUuid(), file, shared, button.equals("Export"), replace, plan);
                     notice = "Opening file " + file;
                 }
@@ -186,6 +192,21 @@ public final class BlueprintPage extends BlockScreen {
         }
     }
 
+    /** The file picker follows one slot at a time. Ignore stale results after a shelf change. */
+    private void fileInfo(View view, long tick) {
+        int key = shared ? -file : file;
+        if (key != inspecting && tick >= nextInspection && (details == null || details.isDone())) {
+            inspecting = key;
+            nextInspection = tick + 5;
+            details = BlueprintArchive.inspect(playerRef.getUuid(), file, shared);
+        }
+        var result = key != inspecting || details == null || !details.isDone()
+            ? new BlueprintArchive.Info("Reading file…", "")
+            : details.isCompletedExceptionally() ? new BlueprintArchive.Info("File unavailable", "") : details.join();
+        view.text("#FileTitle", result.title());
+        view.text("#FileDetail", result.detail());
+    }
+
     private void finishFile() {
         if (pending == null || !pending.isDone()) return;
         var request = pending;
@@ -195,9 +216,15 @@ public final class BlueprintPage extends BlockScreen {
             return;
         }
         var result = request.join();
-        overwrite = result.confirm();
+        overwrite = result.confirm() && exportSource != null && exportSource.equals(station.inventory().getItemStack((short) 0));
         notice = result.message();
-        if (result.data() == null) return;
+        if (result.data() == null) {
+            if (exportSource != null && !result.confirm()) {
+                inspecting = 0;
+                nextInspection = 0;
+            }
+            return;
+        }
         var ref = playerRef.getReference();
         if (ref != null && ref.isValid() && ref.getStore() == world.getEntityStore().getStore()) {
             var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
@@ -359,6 +386,7 @@ public final class BlueprintPage extends BlockScreen {
         var current = station.inventory().getItemStack((short) 0);
         if (!Objects.equals(current, plan)) {
             page = 0;
+            if (!Objects.equals(current, exportSource)) overwrite = false;
             plan = current;
         }
         cursor = station.progress();
@@ -426,6 +454,7 @@ public final class BlueprintPage extends BlockScreen {
             finishFile();
             show(view);
         }
+        if (jobs && files) fileInfo(view, tick);
         if (cursor != station.progress() || tick - lastUpdate >= 10
                 || !Objects.equals(plan, station.inventory().getItemStack((short) 0))) {
             show(view);

@@ -172,6 +172,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         var mode = store.getComponent(actor, Player.getComponentType()).getGameMode();
         if (mode == GameMode.Creative) Player.setGameMode(actor, GameMode.Adventure, store);
         var pinned = new ItemStack[1];
+        var named = new ItemStack[1];
         int sent = player.projections.get();
         test.later(17, () -> {
             var model = player.blueprint;
@@ -296,6 +297,7 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             var saved = hotbar.getInventory().getItemStack((short) 0);
             test.expect(station(4).accepts(0, saved) && player.text("Size").contains("2 × 2 × 2") && player.seen().contains("#Place"),
                 "save a drawing with the selected air boundary · " + player.text("Size") + " · " + player.text("Notice"));
+            named[0] = saved;
             test.expect("East tower · 2 × 2 × 2".equals(saved.getDisplayName().getRawText()),
                 "the saved scroll carries the chosen title and dimensions · " + saved.getDisplayName().getRawText());
             player.click("Close");
@@ -308,7 +310,24 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         });
         test.later(128, () -> {
             test.expect(player.blueprint == null, "stowing the scroll clears the private model");
-            new MobilePrintTests(test, world, x + 7, y + 1, z + 3).run(player, pinned[0], plan, then);
+            var owner = player.ref().getUuid();
+            var namedFile = BlueprintArchive.request(owner, 10, false, true, true, named[0])
+                .thenCompose(result -> BlueprintArchive.request(owner, 10, false, false, false, null));
+            test.when(namedFile::isDone, 90, () -> {
+                var result = namedFile.getNow(null);
+                var bag = new SimpleItemContainer((short) 1);
+                bag.setItemStackForSlot((short) 0, new ItemStack(PLAN));
+                test.expect(result != null && result.copyTo(bag).startsWith("Copied") && named[0].equals(bag.getItemStack((short) 0)),
+                    "file 10 preserves the chosen tower name and the drawing");
+                if (result != null && result.data() != null) {
+                    var bad = result.data().clone();
+                    bad[7] ^= 1;
+                    bag.setItemStackForSlot((short) 0, new ItemStack(PLAN));
+                    test.expect(new BlueprintArchive.Result("", bad, false).copyTo(bag).startsWith("Invalid")
+                        && new ItemStack(PLAN).equals(bag.getItemStack((short) 0)), "edited title bytes cannot pass the checksum");
+                }
+                new MobilePrintTests(test, world, x + 7, y + 1, z + 3).run(player, pinned[0], plan, then);
+            });
         });
     }
 
@@ -560,13 +579,27 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             test.expect("X 22  Y 0  Z -3".equals(printer.offset()), "the printer accepts a typed world origin beyond sixteen blocks");
             player.click("Files");
         });
-        test.later(32, () -> player.click("Export"));
-        test.later(36, () -> test.when(() -> player.text("Status").startsWith("Saved in file"), 90, () -> {
+        test.later(32, () -> player.click("PrevFile"));
+        test.later(44, () -> {
+            test.expect("East tower".equals(player.text("FileTitle")) && player.text("FileDetail").contains("2 × 2 × 2")
+                && player.text("FileDetail").contains("KiB"), "browse a named drawing before importing · " + player.text("FileTitle"));
+            player.click("Shelf");
+        });
+        test.later(54, () -> {
+            test.expect("Empty slot".equals(player.text("FileTitle")) && player.text("FileDetail").isEmpty()
+                && !player.seen().contains("#Export"), "switching to Shared hides the owner's private file details");
+            player.click("Shelf");
+        });
+        test.later(59, () -> player.click("NextFile"));
+        test.later(66, () -> player.click("Export"));
+        test.later(70, () -> test.when(() -> player.text("Status").startsWith("Saved in file"), 90, () -> {
             test.expect(player.seen().contains("#Archive") && player.text("Status").startsWith("Saved in file"),
                 "archive the inserted plan in private file 1 · " + player.text("Status"));
             player.click("Export");
-            test.when(() -> "Replace".equals(player.text("ExportText")), 90, () -> {
+            test.when(() -> "Replace".equals(player.text("ExportText")) && "Drawing 1".equals(player.text("FileTitle")), 90, () -> {
                 test.expect("Replace".equals(player.text("ExportText")), "an existing file needs explicit replacement");
+                test.expect("Drawing 1".equals(player.text("FileTitle")) && player.text("FileDetail").contains("6 blocks"),
+                    "a new unnamed drawing refreshes the file picker · " + player.text("FileTitle"));
                 player.click("Import");
                 test.when(() -> printer.accepts(0, bag.getItemStack((short) 2)), 90, () -> {
                     test.expect(source.equals(bag.getItemStack((short) 2)) && source.equals(printer.inventory().getItemStack((short) 0)),

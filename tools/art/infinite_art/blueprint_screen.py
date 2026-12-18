@@ -193,7 +193,9 @@ def archive():
     yield button("Export", "Go", "", 146, 52, dynamic=True, hidden=True)
     yield label(KEY+"import", 2, 84, 132, 20, 14, GOLD)
     yield button("Import", "Action", KEY+"loadFile", 148, 84)
-    yield label(KEY+"blank", 2, 113, 205, 21, 14, AQUA)
+    yield label("", 2, 106, 205, 12, 15, "#fffaec", " #FileTitle")
+    yield label("", 2, 118, 205, 11, 14, GOLD, " #FileDetail")
+    yield label(KEY+"blank", 2, 131, 205, 12, 14, AQUA)
 
 
 def controls(folder):

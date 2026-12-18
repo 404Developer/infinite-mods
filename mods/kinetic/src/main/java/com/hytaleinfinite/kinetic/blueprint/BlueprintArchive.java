@@ -27,6 +27,7 @@ public final class BlueprintArchive {
     private static final int MAGIC = 0x4b425001; // KBP, format 1
     private static final int GLUED = 0x4b425002;
     private static final int EXTENDED = 0x4b425003;
+    private static final int NAMED = 0x4b425004;
     static final int LIMIT = 256 * 1024;
     public static final int SLOTS = 10;
     private static final Set<UUID> PENDING = ConcurrentHashMap.newKeySet();
@@ -42,12 +43,15 @@ public final class BlueprintArchive {
         /** Run on the world thread, with a fresh reference to the visitor's own inventory. */
         public String copyTo(ItemContainer bag) {
             if (data == null) return message;
-            var plan = unpack(data);
+            var contents = contents(data);
+            if (contents == null) return "Invalid or incompatible drawing";
+            var plan = unpack(contents.drawing);
             if (plan == null) return "Invalid or incompatible drawing";
             for (short slot = 0; slot < bag.getCapacity(); slot++) {
                 var sheet = bag.getItemStack(slot);
                 if (!SurveyInteraction.blank(sheet)) continue;
                 var printed = SurveyInteraction.finish(sheet, plan);
+                if (!contents.title.isEmpty()) printed = SurveyInteraction.title(printed, plan, contents.title);
                 return bag.replaceItemStackInSlot(slot, sheet, printed).succeeded()
                     ? "Copied " + plan.cells().size() + " blocks to your scroll" : "Blank scroll changed";
             }
@@ -55,12 +59,60 @@ public final class BlueprintArchive {
         }
     }
 
-    @Nullable
-    static BlueprintPlan unpack(byte[] file) {
-        if (file.length < 18 || file.length > LIMIT) return null;
+    private record Contents(String title, byte[] drawing) {}
+
+    private static boolean validTitle(String name) {
+        return !name.isBlank() && name.length() <= 32 && name.codePoints().noneMatch(c ->
+            Character.isISOControl(c) || Character.getType(c) == Character.FORMAT || c == '<' || c == '>');
+    }
+
+    /** Only the scroll editor's short title travels with an exported file. Do not include the pin or owner. */
+    private static String title(ItemStack sheet, BlueprintPlan plan) {
+        var display = sheet.getDisplayName();
+        String value = display == null ? null : display.getRawText();
+        String suffix = " · " + plan.dimensions();
+        if (value == null || !value.endsWith(suffix)) return "";
+        String name = value.substring(0, value.length() - suffix.length());
+        return validTitle(name) ? name : "";
+    }
+
+    private static byte[] named(String title, byte[] drawing) throws IOException {
+        if (title.isEmpty()) return drawing;
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new DataOutputStream(bytes)) {
+            out.writeInt(NAMED);
+            out.writeUTF(title);
+            out.write(drawing);
+            var crc = new CRC32();
+            crc.update(bytes.toByteArray());
+            out.writeInt((int) crc.getValue());
+        }
+        return bytes.toByteArray();
+    }
+
+    private static boolean checksum(byte[] file) {
+        if (file.length < 18 || file.length > LIMIT) return false;
         var crc = new CRC32();
         crc.update(file, 0, file.length - 4);
-        if (ByteBuffer.wrap(file, file.length - 4, 4).getInt() != (int) crc.getValue()) return null;
+        return ByteBuffer.wrap(file, file.length - 4, 4).getInt() == (int) crc.getValue();
+    }
+
+    @Nullable private static Contents contents(byte[] data) {
+        if (!checksum(data)) return null;
+        if (ByteBuffer.wrap(data).getInt() != NAMED) return new Contents("", data);
+        try (var in = new DataInputStream(new ByteArrayInputStream(data, 4, data.length - 8))) {
+            String name = in.readUTF();
+            if (!validTitle(name)) return null;
+            byte[] file = in.readAllBytes();
+            return checksum(file) ? new Contents(name, file) : null;
+        } catch (IOException invalid) {
+            return null;
+        }
+    }
+
+    @Nullable
+    static BlueprintPlan unpack(byte[] file) {
+        if (!checksum(file)) return null;
         try (var in = new DataInputStream(new ByteArrayInputStream(file, 0, file.length - 4))) {
             int magic = in.readInt();
             boolean extended = magic == EXTENDED;
@@ -139,10 +191,11 @@ public final class BlueprintArchive {
         if (write && plan == null) return CompletableFuture.completedFuture(new Result("Insert a saved drawing first"));
         if (!PENDING.add(owner)) return CompletableFuture.completedFuture(new Result("Another file is in use"));
         var drawing = plan == null ? null : plan.drawing();
+        String label = plan == null ? "" : title(sheet, plan);
         Path base = root;
         return CompletableFuture.supplyAsync(() -> {
             try {
-                return transfer(base, shared ? "Shared" : owner.toString(), slot, drawing, overwrite);
+                return transfer(base, shared ? "Shared" : owner.toString(), slot, drawing, label, overwrite);
             } catch (FileAlreadyExistsException exists) {
                 return new Result("File exists · Press Replace to confirm", null, true);
             } catch (NoSuchFileException absent) {
@@ -155,8 +208,44 @@ public final class BlueprintArchive {
         });
     }
 
+    public record Info(String title, String detail) {}
+
+    /** Read one slot on a worker. Only parse its file header here. The live server validates the plan on import. */
+    public static CompletableFuture<Info> inspect(UUID owner, int slot, boolean shared) {
+        var base = root;
+        var unavailable = new Info("Unavailable", "");
+        if (base == null || owner == null || slot < 1 || slot > SLOTS) return CompletableFuture.completedFuture(unavailable);
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                var result = transfer(base, shared ? "Shared" : owner.toString(), slot, null, "", false);
+                if (result.data == null) return new Info(result.message, "");
+                var file = contents(result.data);
+                if (file == null) return new Info("Damaged file", "");
+                try (var in = new DataInputStream(new ByteArrayInputStream(file.drawing))) {
+                    int version = in.readInt();
+                    if (version != MAGIC && version != GLUED && version != EXTENDED) return new Info("Unknown format", "");
+                    boolean wide = version == EXTENDED;
+                    int w = wide ? in.readUnsignedShort() : in.readUnsignedByte();
+                    int h = wide ? in.readUnsignedShort() : in.readUnsignedByte();
+                    int d = wide ? in.readUnsignedShort() : in.readUnsignedByte();
+                    int count = wide ? in.readUnsignedShort() : in.readUnsignedByte();
+                    if (!BlueprintPlan.fits(w, h, d) || count < 1 || count > BlueprintPlan.MATERIALS) return unavailable;
+                    for (int i = 0; i < count; i++) in.skipNBytes(in.readUnsignedShort());
+                    int blocks = in.readUnsignedShort();
+                    if (blocks < 1 || blocks > BlueprintPlan.MAX_BLOCKS) return unavailable;
+                    return new Info(file.title.isEmpty() ? "Drawing " + slot : file.title, w + " × " + h + " × " + d
+                        + "    ·    " + blocks + " blocks    ·    " + Math.ceilDiv(result.data.length, 1024) + " KiB");
+                }
+            } catch (NoSuchFileException empty) {
+                return new Info("Empty slot", "");
+            } catch (IOException | RuntimeException failed) {
+                return unavailable;
+            }
+        });
+    }
+
     private static Result transfer(Path root, String shelf, int slot, @Nullable BlueprintPlan.Drawing drawing,
-                                   boolean overwrite) throws IOException {
+                                   String title, boolean overwrite) throws IOException {
         if (Files.isSymbolicLink(root)) throw new IOException();
         Path folder = root.resolve(shelf);
         if (Files.isSymbolicLink(folder)) throw new IOException();
@@ -171,7 +260,7 @@ public final class BlueprintArchive {
             }
         }
 
-        var bytes = pack(drawing);
+        var bytes = named(title, pack(drawing));
         if (bytes.length > LIMIT) return new Result("Drawing exceeds 256 KB");
         Files.createDirectories(folder);
         Path pending = Files.createTempFile(folder, "writing-", ".tmp");
