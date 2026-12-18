@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
+import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -38,6 +40,7 @@ public final class LiveMirror implements Resource<EntityStore> {
     static final int RADIUS = 50;
     private final Map<PlayerRef, Link> links = new HashMap<>();
     private final List<Edit> pending = new ArrayList<>();
+    private final List<Removal> removals = new ArrayList<>();
     private boolean generated;
 
     @Override public LiveMirror clone() { return new LiveMirror(); }
@@ -160,6 +163,65 @@ public final class LiveMirror implements Resource<EntityStore> {
         return mark == null ? null : Link.portable(mark);
     }
 
+    private record Removal(PlayerRef player, Link link, Vector3i origin, BreakBlockEvent event,
+                           ItemStack held, List<PrinterEdit> targets) {
+        boolean valid(World world) {
+            return !event.isCancelled() && origin.equals(event.getTargetBlock())
+                && java.util.Objects.equals(held, event.getItemInHand())
+                && BlueprintPreview.nearby(world, player, origin.x, origin.y, origin.z, 12) != null
+                && Blocks.type(world, origin.x, origin.y, origin.z) == BlockType.EMPTY
+                && link.enabled(world, player);
+        }
+
+        void apply(World world) {
+            if (!valid(world)) return;
+            var actor = player.getReference();
+            boolean creative = BuilderEdits.creative(world, player);
+            for (var target : targets) {
+                if (!valid(world) || !actor.isValid()) break;
+                if (!target.allowed(world) || !target.permitBreak(world, actor, held == null ? ItemStack.EMPTY : held)) continue;
+                if (!valid(world) || creative != BuilderEdits.creative(world, player) || !target.allowed(world)) break;
+                target.breakMatching(world, creative);
+            }
+        }
+    }
+
+    /** Capture matching cells before damage resolves. A preliminary or cancelled event cannot remove any copies. */
+    static final class ObserveBreak extends EntityEventSystem<EntityStore, BreakBlockEvent> {
+        ObserveBreak() { super(BreakBlockEvent.class); }
+        @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
+
+        @Override
+        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull BreakBlockEvent event) {
+            var state = store.getResource(type);
+            if (state.generated || state.removals.size() >= 64 || event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) return;
+            var at = event.getTargetBlock();
+            var viewer = chunk.getComponent(index, PlayerRef.getComponentType());
+            if (at == null || viewer == null) return;
+            var world = store.getExternalData().getWorld();
+            var link = state.link(world, viewer);
+            if (link == null || link.compass == null || !link.compass.breaking() || !link.within(at)) return;
+            var original = event.getBlockType();
+            var base = Blocks.withoutState(original);
+            if (base == null || !BlueprintPlan.printable(base.getId()) || original != Blocks.type(world, at.x, at.y, at.z)
+                    || BlueprintPreview.nearby(world, viewer, at.x, at.y, at.z, 12) == null) return;
+            var pivot = link.pivot;
+            var cell = new BlueprintPlan.Cell(at.x - pivot.x, at.y - pivot.y, at.z - pivot.z, base.getId(),
+                Blocks.rotation(world, at.x, at.y, at.z));
+            var targets = new LinkedHashMap<Vector3i, PrinterEdit>();
+            for (var copy : link.copies(cell)) {
+                var target = new Vector3i(pivot).add(copy.x(), copy.y(), copy.z());
+                if (at.equals(target) || targets.containsKey(target) || !link.within(target)
+                        || !BlueprintPlan.loaded(world, target.x, target.y, target.z)) continue;
+                var match = PrinterEdit.matching(world, target, base, copy.rotation());
+                if (match != null) targets.put(target, match);
+            }
+            if (!targets.isEmpty()) state.removals.add(new Removal(viewer, link, new Vector3i(at), event,
+                event.getItemInHand(), List.copyOf(targets.values())));
+        }
+    }
+
     static final class Observe extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
         Observe() { super(PlaceBlockEvent.class); }
         @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
@@ -189,6 +251,16 @@ public final class LiveMirror implements Resource<EntityStore> {
             for (var viewer : world.getPlayerRefs()) {
                 var current = link(world, viewer);
                 if (current != null) current.mark(world, viewer);
+            }
+        }
+        if (!removals.isEmpty()) {
+            var batch = List.copyOf(removals);
+            removals.clear();
+            generated = true;
+            try {
+                for (var removal : batch) removal.apply(world);
+            } finally {
+                generated = false;
             }
         }
         if (pending.isEmpty()) return;

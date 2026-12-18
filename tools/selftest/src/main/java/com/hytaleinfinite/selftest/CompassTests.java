@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
@@ -34,6 +35,16 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
             if (rock(i, j, k)) count++;
         }
         return count;
+    }
+
+    private void remove(PretendPlayer visitor, boolean cancel, boolean remove) {
+        var actor = visitor.ref().getReference();
+        var source = new Vector3i(x + 1, y + 1, z + 1);
+        var event = new BreakBlockEvent(world.getChunkStore(), null, new Vector3i(source),
+            Blocks.type(world, source.x, source.y, source.z));
+        actor.getStore().invoke(actor, event);
+        if (cancel) event.setCancelled(true);
+        if (remove) Blocks.place(world, source.x, source.y, source.z, "air", TURN);
     }
 
     void run(PretendPlayer visitor, ItemContainer all, Runnable then) {
@@ -90,6 +101,33 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
         test.later(54, () -> {
             test.expect(!rock(0, -2, 0) && new ItemStack(STONE, 6).equals(bag.getItemStack((short) 0)),
                 "a compass outside the hotbar does no work");
+            bar.setItemStackForSlot(other, bag.getItemStack((short) 1));
+            bag.removeItemStackFromSlot((short) 1);
+            remove(visitor, false, true);
+        });
+        test.later(59, () -> {
+            test.expect(corners() == 7, "the compass starts in build-only mode");
+            Blocks.place(world, x + 1, y + 1, z + 1, STONE, TURN);
+            var change = SymmetryCompass.adjust(world, bar.getItemStack(other), null, true, true);
+            test.expect(change.message().contains("Break on"), "crouch-primary opts into matching breaks");
+            bar.setItemStackForSlot(other, reload(change.item()));
+            remove(visitor, true, true);
+        });
+        test.later(64, () -> {
+            test.expect(corners() == 7, "a late cancellation prevents every reflected removal");
+            Blocks.place(world, x + 1, y + 1, z + 1, STONE, TURN);
+            remove(visitor, false, false);
+        });
+        test.later(69, () -> {
+            test.expect(corners() == 8, "a break request with an intact source cannot erase copies");
+            Blocks.place(world, x - 1, y - 1, z - 1, "Rock_Basalt", TURN);
+            remove(visitor, false, true);
+            Blocks.place(world, x - 1, y + 1, z - 1, "Rock_Sandstone", TURN);
+        });
+        test.later(75, () -> {
+            test.expect(corners() == 0 && "Rock_Basalt".equals(Blocks.type(world, x - 1, y - 1, z - 1).getId())
+                    && "Rock_Sandstone".equals(Blocks.type(world, x - 1, y + 1, z - 1).getId()),
+                "one successful break removes five matches, leaving both a different and a changed block · " + corners());
             for (int i : new int[]{-1, 1}) for (int j : new int[]{-1, 1}) for (int k : new int[]{-1, 1}) {
                 Blocks.place(world, x + i, y + j, z + k, "air", TURN);
             }

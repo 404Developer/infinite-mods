@@ -35,6 +35,7 @@ public final class Blueprints {
         plugin.getEntityStoreRegistry().registerSystem(new StorageLayers.Observe());
         LiveMirror.type = plugin.getEntityStoreRegistry().registerResource(LiveMirror.class, LiveMirror::new);
         plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.Observe());
+        plugin.getEntityStoreRegistry().registerSystem(new LiveMirror.ObserveBreak());
         CraftingPlan.type = plugin.getChunkStoreRegistry().registerComponent(
             CraftingPlan.class, "KineticCraftingPlan", CraftingPlan.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC)

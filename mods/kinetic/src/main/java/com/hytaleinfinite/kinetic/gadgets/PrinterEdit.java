@@ -9,6 +9,10 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.BlockBreaking;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
+import org.joml.Vector3i;
 import javax.annotation.Nullable;
 
 /** The printer shares the building tool's live protection, support and moving-body checks. */
@@ -24,6 +28,23 @@ public final class PrinterEdit {
         var type = BlockType.getAssetMap().getAsset(item);
         if (type == null) return null;
         return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(type, rotation)));
+    }
+
+    @Nullable
+    public static PrinterEdit matching(World world, Vector3i target, BlockType expected, RotationTuple rotation) {
+        long pos = BlockPos.pack(target.x, target.y, target.z);
+        var before = ToolPlan.block(world, pos);
+        if (before == null || before.empty() || Blocks.withoutState(before.type()) != expected
+                || expected.getVariantRotation() != VariantRotation.None && !before.rotation().equals(rotation)
+                || Blocks.spaces(world, target.x, target.y, target.z).length != 1) return null;
+        return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(BlockType.EMPTY, RotationTuple.NONE)));
+    }
+
+    public boolean breakMatching(World world, boolean creative) {
+        if (!edit.after().empty() || !allowed(world)) return false;
+        var at = edit.at();
+        return creative ? Blocks.place(world, at.x, at.y, at.z, "air", RotationTuple.NONE)
+            : BlockBreaking.shatter(world, at.x, at.y, at.z);
     }
 
     public boolean allowed(World world) { return ToolSafety.allowed(world, edit); }

@@ -14,13 +14,14 @@ import org.joml.Vector3i;
 /** The centre and symmetry travel with the compass. Read the actual hotbar again before each edit. */
 public final class SymmetryCompass {
     public static final String ID = "Kinetic_Symmetry_Compass";
+    private static final String BREAKING = "MirrorBreaking";
     private static final String CENTRE = "CompassCentre", WORLD = "CompassWorld", SETTING = "CompassMode";
     private static final String[] MODES = {"X", "Z", "Cross XZ", "Spin 90°", "X + Y + Z", "Y", "X + Y", "Z + Y",
         "Diagonal /", "Diagonal \\", "Diagonal cross", "Diagonal cross + Y"};
 
     private SymmetryCompass() {}
 
-    record Mark(Vector3i pivot, int mode) {
+    record Mark(Vector3i pivot, int mode, boolean breaking) {
         boolean diagonal() { return mode >= 9; }
         boolean horizontal() { return mode >= 5 && mode <= 8 || mode == 12; }
         int planes() {
@@ -35,6 +36,14 @@ public final class SymmetryCompass {
     }
 
     public record Setting(ItemStack item, String message) {}
+
+    private static boolean breaking(ItemStack stack) {
+        try {
+            return Boolean.TRUE.equals(stack.getFromMetadataOrNull(BREAKING, Codec.BOOLEAN));
+        } catch (RuntimeException invalid) {
+            return false;
+        }
+    }
 
     private static int mode(ItemStack stack) {
         try {
@@ -54,7 +63,7 @@ public final class SymmetryCompass {
             if (centre == null || !world.getWorldConfig().getUuid().toString().equals(stack.getFromMetadataOrNull(WORLD, Codec.STRING))) {
                 return null;
             }
-            return new Mark(new Vector3i(BlockPos.x(centre), BlockPos.y(centre), BlockPos.z(centre)), mode(stack));
+            return new Mark(new Vector3i(BlockPos.x(centre), BlockPos.y(centre), BlockPos.z(centre)), mode(stack), breaking(stack));
         } catch (RuntimeException invalid) {
             return null;
         }
@@ -78,8 +87,10 @@ public final class SymmetryCompass {
 
     public static Setting adjust(World world, ItemStack held, @Nullable Vector3i aim, boolean primary, boolean crouch) {
         int mode = mode(held);
-        if (primary) {
-            mode = Math.floorMod(mode - 1 + (crouch ? -1 : 1), MODES.length) + 1;
+        if (primary && crouch) {
+            held = held.withMetadata(BREAKING, Codec.BOOLEAN, !breaking(held));
+        } else if (primary) {
+            mode = mode % MODES.length + 1;
             held = held.withMetadata(SETTING, Codec.INTEGER, mode);
         } else if (crouch) {
             held = held.withMetadata(WORLD, Codec.STRING, "");
@@ -89,7 +100,7 @@ public final class SymmetryCompass {
         } else return new Setting(held, "Aim at a loaded block within 50 blocks to set the centre");
         Mark mark = read(world, held);
         String location = mark == null ? "Off" : BlueprintPreview.coordinates(mark.pivot);
-        String name = MODES[mode - 1] + "   ·   " + location;
+        String name = MODES[mode - 1] + "   ·   " + location + (breaking(held) ? "   ·   Break on" : "   ·   Build only");
         var tooltip = new ItemDisplayMetadata(Message.raw("Symmetry Compass   ·   " + name),
             held.getItem().getDescriptionTranslationMessage());
         return new Setting(held.withMetadata(ItemDisplayMetadata.KEYED_CODEC, tooltip), name);
