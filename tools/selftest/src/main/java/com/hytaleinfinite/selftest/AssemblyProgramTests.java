@@ -241,6 +241,38 @@ final class AssemblyProgramTests {
                 + placed + " " + rail(i).bodyStatus())) return;
             Bonds.release(world, floor(i));
         }
+        test.place(x + i, y + 2, z, "air", Direction.UP);
+        test.place(x + i - 1, y + 1, z, "Wood_Hardwood_Planks", Direction.UP);
+        test.expect(Bonds.join(world, floor(i - 1), floor(i)) == 1, "join just the two floor planks");
+        var ladder = BlockPos.offset(floor(i), Direction.SOUTH);
+        test.place(x + i, y + 1, z + 1, "Furniture_Crude_Ladder", Direction.UP);
+        for (var id : new String[]{"Furniture_Crude_Torch", "Wood_Softwood_Fence_Gate",
+                "Furniture_Crude_Trapdoor", "Rail"}) {
+            test.place(x + i, y + 2, z, id, Direction.UP);
+            if (id.endsWith("_Torch")) {
+                test.place(x + i - 1, y + 2, z, "Rock_Stone", Direction.UP);
+                test.expect(Bonds.join(world, fitting, BlockPos.offset(fitting, Direction.WEST)) == 1
+                    && WagonBody.attach(world, base, false) < 0 && rail(i).body() == null,
+                    "a fixture belonging to another glued group cannot be torn away");
+                Bonds.release(world, fitting);
+                test.place(x + i - 1, y + 2, z, "air", Direction.UP);
+            }
+            int taken = WagonBody.attach(world, base, false);
+            if (!test.expect(taken == 4 && Blocks.type(world, x + i, y + 2, z) == BlockType.EMPTY
+                && Blocks.type(world, x + i, y + 1, z + 1) == BlockType.EMPTY,
+                "the backing collects the ladder and loose " + id + " · " + taken + " " + rail(i).bodyStatus())) return;
+            var data = Rail.CODEC.encode(rail(i), new ExtraInfo());
+            var copy = Rail.CODEC.decode(data, new ExtraInfo());
+            test.expect(copy.body().parts().size() == 4 && data.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())),
+                "save supported fittings without extra bonds");
+            int set = WagonBody.attach(world, base, true);
+            if (!test.expect(set == 4 && Bonds.linked(world, floor(i - 1), floor(i))
+                && !Bonds.linked(world, floor(i), ladder) && !Bonds.linked(world, floor(i), fitting)
+                && id.equals(Blocks.withoutState(Blocks.type(world, x + i, y + 2, z)).getId()),
+                "restore the original glue only under " + id + " · " + set + " " + rail(i).bodyStatus())) return;
+            test.place(x + i, y + 2, z, "air", Direction.UP);
+        }
+        Bonds.release(world, floor(i));
         use(i, null, true, RECOVERED);
     }
 

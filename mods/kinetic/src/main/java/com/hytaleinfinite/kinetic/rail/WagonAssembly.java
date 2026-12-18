@@ -34,10 +34,12 @@ import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import javax.annotation.Nullable;
 
@@ -74,6 +76,30 @@ final class WagonAssembly {
         return group;
     }
 
+    /** A fixture can ride its backing without creating any new glue on set-down. */
+    private static long[] fittings(World world, long[] glued) {
+        var found = new LongOpenHashSet(glued);
+        var result = new LongArrayList(glued);
+        for (int i = 0; i < result.size(); i++) {
+            long backing = result.getLong(i);
+            for (var side : Direction.ALL) {
+                long p = offset(backing, side);
+                if (found.contains(p) || !BlockMotion.attachedTo(world, p, backing)) continue;
+                // Never take a fixture away from a different glued structure.
+                if (Bonds.group(world, p).length != 1) return null;
+                found.add(p);
+                result.add(p);
+                if (result.size() > WagonBody.LIMIT) return result.toLongArray();
+            }
+        }
+        return result.toLongArray();
+    }
+
+    private static long[] bonded(long[] positions, WagonBody body) {
+        int n = body.glued();
+        return n == positions.length ? positions : Arrays.copyOf(positions, n);
+    }
+
     static int apply(World world, long pivot, boolean release) {
         if (!ready(world)) return -4;
         Rail rail = Railways.at(world, pivot);
@@ -93,9 +119,11 @@ final class WagonAssembly {
 
         WagonBody body = car.body;
         if (body == null) {
-            long[] sources = sources(world, pivot);
-            if (sources.length == 0) return refuse(car, -4, pivot, "Waiting for the whole build to load");
-            if (sources.length < 2) return refuse(car, -2, offset(pivot, Direction.UP), "Glue at least two blocks");
+            long[] glued = sources(world, pivot);
+            if (glued.length == 0) return refuse(car, -4, pivot, "Waiting for the whole build to load");
+            if (glued.length < 2) return refuse(car, -2, offset(pivot, Direction.UP), "Glue at least two blocks");
+            long[] sources = glued.length > WagonBody.LIMIT ? glued : fittings(world, glued);
+            if (sources == null) return refuse(car, -4, pivot, "A fitting belongs to another build");
             if (sources.length > WagonBody.LIMIT) return refuse(car, -3, pivot, "Limit the body to " + WagonBody.LIMIT + " blocks");
             var parts = new ArrayList<WagonBody.Part>(sources.length);
             var bounds = new WagonBody.Bounds();
@@ -115,8 +143,8 @@ final class WagonAssembly {
                 int rotation = Blocks.rotation(world, x(pos), y(pos), z(pos)).index();
                 parts.add(new WagonBody.Part(dx, dy, dz, type.getId(), rotation, new ItemStack(item.getId(), quantity(type))));
             }
-            body = new WagonBody(car.out, parts, Bonds.capture(world, sources), 0);
-            if (!body.complete()) return refuse(car, -3, pivot, "Reconnect the wagon body with glue");
+            body = new WagonBody(car.out, parts, Bonds.capture(world, glued), 0);
+            if (body.glued() != glued.length || !body.complete()) return refuse(car, -3, pivot, "Reconnect the wagon body with glue");
         }
         int n = body.layout.size(), turns = body.turns(car.bodyFacing());
         long[] positions = new long[n];
@@ -277,6 +305,7 @@ final class WagonAssembly {
             return BlockMotion.carryable(world, pos) && ShaftTool.capture(world, pos, id) != null
                 ? null : "Check the shaft machine and its mounting";
         }
+        if ("Rail".equals(id) && NativeRail.carry(world, pos) == null) return "Clear the straight Rail first";
         if (BlockMotion.fixture(BlockType.getAssetMap().getAsset(id)))
             return BlockMotion.carryable(world, pos) ? null : "Check the fitting and its backing";
         if (!MobileWorkshop.attachment(id) && !RailWorkshopCargo.BURNER.equals(id))
@@ -363,7 +392,7 @@ final class WagonAssembly {
         var cargo = new RailWorkshopCargo.Transfer(car.workshop, body, positions);
         try {
             // Remove exactly this graph while all its vertices can still be identified.
-            if (!release && Bonds.release(world, positions, edges) < 0) return false;
+            if (!release && Bonds.release(world, bonded(positions, body), edges) < 0) return false;
             boolean complete = true;
             for (int i = 0; i < cells.length; i++) {
                 boolean built = before.get(i);
@@ -399,7 +428,7 @@ final class WagonAssembly {
                     }
                 }
             }
-            if (complete && (!release || Bonds.restore(world, positions, edges) >= 0)) {
+            if (complete && (!release || Bonds.restore(world, bonded(positions, body), edges) >= 0)) {
                 cargo.commit(car, body);
                 return true;
             }
@@ -440,7 +469,7 @@ final class WagonAssembly {
             cargo.commit(car, body);
             car.status = "Restoration interrupted · Use Assembly Glue while crouching to retry";
             LOGGER.atWarning().log("Retained unplaced wagon blocks during restoration in %s", world.getName());
-        } else if (!release && Bonds.restore(world, positions, body.bonds()) < 0) {
+        } else if (!release && Bonds.restore(world, bonded(positions, body), body.bonds()) < 0) {
             LOGGER.atWarning().log("Restored wagon blocks without glue in %s", world.getName());
         }
     }

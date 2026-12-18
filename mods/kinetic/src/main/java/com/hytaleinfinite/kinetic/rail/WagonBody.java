@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
@@ -109,6 +110,13 @@ public final class WagonBody {
     public List<Part> parts() { return carried; }
     public Direction forward() { return forward; }
     int[] bonds() { return edges.clone(); }
+
+    /** Glued parts are first. Single fittings follow their support in parent-before-child order. */
+    int glued() {
+        int n = 0;
+        for (int index : edges) n = Math.max(n, index + 1);
+        return n;
+    }
     BitSet standingCells() { return (BitSet) inWorld.clone(); }
 
     WagonBody withStanding(BitSet cells) {
@@ -147,13 +155,19 @@ public final class WagonBody {
     /** A disconnected, incomplete or duplicated graph must never be lifted. */
     boolean complete() {
         int count = layout.size();
-        if (count < 2 || count > LIMIT || forward.dy != 0 || inWorld.length() > count || edges.length < (count - 1) * 2
-                || edges.length > count * 6 || edges.length % 2 != 0) return false;
+        int bonded = glued();
+        if (bonded < 2 || bonded > count || count > LIMIT || forward.dy != 0 || inWorld.length() > count
+                || edges.length < (bonded - 1) * 2 || edges.length > bonded * 6 || edges.length % 2 != 0) return false;
         var cells = new LongOpenHashSet(count);
         var bounds = new Bounds();
         for (var p : layout) {
-            if (!bounds.include(p.dx, p.dy, p.dz) || !cells.add(p.local())
-                    || p.rotation < 0 || p.rotation >= RotationTuple.VALUES.length) return false;
+            if (!bounds.include(p.dx, p.dy, p.dz) || p.rotation < 0 || p.rotation >= RotationTuple.VALUES.length) return false;
+            if (cells.size() >= bonded) {
+                var type = BlockType.getAssetMap().getAsset(p.id);
+                var support = type == null ? null : BlockMotion.mount(type, RotationTuple.get(p.rotation));
+                if (support == null || !cells.contains(offset(p.local(), support))) return false;
+            }
+            if (!cells.add(p.local())) return false;
         }
         if (!cells.contains(pack(0, 1, 0))) return false;
 
@@ -181,7 +195,7 @@ public final class WagonBody {
                 queue[reached++] = neighbour;
             }
         }
-        return reached == count;
+        return reached == bonded;
     }
 
     /** Registry names survive changing numeric asset indices. No world coordinates or entity refs are saved. */
