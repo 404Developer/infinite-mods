@@ -142,7 +142,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         if (target.isState()) return false;
         String name = target.getId();
-        boolean natural = STONE.contains(name) || name.startsWith("Ore_")
+        boolean natural = STONE.contains(name) || name.startsWith("Ore_") || name.startsWith("Kinetic_Zinc_Ore_")
             || name.startsWith("Rock_") && name.endsWith("_Cobble")
             || switch (name) {
                 case "Rock_Aqua", "Rock_Chalk", "Rock_Dawnstone", "Rock_Ice",

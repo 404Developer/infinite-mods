@@ -56,6 +56,10 @@ def farm_kitchen() -> dict[str, dict]:
     add("Mill_Calcite", "Kinetic_Millstone", [("Rubble_Calcite", 1)], grit, seconds=5)
     add("Mill_Nodule", "Kinetic_Millstone", [("Rubble_Calcite_Medium", 1)], grit, 2, seconds=6)
     add("Smelt_Zinc", "Furnace", [(grit, 1)], zinc, seconds=12)
+    add("Smelt_Raw_Zinc", "Furnace", [("Kinetic_Raw_Zinc", 1)], zinc, seconds=12)
+    add("Crush_Raw_Zinc", "Kinetic_Crushing", [("Kinetic_Raw_Zinc", 1)], grit, seconds=6)
+    recipes["Provisions/Kinetic_Provisions_Crush_Raw_Zinc"]["Output"].append(
+        {"ItemId": grit, "Quantity": 1, "Metadata": {"Chance": .5}})
     metals = [(zinc, 1), ("Ingredient_Bar_Copper", 1)]
     bench("Brass", metals, billet)
     add("Hot_Brass", "Kinetic_Mixer", metals, billet, 2, category="Heated", seconds=5)

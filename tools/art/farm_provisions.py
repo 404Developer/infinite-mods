@@ -495,7 +495,7 @@ def save(name, pieces, yaw, pitch):
     path = "Items/Infinite/Kinetic/Provisions/" + name
     b.write_small_json(COMMON / (path + ".blockymodel"), model.to_json())
     save_png(model.texture, COMMON / (path + ".png"))
-    metal = name in ("Zinc_Grit", "Zinc_Bar", "Brass_Billet", "Plate_Brass", "Brass_Ferrule")
+    metal = name in ("Raw_Zinc", "Zinc_Grit", "Zinc_Bar", "Brass_Billet", "Plate_Brass", "Brass_Ferrule")
     data = {
         "TranslationProperties": {v: f"kinetic.items.{key}.{v.lower()}" for v in ("Name", "Description")},
         "Icon": icon, "Categories": [category],

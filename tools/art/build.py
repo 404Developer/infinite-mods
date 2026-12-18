@@ -4207,6 +4207,7 @@ def build_mechanical_fluids():
     import building_glass
     import stonework
     import copper_roof
+    import zinc
     from instruments import build_instruments
     from kinetic_tanks import tank
     from linear_motion import build_linear_motion
@@ -4252,6 +4253,7 @@ def build_mechanical_fluids():
         building_glass.build()
         stonework.build()
         copper_roof.build()
+        zinc.build()
         build_instruments()
         build_workshop_instruments()
         signal_desk_screen.save_all(KINETIC / "Common/UI/Custom/Pages/Infinite")

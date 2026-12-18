@@ -1,0 +1,32 @@
+{
+  "Input": [
+    {
+      "ItemId": "Kinetic_Raw_Zinc",
+      "Quantity": 1
+    }
+  ],
+  "PrimaryOutput": {
+    "ItemId": "Kinetic_Zinc_Grit",
+    "Quantity": 1
+  },
+  "Output": [
+    {
+      "ItemId": "Kinetic_Zinc_Grit",
+      "Quantity": 1
+    },
+    {
+      "ItemId": "Kinetic_Zinc_Grit",
+      "Quantity": 1,
+      "Metadata": {
+        "Chance": 0.5
+      }
+    }
+  ],
+  "BenchRequirement": [
+    {
+      "Id": "Kinetic_Crushing",
+      "Type": "Processing"
+    }
+  ],
+  "TimeSeconds": 6
+}

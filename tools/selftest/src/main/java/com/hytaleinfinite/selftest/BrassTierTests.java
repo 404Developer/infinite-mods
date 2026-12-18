@@ -1,6 +1,9 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.item.ItemModule;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.kinetic.crafting.MechanicalRecipes;
 import java.util.HashSet;
@@ -13,7 +16,28 @@ record BrassTierTests(SelfTest test) {
     private static final String BILLET = "Kinetic_Brass_Billet", PLATE = "Kinetic_Plate_Brass";
     private static final String FERRULE = "Kinetic_Brass_Ferrule", PRECISION = "Kinetic_Precision_Drive";
 
+    private void rawZinc() {
+        var raw = new ItemStack("Kinetic_Raw_Zinc");
+        for (String host : List.of("Stone", "Slate", "Basalt", "Calcite", "Shale", "Lime")) {
+            var ore = BlockType.getAssetMap().getAsset("Kinetic_Zinc_Ore_" + host);
+            String chip = "Rock_" + host + ("Calcite".equals(host) ? "" : "_Cobble");
+            var drops = ItemModule.get().getRandomItemDrops(ore.getGathering().getBreaking().getDropListId());
+            test.expect(drops.size() == 2 && drops.contains(raw) && drops.contains(new ItemStack(chip)),
+                "zinc deposit yields metal and host rock · " + host + " · " + drops);
+        }
+        var direct = MachineRecipes.find("Furnace", raw);
+        var crushed = MachineRecipes.find("Kinetic_Crushing", raw);
+        test.expect(direct != null && new ItemStack("Kinetic_Zinc_Bar").equals(direct.getPrimaryOutput().toItemStack()),
+            "smelt raw zinc directly");
+        test.expect(crushed != null && crushed.getOutputs().length == 2
+            && "Kinetic_Zinc_Grit".equals(crushed.getOutputs()[0].getItemId())
+            && "Kinetic_Zinc_Grit".equals(crushed.getOutputs()[1].getItemId())
+            && MachineRecipes.chance(crushed.getOutputs()[0]) == 1 && MachineRecipes.chance(crushed.getOutputs()[1]) == .5f,
+            "crush for one guaranteed grit and half a chance of a second");
+    }
+
     void check() {
+        rawZinc();
         for (String item : List.of("Filtered_Funnel", "Sorting_Tunnel", "Smart_Chute", "Smart_Observer",
                 "Filtered_Fluid_Pipe", "Industrial_Filter", "Attribute_Filter", "Display_Link", "Train_Casing",
                 "Sequenced_Gearshift", "Threshold_Switch", "Factory_Gauge", "Mechanical_Crafter", "Stock_Link",
