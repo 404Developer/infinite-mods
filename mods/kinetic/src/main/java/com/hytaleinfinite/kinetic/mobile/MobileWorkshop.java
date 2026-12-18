@@ -235,6 +235,7 @@ public final class MobileWorkshop {
         } else {
             settings = settings.next(name);
         }
+        if (DEPLOYER.equals(name) && player != null) settings = settings.withOperator(player.getUuid());
         MobileTool.restore(world, pos, settings, false);
         play(world, pos, "SFX_Kinetic_Mobile_Work");
         return Message.translation("kinetic.mobile.setting").param("choice", settings.describe(name))

@@ -36,6 +36,42 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
         then.run();
     }
 
+    private void build(PretendPlayer player, Runnable then) {
+        test.place(x, y + 1, z, MobileWorkshop.DEPLOYER, Direction.DOWN);
+        test.place(x + 1, y + 1, z, MobileWorkshop.CHEST, Direction.UP);
+        for (int i = 0; i < 2; i++) test.place(x, y - 1, z + i, "Rock_Stone", Direction.UP);
+        test.later(4, () -> {
+            var sample = new ItemStack("Kinetic_Shaft");
+            MobileWorkshop.configure(world, x, y + 1, z, sample, false, player.ref());
+            var tool = MobileTool.at(world, head(0));
+            var load = sample.withQuantity(2);
+            test.expect("BUILD".equals(tool.operation(MobileWorkshop.DEPLOYER))
+                    && player.ref().getUuid().equals(tool.operator()) && chest(0).port(null).insert(load, false) == 2,
+                "sample a shaft and bind its operator to a moving build head");
+            test.expect(!step(0, false).moved(), "an oriented part takes one stroke");
+            test.later(10, () -> {
+                var move = step(0, false);
+                if (!test.expect(move.moved() && chest(1) != null, "shaft builder and cargo advance together")) {
+                    finish(then);
+                    return;
+                }
+                var next = MobileTool.at(world, head(1));
+                test.expect(sample.getItemId().equals(Blocks.type(world, x, y, z).getId())
+                        && chest(1).contents().equals(java.util.List.of(sample)) && player.ref().getUuid().equals(next.operator()),
+                    "spend exactly one shaft and carry the operator with the head");
+                step(1, true);
+                var cargo = chest(1).port(null);
+                test.expect(sample.equals(cargo.extract(1, sample::equals, false)), "take out the next supply during a stroke");
+                test.later(10, () -> {
+                    test.expect(step(1, true).finished() && Blocks.type(world, x, y, z + 1) == BlockType.EMPTY,
+                        "the moving hand cannot place a missing supply");
+                    for (int i = 0; i < 2; i++) test.place(x, y - 1, z + i, "air", Direction.UP);
+                    finish(then);
+                });
+            });
+        });
+    }
+
     void run(PretendPlayer player, ItemStack sheet, ItemStack other, Runnable then) {
         test.place(x, y + 1, z, MobileWorkshop.DEPLOYER, Direction.DOWN);
         test.place(x + 1, y + 1, z, MobileWorkshop.CHEST, Direction.UP);
@@ -81,7 +117,7 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
                         test.expect(step(1, true).finished() && "Rock_Basalt".equals(Blocks.type(world, x, y, z + 1).getId())
                             && !chest(1).contents().contains(new ItemStack("Rock_Basalt"))
                             && chest(1).contents().contains(sheet), "resupply the same drawing and finish the next cell");
-                        finish(then);
+                        finish(() -> test.later(5, () -> build(player, then)));
                     });
                 });
             });

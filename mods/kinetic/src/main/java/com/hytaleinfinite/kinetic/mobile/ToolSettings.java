@@ -2,13 +2,18 @@ package com.hytaleinfinite.kinetic.mobile;
 
 import com.hytaleinfinite.kinetic.blueprint.MobileDrawing;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nullable;
 
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
 /** A mounted head keeps its own immutable selection. A filter sample is never a supply of items. */
-record ToolSettings(String operation, String sample, boolean extended, @Nullable MobileDrawing drawing) {
-    ToolSettings(String operation, String sample, boolean extended) { this(operation, sample, extended, null); }
+record ToolSettings(String operation, String sample, boolean extended, @Nullable MobileDrawing drawing,
+                    @Nullable UUID operator) {
+    ToolSettings(String operation, String sample, boolean extended) { this(operation, sample, extended, null, null); }
+    ToolSettings(String operation, String sample, boolean extended, MobileDrawing drawing) {
+        this(operation, sample, extended, drawing, null);
+    }
 
     static final ToolSettings DEFAULT = new ToolSettings("", "", false);
 
@@ -75,10 +80,11 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
         return new ToolSettings(choice.name(), "", extended);
     }
 
-    ToolSettings withMode(String value) { return new ToolSettings(value, sample, extended, drawing); }
-    ToolSettings withSample(String value) { return new ToolSettings(operation, value, extended, drawing); }
-    ToolSettings withReach(boolean value) { return new ToolSettings(operation, sample, value, drawing); }
-    ToolSettings withDrawing(String value) { return new ToolSettings(operation, sample, extended, MobileDrawing.load(value)); }
+    ToolSettings withMode(String value) { return new ToolSettings(value, sample, extended, drawing, operator); }
+    ToolSettings withSample(String value) { return new ToolSettings(operation, value, extended, drawing, operator); }
+    ToolSettings withReach(boolean value) { return new ToolSettings(operation, sample, value, drawing, operator); }
+    ToolSettings withDrawing(String value) { return new ToolSettings(operation, sample, extended, MobileDrawing.load(value), operator); }
+    ToolSettings withOperator(UUID value) { return new ToolSettings(operation, sample, extended, drawing, value); }
 
     boolean accepts(String id) { return sample.isEmpty() || id.equals(sample); }
 

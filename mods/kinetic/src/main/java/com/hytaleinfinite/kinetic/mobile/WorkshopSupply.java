@@ -11,6 +11,8 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.assembly.CarriedHand;
+import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.farm.FarmSupplies;
 import com.hytaleinfinite.kinetic.farm.FieldMaterials;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
@@ -40,7 +42,7 @@ final class WorkshopSupply {
         if (mode != Mode.FEED) {
             if (FarmSupplies.dressing(id)) mode = Mode.DRESS;
             else if (plant(id) != null) mode = Mode.PLANT;
-            else if (paving(held)) mode = Mode.BUILD;
+            else if (paving(held) || BuilderEdits.supply(held)) mode = Mode.BUILD;
             else return null;
         }
         return new ToolSettings(mode.name(), id, settings.extended());
@@ -114,6 +116,18 @@ final class WorkshopSupply {
                 () -> spend(jobs, pos, dressing, paid -> FarmSupplies.feed(world, x, y, z, paid, false)));
         }
         if (!jobs.clear(pos)) return null;
+        if (mode == Mode.BUILD && !settings.sample().isEmpty()) {
+            var offer = jobs.freight().extract(1, s -> settings.accepts(s.getItemId()) && (paving(s) || BuilderEdits.supply(s)), true);
+            if (ItemStack.isEmpty(offer)) {
+                tool.status = "Supply the matching building item in cargo";
+                return null;
+            }
+            if (!floor(jobs, BlockPos.offset(pos, Direction.DOWN)) && !floor(jobs, BlockPos.offset(pos, forward))) return null;
+            if (!CarriedHand.build(world, pos, forward, offer, settings.operator(), jobs::clear, true)) return null;
+            return new Stroke(pos + "/build/" + offer.getItemId(), .15,
+                () -> spend(jobs, pos, offer, paid -> CarriedHand.build(world, pos, forward, paid, settings.operator(),
+                    cell -> tool.settings == settings && jobs.clear(cell), false)));
+        }
         long below = BlockPos.offset(pos, Direction.DOWN);
         boolean tilled = BlockEntities.get(TilledSoilBlock.getComponentType(), world, x, y - 1, z) != null;
         boolean dirt = id(world, below).startsWith("Soil_") && !tilled;

@@ -32,6 +32,8 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         .append(new KeyedCodec<>("Drawing", Codec.STRING), (t, v) -> t.settings = t.settings.withDrawing(v),
             t -> t.settings.drawing() == null ? "" : t.settings.drawing().save())
         .documentation("Operator and pinned layout for this deployer’s cargo drawing.").add()
+        .append(new KeyedCodec<>("Operator", Codec.UUID_STRING), (t, v) -> t.settings = t.settings.withOperator(v),
+            t -> t.settings.operator()).documentation("Player who set up the moving hand.").add()
         .append(new KeyedCodec<>("Worked", Codec.BOOLEAN), (t, v) -> t.done = v, t -> t.done)
         .documentation("This head has already completed a stroke at this stop.").add()
         .build();
@@ -129,6 +131,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     public boolean done() { return done; }
     public String status() { return status; }
     public String operation(String name) { return ToolSettings.configurable(name) ? settings.mode(name).name() : ""; }
+    @Nullable public java.util.UUID operator() { return settings.operator(); }
     public String sample() { return settings.sample(); }
     public boolean extended() { return settings.extended(); }
 

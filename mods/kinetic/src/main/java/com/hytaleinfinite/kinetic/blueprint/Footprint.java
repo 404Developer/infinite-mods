@@ -62,6 +62,10 @@ record Footprint(int left, int right, int top, int back, int front) {
     boolean single() { return this == ONE; }
 
     @FunctionalInterface private interface Test { boolean check(int dx, int dy, int dz); }
+    boolean inside(long pos, java.util.function.LongPredicate allowed) {
+        return all((dx, dy, dz) -> allowed.test(BlockPos.offset(pos, dx, dy, dz)));
+    }
+
     private boolean all(Test test) {
         for (int y = 0; y <= top; y++) for (int z = back; z <= front; z++) for (int x = left; x <= right; x++) {
             if (!test.check(x, y, z)) return false;

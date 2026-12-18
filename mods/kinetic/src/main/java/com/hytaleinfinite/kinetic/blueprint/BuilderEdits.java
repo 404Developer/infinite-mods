@@ -52,6 +52,13 @@ public final class BuilderEdits {
         return supply(stack) && allowed(world, at, stack.getItemId(), rotation);
     }
 
+    /** A moving builder must also keep the complete item outside the carrier and its reserved cells. */
+    public static boolean fits(long pos, String id, RotationTuple rotation, java.util.function.LongPredicate allowed) {
+        var block = BlockType.getAssetMap().getAsset(id);
+        var shape = block == null ? null : Footprint.live(block, rotation);
+        return shape != null && shape.inside(pos, allowed);
+    }
+
     private static boolean allowed(World world, Vector3i at, String id, RotationTuple rotation) {
         if (!clear(world, at)) return false;
         var block = BlockType.getAssetMap().getAsset(id);
