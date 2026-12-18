@@ -32,7 +32,7 @@ final class LongBogies {
         Rail rail = Railways.at(world, cell);
         if (rail != null && RailGrade.joins(world, pos, next, cell)) {
             Direction from = next.opposite();
-            Direction to = TrackPath.route(world, cell, rail, from, wagon.line);
+            Direction to = TrackPath.axle(world, cell, rail, from, wagon, ahead);
             if (to != null) {
                 var at = WagonPose.at(world, cell, from, to, ahead ? wagon.phase : -wagon.phase,
                     RailGrade.grade(world, cell, to));

@@ -258,6 +258,7 @@ final class SelfTest {
                 last = Math.max(last, new BodyLinkTests(this, world, ROUTE_TESTS, 258, OZ).schedule());
                 last = Math.max(last, new TrainAssemblyTests(this, world, BOARDING_TESTS, 34, OZ).schedule());
                 last = Math.max(last, new BogieSizeTests(this, world, ROLLING_STOCK, 162, OZ).schedule());
+                last = Math.max(last, new BogieSwitchTests(this, world, RECIPE_TRIALS, 244, OZ).schedule());
                 last = Math.max(last, new AdjacentCouplingTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
                 last = Math.max(last, new GaugeCouplingTests(this, world, ROUTE_TESTS, 66, OZ).schedule());
                 step(last + 5, () -> {
@@ -1069,6 +1070,7 @@ final class SelfTest {
         last = Math.max(last, new TrainDockTests(this, world, ROLLING_STOCK, 98, OZ).schedule());
         last = Math.max(last, new AdjacentCouplingTests(this, world, ROLLING_STOCK, 130, OZ).schedule());
         last = Math.max(last, new BogieSizeTests(this, world, ROLLING_STOCK, 162, OZ).schedule());
+        last = Math.max(last, new BogieSwitchTests(this, world, RECIPE_TRIALS, 244, OZ).schedule());
         var railWrench = new RailWrenchTests(this, world, ROUTE_TESTS, 290, OZ);
         last = Math.max(last, railWrench.schedule());
         screens.visit(railWrench::use);

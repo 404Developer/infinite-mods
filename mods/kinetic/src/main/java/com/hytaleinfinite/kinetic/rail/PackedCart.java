@@ -64,7 +64,7 @@ public final class PackedCart {
         try {
             var copy = car.copy();
             copy.reservation = copy.pendingRoute = null;
-            copy.nextExit = null;
+            copy.nextExit = copy.previousEntry = null;
             copy.dwell = Wagon.SERVED;
             copy.boost = copy.grade = 0;
             var doc = Wagon.CODEC.encode(copy, new ExtraInfo()).asDocument();
@@ -146,7 +146,7 @@ public final class PackedCart {
         car.out = heading;
         car.extended = CartWorks.longBogie(car.frame.getItemId());
         car.reservation = car.pendingRoute = null;
-        car.nextExit = null;
+        car.nextExit = car.previousEntry = null;
         car.dwell = Wagon.SERVED;
         car.grade = car.boost = 0;
         if (!WagonClearance.fits(world, pos, rail, car, pos) || !room(world, pos, car)) return NO_ROOM;

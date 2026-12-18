@@ -67,6 +67,10 @@ public final class Wagon {
         .append(new KeyedCodec<>("NextExit", Codec.INTEGER),
             (w, v) -> w.nextExit = face(v, null), w -> w.phase <= 0 || w.nextExit == null ? null : w.nextExit.ordinal())
         .documentation("Exit already selected on the next joint while approaching it.").add()
+        .append(new KeyedCodec<>("PreviousEntry", Codec.INTEGER),
+            (w, v) -> w.previousEntry = face(v, null),
+            w -> !w.extended || w.previousEntry == null ? null : w.previousEntry.ordinal())
+        .documentation("Entry face of the track still under a long bogie's trailing axle.").add()
         .append(new KeyedCodec<>("ReservedTrack", Codec.LONG_ARRAY),
             (w, v) -> w.reservation = v.length > 0 && v.length <= 129 ? v : null,
             w -> w.parked || w.manual || w.index != 0 ? null : w.reservation)
@@ -122,7 +126,7 @@ public final class Wagon {
     @Nullable RailWorkshopCargo workshop;
     int line = 1;
     Direction in = Direction.SOUTH, out = Direction.NORTH;
-    @Nullable Direction nextExit;
+    @Nullable Direction nextExit, previousEntry;
     @Nullable long[] reservation;
     @Nullable long[] pendingRoute;
     boolean reversed;
@@ -246,6 +250,7 @@ public final class Wagon {
         copy.in = in;
         copy.out = out;
         copy.nextExit = nextExit;
+        copy.previousEntry = previousEntry;
         copy.reservation = reservation == null ? null : reservation.clone();
         copy.reversed = reversed;
         copy.wheel = wheel;
@@ -314,6 +319,7 @@ public final class Wagon {
 
     void enter(Direction from, Direction to, int rise) {
         fromGate = false;
+        previousEntry = extended ? in : null;
         in = from;
         out = to;
         grade = rise;
@@ -336,7 +342,7 @@ public final class Wagon {
         order(Math.abs(link), length - index - 1, length);
         retry = boost = 0;
         drive.stop();
-        nextExit = null;
+        nextExit = previousEntry = null;
         reservation = pendingRoute = null;
         dwell = SERVED;
         status = "";

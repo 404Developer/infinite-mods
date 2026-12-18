@@ -150,8 +150,11 @@ record TrackPath(Direction front, Direction right) {
 
     @Nullable
     static Direction manual(Train train, long pos, Rail rail, Direction from) {
-        World world = train.world();
-        Wagon lead = train.head().wagon();
+        return manual(train.world(), train.head().wagon(), pos, rail, from);
+    }
+
+    @Nullable
+    private static Direction manual(World world, Wagon lead, long pos, Rail rail, Direction from) {
         if (rail.shape() == SWITCH || rail.junction()) {
             TrackPath path = at(world, pos);
             if (rail.junction() || from == path.front.opposite()) {
@@ -169,6 +172,32 @@ record TrackPath(Direction front, Direction right) {
             }
         }
         return route(world, pos, rail, from, lead.line);
+    }
+
+    /** Inspect the route under an extended axle without planning, reserving or changing the points. */
+    @Nullable
+    static Direction axle(World world, long pos, Rail rail, Direction from, Wagon wagon, boolean ahead) {
+        if (rail.shape() != SWITCH && !rail.junction()) return route(world, pos, rail, from, wagon.line);
+        var path = at(world, pos);
+        var other = rail.car;
+        // Spacers retain the locked route just like cars. A passing train owns neither axle.
+        if (Train.same(wagon, other) && other.index == wagon.index + (ahead ? -1 : 1)
+            && from == (ahead ? other.in : other.out) && path.allows(rail, other.in, other.out)) {
+            return ahead ? other.out : other.in;
+        }
+        if (ahead && wagon.index == 0) {
+            if (wagon.phase > 0 && path.allows(rail, from, wagon.nextExit)) return wagon.nextExit;
+            var plan = wagon.schedule == null ? null : wagon.schedule.plan;
+            if (plan != null && plan.gauge() == rail.gauge()) {
+                Direction exit = plan.exit(pos, from);
+                if (path.allows(rail, from, exit)) return exit;
+            }
+            return manual(world, wagon, pos, rail, from);
+        }
+        if (!ahead && wagon.previousEntry != null && path.allows(rail, wagon.previousEntry, from)) {
+            return wagon.previousEntry;
+        }
+        return route(world, pos, rail, from, wagon.line);
     }
 
     @Nullable

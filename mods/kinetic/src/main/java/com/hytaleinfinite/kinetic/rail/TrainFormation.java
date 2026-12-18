@@ -269,6 +269,7 @@ final class TrainFormation {
         wagon.boost = state.boost;
         wagon.fuel = state.fuel;
         wagon.nextExit = state.nextExit;
+        wagon.previousEntry = state.previousEntry;
         wagon.reservation = state.reservation;
         wagon.pendingRoute = null;
         wagon.drive.stop();

@@ -109,6 +109,7 @@ final class RailTransfer {
 
     private static void orient(Wagon w, Direction heading) {
         w.enter(heading.opposite(), heading);
+        w.previousEntry = null;
         w.phase = 0;
         w.derailed = false;
         if (w.schedule != null) w.schedule.plan = null;
