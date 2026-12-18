@@ -76,7 +76,7 @@ public final class GuideBook {
             case "Kinetic_Elevator_Platform" -> "lift";
             case "Kinetic_Rail_Signal" -> "dispatch";
             case "Circuitry_Field_Detector", "Circuitry_Field_Channel" -> "laps";
-            default -> "";
+            default -> construction(block);
         };
         Lesson first = null;
         for (var page : book) {
@@ -88,6 +88,17 @@ public final class GuideBook {
             }
         }
         return first;
+    }
+
+    private static String construction(String id) {
+        if (!id.startsWith("Kinetic_")) return "";
+        String block = id.substring(8);
+        if (block.startsWith("Copperwork_")) return "roof";
+        if (block.startsWith("Cladding_")) return "cladding";
+        if (block.startsWith("Masonry_")) return "stone";
+        if (block.startsWith("Stained_")) return "glazing";
+        if (block.endsWith("_Scaffold") || block.endsWith("_Ladder") || block.endsWith("_Bars")) return "access";
+        return "";
     }
 
     // Use single-line labels so a line break never moves the buttons or the next illustration.
@@ -648,6 +659,66 @@ public final class GuideBook {
                 "Right-click away from controls to write notes. At a Blueprint Printer, copy missing materials. Share to a blank clipboard in the next slot."),
             step("Extension_Grip", "Reach",
                 "Right-click a distant Depot to collect. Crouch and right-click to send. For building, put blocks in the next hotbar slot.")),
+
+        lesson("access", "Climb to the rafters", Section.TOOLS, Scene.BUILD,
+            "ladder scaffold deck tower bars climbing riveted steel lacquer verdigris",
+            "Keep your landing clear. Look at the end of the column to extend it.",
+            step("Riveted_Ladder", "Ladder",
+                "Make a ladder from a Riveted Casing and an iron bar. Place it against a wall and aim at the upper end with another ladder."),
+            step("Riveted_Scaffold", "Scaffold",
+                "A Scaffold takes a casing and two iron bars. Stack frames to climb the tower, then step out onto the deck."),
+            step("Riveted_Bars", "Railings",
+                "Use three iron bars with a casing. Place the new bars along a deck. Add a branch for a corner or junction.")),
+
+        lesson("cladding", "Fit a surface", Section.TOOLS, Scene.BUILD,
+            "frame mimic veneer copy surface material bars profile trim recover stone",
+            "One full block covers one frame. Crouch and press F with an empty hand to take the material back.",
+            step("Cladding_Block", "Frame",
+                "Make a frame with brass plate and a Riveted Casing. Place it, hold a solid building block such as Basalt, then press F."),
+            step("Cladding_Step", "Tread",
+                "Try the same material on a Cladding Step. Its surface changes but you still get a half-height tread."),
+            step("Cladding_Panel", "Lining",
+                "Fit a thin panel or Cladding Bars the same way. Recover the finish before fitting another material.")),
+
+        lesson("glazing", "Glass and panes", Section.TOOLS, Scene.BUILD,
+            "stained clear coloured glass window pane join metal framing wool",
+            "Use full glass for a continuous block wall. Make thin panes to connect a window to metal bars.",
+            step("Clear_Glass", "Glass",
+                "Combine four sand and a White Crystal at the Workbench for eight glass blocks. Lay blocks side by side or stack them. The frame follows the outer edges."),
+            step("Stained_Blue_Glass", "Stain",
+                "Combine one blue wool block with eight Clear Glass at the Workbench for eight Blue Stained Glass. Try other wool colours too."),
+            step("Clear_Pane", "Pane",
+                "Cut one glass block into two panes at the Workbench. Run them along a wall. Turn a corner by placing a pane to one side.")),
+
+        lesson("stone", "Stonework", Section.TOOLS, Scene.BUILD,
+            "stone rock builders bench fieldstone slab half stairs wall arch brick boss pillar carving",
+            "Stack two matching slabs to fill a block. Keep the same cut and rock for both halves.",
+            step("Masonry_Stone_Brick", "Brick",
+                "Select stone on the building bench and cut Fieldstone Brick. Try brick stairs, half slabs and walls in the same family."),
+            step("Masonry_Stone_Pillar", "Pillar",
+                "Use pillars to frame an opening. Stack one at each end and leave room to walk between the two supports."),
+            step("Masonry_Stone_Boss", "Carving",
+                "Finish the lintel with Carved Fieldstone. Mix matching and contrasting cuts from the fourteen stone families.")),
+
+        lesson("roof", "A copper roof", Section.TOOLS, Scene.BUILD,
+            "shingle tile wax patina polish copper roof stair slab bright dull fleck green oxidation weathering",
+            "Watch exposed copper change over time. A Deployer can also apply wax or polish a surface for you.",
+            step("Copperwork_Bright_Shingle", "Shingles",
+                "Turn two Copper Plates into four bright roof blocks at the Workbench. Use shingles or tiles. An open top lets the surface slowly turn green."),
+            step("Sealing_Wax", "Wax",
+                "Make Sealing Wax from a Honey Block and fibre. Right-click a roof block to keep its current colour."),
+            step("Polishing_Cloth", "Polish",
+                "Right-click with a Polishing Cloth to remove the wax first. Polish again to remove one layer of patina at a time.")),
+
+        lesson("placard", "An item key", Section.SIGNAL, Scene.PULSE,
+            "placard trigger indicator lamp pulse item card filter display matcher button",
+            "Crouch and press F empty-handed to take the display back.",
+            step("Item_Placard", "Placard",
+                "Mount a placard on a wall. Hold the item you want to display and press F to leave one as the key."),
+            step("Item_Filter", "Filter",
+                "Try a set filter as the key instead. Offer a matching item with F to send a short pulse. The key stays on display."),
+            step("Indicator_Lamp", "Lamp",
+                "Read the pulse with an Indicator Lamp on the other side of the solid support. Try the wrong item, then the right one.")),
 
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",

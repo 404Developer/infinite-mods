@@ -200,12 +200,12 @@ public final class Milestones {
         goal(Chapter.BUILD, "print", "From a plan", "plans", carry("Blueprint"), place("Blueprint_Printer")),
         goal(Chapter.BUILD, "mirror", "Matching sides", "plans", carry("Symmetry_Mirror"), carry("Building_Guide")),
         goal(Chapter.BUILD, "terrain", "Shape the ground", "land", carry("Terrain_Tool"), carry("Pickup_Tool")),
-        goal(Chapter.BUILD, "cladding", "Choose your finish", "land",
+        goal(Chapter.BUILD, "cladding", "Choose your finish", "cladding",
             carry("Cladding_Block"), carry("Cladding_Bars"), carry("Cladding_Panel"), carry("Cladding_Step")),
-        goal(Chapter.BUILD, "window", "Light the workshop", "land", carry("Clear_Glass"), carry("Clear_Pane")),
-        goal(Chapter.BUILD, "stone", "Cut stone", "land",
+        goal(Chapter.BUILD, "window", "Light the workshop", "glazing", carry("Clear_Glass"), carry("Clear_Pane")),
+        goal(Chapter.BUILD, "stone", "Cut stone", "stone",
             carry("Masonry_Stone_Brick"), carry("Masonry_Stone_Pillar"), carry("Masonry_Stone_Boss")),
-        goal(Chapter.BUILD, "roof", "Seal the roof", "land", carry("Copperwork_Bright_Shingle"), carry("Sealing_Wax"))
+        goal(Chapter.BUILD, "roof", "Seal the roof", "roof", carry("Copperwork_Bright_Shingle"), carry("Sealing_Wax"))
     );
 
     private static final Map<String, Integer> LIMITS;

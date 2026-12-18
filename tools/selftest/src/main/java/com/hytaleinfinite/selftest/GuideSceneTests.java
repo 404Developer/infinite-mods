@@ -15,7 +15,9 @@ record GuideSceneTests(SelfTest test) {
     void standalone() {
         new MilestoneTests(test).catalogue();
         var book = GuideBook.LESSONS.stream().filter(GuideBook.Lesson::available).toList();
-        test.expect(book.size() == 56 && book.stream().allMatch(l -> GuideScene.supports(l.key())
+        long core = GuideBook.LESSONS.stream().filter(l -> l.steps().stream()
+            .allMatch(s -> s.item().startsWith("Kinetic_"))).count();
+        test.expect(core >= 62 && book.size() == core && book.stream().allMatch(l -> GuideScene.supports(l.key())
                 && l.steps().stream().allMatch(s -> s.item().startsWith("Kinetic_"))),
             "standalone lessons exclude only the absent Circuitry and Signals chapters · " + book.size());
         for (var lesson : book) for (int i = 0; i < 3; i++) sample(lesson, i);
@@ -32,6 +34,19 @@ record GuideSceneTests(SelfTest test) {
             count++;
             for (int i = 0; i < 3; i++) sample(lesson, i);
             switch (lesson.key()) {
+                case "roof" -> {
+                    var wax = GuideScene.frame(lesson, 1, 7.5).pieces();
+                    var clean = GuideScene.frame(lesson, 2, 7.5).pieces();
+                    test.expect(wax.getFirst().item().equals("Kinetic_Copperwork_WaxedBright_Shingle")
+                            && wax.get(1).item().equals("Kinetic_Copperwork_Green_Shingle")
+                            && clean.getFirst().item().equals(lesson.steps().getFirst().item()),
+                        "the copper lesson shields one tile and polishes a second one back to bright");
+                }
+                case "glazing" -> {
+                    var joined = GuideScene.frame(lesson, 1, 4).pieces();
+                    test.expect(joined.size() == 8 && joined.getFirst().state().equals("JoinUE")
+                            && joined.getLast().state().equals("JoinDW"), "the glass lesson frames eight connected blocks");
+                }
                 case "tools" -> {
                     pointsAt(lesson, 0, "tool", new Vector3d(0, 1, 0), "target");
                     pointsAt(lesson, 1, "tool", new Vector3d(0, 1, 0), "target");
