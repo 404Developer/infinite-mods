@@ -1,6 +1,9 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
@@ -82,6 +85,50 @@ record TracksideTests(SelfTest test, World world, long corner) {
     private int signal(long p) {
         var source = SignalOutputs.source(Blocks.type(world, x(p), y(p), z(p)));
         return source == null ? -1 : source.sample(world, x(p), y(p), z(p)).level();
+    }
+
+    private void nativeRail(PretendPlayer visitor, Runnable then) {
+        var actor = visitor.ref().getReference();
+        var store = actor.getStore();
+        var bar = store.getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+        var states = store.getComponent(actor, MovementStatesComponent.getComponentType()).getMovementStates();
+        var mode = store.getComponent(actor, Player.getComponentType()).getGameMode();
+        if (mode != GameMode.Adventure) Player.setGameMode(actor, GameMode.Adventure, store);
+        var clamp = new ItemStack(Railways.TRACK.get(ASSEMBLER));
+        boolean crouch = states.crouching;
+        long p = offset(corner, 0, 0, 5);
+        put(offset(p, DOWN), STONE, NORTH);
+        put(p, "Rail", EAST);
+        test.later(4, () -> {
+            bar.getInventory().setItemStackForSlot(bar.getActiveSlot(), clamp, false);
+            states.crouching = true;
+            place(visitor, offset(p, UP), true, false);
+            visitor.stand(x(p) + 12, y(p), z(p));
+        });
+        test.later(9, () -> {
+            test.expect("Rail".equals(Blocks.type(world, x(p), y(p), z(p)).getId())
+                && clamp.equals(InventoryComponent.getItemInHand(store, actor)), "leaving reach cancels the native rail fitting");
+            states.crouching = true;
+            place(visitor, offset(p, UP), true, false);
+        });
+        test.later(16, () -> {
+            var type = Blocks.type(world, x(p), y(p), z(p));
+            var rotation = Blocks.rotation(world, x(p), y(p), z(p));
+            var nativePoints = type.getRailConfig(rotation.index());
+            test.expect(rail(p) != null && rail(p).kind() == ASSEMBLER && rotation.equals(facing(EAST))
+                && new ItemStack("Rail").equals(InventoryComponent.getItemInHand(store, actor)),
+                "the compact clamp takes the original heading and returns the replaced Rail · " + type.getId());
+            test.expect(nativePoints != null && nativePoints.points.length == 2
+                && Math.abs(nativePoints.points[0].point.x() - nativePoints.points[1].point.x()) > .99,
+                "the clamp exposes two native endpoints along its east-west axis");
+            if (rail(p) != null) {
+                use(p, "Rail_Kart", true, PARKED);
+                use(p, "", true, RECOVERED);
+            }
+            states.crouching = crouch;
+            if (mode != GameMode.Adventure) Player.setGameMode(actor, mode, store);
+            then.run();
+        });
     }
 
     void run(PretendPlayer visitor, Runnable then) {
@@ -168,11 +215,14 @@ record TracksideTests(SelfTest test, World world, long corner) {
         test.later(186, () -> {
             test.expect(rail(corner).kind() == CURVE && rail(corner).name().isEmpty() && RailPost.linked(world, mast) == null
                 && signal(mast) == 0, "breaking either side releases the remote connection and turns off its output");
-            bar.getInventory().setItemStackForSlot(slot, before, false);
-            if (original < 0) bar.setActiveSlot(original, ref, store);
-            visitor.stand(home.x, home.y, home.z);
             clean();
-            test.later(4, then);
+            nativeRail(visitor, () -> {
+                bar.getInventory().setItemStackForSlot(slot, before, false);
+                if (original < 0) bar.setActiveSlot(original, ref, store);
+                visitor.stand(home.x, home.y, home.z);
+                clean();
+                test.later(4, then);
+            });
         });
     }
 }

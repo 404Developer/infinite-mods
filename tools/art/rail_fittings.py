@@ -109,6 +109,10 @@ def block(name, states, build, hint, component=None, interaction="KineticRailUse
     }
     if component:
         data["BlockEntity"] = {"Components": component}
+    if name == "Cart_Assembler":
+        # The compact clamp accepts a native cart on the same centre line as straight rail.
+        data["Rail"] = {"Points": [{"Point": {"X": .5, "Y": .1, "Z": z},
+                                    "Normal": {"X": 0, "Y": 1, "Z": 0}} for z in (0, 1)]}
     variants, meshes, paints, bounds = {}, {}, {}, {}
     for state in ("", *states):
         body, boxes, clip = build(state)

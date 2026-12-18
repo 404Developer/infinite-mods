@@ -203,6 +203,12 @@ public final class TrackBuilder implements Resource<EntityStore> {
             // Select the actual rail instead. Keep building deferred to the same tick path as F.
             var motion = chunk.getComponent(index, MovementStatesComponent.getComponentType());
             boolean crouch = motion != null && motion.getMovementStates() != null && motion.getMovementStates().crouching;
+            if (valid && crouch && !LiveMirror.generating(store) && CartWorks.ASSEMBLY_TRACK.equals(item.getItemId())
+                && NativeRail.request(world, ref, player, pos, item)) {
+                event.setCancelled(true);
+                Blocks.resend(world, dest.x, dest.y, dest.z);
+                return;
+            }
             if (valid && manual && !crouch && dest.y > 0 && (selected == null || extend)) {
                 long below = offset(pos, Direction.DOWN);
                 if (at(world, below) != null && gauge == heldGauge(InventoryComponent.getItemInHand(store, ref))) {
