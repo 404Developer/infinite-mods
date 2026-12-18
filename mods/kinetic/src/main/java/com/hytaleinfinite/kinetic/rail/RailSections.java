@@ -222,7 +222,8 @@ final class RailSections {
         if (!signal && !anySignals(train.world(), origin.gauge())) return Aspect.CLEAR;
         boolean facing = signal && front == TrackPath.at(train.world(), train.head().pos()).front();
         if (origin.oneWay() && !facing) return Aspect.WRONG_WAY;
-        if (facing) {
+        // The driver can acknowledge a hold. Traffic, one-way checks and chain reservations still apply.
+        if (facing && !RailRiders.of(train.world()).keys.pass(train.head().wagon())) {
             if (origin.mode) return Aspect.HELD;
             if (Railways.high(train.world(), train.head().pos())) return Aspect.POWERED;
         }
@@ -263,7 +264,8 @@ final class RailSections {
             }
             var path = TrackPath.at(world, next);
             var from = direction.opposite();
-            var out = plan == null ? TrackPath.route(world, next, rail, from, line) : plan.exit(next, from);
+            var out = plan != null ? plan.exit(next, from) : own != null ? TrackPath.manual(own, next, rail, from)
+                : TrackPath.route(world, next, rail, from, line);
             if (out == null || out != path.exit(rail, from, false) && out != path.exit(rail, from, true)) {
                 return Aspect.EXIT_BLOCKED;
             }

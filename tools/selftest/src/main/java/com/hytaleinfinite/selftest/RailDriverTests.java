@@ -1038,6 +1038,78 @@ final class RailDriverTests {
             key(player, "Reverse", false);
             bar.setActiveSlot(before, actor, actor.getStore());
             tidy();
+            test.later(4, () -> junction(player, false, () -> junction(player, true, then)));
+        });
+    }
+
+    private void junction(PretendPlayer player, boolean left, Runnable then) {
+        int turn = left ? -1 : 1;
+        String side = left ? "Left" : "Right";
+        var direction = left ? NORTH : SOUTH;
+        int end = LINE + 3 * turn;
+        clear(3, LINE - 4, 12, LINE + 4);
+        for (int i = 4; i <= 11; i++) {
+            int kind = switch (i) {
+                case 5, 11 -> Rail.STOP;
+                case 7 -> Rail.SIGNAL;
+                case 9 -> Rail.SWITCH;
+                default -> Rail.STRAIGHT;
+            };
+            rail(i, LINE, kind, EAST);
+        }
+        for (int j = 1; j <= 3; j++) rail(9, LINE + j * turn, j == 3 ? Rail.STOP : Rail.STRAIGHT, direction);
+        for (int i = 4; i <= 7; i++) put(i, 0, LINE + 2, "Rock_Stone");
+        platform(player, LINE, 5.5);
+        test.later(5, () -> {
+            if (left) test.expect(use(9, LINE, "", true) == LEFT, "mirror the junction for the return run");
+            test.expect(use(7, LINE, "", false) == HOLD, "set a manual red before the points");
+            test.expect(use(9, LINE + turn, Railways.WAGON, true) == PARKED, "block the branch with a parked car");
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED && fit(5, LINE, hand(CAB, 1)),
+                "park a fresh driving stand on the approach");
+            RailDispatch.name(world, BlockPos.pack(x + 9, y, z + end), "Quay");
+        });
+        test.later(11, () -> {
+            press(player, LINE, 0);
+            tap(player, "Toggle");
+        });
+        test.later(16, () -> {
+            test.expect(throttle(LINE) == 9, "cab armed at the approach");
+            platform(player, LINE, 7.5);
+            key(player, "Ahead", true);
+        });
+        test.later(23, () -> {
+            tap(player, "Dock");
+            key(player, "Ahead", false);
+            key(player, side, true);
+        });
+        test.later(55, () -> {
+            test.expect(cab() == 7 && at(7, LINE).phase() == 0 && command(LINE) == 1
+                && player.cab.getOrDefault("Order", "").contains(side)
+                && player.cab.getOrDefault("Order", "").contains("Docking"),
+                "Space continues toward the next station but respects the red · " + player.cab);
+            key(player, "Pass", true);
+        });
+        test.later(68, () -> {
+            test.expect(cab() == 7 && at(7, LINE).phase() == 0 && at(9, LINE + turn).parked(),
+                "acknowledging red does not overrun the occupied section");
+            test.expect(use(9, LINE + turn, "", true) == RECOVERED, "clear the branch for the driver");
+        });
+        test.later(88, () -> key(player, "Pass", false));
+        test.later(104, () -> key(player, side, false));
+        test.later(153, () -> {
+            var stop = at(9, end);
+            test.expect(stop.parked() && stop.phase() == 0 && stop.heading() == direction && !at(11, LINE).occupied()
+                && at(7, LINE).mode() && "Quay".equals(player.cab.get("Track")),
+                side + " steers without changing the switch and parks exactly at the branch stop · " + player.cab);
+            tap(player, "Toggle");
+        });
+        test.later(158, () -> {
+            test.expect(player.cab.isEmpty(), "toggle releases keyboard control at the station");
+            if (at(9, end).parked()) {
+                fit(9, end, hand("", 0));
+                use(9, end, "", true);
+            }
+            clear(3, LINE - 4, 12, LINE + 4);
             test.later(4, then);
         });
     }

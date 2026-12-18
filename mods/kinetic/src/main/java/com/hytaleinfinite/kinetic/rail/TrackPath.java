@@ -133,6 +133,28 @@ record TrackPath(Direction front, Direction right) {
     }
 
     @Nullable
+    static Direction manual(Train train, long pos, Rail rail, Direction from) {
+        World world = train.world();
+        Wagon lead = train.head().wagon();
+        if (rail.kind() == SWITCH) {
+            TrackPath path = at(world, pos);
+            if (from == path.front.opposite()) {
+                var claimed = lead.reservation;
+                if (claimed != null && claimed.length > 1 && claimed[0] == pos) {
+                    // A chain signal has already cleared this route. Hold its branch until the rear clears.
+                    for (var exit : java.util.List.of(path.front, path.branch(rail))) {
+                        if (RailGrade.step(world, pos, exit) == claimed[1]) return exit;
+                    }
+                    return null;
+                }
+                int steer = RailRiders.of(world).keys.steer(lead);
+                if (steer != 0) return path.exit(rail, from, rail.left() == (steer < 0));
+            }
+        }
+        return route(world, pos, rail, from, lead.line);
+    }
+
+    @Nullable
     static Direction route(Train train, long pos, Rail rail, Direction from) {
         World world = train.world();
         Wagon car = train.head().wagon();
@@ -149,7 +171,7 @@ record TrackPath(Direction front, Direction right) {
             return car.nextExit == joint.exit(rail, from, false) || car.nextExit == joint.exit(rail, from, true)
                 ? car.nextExit : null;
         }
-        if (order == null || RailRiders.driven(train)) return route(world, pos, rail, from, car.line);
+        if (order == null || RailRiders.driven(train)) return manual(train, pos, rail, from);
         if (order.plan != null && order.plan.gauge() != rail.gauge()) order.plan = null;
         // A save can straddle a joint. Recover the intended turnout before completing the crossing.
         if (order.plan == null && order.next() != null && car.phase > 0) {

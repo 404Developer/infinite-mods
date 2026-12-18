@@ -27,7 +27,7 @@ import javax.annotation.Nullable;
 final class CabKeys {
     private static final String PREFIX = "Kinetic_Drive_";
     private static final int STEPS = 18;
-    private enum Key { Toggle, Ahead, Reverse, Raise, Reduce, Horn }
+    private enum Key { Toggle, Ahead, Reverse, Raise, Reduce, Horn, Left, Right, Dock, Pass }
     private final Map<Ref<EntityStore>, Driver> people = new HashMap<>();
     private final Map<Wagon, Driver> owners = new IdentityHashMap<>();
 
@@ -92,6 +92,29 @@ final class CabKeys {
         }
     }
 
+    boolean pass(Wagon wagon) {
+        var driver = owners.get(wagon);
+        return driver != null && driver.held(Key.Pass);
+    }
+
+    int steer(Wagon wagon) {
+        var driver = owners.get(wagon);
+        return driver == null ? 0 : driver.steer();
+    }
+
+    /** Reaching a station consumes the order, even when the operator is still holding Ahead. */
+    boolean dock(Train train) {
+        var head = train.head();
+        var driver = owners.get(head.wagon());
+        if (driver == null || !driver.dock || !driver.departed && driver.origin == head.pos()) return false;
+        driver.dock = false;
+        driver.direction = 0;
+        driver.down &= ~(1 << Key.Ahead.ordinal() | 1 << Key.Reverse.ordinal());
+        RailRiders.of(train.world()).drive(train, driver.wagon, driver.board, 0);
+        Railways.sound(train.world(), head.pos(), "Brake");
+        return true;
+    }
+
     boolean busy(Wagon wagon) { return owners.containsKey(wagon); }
     int throttle(Wagon wagon) {
         var driver = owners.get(wagon);
@@ -116,7 +139,17 @@ final class CabKeys {
         long refresh;
         final RailRide ride;
         int down, direction, step = STEPS / 2;
-        boolean active, quit, horn, toggle;
+        boolean active, quit, horn, toggle, dock, departed;
+        long origin;
+
+        int steer() { return (held(Key.Right) ? 1 : 0) - (held(Key.Left) ? 1 : 0); }
+
+        String controls() {
+            String turn = steer() < 0 ? "Left" : steer() > 0 ? "Right" : "";
+            if (dock) turn = turn.isEmpty() ? "Docking" : turn + " · Docking";
+            if (held(Key.Pass)) turn = turn.isEmpty() ? "Pass" : turn + " · Pass";
+            return turn;
+        }
 
         Driver(World world, Ref<EntityStore> actor, PlayerRef player, Train train, Wagon wagon, RailSeat board) {
             this.world = world;
@@ -145,6 +178,17 @@ final class CabKeys {
                 case Raise -> adjust(1);
                 case Reduce -> adjust(-1);
                 case Horn -> horn = true;
+                case Dock -> {
+                    if (dock) dock = false;
+                    else if (direction != 0) {
+                        var train = current();
+                        if (train != null) {
+                            dock = true;
+                            origin = train.head().pos();
+                            departed = train.head().wagon().phase < 0;
+                        }
+                    }
+                }
                 default -> {}
             }
         }
@@ -180,6 +224,11 @@ final class CabKeys {
                 horn = false;
             }
             int request = (held(Key.Ahead) ? 1 : 0) - (held(Key.Reverse) ? 1 : 0);
+            if (dock) {
+                departed |= train.head().pos() != origin;
+                if (request == -direction || held(Key.Ahead) && held(Key.Reverse)) dock = false;
+                else request = direction;
+            }
             if (direction != 0 && !wagon.manual) return false;
             if (direction != request) {
                 if (!riders.drive(train, wagon, board, request)) return false;
@@ -187,7 +236,7 @@ final class CabKeys {
             }
             if (world.getTick() >= refresh) {
                 refresh = world.getTick() + Math.max(1, world.getTps() / 6);
-                CabHud.display(body, player, train, step, direction, "");
+                CabHud.display(body, player, train, step, direction, controls());
             }
             return true;
         }
