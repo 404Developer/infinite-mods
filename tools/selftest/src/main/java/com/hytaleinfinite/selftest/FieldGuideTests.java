@@ -148,6 +148,10 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         topics("deposit", "Item_Hatch");
         topics("pinning", "Crafting_Plan");
         topics("shelves", "Drafting_Table");
+        topics("fittings", "Fluid_Pipe", "Glass_Fluid_Pipe", "Encased_Fluid_Pipe");
+        topics("outlets", "Basin_Sponge", "Soaked_Sponge");
+        topics("screens", "Mist_Screen", "Ember_Screen", "Kiln_Screen");
+        topics("haunting", "Ember_Cage", "Veil_Brazier", "Veil_Bell");
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null

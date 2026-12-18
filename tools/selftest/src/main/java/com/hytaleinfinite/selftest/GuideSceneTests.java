@@ -62,6 +62,32 @@ record GuideSceneTests(SelfTest test) {
                             && GuideScene.frame(lesson, 2, 4.5).pieces().getLast().center().x == 1.5,
                         "export keeps the drawing and import brings a scroll to the printer");
                 }
+                case "outlets" -> {
+                    var end = GuideScene.frame(lesson, 2, 4).pieces();
+                    test.expect(GuideScene.frame(lesson, 0, 4.5).pieces().getLast().center().y < 0
+                            && end.stream().anyMatch(p -> p.item().equals("Kinetic_Zinc_Bar"))
+                            && end.getLast().item().equals("Kinetic_Soaked_Sponge"),
+                        "a working outlet drops one block and a soaked sponge leaves solid items");
+                }
+                case "fittings" -> {
+                    var before = GuideScene.frame(lesson, 2, .5).pieces();
+                    var after = GuideScene.frame(lesson, 2, 3).pieces();
+                    test.expect(before.stream().anyMatch(p -> p.state().equals("Pipe50"))
+                            && after.stream().anyMatch(p -> p.state().equals("Pipe48")),
+                        "closing the upper pipe leaves the two horizontal sockets");
+                }
+                case "screens" -> {
+                    test.expect(GuideScene.frame(lesson, 0, 4).pieces().getLast().item().equals("Ingredient_Dough")
+                            && GuideScene.frame(lesson, 1, 4).pieces().getLast().item().equals("Kinetic_Grain_Roll")
+                            && GuideScene.frame(lesson, 2, 4).pieces().getLast().item().equals("Kinetic_Zinc_Bar"),
+                        "one depot shows the washed, baked and smelted products");
+                }
+                case "haunting" -> {
+                    test.expect(GuideScene.frame(lesson, 0, 1.8).pieces().getFirst().state().equals("Coals")
+                            && GuideScene.frame(lesson, 0, 4).pieces().getFirst().state().equals("Veil")
+                            && GuideScene.frame(lesson, 1, 4).pieces().getLast().item().equals("Kinetic_Veil_Bell"),
+                        "the blue flame changes the bell after switching fuels");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

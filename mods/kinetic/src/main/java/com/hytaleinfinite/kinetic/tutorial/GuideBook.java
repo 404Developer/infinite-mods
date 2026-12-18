@@ -84,6 +84,10 @@ public final class GuideBook {
             case "Kinetic_Item_Hatch" -> "deposit";
             case "Kinetic_Crafting_Plan" -> "pinning";
             case "Kinetic_Drafting_Table" -> "shelves";
+            case "Kinetic_Fluid_Pipe", "Kinetic_Glass_Fluid_Pipe", "Kinetic_Encased_Fluid_Pipe" -> "fittings";
+            case "Kinetic_Basin_Sponge", "Kinetic_Soaked_Sponge" -> "outlets";
+            case "Kinetic_Mist_Screen", "Kinetic_Ember_Screen", "Kinetic_Kiln_Screen" -> "screens";
+            case "Kinetic_Ember_Cage", "Kinetic_Veil_Brazier", "Kinetic_Veil_Bell" -> "haunting";
             default -> construction(block);
         };
         Lesson first = null;
@@ -938,6 +942,42 @@ public final class GuideBook {
                 "Export stores the drawing in that file. Use the page buttons to browse more than ten files. A shared shelf is read-only."),
             step("Blueprint_Printer", "Import",
                 "Choose a saved file. Import it onto a blank Blueprint, then take the new scroll to a printer to check the supplies.")),
+        lesson("outlets", "Basin outlets", Section.PRODUCTION, Scene.PIPE,
+            "basin spout automatic hold route wrench product filter sorting liquid water soaked sponge smoke",
+            "Wrench the top to hold the contents. Repeat the same choice to return to automatic routing.",
+            step("Basin", "Cascade",
+                "Put the next Basin beside the first and one block lower. Keep the space above it clear. Wrench the side of the upper bowl to aim its spout."),
+            step("Item_Filter", "Product",
+                "Crouch and press F with an item, a liquid sample or a card to choose which recipes can finish. Crouch and press F empty-handed to clear the rule."),
+            step("Basin_Sponge", "Dry out",
+                "A Basin Sponge destroys all liquid in the bowl and leaves the items. Pump out anything worth saving first. Smoke the Soaked Sponge to reuse it.")),
+        lesson("fittings", "Fitting pipes", Section.SUPPLY, Scene.PIPE,
+            "mechanical fluid pipe fitting wrench covered sight glass branch brace encased casing open end",
+            "Use the wrench with primary attack to take a fitting off the pipe.",
+            step("Fluid_Pipe", "Open end",
+                "Connect a pipe to a pump. On a pipe with only one connection, wrench the opposite end to work with a world source. Wrench it again to close."),
+            step("Glass_Fluid_Pipe", "Sight glass",
+                "Use primary attack with a wrench on a straight run to add a window. Wrench one end to close it. Keep a plain pipe at each bend."),
+            step("Encased_Fluid_Pipe", "Branches",
+                "Fit a casing over a joint to keep its present branches. Wrench individual faces to reconnect or isolate them. A brace holds a pipe straight.")),
+        lesson("screens", "Treating a stream", Section.PRODUCTION, Scene.HEAT,
+            "fan air smelt smoke wash cloth ore flour water dough zinc grit mist kiln screen",
+            "Put the screen between the blowing Fan and the Depot. Keep the path clear.",
+            step("Mist_Screen", "Wash",
+                "Set flour on the Depot in a stream that passes through a Mist Screen. The water turns the flour into dough."),
+            step("Ember_Screen", "Bake",
+                "Replace the screen with an Ember Screen and set down a Raw Roll. Take the Grain Roll off the Depot after baking."),
+            step("Kiln_Screen", "Smelt",
+                "Use a Kiln Screen for Zinc Grit. The hot stream makes a Zinc Bar and destroys items it cannot smelt. Keep unrelated goods away.")),
+        lesson("haunting", "A cold flame", Section.PRODUCTION, Scene.HEAT,
+            "veil brazier haunt convert workshop bell light spawning grounds cage charcoal void essence",
+            "A placed bell scans ten blocks. Carry the bell for a three-block watch.",
+            step("Ember_Cage", "Light",
+                "Set an Ember Cage in the air from a Fan. Press F with Charcoal for smoke or Void Essence for a haunting flame. Press F empty-handed to put it out."),
+            step("Veil_Brazier", "Haunt",
+                "A Veil Brazier also gives the stream a cold flame. Leave a Workshop Bell on the Depot beyond it. Collect the Veil Bell."),
+            step("Veil_Bell", "Ring",
+                "Place and ring the Veil Bell to mark dim spawning grounds. Check the floor around each mark. The bell recharges in 3.25 seconds.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",
