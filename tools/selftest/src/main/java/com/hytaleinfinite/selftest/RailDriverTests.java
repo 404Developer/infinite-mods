@@ -10,6 +10,8 @@ import com.hypixel.hytale.component.ArchetypeChunk;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.math.vector.Rotation3f;
@@ -393,9 +395,12 @@ final class RailDriverTests {
 
     /** Native Use supplies a prop. Aim from the applied pose even when the next input is pending. */
     private Attempt hit(Ref<EntityStore> actor, int row, String id, Vector3d point, boolean deny) {
-        var attempt = new Attempt(actor, deny);
         // The compact passenger chair is one car west of the panel, even after changing ends.
-        double column = cabPosition(row) - (SEAT.equals(id) ? 1 : 0);
+        return hit(actor, row, id, point, deny, cabPosition(row) - (SEAT.equals(id) ? 1 : 0));
+    }
+
+    private Attempt hit(Ref<EntityStore> actor, int row, String id, Vector3d point, boolean deny, double column) {
+        var attempt = new Attempt(actor, deny);
         if (!Double.isFinite(column)) return attempt;
         var store = actor.getStore();
         var model = store.getComponent(actor, ModelComponent.getComponentType());
@@ -1291,7 +1296,61 @@ final class RailDriverTests {
                 && player.particles().stream().filter(p -> p.startsWith("Kinetic_Fan_Smoke ")).count() > 6,
                 "one collision flash and lingering smoke with both trains accounted for · " + count);
             prepare();
-            then.run();
+            visitors(player, then);
+        });
+    }
+
+    private void visitors(PretendPlayer player, Runnable then) {
+        platform(player, LINE, 5.5);
+        for (int i = 3; i <= 13; i++) {
+            for (int j = -1; j <= 1; j++) put(i, -1, LINE + j, "Rock_Stone");
+            rail(i, LINE, i == 10 ? Rail.POWERED : Rail.STRAIGHT, EAST);
+        }
+        put(4, -1, 19, "Rock_Stone");
+        put(4, 0, 19, SEAT);
+        test.later(5, () -> {
+            test.expect(use(5, LINE, Railways.WAGON, true) == PARKED && fit(5, LINE, hand(SEAT, 1)),
+                "park a wagon with a free chair");
+            var store = world.getEntityStore().getStore();
+            var a = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + 5.5, y + .32, z + LINE + .5), new Rotation3f());
+            var b = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + 4.5, y + .39, z + 19.5), new Rotation3f());
+            if (!test.expect(a != null && b != null, "spawn two native visitors")) {
+                then.run();
+                return;
+            }
+            var bird = a.first();
+            var fixed = b.first();
+            test.expect(!RailRiders.board(world, bird, x + 4, y, z + 19), "an animal cannot board from a distance");
+            test.later(11, () -> {
+                pivot = null;
+                var names = RailRiders.seatedNames(world, BlockPos.pack(x + 5, y, z + LINE));
+                test.expect(at(5, LINE).parked() && mounted(bird) && List.of("Chicken").equals(names),
+                    "an animal walking onto a parked cart rides without releasing the brake · " + names);
+                test.expect(RailRiders.riding(world, fixed) && "Occupied".equals(Blocks.state(world, x + 4, y, z + 19)),
+                    "a small animal walking over a fixed chair is seated");
+                put(4, 0, 19, "air");
+                test.expect(!fit(5, LINE, hand("", 0)) && use(5, LINE, "", false) == RELEASED,
+                    "a seated creature prevents stripping its chair but can take the train");
+            });
+            test.later(43, () -> {
+                test.expect(!RailRiders.riding(world, fixed) && fixed.isValid()
+                    && store.getComponent(fixed, MountedComponent.getComponentType()) == null, "removing the chair frees its visitor");
+                if (fixed.isValid()) store.removeEntity(fixed, RemoveReason.REMOVE);
+                test.expect(bird.isValid() && position(bird) > 6 && mounted(bird), "the passenger follows its wagon in transit · " + (bird.isValid() ? position(bird) : "lost"));
+                platform(player, LINE, 10.5);
+            });
+            test.later(95, () -> {
+                test.expect(at(10, LINE).occupied() && mounted(bird), "the creature stays mounted through braking · " + (bird.isValid() ? position(bird) : "lost"));
+                var result = hit(player.ref().getReference(), LINE, SEAT, new Vector3d(0, -4, 0), false, 10.5);
+                test.expect(result.used, "aim at the occupied chair and press F to release the animal");
+            });
+            test.later(102, () -> {
+                test.expect(bird.isValid() && clear(bird) && !RailRiders.board(world, bird, x + 10, y, z + LINE),
+                    "the bird is free and cannot be recaptured immediately");
+                if (bird.isValid()) store.removeEntity(bird, RemoveReason.REMOVE);
+                prepare();
+                then.run();
+            });
         });
     }
 

@@ -20,6 +20,7 @@ import com.hypixel.hytale.server.core.modules.entity.tracker.NetworkId;
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hytaleinfinite.api.item.ItemDisplays;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -53,16 +54,30 @@ public final class PassengerMount {
     }
 
     public static boolean available(World world, Ref<EntityStore> ref) {
+        return available(world, ref, false);
+    }
+
+    public static boolean available(World world, Ref<EntityStore> ref, boolean allowCreature) {
         var store = world.getEntityStore().getStore();
         if (!ref.isValid() || ref.getStore() != store || interrupted(ref) || MountPlugin.getInstance() == null) return false;
         var actor = store.getComponent(ref, Player.getComponentType());
-        return actor != null && actor.getMountEntityId() <= 0
-            && store.getComponent(ref, MountedComponent.getComponentType()) == null;
+        if (store.getComponent(ref, MountedComponent.getComponentType()) != null) return false;
+        if (actor != null) return actor.getMountEntityId() <= 0;
+        if (!allowCreature || store.getComponent(ref, MountedByComponent.getComponentType()) != null) return false;
+        var npc = store.getComponent(ref, NPCComponent.getComponentType());
+        return npc != null && !npc.isReserved() && !npc.isDespawning()
+            && store.getComponent(ref, TransformComponent.getComponentType()) != null;
     }
 
     @Nullable
     public static PassengerMount attach(World world, Ref<EntityStore> rider, Vector3d feet, float yaw) {
-        if (!available(world, rider) || rider.getStore().isProcessing()) return null;
+        return attach(world, rider, feet, yaw, false);
+    }
+
+    @Nullable
+    @SuppressWarnings("deprecation") // Mount creation must wait until entity iteration finishes.
+    public static PassengerMount attach(World world, Ref<EntityStore> rider, Vector3d feet, float yaw, boolean allowCreature) {
+        if (!available(world, rider, allowCreature) || rider.getStore().isProcessing()) return null;
         var store = rider.getStore();
         var parent = ItemDisplays.spawn(store, new ItemDisplays.Shown(PIVOT, feet, yaw, 2f));
         if (parent == null || !parent.isValid()) return null;
@@ -98,13 +113,14 @@ public final class PassengerMount {
         return mount != null && pivot.equals(mount.getMountedToEntity());
     }
 
-    private boolean samePlayer() {
+    private boolean sameRider() {
         var actor = rider.getStore().getComponent(rider, Player.getComponentType());
-        return actor != null && (actor.getMountEntityId() <= 0 || actor.getMountEntityId() == network);
+        if (actor != null) return actor.getMountEntityId() <= 0 || actor.getMountEntityId() == network;
+        return rider.getStore().getComponent(rider, NPCComponent.getComponentType()) != null;
     }
 
     public boolean valid() {
-        if (!rider.isValid() || !pivot.isValid() || !samePlayer() || !ownMount() || interrupted(rider)) {
+        if (!rider.isValid() || !pivot.isValid() || !sameRider() || !ownMount() || interrupted(rider)) {
             return false;
         }
         var store = rider.getStore();
@@ -116,6 +132,7 @@ public final class PassengerMount {
 
     /** A crouch already held on entry cannot immediately eject the new passenger. */
     public boolean crouched() {
+        if (rider.getStore().getComponent(rider, Player.getComponentType()) == null) return false;
         var movement = rider.getStore().getComponent(rider, MovementStatesComponent.getComponentType());
         if (movement == null || movement.getMovementStates() == null) return false;
         if (!movement.getMovementStates().crouching) crouchReady = true;
@@ -136,7 +153,12 @@ public final class PassengerMount {
         var actor = store.getComponent(rider, TransformComponent.getComponentType());
         // Mirror the pivot in the server's spatial index without sending a stream of player teleports.
         if (!actor.getPosition().equals(feet, 1e-6)) actor.setPosition(new Vector3d(feet));
-        store.getComponent(rider, Player.getComponentType()).setCurrentFallDistance(0);
+        var player = store.getComponent(rider, Player.getComponentType());
+        if (player != null) player.setCurrentFallDistance(0);
+        else {
+            var velocity = store.getComponent(rider, Velocity.getComponentType());
+            if (velocity != null) velocity.setZero();
+        }
     }
 
     private void settle(boolean aboard) {
@@ -144,11 +166,11 @@ public final class PassengerMount {
         var player = store.getComponent(rider, Player.getComponentType());
         var velocity = store.getComponent(rider, Velocity.getComponentType());
         if (velocity != null) {
-            player.resetVelocity(velocity);
+            if (player != null) player.resetVelocity(velocity);
             velocity.setZero();
             velocity.setClient(0, 0, 0);
         }
-        player.setCurrentFallDistance(0);
+        if (player != null) player.setCurrentFallDistance(0);
         var movement = store.getComponent(rider, MovementStatesComponent.getComponentType());
         if (movement != null && movement.getMovementStates() != null) {
             var states = new MovementStates(movement.getMovementStates());
@@ -165,7 +187,7 @@ public final class PassengerMount {
             if (!rider.isValid()) return false;
             var store = rider.getStore();
             if (ownMount()) store.removeComponent(rider, MountedComponent.getComponentType());
-            if (!samePlayer() || store.getComponent(rider, MountedComponent.getComponentType()) != null) return false;
+            if (!sameRider() || store.getComponent(rider, MountedComponent.getComponentType()) != null) return false;
             if (disembark && last != null && !interrupted(rider)) {
                 var actor = store.getComponent(rider, TransformComponent.getComponentType());
                 if (actor != null && actor.getPosition().distanceSquared(last) < 4) {

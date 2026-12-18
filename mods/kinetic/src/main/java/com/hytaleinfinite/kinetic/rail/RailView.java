@@ -6,6 +6,8 @@ import com.hypixel.hytale.server.core.modules.entity.component.HeadRotation;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
+import com.hytaleinfinite.api.entity.Creatures;
 import org.joml.Vector3d;
 
 /** Passenger orientation follows bends while leaving the direction of gaze up to the player. */
@@ -37,6 +39,10 @@ final class RailView {
     static void stepOff(Ref<EntityStore> rider, TransformComponent body, Vector3d at) {
         var store = rider.getStore();
         var head = store.getComponent(rider, HeadRotation.getComponentType());
+        if (store.getComponent(rider, NPCComponent.getComponentType()) != null) {
+            Creatures.put(store.getExternalData().getWorld(), rider, at);
+            return;
+        }
         var move = Teleport.createForPlayer(at, body.getRotation());
         if (head != null) move.setHeadRotation(new Rotation3f(head.getRotation()));
         body.teleportPosition(at);

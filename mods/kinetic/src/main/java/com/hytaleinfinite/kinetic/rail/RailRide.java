@@ -35,13 +35,13 @@ final class RailRide {
     }
 
     static boolean interrupted(Ref<EntityStore> ref) { return PassengerMount.interrupted(ref); }
-    static boolean available(World world, Ref<EntityStore> ref) { return PassengerMount.available(world, ref); }
+    static boolean available(World world, Ref<EntityStore> ref) { return PassengerMount.available(world, ref, true); }
 
     @Nullable
     static RailRide attach(World world, Ref<EntityStore> rider, long pos, @Nullable Wagon wagon,
                            RailSeat seat, RailSeat.Pose pose) {
         if (!RailRiders.isChair(seat.id())) return null;
-        var mount = PassengerMount.attach(world, rider, pose.feet(), pose.yaw());
+        var mount = PassengerMount.attach(world, rider, pose.feet(), pose.yaw(), true);
         if (mount == null) return null;
         try {
             RailView.face(rider, pose.yaw());

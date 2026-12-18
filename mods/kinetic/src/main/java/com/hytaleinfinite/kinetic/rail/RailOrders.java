@@ -119,7 +119,8 @@ public final class RailOrders {
         }
 
         Train train = Train.find(world, pos, rail);
-        if (train == null || RailDispatch.aboard(train)) return Result.BUSY;
+        if (train == null || (empty && !crouching ? RailRiders.playersAboard(train) : RailDispatch.aboard(train)))
+            return Result.BUSY;
         Wagon lead = train.head().wagon();
         if (empty && !crouching) {
             if (CouplerTakeup.active(train)) return Result.BUSY;
