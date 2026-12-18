@@ -95,7 +95,11 @@ final class RailTransfer {
                 || TrackPath.at(world, pos).exit(rail, heading.opposite(), false) != heading
                 || TrackPath.reserved(world, pos, pos) || RailSections.reserved(world, pos, rail, train)) return null;
             var preview = train == null ? payload.get(i) : payload.get(i).copy();
+            // The wagon codec sets the brake for a live manual order. A keyboard session
+            // cannot survive the handoff. Automatic services stay free to depart.
+            boolean brake = preview.parked;
             orient(preview, heading);
+            if (train == null) preview.parked = brake;
             cars.add(new Train.Car(pos, rail, preview));
         }
         var projection = new Train(world, cars);

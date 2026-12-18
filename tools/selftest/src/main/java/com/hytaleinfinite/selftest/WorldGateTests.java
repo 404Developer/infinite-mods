@@ -106,6 +106,7 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
     }
 
     private void passenger(World other, Runnable finish) {
+        boolean manual = "gateCab".equals(System.getProperty("infinite.test"));
         var visitor = new PretendPlayer();
         visitor.join();
         test.when(visitor::hasJoined, 350, () -> {
@@ -118,17 +119,31 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                 hand.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Seat"));
                 test.expect(use(world, 0, new ItemStack(Railways.WAGON), true) == RailOrders.Result.PARKED
                     && RailRiders.fitting(world, x, y, z, hand, (short) 0), "equip a passenger wagon at the gate");
-                visitor.stand(x + .5, y + 1, z + 1.5);
+                if (manual) {
+                    test.expect(RailRiders.fitting(world, x, y, z, hand, (short) 0)
+                        && use(world, 0, new ItemStack(Railways.WAGON), false) == RailOrders.Result.COUPLED
+                        && RailRiders.fitting(world, x - 1, y, z, hand, (short) 0), "seat the driver behind a coupled cab");
+                    hand.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Train_Controls"));
+                    test.expect(RailRiders.fitting(world, x, y, z, hand, (short) 0), "fit the controls");
+                }
+                int chair = manual ? x - 1 : x;
+                visitor.stand(chair + .5, y + 1, z + 1.5);
                 visitor.nextWorld();
                 var id = other.getWorldConfig().getUuid();
-                test.expect(RailRiders.board(world, visitor.ref().getReference(), x, y, z), "board and release the wagon");
+                test.expect(RailRiders.board(world, visitor.ref().getReference(), chair, y, z), "board the wagon");
+                if (manual) test.expect(RailRiders.operate(world, x, y, z, 1), "drive the consist through the gate");
                 test.when(() -> visitor.arrived(id), 260, () -> {
                     test.expect(visitor.arrived(id) && !rail(world, 0).occupied(), "transfer the live passenger with the train");
-                    test.later(105, () -> on(other, () -> {
+                    Runnable ride = () -> test.later(105, () -> on(other, () -> {
                         var player = visitor.ref();
                         return player != null && id.equals(player.getWorldUuid()) && player.getReference() != null
                             && RailRiders.riding(other, player.getReference()) && rail(other, 4).occupied();
                     }, "reboard the same seat and ride down the receiving track", finish));
+                    if (!manual) ride.run();
+                    else test.later(28, () -> on(other, () -> rail(other, 0).parked() && rail(other, -1).parked()
+                            && RailRiders.command(other, x, y, z) == 0 && RailRiders.riding(other, visitor.ref().getReference())
+                            && RailRiders.operate(other, x, y, z, 1),
+                        "a manual crossing requires fresh input at the new cab before it moves", ride));
                 });
             });
         });
@@ -241,7 +256,8 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                     "an ambiguous third station closes the link");
                 test.expect(RailGates.configure(world, second, owner, false)
                     && RailGates.status(world, pos()).startsWith("Gate linked"), "removing the extra gate restores the pair");
-                if ("gateRide".equals(System.getProperty("infinite.test"))) passenger(other, finish);
+                if ("gateRide".equals(System.getProperty("infinite.test")) || "gateCab".equals(System.getProperty("infinite.test")))
+                    passenger(other, finish);
                 else freight(other, finish);
             });
         });

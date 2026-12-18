@@ -155,12 +155,11 @@ public final class GateTransit implements Resource<ChunkStore> {
         var world = train.world();
         var source = RailGates.end(world, head.pos(), head.rail());
         if (source == null || !crossing(train)) return "Gate disabled";
-        if (RailRiders.driven(train)) return "Release the controls before crossing";
         var guests = GatePassengers.riders(train);
         if (guests == null) return "Clear the seats before crossing";
         for (var car : train.cars()) {
             var w = car.wagon();
-            if (w.manual || w.phase != 0 || w.body != null && w.body.standing != 0) return "Clear the train before crossing";
+            if (w.phase != 0 || w.body != null && w.body.standing != 0) return "Clear the train before crossing";
         }
         var queue = of(world);
         if (queue.pending.containsKey(source.pos()) || queue.pending.size() >= MAX_PENDING) return "Gate in use";
@@ -237,7 +236,6 @@ public final class GateTransit implements Resource<ChunkStore> {
         if (seating == null) return null;
         for (var car : train.cars()) {
             var w = car.wagon();
-            w.parked = false;
             w.fromGate = true;
             w.dwell = Wagon.SERVED;
             w.lastTick = world.getTick();
