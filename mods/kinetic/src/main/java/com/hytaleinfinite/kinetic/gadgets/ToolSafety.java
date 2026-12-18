@@ -25,7 +25,7 @@ final class ToolSafety {
     static boolean buildable(String id) {
         if (id.isEmpty() || id.length() > 96 || !(id.startsWith("Rock_") || id.startsWith("Wood_")
                 || id.startsWith("Soil_") || id.startsWith("Glass_") || id.startsWith("Metal_")
-                || id.startsWith("Cloth_Block_") || id.startsWith("Kinetic_Riveted_"))) return false;
+                || id.startsWith("Cloth_Block_") || WrenchParts.trim(id))) return false;
         Item item = Item.getAssetMap().getAsset(id);
         if (item == null || item.isState() || !item.hasBlockType() || !id.equals(item.getBlockId())) return false;
         var type = BlockType.getAssetMap().getAsset(id);

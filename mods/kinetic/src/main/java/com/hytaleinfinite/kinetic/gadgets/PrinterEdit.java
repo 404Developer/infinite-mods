@@ -35,7 +35,7 @@ public final class PrinterEdit {
         long pos = BlockPos.pack(target.x, target.y, target.z);
         var before = ToolPlan.block(world, pos);
         if (before == null || before.empty() || Blocks.withoutState(before.type()) != expected
-                || expected.getVariantRotation() != VariantRotation.None && !before.rotation().equals(rotation)
+                || expected.getVariantRotation() != VariantRotation.None && !Blocks.joining(expected) && !before.rotation().equals(rotation)
                 || Blocks.spaces(world, target.x, target.y, target.z).length != 1) return null;
         return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(BlockType.EMPTY, RotationTuple.NONE)));
     }
@@ -72,6 +72,7 @@ public final class PrinterEdit {
         var to = edit.after();
         if (edit.before().empty()) return Blocks.place(world, at.x, at.y, at.z, to.id(), to.rotation());
         if (!ToolEdits.write(world, edit, to)) return false;
+        ToolEdits.refreshJoins(world, edit);
         if (!creative) DroppedItems.scatter(world, x, y, z, ToolEdits.drops(edit.before()));
         return true;
     }

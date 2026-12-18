@@ -11,6 +11,8 @@ import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil;
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.builtin.StairLikeConnectedBlockRuleSet;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
@@ -296,15 +298,54 @@ public final class Blocks {
             }
             blockId = BlockType.getAssetMap().getIndex(id);
         }
-        BlockSection before = REPLACED.isEmpty() ? null
-            : world.getChunkStore().getStore().getComponent(section, BlockSection.getComponentType());
-        boolean occupied = before != null && before.get(x, y, z) != BlockType.EMPTY_ID;
+        BlockSection before = world.getChunkStore().getStore().getComponent(section, BlockSection.getComponentType());
+        int previous = before == null ? BlockType.EMPTY_ID : before.get(x, y, z);
+        boolean occupied = previous != BlockType.EMPTY_ID;
         boolean changed = BlockOperations.setBlock(
             world.getChunkStore(), section, x, y, z, blockId, type, rotation, FillerBlockUtil.NO_FILLER, settings);
         if (changed && occupied) {
             replaced(world, BlockPos.pack(x, y, z));
         }
+        if (changed) refreshJoins(world, x, y, z, occupied ? BlockType.getAssetMap().getAsset(previous) : null, type);
         return changed;
+    }
+
+    /** Re-evaluate simple connected building shapes after a committed edit. Bulk edits must wait
+     * until all cells passed verification, so a new corner cannot invalidate an adjacent write. */
+    public static void refreshJoins(World world, int x, int y, int z, @Nullable BlockType old, @Nullable BlockType placed) {
+        if (!joining(placed) && !joining(old)) return;
+        refreshJoin(world, x, y, z);
+        for (var side : Direction.ALL) refreshJoin(world, x + side.dx, y + side.dy, z + side.dz);
+    }
+
+    /** The orientation of a simple junction is selected by its neighbors. */
+    public static boolean joining(@Nullable BlockType block) {
+        return block != null && block.getConnectedBlockRuleSet() != null && BlockMotion.buildingShape(block)
+            && !(block.getConnectedBlockRuleSet() instanceof StairLikeConnectedBlockRuleSet);
+    }
+
+    private static void refreshJoin(World world, int x, int y, int z) {
+        var ref = sectionRef(world, x, y, z);
+        if (ref == null) return;
+        var chunk = world.getChunkStore();
+        var section = chunk.getStore().getComponent(ref, BlockSection.getComponentType());
+        if (section == null) return;
+        var block = BlockType.getAssetMap().getAsset(section.get(x, y, z));
+        if (!joining(block)) return;
+        var rotation = section.getRotation(x, y, z);
+        if (Direction.of(rotate(rotation, 0, 1, 0)) != Direction.UP) return;
+        int turn = rotation.index();
+        var join = ConnectedBlocksUtil.getDesiredConnectedBlockType(chunk, new Vector3i(x, y, z), block, turn,
+            new Vector3i(0, 1, 0), false).orElse(null);
+        if (join == null || turn == join.rotationIndex() && block.getId().equals(join.blockTypeKey())) return;
+        var shape = BlockType.getAssetMap().getAsset(join.blockTypeKey());
+        if (shape == null || withoutState(block) != withoutState(shape)) return;
+        int flags = SetBlockSettings.NO_DROP_ITEMS | SetBlockSettings.NO_FIRE_ON_BREAK
+            | SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER
+            | SetBlockSettings.NO_SEND_AUDIO | SetBlockSettings.NO_SEND_PARTICLES
+            | SetBlockSettings.NO_UPDATE_NEIGHBOR_CONNECTIONS;
+        BlockOperations.setBlock(chunk, ref, x, y, z, BlockType.getAssetMap().getIndex(shape.getId()), shape,
+            join.rotationIndex(), FillerBlockUtil.NO_FILLER, flags);
     }
 
     /**

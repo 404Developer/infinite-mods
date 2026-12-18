@@ -81,7 +81,7 @@ final class WrenchParts {
     private static final Set<String> FINISHES = Set.of("Riveted", "Gilt", "Lacquer", "Porcelain", "Steel", "Verdigris");
     private static final Set<String> TRIM = Set.of("Stairs", "Pillar", "Brace", "Girder", "Pane", "Window",
         "Casing", "Vent", "Grate", "Walkway", "Slab", "Railing", "Corner_Rail", "Floor_Hatch", "Service_Shutter",
-        "Strip_Light", "Ladder", "Scaffold");
+        "Strip_Light", "Ladder", "Scaffold", "Bars");
 
     private WrenchParts() {}
 
@@ -98,6 +98,11 @@ final class WrenchParts {
     static boolean secondary(String id) {
         if (id == null || !id.startsWith("Kinetic_")) return false;
         if (DRIVES.contains(id.substring(8))) return true;
+        return trim(id);
+    }
+
+    static boolean trim(String id) {
+        if (id == null || !id.startsWith("Kinetic_")) return false;
         int split = id.indexOf('_', 8);
         return split > 8 && FINISHES.contains(id.substring(8, split)) && TRIM.contains(id.substring(split + 1));
     }
@@ -105,7 +110,7 @@ final class WrenchParts {
     private static boolean level(ToolPlan.Block block) {
         if ("Kinetic_Mechanical_Bearing".equals(block.id()) || "Kinetic_Clockwork_Bearing".equals(block.id())) return false;
         var variant = Blocks.withoutState(block.type()).getVariantRotation();
-        return variant == VariantRotation.NESW || variant == VariantRotation.None;
+        return variant == VariantRotation.NESW || variant == VariantRotation.Wall || variant == VariantRotation.None;
     }
 
     /** Local +Y is the working end of axial parts. Level machines keep their base down. */

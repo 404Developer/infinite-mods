@@ -411,6 +411,9 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("building".equals(System.getProperty("infinite.test"))) {
+                int last = new BuildingTests(this, world, RAIL_YARD + 4, 234, OZ + 4).schedule();
+                step(last + 5, this::finish);
             } else if ("guide".equals(System.getProperty("infinite.test"))) {
                 step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
                 var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);
@@ -980,6 +983,7 @@ final class SelfTest {
         step(0, () -> clearStation(RAIL_YARD + 12, 228, OZ + 14, 1, 4, 1));
         var guide = new FieldGuideTests(this, world, RAIL_YARD + 2, 226, OZ + 2);
         last = Math.max(last, guide.schedule());
+        last = Math.max(last, new BuildingTests(this, world, RAIL_YARD + 4, 234, OZ + 4).schedule());
         screens.visit(guide::use);
         last = Math.max(last, new ReactorTests(this, world, FACTORY + 2, 2, OZ + 2).schedule());
         last = Math.max(last, new AcceleratorTests(this, world, FACTORY + 2, 18, OZ + 2).schedule());

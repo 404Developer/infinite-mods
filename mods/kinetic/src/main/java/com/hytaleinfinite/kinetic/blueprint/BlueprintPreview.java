@@ -94,7 +94,7 @@ final class BlueprintPreview {
         var type = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
         var shape = Footprint.of(type, cell.rotation());
         return shape != null && type.getId().equals(cell.item()) && shape.complete(world, at.x, at.y, at.z)
-            && (type.getVariantRotation() == VariantRotation.None && !BlueprintMaterials.machine(cell.item())
+            && (Blocks.joining(type) || type.getVariantRotation() == VariantRotation.None && !BlueprintMaterials.machine(cell.item())
                 || Blocks.rotation(world, at.x, at.y, at.z).equals(cell.rotation()));
     }
 

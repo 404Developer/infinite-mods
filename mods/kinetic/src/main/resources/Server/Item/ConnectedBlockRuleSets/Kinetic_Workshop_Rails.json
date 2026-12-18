@@ -1,0 +1,249 @@
+{
+  "Shapes": {
+    "Railing": {
+      "Type": "TagPattern",
+      "TagPattern": "Infinite_Railing",
+      "FaceTags": {
+        "East": [
+          "Infinite_Railing"
+        ],
+        "West": [
+          "Infinite_Railing"
+        ],
+        "North": [
+          "Infinite_Railing"
+        ],
+        "South": [
+          "Infinite_Railing"
+        ]
+      }
+    },
+    "Straight": {
+      "Type": "Templated",
+      "TemplateId": "Straight",
+      "FaceTags": {
+        "East": [
+          "Infinite_Railing"
+        ],
+        "West": [
+          "Infinite_Railing"
+        ],
+        "North": [
+          "Infinite_Railing"
+        ],
+        "South": [
+          "Infinite_Railing"
+        ]
+      }
+    },
+    "Corner": {
+      "Type": "Templated",
+      "TemplateId": "Corner",
+      "FaceTags": {
+        "East": [
+          "Infinite_Railing"
+        ],
+        "West": [
+          "Infinite_Railing"
+        ],
+        "North": [
+          "Infinite_Railing"
+        ],
+        "South": [
+          "Infinite_Railing"
+        ]
+      }
+    },
+    "T_Junction": {
+      "Type": "Templated",
+      "TemplateId": "T_Junction",
+      "FaceTags": {
+        "East": [
+          "Infinite_Railing"
+        ],
+        "West": [
+          "Infinite_Railing"
+        ],
+        "North": [
+          "Infinite_Railing"
+        ],
+        "South": [
+          "Infinite_Railing"
+        ]
+      }
+    },
+    "Cross_Junction": {
+      "Type": "Templated",
+      "TemplateId": "Cross_Junction",
+      "FaceTags": {
+        "East": [
+          "Infinite_Railing"
+        ],
+        "West": [
+          "Infinite_Railing"
+        ],
+        "North": [
+          "Infinite_Railing"
+        ],
+        "South": [
+          "Infinite_Railing"
+        ]
+      }
+    }
+  },
+  "Patterns": [
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Railing"
+          ],
+          "West": [
+            "Infinite_Railing"
+          ],
+          "North": [
+            "Infinite_Railing"
+          ],
+          "South": [
+            "Infinite_Railing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Cross_Junction"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Railing"
+          ],
+          "West": [
+            "Infinite_Railing"
+          ],
+          "South": [
+            "Infinite_Railing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "T_Junction"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "West": [
+            "Infinite_Railing"
+          ],
+          "South": [
+            "Infinite_Railing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Corner"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Railing"
+          ],
+          "West": [
+            "Infinite_Railing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Straight"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "FaceTag",
+        "FaceTags": {
+          "East": [
+            "Infinite_Railing"
+          ]
+        },
+        "MatchType": "All"
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Straight"
+      }
+    },
+    {
+      "Rule": {
+        "Type": "Not",
+        "Rule": {
+          "Type": "FaceTag",
+          "FaceTags": {
+            "East": [
+              "Infinite_Railing"
+            ],
+            "West": [
+              "Infinite_Railing"
+            ],
+            "North": [
+              "Infinite_Railing"
+            ],
+            "South": [
+              "Infinite_Railing"
+            ]
+          },
+          "MatchType": "Any"
+        }
+      },
+      "TransformRulesWithOrientation": true,
+      "RotationTransforms": [
+        {
+          "Yaw": "All"
+        }
+      ],
+      "Output": {
+        "ShapeId": "Straight"
+      }
+    }
+  ]
+}

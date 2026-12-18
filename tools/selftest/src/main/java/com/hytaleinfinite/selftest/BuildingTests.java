@@ -1,0 +1,103 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.connectedblocks.ConnectedBlocksUtil;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import java.util.List;
+import org.joml.Vector3i;
+
+/** Exercise native placement and neighboring shape changes on the server. */
+record BuildingTests(SelfTest test, World world, int x, int y, int z) {
+    private static final List<String> FINISHES = List.of("Riveted", "Verdigris", "Steel", "Lacquer", "Gilt", "Porcelain");
+
+    int schedule() {
+        for (int i = 0; i < FINISHES.size(); i++) {
+            String id = "Kinetic_" + FINISHES.get(i) + "_Bars";
+            junction(id, new Vector3i(x + 4 * i, y, z));
+        }
+        return 75;
+    }
+
+    private void place(String id, Vector3i p) {
+        test.place(p.x, p.y, p.z, id, Direction.UP);
+        ConnectedBlocksUtil.setConnectedBlockAndNotifyNeighbors(world.getChunkStore(),
+            BlockType.getAssetMap().getIndex(id), RotationTuple.NONE, new Vector3i(0, 1, 0), p,
+            Blocks.sectionRef(world, p.x, p.y, p.z), Blocks.section(world, p.x, p.y, p.z));
+    }
+
+    private void junction(String id, Vector3i p) {
+        test.step(2, () -> {
+            for (Direction d : Direction.ALL) {
+                if (d.dy == 0) test.place(p.x + d.dx, p.y, p.z + d.dz, "air", Direction.UP);
+            }
+            test.place(p.x, p.y, p.z, "air", Direction.UP);
+            test.expect(BlueprintStation.supply(new ItemStack(id)), "print a new " + id);
+            place(id, p);
+            place(id, new Vector3i(p).add(-1, 0, 0));
+            place(id, new Vector3i(p).add(0, 0, 1));
+        });
+        test.step(12, () -> {
+            check(id, p, "Corner");
+            place(id, new Vector3i(p).add(1, 0, 0));
+        });
+        test.step(22, () -> {
+            check(id, p, "T");
+            place(id, new Vector3i(p).add(0, 0, -1));
+        });
+        test.step(32, () -> {
+            check(id, p, "Cross");
+            test.expect(BlueprintStation.survey(world, new Vector3i(p).add(-1, 0, -1),
+                new Vector3i(p).add(1, 0, 1)) != null, "save joined pieces by their original item · " + id);
+            test.place(p.x - 1, p.y, p.z, "air", Direction.UP);
+            test.place(p.x, p.y, p.z + 1, "air", Direction.UP);
+        });
+        test.step(42, () -> {
+            check(id, p, "Corner");
+            var turn = Blocks.rotation(world, p.x, p.y, p.z);
+            var west = Direction.of(Blocks.rotate(turn, -1, 0, 0));
+            var south = Direction.of(Blocks.rotate(turn, 0, 0, 1));
+            test.expect(west == Direction.EAST && south == Direction.NORTH
+                || west == Direction.NORTH && south == Direction.EAST, "remaining bars face east and north · " + west + " " + south);
+            test.place(p.x, p.y, p.z - 1, "air", Direction.UP);
+            test.place(p.x + 1, p.y, p.z, "air", Direction.UP);
+        });
+        test.step(52, () -> {
+            check(id, p, Blocks.DEFAULT_STATE);
+            print(id, new Vector3i(p).add(-1, 0, 0));
+            print(id, new Vector3i(p).add(0, 0, 1));
+            print(id, new Vector3i(p).add(1, 0, 0));
+        });
+        test.step(62, () -> {
+            check(id, p, "T");
+            test.expect(BlockMotion.translate(world, new long[]{BlockPos.pack(p.x, p.y, p.z)}, Direction.UP),
+                "lift a connected junction · " + id);
+            check(id, new Vector3i(p).add(0, 1, 0), Blocks.DEFAULT_STATE);
+            test.expect(BlockMotion.translate(world, new long[]{BlockPos.pack(p.x, p.y + 1, p.z)}, Direction.DOWN),
+                "lower a disconnected junction · " + id);
+            check(id, p, "T");
+        });
+    }
+
+    private void print(String id, Vector3i p) {
+        var edit = PrinterEdit.prepare(world, BlockPos.pack(p.x, p.y, p.z), id, RotationTuple.NONE, false);
+        test.expect(edit != null && edit.allowed(world) && edit.write(world, x, y, z, false), "print " + id + " at " + p);
+    }
+
+    private void check(String id, Vector3i p, String expected) {
+        var block = Blocks.type(world, p.x, p.y, p.z);
+        String state = Blocks.state(world, p.x, p.y, p.z);
+        var result = ConnectedBlocksUtil.getDesiredConnectedBlockType(world.getChunkStore(), p, block,
+            Blocks.rotation(world, p.x, p.y, p.z).index(), new Vector3i(0, 1, 0), false)
+            .map(ConnectedBlocksUtil.ConnectedBlockResult::blockTypeKey).orElse("none");
+        test.expect(expected.equals(state) && id.equals(Blocks.withoutState(block).getId())
+                && BlockMotion.buildingShape(block), id + " joins as " + expected + " · got " + state + " · " + block.getId() + " ruled " + result);
+    }
+}

@@ -159,7 +159,7 @@ public final class BlockMotion {
         String id = base.getId();
         var rule = type.getConnectedBlockRuleSet();
         if (rule != null && !(rule instanceof StairLikeConnectedBlockRuleSet)
-            && !id.endsWith("_Fence") && !id.endsWith("_Pane") && !id.endsWith("_Wall")) return false;
+            && !id.endsWith("_Fence") && !id.endsWith("_Pane") && !id.endsWith("_Wall") && !id.endsWith("_Bars")) return false;
         var states = base.getState();
         if (states == null || states.getStateNames().isEmpty()) return !type.isState();
         return SHAPES.containsAll(states.getStateNames())
@@ -679,6 +679,8 @@ public final class BlockMotion {
         if (riders != null) riders.land(world);
         for (var cell : edits) {
             if (!cell.block.empty() && !destinations.containsKey(cell.pos)) cell.displaced(world);
+            Blocks.refreshJoins(world, BlockPos.x(cell.pos), BlockPos.y(cell.pos), BlockPos.z(cell.pos),
+                cell.block.type(), after.getOrDefault(cell.pos, AIR).type());
         }
         return true;
     }

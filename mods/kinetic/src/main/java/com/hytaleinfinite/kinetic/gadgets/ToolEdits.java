@@ -84,6 +84,7 @@ final class ToolEdits {
             hand.tell("Could not finish that stroke. Check the ground before trying again.");
             return;
         }
+        for (var edit : plan.edits()) refreshJoins(world, edit);
         if (!hand.creative()) {
             for (var edit : plan.edits()) if (edit.yields()) recover(hand, bag, edit);
         }
@@ -129,6 +130,11 @@ final class ToolEdits {
             if (!take || bag.removeItemStackFromSlot(slot, stack, n, true, true).succeeded()) paid += n;
         }
         return paid;
+    }
+
+    static void refreshJoins(World world, ToolPlan.Edit edit) {
+        var at = edit.at();
+        Blocks.refreshJoins(world, at.x, at.y, at.z, edit.before().type(), edit.after().type());
     }
 
     static boolean write(World world, ToolPlan.Edit edit, ToolPlan.Block to) {
