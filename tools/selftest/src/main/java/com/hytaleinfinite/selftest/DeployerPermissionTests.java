@@ -9,6 +9,7 @@ import com.hypixel.hytale.component.system.EntityEventSystem;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
+import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -32,7 +33,7 @@ final class DeployerPermissionTests {
     private final World world;
     private final int x, y, z;
     private PlayerRef builder;
-    private int places, breaks;
+    private int places, breaks, uses;
     private boolean allow;
 
     DeployerPermissionTests(SelfTest test, World world, int x, int y, int z) {
@@ -60,6 +61,22 @@ final class DeployerPermissionTests {
         }
     }
 
+    static final class Use extends EntityEventSystem<EntityStore, UseBlockEvent.Pre> {
+        Use() { super(UseBlockEvent.Pre.class); }
+        @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
+        @Override
+        public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
+                           @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull UseBlockEvent.Pre event) {
+            var trial = active;
+            if (trial != null && trial.world == store.getExternalData().getWorld()
+                    && trial.builder == chunk.getComponent(index, PlayerRef.getComponentType())
+                    && event.getTargetBlock().equals(trial.x + 10, trial.y + 1, trial.z)) {
+                trial.uses++;
+                if (!trial.allow) event.setCancelled(true);
+            }
+        }
+    }
+
     static final class Break extends EntityEventSystem<EntityStore, BreakBlockEvent> {
         Break() { super(BreakBlockEvent.class); }
         @Override public Query<EntityStore> getQuery() { return PlayerRef.getComponentType(); }
@@ -79,7 +96,7 @@ final class DeployerPermissionTests {
 
     void use(PretendPlayer visitor, Runnable next) {
         builder = visitor.ref();
-        for (int dx : new int[]{0, 5}) {
+        for (int dx : new int[]{0, 5, 10}) {
             test.place(x + dx, y, z, STONE, UP);
             var at = new Vector3i(x + dx, y + 3, z);
             var event = new PlaceBlockEvent(world.getChunkStore(), new ItemStack(Deployer.BLOCK, 1), at, RotationTuple.NONE);
@@ -89,6 +106,7 @@ final class DeployerPermissionTests {
             test.place(x + dx, y + 4, z, "Kinetic_Creative_Motor", DOWN);
         }
         test.place(x + 5, y + 1, z, STONE, UP);
+        test.place(x + 10, y + 1, z, "Furniture_Crude_Trapdoor", UP);
         test.later(5, () -> load(next));
     }
 
@@ -103,21 +121,28 @@ final class DeployerPermissionTests {
         test.expect(build.insert(new ItemStack(STONE, 2), false) == 2 && Deployers.toggleMode(world, x + 5, y + 3, z)
                 && mine.insert(pick, false) == 1, "load protected hands");
         active = this;
-        for (int dx : new int[]{0, 5}) KineticSource.set(world, x + dx, y + 4, z, 256);
-        test.when(() -> places > 0 && breaks > 0, 60, () -> {
+        for (int dx : new int[]{0, 5, 10}) KineticSource.set(world, x + dx, y + 4, z, 256);
+        test.when(() -> places > 0 && breaks > 0 && uses > 0, 60, () -> {
+            test.expect(uses > 0 && Blocks.DEFAULT_STATE.equals(Blocks.state(world, x + 10, y + 1, z)),
+                "an empty hand cannot operate a trapdoor after the builder's use event is denied");
             test.expect(places > 0 && breaks > 0 && build.hand() != null && build.hand().getQuantity() == 2
                     && pick.equals(mine.hand()) && Blocks.isClear(Blocks.type(world, x, y + 1, z))
                     && Blocks.isClear(Blocks.type(world, x + 1, y + 1, z))
                     && STONE.equals(Blocks.type(world, x + 5, y + 1, z).getId()),
                 "retargeted placement and cancelled mining spend no materials or wear");
             allow = true;
+            test.when(() -> Blocks.state(world, x + 10, y + 1, z).startsWith("OpenDoor"), 45, () -> {
+                test.expect(uses > 1 && Blocks.state(world, x + 10, y + 1, z).startsWith("OpenDoor"),
+                    "only a fresh builder-authorised stroke opens the trapdoor");
+                KineticSource.set(world, x + 10, y + 4, z, 0);
+            });
             test.when(() -> !mine.products().isEmpty() && !Blocks.isClear(Blocks.type(world, x, y + 1, z)), 90, () -> {
                 active = null;
                 test.expect(places > 1 && breaks > 1 && build.hand() != null && build.hand().getQuantity() == 1
                         && STONE.equals(Blocks.type(world, x, y + 1, z).getId())
                         && Blocks.isClear(Blocks.type(world, x + 5, y + 1, z)) && mine.products().size() == 1,
                     "a fresh authorised stroke can build and mine in the same world at a distance");
-                for (int dx : new int[]{0, 5}) {
+                for (int dx : new int[]{0, 5, 10}) {
                     var hand = Deployer.at(world, x + dx, y + 3, z);
                     Deployers.toggleMode(world, x + dx, y + 3, z);
                     for (int slot = 0; slot < 3; slot++) hand.extract(99, s -> true, false);
