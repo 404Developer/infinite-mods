@@ -165,7 +165,8 @@ final class ToolEdits {
 
     private static void recover(GadgetHand hand, ItemContainer bag, ToolPlan.Edit edit) {
         var prior = edit.before();
-        // The removal observers already paid the shell with its drawers or sealed liquid.
+        // Mounted items, drawers and sealed tanks are paid in full by their removal observers.
+        if (WrenchParts.mounted(prior.id())) return;
         if (com.hytaleinfinite.kinetic.mobile.MobileWorkshop.TANK.equals(prior.id())) return;
         if (prior.id().startsWith(com.hytaleinfinite.kinetic.workshop.Toolbox.PREFIX)) return;
         if (ToolPlan.wrenchable(prior.id())) {

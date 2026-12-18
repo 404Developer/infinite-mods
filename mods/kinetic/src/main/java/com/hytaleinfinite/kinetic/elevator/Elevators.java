@@ -254,6 +254,18 @@ public final class Elevators {
         return lift != null && lift.primary != ElevatorStop.NONE ? at(world, lift.primary) : lift;
     }
 
+    /** The wrench cannot separate a moving deck, an assisting pulley or a reserved cabin panel. */
+    public static boolean loose(World world, long pos) {
+        if (PULLEY.equals(id(world, pos))) {
+            var lift = at(world, pos);
+            return lift != null && !lift.connected && lift.primary == ElevatorStop.NONE
+                && lift.locked == 0 && lift.velocity == 0 && lift.phase == 0;
+        }
+        var stop = ElevatorStop.at(world, pos);
+        return stop != null && stop.carrier == ElevatorStop.NONE && stop.link == ElevatorStop.NONE
+            && stop.original.isEmpty() && stop.glue == 0 && stop.custom.isEmpty();
+    }
+
     public static int displays(World world, int x, int y, int z) {
         return ElevatorView.floors(world, x, y, z).size();
     }

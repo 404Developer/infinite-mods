@@ -27,7 +27,11 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.item.Containers;
+import com.hytaleinfinite.kinetic.workshop.Backtank;
+import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
+import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.GearAxles;
@@ -811,7 +815,9 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         String[] parts = {"Clutch", "Gearshift", "Chain_Drive", "Adjustable_Chain_Drive", "Speed_Gauge", "Stress_Gauge",
             "Press", "Fan", "Mechanical_Saw", "Rotation_Speed_Controller", "Drill", "Gilt_Brace", "Steel_Pillar",
             "Porcelain_Window", "Verdigris_Grate", "Lacquer_Stairs", "Mechanical_Piston", "Sticky_Mechanical_Piston",
-            "Gantry_Shaft", "Rope_Pulley", "Mechanical_Bearing", "Clockwork_Bearing", "Windmill_Bearing"};
+            "Gantry_Shaft", "Rope_Pulley", "Mechanical_Bearing", "Clockwork_Bearing", "Windmill_Bearing",
+            "Large_Cogwheel", "Encased_Large_Cogwheel", "Water_Wheel", "Large_Water_Wheel", "Flywheel",
+            "Sequenced_Gearshift", "Hand_Crank", "Valve_Handle", "Crushing_Wheel", "Elevator_Pulley"};
         test.later(6 * delay, () -> {
             test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, Deployer.BLOCK) == prior + 1
                     && count(bag, part.getItemId()) == gears + 3,
@@ -943,6 +949,9 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             "Kinetic_Item_Vault", "Kinetic_Packager", "Kinetic_Stock_Link", "Kinetic_Factory_Gauge", "Kinetic_Postbox",
             "Kinetic_Timer", "Kinetic_Display_Board", "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank", "Kinetic_Toolbox_Red",
             "Kinetic_Crafting_Plan", "Kinetic_Drafting_Table", "Kinetic_Item_Placard",
+            "Kinetic_Workshop_Sign", "Kinetic_Control_Stand", "Kinetic_Fan_Nozzle", "Kinetic_Honey_Block",
+            "Kinetic_Elevator_Pulley", "Kinetic_Elevator_Controls", "Kinetic_Elevator_Contact", "Kinetic_Elevator_Gate",
+            "Kinetic_Elevator_Indicator", "Kinetic_Elevator_Platform",
             "Signals_Lamp", "Signals_Lever", "Signals_AND", "Signals_Wire", "Signals_Insulated_Lime", "Signals_Repeater",
             "Signals_Wire_Post", "Signals_Wire_Relay", "Signals_Tripwire_Hook", "Signals_Hopper", "Signals_Dropper",
             "Signals_Item_Tube", "Signals_Item_Tube_Brown", "Signals_Filter_Tube", "Signals_Loading_Tube",
@@ -1036,6 +1045,51 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                     && Direction.of(Blocks.rotate(after, 0, 1, 0)) == Direction.SOUTH,
                 "signal plate keeps its mounting face");
             test.place(at.x, at.y, at.z, "air", Direction.UP);
+            mountedPickup(visitor, at, motion, bag, delay, restore);
+        });
+    }
+
+    private void mountedPickup(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
+                               ItemContainer bag, int delay, Runnable restore) {
+        var ref = visitor.ref().getReference();
+        var store = ref.getStore();
+        var hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        var bar = hotbar.getInventory();
+        short active = hotbar.getActiveSlot();
+        var head = store.getComponent(ref, HeadRotation.getComponentType());
+        var tank = Headgear.charged(new ItemStack(Backtank.COPPER), 712);
+        var board = new ItemStack(WorkshopKit.CLIPBOARD);
+        test.place(at.x, at.y, at.z - 1, STONE, Direction.UP);
+        int pause = Math.max(delay, world.getTps());
+        for (int i = 0; i < 2; i++) {
+            boolean posted = i != 0;
+            var original = (posted ? board : tank).withMetadata("MountMark", Codec.INTEGER, 750 + i);
+            String display = posted ? "Kinetic_Posted_Clipboard" : Backtank.mounted(Backtank.COPPER);
+            int step = (1 + 3 * i) * pause;
+            test.later(step, () -> {
+                stance(motion, posted);
+                visitor.stand(at.x + .5, at.y + .5 - (BlockHit.eye(store, ref).y
+                    - store.getComponent(ref, TransformComponent.getComponentType()).getPosition().y), at.z + 4.5);
+                head.setRotation(Rotation3f.lookAt(.001, 0, -1));
+                slot(bar, active, original);
+                test.expect(WorkshopUse.activate(world, visitor.ref()) && ItemStack.isEmpty(bar.getItemStack(active))
+                        && display.equals(Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z)).getId()),
+                    "mount a marked item for wrench pickup " + display);
+            });
+            test.later(step + pause, () -> {
+                stance(motion, true);
+                slot(bar, active, new ItemStack(WrenchInteraction.ID));
+                click(visitor, at, true, "lift " + display);
+            });
+            test.later(step + 2 * pause, () -> {
+                test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, display) == 0
+                        && Containers.stacks(bag).stream().filter(original::equals).count() == 1,
+                    "return one marked item and no stand " + display);
+                if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
+            });
+        }
+        test.later(7 * pause, () -> {
+            test.place(at.x, at.y, at.z - 1, "air", Direction.UP);
             restore.run();
         });
     }

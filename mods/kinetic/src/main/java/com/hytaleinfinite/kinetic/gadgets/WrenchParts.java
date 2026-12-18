@@ -17,6 +17,7 @@ import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.crafting.MechanicalCrafter;
+import com.hytaleinfinite.kinetic.elevator.Elevators;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.GardenVessel;
 import com.hytaleinfinite.kinetic.fluid.HosePulley;
@@ -40,6 +41,8 @@ import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.power.Windmills;
 import com.hytaleinfinite.kinetic.steam.SteamPower;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
+import com.hytaleinfinite.kinetic.workshop.Backtank;
+import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -61,7 +64,9 @@ final class WrenchParts {
         "Glass_Fluid_Pipe", "Encased_Fluid_Pipe", "Filtered_Fluid_Pipe", "Industrial_Filter", "Item_Drain", "Spout", "Apiary", "Cauldron",
         "Millstone", "Mixer", "Basin", "Burner", "Ember_Cage", "Depot", "Chute", "Smart_Chute", "Item_Vault", "Item_Hatch",
         "Belt_Tunnel", "Filtered_Funnel", "Funnel", "Sorting_Tunnel", "Blueprint_Printer", "Symmetry_Mirror",
-        "Crafting_Plan", "Drafting_Table", "Item_Placard",
+        "Crafting_Plan", "Drafting_Table", "Item_Placard", "Workshop_Sign", "Control_Stand", "Fan_Nozzle",
+        "Posted_Clipboard", "Mounted_Copper_Backtank", "Mounted_Adamantite_Backtank", "Honey_Block",
+        "Elevator_Pulley", "Elevator_Platform", "Elevator_Gate", "Elevator_Controls", "Elevator_Contact", "Elevator_Indicator",
         "Chain_Station", "Chain_Conveyor", "Chain_Junction", "Delivery_Port", "Packager", "Postbox", "Repackager",
         "Stock_Link", "Stock_Requester", "Factory_Gauge", "Parcel_Filter", "Sale_Table", "Market_Cloth", "Creative_Supply_Crate",
         "Steam_Engine", "Steam_Whistle", "Whistle_Extension", "Boiler_Gauge", "Analog_Lever", "Powered_Latch", "Pulse_Extender",
@@ -83,6 +88,11 @@ final class WrenchParts {
     static boolean matches(String id) {
         return secondary(id) || WrenchInteraction.part(id) != null
             || id != null && id.startsWith("Kinetic_") && (MACHINES.contains(id.substring(8)) || Toolbox.TINTS.containsValue(id));
+    }
+
+    static boolean mounted(String id) {
+        return PostedClipboard.ID.equals(id) || Backtank.mounted(Backtank.COPPER).equals(id)
+            || Backtank.mounted(Backtank.ADAMANTITE).equals(id);
     }
 
     static boolean secondary(String id) {
@@ -148,6 +158,16 @@ final class WrenchParts {
                 || !BlockMotion.canStand(world, edit.pos(), type, edit.after().rotation()))) return false;
         if (Toolbox.TINTS.containsValue(edit.before().id())) return Toolbox.at(world, x, y, z) != null;
         return switch (edit.before().id()) {
+            case Elevators.PULLEY, Elevators.PLATFORM, Elevators.CONTROLS, Elevators.GATE,
+                 Elevators.CONTACT, Elevators.INDICATOR -> Elevators.loose(world, edit.pos());
+            case "Kinetic_Mounted_Copper_Backtank", "Kinetic_Mounted_Adamantite_Backtank" -> {
+                var stand = Backtank.at(world, x, y, z);
+                yield pickup && stand != null && Backtank.valid(stand.item());
+            }
+            case PostedClipboard.ID -> {
+                var board = PostedClipboard.at(world, x, y, z);
+                yield pickup && board != null && board.item() != null;
+            }
             case "Kinetic_Deployer" -> {
                 var hand = Deployer.at(world, x, y, z);
                 yield hand != null && (edit.rotate() || pickup || hand.hand() == null && hand.products().isEmpty());
