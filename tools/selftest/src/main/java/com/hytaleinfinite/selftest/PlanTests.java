@@ -7,6 +7,10 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import org.joml.Vector3d;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
@@ -86,19 +90,54 @@ record PlanTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(sheet.use(world, player.ref(), at, false, true) && count(STAIRS, bag, bar) == 16
                     && count(CASING, bag, bar) == 1 && !player.hasPage(), "crouch and use buys the remaining three batches");
             });
+            var hotbar = actor.getStore().getComponent(actor, InventoryComponent.Hotbar.getComponentType());
+            byte active = hotbar.getActiveSlot();
+            short slot = (short) Math.max(0, active);
+            var card = RoutingTools.write(new ItemStack(Handling.FILTER), new HandlingFilter().sample(new ItemStack("Rock_Stone")));
             test.later(91, () -> {
-                test.expect(player.instruments.getOrDefault("Line0", "").contains("Missing   1 / 3"),
+                test.expect(player.instruments.getOrDefault("Line0", "").contains("1 / 3   ·   Short 2"),
                     "the overlay updates a short ingredient after crafting · " + player.instruments);
                 head.setRotation(old);
+                bag.setItemStackForSlot((short) 0, new ItemStack(CASING, 6));
+                bar.setItemStackForSlot(slot, card);
+                if (active < 0) hotbar.setActiveSlot((byte) slot, actor, actor.getStore());
                 test.expect(sheet.use(world, player.ref(), at, true, false) && player.hasPage(), "edit a pinned plan");
             });
-            test.later(96, () -> player.click("Clear"));
+            test.later(96, () -> player.click("Rule0"));
             test.later(101, () -> {
-                test.expect(sheet.recipe().isEmpty(), "clear the bookmark without changing another sheet");
+                var saved = CraftingPlan.CODEC.decode(CraftingPlan.CODEC.encode(sheet, new ExtraInfo()), new ExtraInfo());
+                test.expect(saved.allowsInput(0, new ItemStack("Rock_Stone")) && !saved.allowsInput(0, new ItemStack(CASING))
+                        && !sheet.clone().allowsInput(0, new ItemStack(CASING)) && "0 / 3".equals(player.text("Count0")),
+                    "a saved rule narrows supplies and survives reload · " + player.text("Status"));
+                player.click("Stack");
+            });
+            test.later(106, () -> {
+                test.expect(player.text("Status").startsWith("Missing") && count(CASING, bag, bar) == 6
+                    && card.equals(bar.getItemStack(slot)), "incompatible filters never replace recipe requirements or consume the card");
+                player.click("Rule0");
+            });
+            test.later(111, () -> {
+                test.expect("6 / 3".equals(player.text("Count0")), "remove a restriction to use the original bill");
+                bar.setItemStackForSlot(slot, new ItemStack(Handling.ATTRIBUTE));
+                player.click("Rule0");
+            });
+            test.later(116, () -> {
+                test.expect("6 / 3".equals(player.text("Count0")) && "Remove".equals(player.text("Rule0Text")),
+                    "a stackable attribute card admits ordinary casings");
+                player.click("Craft");
+            });
+            test.later(121, () -> {
+                test.expect(count(CASING, bag, bar) == 3 && count(STAIRS, bag, bar) == 20, "a filtered bill still charges the correct cost");
+                player.click("Clear");
+            });
+            test.later(126, () -> {
+                bar.clear();
+                if (active < 0) hotbar.setActiveSlot(active, actor, actor.getStore());
+                test.expect(sheet.recipe().isEmpty() && sheet.allowsInput(0, new ItemStack("Rock_Stone")), "clear the bookmark without changing another sheet");
                 player.click(BlockScreen.CLOSE);
                 grid(0);
             });
-            test.later(106, () -> {
+            test.later(131, () -> {
                 test.expect(!sheet.use(world, player.ref(), at, true, false), "removed plans ignore queued actions");
                 then.run();
             });

@@ -25,6 +25,8 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
+import com.hytaleinfinite.kinetic.handling.Handling;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import javax.annotation.Nonnull;
@@ -36,11 +38,21 @@ import org.joml.Vector3i;
 public final class CraftingPlan implements Component<ChunkStore>, RecipeBoard.Site {
     public static final String ID = "Kinetic_Crafting_Plan";
     static ComponentType<ChunkStore, CraftingPlan> type;
-    public static final BuilderCodec<CraftingPlan> CODEC = BuilderCodec.builder(CraftingPlan.class, CraftingPlan::new)
-        .documentation("A recipe mounted on a workshop surface.")
-        .append(new KeyedCodec<>("Recipe", Codec.STRING), (p, id) -> p.recipe = id.length() <= 256 ? id : "",
-            p -> p.recipe).documentation("Saved recipe from the crafting catalog.").add()
-        .build();
+    public static final BuilderCodec<CraftingPlan> CODEC = codec();
+    private static BuilderCodec<CraftingPlan> codec() {
+        var builder = BuilderCodec.builder(CraftingPlan.class, CraftingPlan::new)
+            .documentation("A recipe mounted on a workshop surface.")
+            .append(new KeyedCodec<>("Recipe", Codec.STRING), (p, id) -> p.recipe = id.length() <= 256 ? id : "",
+                p -> p.recipe).documentation("Saved recipe from the crafting catalog.").add();
+        for (int i = 0; i < 9; i++) {
+            int row = i;
+            builder.append(new KeyedCodec<>("Ingredient" + i, HandlingFilter.CODEC),
+                (p, v) -> p.rules[row] = v, p -> p.rules[row]).documentation("Optional ingredient restriction.").add();
+        }
+        return builder.build();
+    }
+
+    private final HandlingFilter[] rules = new HandlingFilter[9];
 
     private String recipe = "";
     private long nextCraft;
@@ -53,12 +65,38 @@ public final class CraftingPlan implements Component<ChunkStore>, RecipeBoard.Si
     @Override @Nonnull public CraftingPlan clone() {
         var copy = new CraftingPlan();
         copy.recipe = recipe;
+        System.arraycopy(rules, 0, copy.rules, 0, rules.length);
         copy.nextCraft = nextCraft;
         return copy;
     }
 
     public String recipe() { return recipe; }
-    int revision() { return revision; }
+    @Override public int revision() { return revision; }
+    @Override public boolean allowsInput(int row, ItemStack item) {
+        return row >= 0 && row < rules.length && (rules[row] == null || rules[row].accepts(item));
+    }
+    static boolean card(ItemStack held) {
+        return !ItemStack.isEmpty(held) && (Handling.FILTER.equals(held.getItemId()) || Handling.ATTRIBUTE.equals(held.getItemId()));
+    }
+    boolean filtered(int row) { return rules[row] != null; }
+
+    String filter(World world, Vector3i pos, int expected, RecipeBoard entry, int row, ItemStack held) {
+        if (entry == null || row < 0 || row >= entry.size() || revision != expected || !selected(world, pos, 0, entry.id())) {
+            return "Save the recipe before filtering";
+        }
+        HandlingFilter rule = null;
+        if (rules[row] == null) {
+            if (!card(held)) return "Hold a prepared Item Filter or Attribute Filter and use this plan";
+            rule = HandlingFilter.read(held);
+            if (!rule.ready()) return "Choose a sample or property on the filter first";
+        }
+        rules[row] = rule;
+        revision++;
+        BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
+        if (rule == null) return "Ingredient filter removed";
+        String text = rule.describe();
+        return text.length() <= 86 ? text : text.substring(0, 85) + "…";
+    }
     @Override public long nextCraft() { return nextCraft; }
     @Override public void nextCraft(long tick) { nextCraft = tick; }
     @Override public boolean selected(World world, Vector3i pos, int slot, String id) {
@@ -70,6 +108,7 @@ public final class CraftingPlan implements Component<ChunkStore>, RecipeBoard.Si
                 || !id.isEmpty() && RecipeBoard.find(id) == null) return false;
         if (id.equals(recipe)) return true;
         recipe = id;
+        java.util.Arrays.fill(rules, null);
         revision++;
         BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
         return true;
@@ -131,7 +170,7 @@ public final class CraftingPlan implements Component<ChunkStore>, RecipeBoard.Si
             var reader = ref == null ? null : entities.getComponent(ref, PlayerRef.getComponentType());
             var plan = at(world, block.x, block.y, block.z);
             if (reader == null || plan == null) return false;
-            boolean edit = !ItemStack.isEmpty(held) && WorkshopKit.CLIPBOARD.equals(held.getItemId());
+            boolean edit = card(held) || !ItemStack.isEmpty(held) && WorkshopKit.CLIPBOARD.equals(held.getItemId());
             var pose = entities.getComponent(ref, MovementStatesComponent.getComponentType());
             boolean bulk = pose != null && pose.getMovementStates() != null && pose.getMovementStates().crouching;
             var pos = new Vector3i(block);

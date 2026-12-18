@@ -58,7 +58,7 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         if (entry == null) return new LensReading("Crafting Plan", board + "   ·   BLANK SHEET",
             List.of("Use to choose a recipe"), -1, false);
         var language = reader.getLanguage();
-        var bill = entry.materials(world, pos, reader);
+        var bill = entry.materials(world, pos, reader, sheet);
         var lines = new ArrayList<String>();
         int missing = 0;
         int first = crouching && bill.size() > LINES ? LINES - 1 : 0;
@@ -71,7 +71,8 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
             var item = Item.getAssetMap().getAsset(row.item());
             String name = family.isEmpty() ? (item == null ? row.item() : Format.name(item, language))
                 : "Any " + family.replace('_', ' ');
-            lines.add(fit((shortfall ? "Missing   " : "") + row.available() + " / " + row.needed() + "   " + name, 41));
+            String delta = shortfall ? "   ·   Short " + (row.needed() - row.available()) : "";
+            lines.add(fit(row.available() + " / " + row.needed() + delta + "   " + name, 41));
         }
         if (first == 0 && bill.size() > LINES) lines.add("Crouch for " + (bill.size() - LINES + 1) + " more");
         else if (lines.size() < LINES) lines.add(crouching ? "Use for a stack" : "Use to craft  ·  Crouch for a stack");

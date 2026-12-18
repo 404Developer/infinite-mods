@@ -18,7 +18,7 @@ final class BoardSupplies {
     private final boolean[] rows, slots;
     private final List<RecipeBoard.Input> cost;
 
-    BoardSupplies(List<RecipeBoard.Input> cost, ItemContainer items) {
+    BoardSupplies(List<RecipeBoard.Input> cost, ItemContainer items, RecipeBoard.Site site) {
         this.cost = cost;
         int n = items == null ? 0 : items.getCapacity();
         before = new ItemStack[n];
@@ -36,7 +36,7 @@ final class BoardSupplies {
             spare[i] = stack.getQuantity();
             for (int row = 0; row < cost.size(); row++) {
                 MaterialQuantity one = cost.get(row).one();
-                accepts[row][i] = CraftingManager.matches(one, stack);
+                accepts[row][i] = CraftingManager.matches(one, stack) && (site == null || site.allowsInput(row, stack));
             }
         }
     }
