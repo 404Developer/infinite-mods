@@ -86,13 +86,14 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         test.later(3 * wait, () -> {
             test.expect(visitor.particles().contains("Kinetic_Recovery" + location), "the same dynamo puffs once when power returns");
             test.place(x, y, z, "Kinetic_Shaft", Direction.EAST);
+            test.place(x + 1, y, z, "Kinetic_Shaft", Direction.WEST);
             KineticSource.set(world, x - 1, y, z, -32);
         });
         test.later(4 * wait, () -> {
             var motor = KineticNetworks.of(world).node(x - 1, y, z);
             test.expect(motor != null && motor.capacity() == 32 * 16384 && motor.capacity() == motor.network().capacity(),
                 "the generator shows only its solved contribution");
-            test.expect("Shaft".equals(text.get("PartName")) && text.getOrDefault("Mode", "").contains("-32 RPM")
+            test.expect("Shaft".equals(text.get("PartName")) && text.getOrDefault("Mode", "").contains("-32 RPM · WEST")
                     && "Moderate".equals(text.get("TierModerate")) && text.getOrDefault("TierSlow", "").isEmpty()
                     && text.getOrDefault("Line2", "").isEmpty(),
                 "looking at the same cell follows a new part and clears the fault · " + text);
@@ -100,10 +101,18 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
                 "a reversed shaft sends a blue rotation ring about its west axis");
             updates[0] = visitor.instrumentUpdates.get();
         });
+        test.later(5 * wait, () -> {
+            test.expect(updates[0] == visitor.instrumentUpdates.get(), "a steady instrument sends no repeat packets");
+            head.setRotation(Rotation3f.lookAt(eye, new Vector3d(x + 1.5, y + .5, z + .5)));
+        });
         test.later(6 * wait, () -> {
             test.expect(visitor.particles().stream().filter(("Kinetic_Recovery" + location)::equals).count() == 1,
                 "steady power does not repeat the recovery effect");
-            test.expect(updates[0] == visitor.instrumentUpdates.get(), "a steady instrument sends no repeat packets");
+            var network = KineticNetworks.of(world);
+            test.expect(network.speed(x, y, z) == -32 && network.speed(x + 1, y, z) == 32
+                    && text.getOrDefault("Mode", "").contains("-32 RPM · WEST"),
+                "opposite shaft fronts show the same rotation in world coordinates · " + text);
+            test.place(x + 1, y, z, "air", Direction.UP);
             head.setRotation(Rotation3f.lookAt(eye, new Vector3d(x - .5, y + .5, z + .5)));
             var crouch = new MovementStates();
             crouch.onGround = true;

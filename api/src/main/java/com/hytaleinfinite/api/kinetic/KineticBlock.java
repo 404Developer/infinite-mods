@@ -259,6 +259,13 @@ public final class KineticBlock implements Component<ChunkStore> {
         return Direction.of(Blocks.rotate(rotation, axis.dx, axis.dy, axis.dz));
     }
 
+    /** Positive shaft direction used by the solver. A gearbox has several independent shaft faces. */
+    @Nullable
+    public Direction shaftFront(@Nonnull RotationTuple rotation) {
+        var part = drive(rotation);
+        return part.shape == KineticShape.GEARBOX ? null : part.front(rotation);
+    }
+
     /** The blocks this one's joined to as if by a belt: where each is in its model, in blocks. Not to be changed. */
     @Nonnull
     public List<Vector3i> links() {

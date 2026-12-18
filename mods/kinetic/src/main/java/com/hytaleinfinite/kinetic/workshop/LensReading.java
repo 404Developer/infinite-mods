@@ -107,7 +107,8 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         var type = Blocks.withoutState(Blocks.type(world, x, y, z));
         if (type == null || !type.getId().startsWith("Kinetic_")) return null;
         String id = type.getId().substring(8);
-        var node = KineticBlock.of(type) == null ? null : KineticNetworks.of(world).node(x, y, z);
+        var driveBlock = KineticBlock.of(type);
+        var node = driveBlock == null ? null : KineticNetworks.of(world).node(x, y, z);
         var freight = switch (id) {
             case "Packager", "Repackager", "Delivery_Port", "Postbox", "Stock_Link", "Stock_Requester", "Factory_Gauge" ->
                 FreightReading.read(world, pos, viewer.getUuid());
@@ -156,7 +157,12 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         String heading = "WORKSHOP";
         if (node != null) {
             var network = node.network();
-            heading = network.status().name().replace('_', ' ') + "    ·    " + Format.number(node.speed()) + " RPM";
+            // Report one world-axis sign down a shaft, even when its blocks face opposite ways.
+            // The direction is the same one shown by the rotation ring.
+            var front = node.speed() == 0 ? null : driveBlock.shaftFront(Blocks.rotation(world, x, y, z));
+            float rpm = front == null ? node.speed() : node.speed() * front.sign();
+            heading = network.status().name().replace('_', ' ') + " · " + Format.number(rpm) + " RPM";
+            if (front != null) heading += " · " + (node.speed() < 0 ? front.opposite() : front).name();
             if (node.capacity() > 0) lines.add("Part supply    " + Format.number(node.capacity()) + " SU");
             if (node.stress() > 0) lines.add("Part demand    " + Format.number(node.stress()) + " SU");
             if (lines.isEmpty()) lines.add("Drive    " + network.size() + (network.size() == 1 ? " block" : " blocks"));
