@@ -161,6 +161,20 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(BlueprintStation.survey(world, machine, machine) != null
                 && BlueprintStation.survey(world, air, air) == null && stock(printer, SCROLL) == 1,
             "draw the printer shell with no inserted stock and refuse an empty area");
+        var extra = new Vector3i(x + 3, y + 2, z + 7);
+        Blocks.place(world, extra.x, extra.y - 1, extra.z, STONE, UP);
+        for (String material : List.of("Metal_Iron_Fence", "Build_White_Cube", "Furniture_Feran_Candle")) {
+            var part = new ItemStack(material);
+            boolean accepted = BlueprintStation.supply(part);
+            boolean placed = Blocks.place(world, extra.x, extra.y, extra.z, material, RotationTuple.NONE);
+            var drawing = BlueprintStation.survey(world, extra, extra);
+            test.expect(accepted && placed && drawing != null && printer.accepts(0, save(drawing)),
+                "save a plain architectural block by properties · " + material + " · accepted " + accepted + " · placed " + placed);
+            Blocks.place(world, extra.x, extra.y, extra.z, "air", UP);
+        }
+        Blocks.place(world, extra.x, extra.y - 1, extra.z, "air", UP);
+        test.expect(!BlueprintStation.supply(new ItemStack("Furniture_Crude_Stool"))
+            && !BlueprintStation.supply(new ItemStack("Bench_Builders")), "seating and crafting behavior still require explicit support");
         var span = BlueprintStation.survey(world, new Vector3i(x + 2, y + 3, z + 3), new Vector3i(x + 24, y + 3, z + 3));
         var reader = new BlueprintStation();
         if (test.expect(span != null, "survey a beam longer than sixteen blocks")) {

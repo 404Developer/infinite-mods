@@ -517,10 +517,15 @@ public final class BlockMotion {
         return cell != null && !cell.block().empty();
     }
 
+    /** Whether a single solid face below the block is its complete support rule. */
+    public static boolean needsFullFloor(BlockType type, RotationTuple rotation) {
+        return new Block(0, type, rotation).fullFloor();
+    }
+
     /** Full floor support at the final orientation, including a block placed earlier in the plan. */
     public static boolean canStand(World world, long pos, BlockType type, RotationTuple rotation) {
         if (!type.hasSupport()) return true;
-        if (BlockPos.y(pos) <= 0 || !new Block(0, type, rotation).fullFloor()) return false;
+        if (BlockPos.y(pos) <= 0 || !needsFullFloor(type, rotation)) return false;
         long below = BlockPos.offset(pos, Direction.DOWN);
         int x = BlockPos.x(below), y = BlockPos.y(below), z = BlockPos.z(below);
         var floor = Blocks.type(world, x, y, z);

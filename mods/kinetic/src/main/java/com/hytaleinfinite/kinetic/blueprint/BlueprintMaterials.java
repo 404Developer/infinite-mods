@@ -44,18 +44,10 @@ final class BlueprintMaterials {
         "Steam_Whistle", "Whistle_Extension", "Sticker", "Stress_Gauge", "Symmetry_Mirror",
         "Threshold_Switch", "Timer", "Toggle_Latch", "Turntable",
         "Valve_Handle", "Weighted_Ejector", "Windmill_Bearing", "Wireless_Link",
-        "Workshop_Bell");
+        "Workshop_Bell", "Crafting_Plan");
 
     static boolean machine(String id) {
         return id.startsWith("Kinetic_") && MACHINES.contains(id.substring(8));
-    }
-
-    private static boolean building(String id) {
-        return id.startsWith("Rock_") || id.startsWith("Wood_") || id.startsWith("Soil_")
-            || id.startsWith("Cloth_Block_") || id.startsWith("Glass_") || id.startsWith("Metal_")
-            || id.startsWith("Kinetic_Riveted_") || id.startsWith("Kinetic_Lacquer_")
-            || id.startsWith("Kinetic_Gilt_") || id.startsWith("Kinetic_Porcelain_")
-            || id.startsWith("Kinetic_Verdigris_") || id.startsWith("Kinetic_Steel_");
     }
 
     private static boolean storage(BlockType block) {
@@ -81,8 +73,11 @@ final class BlueprintMaterials {
         var boxes = BlockBoundingBoxes.getAssetMap().getAsset(block.getHitboxTypeIndex());
         if (boxes == null || boxes.protrudesUnitBox()) return false;
         if (storage(block)) return block.hasSupport();
-        if (block.hasSupport() && !block.shouldIgnoreSupportWhenPlaced()) return false;
-        return machine(id) || building(id) && block.getBlockEntity() == null
+        if (block.hasSupport() && !block.shouldIgnoreSupportWhenPlaced()
+                && !BlockMotion.needsFullFloor(block, RotationTuple.NONE)) return false;
+        // Architectural blocks can come from any pack. Keep moving parts and interactive
+        // machines opt-in even when their resting variant looks like an ordinary cube.
+        return machine(id) || block.getBlockEntity() == null
             && (block.getInteractions() == null || block.getInteractions().isEmpty());
     }
 
@@ -90,7 +85,10 @@ final class BlueprintMaterials {
         if (machine(id)) return BlockMotion.intact(world, pos)
             && Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).length == 1;
         if (storage(BlockType.getAssetMap().getAsset(id))) return BlockMotion.carryable(world, pos);
-        return BlockMotion.movable(world, pos);
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var type = Blocks.type(world, x, y, z);
+        return type != null && type.getBlockEntity() == null && BlockMotion.intact(world, pos)
+            && Blocks.spaces(world, x, y, z).length == 1 && (type.getInteractions() == null || type.getInteractions().isEmpty());
     }
 
     static boolean supported(World world, long pos, String id, RotationTuple rotation) {
