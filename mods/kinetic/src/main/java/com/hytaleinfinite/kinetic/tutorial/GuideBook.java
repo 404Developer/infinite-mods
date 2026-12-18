@@ -93,6 +93,7 @@ public final class GuideBook {
     private static String construction(String id) {
         if (!id.startsWith("Kinetic_")) return "";
         String block = id.substring(8);
+        if (block.startsWith("Zinc_Ore_")) return "zinc";
         if (block.startsWith("Copperwork_")) return "roof";
         if (block.startsWith("Cladding_")) return "cladding";
         if (block.startsWith("Masonry_")) return "stone";

@@ -16,6 +16,9 @@ public record BookRecipe(Group group, String id, String station, String note, Li
     public enum Group {
         ALL("All recipes", ""),
         BENCH("Workbench", "Bench_WorkBench"),
+        BUILD("Stone cutting", "Bench_Builders"),
+        MINE("Mining", "Tool_Pickaxe_Iron"),
+        SURFACE("Finishing", "Kinetic_Deployer"),
         COOK("Cooking", "Bench_Cooking"),
         FARM("Farming", "Bench_Farming"),
         SMELT("Smelting", "Bench_Furnace"),

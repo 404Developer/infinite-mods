@@ -66,7 +66,8 @@ public final class CopperWork {
     }
 
     /** Roofing keeps a separate item for every finish so cut pieces can be packed and printed. */
-    @Nullable private static String roof(String id, String agent) {
+    @Nullable public static String roof(String id, String agent) {
+        if (!id.startsWith(ROOF)) return null;
         int split = id.indexOf('_', ROOF.length());
         if (split < 0) return null;
         String finish = id.substring(ROOF.length(), split);

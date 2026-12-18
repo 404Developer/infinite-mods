@@ -84,6 +84,28 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(entries.stream().anyMatch(r -> r.group() == BookRecipe.Group.SAW
                     && book.matches(r, BookRecipe.Match.PRODUCT, "#Wood_Planks", new String[0])),
             "following a wood resource finds recipes for actual planks");
+        var stone = entries.stream().filter(r -> r.group() == BookRecipe.Group.BUILD).toList();
+        test.expect(stone.size() == 266 && stone.stream().allMatch(r -> !r.inputs().getFirst().icon().isEmpty()
+                && r.matches(BookRecipe.Match.USE, r.inputs().getFirst().icon(), new String[0]))
+                && stone.stream().anyMatch(r -> r.matches(BookRecipe.Match.PRODUCT, "Kinetic_Masonry_Stone_Brick_Half", new String[0])
+                    && r.outputs().getFirst().quantity() == 2 && r.matches(BookRecipe.Match.USE, "Rock_Stone", new String[0])),
+            "all 266 building cuts accept the pictured stone, including two slabs from one rock · " + stone.size());
+        var surfaces = entries.stream().filter(r -> r.group() == BookRecipe.Group.SURFACE).toList();
+        test.expect(surfaces.size() == 90 && surfaces.stream().anyMatch(r -> r.inputs().stream()
+                .anyMatch(p -> p.liquid() && p.quantity() == 250)
+                && r.matches(BookRecipe.Match.PRODUCT, "Kinetic_Copperwork_Dull_Shingle_Stairs", new String[0]))
+                && surfaces.stream().anyMatch(r -> r.matches(BookRecipe.Match.USE, "Kinetic_Sealing_Wax", new String[0])
+                    && r.matches(BookRecipe.Match.PRODUCT, "Kinetic_Copperwork_WaxedGreen_Tile_Half", new String[0])),
+            "seal, polish or wet all copper finishes in the guide, keeping the piece's cut · " + surfaces.size());
+        var ores = entries.stream().filter(r -> r.group() == BookRecipe.Group.MINE).toList();
+        test.expect(ores.size() == 8 && ores.stream().allMatch(r -> r.outputs().size() == 2 &&
+                r.outputs().getFirst().key().equals("Kinetic_Raw_Zinc") && r.outputs().getLast().key().startsWith("Rock_")),
+            "the mining index shows raw zinc and a piece of the host rock for all eight seams · " + ores.size());
+        var uncovered = new java.util.TreeSet<String>();
+        for (var goal : com.hytaleinfinite.kinetic.journal.Milestones.ALL) for (var need : goal.needs())
+            if (entries.stream().noneMatch(r -> r.outputs().stream().anyMatch(p -> need.item().equals(p.key()))))
+                uncovered.add(need.item());
+        test.expect(uncovered.isEmpty(), "every milestone item has a source in the guide · " + uncovered);
         test.expect(book == RecipeIndex.read("en-US"), "readers of the same language share the immutable catalogue");
     }
 

@@ -152,6 +152,13 @@ public final class MachineRecipes {
         return MACHINES.computeIfAbsent(BenchType.Crafting + ":" + bench, n -> new Machine(bench, BenchType.Crafting)).recipes;
     }
 
+    /** Structural cuts offered at a named builder's bench, including recipes supplied by packs. */
+    @Nonnull
+    public static List<CraftingRecipe> structural(@Nonnull String bench) {
+        return MACHINES.computeIfAbsent(BenchType.StructuralCrafting + ":" + bench,
+            n -> new Machine(bench, BenchType.StructuralCrafting)).recipes;
+    }
+
     /** Automatic bench recipes cannot rely on a player's unlocks or an installed upgrade. */
     @Nonnull
     public static List<CraftingRecipe> automatic(@Nonnull BenchType type) {

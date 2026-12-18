@@ -49,6 +49,10 @@ final class RecipeBrowser {
                 mode = Match.PRODUCT;
                 target = initial;
             }
+            if (target.isEmpty() && initial.startsWith("Kinetic_Zinc_Ore_")) {
+                mode = Match.USE;
+                target = initial;
+            }
             name = describe(target);
         }
         filter();
@@ -134,6 +138,7 @@ final class RecipeBrowser {
     void write(ItemContainer bar, short slot, PlayerRef reader) {
         if (results.isEmpty()) return;
         var entry = results.get(index);
+        if (entry.group() == Group.MINE) return;
         short next = (short) ((slot + 1) % bar.getCapacity());
         var held = bar.getItemStack(next);
         var lines = ShoppingListUse.read(held);
@@ -231,7 +236,8 @@ final class RecipeBrowser {
                     int at = (ingredient ? inputs : outputs) + button.charAt(4) - '0';
                     if (at >= parts.size()) return;
                     var part = parts.get(at);
-                    focus(ingredient ? Match.PRODUCT : Match.USE, part.key(), part.name());
+                    boolean mined = part.key().startsWith("Kinetic_Zinc_Ore_");
+                    focus(ingredient && !mined ? Match.PRODUCT : Match.USE, part.key(), part.name());
                 }
             }
         }
@@ -259,7 +265,7 @@ final class RecipeBrowser {
             view.text("#Process" + i, result.group().title + "    ·    " + made.amount());
         }
         var entry = results.isEmpty() ? null : results.get(index);
-        view.visible("#RecipeList", entry != null);
+        view.visible("#RecipeList", entry != null && entry.group() != Group.MINE);
         view.visible("#ProcessDiagram", entry != null && entry.layout().isEmpty());
         view.visible("#Pattern", entry != null && !entry.layout().isEmpty());
         parts(view, "Take", "Ingredients", entry == null ? List.of() : entry.inputs(), inputs);

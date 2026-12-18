@@ -1,6 +1,10 @@
 package com.hytaleinfinite.kinetic.tutorial;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.item.config.CraftingRecipe;
+import com.hypixel.hytale.server.core.asset.type.item.config.ItemDropList;
+import com.hypixel.hytale.server.core.asset.type.item.config.container.MultipleItemDropContainer;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.MaterialQuantity;
@@ -19,7 +23,10 @@ import com.hytaleinfinite.kinetic.mixing.Mixers;
 import com.hytaleinfinite.kinetic.mixing.Mixes;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Group;
 import com.hytaleinfinite.kinetic.tutorial.BookRecipe.Part;
+import com.hytaleinfinite.kinetic.workshop.CasingWork;
+import com.hytaleinfinite.kinetic.workshop.CopperWork;
 import com.hytaleinfinite.kinetic.workshop.DepotTools;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -54,6 +61,9 @@ public final class RecipeIndex {
         this.revision = revision;
         List<BookRecipe> list = new ArrayList<>();
         bench(list, Group.BENCH, MachineRecipes.crafted("Workbench"), "Craft at a Workbench.");
+        bench(list, Group.BUILD, MachineRecipes.structural("Builders"), "Use the Builder's Workbench. Pick the matching stone, then select its cut.");
+        building(list);
+        mining(list);
         bench(list, Group.COOK, MachineRecipes.crafted("Cookingbench"), "Prepare at the Cooking Station.");
         bench(list, Group.FARM, MachineRecipes.crafted("Farmingbench"), "Craft at the Farmer's Workbench.");
         bench(list, Group.SMELT, MachineRecipes.of("Furnace"), "Use a furnace with fuel.");
@@ -152,11 +162,69 @@ public final class RecipeIndex {
         return recipe.matches(mode, "", words) && parts.stream().anyMatch(part -> family.accepts(part.key()));
     }
 
+    /** Show the fixed ore drops in the installed pack. Never roll a drop table just to draw the book. */
+    private void mining(List<BookRecipe> list) {
+        var settings = KineticSettings.current();
+        String note = settings.zincVeins() == 0 || settings.zincMinHeight() > settings.zincMaxHeight()
+            ? "Natural zinc is disabled here. Look for older ore or mill calcite rubble for Zinc Grit."
+            : "Mine pale blue crystals in newly generated rock between heights " + settings.zincMinHeight()
+                + " and " + settings.zincMaxHeight() + ".";
+        for (String id : Item.getAssetMap().getAssetMap().keySet()) {
+            if (!id.startsWith("Kinetic_Zinc_Ore_")) continue;
+            var type = BlockType.getAssetMap().getAsset(id);
+            if (type == null || type.getGathering() == null) continue;
+            var ore = type.getGathering().getBreaking();
+            if (ore == null || ore.getDropListId() == null) continue;
+            var table = ItemDropList.getAssetMap().getAsset(ore.getDropListId());
+            if (table == null || !(table.getContainer() instanceof MultipleItemDropContainer drops)) continue;
+            var items = drops.getAllDrops(new ArrayList<>());
+            if (items.size() != 2 || items.stream().anyMatch(d -> d.getQuantityMin() != 1 || d.getQuantityMax() != 1)
+                    || !"Kinetic_Raw_Zinc".equals(items.getFirst().getItemId())) continue;
+            var outputs = items.stream().map(d -> item(d.getItemId(), 1, 1)).toList();
+            list.add(BookRecipe.create(Group.MINE, id, Group.MINE.machine, note,
+                List.of(item(id, 1, 1)), outputs, List.of()));
+        }
+    }
+
+    /** Use the actual surface transitions so the diagram always keeps the source shape. */
+    private void building(List<BookRecipe> list) {
+        for (var pair : CasingWork.FINISHES.entrySet()) {
+            list.add(BookRecipe.create(Group.SURFACE, "Case_" + pair.getValue(), Group.SURFACE.machine,
+                "Right-click a stripped log with the finish, or use a Deployer. The log must be dry and unglued.",
+                List.of(item("Wood_Stripped_Deco", 1, 1), item(pair.getKey(), 1, 1)),
+                List.of(item(pair.getValue(), 1, 1)), List.of()));
+        }
+        for (String id : Item.getAssetMap().getAssetMap().keySet()) {
+            if (!id.startsWith("Kinetic_Copperwork_")) continue;
+            for (String agent : List.of("Water", CopperWork.WAX, WorkshopKit.CLOTH)) {
+                String next = CopperWork.roof(id, agent);
+                if (next == null || Item.getAssetMap().getAsset(next) == null) continue;
+                String tool = Group.SURFACE.machine;
+                String note;
+                List<Part> in;
+                if ("Water".equals(agent)) {
+                    tool = Group.FILL.machine;
+                    note = "Pour 250 mB over placed copper. Exposed, unsealed roofing can also change over time.";
+                    in = List.of(item(id, 1, 1), liquid(agent, 250));
+                } else if (WorkshopKit.CLOTH.equals(agent)) {
+                    tool = WorkshopKit.CLOTH;
+                    note = "Use one stroke of a Polishing Cloth by hand or in a Deployer. Removes wax first, then patina.";
+                    in = List.of(item(id, 1, 1));
+                } else {
+                    note = "Seal the current colour with wax. Right-click the placed roof or use a Deployer.";
+                    in = List.of(item(id, 1, 1), item(agent, 1, 1));
+                }
+                list.add(BookRecipe.create(Group.SURFACE, id + "_" + agent, tool, note, in,
+                    List.of(item(next, 1, 1)), List.of()));
+            }
+        }
+    }
+
     private void bench(List<BookRecipe> list, Group group, List<CraftingRecipe> source, String note) {
         for (var recipe : source) {
             var goal = recipe.getPrimaryOutput();
             if (goal == null || goal.getItemId() == null || !goal.getItemId().startsWith("Kinetic_")
-                    && !recipe.getId().startsWith("Kinetic_")) continue;
+                    && !"Infinite_Wrench".equals(goal.getItemId()) && !recipe.getId().startsWith("Kinetic_")) continue;
             add(list, group, recipe, note);
         }
     }
@@ -266,7 +334,7 @@ public final class RecipeIndex {
         String icon = switch (key) {
             case "Wood_Planks" -> "Wood_Hardwood_Planks";
             case "Rock" -> "Rock_Stone";
-            default -> "";
+            default -> key.startsWith("Rock_") && Item.getAssetMap().getAsset(key) != null ? key : "";
         };
         return new Part("#" + key, icon, "Any " + key.replace('_', ' '), amount.getQuantity(), 1, false, amount);
     }
