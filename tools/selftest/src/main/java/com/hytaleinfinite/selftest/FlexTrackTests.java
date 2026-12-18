@@ -37,6 +37,7 @@ import com.hytaleinfinite.kinetic.rail.RailGrade;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.Railways;
 import com.hytaleinfinite.kinetic.rail.TrackBeds;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hytaleinfinite.kinetic.rail.TrackBuilder;
 import com.hytaleinfinite.kinetic.rail.TrackLaying;
 import com.hytaleinfinite.kinetic.rail.TrackRoute;
@@ -632,6 +633,8 @@ final class FlexTrackTests {
         var items = bar.getInventory();
         var player = store.getComponent(actor, Player.getComponentType());
         var mode = player.getGameMode();
+        var movement = store.getComponent(actor, MovementStatesComponent.getComponentType());
+        boolean wasSprinting = movement.getMovementStates().sprinting;
         var head = store.getComponent(actor, HeadRotation.getComponentType());
         var look = new Rotation3f(head.getRotation());
         var home = new Vector3d(store.getComponent(actor, TransformComponent.getComponentType()).getPosition());
@@ -665,6 +668,8 @@ final class FlexTrackTests {
             if (test.expect(eye != null, "aim at the destination track")) {
                 head.setRotation(Rotation3f.lookAt(eye, center(line.to).sub(0, .43, 0)));
             }
+            // The reference line uses the broad arc, selected while sprinting.
+            movement.getMovementStates().sprinting = true;
             visitor.forgetParticles();
             test.expect(place(visitor, offset(line.from, UP), stock, EAST).isCancelled()
                     && place(visitor, offset(line.from, UP), stock, EAST).isCancelled(),
@@ -728,6 +733,7 @@ final class FlexTrackTests {
                 else items.setItemStackForSlot(slot, before, false);
                 if (active < 0) bar.setActiveSlot(active, actor, store);
                 if (player.getGameMode() != mode) Player.setGameMode(actor, mode, store);
+                movement.getMovementStates().sprinting = wasSprinting;
                 head.setRotation(look);
                 visitor.stand(home.x, home.y, home.z);
                 clear();
