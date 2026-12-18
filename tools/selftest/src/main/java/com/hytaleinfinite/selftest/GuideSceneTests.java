@@ -31,6 +31,9 @@ record GuideSceneTests(SelfTest test) {
         test.expect(GuideIndex.read("en-US") == index && index.exact(GuideBook.search("")) == null
             && GuideBook.search("  ÉTUI  铜 ").length == 2, "index available lessons once and preserve translated names");
         var problems = new java.util.TreeSet<String>();
+        var alarm = GuideBook.topic(book, "Kinetic_Surprise_Clock");
+        test.expect(alarm != null && alarm.steps().getLast().text().contains("leaves nearby blocks intact"),
+            "the clock warning distinguishes the default block protection from player damage");
         int total = 0;
         for (var entry : Item.getAssetMap().getAssetMap().entrySet()) {
             String id = entry.getKey();
@@ -68,6 +71,8 @@ record GuideSceneTests(SelfTest test) {
             "the pump, delivery, radio and display ranges come from this world");
         test.expect(tips.get("carttypes").contains("4096 blocks") && tips.get("grades").contains("4 blocks."),
             "the fuel and controller distances reflect train settings");
+        test.expect(tips.get("alarms").contains("damage nearby blocks on this server"),
+            "the clock lesson warns when terrain damage is enabled");
         test.expect(tips.get("piston").contains("17 blocks."),
             "the piston lesson shows the configured pole limit");
         test.expect(tips.get("bond").contains("9 blocks.") && tips.get("rope").contains("82 blocks.")

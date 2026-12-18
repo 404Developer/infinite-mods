@@ -1207,7 +1207,9 @@ public final class GuideBook {
             step("Display_Link", "Minutes",
                 "Fit a Display Link to read world time with minutes. Listen for the sunfinch at noon and the moon owl at 18:31."),
             step("Surprise_Clock", "One use",
-                "The Surprise Clock needs a rear drive as well. Give it room and step back before either chime. Servers may allow the blast to damage blocks.")),
+                "Power the rear shaft and stand clear. The blast can hurt you. "
+                    + (SETTINGS.clockBlockDamage() ? "It can damage nearby blocks on this server."
+                        : "It leaves nearby blocks intact on this server."))),
         lesson("sprocket", "Variable gearing", Section.POWER, Scene.GEARS,
             "adjustable chain shaft drive ratio lever signal double speed RPM slow reduce",
             "Use an Analog Lever for a steady input. Check the network speed limit before doubling.",
