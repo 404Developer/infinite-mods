@@ -50,12 +50,23 @@ record AttributeTests(SelfTest test) {
             HAUNTABLE, Airing.HAUNTING.recipes(), SAWABLE, SawCuts.matching(null, ""));
         for (var entry : rules.entrySet()) {
             var samples = entry.getValue().stream().filter(r -> r.getInput() != null && r.getInput().length == 1)
-                .map(r -> r.getInput()[0].getItemId()).filter(id -> id != null && Item.getAssetMap().getAsset(id) != null)
-                .distinct().limit(5).map(id -> new ItemStack(id, 1)).toList();
+                .map(r -> r.getInput()[0]).filter(q -> q.getItemId() != null && Item.getAssetMap().getAsset(q.getItemId()) != null)
+                .map(q -> q.toItemStack()).distinct().limit(5).toList();
             var rule = only(entry.getKey());
             test.expect(!samples.isEmpty() && samples.stream().allMatch(rule::accepts) && !rule.accepts(tool),
                 "test installed machine inputs for " + entry.getKey() + " with " + samples.size() + " examples");
         }
+        var pressPart = rules.get(PRESSABLE).stream().filter(r -> r.getId().equals("Kinetic_Assembly_Train_Casing_03"))
+            .findFirst().orElseThrow().getInput()[0].toItemStack();
+        var sawPart = rules.get(SAWABLE).stream().filter(r -> r.getId().equals("Kinetic_Assembly_Train_Casing_05"))
+            .findFirst().orElseThrow().getInput()[0].toItemStack();
+        var blank = new ItemStack(pressPart.getItemId());
+        var forPress = only(PRESSABLE);
+        var forSaw = only(SAWABLE);
+        test.expect(forPress.accepts(pressPart) && !forPress.accepts(sawPart) && !forPress.accepts(blank),
+            "press filters check the actual step even when later passes use the same item");
+        test.expect(forSaw.accepts(sawPart) && !forSaw.accepts(pressPart) && !forSaw.accepts(blank),
+            "saw filters route the cooled casing only");
         pair(TAG, item, stick, new ItemStack("Ore_Copper_Stone"));
         pair(RESOURCE, item, copper, stick);
         pair(PACK, item, stick, tool);

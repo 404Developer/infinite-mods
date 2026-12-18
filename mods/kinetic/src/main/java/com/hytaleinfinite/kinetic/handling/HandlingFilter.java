@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
+import com.hytaleinfinite.kinetic.assembly.AssemblySteps;
 import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.machine.Crushers;
@@ -330,7 +331,7 @@ public final class HandlingFilter {
                 || MachineRecipes.find("Kinetic_Millstone", stack) != null;
             case SMELTABLE -> MachineRecipes.find("Furnace", stack) != null;
             case MILLABLE -> MachineRecipes.find("Kinetic_Millstone", stack) != null;
-            case PRESSABLE -> MachineRecipes.find("Kinetic_Press", stack) != null;
+            case PRESSABLE -> AssemblySteps.pressing("Kinetic_Press", stack) != null;
             case SMOKABLE -> Airing.SMOKING.treats(stack);
             case HAUNTABLE -> Airing.HAUNTING.treats(stack);
             case SAWABLE -> !SawCuts.matching(stack, "").isEmpty();
