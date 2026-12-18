@@ -804,7 +804,14 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
                         restore.run();
                         return;
                     }
-                    edit(visitor, bar, slot, next, restore);
+                    test.later(4, () -> visitor.click("Settings"));
+                    test.later(8, () -> {
+                        test.expect("Right-click a timer, motor or funnel to copy settings.".equals(visitor.text("Empty"))
+                                && "Left-click a matching machine to paste".equals(visitor.text("Hint")),
+                            "an empty clipboard explains how to copy and paste settings");
+                        visitor.click("Notes");
+                        edit(visitor, bar, slot, next, restore);
+                    });
                 });
             });
         });

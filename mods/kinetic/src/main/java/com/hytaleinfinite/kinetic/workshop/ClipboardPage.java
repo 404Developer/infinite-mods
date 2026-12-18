@@ -3,6 +3,7 @@ package com.hytaleinfinite.kinetic.workshop;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
@@ -152,7 +153,7 @@ public final class ClipboardPage extends BlockScreen {
             settings = button.equals("Settings");
             supplies = button.equals("Supplies");
             if (posted != null && !settings && !supplies) posted.showPage(world, x, y, z, page);
-            hint = settings ? "Crouch and right-click a matching machine to paste"
+            hint = settings ? "Left-click a matching machine to paste"
                 : supplies ? "A fresh printer snapshot replaces this list"
                 : "Select a line, then type its replacement";
             return;
@@ -269,7 +270,9 @@ public final class ClipboardPage extends BlockScreen {
         view.visible("#ClearDone", !settings && lines.stream().anyMatch(ClipboardBook.Line::done));
         view.visible("#PasteTip", settings);
         view.visible("#Empty", size == 0);
-        view.text("#Empty", settings ? "Right-click a machine to record its settings"
+        view.text("#Empty", settings ? java.util.Objects.requireNonNullElse(
+            I18nModule.get().getMessage(playerRef.getLanguage(), "kinetic.workshop.control"),
+            "Right-click a machine to record its settings")
             : supplies ? "Copy a printer or mirror to list its materials" : "Type a note below and press Add");
         for (int i = 0; i < ROWS; i++) {
             int index = page * ROWS + i;
