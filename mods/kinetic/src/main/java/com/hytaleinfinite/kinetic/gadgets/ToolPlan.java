@@ -122,6 +122,10 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
         for (var edit : edits) {
             boolean pickup = WrenchInteraction.ID.equals(settings.id()) && edit.after().empty() && edits.size() == 1;
             if (!ToolSafety.allowed(world, edit, pickup)) {
+                if (pickup && "Kinetic_Music_Box".equals(edit.before().id())) {
+                    hand.tell("Check supports and permissions. Take out the cylinder and close the Music Box before pickup.");
+                    return null;
+                }
                 hand.tell("Protected, occupied or unsupported at " + BlockPos.toString(edit.pos)
                     + (wrenchable(target.id()) ? ". Check fluids, moving parts and supports." : "."));
                 return null;

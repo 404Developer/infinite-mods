@@ -17,6 +17,8 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.builtin.audio.components.MusicPlayerBlock;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -1011,7 +1013,43 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
                 "a selection cannot turn the part that replaced the piston");
             test.place(at.x, at.y, at.z, "air", Direction.UP);
-            collectParts(visitor, at, motion, bag, delay, restore);
+            musicBox(visitor, at, motion, bag, delay, () -> collectParts(visitor, at, motion, bag, delay, restore));
+        });
+    }
+
+    private void musicBox(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
+                          ItemContainer bag, int delay, Runnable then) {
+        String id = "Kinetic_Music_Box";
+        var tune = new ItemStack("Kinetic_Sunrise_Cylinder");
+        int boxes = count(bag, id), cylinders = count(bag, tune.getItemId());
+        stance(motion, false);
+        test.place(at.x, at.y, at.z, id, Direction.UP);
+        var before = BlockModule.getComponent(MusicPlayerBlock.getComponentType(), world, at.x, at.y, at.z);
+        test.later(delay, () -> {
+            var box = ItemLookup.find(world, at.x, at.y, at.z, Direction.UP);
+            test.expect(box != null && box.insert(tune, false) == 1, "load a cylinder for the wrench check");
+        });
+        test.later(delay * 2, () -> click(visitor, at, true, "turn a playing Music Box"));
+        test.later(delay * 3, () -> {
+            var player = BlockModule.getComponent(MusicPlayerBlock.getComponentType(), world, at.x, at.y, at.z);
+            test.expect(player != null && player == before && tune.getItemId().equals(player.getObservedItemId())
+                    && !RotationTuple.NONE.equals(Blocks.rotation(world, at.x, at.y, at.z)),
+                "turning keeps the same player and selected cylinder");
+            stance(motion, true);
+            click(visitor, at, true, "try to collect a loaded Music Box");
+        });
+        test.later(delay * 4, () -> {
+            var box = ItemLookup.find(world, at.x, at.y, at.z, Direction.UP);
+            test.expect(box != null && count(bag, id) == boxes && count(bag, tune.getItemId()) == cylinders
+                    && tune.equals(box.extract(1, s -> true, false)) && box.extract(1, s -> true, true) == null,
+                "loaded Music Box stays put until the only cylinder is removed");
+        });
+        test.later(delay * 5, () -> click(visitor, at, true, "collect the empty Music Box"));
+        test.later(delay * 6, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, id) == boxes + 1
+                    && count(bag, tune.getItemId()) == cylinders, "recover the empty Music Box exactly once");
+            if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
+            then.run();
         });
     }
 

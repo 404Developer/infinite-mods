@@ -4,11 +4,14 @@ import com.hypixel.hytale.server.core.asset.type.blockhitbox.BlockBoundingBoxes;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.VariantRotation;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.energy.EnergyLookup;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.AxialRotation;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.building.Cladding;
@@ -75,7 +78,7 @@ final class WrenchParts {
         "Stock_Link", "Stock_Requester", "Factory_Gauge", "Parcel_Filter", "Sale_Table", "Market_Cloth", "Creative_Supply_Crate",
         "Steam_Engine", "Steam_Whistle", "Whistle_Extension", "Boiler_Gauge", "Analog_Lever", "Powered_Latch", "Pulse_Extender",
         "Pulse_Repeater", "Timer", "Toggle_Latch", "Display_Link", "Indicator_Lamp", "Number_Tube", "Smart_Observer",
-        "Wireless_Link", "Workshop_Bell", "Veil_Bell", "Clock", "Surprise_Clock", "Display_Board", "Threshold_Switch",
+        "Wireless_Link", "Workshop_Bell", "Veil_Bell", "Music_Box", "Clock", "Surprise_Clock", "Display_Board", "Threshold_Switch",
         "Mobile_Chest", "Mobile_Tank",
         "Mobile_Deployer", "Mobile_Drill", "Mobile_Harvester", "Mobile_Plough", "Mobile_Roller", "Mobile_Saw",
         "Portable_Fluid_Interface", "Portable_Item_Interface", "Linear_Chassis", "Radial_Chassis", "Adhesive_Block",
@@ -175,6 +178,14 @@ final class WrenchParts {
             return frame != null && !frame.busy() && (edit.rotate() || pickup || frame.material().isEmpty());
         }
         return switch (edit.before().id()) {
+            case "Kinetic_Music_Box" -> {
+                // Reorient keeps the live player attached. Its native container handles its own drops.
+                var box = BlockEntities.get(ItemContainerBlock.getComponentType(), world, x, y, z);
+                yield box != null && box.getWindows().isEmpty()
+                    && (box.getDroplist() == null || box.getDroplist().isBlank())
+                    && box.getItemContainer() != null && box.getItemContainer().getCapacity() == 1
+                    && (edit.rotate() || ItemStack.isEmpty(box.getItemContainer().getItemStack((short) 0)));
+            }
             case LinearMotion.POLE -> LinearMotion.loosePole(world, edit.pos());
             case Elevators.PULLEY, Elevators.PLATFORM, Elevators.CONTROLS, Elevators.GATE,
                  Elevators.CONTACT, Elevators.INDICATOR -> Elevators.loose(world, edit.pos());
