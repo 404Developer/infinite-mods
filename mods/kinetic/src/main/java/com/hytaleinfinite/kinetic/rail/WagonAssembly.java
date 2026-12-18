@@ -17,6 +17,7 @@ import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.assembly.Assemblies;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.MovementRules;
 import com.hytaleinfinite.api.world.StorageTransfer;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -135,6 +136,7 @@ final class WagonAssembly {
                 }
                 var type = Blocks.type(world, x(pos), y(pos), z(pos));
                 if (type == null) return refuse(car, -4, pos, "Waiting for blocks to load");
+                if (MovementRules.current().fixed(type)) return refuse(car, -3, pos, "Server settings keep this block in place");
                 // A full tank or a working head keeps its base item. The cargo owns its live state.
                 var base = Blocks.withoutState(type);
                 if (base != null && !WagonFurniture.tier(type) && RailWorkshopCargo.attachment(base.getId())) type = base;

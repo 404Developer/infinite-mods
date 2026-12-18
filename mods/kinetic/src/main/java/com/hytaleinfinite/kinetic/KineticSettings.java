@@ -6,6 +6,7 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.map.MapCodec;
 import com.hytaleinfinite.api.kinetic.DriveRules;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.MovementRules;
 import java.util.Map;
 
 /** Loaded once per server start. Reducing an assembly limit never invalidates an existing saved load. */
@@ -19,6 +20,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("HoverWarnings", Codec.BOOLEAN),
             (s, v) -> s.hoverWarnings = v, s -> s.hoverWarnings)
         .documentation("Warn about stalled drives and blocked machines even without Engineer Goggles.").add()
+        .append(new KeyedCodec<>("FixedBlocks", Codec.STRING_ARRAY),
+            (s, v) -> s.fixedBlocks = v.clone(), s -> s.fixedBlocks.clone())
+        .documentation("Keep matching blocks out of new moving loads. Use block IDs or tags such as #Type=Wood.").add()
         .append(new KeyedCodec<>("MovingBlocks", Codec.INTEGER),
             (s, v) -> s.movingBlocks = Math.clamp(v, 1, BlockMotion.MAX_BLOCKS), s -> s.movingBlocks)
         .documentation("Maximum blocks in a new moving load.").add()
@@ -277,6 +281,7 @@ public final class KineticSettings {
 
     private int gogglesRange = 8;
     private boolean hoverWarnings = true;
+    private String[] fixedBlocks = {};
     private int movingBlocks = BlockMotion.MAX_BLOCKS;
     private int chassisReach = 16;
     private int bearingRadius = 32;
@@ -414,6 +419,7 @@ public final class KineticSettings {
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
+        MovementRules.install(settings.movementRules());
     }
     public int pumpRange() { return pumpRange; }
     public boolean pumpFollowsRotation() { return pumpFollowsRotation; }
@@ -490,6 +496,7 @@ public final class KineticSettings {
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }
+    public MovementRules movementRules() { return new MovementRules(fixedBlocks); }
     public int movingBlocks() { return movingBlocks; }
     public int chassisReach() { return chassisReach; }
     public int bearingRadius() { return bearingRadius; }

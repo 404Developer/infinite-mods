@@ -46,8 +46,13 @@ record DriveRuleTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(settings.crankStaminaCost() == 0, "servers can disable hand crank effort");
         var rotor = KineticSettings.CODEC.decode(BsonDocument.parse("""
             {"MinimumSails":0, "SailsPerRpm":9999, "CrankStaminaCost":-1.0, "WindmillMaxRpm":9999,
-             "MaxBeltLength":0, "MovingBlocks":9999, "BearingRadius":9999, "BearingHeight":9999, "GluedBearingReach":9999}
+             "FixedBlocks":["Rock_Stone", "#Type=Wood", " ", "#Absent"], "MaxBeltLength":0, "MovingBlocks":9999, "BearingRadius":9999, "BearingHeight":9999, "GluedBearingReach":9999}
             """), new ExtraInfo());
+        var blocked = rotor.movementRules();
+        var types = BlockType.getAssetMap();
+        test.expect(blocked.fixed(types.getAsset("Rock_Stone")) && blocked.fixed(types.getAsset("Wood_Hardwood_Planks"))
+            && !blocked.fixed(types.getAsset("Rock_Stone_Brick")) && !blocked.fixed(BlockType.EMPTY),
+            "fixed blocks match an exact ID or an expanded asset tag");
         test.expect(rotor.minimumSails() == 1 && rotor.sailsPerRpm() == 2048 && rotor.crankStaminaCost() == 0
                 && rotor.windmillMaxRpm() == 256 && rotor.maxBeltLength() == 2 && rotor.movingBlocks() == 2048
                 && rotor.bearingRadius() == 64 && rotor.bearingHeight() == 128 && rotor.gluedBearingReach() == 2047,

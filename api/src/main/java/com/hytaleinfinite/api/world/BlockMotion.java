@@ -772,6 +772,7 @@ public final class BlockMotion {
         if (type == null || type.isUnknown()) {
             return null;
         }
+        if (purpose == Purpose.MOVE && MovementRules.current().fixed(type)) return null;
         Block block = new Block(id, type, section.getRotation(index));
         if (!cargo && purpose != Purpose.SURVEY && block.fitting() != null) return null;
         boolean container = data != null && data.hasBlockComponents(index) && !block.rebuildable()

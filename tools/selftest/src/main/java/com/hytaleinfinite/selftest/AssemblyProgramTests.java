@@ -3,6 +3,8 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
 import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.MovementRules;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -317,12 +319,28 @@ final class AssemblyProgramTests {
                 && Blocks.place(world, x + i + 1, y + 1, z, east, RotationTuple.NONE)
                 && Blocks.place(world, x + i, y + 1, z + 1, "Furniture_Ancient_Painting", RotationTuple.NONE),
                 "line the sides of the deck · " + east)) return;
+            var previousRules = MovementRules.current();
+            try {
+                MovementRules.install(new MovementRules("#Type=Furniture"));
+                test.expect(WagonBody.attach(world, base, false) < 0 && rail(i).body() == null
+                    && rail(i).bodyStatus().contains("Server settings") && !BlockMotion.carryable(world, floor(i - 2)),
+                    "server fixed-block settings include unglued decorations");
+            } finally {
+                MovementRules.install(previousRules);
+            }
             int size = WagonBody.attach(world, base, false);
             if (!test.expect(size == 5, "collect fittings on both end faces and the wall · " + east + " " + size
                 + " " + rail(i).bodyStatus())) return;
             var data = Rail.CODEC.encode(rail(i), new ExtraInfo());
             var saved = Rail.CODEC.decode(data, new ExtraInfo());
-            if (!test.expect(saved.body().parts().size() == 5 && WagonBody.attach(world, base, true) == 5
+            int lowered;
+            try {
+                MovementRules.install(new MovementRules("Wood_Hardwood_Planks", "#Type=Furniture"));
+                lowered = WagonBody.attach(world, base, true);
+            } finally {
+                MovementRules.install(previousRules);
+            }
+            if (!test.expect(saved.body().parts().size() == 5 && lowered == 5
                 && sign.equals(Blocks.type(world, x + i - 2, y + 1, z).getId())
                 && east.equals(Blocks.type(world, x + i + 1, y + 1, z).getId()),
                 "lower and restore the two end fittings · " + east)) return;
