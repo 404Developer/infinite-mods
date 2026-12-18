@@ -72,8 +72,10 @@ public final class WagonDisplays {
     /** The uncollectable chassis, two rolling axles and optional mounting plate. */
     public static List<ItemStack> shown(World world, int x, int y, int z) {
         Rail rail = Rail.at(world, x, y, z);
-        if (rail == null || rail.car == null || rail.car.spacer || rail.car.display == 0) return List.of();
-        long key = rail.car.display;
+        if (rail == null) return List.of();
+        long key = rail.car == null ? GateTransit.views(world).display(pack(x, y, z))
+            : rail.car.display;
+        if (key == 0) return List.of();
         return PARTS.shown(world, x(key), y(key), z(key)).stream().filter(s -> !ItemStack.isEmpty(s)).toList();
     }
 
@@ -113,17 +115,18 @@ public final class WagonDisplays {
         return WagonBodyView.move(world, prop, id, center, physical.rotation(RailSeat.FRONT));
     }
 
-    static void show(World world, long[] cars) {
+    static void show(World world, long[] cars, GateViews gates) {
         var bodies = bodies(world);
         var sections = new Long2ByteOpenHashMap();
         RailPlatforms.begin(world);
         // Reset at the start so even an interrupted pass cannot keep a retired wagon alive.
         for (var view : bodies.values()) view.seen = false;
-        long[] active = new long[cars.length];
-        int count = 0;
+        int count = gates.count();
+        long[] active = new long[cars.length + count];
+        if (count > 0) gates.keep(world, active, bodies);
         for (long pos : cars) {
             Rail rail = Railways.at(world, pos);
-            if (rail == null || rail.car == null || rail.car.spacer) continue;
+            if (rail == null || rail.car == null || rail.car.spacer || gates.hidden(rail.car)) continue;
             Wagon w = rail.car;
             if (w.display == 0) w.display = IDS.incrementAndGet();
             w.displayPos = pos;

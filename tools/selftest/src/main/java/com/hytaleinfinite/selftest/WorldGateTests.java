@@ -25,6 +25,7 @@ import com.hytaleinfinite.kinetic.rail.RailGates;
 import com.hytaleinfinite.kinetic.rail.RailOrders;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
 import com.hytaleinfinite.kinetic.rail.Railways;
+import com.hytaleinfinite.kinetic.rail.WagonDisplays;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -217,15 +218,28 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                             freeze(other, finish);
                             return;
                         }
-                        test.later(85, () -> on(other, () -> arrived(other),
-                            "arrive once and run south to the brake with the exact name, cargo and gap", () -> {
-                            test.expect(!rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"),
-                                "a receipt retires the saved transfer without bouncing back");
-                            finish.run();
-                        }));
+                        crossing(other, finish);
                     });
                 });
             });
+        });
+    }
+
+    private void crossing(World other, Runnable finish) {
+        test.expect(!WagonDisplays.shown(world, x - 2, y, z).isEmpty() && rail(world, -2).cargo() == null,
+            "the departure tail stays visible without any second cargo");
+        test.when(() -> !RailGates.status(world, pos()).equals("Train in transit"), 100, () -> {
+            test.expect(!WagonDisplays.shown(world, x - 2, y, z).isEmpty(), "the last frame lingers during arrival");
+            on(other, () -> rail(other, 0).occupied() && rail(other, -2).occupied()
+                    && !WagonDisplays.shown(other, x, y, z).isEmpty()
+                    && WagonDisplays.shown(other, x, y, z - 2).isEmpty(),
+                "show the front before the tail with only one physical train", () -> test.later(85, () ->
+                    on(other, () -> arrived(other), "arrive once at the brake with the exact name, cargo and gap", () -> {
+                        test.expect(!rail(world, 0).occupied() && !RailGates.status(world, pos()).equals("Train in transit"),
+                            "a receipt retires the saved transfer without bouncing back");
+                        test.expect(WagonDisplays.shown(world, x - 2, y, z).isEmpty(), "clear the last departure view");
+                        finish.run();
+                    })));
         });
     }
 

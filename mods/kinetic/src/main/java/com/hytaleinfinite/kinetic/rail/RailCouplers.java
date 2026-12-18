@@ -95,7 +95,7 @@ public final class RailCouplers {
         Wagon first = rail.car;
         // A long shared deck has no separate drawbar. Shorter pairs
         // remain addressable while an optional catch is being opened or closed.
-        if (first.buddy > 3) return false;
+        if (first.buddy > 3 || first.fromGate && GateTransit.views(world).hidden(first)) return false;
         Car car = new Car(pos, rail, first);
         route.add(car);
         while (route.size() < Train.MAX_LENGTH) {
@@ -103,6 +103,7 @@ public final class RailCouplers {
             if (car == null) return false;
             route.add(car);
             if (car.wagon().spacer) continue;
+            if (car.wagon().fromGate && GateTransit.views(world).hidden(car.wagon())) return false;
             // Reservations under long frames are part of the joint. A cart drawbar may
             // span additional cells beyond the two facing buffers.
             int spacing = CartWorks.pitch(first, car.wagon());

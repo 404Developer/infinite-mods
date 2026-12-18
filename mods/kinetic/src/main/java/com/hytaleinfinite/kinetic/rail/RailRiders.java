@@ -423,6 +423,11 @@ public final class RailRiders implements Resource<EntityStore> {
             && seat.id().equals(seat.part().id()) && seat.installed(wagon);
     }
 
+    static void retain(World world, Wagon wagon) {
+        var view = of(world).fittings.get(wagon);
+        if (view != null) view.seen = true;
+    }
+
     static void observe(World world, long pos, Wagon wagon) {
         var registry = of(world);
         SeatVisitors.check(world, pos, wagon);
@@ -437,7 +442,7 @@ public final class RailRiders implements Resource<EntityStore> {
                 if (WagonDisplays.loaded(world, chair.center(), null)) ride.follow(pos, chair);
             }
         }
-        if (!fitted) return;
+        if (!fitted || wagon.fromGate && GateTransit.views(world).hidden(wagon)) return;
         String id = wagon.fitting.getItemId();
         var view = registry.fittings.computeIfAbsent(wagon, ignored -> new Fitting());
         view.seen = WagonDisplays.showFitting(world, view.prop,

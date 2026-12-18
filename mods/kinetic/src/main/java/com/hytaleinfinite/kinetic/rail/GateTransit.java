@@ -75,6 +75,7 @@ public final class GateTransit implements Resource<ChunkStore> {
     private final Map<Long, Delivery> pending = new LinkedHashMap<>();
     private final Map<Origin, UUID> inbound = new HashMap<>();
     private final LinkedHashSet<UUID> received = new LinkedHashSet<>();
+    private final GateViews views = new GateViews();
     private final Map<Wagon, GatePassengers.Arrival> boarding = new java.util.IdentityHashMap<>();
     private final Map<Long, Check> checks = new HashMap<>();
 
@@ -83,6 +84,7 @@ public final class GateTransit implements Resource<ChunkStore> {
     }
 
     private static GateTransit of(World world) { return world.getChunkStore().getStore().getResource(type); }
+    static GateViews views(World world) { return of(world).views; }
     static boolean busy(World world, long pos) { return of(world).pending.containsKey(pos); }
 
     private static BsonDocument address(End target) {
@@ -182,18 +184,21 @@ public final class GateTransit implements Resource<ChunkStore> {
 
     static boolean arriving(Train train) {
         var head = train.head().wagon();
-        return head.fromGate && of(train.world()).boarding.containsKey(head);
+        if (!head.fromGate) return false;
+        var queue = of(train.world());
+        return queue.boarding.containsKey(head) || queue.views.crossing(head);
     }
 
-    static boolean waiting(Train train) {
+    @Nullable static String waiting(Train train) {
         var head = train.head().wagon();
-        if (!head.fromGate) return false;
-        var arrivals = of(train.world()).boarding;
-        var wait = arrivals.get(head);
-        if (wait == null) return false;
-        if (wait.waiting(train)) return true;
-        arrivals.remove(head);
-        return false;
+        if (!head.fromGate) return null;
+        var queue = of(train.world());
+        var wait = queue.boarding.get(head);
+        if (wait != null) {
+            if (wait.waiting(train)) return "Boarding at gate";
+            queue.boarding.remove(head);
+        }
+        return queue.views.crossing(head) ? "Crossing gate" : null;
     }
 
     static String depart(Train train) {
@@ -234,6 +239,7 @@ public final class GateTransit implements Resource<ChunkStore> {
                 var delivery = new Delivery(check.trip);
                 delivery.next = now + Math.max(3, world.getTps() / 4);
                 if (!guests.isEmpty()) delivery.guests = new GatePassengers.Departure(train, guests);
+                views.leave(train, check.trip.id);
                 pending.put(from, delivery);
                 for (var car : train.cars()) car.rail().car = null;
                 train.save();
@@ -292,6 +298,7 @@ public final class GateTransit implements Resource<ChunkStore> {
         }
         if (!seating.seats().isEmpty()) queue.boarding.put(train.head().wagon(), new GatePassengers.Arrival(world, seating));
         if (sender != null) queue.inbound.put(sender, trip.id);
+        queue.views.arrive(train);
         queue.received.add(trip.id);
         while (queue.received.size() > 4096) queue.received.removeFirst();
         train.save();
@@ -318,6 +325,7 @@ public final class GateTransit implements Resource<ChunkStore> {
                 var receipt = delivery.receipt.getNow(null);
                 if (receipt != null) {
                     deliveries.remove();
+                    queue.views.delivered(world, delivery.trip.id);
                     if (delivery.guests != null) delivery.guests.leave(world, delivery.trip.target.world(), receipt);
                     continue;
                 }

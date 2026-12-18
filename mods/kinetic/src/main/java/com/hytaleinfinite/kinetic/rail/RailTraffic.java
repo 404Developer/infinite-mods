@@ -223,15 +223,17 @@ final class RailTraffic extends RefSystem<ChunkStore> {
             yard.dirty.clear();
             for (long pos : refresh) Railways.refresh(world, pos);
         }
-        if (!yard.frames.isEmpty() || yard.showing) {
+        var gates = GateTransit.views(world);
+        gates.refresh(world);
+        if (!yard.frames.isEmpty() || yard.showing || gates.active()) {
             long[] visible = yard.frames.keySet().toLongArray();
             for (long pos : visible) {
                 Rail rail = Railways.at(world, pos);
                 if (rail != null && rail.car != null && !rail.spacer()) RailRiders.observe(world, pos, rail.car);
             }
-            WagonDisplays.show(world, visible);
+            WagonDisplays.show(world, visible, gates);
             RailCouplers.show(world, visible);
-            yard.showing = !yard.frames.isEmpty();
+            yard.showing = !yard.frames.isEmpty() || gates.active();
         }
     }
 }

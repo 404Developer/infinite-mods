@@ -101,9 +101,10 @@ record Train(World world, List<Car> cars) {
             lead.drive.stop();
             return;
         }
-        if (GateTransit.waiting(train)) {
+        String crossing = GateTransit.waiting(train);
+        if (crossing != null) {
             lead.drive.stop();
-            train.status("Boarding at gate");
+            train.status(crossing);
             return;
         }
         lead.drive.start(train);
