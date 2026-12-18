@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.LongUnaryOperator;
+import java.util.function.LongPredicate;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3d;
@@ -183,9 +184,45 @@ public final class BlockMotion {
             int dy = Blocks.withoutState(type).getId().endsWith("_Ceiling") ? 1 : -1;
             return Direction.of(Blocks.rotate(rotation, 0, dy, 0));
         }
+        if (decoration(id)) {
+            for (var support : rules.keySet()) {
+                var d = support.getDirection();
+                var side = Direction.of(d.x(), d.y(), d.z());
+                if (side != null) return side;
+            }
+            return null;
+        }
         if (rules.size() != 1) return null;
         var face = rules.keySet().iterator().next().getDirection();
         return Direction.of(face.x(), face.y(), face.z());
+    }
+
+    private static boolean decoration(String id) {
+        return id.startsWith("Furniture_") && (id.endsWith("_Sign") || id.contains("_Banner")
+            || id.endsWith("_Shelf") || id.endsWith("_Painting") || id.endsWith("_Platform")
+            || id.endsWith("_Pot") || id.endsWith("_Planter") || id.endsWith("_Vase"));
+    }
+
+    /** A shelf or hanging sign can rest on either end. Match the actual moving support. */
+    public static boolean backed(BlockType type, RotationTuple rotation, long pos, LongPredicate follows) {
+        var mount = mount(type, rotation);
+        if (mount == null) return false;
+        if (!decoration(Blocks.withoutState(type).getId())) return follows.test(BlockPos.offset(pos, mount));
+        for (var support : type.getSupport(rotation.index()).keySet()) {
+            var d = support.getDirection();
+            var side = Direction.of(d.x(), d.y(), d.z());
+            if (side != null && follows.test(BlockPos.offset(pos, side))) return true;
+        }
+        return false;
+    }
+
+    private static boolean fullBacking(World world, long pos, long backing) {
+        int x = BlockPos.x(backing), y = BlockPos.y(backing), z = BlockPos.z(backing);
+        var block = Blocks.type(world, x, y, z);
+        if (block == null || block == BlockType.EMPTY) return false;
+        var faces = block.getSupporting(Blocks.rotation(world, x, y, z).index());
+        var delta = new Vector3i(BlockPos.x(pos) - x, BlockPos.y(pos) - y, BlockPos.z(pos) - z);
+        return faces != null && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.lookup(delta), faces);
     }
 
     public static boolean hinge(String id) {
@@ -198,7 +235,8 @@ public final class BlockMotion {
         var base = Blocks.withoutState(type);
         String id = base.getId();
         boolean mounted = MOUNTED_FITTINGS.contains(id);
-        if (!(mounted || hinge(id) || id.equals("Deco_Campfire_Off") || id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
+        if (!(mounted || hinge(id) || decoration(id) && type.hasSupport() && type.getFallingBlockSettings() == null
+                && type.getExplosionConfig() == null && !type.isTrigger() || id.equals("Deco_Campfire_Off") || id.equals("Wood_Torch_Wall") || id.equals("Deco_Lantern") || id.equals("Deco_Lantern_Ceiling")
             || id.startsWith("Plant_Moss_Rug_") || id.equals("Plant_Vine_Rug")
             || id.startsWith("Furniture_") && (id.endsWith("_Torch") || id.endsWith("_Candle") || id.endsWith("_Ladder")
                 || id.endsWith("_Brazier") || id.endsWith("_Lantern") || id.endsWith("_Lantern_Ceiling")))) return false;
@@ -212,8 +250,8 @@ public final class BlockMotion {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         var type = Blocks.type(world, x, y, z);
         if (!fixture(type)) return false;
-        Direction side = mount(type, Blocks.rotation(world, x, y, z));
-        return side != null && BlockPos.offset(pos, side) == backing;
+        return backed(type, Blocks.rotation(world, x, y, z), pos, p -> p == backing)
+            && (!decoration(Blocks.withoutState(type).getId()) || fullBacking(world, pos, backing));
     }
 
     /** Live, local slots only. Return null while busy and the same view for the lifetime of the component. */
@@ -581,10 +619,11 @@ public final class BlockMotion {
             Block turned = source.block().turn(axis, turns);
             if (mount != null) {
                 // The original support has to follow, and still occupy the rotated backing cell.
-                Long support = destinations.get(BlockPos.offset(from, mount));
-                var turnedMount = turned.mount();
-                if (support == null || turnedMount == null
-                    || support != BlockPos.offset(entry.getValue(), turnedMount)) return false;
+                if (!backed(source.block.type, source.block.rotation, from, p -> {
+                    Long support = destinations.get(p);
+                    return support != null && (!decoration(Blocks.withoutState(source.block.type).getId()) || fullBacking(world, from, p))
+                        && backed(turned.type, turned.rotation, entry.getValue(), there -> there == support);
+                })) return false;
             }
             if (after.put(entry.getValue(), turned) != null) {
                 return false;

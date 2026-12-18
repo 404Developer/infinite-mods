@@ -219,8 +219,9 @@ final class WagonAssembly {
                 }
             }
             if (BlockMotion.fixture(cells[i].type)) {
-                Direction support = BlockMotion.mount(cells[i].type, RotationTuple.get(cells[i].rotation));
-                if (support == null || !footprint.contains(offset(pos, support)))
+                boolean existing = before.get(i);
+                if (!BlockMotion.backed(cells[i].type, RotationTuple.get(cells[i].rotation), pos,
+                        backing -> footprint.contains(backing) && (!existing || BlockMotion.attachedTo(world, pos, backing))))
                     return refuse(car, -3, pos, "Glue the backing to the fitting");
             }
             if (BlockMotion.storageTemplate(cells[i].type) != null && !footprint.contains(offset(pos, Direction.DOWN)))

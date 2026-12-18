@@ -158,6 +158,7 @@ final class AssemblyProgramTests {
             test.place(x + i + dx, y + 1, z + 1, "Wood_Hardwood_Planks", Direction.UP);
         }
         for (var material : new String[]{"Furniture_Crude_Bed", "Furniture_Crude_Table", "Bench_WorkBench",
+                "Furniture_Crude_Wardrobe", "Furniture_Human_Ruins_Desk", "Furniture_Village_Statue",
                 "Bench_Campfire", "Bench_Furnace", "Bench_Salvage", "Bench_Tannery",
                 "Furniture_Village_Chair", "Furniture_Crude_Stool", "Furniture_Crude_Window", "Kinetic_Riveted_Pane",
                 "Wood_Softwood_Fence", "Wood_Softwood_Fence#T", "Wood_Hardwood_Fence#Corner",
@@ -308,6 +309,26 @@ final class AssemblyProgramTests {
                 && id.equals(Blocks.withoutState(Blocks.type(world, x + i, y + 2, z)).getId()),
                 "restore the original glue only under " + id + " · " + set + " " + rail(i).bodyStatus())) return;
             test.place(x + i, y + 2, z, "air", Direction.UP);
+        }
+        test.place(x + i, y + 1, z + 1, "air", Direction.UP);
+        String sign = "Furniture_Crude_Sign", banner = "Furniture_Outlander_Banner";
+        for (String east : new String[]{sign, banner, "Furniture_Crude_Shelf"}) {
+            if (!test.expect(Blocks.place(world, x + i - 2, y + 1, z, sign, RotationTuple.NONE)
+                && Blocks.place(world, x + i + 1, y + 1, z, east, RotationTuple.NONE)
+                && Blocks.place(world, x + i, y + 1, z + 1, "Furniture_Ancient_Painting", RotationTuple.NONE),
+                "line the sides of the deck · " + east)) return;
+            int size = WagonBody.attach(world, base, false);
+            if (!test.expect(size == 5, "collect fittings on both end faces and the wall · " + east + " " + size
+                + " " + rail(i).bodyStatus())) return;
+            var data = Rail.CODEC.encode(rail(i), new ExtraInfo());
+            var saved = Rail.CODEC.decode(data, new ExtraInfo());
+            if (!test.expect(saved.body().parts().size() == 5 && WagonBody.attach(world, base, true) == 5
+                && sign.equals(Blocks.type(world, x + i - 2, y + 1, z).getId())
+                && east.equals(Blocks.type(world, x + i + 1, y + 1, z).getId()),
+                "lower and restore the two end fittings · " + east)) return;
+            test.place(x + i - 2, y + 1, z, "air", Direction.UP);
+            test.place(x + i + 1, y + 1, z, "air", Direction.UP);
+            test.place(x + i, y + 1, z + 1, "air", Direction.UP);
         }
         Bonds.release(world, floor(i));
         use(i, null, true, RECOVERED);

@@ -49,7 +49,8 @@ final class WagonFurniture {
         if (id.endsWith("_Bed")) return type.getBeds() != null;
         if (CoachFittings.door(id)) return type.getBlockEntity() == null && type.getBlockForState("OpenDoorOut") != null;
         return type.getBlockEntity() == null && (id.endsWith("_Table") || id.endsWith("_Stool")
-            || id.endsWith("_Chair") || id.endsWith("_Bench"));
+            || id.endsWith("_Chair") || id.endsWith("_Bench") || id.endsWith("_Desk")
+            || id.endsWith("_Wardrobe") || id.endsWith("_Statue"));
     }
 
     @Nullable static String issue(World world, long pos, String id) {

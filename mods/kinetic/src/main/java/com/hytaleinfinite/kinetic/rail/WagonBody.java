@@ -176,8 +176,8 @@ public final class WagonBody {
             if (!bounds.include(p.dx, p.dy, p.dz) || p.rotation < 0 || p.rotation >= RotationTuple.VALUES.length) return false;
             if (cells.size() >= bonded) {
                 var type = BlockType.getAssetMap().getAsset(p.id);
-                var support = type == null ? null : BlockMotion.mount(type, RotationTuple.get(p.rotation));
-                if (support == null || !cells.contains(offset(p.local(), support))) return false;
+                if (type == null || !BlockMotion.backed(type, RotationTuple.get(p.rotation), p.local(), cells::contains))
+                    return false;
             }
             if (!cells.add(p.local())) return false;
         }
