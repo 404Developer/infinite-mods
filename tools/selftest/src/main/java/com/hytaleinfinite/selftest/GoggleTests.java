@@ -3,6 +3,7 @@ package com.hytaleinfinite.selftest;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -249,7 +250,8 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
                 var recovery = new SimpleItemContainer((short) 4);
                 DroppedItems.collect(world, new Vector3d(x - 2, y - 2, z - 2), new Vector3d(x + 3, y + 3, z + 3),
                     ContainerPort.of(recovery));
-                test.place(x, y, z, "Kinetic_Basin", Direction.UP);
+                test.expect(Blocks.place(world, x, y, z, "Kinetic_Basin",
+                    RotationTuple.of(Rotation.OneEighty, Rotation.None, Rotation.None)), "turn a basin to face backwards");
             });
         });
         test.later(31 * wait, () -> {
@@ -261,8 +263,8 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(32 * wait, () -> {
             test.expect(text.getOrDefault("Line0", "").contains("2 Shaft")
-                    && text.getOrDefault("Line1", "").contains("423 mB Water")
-                    && text.getOrDefault("Line2", "").contains("341 mB Lava"),
+                    && text.getOrDefault("Line1", "").contains("In EAST · 423 mB Water")
+                    && text.getOrDefault("Line2", "").contains("In SOUTH · 341 mB Lava"),
                 "a standing player sees the ingredients and both independent fluids · " + text);
             test.place(x, y, z, "Kinetic_Spout", Direction.UP);
         });

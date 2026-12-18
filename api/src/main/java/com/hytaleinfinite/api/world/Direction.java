@@ -1,5 +1,6 @@
 package com.hytaleinfinite.api.world;
 
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import org.joml.Vector3i;
 
 /** The six faces of a block. */
@@ -21,6 +22,20 @@ public enum Direction {
         this.dx = dx;
         this.dy = dy;
         this.dz = dz;
+    }
+
+    /** Where this model face points after the block is placed. */
+    public Direction toWorld(RotationTuple rotation) {
+        if (rotation.equals(RotationTuple.NONE)) return this;
+        return of(Blocks.rotate(rotation, dx, dy, dz));
+    }
+
+    /** Which face of the model lies against this world direction. */
+    public Direction toLocal(RotationTuple rotation) {
+        if (rotation.equals(RotationTuple.NONE)) return this;
+        var v = new Vector3i(dx, dy, dz);
+        rotation.undoRotationTo(v);
+        return of(v);
     }
 
     public Direction opposite() {

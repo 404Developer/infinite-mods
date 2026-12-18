@@ -754,7 +754,10 @@ A tank accepts one kind at a time and can change kind after a complete drain.
 
 Implement `FluidPorts` on a block component and register the component type with
 `FluidLookup.registerComponent(type)` in setup. A tank open on every side can use
-the same store for all faces.
+the same store for all faces. By default the side is a world direction.
+For ports fixed to the model, return true from `localFluidFaces()`. Both
+`FluidLookup.find` and `findAll` will then pass the local face to the component,
+preserving a null side. Use `side.toWorld(rotation)` for labels in the world.
 
 ```java
 private final FluidStore tank = new FluidStore(16_000);

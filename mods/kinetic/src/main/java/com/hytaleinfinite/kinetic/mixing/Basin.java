@@ -4,6 +4,7 @@ import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -116,6 +117,9 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         }
         return sent;
     }
+
+    @Override
+    public boolean localFluidFaces() { return true; }
 
     @Override
     @Nonnull
@@ -378,7 +382,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
     }
 
     /** What the probe says of it. */
-    void inspect(@Nonnull List<String> lines) {
+    void inspect(@Nonnull List<String> lines, RotationTuple rotation) {
         List<ItemStack> held = Containers.stacks(input);
         if (route != Direction.UP) lines.add("Outlet · " + outlet() + " · wrench again for automatic");
         if (rule != null) lines.add("Product filter · " + rule.describe());
@@ -390,7 +394,7 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
         if (!held.isEmpty()) {
             lines.add("Ingredients · " + list(held));
         }
-        fluids.inspect(lines);
+        fluids.inspect(lines, rotation);
         List<ItemStack> made = Containers.stacks(output);
         if (!made.isEmpty()) {
             lines.add("Made: " + list(made));

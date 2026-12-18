@@ -99,7 +99,9 @@ public final class Basins {
                 Vector3d min = new Vector3d(x + 0.1, y + Basin.FLOOR, z + 0.1);
                 changed |= DroppedItems.collect(world, min, new Vector3d(x + 0.9, y + 1.3, z + 0.9), basin.port(null)) > 0;
             }
-            Blocks.setState(world, x, y, z, state(isUnderMachine(world, x, y, z), spout));
+            // Routing uses a world face. The rendered spout rotates with the rest of the model.
+            Direction local = spout == null ? null : spout.toLocal(Blocks.rotation(world, x, y, z));
+            Blocks.setState(world, x, y, z, state(isUnderMachine(world, x, y, z), local));
             DISPLAYS.show(world, pos, basin.look(x, y, z));
             if (basin.fluids.amount() > 0 && Math.floorMod(tick + pos, Math.max(1, world.getTps() / 4)) == 0) {
                 BasinSurface.show(world, x, y, z, basin);
@@ -121,15 +123,21 @@ public final class Basins {
         return true;
     }
 
-    /** The state that shows a basin with posts or without, and its spout out that way or none. */
-    @Nonnull
-    static String state(boolean posts, @Nullable Direction spout) {
-        String out = spout == null ? "" : SPOUT + switch (spout) {
+    static String faceName(Direction side) {
+        return switch (side) {
             case NORTH -> "North";
             case EAST -> "East";
             case SOUTH -> "South";
-            default -> "West";
+            case WEST -> "West";
+            case UP -> "Up";
+            case DOWN -> "Down";
         };
+    }
+
+    /** The state that shows a basin with posts or without, and its spout out that way or none. */
+    @Nonnull
+    static String state(boolean posts, @Nullable Direction spout) {
+        String out = spout == null ? "" : SPOUT + faceName(spout);
         if (posts) {
             return out.isEmpty() ? POSTS : POSTS + "_" + out;
         }
@@ -214,7 +222,7 @@ public final class Basins {
         if (basin == null) {
             return;
         }
-        basin.inspect(lines);
+        basin.inspect(lines, Blocks.rotation(world, x, y, z));
         Burner.Heat heat = Burners.heat(world, x, y - 1, z);
         if (heat != Burner.Heat.COLD) {
             lines.add(heat == Burner.Heat.HOT ? "Heated fiercely from below" : "Heated from below");

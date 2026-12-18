@@ -26,6 +26,11 @@ public final class FluidLookup {
         COMPONENTS.add(type);
     }
 
+    @Nullable
+    private static Direction face(FluidPorts ports, World world, int x, int y, int z, @Nullable Direction side) {
+        return side != null && ports.localFluidFaces() ? side.toLocal(Blocks.rotation(world, x, y, z)) : side;
+    }
+
     /** Resolves the controller for a multi-block machine and saves changes made through this port. */
     @Nullable
     public static FluidPort find(@Nonnull World world, int x, int y, int z, @Nullable Direction side) {
@@ -36,7 +41,7 @@ public final class FluidLookup {
         }
         for (ComponentType<ChunkStore, ? extends Component<ChunkStore>> type : COMPONENTS) {
             if (BlockEntities.get(type, world, bx, by, bz) instanceof FluidPorts ports) {
-                FluidPort port = ports.fluidPort(side);
+                FluidPort port = ports.fluidPort(face(ports, world, bx, by, bz, side));
                 return port == null ? null : new Saved(port, world, bx, by, bz);
             }
         }
@@ -51,7 +56,7 @@ public final class FluidLookup {
         if (!Assemblies.isReady(world, bx, by, bz)) return List.of();
         for (var type : COMPONENTS) {
             if (BlockEntities.get(type, world, bx, by, bz) instanceof FluidPorts ports) {
-                var raw = ports.fluidPorts(side);
+                var raw = ports.fluidPorts(face(ports, world, bx, by, bz, side));
                 if (raw.isEmpty()) return List.of();
                 if (raw.size() == 1) return List.of(new Saved(raw.getFirst(), world, bx, by, bz));
                 var result = new ArrayList<FluidPort>(raw.size());

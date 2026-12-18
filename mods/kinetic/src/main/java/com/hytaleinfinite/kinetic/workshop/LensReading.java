@@ -175,7 +175,7 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         if (lines.size() < limit && (INSTRUMENTS.contains(id) || id.startsWith("Belt_"))) {
             for (String line : Inspector.inspect(world, x, y, z)) {
                 if (lines.size() >= limit) break;
-                if ("Basin".equals(id) && (line.startsWith("In · West ") || line.startsWith("Out · East "))) continue;
+                if ("Basin".equals(id) && (line.startsWith("In · ") || line.startsWith("Out · "))) continue;
                 if (extra(line)) {
                     var shortLine = fit(line, 41);
                     if (!lines.contains(shortLine)) lines.add(shortLine);
@@ -199,11 +199,12 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
                 var items = basin.contents();
                 if (!items.isEmpty()) lines.add(fit("Contents · " + Format.items(items.getFirst())
                     + (items.size() > 1 ? " · +" + (items.size() - 1) + " stacks" : ""), 41));
+                var rotation = Blocks.rotation(world, x, y, z);
                 for (var side : BASIN_PORTS) {
                     var tank = basin.fluidPort(side);
                     if (tank.amount() == 0 || lines.size() >= limit) continue;
                     String role = side == Direction.WEST || side == Direction.NORTH ? "In" : "Out";
-                    lines.add(fit(role + " " + side + " · " + Format.number(tank.amount())
+                    lines.add(fit(role + " " + side.toWorld(rotation) + " · " + Format.number(tank.amount())
                         + " mB " + FluidContainers.name(tank.fluid()), 41));
                 }
                 if (lines.isEmpty()) lines.add("Empty basin");

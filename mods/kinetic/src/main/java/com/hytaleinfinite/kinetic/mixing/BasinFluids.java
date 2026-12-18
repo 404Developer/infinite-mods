@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.mixing;
 
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidPort;
@@ -16,6 +17,7 @@ import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
 /** Two fillable inputs and two output reservoirs. A coupling on any face reaches all four. */
 final class BasinFluids {
+    // Saved compass keys are local to the model. Turning the block never moves liquid between stores.
     static final BuilderCodec<BasinFluids> CODEC = BuilderCodec.builder(BasinFluids.class, BasinFluids::new)
         .append(new KeyedCodec<>("West", FluidStore.CODEC), (b, v) -> restore(b.west, v), b -> b.west)
         .documentation("Ingredient tank on the west and top.").add()
@@ -207,12 +209,13 @@ final class BasinFluids {
         return null;
     }
 
-    void inspect(List<String> lines) {
-        lines.add("In · West " + contents(west) + " · North " + contents(north));
-        lines.add("Out · East " + contents(east) + " · South " + contents(south));
+    void inspect(List<String> lines, RotationTuple rotation) {
+        lines.add("In · " + contents(rotation, Direction.WEST, west) + " · " + contents(rotation, Direction.NORTH, north));
+        lines.add("Out · " + contents(rotation, Direction.EAST, east) + " · " + contents(rotation, Direction.SOUTH, south));
     }
 
-    private static String contents(FluidStore tank) {
-        return tank.amount() == 0 ? "empty" : tank.amount() + " / " + VOLUME + " mB " + FluidContainers.name(tank.fluid());
+    private static String contents(RotationTuple rotation, Direction side, FluidStore tank) {
+        String value = tank.amount() == 0 ? "empty" : tank.amount() + " / " + VOLUME + " mB " + FluidContainers.name(tank.fluid());
+        return Basins.faceName(side.toWorld(rotation)) + " " + value;
     }
 }

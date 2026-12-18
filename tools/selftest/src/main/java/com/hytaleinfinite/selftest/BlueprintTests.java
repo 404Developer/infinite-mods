@@ -24,6 +24,7 @@ import com.hypixel.hytale.server.core.modules.interaction.interaction.config.Int
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.inspect.Inspector;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.Containers;
@@ -33,6 +34,8 @@ import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.mixing.Basins;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintArchive;
 import com.hytaleinfinite.api.world.Fluids;
@@ -729,7 +732,62 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                     "a moving head completes the pair once and cannot charge a third half");
                 Blocks.place(world, target.x, target.y, target.z, "air", UP);
             }
+            test.later(8, () -> turnBasin(visitor, station, at, then));
+        });
+    }
+
+    private void turnBasin(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
+        var source = new Vector3i(x + 4, y + 6, z + 17);
+        int bx = at.x + 1, by = at.y + 5, bz = at.z - 3;
+        test.expect(Blocks.place(world, source.x, source.y, source.z, "Kinetic_Basin", RotationTuple.NONE),
+            "place a basin facing the default way");
+        var sheet = BlueprintStation.survey(world, source, source);
+        Blocks.place(world, source.x, source.y, source.z, "air", UP);
+        if (!test.expect(sheet != null, "survey a basin for a quarter turn")) {
             then.run();
+            return;
+        }
+        station.inventory().clear();
+        station.inventory().setItemStackForSlot((short) 0, save(sheet));
+        station.inventory().setItemStackForSlot((short) 1, new ItemStack("Kinetic_Basin"));
+        test.expect(station.configure(world, at, new int[]{1, 0, 1, 5, -3}), "rotate the basin drawing once");
+        click(visitor, GUARD, "Preview");
+        click(visitor, GUARD, "Print");
+        test.later(40, () -> {
+            var basin = Basins.at(world, bx, by, bz);
+            var rotation = Blocks.rotation(world, bx, by, bz);
+            if (!test.expect(basin != null && station.progress() == 1 && stock(station, "Kinetic_Basin") == 0
+                    && Direction.of(Blocks.rotate(rotation, -1, 0, 0)) == Direction.SOUTH,
+                    "print and turn the paid basin · " + station.status() + " · " + rotation)) {
+                then.run();
+                return;
+            }
+            for (var local : Direction.ALL) {
+                var side = Direction.of(local.dz, local.dy, -local.dx);
+                var first = FluidLookup.find(world, bx, by, bz, side);
+                var all = FluidLookup.findAll(world, bx, by, bz, side);
+                var expected = FluidLookup.identity(basin.fluidPort(local));
+                test.expect(first != null && FluidLookup.identity(first) == expected && all.size() == 4
+                        && FluidLookup.identity(all.getFirst()) == expected,
+                    "all four stores stay connected with the correct preference on " + side);
+            }
+            var water = FluidLookup.find(world, bx, by, bz, Direction.SOUTH);
+            var lava = FluidLookup.find(world, bx, by, bz, Direction.WEST);
+            test.expect(water != null && lava != null && water.insert("Water", 350, false) == 350
+                    && lava.insert("Lava", 125, false) == 125 && basin.fluidPort(Direction.WEST).amount() == 350
+                    && basin.fluidPort(Direction.NORTH).amount() == 125,
+                "the rotated feeds remain independent");
+            var panel = Inspector.inspect(world, bx, by, bz);
+            test.expect(panel.stream().anyMatch(s -> s.startsWith("In · South 350") && s.contains("West 125"))
+                    && panel.stream().anyMatch(s -> s.startsWith("Out · North empty") && s.contains("East empty")),
+                "inspect all four rotated faces · " + panel);
+            test.expect(Basins.route(world, bx, by, bz, Direction.NORTH), "select the world north outlet");
+            test.later(10, () -> {
+                test.expect(basin.spout() == Direction.NORTH && "Spout_East".equals(Blocks.state(world, bx, by, bz)),
+                    "the spout renders facing its actual exit after printing · " + Blocks.state(world, bx, by, bz));
+                Blocks.place(world, bx, by, bz, "air", UP);
+                then.run();
+            });
         });
     }
 
