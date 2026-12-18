@@ -56,19 +56,27 @@ public final class CabinFrames {
         PREVIOUS.computeIfAbsent(world, ignored -> new LongOpenHashSet()).add(pos);
     }
 
-    /** Ordinary building blocks displayed in flight, numbered by layer * 9 + floor bit. */
+    /** Ordinary building blocks displayed in flight. The central 36 slots retain their old IDs. */
     @Nullable
     public static Ref<EntityStore> custom(World world, long pulley, int bit) {
         var tiles = TILES.get(world);
-        if (tiles == null || bit < 0 || bit >= 36) return null;
+        if (tiles == null || bit < 0 || bit >= CabinCells.SIZE) return null;
         var tile = tiles.get(new Slot(pulley, bit));
         return tile == null ? null : tile.live(world);
     }
 
+    /** Look up a moving tile by its offset from the floor controls. */
+    @Nullable public static Ref<EntityStore> custom(World world, long pulley, int x, int h, int z) {
+        int column = CabinCells.column(x, z);
+        return column < 0 || h < 0 || h > 3 ? null : custom(world, pulley, CabinCells.slot(column, h));
+    }
+
     public static int customCount(World world, long pulley) {
+        var tiles = TILES.get(world);
+        if (tiles == null) return 0;
         int count = 0;
-        for (int bit = 0; bit < 36; bit++) {
-            if (custom(world, pulley, bit) != null) count++;
+        for (var slot : tiles.keySet()) {
+            if (slot.owner == pulley && slot.bit >= 0 && custom(world, pulley, slot.bit) != null) count++;
         }
         return count;
     }
@@ -97,13 +105,15 @@ public final class CabinFrames {
     }
 
     void show(ElevatorDeck deck, Elevator lift, LongOpenHashSet masked) {
-        if (lift.bonded <= 0) return;
+        if (lift.bonded < 0 || lift.bonded == 0 && lift.extension.isEmpty()) return;
         World world = deck.world();
         ItemDisplays.Shown[] pieces = null;
-        for (int bits = lift.bonded; bits != 0; bits &= bits - 1) {
-            int bit = Integer.numberOfTrailingZeros(bits);
-            int layer = bit / 9;
-            long panel = ElevatorDeck.panel(deck.center(), bit % 9);
+        var cells = (java.util.BitSet) lift.extension.clone();
+        CabinCells.readCore(cells, (long) lift.bonded << 9);
+        for (int slot = cells.nextSetBit(9); slot >= 0; slot = cells.nextSetBit(slot + 1)) {
+            int layer = CabinCells.layer(slot) - 1;
+            if (layer < 0) continue;
+            long panel = ElevatorDeck.panel(deck.center(), CabinCells.column(slot));
             long pos = BlockPos.offset(panel, 0, layer + 1, 0);
             String name = Elevators.id(world, pos);
             double y = lift.height() + layer + .5;
@@ -111,21 +121,21 @@ public final class CabinFrames {
                 var stop = ElevatorStop.at(world, pos);
                 if (stop != null && stop.carrier == deck.pulley() && stop.layer == layer + 1
                     && !stop.original.isEmpty() && "Sliding".equals(Elevators.state(world, pos))
-                    && tile(world, deck.pulley(), bit + 9, pos, y, stop)) {
+                    && tile(world, deck.pulley(), slot, pos, y, stop)) {
                     masked.add(pos);
                 }
                 continue;
             }
             if (MountedControl.handles(name)) {
                 int rotation = Blocks.rotation(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).index();
-                if (tile(world, deck.pulley(), bit + 9, pos, y, name, rotation)) masked.add(pos);
+                if (tile(world, deck.pulley(), slot, pos, y, name, rotation)) masked.add(pos);
                 continue;
             }
             ItemStack model = MODELS.get(name);
             if (model == null || !Elevators.showState(world, pos, "Sliding")) continue;
             hidden.add(pos);
-            if (pieces == null) pieces = new ItemDisplays.Shown[27];
-            pieces[bit] = placed(model, pos, y);
+            if (pieces == null) pieces = new ItemDisplays.Shown[Math.max(27, cells.length() - 9)];
+            pieces[slot - 9] = placed(model, pos, y);
         }
         if (pieces != null) {
             moving.add(deck.pulley());

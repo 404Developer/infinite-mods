@@ -109,13 +109,11 @@ final class ElevatorView {
         }
         // The moving mesh and its hard contact plane share a continuous height.
         // The backup under the car retains the saved block and step.
-        var tiles = animate ? new ItemDisplays.Shown[9] : null;
+        var columns = deck.floor().columns();
+        var tiles = animate ? new ItemDisplays.Shown[Math.max(9, columns.length())] : null;
         String sliding = deck.support(drive.step);
         int heading = drive.requests.isEmpty() ? 0 : Double.compare(drive.requests.getFirst(), feet);
-        for (int bit = 0; bit < 9; bit++) {
-            if ((deck.mask() & 1 << bit) == 0) {
-                continue;
-            }
+        for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long pos = ElevatorDeck.panel(deck.center(), bit);
             ElevatorStop stop = ElevatorStop.at(world, pos);
             if (stop == null || stop.layer != 0 || !(bit == 4 ? CONTROLS : PLATFORM).equals(id(world, pos))) {
@@ -141,7 +139,7 @@ final class ElevatorView {
                     stop.carrier = pulley;
                     dirty(world, pos);
                 }
-                if (custom && cabinFrames.tile(world, pulley, bit, pos, feet - .5, stop)) continue;
+                if (custom && cabinFrames.tile(world, pulley, CabinCells.slot(bit, 0), pos, feet - .5, stop)) continue;
                 ItemStack cap = heading > 0 ? UP : heading < 0 ? DOWN : CABIN;
                 tiles[bit] = CabinFrames.placed(bit == 4 ? cap : PANEL, pos, feet - .5);
             } else {
@@ -235,11 +233,11 @@ final class ElevatorView {
         long pulley = BlockPos.pack(x, y, z);
         var panels = FLOORS.shown(world, x, y, z);
         var ids = new ArrayList<String>(9);
-        for (int bit = 0; bit < 9; bit++) {
+        for (int bit = 0; bit < Math.max(9, panels.size()); bit++) {
             if (bit < panels.size() && panels.get(bit) != null) {
                 ids.add(panels.get(bit).getItemId());
             } else {
-                var ref = CabinFrames.custom(world, pulley, bit);
+                var ref = CabinFrames.custom(world, pulley, CabinCells.slot(bit, 0));
                 if (ref == null) continue;
                 var block = ref.getStore().getComponent(ref, BlockEntity.getComponentType());
                 if (block != null) ids.add(block.getBlockTypeKey());

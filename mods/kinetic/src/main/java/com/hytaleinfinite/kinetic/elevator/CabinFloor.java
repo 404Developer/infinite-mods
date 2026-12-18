@@ -8,6 +8,21 @@ import java.util.List;
 record CabinFloor(BitSet columns) {
     static CabinFloor of(int mask) { return new CabinFloor(BitSet.valueOf(new long[]{mask & 511})); }
 
+    static CabinFloor locked(int mask, BitSet extra) {
+        var floor = of(mask);
+        for (int slot = extra.nextSetBit(CabinCells.CORE); slot >= 0; slot = extra.nextSetBit(slot + 1)) {
+            if (CabinCells.layer(slot) == 0) floor.columns.set(CabinCells.column(slot));
+        }
+        return floor;
+    }
+
+    CabinFloor intersect(CabinFloor other) {
+        if (equals(other)) return this;
+        var both = (BitSet) columns.clone();
+        both.and(other.columns);
+        return new CabinFloor(both);
+    }
+
     int core() { return (int) CabinCells.core(columns) & 511; }
 
     int radius() {

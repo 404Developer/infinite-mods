@@ -10,6 +10,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.BitSet;
 import javax.annotation.Nullable;
 
 /** The pulley owns the dispatch queue. Calls use landing heights so adding a floor cannot redirect a ride. */
@@ -38,6 +39,9 @@ public final class Elevator implements Component<ChunkStore> {
         .documentation("Floor panels fitted when departing, with the cabin panel at bit four.").add()
         .append(new KeyedCodec<>("Bonded", Codec.INTEGER), (e, v) -> e.bonded = v < 0 ? -1 : v & 0x7ffffff, e -> e.bonded)
         .documentation("Cabin blocks secured at departure in three layers of nine.").add()
+        .append(new KeyedCodec<>("ExtendedCabin", Codec.INT_ARRAY),
+            (e, v) -> CabinCells.readExtra(e.extension, v), e -> CabinCells.extra(e.extension))
+        .documentation("Floor and cabin cells outside the original nine columns, locked throughout a trip.").add()
         .append(new KeyedCodec<>("Quarter", Codec.INTEGER), (e, v) -> {
             if (e.step == -1 && v > 0) e.step = v * (STEPS / 4);
         }, e -> e.step / (STEPS / 4))
@@ -57,6 +61,7 @@ public final class Elevator implements Component<ChunkStore> {
     int setting = LIMITS.length - 1;
     int locked;
     int bonded = -1;
+    BitSet extension = new BitSet(0);
     int step = -1;
     double phase;
     double dwell;
@@ -239,6 +244,7 @@ public final class Elevator implements Component<ChunkStore> {
     void unlock() {
         locked = 0;
         bonded = -1;
+        extension.clear();
         velocity = 0;
     }
 
@@ -253,6 +259,7 @@ public final class Elevator implements Component<ChunkStore> {
         e.locked = locked;
         e.step = step;
         e.bonded = bonded;
+        e.extension = (BitSet) extension.clone();
         e.phase = phase;
         e.dwell = dwell;
         return e;

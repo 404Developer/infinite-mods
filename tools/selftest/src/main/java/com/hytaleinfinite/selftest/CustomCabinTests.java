@@ -47,7 +47,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
     private static final double EPS = 1e-5;
 
     private record Part(int dx, int layer, int dz, String id, Direction face) {
-        int bit() { return dx + 3 * dz + 4 + 9 * layer; }
+        int bit() { return dx + 4 + 9 * (dz + 4) + 81 * layer; }
         boolean custom() { return STONE.equals(id) || BASALT.equals(id); }
     }
 
@@ -59,6 +59,17 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         new Part(-1, 0, 1, BASALT, UP), new Part(0, 0, 1, STONE, UP), new Part(1, 0, 1, BASALT, WEST),
         new Part(0, 1, -1, BASALT, SOUTH), new Part(0, 2, -1, STONE, EAST),
         new Part(0, 3, -1, BASALT, WEST), new Part(0, 3, 0, ANCHOR, UP));
+
+    private static final List<Part> WIDE = wide();
+
+    private static List<Part> wide() {
+        var parts = new ArrayList<>(CABIN);
+        for (int dx = -3; dx < -1; dx++)
+            for (int dz = -1; dz <= 1; dz++) parts.add(new Part(dx, 0, dz, STONE, EAST));
+        parts.add(new Part(-3, 0, 2, BASALT, WEST));
+        for (int h = 1; h <= 3; h++) parts.add(new Part(-3, h, -1, BASALT, SOUTH));
+        return List.copyOf(parts);
+    }
 
     private static final List<Part> CORNER = List.of(new Part(0, 0, 0, CONTROLS, UP),
         new Part(0, 0, -1, STONE, WEST), new Part(-1, 0, -1, BASALT, SOUTH));
@@ -82,21 +93,28 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         test.step(at(1), this::savedCells);
         var car = new Shaft(x + 6, CABIN);
         var corner = new Shaft(x + 18, CORNER);
-        for (var shaft : List.of(car, corner)) {
+        var wide = new Shaft(x + 6, WIDE);
+        for (var shaft : List.of(car, corner, wide)) {
             test.step(0, shaft::clear);
             test.step(10, shaft::build);
             test.step(24, shaft::join);
             test.step(at(0), () -> shaft.call(HIGH));
         }
-        test.step(at(18), () -> car.clearObstacle(LOW, "roof obstruction holds the complete build"));
         test.step(at(26), corner::removePulley);
         test.step(at(46), corner::orphan);
+        roundTrip(car);
+        roundTrip(wide);
+        return at(300);
+    }
+
+    private void roundTrip(Shaft car) {
+        test.step(at(18), () -> car.clearObstacle(LOW, "roof obstruction holds the complete build"));
         car.watch(19, 150, true);
         test.step(at(55), car::save);
         test.step(at(70), car::resume);
         test.step(at(150), () -> {
             car.arrived(HIGH);
-            car.place(-1, HIGH - 1, 1, STONE);
+            car.place(car.outer() ? -3 : -1, HIGH - 1, car.outer() ? 2 : 1, STONE);
             car.call(LOW);
         });
         test.step(at(210), () -> car.clearObstacle(HIGH, "blocked custom tile holds the descending cabin"));
@@ -104,12 +122,11 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         test.step(at(300), () -> {
             car.arrived(LOW);
             long roof = car.pos(0, LOW + 3, 0);
-            test.expect(Bonds.release(world, roof) == 16 && CABIN.stream().allMatch(part -> {
+            test.expect(Bonds.release(world, roof) == (car.outer() ? 30 : 16) && car.parts.stream().allMatch(part -> {
                 long cell = car.pos(LOW, part);
                 return Bonds.group(world, cell).length == 1 && part.id.equals(id(cell));
             }), "the returned assembly releases from its roof without losing blocks");
         });
-        return at(300);
     }
 
     private int at(int frame) {
@@ -122,7 +139,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private final class Shaft {
-        final int cx, cz = z + 12;
+        final int cx, cz;
         final List<Part> parts;
         final long pulley;
         final int custom, tiles;
@@ -135,10 +152,13 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         Shaft(int cx, List<Part> parts) {
             this.cx = cx;
             this.parts = parts;
+            this.cz = z + (outer() ? 22 : 12);
             pulley = pos(0, DRUM, 0);
             custom = (int) parts.stream().filter(Part::custom).count();
             tiles = (int) parts.stream().filter(p -> p.layer == 0).count();
         }
+
+        boolean outer() { return parts == WIDE; }
 
         long pos(int dx, int h, int dz) { return BlockPos.pack(cx + dx, y + h, cz + dz); }
         long pos(int floor, Part p) { return pos(p.dx, floor + p.layer, p.dz); }
@@ -151,7 +171,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
 
         void clear() {
             for (int h = DRUM + 1; h >= 0; h--) {
-                for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+                for (int i = -4; i <= 2; i++) for (int j = -2; j <= 3; j++) {
                     if (Blocks.type(world, cx + i, y + h, cz + j) != BlockType.EMPTY) place(i, h, j, "air");
                 }
             }
@@ -164,15 +184,17 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             place(0, DRUM, 0, PULLEY);
             test.place(cx - 1, y + DRUM, cz, "Kinetic_Creative_Motor", EAST);
             if (parts == CORNER) place(1, LOW, 0, STONE); // Unselected pavement touches the controls.
-            else place(0, LOW + 4, -1, STONE);
+            else place(outer() ? -3 : 0, LOW + 4, -1, STONE);
         }
 
         void join() {
-            long first = pos(-1, LOW, -1);
-            long end = parts == CABIN ? pos(1, LOW, 1) : pos(0, LOW, 0);
+            long first = pos(outer() ? 1 : -1, LOW, -1);
+            long end = parts == CORNER ? pos(0, LOW, 0) : pos(outer() ? -3 : 1, LOW, outer() ? 2 : 1);
             int floor = Bonds.join(world, first, end);
-            test.expect(floor == (parts == CABIN ? 12 : 2), "join every selected floor face at " + cx + " returned " + floor);
-            if (parts == CABIN) {
+            test.expect(floor == (outer() ? 23 : parts == CABIN ? 12 : 2), "join every selected floor face at " + cx + " returned " + floor);
+            if (outer()) test.expect(Bonds.join(world, pos(-3, LOW, -1), pos(-3, LOW + 3, -1)) == 3,
+                "select the outer column beyond the original cabin boundary");
+            if (parts != CORNER) {
                 int post = Bonds.join(world, pos(0, LOW, -1), pos(0, LOW + 3, 0));
                 test.expect(post == 4 && CabinGlue.glued(world, pos(0, LOW, 0)) == 0,
                     "join the post and cable anchor around two air cells using only Assembly Glue, result " + post);
@@ -207,7 +229,8 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         void clearObstacle(int h, String reason) {
             boolean up = h == LOW;
             var drive = lift();
-            int dx = up ? 0 : -1, height = up ? LOW + 4 : HIGH - 1, dz = up ? -1 : 1;
+            int dx = outer() ? -3 : up ? 0 : -1;
+            int height = up ? LOW + 4 : HIGH - 1, dz = up ? -1 : outer() ? 2 : 1;
             test.expect(drive != null && drive.floor() == (up ? 1 : 2) && drive.destination() == (up ? 2 : 1)
                 && STONE.equals(id(pos(dx, height, dz))), reason + " and keeps the call queued");
             parked(h, up ? "roof obstruction" : "blocked descent", pos(dx, height, dz));
@@ -259,7 +282,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                     || !box.min.equals(new Vector3d(), EPS) || !box.max.equals(new Vector3d(1, top, 1), EPS)) {
                     return "incorrect hidden support for " + p + " at " + drive.height();
                 }
-                var ref = CabinFrames.custom(world, pulley, p.bit());
+                var ref = CabinFrames.custom(world, pulley, p.dx, p.layer, p.dz);
                 var store = world.getEntityStore().getStore();
                 if (ref == null || !ref.isValid() || ref.getStore() != store) return "missing native display for " + p;
                 var identity = store.getComponent(ref, UUIDComponent.getComponentType());
@@ -364,7 +387,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 }
             }
             for (int level = 0; level < DRUM; level++) {
-                for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+                for (int i = outer() ? -3 : -1; i <= 1; i++) for (int j = -1; j <= (outer() ? 2 : 1); j++) {
                     long cell = pos(i, level, j);
                     if (!expected.contains(cell) && !BlockType.EMPTY_KEY.equals(id(cell))) {
                         errors.add("extra " + id(cell) + " at " + BlockPos.toString(cell));
@@ -385,7 +408,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             world.getEntityStore().getStore().forEachChunk(query, (chunk, buffer) -> {
                 for (int i = 0; i < chunk.size(); i++) {
                     var at = chunk.getComponent(i, TransformComponent.getComponentType()).getPosition();
-                    if (Math.abs(at.x - cx - .5) < 1.6 && Math.abs(at.z - cz - .5) < 1.6
+                    if (Math.abs(at.x - cx - .5) < 3.6 && Math.abs(at.z - cz - .5) < 2.6
                         && at.y >= y && at.y < y + DRUM) count[0]++;
                 }
             });

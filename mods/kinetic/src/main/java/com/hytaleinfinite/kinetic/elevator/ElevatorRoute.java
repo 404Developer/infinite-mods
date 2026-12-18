@@ -149,18 +149,20 @@ final class ElevatorRoute {
             doors(false);
         } else {
             boolean clear = cableClear();
-            if (!clear || lift.locked != 0 && deck.mask() != lift.locked) {
+            var expected = lift.locked == 0 ? deck.floor() : CabinFloor.locked(lift.locked, lift.extension);
+            boolean complete = deck.floor().equals(expected);
+            if (!clear || !complete) {
                 stop(clear ? "Restore the missing floor panels or reset with a crouching wrench" : "Clear the cable above the cabin");
                 doors(false);
             } else {
                 dispatch(deck, passengers);
             }
-            if (lift.locked != 0 && deck.mask() == lift.locked) {
+            if (lift.locked != 0 && complete) {
                 passengers.follow(pulley, lift.height(), false);
             }
             long center = BlockPos.pack(BlockPos.x(cabin), ElevatorDeck.cell(lift.step), BlockPos.z(cabin));
-            int visible = lift.locked == 0 ? deck.mask() : deck.mask() & lift.locked;
-            view.show(new ElevatorDeck(world, pulley, center, visible), lift, clear);
+            var visible = deck.floor().intersect(expected);
+            view.show(new ElevatorDeck(world, pulley, center, visible, deck.joined()), lift, clear);
         }
         lights();
         if (changed) {

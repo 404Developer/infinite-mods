@@ -23,16 +23,15 @@ import static com.hytaleinfinite.kinetic.elevator.ElevatorCabin.carries;
 import static com.hytaleinfinite.kinetic.elevator.Elevators.*;
 
 /** The connected floor defines both the riding surface and the boundary for cabin glue. */
-record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, long joined) {
+record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nullable BitSet joined) {
     static final String ANCHOR = "Kinetic_Elevator_Anchor";
-    private static final int CORE = 1 << 4;
     private static final String[] SLIDING = new String[STEPS];
     private static final String[] RIDING = new String[STEPS];
     private static final Map<String, Integer> HEIGHTS = new HashMap<>();
 
     /** Display snapshots after a move need only the visible floor footprint. */
     ElevatorDeck(World world, long pulley, long center, int mask) {
-        this(world, pulley, center, CabinFloor.of(mask), 0);
+        this(world, pulley, center, CabinFloor.of(mask), new BitSet());
     }
 
     static {
@@ -63,16 +62,6 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, lon
         return Passengers.of(world).supported(this) ? RIDING[step % STEPS] : sliding(step);
     }
 
-    static int connected(int panels) {
-        int last, found = CORE;
-        do {
-            last = found;
-            int beside = (found & 0b011011011) << 1 | (found & 0b110110110) >> 1;
-            found |= (beside | found >> 3 | found << 3) & panels;
-        } while (found != last);
-        return found;
-    }
-
     int mask() { return floor.core(); }
 
     boolean contains(int dx, int dz) { return floor.contains(dx, dz); }
@@ -83,34 +72,7 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, lon
 
     @Nullable
     static ElevatorDeck find(World world, long pulley, long center) {
-        int panels = 0;
-        for (int bit = 0; bit < 9; bit++) {
-            long pos = panel(center, bit);
-            if (BlockPos.x(pos) - BlockPos.x(center) != bit % 3 - 1
-                || BlockPos.z(pos) - BlockPos.z(center) != bit / 3 - 1) return null;
-            String id = id(world, pos);
-            if (id.isEmpty() || CONTROLS.equals(id) && bit != 4) {
-                return null;
-            }
-            if (PLATFORM.equals(id)) {
-                var stop = ElevatorStop.at(world, pos);
-                if (stop != null && stop.layer != 0) continue;
-                panels |= 1 << bit;
-            }
-        }
-        long joined = ElevatorCabin.joined(world, center, panels);
-        int mask = connected(panels | (joined < 0 ? 0 : (int) (joined & 511)));
-        for (int bit = 0; bit < 9; bit++) {
-            if ((mask & (panels | CORE) & 1 << bit) == 0) {
-                continue;
-            }
-            long pos = panel(center, bit);
-            var part = ElevatorStop.at(world, pos);
-            if (part == null || part.carrier != ElevatorStop.NONE && part.carrier != pulley) {
-                return null;
-            }
-        }
-        return new ElevatorDeck(world, pulley, center, CabinFloor.of(mask), joined);
+        return ElevatorCabin.find(world, pulley, center);
     }
 
     /** Check the swept floor, two blocks for passengers and every wall and roof cell before writing. */
@@ -127,17 +89,13 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, lon
             || Math.abs(next - step) > STEPS * Elevator.MAX_STEP || Math.abs(dy) > Elevator.MAX_STEP) {
             return "Check the elevator controls and pulley";
         }
-        int load = ElevatorCabin.scan(this, controls.glue);
-        if (load == ElevatorCabin.UNLOADED) {
-            return "Waiting for the cabin to load";
-        }
-        if (load == ElevatorCabin.OUTSIDE) {
-            return "Keep glued blocks over a connected floor up to three blocks wide and deep";
-        }
-        if (load == ElevatorCabin.DISCONNECTED) {
-            return "Glue the walls and roof to the deck and centre the anchor above the controls";
-        }
-        if (lift.bonded >= 0 && lift.bonded != load) {
+        var load = new BitSet();
+        String issue = ElevatorCabin.scan(this, controls.glue, load);
+        if (issue != null) return issue;
+        int bonded = (int) (CabinCells.core(load) >>> 9);
+        var extension = (BitSet) load.clone();
+        extension.clear(0, CabinCells.CORE);
+        if (lift.bonded >= 0 && (lift.bonded != bonded || !lift.extension.equals(extension))) {
             return "Restore the glued cabin or reset with a crouching wrench";
         }
 
@@ -146,15 +104,13 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, lon
         // previous support shape. Reserve headroom for the actual stance as well.
         int high = Math.max((int) Math.ceil(feet), Math.ceilDiv(Math.max(step, next), STEPS)) + 1 - y;
         var custom = new BitSet();
-        for (int bit = 0; bit < 9; bit++) {
-            if (!floor.columns().get(bit)) {
-                continue;
-            }
+        var columns = floor.columns();
+        for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long pos = panel(center, bit);
             String name = id(world, pos);
             if (bit == 4 && !CONTROLS.equals(name)) return "Check the elevator controls";
             if (bit != 4 && !PLATFORM.equals(name)) {
-                if ((joined & 1L << bit) == 0 || MountedControl.handles(name)
+                if (!joined.get(CabinCells.slot(bit, 0)) || MountedControl.handles(name)
                     || !ElevatorCabin.movable(world, pos) || !ElevatorCabin.full(world, pos)) {
                     return "Use intact full building blocks for the glued floor";
                 }
@@ -201,7 +157,7 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, lon
                     custom.set(CabinCells.slot(bit, h));
                 } else if (!ElevatorCabin.movable(world, from)) {
                     return "Use intact building blocks for the cabin and remove attachments";
-                } else if ((joined != 0 || controls.glue != 0) && !CabinFrames.parts().contains(block)
+                } else if ((!joined.isEmpty() || controls.glue != 0) && !CabinFrames.parts().contains(block)
                         && !GATE.equals(block) && !MountedControl.handles(block) && ElevatorCabin.full(world, from)) {
                     custom.set(CabinCells.slot(bit, h));
                 }
@@ -234,11 +190,12 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, lon
             return "Restore the original cabin blocks before travelling";
         }
         if (commit) {
-            if (!ElevatorShift.apply(this, load, dy, next, controls.glue & load, custom)) {
+            if (!ElevatorShift.apply(this, load, dy, next, controls.glue & bonded, custom)) {
                 return "Could not move the whole cabin";
             }
             // Freeze the footprint even when the first fraction of a trip stays in the same cell.
-            lift.bonded = load;
+            lift.bonded = bonded;
+            lift.extension = extension;
         }
         return null;
     }

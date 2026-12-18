@@ -7,21 +7,22 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.kinetic.motion.MountedControl;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
+import java.util.ArrayDeque;
+import java.util.BitSet;
+import javax.annotation.Nullable;
 
 /** Three layers over the deck. A bond never reaches sideways into the shaft or below the floor. */
 final class ElevatorCabin {
-    static final int UNLOADED = -1;
-    static final int DISCONNECTED = -2;
-    static final int OUTSIDE = -3;
     private static final int LAYER = (1 << 9) - 1;
-    private static final int ROOF_CENTER = 1 << (18 + 4);
 
     private ElevatorCabin() {}
 
-    static boolean carries(int load, int panel, int h) {
-        return h >= 1 && h <= 3 && (load & 1 << (9 * (h - 1) + panel)) != 0;
+    static boolean carries(BitSet load, int panel, int h) {
+        return h >= 1 && h <= 3 && load.get(CabinCells.slot(panel, h));
     }
 
     /** Only the lowest layer can bond directly to a panel. Elsewhere one sticky face suffices. */
@@ -38,41 +39,6 @@ final class ElevatorCabin {
         return load;
     }
 
-    /** The four low-to-high layers of a selection, including the floor. Reject split groups. */
-    private static long group(World world, long center, long start) {
-        long[] members = Bonds.group(world, start);
-        if (members.length <= 1) return 0;
-        long bits = 0;
-        for (long member : members) {
-            int dx = BlockPos.x(member) - BlockPos.x(center);
-            int dz = BlockPos.z(member) - BlockPos.z(center);
-            int dy = BlockPos.y(member) - BlockPos.y(center);
-            if (dx < -1 || dx > 1 || dz < -1 || dz > 1 || dy < 0 || dy > 3) return OUTSIDE;
-            bits |= 1L << (dy * 9 + dx + 3 * dz + 4);
-        }
-        return bits;
-    }
-
-    /** Only explicit bonds can pick up ordinary flooring. A panel across a glued tile
-     * can in turn have its own group. Never annex adjacent landing paving. */
-    static long joined(World world, long center, int panels) {
-        long linked = 0;
-        int visited = 0;
-        while (true) {
-            int floor = ElevatorDeck.connected(panels | (int) (linked & LAYER));
-            int pending = floor & ~visited;
-            if (pending == 0) {
-                long columns = floor | (long) layers(floor) << 9;
-                return (linked & ~columns) == 0 ? linked : OUTSIDE;
-            }
-            int bit = Integer.numberOfTrailingZeros(pending);
-            long group = group(world, center, ElevatorDeck.panel(center, bit));
-            if (group < 0) return OUTSIDE;
-            linked |= group;
-            visited |= 1 << bit | (int) (group & LAYER);
-        }
-    }
-
     private static int layers(int row) {
         return row | row << 9 | row << 18;
     }
@@ -83,61 +49,147 @@ final class ElevatorCabin {
             | bits << 9 | bits >>> 9;
     }
 
-    /** A failed read or a loose cable anchor prevents dispatch, even on the downward trip. */
-    static int scan(ElevatorDeck deck, int glue) {
-        if (deck.joined() < 0) return OUTSIDE;
-        int occupied = 0, adhesive = 0, gates = 0;
+    /** Add exactly the blocks selected by Assembly Glue. A single unsupported selection
+     * stops the lift before the first write, including one crossing the edge of a loaded area. */
+    private static boolean group(World world, long center, long start, BitSet joined) {
+        long[] members = Bonds.group(world, start);
+        if (members.length <= 1) return true;
+        for (long member : members) {
+            int dx = BlockPos.x(member) - BlockPos.x(center);
+            int dz = BlockPos.z(member) - BlockPos.z(center);
+            int dy = BlockPos.y(member) - BlockPos.y(center);
+            int column = CabinCells.column(dx, dz);
+            if (column < 0 || dy < 0 || dy > 3) return false;
+            joined.set(CabinCells.slot(column, dy));
+        }
+        return true;
+    }
+
+    /** Walk adjacent floor panels and selected flooring. Ordinary landing paving is never a seed. */
+    @Nullable static ElevatorDeck find(World world, long pulley, long center) {
+        var columns = new BitSet();
+        var joined = new BitSet();
+        var pending = new ArrayDeque<Integer>();
         for (int bit = 0; bit < 9; bit++) {
-            if ((deck.mask() & 1 << bit) == 0) {
-                continue;
+            long pos = CabinCells.floor(center, bit);
+            String id = Elevators.id(world, pos);
+            if (id.isEmpty() || bit != 4 && Elevators.CONTROLS.equals(id)
+                    || BlockPos.x(pos) - BlockPos.x(center) != CabinCells.x(bit)
+                    || BlockPos.z(pos) - BlockPos.z(center) != CabinCells.z(bit)) return null;
+        }
+        columns.set(4);
+        pending.add(4);
+        while (!pending.isEmpty()) {
+            int bit = pending.removeFirst();
+            long pos = CabinCells.floor(center, bit);
+            int cell = CabinCells.slot(bit, 0);
+            if (bit == 4 || Elevators.PLATFORM.equals(Elevators.id(world, pos))) {
+                var panel = ElevatorStop.at(world, pos);
+                if (panel == null || panel.layer != 0
+                        || panel.carrier != ElevatorStop.NONE && panel.carrier != pulley) return null;
             }
-            long floor = ElevatorDeck.panel(deck.center(), bit);
+            if (!joined.get(cell) && !group(world, center, pos, joined))
+                return new ElevatorDeck(world, pulley, center, new CabinFloor(columns), null);
+            for (var direction : Direction.ALL) {
+                if (direction.dy != 0) continue;
+                int next = CabinCells.column(CabinCells.x(bit) + direction.dx, CabinCells.z(bit) + direction.dz);
+                if (next < 0 || columns.get(next)) continue;
+                long floor = CabinCells.floor(center, next);
+                if (!joined.get(CabinCells.slot(next, 0))) {
+                    if (!Elevators.PLATFORM.equals(Elevators.id(world, floor))) continue;
+                    var part = ElevatorStop.at(world, floor);
+                    if (part != null && part.layer != 0) continue;
+                }
+                columns.set(next);
+                pending.addLast(next);
+            }
+        }
+        for (int slot = joined.nextSetBit(0); slot >= 0; slot = joined.nextSetBit(slot + 1)) {
+            if (!columns.get(CabinCells.column(slot))) return new ElevatorDeck(world, pulley, center, new CabinFloor(columns), null);
+        }
+        return new ElevatorDeck(world, pulley, center, new CabinFloor(columns), joined);
+    }
+
+    private static final String OUTSIDE = "Keep glued blocks over connected flooring within 15 blocks of the controls";
+    private static final String DISCONNECTED = "Glue the walls and roof to the deck and centre the anchor above the controls";
+
+    /** Inspect the complete standing and roof space. The cable stays over the central column. */
+    @Nullable static String scan(ElevatorDeck deck, int glue, BitSet load) {
+        if (deck.joined() == null) return OUTSIDE;
+        var world = deck.world();
+        var columns = deck.floor().columns();
+        var occupied = new BitSet();
+        var adhesive = new BitSet();
+        var quick = new BitSet();
+        CabinCells.readCore(quick, (long) glue << 9);
+        load.or(deck.joined());
+        for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
+            long floor = CabinCells.floor(deck.center(), bit);
+            int bottom = CabinCells.slot(bit, 0);
+            occupied.set(bottom);
+            load.set(bottom);
             for (int h = 1; h <= 3; h++) {
                 long pos = BlockPos.offset(floor, 0, h, 0);
-                BlockType type = Elevators.type(deck.world(), pos);
-                if (type == null || type.isUnknown()) {
-                    return UNLOADED;
-                }
-                if (type == BlockType.EMPTY) {
-                    continue;
-                }
-                int flag = 1 << (9 * (h - 1) + bit);
+                BlockType type = Elevators.type(world, pos);
+                if (type == null || type.isUnknown()) return "Waiting for the cabin to load";
+                if (type == BlockType.EMPTY) continue;
+                int slot = CabinCells.slot(bit, h);
                 String name = Blocks.withoutState(type).getId();
-                // A temporary collision block still has the original block's adhesive faces.
                 if (Elevators.PLATFORM.equals(name)) {
-                    String source = ElevatorStop.original(deck.world(), pos);
+                    String source = ElevatorStop.original(world, pos);
                     if (!source.isEmpty()) name = source;
                 }
-                if (bit == 4 && h < 3 || ElevatorDeck.ANCHOR.equals(name) != (flag == ROOF_CENTER)) {
-                    return DISCONNECTED;
-                }
+                if (bit == 4 && h < 3 || ElevatorDeck.ANCHOR.equals(name) != (bit == 4 && h == 3)) return DISCONNECTED;
                 if (Elevators.GATE.equals(name)) {
-                    // Only the four central aisles have a well-defined opening side.
-                    if ((bit & 1) == 0 || h > 2 || h == 2 && !carries(gates, bit, 1)) return DISCONNECTED;
-                    gates |= flag;
+                    if (CabinCells.x(bit) != 0 && CabinCells.z(bit) != 0 || h > 2
+                            || h == 2 && !Elevators.GATE.equals(Elevators.id(world, BlockPos.offset(pos, Direction.DOWN))))
+                        return DISCONNECTED;
+                    load.set(slot);
                 }
-                occupied |= flag;
-                if (LinearMotion.ADHESIVE.equals(name)) {
-                    adhesive |= flag;
+                occupied.set(slot);
+                if (LinearMotion.ADHESIVE.equals(name)) adhesive.set(slot);
+                if (h == 1 && (adhesive.get(slot) || quick.get(slot))) load.set(slot);
+            }
+        }
+        var visited = (BitSet) deck.joined().clone();
+        var pending = new ArrayDeque<Integer>();
+        for (int slot = load.nextSetBit(0); slot >= 0; slot = load.nextSetBit(slot + 1)) {
+            if (!occupied.get(slot)) return DISCONNECTED;
+            if (CabinCells.layer(slot) > 0) pending.add(slot);
+        }
+        while (!pending.isEmpty()) {
+            int slot = pending.removeFirst();
+            int bit = CabinCells.column(slot), h = CabinCells.layer(slot);
+            if (!visited.get(slot)) {
+                long pos = BlockPos.offset(CabinCells.floor(deck.center(), bit), 0, h, 0);
+                var extra = new BitSet();
+                if (!group(world, deck.center(), pos, extra)) return OUTSIDE;
+                visited.or(extra);
+                extra.andNot(load);
+                for (int other = extra.nextSetBit(0); other >= 0; other = extra.nextSetBit(other + 1)) {
+                    if (!occupied.get(other)) return OUTSIDE;
+                    load.set(other);
+                    pending.addLast(other);
+                }
+            }
+            for (var direction : Direction.ALL) {
+                int column = CabinCells.column(CabinCells.x(bit) + direction.dx, CabinCells.z(bit) + direction.dz);
+                int layer = h + direction.dy;
+                if (column < 0 || layer < 1 || layer > 3) continue;
+                int other = CabinCells.slot(column, layer);
+                if (!occupied.get(other) || load.get(other)) continue;
+                if (adhesive.get(slot) || adhesive.get(other) || quick.get(other)) {
+                    load.set(other);
+                    pending.addLast(other);
                 }
             }
         }
-        int joined = (int) (deck.joined() >>> 9) | gates;
-        if ((joined & ~occupied) != 0) return DISCONNECTED;
-        int load = connected(occupied, adhesive, glue, joined);
-        // A quick-glued or adhesive wall may itself have a general glue joint.
-        // Follow that group too, or refuse to shear it against a shaft wall.
-        int visited = joined & ~gates;
-        while ((load & ~visited) != 0) {
-            int bit = Integer.numberOfTrailingZeros(load & ~visited);
-            long at = BlockPos.offset(ElevatorDeck.panel(deck.center(), bit % 9), 0, bit / 9 + 1, 0);
-            long members = group(deck.world(), deck.center(), at);
-            int extra = (int) (members >>> 9);
-            if (members < 0 || (members & LAYER & ~deck.mask()) != 0 || (extra & ~occupied) != 0) return OUTSIDE;
-            visited |= 1 << bit | extra;
-            if ((extra & ~load) != 0) load = connected(occupied, adhesive, glue, load | extra);
-        }
-        return (occupied & (ROOF_CENTER | glue) & ~load) == 0 ? load : DISCONNECTED;
+        quick.and(occupied);
+        quick.andNot(load);
+        int socket = CabinCells.slot(4, 3);
+        if (!quick.isEmpty() || occupied.get(socket) && !load.get(socket)) return DISCONNECTED;
+        if (load.cardinality() > KineticSettings.current().movingBlocks()) return "Cabin exceeds the moving block limit";
+        return null;
     }
 
     /** A moving floor must have the same solid footprint as its substitute panel. */

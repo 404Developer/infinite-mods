@@ -146,7 +146,7 @@ final class ElevatorShift {
     private record Edit(long pos, Block before, Block after) {}
 
     /** Capture all cells before changing any. Each position is written at most once per step. */
-    static boolean apply(ElevatorDeck deck, int load, int dy, int next, int glue, BitSet custom) {
+    static boolean apply(ElevatorDeck deck, BitSet load, int dy, int next, int glue, BitSet custom) {
         World world = deck.world();
         ElevatorStop center = ElevatorStop.at(world, deck.center());
         if (center == null) return false;
@@ -155,16 +155,14 @@ final class ElevatorShift {
         boolean boarding = center.custom.isEmpty() && !custom.isEmpty();
         boolean upper = dy != 0 || boarding;
         String support = deck.support(next);
-        int count = Integer.bitCount(deck.mask()) + Integer.bitCount(load);
+        int count = load.cardinality();
         long[] fromCells = dy == 0 ? null : new long[count];
         long[] toCells = dy == 0 ? null : new long[count];
         var edits = new ArrayList<Edit>();
         var clear = new ArrayList<Edit>();
         var cargo = new java.util.HashMap<Long, Long>();
-        for (int bit = 0; bit < 9; bit++) {
-            if ((deck.mask() & 1 << bit) == 0) {
-                continue;
-            }
+        var columns = deck.floor().columns();
+        for (int bit = columns.nextSetBit(0); bit >= 0; bit = columns.nextSetBit(bit + 1)) {
             long floor = ElevatorDeck.panel(deck.center(), bit);
             for (int h = 0; h <= (upper ? 3 : 0); h++) {
                 if (h != 0 && !carries(load, bit, h)) {
