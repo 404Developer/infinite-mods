@@ -55,6 +55,22 @@ public final class TrackBuilder implements Resource<EntityStore> {
     private static final int REACH = 12;
     private static ResourceType<EntityStore, TrackBuilder> type;
     private final Map<PlayerRef, Selection> choices = new HashMap<>();
+    private record Sample(long pos, String id, long until) {}
+    private final Map<PlayerRef, Sample> materials = new HashMap<>();
+
+    @Nullable
+    private static String utility(Ref<EntityStore> ref) {
+        var hand = ref.getStore().getComponent(ref, InventoryComponent.Utility.getComponentType());
+        if (hand == null || hand.getActiveSlot() < 0 || hand.getActiveSlot() >= hand.getInventory().getCapacity()) return null;
+        return TrackPaving.material(hand.getInventory().getItemStack(hand.getActiveSlot()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static com.hypixel.hytale.server.core.inventory.container.ItemContainer supplies(Ref<EntityStore> ref) {
+        return InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.Storage.getComponentType(),
+            InventoryComponent.Hotbar.getComponentType(), InventoryComponent.Backpack.getComponentType(),
+            InventoryComponent.Utility.getComponentType());
+    }
 
     public static void start(JavaPlugin plugin) {
         type = plugin.getEntityStoreRegistry().registerResource(TrackBuilder.class, TrackBuilder::new);
@@ -82,8 +98,20 @@ public final class TrackBuilder implements Resource<EntityStore> {
     /** F on a track, after RailUse has checked the player's reach and actual hand. */
     public static boolean use(World world, PlayerRef player, long pos, @Nullable ItemStack actual, boolean crouch) {
         int gauge = heldGauge(actual);
-        if (gauge < 0 || !world.isInThread()) return false;
+        if (!world.isInThread()) return false;
         var state = world.getEntityStore().getStore().getResource(type);
+        if (gauge < 0) {
+            var rail = at(world, pos);
+            if (!crouch || rail == null || rail.occupied() || rail.kind() != Rail.STRAIGHT || rail.flex() != null) return false;
+            var sample = TrackPaving.material(actual);
+            if (sample == null) return false;
+            var old = state.materials.remove(player);
+            boolean remove = old != null && old.pos == pos && old.id.equals(sample);
+            if (!remove) state.materials.put(player, new Sample(pos, sample, world.getTick() + 90L * world.getTps()));
+            state.forget(player);
+            tell(player, remove ? "bare" : "bed", pos, 0);
+            return true;
+        }
         Selection selected = state.choices.get(player);
         if (crouch || selected != null && selected.start == pos) {
             state.forget(player);
@@ -98,8 +126,11 @@ public final class TrackBuilder implements Resource<EntityStore> {
         } else if (rail.flex() != null) {
             tell(player, "align", pos, 0);
         } else if (selected == null) {
-            var first = new Selection(world, ref, pos, rail);
+            var sample = state.materials.get(player);
+            String road = sample != null && sample.pos == pos && world.getTick() < sample.until ? sample.id : utility(ref);
+            var first = new Selection(world, ref, pos, rail, road);
             if (!first.present(world, player) || !first.near(pos) || !first.holding()) return true;
+            state.materials.remove(player);
             state.choices.put(player, first);
             tell(player, "first", pos, 0);
         } else if (selected.pending == null) {
@@ -173,6 +204,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
     }
 
     private void tick(World world) {
+        if (!materials.isEmpty()) materials.entrySet().removeIf(entry ->
+            !entry.getKey().isValid() || world.getTick() >= entry.getValue().until);
         if (choices.isEmpty()) return;
         for (var player : List.copyOf(choices.keySet())) {
             var selected = choices.get(player);
@@ -213,6 +246,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
         final Rail origin;
         final int rotation;
         final int gauge;
+        @Nullable final String road;
+        int lastPaving = -1;
         final long expires;
         @Nullable Target pending;
         @Nullable PlaceBlockEvent approving;
@@ -228,7 +263,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
         int lastCost;
         String lastHint = "";
 
-        Selection(World world, Ref<EntityStore> ref, long start, Rail origin) {
+        Selection(World world, Ref<EntityStore> ref, long start, Rail origin, @Nullable String road) {
+            this.road = road;
             this.ref = ref;
             this.start = start;
             this.origin = origin;
@@ -268,10 +304,10 @@ public final class TrackBuilder implements Resource<EntityStore> {
             }
             var mode = body.getGameMode();
             var slot = hotbar.getActiveSlot();
-            var stock = InventoryComponent.getCombined(store, ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
+            var stock = supplies(ref);
             if (stock == null || slot < 0) return new TrackLaying.Report("changed", 0, target.pos);
             return TrackLaying.lay(world, start, target.pos, target.rail == null, gauge,
-                mode == GameMode.Creative ? null : stock, target.sweeping,
+                mode == GameMode.Creative ? null : stock, target.sweeping, road,
                 sweeping == target.sweeping && last == target.pos && extending == (target.rail == null) ? drawing : null, event -> {
                     var at = event.getTargetBlock();
                     var old = Blocks.type(world, at.x, at.y, at.z);
@@ -326,8 +362,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
 
             var body = store.getComponent(ref, Player.getComponentType());
             var stock = body == null || body.getGameMode() == GameMode.Creative ? null
-                : InventoryComponent.getCombined(store, ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
-            drawing = TrackLaying.draw(world, start, end, extend, gauge, stock, sweeping);
+                : supplies(ref);
+            drawing = TrackLaying.draw(world, start, end, extend, gauge, stock, sweeping, road);
             var plan = drawing.route();
             var quote = drawing.quote();
             boolean blocked = quote.count() == 0 && !quote.status().equals("joined");
@@ -359,11 +395,15 @@ public final class TrackBuilder implements Resource<EntityStore> {
             if (body == null) return;
             String hint = body.getGameMode() == GameMode.Creative ? "free"
                 : quote.status().equals("stock") ? "short" : "ready";
-            if (quote.count() == lastCost && hint.equals(lastHint)) return;
+            if ("paving".equals(quote.status())) hint = "shortBed";
+            int paving = drawing.bed().cost();
+            if (quote.count() == lastCost && hint.equals(lastHint) && lastPaving == paving) return;
+            lastPaving = paving;
             lastCost = quote.count();
             lastHint = hint;
             nextPrice = world.getTick() + world.getTps();
-            var title = Message.translation("kinetic.track.preview").param("count", lastCost);
+            var title = Message.translation(road == null ? "kinetic.track.preview" : "kinetic.track.previewBed")
+                .param("count", lastCost).param("paving", paving);
             var detail = Message.translation("kinetic.track." + hint);
             var rail = new ItemStack(track(gauge).get(Rail.STRAIGHT), 1);
             NotificationUtil.sendNotification(viewer.getPacketHandler(), title, detail, rail.toPacket());

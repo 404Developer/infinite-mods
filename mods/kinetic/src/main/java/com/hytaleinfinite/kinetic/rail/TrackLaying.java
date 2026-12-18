@@ -29,7 +29,7 @@ public final class TrackLaying {
 
     public record Report(String status, int count, long point) {}
 
-    record Drawing(TrackRoute route, Report quote) {}
+    record Drawing(TrackRoute route, Report quote, TrackPaving bed) {}
 
     record Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span, @Nullable BlockMotion.Surface surface) {
         Vector3i target() { return new Vector3i(x(pos), y(pos), z(pos)); }
@@ -43,7 +43,7 @@ public final class TrackLaying {
 
     private record Written(Piece piece, @Nullable Rail owner) {}
 
-    private static RotationTuple rotation(Direction front) {
+    static RotationTuple rotation(Direction front) {
         for (var turn : RotationTuple.VALUES) {
             if (Blocks.rotate(turn, 0, 1, 0).y == 1 && Direction.of(Blocks.rotate(turn, 0, 0, -1)) == front) return turn;
         }
@@ -233,20 +233,25 @@ public final class TrackLaying {
         if (!world.isInThread()) return new Report("changed", 0, start);
         Rail first = at(world, start);
         if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
-        return draw(world, start, end, extend, first.gauge(), null, true).quote;
+        return draw(world, start, end, extend, first.gauge(), null, true, null).quote;
     }
 
-    static Drawing draw(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock, boolean sweeping) {
+    static Drawing draw(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock,
+                        boolean sweeping, @Nullable String material) {
         var route = route(world, start, end, extend, gauge, sweeping);
-        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) {
-            return new Drawing(route, new Report("denied", 0, end));
-        }
-        if (route.problem() != null) return new Drawing(route, new Report(route.problem(), 0, end));
-        Report quote = inspect(world, start, end, route, gauge, new ArrayList<>());
+        var work = new ArrayList<Piece>();
+        Report quote;
+        if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) quote = new Report("denied", 0, end);
+        else if (route.problem() != null) quote = new Report(route.problem(), 0, end);
+        else quote = inspect(world, start, end, route, gauge, work);
+        var bed = TrackPaving.plan(world, work, quote.status.equals("ready") ? material : null);
+        if (bed.issue() != null) quote = bed.issue();
         if (stock != null && quote.count > 0 && !enough(stock, track(gauge).get(STRAIGHT), quote.count)) {
             quote = new Report("stock", quote.count, end);
         }
-        return new Drawing(route, quote);
+        if (stock != null && quote.status.equals("ready") && bed.cost() > 0 && !enough(stock, material, bed.cost()))
+            quote = new Report("paving", quote.count, end);
+        return new Drawing(route, quote, bed);
     }
 
     private static boolean plain(@Nullable ItemStack stack, String id) {
@@ -290,14 +295,19 @@ public final class TrackLaying {
 
     public static Report lay(World world, long start, long end, boolean extend, ItemContainer stock,
                              boolean sweeping, Consumer<PlaceBlockEvent> permission) {
+        return lay(world, start, end, extend, stock, sweeping, null, permission);
+    }
+
+    public static Report lay(World world, long start, long end, boolean extend, ItemContainer stock,
+                             boolean sweeping, @Nullable String material, Consumer<PlaceBlockEvent> permission) {
         if (!world.isInThread() || stock == null) return new Report("changed", 0, start);
         Rail first = at(world, start);
         if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
-        return lay(world, start, end, extend, first.gauge(), stock, sweeping, null, permission, () -> true);
+        return lay(world, start, end, extend, first.gauge(), stock, sweeping, material, null, permission, () -> true);
     }
 
     static Report lay(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock,
-                      boolean sweeping, @Nullable Drawing shown, Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
+                      boolean sweeping, @Nullable String material, @Nullable Drawing shown, Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
         if (!world.isInThread() || !live.getAsBoolean()
                 || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return new Report("denied", 0, end);
         var route = route(world, start, end, extend, gauge, sweeping);
@@ -308,13 +318,18 @@ public final class TrackLaying {
         var ids = track(gauge);
         String id = ids.get(STRAIGHT);
         int cost = work.size();
+        var bed = TrackPaving.plan(world, work, material);
+        if (bed.issue() != null) return bed.issue();
         // A neighbour can edit the site between the last preview and the click.
-        if (shown != null && (!shown.route.equals(route) || cost > shown.quote.count)) {
+        if (shown != null && (!shown.route.equals(route) || cost > shown.quote.count || bed.cost() > shown.bed.cost())) {
             return new Report("changed", 0, end);
         }
         if (stock != null && !enough(stock, id, cost)) return new Report("stock", cost, end);
 
-        for (Piece piece : work) {
+        if (stock != null && bed.cost() > 0 && !enough(stock, material, bed.cost())) return new Report("paving", bed.cost(), end);
+        var placements = new ArrayList<>(bed.pieces());
+        placements.addAll(work);
+        for (Piece piece : placements) {
             var event = new PlaceBlockEvent(world.getChunkStore(), new ItemStack(piece.id, 1), piece.target(), piece.rotation);
             permission.accept(event);
             if (event.isCancelled() || !piece.target().equals(event.getTargetBlock())
@@ -325,16 +340,26 @@ public final class TrackLaying {
         // Permission handlers can edit the route or inventory. Never pay for a changed drawing.
         if (!unchanged(world, start, end, extend, gauge, sweeping, route, work)) return new Report("changed", 0, end);
         if (stock != null && !enough(stock, id, cost)) return new Report("stock", cost, end);
+        if (!bed.equals(TrackPaving.plan(world, work, material))) return new Report("changed", 0, end);
+        if (stock != null && bed.cost() > 0 && !enough(stock, material, bed.cost())) return new Report("paving", bed.cost(), end);
         int paid = stock == null ? 0 : spend(stock, id, cost);
+        int paved = 0;
+        var installed = new ArrayList<Piece>();
         var written = new ArrayList<Written>(cost);
         boolean committed = false;
         long stopped = end;
         int retained = 0;
         try {
             if (stock != null && paid != cost) return new Report("stock", cost, end);
-            if (!live.getAsBoolean() || !unchanged(world, start, end, extend, gauge, sweeping, route, work)) {
+            if (stock != null && bed.cost() > 0) {
+                paved = spend(stock, material, bed.cost());
+                if (paved != bed.cost()) return new Report("paving", bed.cost(), end);
+            }
+            if (!live.getAsBoolean() || !unchanged(world, start, end, extend, gauge, sweeping, route, work)
+                || !bed.equals(TrackPaving.plan(world, work, material))) {
                 return new Report("changed", 0, end);
             }
+            if (!bed.lay(world, installed, live)) return new Report("interrupted", 0, end);
             boolean complete = true;
             for (Piece piece : work) {
                 long pos = piece.pos;
@@ -345,7 +370,8 @@ public final class TrackLaying {
                     break;
                 }
             }
-            if (complete && live.getAsBoolean() && world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
+            if (complete && live.getAsBoolean() && installed.stream().allMatch(p -> p.installed(world))
+                && world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
                     && inspect(world, start, end, route, gauge, new ArrayList<>()).status.equals("joined")) {
                 committed = true;
                 for (var entry : written) entry.piece.surface.complete(world);
@@ -354,6 +380,8 @@ public final class TrackLaying {
         } finally {
             if (!committed) {
                 retained = rollback(world, written);
+                int kept = TrackPaving.rollback(world, installed);
+                if (stock != null && paved > kept) refund(world, stock, material, paved - kept, end);
                 if (stock != null && paid > retained) refund(world, stock, id, paid - retained, end);
             }
         }

@@ -63,7 +63,77 @@ final class TrackBuilderTests {
             for (int i = 4; i <= 14; i++) for (int k = 4; k <= 14; k++)
                 if (rail(p(i, 3, k)) != null) erase(p(i, 3, k));
         });
-        return 337;
+        test.step(343, this::bridges);
+        test.step(358, this::pave);
+        test.step(372, this::clearBridges);
+        return 373;
+    }
+
+    private void clearBridges() {
+        for (int i = 2; i <= 26; i++) for (int j = 7; j >= 2; j--) for (int k = 4; k <= 20; k++) {
+            long pos = p(i, j, k);
+            if (Blocks.type(world, x(pos), y(pos), z(pos)) != com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.EMPTY) erase(pos);
+        }
+    }
+
+    private void bridges() {
+        clearBridges();
+        for (int lane : new int[]{6, 12, 18}) {
+            track(p(3, 4, lane), TRACK.get(STRAIGHT), EAST);
+            track(p(9, lane == 18 ? 6 : 4, lane), TRACK.get(STRAIGHT), EAST);
+        }
+        track(p(16, 4, 7), TRACK.get(STRAIGHT), EAST);
+        track(p(24, 4, 15), TRACK.get(STRAIGHT), SOUTH);
+        track(p(5, 3, 5), "Rock_Basalt", NORTH);
+    }
+
+    private SimpleItemContainer materials(String id, int count, int rails) {
+        var items = supply(rails);
+        items.setItemStackForSlot((short) 1, new ItemStack(id, count));
+        return items;
+    }
+
+    private boolean is(long pos, String id) {
+        return id.equals(Blocks.type(world, x(pos), y(pos), z(pos)).getId());
+    }
+
+    private void pave() {
+        long a = p(3, 4, 6), b = p(9, 4, 6);
+        String stone = "Rock_Stone_Brick", beam = "Kinetic_Steel_Girder", slab = "Rock_Stone_Brick_Half";
+        var items = materials(stone, 13, 5);
+        expect(TrackLaying.lay(world, a, b, false, items, false, stone, event -> test.fail("short order asked for a placement")), "paving", 14);
+        items.setItemStackForSlot((short) 1, new ItemStack(stone, 14));
+        expect(TrackLaying.lay(world, a, b, false, items, false, stone, event -> {
+            if (event.getTargetBlock().x == x(a) + 5 && event.getTargetBlock().y == y(a) - 1) event.setCancelled(true);
+        }), "denied", 0);
+        test.expect(items.getItemStack((short) 1).getQuantity() == 14 && items.getItemStack((short) 0).getQuantity() == 5
+            && rail(p(4, 4, 6)) == null && !is(p(4, 3, 6), stone), "an underlay veto leaves both stacks and both layers untouched");
+        expect(TrackLaying.lay(world, a, b, false, items, false, stone, event -> {}), "built", 5);
+        boolean exact = true;
+        for (int i = 4; i <= 8; i++) for (int k = 5; k <= 7; k++)
+            exact &= is(p(i, 3, k), i == 5 && k == 5 ? "Rock_Basalt" : stone);
+        test.expect(exact && ItemStack.isEmpty(items.getItemStack((short) 0)) && ItemStack.isEmpty(items.getItemStack((short) 1)),
+            "three-wide roadbed reuses existing support without charging for it");
+
+        var girders = materials(beam, 5, 5);
+        expect(TrackLaying.lay(world, p(3, 4, 12), p(9, 4, 12), false, girders, false, beam, event -> {}), "built", 5);
+        long middle = p(6, 3, 12);
+        test.expect(is(middle, beam) && !is(p(6, 3, 13), beam)
+            && Math.abs(Blocks.rotate(Blocks.rotation(world, x(middle), y(middle), z(middle)), 0, 0, -1).x) == 1
+            && ItemStack.isEmpty(girders.getItemStack((short) 1)), "one girder per rail runs along the bridge");
+
+        var ramp = materials(slab, 15, 5);
+        expect(TrackLaying.lay(world, p(3, 4, 18), p(9, 6, 18), false, ramp, false, slab, event -> {}), "built", 5);
+        test.expect(ItemStack.isEmpty(ramp.getItemStack((short) 1)), "fifteen upper slabs follow five rising rails");
+
+        var turn = materials(stone, 64, 15);
+        var supports = new java.util.HashSet<Long>();
+        expect(TrackLaying.lay(world, p(16, 4, 7), p(24, 4, 15), false, turn, true, stone, event -> {
+            var t = event.getTargetBlock();
+            if (t.y == y(origin) + 3) test.expect(supports.add(pack(t.x, t.y, t.z)), "each bend support requested once");
+        }), "built", 15);
+        test.expect(supports.size() > 15 && turn.getItemStack((short) 1).getQuantity() == 64 - supports.size()
+            && supports.stream().allMatch(pos -> is(pos, stone)), "both bend shoulders are paved and shared cells are only paid once");
     }
 
     private void sizeChoice() {
