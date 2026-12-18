@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
@@ -105,9 +106,44 @@ final class WindmillRotor {
         return new WindmillRotor(pieces, sheet);
     }
 
+    /** Take fixtures with the surface that supports them. Never take a whole second glued group by accident. */
+    @Nullable
+    private static long[] withFixtures(World world, long[] selected) {
+        int limit = KineticSettings.current().movingBlocks();
+        if (selected == null || selected.length < 2 || selected.length > limit) return null;
+        var members = new LongOpenHashSet(selected);
+        var order = new LongArrayList(selected);
+        for (int i = 0; i < order.size(); i++) {
+            long pos = order.getLong(i);
+            for (Direction d : Direction.ALL) {
+                long near = BlockPos.offset(pos, d);
+                if (members.contains(near) || !BlockMotion.attachedTo(world, near, pos)) continue;
+                if (members.size() >= limit || Bonds.group(world, near).length != 1) return null;
+                members.add(near);
+                order.add(near);
+            }
+        }
+        for (int i = 0; i < order.size(); i++) {
+            long pos = order.getLong(i);
+            var type = Blocks.type(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            if (!BlockMotion.fixture(type)) continue;
+            boolean backed = false;
+            for (Direction d : Direction.ALL) {
+                long near = BlockPos.offset(pos, d);
+                if (members.contains(near) && BlockMotion.attachedTo(world, pos, near)) {
+                    backed = true;
+                    break;
+                }
+            }
+            if (!backed) return null;
+        }
+        return order.toLongArray();
+    }
+
     @Nullable
     static WindmillRotor select(World world, long pivot, Direction front, long[] group, boolean sheet) {
-        if (group.length < 2 || group.length > KineticSettings.current().movingBlocks()) return null;
+        group = withFixtures(world, group);
+        if (group == null) return null;
         var pieces = new Part[group.length];
         for (int i = 0; i < group.length; i++) {
             long pos = group[i];
@@ -129,13 +165,15 @@ final class WindmillRotor {
         if (Bearings.swinging(world, pos) || GantryDisplays.hidden(world, pos)
             || GantryDisplays.sceneryMoving(world, pos) || KineticNetworks.of(world).isCarried(x, y, z)) return false;
         var type = Blocks.type(world, x, y, z);
-        if (type == null || type.isState() && (!Windmills.shaded(world, pos)
-                || !"Kinetic_Sail".equals(Blocks.withoutState(type).getId()))) return false;
-        var block = KineticBlock.of(Blocks.withoutState(type));
+        if (type == null || Fluids.fluid(world, x, y, z) != null) return false;
+        var base = Blocks.withoutState(type);
+        var block = KineticBlock.of(base);
         if (block != null) {
-            return block.carried() && block.front(Blocks.rotation(world, x, y, z)).axis() == front.axis();
+            return block.carried() && (!type.isState() || "Kinetic_Sail".equals(base.getId()) && Windmills.shaded(world, pos))
+                && block.front(Blocks.rotation(world, x, y, z)).axis() == front.axis();
         }
-        return type.getBlockEntity() == null && !type.hasSupport() && BlockMotion.movable(world, pos);
+        // The original cells stay put beneath the rotating displays. Inventories never need to be copied.
+        return BlockMotion.carryable(world, pos);
     }
 
     long[] positions(long pivot) {
@@ -269,8 +307,8 @@ final class WindmillRotor {
 
         boolean matches(World world, long pivot, Windmill mill) {
             long hub = BlockPos.offset(pivot, axis);
-            var members = rotor.sheet ? Windmills.sheet(world, pivot, axis) : Bonds.group(world, hub);
-            if (members.length != cells.length) return false;
+            var members = withFixtures(world, rotor.sheet ? Windmills.sheet(world, pivot, axis) : Bonds.group(world, hub));
+            if (members == null || members.length != cells.length) return false;
             var joined = new LongOpenHashSet(members);
             for (int i = 0; i < cells.length; i++) {
                 long pos = cells[i];

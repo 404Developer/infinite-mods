@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.entity.Pushing;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -61,33 +62,49 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
             for (int i = 10; i <= 22; i++) for (int j = 10; j <= 20; j++)
                 put(i, 9, j, i == 16 && j == 15 ? FRAME : "Cloth_Block_Wool_Blue", UP);
         });
+        test.step(19, () -> {
+            put(13, 10, 15, "Furniture_Crude_Chest_Small", UP);
+            put(19, 10, 17, "Deco_Lantern", UP);
+        });
         test.step(26, () -> {
             test.expect(Bonds.join(world, pos(10, 9, 10), pos(22, 9, 20)) > 0
                     && Bonds.group(world, hub).length == 143,
                 "a bonded cloth rotor can exceed the old 128-piece limit");
+            var stock = BlockMotion.storage(world, pos(13, 10, 15));
+            if (test.expect(stock != null, "a closed chest can ride the mill")) {
+                stock.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Shaft", 7));
+            }
+            test.expect(Bonds.join(world, pos(13, 9, 15), pos(13, 10, 15)) > 0
+                    && Bonds.group(world, pos(19, 10, 17)).length == 1, "glue only the chest and leave the lantern on its support");
             var msg = Windmills.use(world, a, b, c);
-            test.expect(msg == null && Windmills.at(world, a, b, c).rotorSize() == 143,
-                "select every full wool block on the large rotor · " + msg);
+            test.expect(msg == null && Windmills.at(world, a, b, c).rotorSize() == 145,
+                "select wool, chest and attached lantern on the large rotor · " + msg);
         });
         test.step(98, () -> {
             var mill = Windmills.at(world, a, b, c);
-            test.expect(Windmills.displayed(world, a, b, c) == 143 && mill.sailCount() == 143,
-                "every wool panel has its own position on the spinning rotor");
+            test.expect(Windmills.displayed(world, a, b, c) == 145 && mill.sailCount() == 143
+                    && Windmills.display(world, pos(16, 8, 15), pos(19, 10, 17)) != null,
+                "a chest and supported lantern turn without contributing any sail area");
             test.expectSpeed(a, b, c, -16, "the larger selection still obeys the wind speed cap");
             if (mill.isTurning()) Windmills.use(world, a, b, c);
             test.expect(Bonds.release(world, hub) > 0 && Bonds.group(world, hub).length == 1,
                 "separate the wool panels from the hub");
+            var stock = BlockMotion.storage(world, pos(13, 10, 15));
+            test.expect(stock != null && new ItemStack("Kinetic_Shaft", 7).equals(stock.getItemStack((short) 0)),
+                "the chest keeps its seven shafts across the spin");
+            if (stock != null) stock.clear();
+            put(13, 10, 15, "air", UP);
         });
         test.step(108, () -> {
             var msg = Windmills.use(world, a, b, c);
-            test.expect(msg == null && Windmills.at(world, a, b, c).rotorSize() == 143,
-                "a bare frame carries a connected sheet of unglued wool · " + msg);
+            test.expect(msg == null && Windmills.at(world, a, b, c).rotorSize() == 144,
+                "a bare frame carries a connected sheet of unglued wool and its lantern · " + msg);
         });
         test.step(186, () -> {
             var mill = Windmills.at(world, a, b, c);
             var saved = Windmill.CODEC.encode(mill, new ExtraInfo());
             var decoded = Windmill.CODEC.decode(saved, new ExtraInfo());
-            test.expect(Windmills.displayed(world, a, b, c) == 143 && decoded.rotorSize() == 143
+            test.expect(Windmills.displayed(world, a, b, c) == 144 && decoded.rotorSize() == 144
                     && decoded.sailCount() == 143 && saved.equals(Windmill.CODEC.encode(decoded, new ExtraInfo())),
                 "an unglued wool bank survives save and load with all panels");
             if (mill.isTurning()) Windmills.use(world, a, b, c);

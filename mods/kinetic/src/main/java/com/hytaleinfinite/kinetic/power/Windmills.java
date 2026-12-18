@@ -323,7 +323,7 @@ public final class Windmills {
                 if (rotor == null) return Message.translation(MESSAGES + "invalidRotor");
             }
         }
-        long[] sweep = networks.sweep(x, y, z, rotor == WindmillRotor.EMPTY ? found.sails() : joined);
+        long[] sweep = networks.sweep(x, y, z, rotor == WindmillRotor.EMPTY ? found.sails() : rotor.positions(pivot));
         if (rotor != WindmillRotor.EMPTY && !WindmillRotor.loaded(world, sweep)) {
             return Message.translation(MESSAGES + "unloaded");
         }
