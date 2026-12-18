@@ -1,0 +1,146 @@
+package com.hytaleinfinite.kinetic.workshop;
+
+import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.KeyedCodec;
+import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Blocks;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import org.joml.Vector3i;
+
+/** Player-persistent supply choices. A link can move real stacks only while its original box is present. */
+public final class ToolboxLinks implements Component<EntityStore> {
+    public static final int RANGE = 10;
+    public static final String ID = "KineticToolboxLinks";
+    static ComponentType<EntityStore, ToolboxLinks> type;
+
+    private static final class Link {
+        static final BuilderCodec<Link> CODEC = BuilderCodec.builder(Link.class, Link::new)
+            .append(new KeyedCodec<>("Slot", Codec.INTEGER), (l, v) -> l.slot = v, l -> l.slot)
+            .documentation("Zero-based hotbar slot.").add()
+            .append(new KeyedCodec<>("World", Codec.UUID_STRING), (l, v) -> l.world = v, l -> l.world)
+            .documentation("World containing the box.").add()
+            .append(new KeyedCodec<>("Position", Codec.LONG), (l, v) -> l.pos = v, l -> l.pos)
+            .documentation("Packed block position.").add()
+            .append(new KeyedCodec<>("Box", Codec.UUID_STRING), (l, v) -> l.box = v, l -> l.box)
+            .documentation("Identity of the linked toolbox.").add()
+            .append(new KeyedCodec<>("Item", ItemStack.CODEC), (l, v) -> l.item = v, l -> l.item)
+            .documentation("Exact item and metadata used for matching.").add()
+            .build();
+
+        private int slot = -1;
+        private UUID world, box;
+        private long pos;
+        private ItemStack item;
+    }
+
+    public static final BuilderCodec<ToolboxLinks> CODEC = BuilderCodec.builder(ToolboxLinks.class, ToolboxLinks::new)
+        .append(new KeyedCodec<>("Links", new ArrayCodec<>(Link.CODEC, n -> {
+            if (n > 128) throw new IllegalArgumentException("Too many hotbar links");
+            return new Link[n];
+        })), ToolboxLinks::read, b -> b.links.values().toArray(Link[]::new))
+        .documentation("One supply choice per linked hotbar slot.").add()
+        .build();
+
+    private final Map<Short, Link> links = new TreeMap<>();
+
+    private void read(Link[] saved) {
+        for (var link : saved) {
+            if (link == null || link.world == null || link.box == null || link.slot < 0 || link.slot > 127
+                    || ItemStack.isEmpty(link.item) || link.item.getQuantity() != 1
+                    || link.item.getItemId().startsWith("Kinetic_Toolbox_")) continue;
+            links.put((short) link.slot, link);
+        }
+    }
+
+    public static ComponentType<EntityStore, ToolboxLinks> type() { return type; }
+    public int size() { return links.size(); }
+
+    @Override public ToolboxLinks clone() {
+        var saved = new ToolboxLinks();
+        // Bindings are immutable after they enter the map.
+        saved.links.putAll(links);
+        return saved;
+    }
+
+    void link(World world, Vector3i pos, Toolbox box, short slot, ItemStack item) {
+        if (box.linkId == null) {
+            box.linkId = UUID.randomUUID();
+            BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
+        }
+        var link = new Link();
+        link.slot = slot;
+        link.world = world.getWorldConfig().getUuid();
+        link.box = box.linkId;
+        link.pos = BlockPos.pack(pos.x, pos.y, pos.z);
+        link.item = item.withQuantity(1);
+        links.put(slot, link);
+    }
+
+    void unlink(short slot) { links.remove(slot); }
+
+    boolean matches(World world, Vector3i pos, Toolbox box, short slot) {
+        var link = links.get(slot);
+        return link != null && link.box.equals(box.linkId) && link.world.equals(world.getWorldConfig().getUuid())
+            && link.pos == BlockPos.pack(pos.x, pos.y, pos.z);
+    }
+
+    void balance(World world, Ref<EntityStore> ref) {
+        if (links.isEmpty()) return;
+        var store = ref.getStore();
+        var body = store.getComponent(ref, TransformComponent.getComponentType());
+        var hotbar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
+        if (body == null || hotbar == null) return;
+        var bar = hotbar.getInventory();
+        var at = body.getPosition();
+        // A native inventory callback may remove a link, change the player's inventory or replace the box.
+        for (var link : links.values().toArray(Link[]::new)) {
+            if (!link.world.equals(world.getWorldConfig().getUuid())) continue;
+            short slot = (short) link.slot;
+            if (links.get(slot) != link) continue;
+            if (slot >= bar.getCapacity()) {
+                links.remove(slot);
+                continue;
+            }
+            var held = bar.getItemStack(slot);
+            if (!ItemStack.isEmpty(held) && !Toolbox.same(held, link.item)) {
+                links.remove(slot);
+                continue;
+            }
+            int x = BlockPos.x(link.pos), y = BlockPos.y(link.pos), z = BlockPos.z(link.pos);
+            if (!(at.distanceSquared(x + .5, y + .5, z + .5) <= RANGE * RANGE)) continue;
+            var box = Toolbox.at(world, x, y, z);
+            if (box == null) {
+                var block = Blocks.withoutState(Blocks.type(world, x, y, z));
+                if (block != null && !block.getId().startsWith("Kinetic_Toolbox_")) links.remove(slot);
+                continue;
+            }
+            if (!link.box.equals(box.linkId)) {
+                links.remove(slot);
+                continue;
+            }
+            int target = Math.ceilDiv(link.item.getItem().getMaxStack(), 2);
+            int count = ItemStack.isEmpty(held) ? 0 : held.getQuantity();
+            if (count == target) continue;
+            BooleanSupplier live = () -> links.get(slot) == link && ref.isValid() && store.getComponent(ref, type) == this
+                && store.getComponent(ref, InventoryComponent.Hotbar.getComponentType()) == hotbar && bar == hotbar.getInventory()
+                && Toolbox.at(world, x, y, z) == box;
+            int moved = count > target ? box.deposit(bar, slot, target, live)
+                : box.supply(box.find(link.item, false), bar, slot, target, live);
+            if (moved > 0) ToolboxUse.changed(world, box, x, y, z);
+        }
+    }
+}

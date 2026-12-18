@@ -10,7 +10,7 @@ import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
-import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.client.SimpleBlockInteraction;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -21,8 +21,6 @@ import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -34,13 +32,9 @@ public final class ToolboxUse extends BlockInteraction {
         .builder(ToolboxUse.class, ToolboxUse::new, SimpleBlockInteraction.CODEC)
         .documentation("Store, take or link a drawer to the active hotbar slot.").build();
 
-    private static final int RANGE = 10;
     private static final int LID_TICKS = 12;
 
-    private record Link(int x, int y, int z, Object identity, ItemStack item) {}
-
     static final class Selection {
-        final Map<Short, Link> links = new TreeMap<>();
         private Object last;
         private int drawer = -1;
 
@@ -53,46 +47,6 @@ public final class ToolboxUse extends BlockInteraction {
                 drawer = box.next(drawer);
             }
             return drawer;
-        }
-
-        void restock(World world, Ref<EntityStore> ref, ItemContainer bar) {
-            var body = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
-            if (body == null) {
-                return;
-            }
-            var at = body.getPosition();
-            var entries = links.entrySet().iterator();
-            while (entries.hasNext()) {
-                var entry = entries.next();
-                short slot = entry.getKey();
-                Link link = entry.getValue();
-                if (slot < 0 || slot >= bar.getCapacity()) {
-                    entries.remove();
-                    continue;
-                }
-                var held = bar.getItemStack(slot);
-                if (!ItemStack.isEmpty(held) && !Toolbox.same(held, link.item)) {
-                    entries.remove();
-                    continue;
-                }
-                if (!(at.distanceSquared(link.x + .5, link.y + .5, link.z + .5) <= RANGE * RANGE)) {
-                    continue;
-                }
-                var box = Toolbox.at(world, link.x, link.y, link.z);
-                if (box == null || box.identity != link.identity) {
-                    entries.remove();
-                    continue;
-                }
-                int target = Math.ceilDiv(link.item.getItem().getMaxStack(), 2);
-                if (!ItemStack.isEmpty(held) && held.getQuantity() >= target) {
-                    continue;
-                }
-                int drawer = box.find(link.item, false);
-                if (box.supply(drawer, bar, slot, target, () -> ref.isValid()
-                    && Toolbox.at(world, link.x, link.y, link.z) == box) > 0) {
-                    changed(world, box, link.x, link.y, link.z);
-                }
-            }
         }
     }
 
@@ -130,10 +84,11 @@ public final class ToolboxUse extends BlockInteraction {
         }
         var selection = WorkshopKit.session(store, ref).selection;
         int drawer = selection.selected(box, false);
+        ComponentAccessor<EntityStore> access = context == null ? store : context.getCommandBuffer();
+        var links = access.getComponent(ref, ToolboxLinks.type);
         if (crouching) {
-            var prior = selection.links.get(slot);
-            if (prior != null && prior.identity == box.identity) {
-                selection.links.remove(slot);
+            if (links != null && links.matches(world, block, box, slot)) {
+                links.unlink(slot);
                 player.sendMessage(message("unlinked").param("slot", slot + 1));
                 return true;
             }
@@ -142,7 +97,7 @@ public final class ToolboxUse extends BlockInteraction {
                 player.sendMessage(message("supply"));
                 return false;
             }
-            selection.links.put(slot, new Link(block.x, block.y, block.z, box.identity, sample.withQuantity(1)));
+            access.ensureAndGetComponent(ref, ToolboxLinks.type).link(world, block, box, slot, sample);
             player.sendMessage(message("linked").param("slot", slot + 1).param("item", sample.getItem().getTranslationMessage()));
             box.openTicks = Math.max(LID_TICKS, world.getTps());
             return true;
@@ -165,7 +120,7 @@ public final class ToolboxUse extends BlockInteraction {
             return false;
         }
         // A deliberate manual transfer replaces the old automatic choice for this slot.
-        selection.links.remove(slot);
+        if (links != null) links.unlink(slot);
         if (!empty) {
             selection.drawer = box.find(held, false);
         }
@@ -205,7 +160,7 @@ public final class ToolboxUse extends BlockInteraction {
         return Message.translation("kinetic.toolbox." + key);
     }
 
-    private static void changed(World world, Toolbox box, int x, int y, int z) {
+    static void changed(World world, Toolbox box, int x, int y, int z) {
         box.openTicks = Math.max(LID_TICKS, world.getTps());
         BlockEntities.markChanged(world, x, y, z);
     }

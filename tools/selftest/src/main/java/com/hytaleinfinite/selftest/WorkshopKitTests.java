@@ -48,6 +48,7 @@ import com.hytaleinfinite.kinetic.workshop.DepotTools;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
 import com.hytaleinfinite.kinetic.workshop.Toolbox;
 import com.hytaleinfinite.kinetic.workshop.ToolboxUse;
+import com.hytaleinfinite.kinetic.workshop.ToolboxLinks;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import com.hytaleinfinite.kinetic.workshop.WorkshopUse;
@@ -527,6 +528,32 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
                 && ItemStack.isEmpty(bar.getItemStack(slot));
             test.expect(deposited, "F deposits exactly the selected stack");
             test.expect(ToolboxUse.use(world, visitor.ref(), boxAt, true), "link an empty slot to the chosen drawer");
+            var links = store.getComponent(ref, ToolboxLinks.type());
+            if (test.expect(links != null && links.size() == 1, "save the player's toolbox link")) {
+                var data = ToolboxLinks.CODEC.encode(links.clone(), new ExtraInfo());
+                var loaded = ToolboxLinks.CODEC.decode(data, new ExtraInfo());
+                store.putComponent(ref, ToolboxLinks.type(), loaded);
+                test.expect(loaded.size() == 1 && Toolbox.CODEC.encode(box.clone(), new ExtraInfo())
+                    .equals(Toolbox.CODEC.encode(box, new ExtraInfo())), "the linked box and the player both retain their identities");
+            }
+            int maxCrystals = new ItemStack(CYAN).getItem().getMaxStack();
+            int target = Math.ceilDiv(maxCrystals, 2);
+            test.later(1, () -> {
+                test.expect(new ItemStack(CYAN, 8).equals(bar.getItemStack(slot)) && box.count(0) == 0,
+                    "the restored link refills in a single tick");
+                bar.setItemStackForSlot(slot, new ItemStack(CYAN, maxCrystals), false);
+            });
+            test.later(2, () -> {
+                test.expect(new ItemStack(CYAN, target).equals(bar.getItemStack(slot)) && box.count(0) == maxCrystals - target,
+                    "return just the excess to an empty drawer during the next tick");
+                bar.setItemStackForSlot(slot, new ItemStack(CYAN, target - 1), false);
+            });
+            test.later(3, () -> {
+                test.expect(new ItemStack(CYAN, target).equals(bar.getItemStack(slot)) && box.count(0) == maxCrystals - target - 1,
+                    "draw exactly the missing unit back from matching stock");
+                box.extract(maxCrystals, s -> CYAN.equals(s.getItemId()), false);
+                bar.setItemStackForSlot(slot, new ItemStack(CYAN, 8), false);
+            });
             int second = Math.max(1, world.getTps());
             int refill = second * 2 / 3 + 2;
             int polish = refill + second + 5;

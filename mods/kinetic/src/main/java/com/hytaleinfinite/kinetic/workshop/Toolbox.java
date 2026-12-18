@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.workshop;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.EnumCodec;
@@ -19,6 +20,7 @@ import com.hytaleinfinite.api.side.SideMode;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -35,6 +37,8 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
         .documentation("A supply of components for nearby builders.")
         .append(new KeyedCodec<>("Items", SimpleItemContainer.CODEC), (b, v) -> Containers.copy(v, b.items), b -> b.items)
         .documentation("Four stacks per drawer.").add()
+        .append(new KeyedCodec<>("BoxId", Codec.UUID_STRING), (b, v) -> b.linkId = v, b -> b.linkId)
+        .documentation("Stable identity assigned when a player first links this box.").add()
         .append(new KeyedCodec<>("Automation", new EnumCodec<>(SideMode.class, EnumCodec.EnumStyle.CAMEL_CASE)),
             (b, v) -> b.mode = v, Toolbox::mode)
         .documentation("Which way machines can move items.").add()
@@ -45,6 +49,8 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
     private SideMode mode = SideMode.BOTH;
     // A replacement box at the same coordinates must never inherit someone else's links.
     final Object identity = new Object();
+    // Leave the asset template unassigned so every placed box starts with a fresh identity.
+    @Nullable UUID linkId;
     int openTicks;
     int closingTicks;
 
@@ -178,19 +184,24 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
 
     /** Use native slot moves for a player's items. Never swap an unrelated stack out. */
     int deposit(ItemContainer bar, short slot, BooleanSupplier available) {
+        return deposit(bar, slot, 0, available);
+    }
+
+    int deposit(ItemContainer bar, short slot, int keep, BooleanSupplier available) {
         var held = bar.getItemStack(slot);
         int drawer = find(held, true);
         if (drawer < 0) {
             return 0;
         }
+        int offered = held.getQuantity() - Math.max(0, keep);
         int moved = 0;
-        for (short i = start(drawer); i < start(drawer + 1) && moved < held.getQuantity(); i++) {
+        for (short i = start(drawer); i < start(drawer + 1) && moved < offered; i++) {
             var current = bar.getItemStack(slot);
             if (ItemStack.isEmpty(current) || !same(held, current)
                 || current.getQuantity() != held.getQuantity() - moved || !available.getAsBoolean()) {
                 break;
             }
-            moved += transfer(bar, slot, items, i, held.getQuantity() - moved);
+            moved += transfer(bar, slot, items, i, offered - moved);
         }
         return moved;
     }
@@ -264,6 +275,7 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
     public Toolbox clone() {
         var copy = new Toolbox();
         copy.mode = mode;
+        copy.linkId = linkId;
         Containers.copy(items, copy.items);
         return copy;
     }

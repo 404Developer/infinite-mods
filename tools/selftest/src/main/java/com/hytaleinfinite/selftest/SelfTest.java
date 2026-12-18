@@ -273,6 +273,17 @@ final class SelfTest {
                         } else finish();
                     });
                 });
+            } else if ("kit".equals(System.getProperty("infinite.test"))) {
+                var kit = new WorkshopKitTests(this, world, WORKS + 2, 82, OZ + 2);
+                step(kit.schedule() + 5, () -> {
+                    var visitor = new PretendPlayer();
+                    visitor.join();
+                    when(visitor::hasJoined, 60 * world.getTps(), () -> {
+                        if (expect(visitor.hasJoined(), "connect a workshop builder")) {
+                            later(15, () -> kit.use(visitor, this::finish));
+                        } else finish();
+                    });
+                });
             } else if ("workshop".equals(System.getProperty("infinite.test"))) {
                 var finishes = new FinishingTests(this, world, RAIL_YARD + 3, 130, OZ + 6);
                 step(finishes.schedule() + 5, () -> {

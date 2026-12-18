@@ -8,7 +8,6 @@ import com.hypixel.hytale.protocol.SoundCategory;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
-import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
@@ -52,6 +51,7 @@ public final class WorkshopKit {
         PlacedParcel.type = chunks.registerComponent(PlacedParcel.class, "KineticPlacedParcel", PlacedParcel.CODEC);
         PostedClipboard.type = chunks.registerComponent(PostedClipboard.class, "KineticPostedClipboard", PostedClipboard.CODEC);
         Toolbox.type = chunks.registerComponent(Toolbox.class, Toolbox.ID, Toolbox.CODEC);
+        ToolboxLinks.type = plugin.getEntityStoreRegistry().registerComponent(ToolboxLinks.class, ToolboxLinks.ID, ToolboxLinks.CODEC);
         sessions = plugin.getEntityStoreRegistry().registerResource(Sessions.class, Sessions::new);
         var interactions = plugin.getCodecRegistry(Interaction.CODEC);
         interactions.register("KineticBacktankUse", Backtank.Use.class, Backtank.Use.CODEC);
@@ -99,12 +99,12 @@ public final class WorkshopKit {
             int period = Math.max(1, world.getTps() / 4);
             if (world.getTick() % period == 0) {
                 ParcelDamage.check(world, parcels.positions(world));
-                tickPlayers(world);
             }
+            tickPlayers(world, world.getTick() % period == 0);
         });
     }
 
-    /** Links are personal and last for this visit. Neither a save nor respawning creates an item claim. */
+    /** Temporary interaction state. Supply choices are stored separately on the player. */
     public static final class Sessions implements Resource<EntityStore> {
         private final Map<Ref<EntityStore>, Session> players = new HashMap<>();
 
@@ -121,7 +121,6 @@ public final class WorkshopKit {
         long nextShot;
         long nextThrow;
         final ArrayList<ParcelFlight> flights = new ArrayList<>();
-        long nextDraw;
         long nextBreath;
         boolean jumping;
         @Nullable CardboardSuit disguise;
@@ -132,7 +131,7 @@ public final class WorkshopKit {
         return entities.getResource(sessions).players.computeIfAbsent(ref, ignored -> new Session());
     }
 
-    private static void tickPlayers(World world) {
+    private static void tickPlayers(World world, boolean instruments) {
         var store = world.getEntityStore().getStore();
         var active = store.getResource(sessions).players;
         long tick = world.getTick();
@@ -143,14 +142,9 @@ public final class WorkshopKit {
             }
             var current = session(store, ref);
             current.lastSeen = tick;
-            if (!current.selection.links.isEmpty() && current.nextDraw <= tick) {
-                current.nextDraw = tick + Math.max(1, world.getTps() / 2);
-                var bar = store.getComponent(ref, InventoryComponent.Hotbar.getComponentType());
-                if (bar != null) {
-                    current.selection.restock(world, ref, bar.getInventory());
-                }
-            }
-            Headgear.tick(world, ref, player, current);
+            var links = store.getComponent(ref, ToolboxLinks.type);
+            if (links != null) links.balance(world, ref);
+            if (instruments && ref.isValid()) Headgear.tick(world, ref, player, current);
         }
         active.entrySet().removeIf(entry -> {
             var visit = entry.getValue();
