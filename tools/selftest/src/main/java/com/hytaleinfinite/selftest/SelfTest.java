@@ -97,8 +97,8 @@ final class SelfTest {
         new Yard(MAIN_LINE, new int[]{264}), new Yard(MAIN_LINE + 32, new int[]{264}),
         new Yard(MAIN_LINE + 64, new int[]{264}), new Yard(MAIN_LINE + 96, new int[]{264}),
         new Yard(MAIN_LINE + 128, new int[]{264}), new Yard(MAIN_LINE + 160, new int[]{264}),
-        new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(MAIN_LINE + 224, new int[]{264}),
-        new Yard(MAIN_LINE + 256, new int[]{264}), new Yard(MAIN_LINE + 288, new int[]{264}),
+        new Yard(MAIN_LINE + 192, new int[]{264}), new Yard(MAIN_LINE + 224, new int[]{168, 200, 232, 264}),
+        new Yard(MAIN_LINE + 256, new int[]{168, 200, 232, 264}), new Yard(MAIN_LINE + 288, new int[]{168, 200, 232, 264}),
         new Yard(MAIN_LINE + 320, new int[]{264}), new Yard(MAIN_LINE + 352, new int[]{264}),
         new Yard(TOWER, new int[]{136, 168, 200, 232, 264, 296}), new Yard(GROVE, new int[]{104, 136, 168, 200, 232, 264, 296}));
 
@@ -557,6 +557,7 @@ final class SelfTest {
                 last = Math.max(last, new ChassisTests(this, world, LAB + 15, 92, OZ + 11).schedule());
                 last = Math.max(last, new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule());
                 last = Math.max(last, new AxialBearingTests(this, world, LAB, 92, OZ).schedule());
+                last = Math.max(last, new LongBearingTests(this, world, MAIN_LINE + 230, 166, OZ + 7).schedule());
                 last = Math.max(last, new GlueDoorTests(this, world, MOVING + 2, 130, OZ + 2).schedule());
                 last = Math.max(last, new PistonTravelTests(this, world, LAB + 2, 290, OZ + 2).schedule());
                 last = Math.max(last, new MobileWorkshopTests(this, world, WORKS + 2, 98, OZ + 2).schedule());
@@ -805,6 +806,7 @@ final class SelfTest {
         last = Math.max(last, new LinearMotionTests(this, world, LAB + 2, 66, OZ + 2).schedule());
         last = Math.max(last, new BearingTests(this, world, LAB + 2, 82, OZ + 2).schedule());
         last = Math.max(last, new AxialBearingTests(this, world, LAB, 92, OZ).schedule());
+        last = Math.max(last, new LongBearingTests(this, world, MAIN_LINE + 230, 166, OZ + 7).schedule());
         last = Math.max(last, new ChassisTests(this, world, LAB + 15, 92, OZ + 11).schedule());
         last = Math.max(last, new HandlingTests(this, world, LAB + 2, 98, OZ + 2).schedule());
         last = Math.max(last, new BeltArmTests(this, world, LAB + 2, 106, OZ + 2).schedule());

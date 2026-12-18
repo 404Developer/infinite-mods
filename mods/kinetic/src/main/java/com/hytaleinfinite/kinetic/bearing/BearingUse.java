@@ -86,8 +86,9 @@ public final class BearingUse extends BlockInteraction {
                 var limits = KineticSettings.current();
                 player.sendMessage(Message.raw(part.kind() == Bearing.Kind.CLOCKWORK
                     ? "Place a flat hand on the spindle within " + limits.bearingRadius() + " blocks of the hub."
-                    : "Glue the build to the spindle. Limit " + limits.bearingRadius() + " out, "
-                        + limits.bearingHeight() + " along the axis and " + limits.movingBlocks() + " blocks."));
+                    : "Glue the build to the spindle. Allow " + limits.movingBlocks() + " blocks within "
+                        + limits.gluedBearingReach() + " of the hub. Loose parts reach " + limits.bearingRadius()
+                        + " out and " + limits.bearingHeight() + " along the axis."));
             } else if (!part.attached()) {
                 player.sendMessage(Message.raw("Released"));
             } else if (part.door() && part.size() == 1) {

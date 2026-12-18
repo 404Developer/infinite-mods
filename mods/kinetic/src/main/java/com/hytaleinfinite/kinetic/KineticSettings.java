@@ -265,6 +265,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("HerdSizeLimit", Codec.INTEGER),
             (s, v) -> s.herdSizeLimit = Math.clamp(v, 0, 128), s -> s.herdSizeLimit)
         .documentation("Limit tamed livestock within eight blocks for paired Deployer meals. Zero allows individual feeding only.").add()
+        .append(new KeyedCodec<>("GluedBearingReach", Codec.INTEGER),
+            (s, v) -> s.gluedBearingReach = Math.clamp(v, 1, 2047), s -> s.gluedBearingReach)
+        .documentation("Maximum distance out from a glued spindle hub, measured separately along and across its axis. The moving block budget still applies.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -401,6 +404,8 @@ public final class KineticSettings {
 
     private int herdSizeLimit = 12;
 
+    private int gluedBearingReach = 2047;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -475,6 +480,7 @@ public final class KineticSettings {
     public boolean hauntWildHorses() { return hauntWildHorses; }
     public int fanWaterDamage() { return fanWaterDamage; }
     public int herdSizeLimit() { return herdSizeLimit; }
+    public int gluedBearingReach() { return gluedBearingReach; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

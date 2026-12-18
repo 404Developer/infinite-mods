@@ -31,9 +31,9 @@ import static com.hytaleinfinite.api.world.AxialRotation.distance;
 /** The bearing remembers a pattern of occupied cells. The actual blocks always stay in the world. */
 final class BearingLoad {
     static final BearingLoad EMPTY = new BearingLoad(List.of());
-    static final int RADIUS = 64;
-    static final int HEIGHT = 128;
     static final int MAX = BlockMotion.MAX_BLOCKS;
+    static final int RADIUS = MAX - 1;
+    static final int HEIGHT = MAX;
     private static final String GLUE = "Kinetic_Adhesive_Block";
     private static final String LINEAR = "Kinetic_Linear_Chassis";
     private final List<Piece> pieces;
@@ -185,10 +185,13 @@ final class BearingLoad {
         int groupCount = 0;
         List<Piece> selected = new ArrayList<>();
         var settings = KineticSettings.current();
-        int extent = settings.bearingHeight();
-        int radius = settings.bearingRadius();
-        int[] radial = new int[extent + 1];
-        for (int i = height; i <= (clock ? height : extent); i++) {
+        long[] hubGroup = Bonds.group(world, root);
+        boolean glued = hubGroup.length > 1;
+        int extent = glued && !clock ? settings.gluedBearingReach() + 1 : settings.bearingHeight();
+        int radius = glued && !clock ? settings.gluedBearingReach() : settings.bearingRadius();
+        // A glued hub takes only the selected group and its fixtures. It needs no scan down the spindle.
+        int[] radial = new int[glued ? 0 : extent + 1];
+        for (int i = height; !glued && i <= (clock ? height : extent); i++) {
             long hub = frame.offset(pivot, 0, i, 0);
             if (Bearings.CHASSIS.equals(block(world, hub))) radial[i] = Chassis.get(world, hub, true).limit();
         }
@@ -208,7 +211,7 @@ final class BearingLoad {
                 return null;
             }
             if (!groups.containsKey(pos)) {
-                long[] members = Bonds.group(world, pos);
+                long[] members = pos == root ? hubGroup : Bonds.group(world, pos);
                 if (members.length == 0 || members.length > MAX) {
                     return null;
                 }
@@ -224,7 +227,7 @@ final class BearingLoad {
             }
             selected.add(new Piece(dx, dy, dz, name, groups.get(pos)));
             if (LinearMotion.STICKER.equals(name)) continue; // Its cargo is picked at each departure.
-            boolean exact = groups.containsKey(root);
+            boolean exact = glued;
             Direction end = !exact && LINEAR.equals(name) ? face(world, pos) : null;
             if (end != null && (!clock || end.axis() != axis.axis())) {
                 var setting = Chassis.get(world, pos, false);
@@ -353,7 +356,9 @@ final class BearingLoad {
             group = Math.max(group, piece.group);
         }
         var settings = KineticSettings.current();
-        int radius = settings.bearingRadius();
+        boolean glued = !pieces.isEmpty() && pieces.getFirst().group != 0;
+        int radius = glued ? settings.gluedBearingReach() : settings.bearingRadius();
+        int height = glued ? radius + 1 : settings.bearingHeight();
         for (Piece mount : pieces) {
             if (!CarriedBearing.spindle(mount.block)) continue;
             long axle = mount.at(frame, pivot, index);
@@ -371,7 +376,7 @@ final class BearingLoad {
                 int z = distance(axle, pos, frame.forward());
                 var name = block(world, pos);
                 if (name == null || !members.add(pos) || !available(world, pos)
-                        || y > settings.bearingHeight() || y < 1 || CarriedBearing.spindle(name)
+                        || y > height || y < 1 || CarriedBearing.spindle(name)
                         || Math.hypot(mount.x, mount.z) + Math.hypot(x, z) > radius) return null;
                 if (!joints.containsKey(pos)) {
                     long[] bond = Bonds.group(world, pos);
@@ -397,7 +402,9 @@ final class BearingLoad {
             group = Math.max(group, piece.group);
         }
         var settings = KineticSettings.current();
-        int radius = settings.bearingRadius();
+        boolean glued = !clock && !pieces.isEmpty() && pieces.getFirst().group != 0;
+        int radius = glued ? settings.gluedBearingReach() : settings.bearingRadius();
+        int height = glued ? radius + 1 : settings.bearingHeight();
         for (int i = 0; i < current.size(); i++) {
             Piece piece = current.get(i);
             if (!LinearMotion.STICKER.equals(piece.block)) continue;
@@ -416,7 +423,7 @@ final class BearingLoad {
                 int z = distance(pivot, pos, frame.forward());
                 var name = block(world, pos);
                 if (name == null || !members.add(pos) || !inside(x, y, z) || clock && y != piece.y
-                        || y > settings.bearingHeight() || x * x + z * z > radius * radius
+                        || y > height || x * x + z * z > radius * radius
                         || !available(world, pos)) return null;
                 current.add(new Piece(x, y, z, name, joint));
             }
@@ -455,6 +462,7 @@ final class BearingLoad {
                 if (!insideFrame(cell) || !insideFrame(to[i])) {
                     return; // An offset crossed a signed packed-coordinate boundary.
                 }
+                if (Blocks.sectionRef(world, BlockPos.x(to[i]), BlockPos.y(to[i]), BlockPos.z(to[i])) == null) return;
                 var facing = Blocks.rotation(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
                 if (facing == null) return;
                 rotations[i] = facing.index();
@@ -643,6 +651,8 @@ final class BearingLoad {
     private static final Map<Long, long[]> SWEEPS = new ConcurrentHashMap<>();
 
     private static long[] arc(int x, int z) {
+        // A long arm may have thousands of distinct radii. Keep its large arcs local to this turn.
+        if (x * x + z * z > 64 * 64) return sweep(x, z);
         return SWEEPS.computeIfAbsent(BlockPos.pack(x, 0, z), key -> sweep(x, z));
     }
 
