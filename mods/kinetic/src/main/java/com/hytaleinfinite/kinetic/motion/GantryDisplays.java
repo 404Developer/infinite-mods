@@ -36,6 +36,7 @@ import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
+import com.hytaleinfinite.kinetic.glue.MovingHull;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
@@ -51,12 +52,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
+import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 import static com.hytaleinfinite.kinetic.motion.LinearMotion.*;
 import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 
-/** World-thread pictures of committed gantry loads. Only the real blocks own collision and storage. */
+/** Interpolated gantry surfaces. The real blocks retain storage and authority over each landing. */
 public final class GantryDisplays {
     // All centred hardware meshes use 32 model units per block. Entity visuals use 64.
     static final float HARDWARE_SCALE = 2f;
@@ -175,6 +177,11 @@ public final class GantryDisplays {
         }
         Prop prop = scene.current.get(pos);
         return prop != null ? prop : scene.previous.get(pos);
+    }
+
+    public static List<Ref<EntityStore>> contacts(World world, long car) {
+        var root = display(world, car);
+        return root == null || root.hull == null ? List.of() : root.hull.entities(world);
     }
 
     /** Live hardware displays, in load order with the carriage first. Empty when settled. */
@@ -348,6 +355,19 @@ public final class GantryDisplays {
                     return;
                 }
             }
+            var root = scene.current.get(car);
+            if (moving) {
+                if (root.hull == null) root.hull = new MovingHull();
+                String[] ids = new String[load.length];
+                int[] turns = new int[load.length];
+                for (int i = 0; i < load.length; i++) {
+                    var part = scene.current.get(load[i]);
+                    ids[i] = part.part;
+                    turns[i] = part.rotation.index();
+                }
+                var origin = center(car).add(axis.dx * offset, axis.dy * offset, axis.dz * offset);
+                if (!root.hull.show(world, car, load, ids, turns, origin, new Quaterniond(), Map.of())) return;
+            } else root.releaseSurface(world);
             // Only hardware has a real Sliding state. Mask ordinary cells for viewers alone.
             long[] scenery = sceneryCount == 0 ? NO_SCENERY : new long[sceneryCount];
             int next = 0;
@@ -360,7 +380,8 @@ public final class GantryDisplays {
                     if (!Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), mask)) return;
                 }
             }
-            scene.current.get(car).updateCover(world, scenery);
+            if (moving) root.updateCover(world, load, scenery);
+            else root.updateCover(world, scenery);
             if (!moving) {
                 for (long pos : load) {
                     Prop old = scene.landed.put(pos, scene.current.remove(pos));
@@ -597,7 +618,7 @@ public final class GantryDisplays {
     }
 
     /** One viewer mask per carriage, retained between ticks of the same step. */
-    private record Cover(long[] cells, BlockMasks.Frame mask, long refreshAt) {}
+    private record Cover(long[] cells, BlockMasks.Frame mask, long refreshAt, @Nullable long[] parked) {}
 
     /** No strong reference from a cached scene back to the world or its entity store. */
     private static final class Prop {
@@ -605,6 +626,7 @@ public final class GantryDisplays {
         long frame;
         private final BlockProp block;
         private Cover cover;
+        private MovingHull hull;
         private UUID uuid;
         private WeakReference<Ref<EntityStore>> reference;
         private String part;
@@ -625,13 +647,21 @@ public final class GantryDisplays {
             return block != null;
         }
 
-        void updateCover(World world, long[] cells) {
-            if (cover != null && !Arrays.equals(cover.cells, cells)) {
+        void updateCover(World world, long[] cells) { updateCover(world, cells, null); }
+
+        void releaseSurface(World world) {
+            if (hull == null) return;
+            hull.remove(world);
+            hull = null;
+        }
+
+        void updateCover(World world, long[] cells, @Nullable long[] parkedCells) {
+            if (cover != null && (!Arrays.equals(cover.cells, cells) || !Arrays.equals(cover.parked, parkedCells))) {
                 cover.mask.restore(world);
                 cover = null;
             }
             if (cover == null && cells.length > 0) {
-                cover = new Cover(cells, new BlockMasks.Frame(cells), frame + 1);
+                cover = new Cover(cells, new BlockMasks.Frame(cells, parkedCells != null), frame + 1, parkedCells);
             }
         }
 
@@ -651,6 +681,7 @@ public final class GantryDisplays {
         }
 
         void remove(World world) {
+            releaseSurface(world);
             updateCover(world, NO_SCENERY);
             if (block != null) {
                 block.remove(world);
@@ -682,6 +713,8 @@ public final class GantryDisplays {
             if (transform == null) {
                 return false;
             }
+            releaseSurface(world);
+            if (cover != null && cover.parked != null) updateCover(world, mounted ? cover.parked : NO_SCENERY);
             // Finish the last fraction at the exact endpoint, even on a sudden brake.
             transform.setPosition(center(pos));
             return true;

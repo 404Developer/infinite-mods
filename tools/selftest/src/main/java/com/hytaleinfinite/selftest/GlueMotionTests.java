@@ -241,6 +241,16 @@ final class GlueMotionTests {
                     name + " denies a second drive access to the moving bridge");
             }
             seen |= 1 << observed;
+            var surface = GantryDisplays.contacts(world, carriage);
+            fault = MovingSurfaceChecks.check(surface);
+            if (fault != null) return;
+            long stone = elbow(observed);
+            double left = BlockPos.x(stone) + offset;
+            var edge = new Vector3d(left + .01, BlockPos.y(stone) + .5, BlockPos.z(stone) + .5);
+            if (!MovingSurfaceChecks.solid(surface, edge) || MovingSurfaceChecks.solid(surface, edge.sub(.02, 0, 0))) {
+                fault = "the elbow has a stale contact at offset " + offset;
+                return;
+            }
             var refs = GantryDisplays.scenery(world, carriage);
             scenery.addAll(refs);
             var cells = new HashSet<Long>();
@@ -296,6 +306,7 @@ final class GlueMotionTests {
                 parked = scenery.stream().noneMatch(Ref::isValid);
             }
             test.expect(fault == null && seen == expected && parked
+                    && GantryDisplays.contacts(world, BlockPos.offset(root(end), DOWN)).isEmpty()
                     && !GantryDisplays.sceneryMoving(world, bridge(end)) && Bonds.selectable(world, bridge(end)),
                 name + " shows each moving block in place and " + (this == work ? "keeps both mounted parts" : "removes all scenery") + " at " + end
                     + " (cells " + Integer.toBinaryString(seen) + (fault == null ? "" : ", " + fault) + ")");
