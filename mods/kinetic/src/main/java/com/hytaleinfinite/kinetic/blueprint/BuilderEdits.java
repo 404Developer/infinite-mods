@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.PlacementSupport;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import org.joml.Vector3i;
@@ -51,8 +52,7 @@ public final class BuilderEdits {
         var block = BlockType.getAssetMap().getAsset(id);
         var shape = Footprint.live(block, rotation);
         return shape != null && shape.clear(world, at.x, at.y, at.z, block, rotation, true)
-            && (!block.hasSupport() || block.shouldIgnoreSupportWhenPlaced()
-                || BlockMotion.canStand(world, BlockPos.pack(at.x, at.y, at.z), block, rotation))
+            && PlacementSupport.valid(world, BlockPos.pack(at.x, at.y, at.z), block, rotation)
             && KineticPlacement.decide(world, block, at, rotation, null, null, true).refusal() == null;
     }
 

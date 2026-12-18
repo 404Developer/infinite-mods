@@ -225,6 +225,37 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, x + column, y, z, "air", TURN);
                 Blocks.place(world, x + column, y - 1, z, "air", TURN);
             }
+            wall(visitor, bag, then);
+        });
+    }
+
+    private void wall(PretendPlayer visitor, ItemContainer bag, Runnable then) {
+        var shelf = new ItemStack("Furniture_Feran_Shelf");
+        var source = new Vector3i(x + 3, y, z);
+        bag.clear();
+        bag.setItemStackForSlot((short) 0, shelf);
+        bag.setItemStackForSlot((short) 1, shelf);
+        test.expect(!BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true)
+                && shelf.equals(bag.getItemStack((short) 0)), "a floating shelf is refused without charging");
+        Blocks.place(world, source.x, y, z - 1, STONE, TURN);
+        test.later(4, () -> test.expect(BuilderEdits.place(world, visitor.ref(), source, TURN, bag,
+            (short) 0, true, () -> true), "a shelf can use its actual wall support"));
+        test.later(10, () -> {
+            test.expect(Blocks.isClear(Blocks.type(world, x - 3, y, z)) && shelf.equals(bag.getItemStack((short) 1)),
+                "a missing wall behind the copy preserves the spare shelf");
+            Blocks.place(world, x + 3, y, z, "air", TURN);
+            Blocks.place(world, x - 3, y, z - 1, STONE, TURN);
+            bag.setItemStackForSlot((short) 0, shelf);
+        });
+        test.later(14, () -> test.expect(BuilderEdits.place(world, visitor.ref(), source, TURN, bag,
+            (short) 0, true, () -> true), "both walls support the new pair of shelves"));
+        test.later(20, () -> {
+            test.expect(bag.isEmpty() && shelf.getItemId().equals(Blocks.type(world, x - 3, y, z).getId()),
+                "a wall-mounted shelf reaches the reflected support");
+            for (int dx : new int[]{-3, 3}) {
+                Blocks.place(world, x + dx, y, z, "air", TURN);
+                Blocks.place(world, x + dx, y, z - 1, "air", TURN);
+            }
             then.run();
         });
     }
