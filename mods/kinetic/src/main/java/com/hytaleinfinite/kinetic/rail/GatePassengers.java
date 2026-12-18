@@ -2,6 +2,7 @@ package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.modules.entity.teleport.Teleport;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -18,7 +19,7 @@ import org.joml.Vector3d;
 final class GatePassengers {
     private GatePassengers() {}
 
-    record Rider(UUID player, int car, int place, String seat) {}
+    record Rider(UUID id, boolean creature, int car, int place, String seat) {}
     record Landing(Rider rider, double x, double y, double z, float yaw) {}
     record Receipt(List<Landing> seats) {
         static final Receipt EMPTY = new Receipt(List.of());
@@ -33,8 +34,11 @@ final class GatePassengers {
                 if (!ride.valid() || ride.leaving) return null;
                 var player = ride.rider.getStore().getComponent(ride.rider, PlayerRef.getComponentType());
                 int place = RailSeat.in(car.wagon()).indexOf(ride.seat);
-                if (player == null || !player.isValid() || place < 0) return null;
-                riders.add(new Rider(player.getUuid(), car.wagon().index, place, ride.seat.id()));
+                if (place < 0 || player != null && !player.isValid()) return null;
+                var identity = ride.rider.getStore().getComponent(ride.rider, UUIDComponent.getComponentType());
+                if (player == null && (identity == null || !SeatVisitors.creature(ride.rider))) return null;
+                UUID id = player == null ? identity.getUuid() : player.getUuid();
+                riders.add(new Rider(id, player == null, car.wagon().index, place, ride.seat.id()));
             }
         }
         return List.copyOf(riders);
@@ -53,6 +57,7 @@ final class GatePassengers {
         var seats = new ArrayList<Landing>();
         for (Rider rider : riders) {
             if (rider.car >= train.cars().size()) return null;
+            if (rider.creature && train.world().getEntityStore().getRefFromUUID(rider.id) != null) return null;
             var car = train.cars().get(rider.car);
             var seat = seat(car, rider);
             if (seat == null) return null;
@@ -94,7 +99,9 @@ final class GatePassengers {
 
         void leave(World world, UUID destination, Receipt receipt) {
             var target = Universe.get().getWorld(destination);
-            for (var ride : seats) {
+            for (int i = 0; i < seats.size(); i++) {
+                var ride = seats.get(i);
+                var rider = riders.get(i);
                 if (target == null || !ride.valid() || ride.leaving) {
                     ride.release(world, true);
                     continue;
@@ -102,15 +109,17 @@ final class GatePassengers {
                 var ref = ride.rider;
                 var store = ref.getStore();
                 var player = store.getComponent(ref, PlayerRef.getComponentType());
-                var seat = player == null ? null : receipt.seats.stream()
-                    .filter(p -> p.rider.player.equals(player.getUuid())).findFirst().orElse(null);
-                if (seat == null || !player.isValid() || !ref.equals(player.getReference())) {
+                var seat = receipt.seats.stream().filter(p -> p.rider.equals(rider)).findFirst().orElse(null);
+                if (seat == null || (rider.creature ? !SeatVisitors.creature(ref)
+                        : player == null || !player.isValid() || !ref.equals(player.getReference()) || !rider.id.equals(player.getUuid()))) {
                     ride.release(world, true);
                     continue;
                 }
                 ride.release(world, false);
                 if (!RailRide.available(world, ref)) continue;
-                var move = Teleport.createForPlayer(target, new Vector3d(seat.x, seat.y, seat.z), new Rotation3f(0, seat.yaw, 0));
+                var feet = new Vector3d(seat.x, seat.y, seat.z);
+                var look = new Rotation3f(0, seat.yaw, 0);
+                var move = rider.creature ? new Teleport(target, feet, look) : Teleport.createForPlayer(target, feet, look);
                 store.putComponent(ref, Teleport.getComponentType(), move);
             }
             seats.clear();
@@ -134,9 +143,15 @@ final class GatePassengers {
 
         private boolean board(Train train, Landing at) {
             var world = train.world();
-            var player = Universe.get().getPlayer(at.rider.player);
-            if (player == null) return true;
-            Ref<EntityStore> actor = player.getReference();
+            Ref<EntityStore> actor;
+            if (at.rider.creature) {
+                actor = world.getEntityStore().getRefFromUUID(at.rider.id);
+                if (actor != null && !SeatVisitors.creature(actor)) return true;
+            } else {
+                var player = Universe.get().getPlayer(at.rider.id);
+                if (player == null) return true;
+                actor = player.getReference();
+            }
             if (actor == null || actor.getStore() != world.getEntityStore().getStore() || !actor.isValid()
                     || !RailRide.available(world, actor)) return false;
             var pose = actor.getStore().getComponent(actor, TransformComponent.getComponentType());
@@ -144,7 +159,7 @@ final class GatePassengers {
             if (at.rider.car >= train.cars().size()) return true;
             var car = train.cars().get(at.rider.car);
             var selected = seat(car, at.rider);
-            return selected == null || RailRiders.boardSeat(world, actor, car.pos(), selected);
+            return selected == null || RailRiders.boardSeat(world, actor, car.pos(), selected, true);
         }
     }
 }

@@ -180,6 +180,11 @@ public final class GateTransit implements Resource<ChunkStore> {
         return train.head().rail().gate() && !train.head().wagon().fromGate;
     }
 
+    static boolean arriving(Train train) {
+        var head = train.head().wagon();
+        return head.fromGate && of(train.world()).boarding.containsKey(head);
+    }
+
     static boolean waiting(Train train) {
         var head = train.head().wagon();
         if (!head.fromGate) return false;

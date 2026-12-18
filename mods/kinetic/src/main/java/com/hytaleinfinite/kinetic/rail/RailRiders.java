@@ -682,6 +682,10 @@ public final class RailRiders implements Resource<EntityStore> {
     /** A direct hit claims precisely that chair. A click on the rail can choose the first free place. */
     @SuppressWarnings("deprecation") // Guard mount creation while the entity store is iterating.
     public static boolean boardSeat(World world, Ref<EntityStore> actor, long pos, @Nullable RailSeat selected) {
+        return boardSeat(world, actor, pos, selected, false);
+    }
+
+    static boolean boardSeat(World world, Ref<EntityStore> actor, long pos, @Nullable RailSeat selected, boolean returning) {
         if (!world.isInThread() || actor == null || selected != null && !isChair(selected.id())
             || !RailRide.available(world, actor) || actor.getStore().isProcessing() || riding(world, actor)) return false;
         var store = actor.getStore();
@@ -708,7 +712,8 @@ public final class RailRiders implements Resource<EntityStore> {
             return true;
         }
         Train train = Train.find(world, pos, rail);
-        if (train == null || CouplerTakeup.active(train) || player == null && !railBoarding(train)) return false;
+        if (train == null || CouplerTakeup.active(train) || GateTransit.arriving(train) != returning
+                || !returning && player == null && !railBoarding(train)) return false;
         var lead = train.head().wagon();
         var car = rail.car;
         if (car == null || car.derailed || car.spacer || car.body != null && car.body.standing != 0) return false;

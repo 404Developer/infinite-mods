@@ -2,6 +2,9 @@ package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.entity.UUIDComponent;
+import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -26,6 +29,7 @@ import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
+import org.joml.Vector3d;
 
 /** Two real worlds with different directions, ticking independently. Keep all test reporting on the first. */
 record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owner) {
@@ -108,6 +112,33 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
         var hand = new SimpleItemContainer((short) 1);
         if (held != null) hand.setItemStackForSlot((short) 0, held);
         return RailOrders.use(where, x + (where == world ? offset : 0), y, z + (where == world ? 0 : offset), hand, (short) 0, crouch);
+    }
+
+    private void creature(World other, Runnable finish) {
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Seat"));
+        test.expect(use(world, 0, new ItemStack(Railways.WAGON), true) == RailOrders.Result.PARKED
+            && RailRiders.fitting(world, x, y, z, hand, (short) 0), "equip a coach for a creature");
+        var store = world.getEntityStore().getStore();
+        var animal = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + .32, z + .5), new Rotation3f());
+        if (!test.expect(animal != null, "spawn a live animal beside the gate")) {
+            finish.run();
+            return;
+        }
+        var bird = animal.first();
+        var id = store.getComponent(bird, UUIDComponent.getComponentType()).getUuid();
+        test.later(13, () -> {
+            test.expect(RailRiders.riding(world, bird) && use(world, 0, null, false) == RailOrders.Result.RELEASED,
+                "release an occupied animal carriage");
+            test.later(128, () -> {
+                test.expect(world.getEntityStore().getRefFromUUID(id) == null && !rail(world, 0).occupied(),
+                    "the first world no longer owns an animal or a wagon");
+                on(other, () -> {
+                    var arrival = other.getEntityStore().getRefFromUUID(id);
+                    return arrival != null && RailRiders.riding(other, arrival) && rail(other, 4).occupied();
+                }, "the original creature rides to the far brake", finish);
+            });
+        });
     }
 
     private void passenger(World other, Runnable finish) {
@@ -289,6 +320,7 @@ record WorldGateTests(SelfTest test, World world, int x, int y, int z, UUID owne
                     && RailGates.status(world, pos()).startsWith("Gate linked"), "removing the extra gate restores the pair");
                 if ("gateRide".equals(System.getProperty("infinite.test")) || "gateCab".equals(System.getProperty("infinite.test")))
                     passenger(other, finish);
+                else if ("gatePet".equals(System.getProperty("infinite.test"))) creature(other, finish);
                 else freight(other, finish);
             });
         });
