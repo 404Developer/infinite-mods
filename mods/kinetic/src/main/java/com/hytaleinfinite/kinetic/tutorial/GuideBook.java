@@ -664,7 +664,7 @@ public final class GuideBook {
 
         lesson("bond", "Move a glued build", Section.MOTION, Scene.TRAVEL,
             "assembly glue chassis support disassemble",
-            "Keep the glue selection clear of the track and the ground.",
+            "Keep glue clear of the track and ground. Linear Chassis reach limit · " + blocks(SETTINGS.chassisReach()) + ".",
             step("Cabin_Glue", "Join",
                 "Right-click opposite corners of a touching group with Assembly Glue. Click the first block again to cancel."),
             step("Linear_Chassis", "Mount",
@@ -684,7 +684,7 @@ public final class GuideBook {
 
         lesson("rope", "Hoist a platform", Section.MOTION, Scene.HOIST,
             "rope pulley stop control",
-            "Allow space for the hook, the whole load and its return.",
+            "Rope limit · " + blocks(SETTINGS.ropeLength()) + ". Leave room for the hook, the load and its return.",
             step("Rope_Pulley", "Anchor",
                 "Mount a Rope Pulley over the centre of your work area. Connect a shaft to either side."),
             step("Cabin_Glue", "Platform",
@@ -704,7 +704,7 @@ public final class GuideBook {
 
         lesson("lift", "Call an elevator", Section.MOTION, Scene.HOIST,
             "ride brake deck floor cabin controls",
-            "Put contacts at foot height just outside the car, on its centre line.",
+            "Line up contacts at foot height outside the car, up to " + blocks(SETTINGS.elevatorRange()) + " below the pulley.",
             step("Elevator_Pulley", "Top drive",
                 "Set the pulley above the centre of the shaft. Leave three clear blocks above the highest stop. Power either axle end."),
             step("Elevator_Controls", "Deck",
@@ -1130,7 +1130,8 @@ public final class GuideBook {
             "workshop cart assembler chest furnace charcoal fuel station slot cargo pack up",
             "Crouch and left-click the rail with a wrench to pack a parked cart. Uncouple it first.",
             step("Workshop_Cart", "Carry",
-                "Park a Workshop Cart on a Cart Assembler. Glue the deck above it. Use the rail empty-handed. At the receiving assembler, the build sets down."),
+                "Glue a deck over a cart on an assembler. Use the rail empty-handed. Crouch and wrench parked carts on a straight to couple up to "
+                    + blocks(SETTINGS.cartCouplingRange()) + " apart."),
             step("Chest_Cart", "Supply",
                 "Press F with supplies to fill the cart for onboard tools. It holds 27 stacks. Crouch and press F to load the separate station slot."),
             step("Furnace_Cart", "Fuel",

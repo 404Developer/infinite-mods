@@ -70,6 +70,9 @@ record GuideSceneTests(SelfTest test) {
             "the fuel and controller distances reflect train settings");
         test.expect(tips.get("piston").contains("17 blocks."),
             "the piston lesson shows the configured pole limit");
+        test.expect(tips.get("bond").contains("9 blocks.") && tips.get("rope").contains("82 blocks.")
+                && tips.get("lift").contains("93 blocks below") && tips.get("carttypes").contains("15 blocks apart."),
+            "the workshop guide uses actual chassis, rope, elevator and cart limits");
         test.expect(tips.get("wrench").contains("extension is off") && tips.get("zinc").contains("deposits are disabled"),
             "recommend hand placement and an alternate ore supply when features are disabled");
         test.expect(tips.get("precision").contains("single pass") && tips.get("precision").contains("always gives")
