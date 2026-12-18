@@ -40,6 +40,13 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
         test.step(253, this::charge);
         test.step(264, this::sides);
         test.step(281, this::check);
+        test.step(295, () -> {
+            var dial = SignalReadings.read(world, x, y, z, Kind.AUTO);
+            test.expect(dial != null && dial.percent() == 100 && dial.level() == 14
+                && SignalInputs.level(world, x, y, z + 2) == 14,
+                "the full speed dial reaches fourteen on a real comparator · " + dial);
+            KineticSource.set(world, x - 1, y, z, 0);
+        });
         test.step(310, this::stopped);
         test.step(315, this::clear);
         return 316;
@@ -179,14 +186,16 @@ record WorkshopReadingTests(SelfTest test, World world, int x, int y, int z) {
             && SignalInputs.level(world, x + 25, y, z + 9) == 15,
             "a hand selection releases the old lamp and a real comparator sees the distant selection");
         InstrumentUse.adjust(world, x + 25, y, z + 8, false, null, true);
-        int[] expected = {8, 15, 15, 2, 1, 15};
+        int[] expected = {7, 15, 15, 2, 1, 15};
         for (int i = 0; i < expected.length; i++) {
             int actual = SignalInputs.level(world, x + i * 4, y, z + 2);
             test.expect(actual == expected[i] && actual == level(i * 4, 0),
                 PARTS.get(i) + " drives the comparator at " + expected[i] + " · got " + actual + " · meter " + level(i * 4, 0));
         }
         test.expect(level(24, 2) == 15 && level(24, 1) == 0, "a belt load belongs only to its own belt section");
-        KineticSource.set(world, x - 1, y, z, 0);
+        var speed = SignalReadings.read(world, x, y, z, Kind.ACTIVITY);
+        test.expect(speed != null && speed.percent() == 50, "half a dial still measures fifty percent");
+        KineticSource.set(world, x - 1, y, z, 256);
         Depots.at(world, x + 8, y, z).port(DOWN).extract(999, stack -> true, false);
     }
 

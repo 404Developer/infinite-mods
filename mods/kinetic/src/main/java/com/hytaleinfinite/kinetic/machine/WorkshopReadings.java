@@ -25,7 +25,11 @@ final class WorkshopReadings {
             SignalReadings.register(gauge, (world, x, y, z, kind) -> {
                 if (kind != Kind.ACTIVITY) return null;
                 var node = KineticNetworks.of(world).node(x, y, z);
-                return new Reading(kind, node == null ? 0 : Math.max(0, node.reading()), KineticAnimation.GAUGE_LEVELS);
+                int dial = node == null ? 0 : Math.clamp(node.reading(), 0, KineticAnimation.GAUGE_LEVELS);
+                boolean overload = gauge.equals("Kinetic_Stress_Gauge") && node != null
+                    && node.network().status() == KineticNetworks.Status.OVERSTRESSED;
+                int level = overload ? 15 : dial * 14 / KineticAnimation.GAUGE_LEVELS;
+                return new Reading(kind, dial, KineticAnimation.GAUGE_LEVELS, level);
             });
         }
         SignalReadings.register("Kinetic_Sequenced_Gearshift", (world, x, y, z, kind) -> {
