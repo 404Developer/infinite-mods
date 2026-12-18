@@ -9,13 +9,18 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hytaleinfinite.api.world.BlockPos;
 import java.util.UUID;
 import com.hytaleinfinite.kinetic.NamePattern;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
 /** An ordered, bounded itinerary carried by the leading car. Only stopped time counts. */
 public final class RailSchedule {
-    public static final int LIMIT = 64;
+    // The card is stored as an array of UTF-8 strings. Reserve space for the BSON type, row key,
+    // terminators and string length. Even the smallest call ("LOAD:0:X") takes eight more bytes.
+    private static final int ROUTE_BYTES = 128 * 1024;
+    private static final int ROW_OVERHEAD = 12;
+    public static final int LIMIT = ROUTE_BYTES / (ROW_OVERHEAD + 8);
     public static final int MAX_WAIT = 120 * 60;
     private static final String ITEM_KEY = "KineticTimetable";
     public static final int NAME_LIMIT = 18;
@@ -117,10 +122,19 @@ public final class RailSchedule {
     }
 
     public RailSchedule(List<Visit> visits, boolean repeat, String title) {
-        if (visits.isEmpty() || visits.size() > LIMIT) throw new IllegalArgumentException("Invalid timetable length");
+        if (visits.isEmpty() || !fits(visits)) throw new IllegalArgumentException("Invalid timetable length");
         this.title = clean(title);
         this.visits = List.copyOf(visits);
         this.repeat = repeat;
+    }
+
+    private static int size(String row) { return ROW_OVERHEAD + row.getBytes(StandardCharsets.UTF_8).length; }
+
+    static boolean fits(List<Visit> visits) {
+        if (visits.size() > LIMIT) return false;
+        int budget = ROUTE_BYTES;
+        for (var stop : visits) if ((budget -= size(stop.encode())) < 0) return false;
+        return true;
     }
 
     public List<Visit> visits() { return visits; }
@@ -212,8 +226,9 @@ public final class RailSchedule {
     private void read(String[] rows) {
         if (rows == null || rows.length == 0 || rows.length > LIMIT) return;
         var stops = new ArrayList<Visit>();
+        int budget = ROUTE_BYTES;
         for (String row : rows) {
-            if (row == null || row.length() > 768) return;
+            if (row == null || row.length() > 768 || (budget -= size(row)) < 0) return;
             String[] fields = row.split(":", 5 + RailWait.LIMIT);
             if (fields.length < 3 || fields.length > 4 + RailWait.LIMIT) return;
             try {

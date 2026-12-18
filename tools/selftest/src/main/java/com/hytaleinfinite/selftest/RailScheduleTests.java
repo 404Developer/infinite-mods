@@ -648,11 +648,26 @@ final class RailScheduleTests {
     private void portable(PretendPlayer player, Runnable finish) {
         var blank = new ItemStack(RailDispatch.TIMETABLE, 1);
         var max = new Visit("P*er", VISIT, RailSchedule.MAX_WAIT, 5);
-        var full = new RailSchedule(java.util.Collections.nCopies(RailSchedule.LIMIT, max), false, "Long service");
+        var route = new java.util.ArrayList<>(java.util.Collections.nCopies(2048, max));
+        route.add(new Visit("Orchard", VISIT, 1));
+        var full = new RailSchedule(route, false, "Long service");
         var card = RailSchedule.readCard(full.write(blank));
         test.expect(card != null && card.visits().equals(full.visits()) && !card.repeat()
             && card.next().matches("PIER") && !card.next().matches("Prime") && !card.next().matches(""),
             "keep two hours, minimum speed and case-insensitive wildcard on every card row");
+        test.expect(card != null && card.visits().size() == 2049 && "Orchard".equals(card.visits().getLast().station()),
+            "the final stop survives a card far beyond 64 rows");
+        boolean rejected = false;
+        try {
+            new RailSchedule(java.util.Collections.nCopies(3000, new Visit("小駅小駅小駅小駅小駅小駅小駅小駅小駅", VISIT, 0)), true);
+        } catch (IllegalArgumentException tooLarge) {
+            rejected = true;
+        }
+        test.expect(rejected, "count multibyte station names before exceeding the saved route budget");
+        var small = new Visit("A", RailSchedule.Action.LOAD, 0);
+        var many = new RailSchedule(java.util.Collections.nCopies(3000, small), true);
+        test.expect(RailSchedule.readCard(many.write(blank)).visits().size() == 3000,
+            "the same number of shorter calls fits without truncation");
         test.expect(RailSchedule.readCard(blank.withMetadata("KineticTimetable", new BsonString("bad"))) == null,
             "a malformed card cannot install a partial route");
         long pos = pos(15, 22);

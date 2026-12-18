@@ -139,6 +139,7 @@ public final class TimetablePage extends BlockScreen {
                 notice = "Add a stop before copying";
                 return;
             }
+            if (!fitsCard()) return;
             var sheet = new RailSchedule(calls, repeat, title).write(held);
             notice = inventory.replaceItemStackInSlot(slot, held, sheet).succeeded()
                 ? "Copied " + calls.size() + " stops to this timetable" : "Timetable changed · Try again";
@@ -158,7 +159,14 @@ public final class TimetablePage extends BlockScreen {
         }
     }
 
+    private boolean fitsCard() {
+        if (RailSchedule.fits(calls)) return true;
+        notice = "Route over 128 KiB · Remove stops or conditions";
+        return false;
+    }
+
     private void commit(int start) {
+        if (!fitsCard()) return;
         var order = calls.isEmpty() ? null : new RailSchedule(calls, repeat, title).dispatchBy(playerRef.getUuid());
         if (RailDispatch.program(world, pos, order, start)) {
             installed = lead.schedule;
