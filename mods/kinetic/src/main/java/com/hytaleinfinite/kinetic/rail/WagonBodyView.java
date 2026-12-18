@@ -174,6 +174,7 @@ final class WagonBodyView {
             }
             String id = seats[i] ? RailRiders.visual(world, wagon, block) : block.id();
             if (door) id = TrainDoors.model(wagon, block);
+            else if (wagon.workshop != null && WagonFurniture.bench(id)) id = wagon.workshop.benchModel(block);
             else if (interactive[i] && CoachFittings.handles(id)) id = CoachFittings.model(wagon, block);
             if (RailWorkshopCargo.BURNER.equals(id) && wagon.workshop != null) {
                 var burner = wagon.workshop.burner(block);

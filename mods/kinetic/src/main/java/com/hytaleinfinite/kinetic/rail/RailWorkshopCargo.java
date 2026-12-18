@@ -50,6 +50,8 @@ public final class RailWorkshopCargo {
             .documentation("Work head settings and completed visit.").add()
             .append(new KeyedCodec<>("Burner", Burner.CODEC), (m, v) -> m.burner = v, m -> m.burner)
             .documentation("Ember finch, fuel and headwear while on the train.").add()
+            .append(new KeyedCodec<>("Bench", RailBench.CODEC), (m, v) -> m.bench = v, m -> m.bench)
+            .documentation("Workbench tier, materials and processing state.").add()
             .append(new KeyedCodec<>("Control", MountedControl.CODEC), (m, v) -> m.control = v, m -> m.control)
             .documentation("Detached controls and instrument settings for the duration of a trip.").add()
             .append(new KeyedCodec<>("Funnel", BeltGate.CODEC), (m, v) -> m.funnel = v, m -> m.funnel)
@@ -73,6 +75,7 @@ public final class RailWorkshopCargo {
         private long offset;
         private String id = "";
         @Nullable private Burner burner;
+        @Nullable private RailBench bench;
         @Nullable private MountedControl control;
         @Nullable private BeltGate funnel;
         @Nullable private MobileTool tool;
@@ -90,6 +93,8 @@ public final class RailWorkshopCargo {
 
         boolean valid() {
             if (!WagonBody.inside(BlockPos.x(offset), BlockPos.y(offset), BlockPos.z(offset))) return false;
+            if (bench != null || WagonFurniture.bench(id)) return bench != null && bench.valid(id) && shaft == null
+                && tool == null && hold == null && control == null && funnel == null && burner == null && toolbox == null;
             if (toolbox != null || Toolbox.TINTS.containsValue(id)) {
                 if (toolbox == null || !toolbox.shellFor(id) || hold == null || !hold.ordinary() || burner != null) return false;
             }
@@ -116,6 +121,7 @@ public final class RailWorkshopCargo {
         Mount copy() {
             var copy = new Mount(offset, id, tool == null ? null : tool.clone(), hold == null ? null : hold.clone());
             copy.setting = setting;
+            copy.bench = bench == null ? null : bench.copy();
             copy.toolbox = toolbox == null ? null : toolbox.clone();
             copy.burner = burner == null ? null : burner.clone();
             copy.control = control == null ? null : control.copy();
@@ -236,6 +242,11 @@ public final class RailWorkshopCargo {
         return changed;
     }
 
+    String benchModel(Part part) {
+        var mount = mounts.get(part.local());
+        return mount == null || mount.bench == null ? part.id() : mount.bench.model(part.id());
+    }
+
     @Nullable MountedControl control(Part part) {
         var m = mounts.get(part.local());
         return m != null && m.id.equals(part.id()) ? m.control : null;
@@ -288,6 +299,7 @@ public final class RailWorkshopCargo {
                 drops.add(part.item());
                 if (hold != null) drops.addAll(hold.contents());
                 if (mount != null && mount.shaft != null) drops.addAll(mount.shaft.contents());
+                if (mount != null && mount.bench != null) mount.bench.drops(drops);
             }
         }
         return drops;
@@ -299,7 +311,7 @@ public final class RailWorkshopCargo {
 
     static boolean attachment(String id) {
         return MobileWorkshop.attachment(id) || MountedMachines.standard(id) || MountedControl.handles(id) || FunnelTransit.funnel(id)
-            || CoachFittings.handles(id) || Gadgets.DOOR.equals(id) || BURNER.equals(id) || ordinary(id);
+            || WagonFurniture.bench(id) || CoachFittings.handles(id) || Gadgets.DOOR.equals(id) || BURNER.equals(id) || ordinary(id);
     }
 
     /** Refuse a mismatched manifest before changing a single cell. */
@@ -308,6 +320,8 @@ public final class RailWorkshopCargo {
         for (var part : body.parts()) {
             if (!attachment(part.id())) continue;
             var mount = cargo == null ? null : cargo.mounts.get(part.local());
+            // Older bodies carried plain tier-one crafting tables without a mount.
+            if (mount == null && WagonFurniture.bench(part.id()) && !RailBench.processing(part.id())) continue;
             if (mount == null || !mount.id.equals(part.id())) return false;
             count++;
         }
@@ -336,6 +350,15 @@ public final class RailWorkshopCargo {
             String id = part.id();
             if (!attachment(id)) return true;
             long key = part.local();
+            if (WagonFurniture.bench(id)) {
+                var existing = pending.get(key);
+                if (existing != null) return existing.bench != null && existing.bench.lift(world, pos);
+                var mount = new Mount(key, id, null, null);
+                mount.bench = RailBench.capture(world, pos, id);
+                if (mount.bench == null || !mount.bench.lift(world, pos)) return false;
+                pending.put(key, mount);
+                return true;
+            }
             if (BURNER.equals(id)) {
                 if (pending.containsKey(key)) return true;
                 var burner = Burners.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
@@ -455,6 +478,8 @@ public final class RailWorkshopCargo {
                 }
             } else if (entry.shaft != null) {
                 if (!entry.shaft.restore(world, pos)) return false;
+            } else if (entry.bench != null) {
+                if (!entry.bench.restore(world, pos)) return false;
             } else if (entry.burner != null) {
                 var burner = Burners.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
                 if (burner == null) return false;

@@ -25,8 +25,14 @@ final class WagonFurniture {
 
     private WagonFurniture() {}
 
+    static boolean tier(@Nullable BlockType type) {
+        return type != null && type.isState() && type.getCurrentInteractionState() != null
+            && type.getCurrentInteractionState().startsWith("Tier") && Blocks.withoutState(type).getId().startsWith("Bench_");
+    }
+
     static boolean bench(String id) {
-        return switch (id) {
+        if (id.contains("Bench_") && tier(BlockType.getAssetMap().getAsset(id))) return true;
+        return RailBench.processing(id) || switch (id) {
             case "Bench_WorkBench", "Bench_Alchemy", "Bench_Arcane", "Bench_Armory", "Bench_Armour",
                 "Bench_Builders", "Bench_Cooking", "Bench_Farming", "Bench_Furniture", "Bench_Loom",
                 "Bench_Trough", "Bench_Weapon" -> true;
@@ -35,10 +41,10 @@ final class WagonFurniture {
     }
 
     static boolean accepts(@Nullable BlockType type) {
-        if (type == null || type.isState() || type.getFarming() != null || type.getTickProcedure() != null
+        if (type == null || type.isState() && !tier(type) || type.getFarming() != null || type.getTickProcedure() != null
             || type.getDamageToEntities() > 0 || type.getExplosionConfig() != null) return false;
         String id = type.getId();
-        if (bench(id)) return type.getBench() != null;
+        if (bench(id)) return Blocks.withoutState(type).getBench() != null;
         if (!id.startsWith("Furniture_")) return false;
         if (id.endsWith("_Bed")) return type.getBeds() != null;
         if (CoachFittings.door(id)) return type.getBlockEntity() == null && type.getBlockForState("OpenDoorOut") != null;
@@ -57,15 +63,14 @@ final class WagonFurniture {
         if (bench(id)) {
             var table = BlockEntities.get(BenchBlock.getComponentType(), world, x, y, z);
             if (table == null || !table.getWindows().isEmpty()) return "Close the crafting bench first";
-            if (table.getTierLevel() > 1 || table.getUpgradeItems() != null && table.getUpgradeItems().length > 0)
-                return "Use an unmodified crafting bench";
+            if (RailBench.capture(world, pos, id) == null) return "Check the workbench, fuel and upgrades";
         }
         return null;
     }
 
     static long[] shape(String id, int rotation) {
         if (Gadgets.DOOR.equals(id)) return DOOR;
-        if (!id.startsWith("Furniture_") && !id.startsWith("Bench_")
+        if (!id.startsWith("Furniture_") && !id.contains("Bench_")
             || rotation < 0 || rotation >= RotationTuple.VALUES.length) return SINGLE;
         var type = BlockType.getAssetMap().getAsset(id);
         if (!accepts(type)) return SINGLE;

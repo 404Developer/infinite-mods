@@ -1,5 +1,8 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
+import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
+import com.hytaleinfinite.api.world.BlockEntities;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
@@ -151,6 +154,7 @@ final class AssemblyProgramTests {
             test.place(x + i + dx, y + 1, z + 1, "Wood_Hardwood_Planks", Direction.UP);
         }
         for (var material : new String[]{"Furniture_Crude_Bed", "Furniture_Crude_Table", "Bench_WorkBench",
+                "Bench_Campfire", "Bench_Furnace", "Bench_Salvage", "Bench_Tannery",
                 "Furniture_Village_Chair", "Furniture_Crude_Stool", "Furniture_Crude_Window", "Kinetic_Riveted_Pane",
                 "Wood_Softwood_Fence", "Wood_Softwood_Fence#T", "Wood_Hardwood_Fence#Corner",
                 "Rock_Stone_Brick_Stairs#Corner_Right", "Wood_Hardwood_Stairs#Inverted_Corner_Left",
@@ -165,6 +169,20 @@ final class AssemblyProgramTests {
                 && Bonds.join(world, floor(i), top) == 1, "glue the origin of " + id)) return;
             if (pieces.length == 2 && !test.expect(Blocks.setState(world, x + i, y + 2, z, pieces[1]),
                 "set the construction shape " + material)) return;
+            boolean craft = id.equals("Bench_WorkBench"), processing = id.startsWith("Bench_") && !craft;
+            var upgrade = new ItemStack("Ingredient_Bar_Iron", 8);
+            var meal = new ItemStack("Food_Wildmeat_Cooked", 4);
+            if (craft) {
+                var table = BlockEntities.get(BenchBlock.getComponentType(), world, x + i, y + 2, z);
+                table.setTierLevel(2);
+                table.setUpgradeItems(new ItemStack[]{upgrade});
+                test.expect(Blocks.setState(world, x + i, y + 2, z, "Tier2"), "prepare an upgraded workbench");
+            }
+            if (processing) {
+                var work = BlockEntities.get(ProcessingBenchBlock.getComponentType(), world, x + i, y + 2, z);
+                if (!test.expect(work != null && work.getItemContainer() != null, "ready the processor " + id)) return;
+                work.getOutputContainer().setItemStackForSlot((short) 0, meal, false);
+            }
             String model = Blocks.type(world, x + i, y + 2, z).getId();
             var occupied = Blocks.spaces(world, x + i, y + 2, z);
             if (id.endsWith("_Bed")) {
@@ -181,14 +199,18 @@ final class AssemblyProgramTests {
             int n = WagonBody.attach(world, base, false);
             if (!test.expect(n == 7 && java.util.Arrays.stream(occupied).allMatch(p -> Blocks.type(world,
                 BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)) == BlockType.EMPTY),
-                "lift every cell of " + id + " as one paid item · " + n + " " + rail(i).bodyStatus())) return;
+                "lift every cell of " + model + " as one paid item · " + n + " " + rail(i).bodyStatus())) return;
             var data = Rail.CODEC.encode(rail(i), new ExtraInfo());
             var copy = Rail.CODEC.decode(data, new ExtraInfo());
             int paidCount = material.endsWith("#Block") ? 2 : 1;
             test.expect(copy.body().parts().stream().filter(p -> p.id().equals(model)
                 && new ItemStack(id, paidCount).equals(p.item())).count() == 1
                 && data.equals(Rail.CODEC.encode(copy.clone(), new ExtraInfo())), "save paid material for " + material);
-            if (pieces.length == 2) {
+            if (craft || processing) {
+                test.expect(java.util.Collections.frequency(copy.contents(), craft ? upgrade : meal) == 1,
+                    "recover the exact contents once from " + material);
+            }
+            if (pieces.length == 2 || processing || craft) {
                 var pocket = new SimpleItemContainer((short) 1);
                 if (!test.expect(PackedCart.pickup(world, base, pocket) == PACKED
                     && RailOrders.use(world, x + i, y, z, pocket, (short) 0, true) == PARKED
@@ -207,6 +229,17 @@ final class AssemblyProgramTests {
                 && Bonds.linked(world, floor(i), top)
                 && java.util.Arrays.stream(occupied).allMatch(p -> Blocks.origin(world, BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)) == top),
                 "restore all cells and glue for " + id + " · " + lowered + " " + rail(i).bodyStatus())) return;
+            if (processing) {
+                var work = BlockEntities.get(ProcessingBenchBlock.getComponentType(), world, x + i, y + 2, z);
+                test.expect(work != null && meal.equals(work.getOutputContainer().getItemStack((short) 0)),
+                    "lower the loaded processor " + material);
+                if (work != null) work.getItemContainer().clear();
+            } else if (craft) {
+                var table = BlockEntities.get(BenchBlock.getComponentType(), world, x + i, y + 2, z);
+                test.expect(table.getTierLevel() == 2 && java.util.Arrays.equals(table.getUpgradeItems(), new ItemStack[]{upgrade}),
+                    "restore paid workbench upgrades");
+                table.setUpgradeItems(new ItemStack[0]);
+            }
             Bonds.release(world, top);
             test.place(x + i, y + 2, z, "air", Direction.UP);
         }

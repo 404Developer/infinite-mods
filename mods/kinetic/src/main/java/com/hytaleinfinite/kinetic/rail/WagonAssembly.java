@@ -137,7 +137,7 @@ final class WagonAssembly {
                 if (type == null) return refuse(car, -4, pos, "Waiting for blocks to load");
                 // A full tank or a working head keeps its base item. The cargo owns its live state.
                 var base = Blocks.withoutState(type);
-                if (base != null && RailWorkshopCargo.attachment(base.getId())) type = base;
+                if (base != null && !WagonFurniture.tier(type) && RailWorkshopCargo.attachment(base.getId())) type = base;
                 var item = material(type);
                 if (item == null) return refuse(car, -3, pos, "Use a building block or mobile attachment");
                 int rotation = Blocks.rotation(world, x(pos), y(pos), z(pos)).index();
@@ -275,7 +275,7 @@ final class WagonAssembly {
         if (type == null || type.isUnknown()) return null;
         // Keep the actual lamp or brazier state for the model and landing. Recover only its base item.
         boolean fixture = BlockMotion.fixture(type) && type.getBlockEntity() == null;
-        if (fixture || type.isState() && BlockMotion.buildingShape(type)) type = Blocks.withoutState(type);
+        if (fixture || WagonFurniture.tier(type) || type.isState() && BlockMotion.buildingShape(type)) type = Blocks.withoutState(type);
         if (type.isState() || !WagonFurniture.accepts(type)
                 && (type.getBlockEntity() != null && !RailWorkshopCargo.attachment(type.getId())
                 || !fixture && type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
@@ -374,7 +374,7 @@ final class WagonAssembly {
                 if (extra == 0) continue;
                 long slot = at(extra);
                 var other = Blocks.type(world, x(slot), y(slot), z(slot));
-                if (built ? Blocks.withoutState(other) != type || Blocks.origin(world, x(slot), y(slot), z(slot)) != pos
+                if (built ? other != type && Blocks.withoutState(other) != type || Blocks.origin(world, x(slot), y(slot), z(slot)) != pos
                           : other != BlockType.EMPTY) return false;
             }
             return Blocks.section(world, x(pos), y(pos), z(pos)) == section
