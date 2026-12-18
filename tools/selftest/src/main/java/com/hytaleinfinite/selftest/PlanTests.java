@@ -17,6 +17,7 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.CraftingPlan;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.instruments.InstrumentPlacement;
 import java.util.List;
 import org.joml.Vector3i;
@@ -105,10 +106,24 @@ record PlanTests(SelfTest test, World world, int x, int y, int z) {
             });
             test.later(96, () -> player.click("Rule0"));
             test.later(101, () -> {
+                var position = new Vector3i(x - 3, y - 1, z);
+                Blocks.place(world, position.x, position.y, position.z, "Kinetic_Blueprint_Printer", RotationTuple.NONE);
                 var saved = CraftingPlan.CODEC.decode(CraftingPlan.CODEC.encode(sheet, new ExtraInfo()), new ExtraInfo());
                 test.expect(saved.allowsInput(0, new ItemStack("Rock_Stone")) && !saved.allowsInput(0, new ItemStack(CASING))
                         && !sheet.clone().allowsInput(0, new ItemStack(CASING)) && "0 / 3".equals(player.text("Count0")),
                     "a saved rule narrows supplies and survives reload · " + player.text("Status"));
+                var survey = BlueprintStation.survey(world, at, at);
+                var printer = BlueprintStation.at(world, position.x, position.y, position.z);
+                if (test.expect(printer != null && survey != null && printer.accepts(0, survey),
+                        "record a mounted recipe with a custom ingredient selector")) {
+                    printer.inventory().setItemStackForSlot((short) 0,
+                        ItemStack.CODEC.decode(ItemStack.CODEC.encode(survey, new ExtraInfo()), new ExtraInfo()));
+                    printer.inventory().setItemStackForSlot((short) 1, new ItemStack(CraftingPlan.ID));
+                    printer.configure(world, position, new int[]{0, 0, 1, 1, 0});
+                    for (String key : List.of("Preview", "Print")) {
+                        printer.click(world, position.x, position.y, position.z, player.ref(), key);
+                    }
+                }
                 player.click("Stack");
             });
             test.later(106, () -> {
@@ -138,6 +153,14 @@ record PlanTests(SelfTest test, World world, int x, int y, int z) {
                 grid(0);
             });
             test.later(131, () -> {
+                var printed = CraftingPlan.at(world, x - 2, y, z);
+                var printer = BlueprintStation.at(world, x - 3, y - 1, z);
+                test.expect(printed != null && STAIRS.equals(printed.recipe()) && !printed.allowsInput(0, new ItemStack(CASING))
+                        && printed.allowsInput(0, new ItemStack("Rock_Stone")) && printer.contents().size() == 1,
+                    "a paid sheet restores its own bookmark and original filter · " + (printer == null ? "missing" : printer.status()));
+                if (printer != null) printer.inventory().clear();
+                Blocks.place(world, x - 2, y, z, "air", RotationTuple.NONE);
+                Blocks.place(world, x - 3, y - 1, z, "air", RotationTuple.NONE);
                 test.expect(!sheet.use(world, player.ref(), at, true, false), "removed plans ignore queued actions");
                 then.run();
             });

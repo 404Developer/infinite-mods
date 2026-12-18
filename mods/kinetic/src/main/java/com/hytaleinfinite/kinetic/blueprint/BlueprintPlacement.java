@@ -120,8 +120,10 @@ final class BlueprintPlacement {
             attempted = true;
             placed = edit.write(world, x, y, z, creative);
             if (!placed) return Step.BLOCKED;
-            if (!cell.settings().isEmpty() && !ControlNotes.restore(world, target, cell.item(), cell.settings())) {
-                return Step.SETTINGS;
+            if (!cell.settings().isEmpty()) {
+                boolean restored = CraftingPlan.ID.equals(cell.item()) ? CraftingPlan.restore(world, target, cell.settings())
+                    : ControlNotes.restore(world, target, cell.item(), cell.settings());
+                if (!restored) return Step.SETTINGS;
             }
             return Step.PLACED;
         } finally {

@@ -139,7 +139,12 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
                         return new Survey(null, "unsupported", pos);
                     }
                     if (palette.size() > MATERIALS || cells.size() == MAX_BLOCKS) return new Survey("bounds");
-                    String settings = BlueprintMaterials.machine(id) ? ControlNotes.drawing(world, new Vector3i(x, y, z)) : "";
+                    String settings;
+                    if (CraftingPlan.ID.equals(id)) {
+                        var sheet = CraftingPlan.at(world, x, y, z);
+                        settings = sheet == null ? null : sheet.drawing();
+                        if (settings == null) return new Survey(null, "unsupported", pos);
+                    } else settings = BlueprintMaterials.machine(id) ? ControlNotes.drawing(world, new Vector3i(x, y, z)) : "";
                     settingsBytes += settings.length();
                     if (settingsBytes > NOTES) return new Survey("bounds");
                     cells.add(new Cell(dx, dy, dz, id, Blocks.rotation(world, x, y, z), settings));
@@ -248,7 +253,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
         }
         int last = -1, bytes = 0;
         for (String note : data.settings) {
-            if (note == null || note.length() > 262) return null;
+            if (note == null || note.length() > 16389) return null;
             int split = note.indexOf(':');
             if (split <= 0 || split > 4) return null;
             int index = Integer.parseInt(note.substring(0, split));
@@ -256,7 +261,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells) {
             String settings = note.substring(split + 1);
             bytes += settings.length();
             var cell = cells.get(index);
-            if (bytes > NOTES || !ControlNotes.accepts(cell.item, settings)) return null;
+            if (bytes > NOTES || !(CraftingPlan.ID.equals(cell.item)
+                    ? CraftingPlan.decodeDrawing(settings) != null : ControlNotes.accepts(cell.item, settings))) return null;
             cells.set(index, new Cell(cell.x, cell.y, cell.z, cell.item, cell.rotation, settings));
             last = index;
         }

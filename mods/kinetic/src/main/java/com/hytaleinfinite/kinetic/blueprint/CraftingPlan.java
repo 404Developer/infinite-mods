@@ -1,6 +1,10 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
+import java.util.Base64;
+import org.bson.RawBsonDocument;
+import org.bson.codecs.BsonDocumentCodec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.component.CommandBuffer;
@@ -68,6 +72,48 @@ public final class CraftingPlan implements Component<ChunkStore>, RecipeBoard.Si
         System.arraycopy(rules, 0, copy.rules, 0, rules.length);
         copy.nextCraft = nextCraft;
         return copy;
+    }
+
+    /** A drafting scroll only needs the bookmark and selectors. Craft cooldown and revision stay local. */
+    @Nullable String drawing() {
+        if (recipe.isEmpty()) return "";
+        if (RecipeBoard.find(recipe) == null) return null;
+        var doc = CODEC.encode(this, new ExtraInfo()).asDocument();
+        var raw = new RawBsonDocument(doc, new BsonDocumentCodec()).getByteBuffer();
+        if (raw.remaining() > 12 * 1024) return null;
+        byte[] bytes = new byte[raw.remaining()];
+        raw.get(bytes);
+        return Base64.getEncoder().encodeToString(bytes);
+    }
+
+    @Nullable
+    static CraftingPlan decodeDrawing(String data) {
+        if (data.isEmpty() || data.length() > 16384) return null;
+        try {
+            var raw = new RawBsonDocument(Base64.getDecoder().decode(data));
+            var sheet = CODEC.decode(raw, new ExtraInfo());
+            var entry = sheet == null ? null : RecipeBoard.find(sheet.recipe);
+            if (entry == null) return null;
+            for (int i = 0; i < sheet.rules.length; i++) {
+                var rule = sheet.rules[i];
+                if (rule != null && (i >= entry.size() || !rule.ready())) return null;
+            }
+            return sheet;
+        } catch (RuntimeException invalid) {
+            return null;
+        }
+    }
+
+    static boolean restore(World world, Vector3i pos, String data) {
+        var sheet = at(world, pos.x, pos.y, pos.z);
+        if (sheet == null || !sheet.recipe.isEmpty()) return false;
+        var saved = decodeDrawing(data);
+        if (saved == null) return false;
+        sheet.recipe = saved.recipe;
+        System.arraycopy(saved.rules, 0, sheet.rules, 0, sheet.rules.length);
+        sheet.revision++;
+        BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
+        return true;
     }
 
     public String recipe() { return recipe; }
