@@ -19,6 +19,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
+import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import java.util.List;
 import org.joml.Vector3i;
@@ -78,6 +79,21 @@ final class BlueprintPlacement {
         return player != null && player.getStore().getComponent(player, Player.getComponentType()).getGameMode() == GameMode.Creative;
     }
 
+    /** A neighboring crate supplies the drawing directly, without changing its sample or exporting an item. */
+    static boolean crate(World world, int x, int y, int z) {
+        for (var face : Direction.ALL) {
+            int bx = x + face.dx, by = y + face.dy, bz = z + face.dz;
+            if (BlueprintPlan.loaded(world, bx, by, bz) && SupplyCrate.at(world, bx, by, bz) != null) {
+                return SupplyCrate.enabled(world);
+            }
+        }
+        return false;
+    }
+
+    private static boolean free(World world, BlueprintPreview job, int x, int y, int z) {
+        return creative(world, job) || crate(world, x, y, z);
+    }
+
     static Step place(BlueprintStation station, BlueprintPreview job, World world, int x, int y, int z,
                       int index, Vector3i target) {
         var cell = job.layout.cells().get(index);
@@ -89,8 +105,8 @@ final class BlueprintPlacement {
             || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.BLOCKED;
         var player = BlueprintPreview.owner(world, job.viewer);
         if (player == null) return Step.CHANGED;
-        boolean creative = creative(world, job);
-        if (!creative && supply(station, world, x, y, z, cell.item()) == null) return Step.WAITING;
+        boolean free = free(world, job, x, y, z);
+        if (!free && supply(station, world, x, y, z, cell.item()) == null) return Step.WAITING;
 
         // Reacquire the port after both permission checks. An event listener may move inventory,
         // remove the machine, revise the layout or redirect the requested block.
@@ -102,23 +118,23 @@ final class BlueprintPlacement {
         if (event.isCancelled() || !target.equals(event.getTargetBlock()) || !cell.rotation().equals(event.getRotation())
                 || !unit.equals(event.getItemInHand())) return Step.DENIED;
         if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
-                || !player.equals(BlueprintPreview.owner(world, job.viewer)) || creative != creative(world, job)
+                || !player.equals(BlueprintPreview.owner(world, job.viewer)) || free != free(world, job, x, y, z)
                 || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)
                 || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())) return Step.CHANGED;
-        ItemPort source = creative ? null : supply(station, world, x, y, z, cell.item());
-        if (source == null && !creative) return Step.WAITING;
+        ItemPort source = free ? null : supply(station, world, x, y, z, cell.item());
+        if (source == null && !free) return Step.WAITING;
         ItemStack paid = source == null ? null : source.extract(1,
             s -> cell.item().equals(s.getItemId()) && BlueprintStation.supply(s), false);
-        if (!creative && ItemStack.isEmpty(paid)) return Step.WAITING;
+        if (!free && ItemStack.isEmpty(paid)) return Step.WAITING;
         boolean attempted = false, placed = false;
         try {
-            if (!creative && !unit.equals(paid)) return Step.WAITING;
+            if (!free && !unit.equals(paid)) return Step.WAITING;
             if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
-                    || !edit.allowed(world) || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())
+                    || free != free(world, job, x, y, z) || !edit.allowed(world) || !BlueprintMaterials.supported(world, pos, cell.item(), cell.rotation())
                     || !player.equals(BlueprintPreview.owner(world, job.viewer)) || SignalInputs.level(world, x, y, z) != 0)
                 return Step.CHANGED;
             attempted = true;
-            placed = edit.write(world, x, y, z, creative);
+            placed = edit.write(world, x, y, z, free);
             if (!placed) return Step.BLOCKED;
             if (!cell.settings().isEmpty()) {
                 boolean restored = CraftingPlan.ID.equals(cell.item()) ? CraftingPlan.restore(world, target, cell.settings())

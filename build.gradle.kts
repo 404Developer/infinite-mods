@@ -355,7 +355,7 @@ tasks.register("selfTest") {
             kinetic.parentFile.mkdirs()
             kinetic.writeText("""
                 {
-                    "BulkPressing": true, "BulkCutting": true,
+                    "BulkPressing": true, "BulkCutting": true, "CreativeCrateAlwaysActive": true,
                     "FanRange": 12, "FanProcessingTicks": 45, "CrushingDamage": 0,
                     "AutomaticPacking": false, "AutomaticMixing": false,
                     "AutomaticBrewing": false, "AutomaticSawRecipes": false

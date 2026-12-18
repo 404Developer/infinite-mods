@@ -16,6 +16,7 @@ import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.recipe.MachineRecipes;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.fan.Airing;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
@@ -180,7 +181,45 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
         test.later(55, player::forgetPushes);
         test.later(62, () -> {
             test.expect(player.pushes().isEmpty(), "a stationary wheel imparts no horizontal push");
-            then.run();
+            print(player, then);
+        });
+    }
+
+    private void print(PretendPlayer player, Runnable then) {
+        var at = new Vector3i(x + 4, y + 5, z + 4);
+        player.stand(x + 4.5, y + 3, z + 2.5);
+        var first = new Vector3i(at).add(0, 2, 0);
+        var second = new Vector3i(first).add(1, 0, 0);
+        Blocks.place(world, at.x, at.y, at.z, "Kinetic_Blueprint_Printer", UP);
+        Blocks.place(world, at.x - 1, at.y, at.z, "Kinetic_Creative_Supply_Crate", UP);
+        Blocks.place(world, first.x, first.y, first.z, "Rock_Stone", UP);
+        Blocks.place(world, second.x, second.y, second.z, "Rock_Basalt", UP);
+        test.later(7, () -> {
+            var station = BlueprintStation.at(world, at.x, at.y, at.z);
+            var drawing = BlueprintStation.survey(world, first, second);
+            if (!test.expect(station != null && drawing != null && KineticSettings.current().creativeCrateAlwaysActive(),
+                    "an operator-enabled empty crate sits beside a two-material drawing")) {
+                then.run();
+                return;
+            }
+            station.inventory().setItemStackForSlot((short) 0, drawing);
+            for (var key : List.of("Preview", "Print")) station.click(world, at.x, at.y, at.z, player.ref(), key);
+            test.later(6, () -> {
+                test.expect(station.progress() == 1 && "Rock_Stone".equals(Blocks.type(world, at.x + 1, at.y, at.z).getId()),
+                    "an enabled adjacent crate supplies the first block at normal printing speed");
+                Blocks.place(world, at.x - 1, at.y, at.z, "air", UP);
+            });
+            test.later(24, () -> {
+                test.expect(station.running() && station.progress() == 1 && station.status().startsWith("Need"),
+                    "taking the crate away pauses a missing supply immediately · " + station.status());
+                Blocks.place(world, at.x - 1, at.y, at.z, "Kinetic_Creative_Supply_Crate", UP);
+            });
+            test.later(46, () -> {
+                test.expect(station.progress() == 2 && station.contents().size() == 1
+                        && "Rock_Basalt".equals(Blocks.type(world, at.x + 2, at.y, at.z).getId()),
+                    "returning the crate supplies the second material without a sample");
+                then.run();
+            });
         });
     }
 }

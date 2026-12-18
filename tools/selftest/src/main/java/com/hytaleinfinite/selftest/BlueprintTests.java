@@ -398,10 +398,12 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             visitor.stand(x + 8.5, y + 1, z + 14.5);
             Blocks.place(world, x + 9, y + 1, z + PAIR, "air", UP);
             reload(printer);
+            Blocks.place(world, x + 9, y + 1, z + SINGLE, "Kinetic_Creative_Supply_Crate", UP);
         });
         test.later(27, () -> {
             test.expect(printer.progress() == 1 && printer.running() && !printer.working() && printer.status().startsWith("Need "),
-                "running out of planks pauses before the stair");
+                "an inactive crate cannot bypass a missing survival plank");
+            Blocks.place(world, x + 9, y + 1, z + SINGLE, "air", UP);
             click(visitor, SINGLE, "Stop");
             click(visitor, SINGLE, "Preview");
             test.expect(printer.materials().stream().anyMatch(row -> row.item().equals(STONE) && row.needed() == 0),
