@@ -311,6 +311,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("MachineSampleTicks", Codec.INTEGER),
             (s, v) -> s.machineSampleTicks = Math.clamp(v, 1, 300), s -> s.machineSampleTicks)
         .documentation("World ticks between samples sent to workshop subscriptions.").add()
+        .append(new KeyedCodec<>("MachineControl", Codec.BOOLEAN),
+            (s, v) -> s.machineControl = v, s -> s.machineControl)
+        .documentation("Allow WorkshopAccess to operate machines through the normal player use checks. Disable for read-only connections.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -469,6 +472,8 @@ public final class KineticSettings {
     private int machineWatchLimit = 256;
     private int machineSampleTicks = 6;
 
+    private boolean machineControl = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -558,6 +563,7 @@ public final class KineticSettings {
     public boolean machineAccess() { return machineAccess; }
     public int machineWatchLimit() { return machineWatchLimit; }
     public int machineSampleTicks() { return machineSampleTicks; }
+    public boolean machineControl() { return machineControl; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

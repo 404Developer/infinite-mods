@@ -26,6 +26,10 @@ import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.fluid.FluidValve;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
+import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
+import com.hytaleinfinite.kinetic.fluid.FluidValves;
+import com.hytaleinfinite.kinetic.instruments.InstrumentUse;
+import com.hytaleinfinite.kinetic.steam.SteamPower;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.power.Sequencer;
@@ -39,6 +43,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import org.joml.Vector3i;
 
 /**
  * Server plugin access to one placed device on behalf of a connected player.
@@ -85,7 +90,9 @@ public final class WorkshopAccess {
         CHAIN("Chain_Conveyor"),
         SHAFT("Shaft"),
         CLUTCH("Clutch"),
-        GEARSHIFT("Gearshift");
+        GEARSHIFT("Gearshift"),
+        POWERED_LATCH("Powered_Latch"),
+        TOGGLE_LATCH("Toggle_Latch");
 
         public final String block;
         Device(String name) { block = "Kinetic_" + name; }
@@ -187,6 +194,7 @@ public final class WorkshopAccess {
     private Map<Metric, Double> sample() {
         var values = new EnumMap<Metric, Double>(Metric.class);
         switch (device) {
+            case POWERED_LATCH, TOGGLE_LATCH -> values.put(Metric.OUTPUT, (double) Controls.output(world, x, y, z));
             case LEVER, TIMER, REPEATER, EXTENDER -> {
                 values.put(Metric.OUTPUT, (double) Controls.output(world, x, y, z));
                 values.put(device == Device.LEVER ? Metric.LEVEL : Metric.DELAY_STEPS,
@@ -245,6 +253,115 @@ public final class WorkshopAccess {
             default -> { /* Standard drive, fluid, activity and inventory channels only. */ }
         }
         return values;
+    }
+
+    /** The use event must still be allowed when the change is applied, even on a long-lived connection. */
+    private boolean writable() {
+        return KineticSettings.current().machineControl() && permitted()
+            && !KineticNetworks.of(world).isCarried(x, y, z);
+    }
+
+    private boolean edit(ControlNotes type, int... data) {
+        return type.valid(data) && writable() && type.apply(world, new Vector3i(x, y, z), data);
+    }
+
+    public boolean level(int value) { return device == Device.LEVER && edit(ControlNotes.LEVER, value); }
+    public boolean rpm(int value) { return device == Device.CONTROLLER && edit(ControlNotes.CONTROLLER, value); }
+    public boolean angle(int degrees) { return device == Device.HANDLE && edit(ControlNotes.HANDLE, degrees); }
+
+    /** The interval is in twentieths of a second. Only the Pulse Repeater accepts queued pulses. */
+    public boolean delay(int steps, boolean inverted, boolean queue) {
+        var type = switch (device) {
+            case TIMER -> ControlNotes.TIMER;
+            case REPEATER -> ControlNotes.REPEATER;
+            case EXTENDER -> ControlNotes.EXTENDER;
+            default -> null;
+        };
+        return type != null && edit(type, steps, inverted ? 1 : 0, queue ? 1 : 0);
+    }
+
+    public record Limits(int low, int high, boolean inverted, Kind measurement, ThresholdSwitch.Unit unit) {}
+
+    @Nullable public Limits limits() {
+        if (device != Device.LIMIT || !current()) return null;
+        var sensor = ThresholdSwitch.at(world, x, y, z);
+        return sensor == null ? null : new Limits(sensor.low(), sensor.high(), sensor.inverted(), sensor.kind(), sensor.unit());
+    }
+
+    public boolean limits(Limits next) {
+        if (device != Device.LIMIT || next == null || next.measurement == null || next.unit == null) return false;
+        if (next.unit != ThresholdSwitch.Unit.PERCENT && next.unit.kind != next.measurement) return false;
+        return edit(ControlNotes.THRESHOLD, next.low, next.high, next.inverted ? 1 : 0,
+            next.measurement.ordinal(), next.unit.ordinal());
+    }
+
+    /** Return all five slots. The playhead is 1-based in a Snapshot, or zero when idle. */
+    public List<Sequencer.Step> program() {
+        if (device != Device.SEQUENCER || !current()) return List.of();
+        var gear = Sequencer.get(world, x, y, z);
+        if (gear == null) return List.of();
+        var result = new ArrayList<Sequencer.Step>();
+        for (int i = 0; i < Sequencer.SIZE; i++) result.add(gear.step(i));
+        return List.copyOf(result);
+    }
+
+    /** Replace an idle program in full. Clear any unused tail slots. An empty list clears the program. */
+    public boolean program(List<Sequencer.Step> steps) {
+        if (device != Device.SEQUENCER || steps == null || steps.size() > Sequencer.SIZE) return false;
+        int[] data = new int[3 * Sequencer.SIZE];
+        boolean ended = false;
+        for (int i = 0; i < Sequencer.SIZE; i++) {
+            var step = i < steps.size() ? steps.get(i) : new Sequencer.Step(Sequencer.Mode.END);
+            if (step == null || ended && step.mode() != Sequencer.Mode.END) return false;
+            ended = step.mode() == Sequencer.Mode.END;
+            data[3 * i] = step.mode().ordinal();
+            data[3 * i + 1] = step.amount();
+            data[3 * i + 2] = step.factor();
+        }
+        return edit(ControlNotes.SEQUENCE, data);
+    }
+
+    public enum Action {
+        PULSE, STOP, TURN, TURN_BACK, FLIP, REVERSE_FLOW, ROTATE_PIPE,
+        NEXT_NOTE, NEXT_REGISTER, NEXT_READING, RING, RESET_COUNTER
+    }
+
+    /** One normal control action. Does not consume or synthesize a player's inventory items. */
+    public boolean apply(Action action) {
+        if (action == null) return false;
+        return switch (action) {
+            case TURN, TURN_BACK -> device == Device.HANDLE && writable()
+                && ValveHandle.turn(world, x, y, z, action == Action.TURN_BACK);
+            case PULSE -> device == Device.SEQUENCER && writable() && Sequencer.pulse(world, x, y, z);
+            case STOP -> {
+                if (device != Device.SEQUENCER || !writable()) yield false;
+                var gear = Sequencer.get(world, x, y, z);
+                if (gear == null || gear.playing() < 0) yield false;
+                Sequencer.stop(world, x, y, z);
+                yield true;
+            }
+            case FLIP -> switch (device) {
+                case TOGGLE_LATCH, POWERED_LATCH -> writable() && Controls.flip(world, x, y, z);
+                case LAMP, RADIO -> adjust(false, device == Device.LAMP);
+                default -> false;
+            };
+            case REVERSE_FLOW -> device == Device.PUMP && writable() && MechanicalPumps.reverse(world, x, y, z);
+            case ROTATE_PIPE -> device == Device.VALVE && writable() && FluidValves.turn(world, x, y, z);
+            case NEXT_READING -> switch (device) {
+                case BOILER -> writable() && SteamPower.adjust(world, x, y, z, false) != null;
+                case LINK, OBSERVER -> adjust(device == Device.OBSERVER, false);
+                default -> false;
+            };
+            case NEXT_NOTE -> device == Device.WHISTLE && writable() && SteamPower.adjust(world, x, y, z, false) != null;
+            case NEXT_REGISTER -> device == Device.WHISTLE && writable()
+                && SteamPower.changeRegister(world, x, y, z, false) != null;
+            case RING -> device == Device.BELL && adjust(false, false);
+            case RESET_COUNTER -> device == Device.LINK && adjust(false, true);
+        };
+    }
+
+    private boolean adjust(boolean crouch, boolean wrench) {
+        return writable() && InstrumentUse.adjust(world, x, y, z, crouch, null, wrench) != null;
     }
 
     /** Subscribe on the world thread. Initial and changed states are coalesced per sampling interval. */

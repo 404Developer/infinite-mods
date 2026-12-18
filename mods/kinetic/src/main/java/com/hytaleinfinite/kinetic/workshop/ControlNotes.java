@@ -117,7 +117,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
         };
     }
 
-    private boolean valid(@Nullable int[] settings) {
+    boolean valid(@Nullable int[] settings) {
         if (settings == null) {
             return false;
         }
@@ -170,7 +170,8 @@ public enum ControlNotes implements ClipboardBook.Profile {
         return new Sequencer.Step(Sequencer.Mode.values()[data[index]], data[index + 1], data[index + 2]);
     }
 
-    private boolean apply(World world, Vector3i pos, int[] settings) {
+    boolean apply(World world, Vector3i pos, int[] settings) {
+        if (at(world, pos) != this || !valid(settings)) return false;
         int x = pos.x, y = pos.y, z = pos.z;
         switch (this) {
             case BEARING, CLOCK, TABLE -> {

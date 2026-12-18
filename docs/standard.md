@@ -941,6 +941,31 @@ the world has reached `MachineWatchLimit` (default 256). `MachineSampleTicks` de
 Set `MachineWatchLimit` to 0 to disable subscriptions or `MachineAccess` to false to disable
 this interface. Freight stations use their own access rules below.
 
+### Controlling workshop devices
+
+With `MachineControl` enabled (the default), use `level(0..15)` on a lever, `rpm`
+on a Rotation Speed Controller, and `angle` on a Valve Handle. `delay(steps, inverted, queue)`
+sets a timer or pulse device in twentieths of a second. Only repeaters accept queue mode.
+`limits()` reads a Threshold Switch and `limits(Limits)` changes both limits together.
+
+```java
+var gear = WorkshopAccess.connect(world, x, y, z, playerId);
+if (gear != null && gear.program(List.of(
+        new Sequencer.Step(Sequencer.Mode.TURN, 90, 1),
+        new Sequencer.Step(Sequencer.Mode.WAIT),
+        new Sequencer.Step(Sequencer.Mode.TURN, 90, -1)))) {
+    boolean started = gear.apply(WorkshopAccess.Action.PULSE);
+}
+```
+
+Import `com.hytaleinfinite.kinetic.power.Sequencer` for these steps. The program accepts
+up to five steps and clears the remaining slots. A pulse starts a powered, idle sequence
+or releases a wait. A running program must stop before it can change.
+Use `apply` for single actions such as flipping a latch or reversing a pump. Settings
+and actions check the original player, block, use permissions and machine state each time.
+An unsupported or blocked request returns false. Set `MachineControl` to false for
+read-only access through this interface.
+
 ### Controlling a freight station with Kinetic
 
 This extension requires the Kinetic plugin. Compile against the matching Kinetic jar as
