@@ -390,6 +390,24 @@ record GuideSceneTests(SelfTest test) {
                             && right.getLast().center().z == 1,
                         "the same seat arrives at the opposite station");
                 }
+                case "pairing" -> test.expect(GuideScene.frame(lesson, 2, 5).pieces().getLast().center().x == 1.5,
+                    "copy the requester at the existing link before placing it");
+                case "restock" -> test.expect(GuideScene.frame(lesson, 2, 7.5).pieces().stream()
+                        .filter(p -> p.item().equals("Kinetic_Shaft")).count() == 8,
+                    "two ingredient sets make eight shafts");
+                case "sources" -> test.expect(GuideScene.frame(lesson, 2, 5).pieces().getLast().item().equals("Kinetic_Cogwheel"),
+                    "the two ingredient routes terminate at the cogwheel gauge");
+                case "wallmail" -> {
+                    var waiting = GuideScene.frame(lesson, 2, 3).pieces();
+                    var delivered = GuideScene.frame(lesson, 2, 6.75).pieces();
+                    test.expect(waiting.getFirst().state().equals("Loaded")
+                            && waiting.stream().noneMatch(p -> p.name().equals("result"))
+                            && delivered.stream().anyMatch(p -> p.name().equals("result")),
+                        "the repackager waits for both shipments before the wall gives a result");
+                }
+                case "routing" -> test.expect(GuideScene.frame(lesson, 2, 7.5).pieces().stream()
+                        .filter(p -> p.state().equals("Loaded") && p.center().z >= 0).count() == 2,
+                    "send Dock 2 to the group and Yard to the fallback");
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();
