@@ -141,7 +141,16 @@ def drafting():
 
 
 def recipe_board():
-    yield label(KEY + "recipes", 6, 1, 196, 13, 15, GOLD)
+    yield label(KEY + "recipes", 6, 0, 88, 13, 15, GOLD)
+    yield f"""TextField #Search {{
+      {anchor(96, 0, 106, 13)}
+      Padding: (Left: 6, Right: 6);
+      Background: #0d1b26;
+      Style: (FontSize: 14, TextColor: {AQUA});
+      PlaceholderStyle: (FontSize: 14, TextColor: #adbdc9);
+      PlaceholderText: {KEY}search;
+      MaxLength: 48;
+    }}"""
     yield grid("Output", 6, 14)
     yield label("", 35, 13, 169, 15, 16, AQUA, " #Product")
     yield label("", 35, 28, 169, 14, 14, "#fffaec", " #Saved")
@@ -150,9 +159,10 @@ def recipe_board():
         yield button(name, "Small", text, x, 46)
     yield label("", 52, 46, 104, 19, 16, AQUA, " #RecipeIndex")
     for i in range(4):
-        yield button(f"Board{i+1}", "Small", str(i+1), 6 + 23*i, 68)
-    yield button("Save", "Action", "", 98, 68, dynamic=True)
-    yield button("Craft", "Go", KEY + "craft", 150, 67)
+        yield button(f"Board{i+1}", "Small", str(i+1), 6 + 19*i, 68, width=17)
+    yield button("Save", "Action", "", 82, 68, dynamic=True, width=41)
+    yield button("Craft", "Go", KEY + "craft", 125, 67, width=38)
+    yield button("Batch", "Go", KEY + "batch", 165, 67, width=38)
 
 
 def setup():

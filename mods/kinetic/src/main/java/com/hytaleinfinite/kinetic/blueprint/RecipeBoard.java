@@ -98,7 +98,7 @@ public final class RecipeBoard {
         return "";
     }
 
-    private static Index index() {
+    private static synchronized Index index() {
         var current = cache;
         long revision = MachineRecipes.revision();
         if (current != null && current.revision == revision) return current;
@@ -175,36 +175,71 @@ public final class RecipeBoard {
         return true;
     }
 
+    public static List<RecipeBoard> search(String text, String language) {
+        String query = normal(text);
+        if (query.isEmpty()) return catalog();
+        var words = query.split("\\s+");
+        return catalog().stream().filter(entry -> {
+            String name = normal(entry.id + " " + com.hytaleinfinite.api.Format.name(entry.product.getItem(), language));
+            for (var word : words) if (!name.contains(word)) return false;
+            return true;
+        }).toList();
+    }
+
+    private static String normal(String text) {
+        return text.strip().toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
+    }
+
+    public interface Site {
+        boolean selected(World world, Vector3i at, int slot, String id);
+        long nextCraft();
+        void nextCraft(long tick);
+    }
+
     public String craft(World world, Vector3i at, BlueprintStation station, PlayerRef player, int slot) {
-        if (!world.isInThread() || station != BlueprintStation.at(world, at.x, at.y, at.z)
-                || slot < 0 || slot >= station.saved.length || !id.equals(station.saved[slot])) return "Save this recipe before crafting";
+        return craft(world, at, station, player, slot, false);
+    }
+
+    public String craft(World world, Vector3i at, Site station, PlayerRef player, int slot, boolean bulk) {
+        if (!world.isInThread() || !station.selected(world, at, slot, id)) return "Save this recipe before crafting";
         var recipe = resolve();
         if (recipe == null) return "Recipe changed · Open the board again";
         var ref = BlueprintPreview.nearby(world, player, at.x, at.y, at.z, 12);
-        if (ref == null || world.getTick() < station.nextCraft) return "Wait for the bench";
+        if (ref == null || world.getTick() < station.nextCraft()) return "Wait for the bench";
         var pocket = bag(world, at, player);
-        if (pocket == null || count(pocket).stream().anyMatch(row -> row.available() < row.needed())) {
-            return "Missing ingredients · Check your bag";
+        if (pocket == null) return "Craft refused";
+        var available = new BoardSupplies(inputs, pocket);
+        if (!available.reserve(1)) return "Missing ingredients · Check your bag";
+        int per = product.getQuantity();
+        int batches = 1;
+        if (bulk) {
+            int room = ContainerPort.of(pocket).insert(product.withQuantity(product.getItem().getMaxStack()), true);
+            int high = room / per;
+            while (batches < high) {
+                int test = batches + (high - batches + 1) / 2;
+                if (available.reserve(test)) batches = test;
+                else high = test - 1;
+            }
         }
-        var event = new CraftRecipeEvent.Pre(recipe, 1);
+        var delivery = product.withQuantity(batches * per);
+        var event = new CraftRecipeEvent.Pre(recipe, batches);
         ref.getStore().invoke(ref, event);
-        if (event.isCancelled() || station != BlueprintStation.at(world, at.x, at.y, at.z)
-                || !id.equals(station.saved[slot]) || world.getTick() < station.nextCraft
+        if (event.isCancelled() || !station.selected(world, at, slot, id) || world.getTick() < station.nextCraft()
                 || !ref.equals(BlueprintPreview.nearby(world, player, at.x, at.y, at.z, 12))
                 || resolve() == null) return "Craft refused";
         pocket = bag(world, at, player);
         if (pocket == null) return "Craft refused";
         var bill = new BoardSupplies(inputs, pocket);
-        if (!bill.reserve(1)) return "Inventory changed";
+        if (!bill.reserve(batches)) return "Inventory changed";
         var port = ContainerPort.of(pocket);
-        if (port.insert(product, true) < product.getQuantity()) return "Make room in your bag";
-        station.nextCraft = world.getTick() + Math.max(4, Math.round(world.getTps() * recipe.getTimeSeconds()));
+        if (port.insert(delivery, true) < delivery.getQuantity()) return "Make room in your bag";
+        station.nextCraft(world.getTick() + Math.max(4, Math.round(world.getTps() * recipe.getTimeSeconds())));
         var paid = new ArrayList<ItemStack>();
         boolean complete = false;
         try {
             if (!bill.spend(pocket, paid)) return "Inventory changed";
-            if (station != BlueprintStation.at(world, at.x, at.y, at.z) || !id.equals(station.saved[slot])
-                    || !pocket.addItemStack(product, true, false, true).succeeded()) return "Craft interrupted";
+            if (!station.selected(world, at, slot, id) || !ref.equals(BlueprintPreview.nearby(world, player, at.x, at.y, at.z, 12))
+                    || !pocket.addItemStack(delivery, true, false, true).succeeded()) return "Craft interrupted";
             complete = true;
         } finally {
             if (!complete) {
@@ -214,8 +249,8 @@ public final class RecipeBoard {
                 }
             }
         }
-        ref.getStore().invoke(ref, new CraftRecipeEvent.Post(recipe, 1));
+        ref.getStore().invoke(ref, new CraftRecipeEvent.Post(recipe, batches));
         BlueprintPlacement.sound(world, at.x, at.y, at.z);
-        return "Crafted " + product.getQuantity() + " · Delivered to your bag";
+        return "Crafted " + delivery.getQuantity() + " · Delivered to your bag";
     }
 }

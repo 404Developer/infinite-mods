@@ -305,9 +305,33 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.later(72, () -> {
             test.expect(count(stairs, bag, bar) == 8 && printer.contents().size() == 2,
                 "missing ingredients never create free stairs or consume the printer's supply");
-            player.click(BlockScreen.CLOSE);
+            player.type("Search", "NoRecipeLikeThisOne");
+        });
+        test.later(78, () -> {
+            test.expect("0 / 0".equals(player.text("RecipeIndex")) && player.text("Product").contains("No matching"),
+                "empty search cannot point at a previous recipe");
+            player.click("Batch");
+        });
+        test.later(84, () -> {
+            player.type("Search", "BENCH builders");
+        });
+        test.later(90, () -> {
+            test.expect(player.slots("Output").contains("1 Bench_Builders"), "search the native product by words in any case");
+            player.type("Search", "riveted stairs");
         });
         test.later(106, () -> {
+            bag.clear();
+            bar.clear();
+            bag.setItemStackForSlot((short) 0, new ItemStack(casing, 13));
+            test.expect(player.slots("Output").contains("4 " + stairs), "return to the pinned recipe without changing its slot");
+            player.click("Batch");
+        });
+        test.later(112, () -> {
+            test.expect(count(stairs, bag, bar) == 16 && count(casing, bag, bar) == 1,
+                "one stack action buys only complete batches · " + player.text("Status"));
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(152, () -> {
             var at = new Vector3i(x + 4, y, z + 4);
             var bench = RecipeBoard.find("Bench_Builders");
             bag.clear();

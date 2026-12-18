@@ -86,8 +86,10 @@ def label(text, x, y, w, h, size=15, colour="#fff1d5", element=""):
     }}"""
 
 
-def button(name, kind, text, x, y, dynamic=False, hidden=False):
+def button(name, kind, text, x, y, dynamic=False, hidden=False, width=None):
     w, h, ramp = KEYS[kind]
+    if width is not None:
+        w = width
     path = "Kinetic_Controls/" + kind
     word = label(text, 0, -1, w, h, 15, "#3a2205" if ramp == BRASS else "#061e30" if ramp == TEAL else "#fffaec",
                  f" #{name}Text" if dynamic else "")

@@ -32,7 +32,7 @@ import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
 /** A drafting bench with one reusable drawing and nine supply slots. */
-public final class BlueprintStation implements Component<ChunkStore>, ItemPorts {
+public final class BlueprintStation implements Component<ChunkStore>, ItemPorts, RecipeBoard.Site {
     static final String PRINTER = "Kinetic_Blueprint_Printer";
     static final String MIRROR = "Kinetic_Symmetry_Mirror";
     static final String ID = "KineticBlueprint";
@@ -123,6 +123,12 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts 
 
     public boolean symmetry() { return symmetry; }
     public String bookmark(int index) { return saved[index]; }
+
+    @Override public boolean selected(World world, Vector3i pos, int slot, String id) {
+        return this == at(world, pos.x, pos.y, pos.z) && slot >= 0 && slot < saved.length && id.equals(saved[slot]);
+    }
+    @Override public long nextCraft() { return nextCraft; }
+    @Override public void nextCraft(long tick) { nextCraft = tick; }
     public boolean running() { return running; }
     public boolean paused() { return paused; }
     public boolean skip() { return skip; }
