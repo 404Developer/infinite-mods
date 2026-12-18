@@ -103,12 +103,12 @@ public final class TrackBuilder implements Resource<EntityStore> {
             state.choices.put(player, first);
             tell(player, "first", pos, 0);
         } else if (selected.pending == null) {
-            selected.pending = new Target(pos, rail);
+            selected.pending = new Target(pos, rail, selected.sprinting());
         }
         return true;
     }
 
-    private record Target(long pos, @Nullable Rail rail) {}
+    private record Target(long pos, @Nullable Rail rail, boolean sweeping) {}
 
     /** Check ordinary placements too. A bed can reach well past its owning block. */
     private static final class Placement extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
@@ -163,7 +163,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
                 tell(player, "cancel", selected.start, 0);
                 return;
             }
-            if (selected.pending == null) selected.pending = new Target(pos, null);
+            if (selected.pending == null) selected.pending = new Target(pos, null, selected.sprinting());
         }
     }
 
@@ -216,7 +216,12 @@ public final class TrackBuilder implements Resource<EntityStore> {
         final long expires;
         @Nullable Target pending;
         @Nullable PlaceBlockEvent approving;
-        boolean building, visible, extending;
+        boolean building, visible, extending, sweeping;
+
+        boolean sprinting() {
+            var movement = ref.getStore().getComponent(ref, MovementStatesComponent.getComponentType());
+            return movement != null && movement.getMovementStates() != null && movement.getMovementStates().sprinting;
+        }
         long nextAim, refresh, last;
         @Nullable TrackLaying.Drawing drawing;
         long nextPrice;
@@ -266,8 +271,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var stock = InventoryComponent.getCombined(store, ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
             if (stock == null || slot < 0) return new TrackLaying.Report("changed", 0, target.pos);
             return TrackLaying.lay(world, start, target.pos, target.rail == null, gauge,
-                mode == GameMode.Creative ? null : stock,
-                last == target.pos && extending == (target.rail == null) ? drawing : null, event -> {
+                mode == GameMode.Creative ? null : stock, target.sweeping,
+                sweeping == target.sweeping && last == target.pos && extending == (target.rail == null) ? drawing : null, event -> {
                     var at = event.getTargetBlock();
                     var old = Blocks.type(world, at.x, at.y, at.z);
                     if (old != BlockType.EMPTY) {
@@ -304,11 +309,13 @@ public final class TrackBuilder implements Resource<EntityStore> {
             long end = hit == null ? start : Blocks.origin(world, hit.x, hit.y, hit.z);
             boolean extend = hit != null && at(world, end) == null;
             if (extend) end = offset(pack(hit.x, hit.y, hit.z), BlockHit.of(world, store, ref, hit).face());
-            if (visible && last == end && extending == extend && world.getTick() < refresh) {
+            boolean sprint = sprinting();
+            if (visible && last == end && extending == extend && sprint == sweeping && world.getTick() < refresh) {
                 showPrice(world, viewer);
                 return;
             }
-            if (last != end || extending != extend) hide(viewer);
+            if (last != end || extending != extend || sprint != sweeping) hide(viewer);
+            sweeping = sprint;
             last = end;
             extending = extend;
             visible = true;
@@ -320,7 +327,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var body = store.getComponent(ref, Player.getComponentType());
             var stock = body == null || body.getGameMode() == GameMode.Creative ? null
                 : InventoryComponent.getCombined(store, ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
-            drawing = TrackLaying.draw(world, start, end, extend, gauge, stock);
+            drawing = TrackLaying.draw(world, start, end, extend, gauge, stock, sweeping);
             var plan = drawing.route();
             var quote = drawing.quote();
             boolean blocked = quote.count() == 0 && !quote.status().equals("joined");

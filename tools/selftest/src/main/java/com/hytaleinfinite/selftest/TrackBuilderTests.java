@@ -54,7 +54,31 @@ final class TrackBuilderTests {
         for (int i = 100; i < 269; i++) test.step(i, this::wetCart);
         test.step(285, this::ashore);
         test.step(304, this::clearBed);
-        return 305;
+        test.step(312, () -> {
+            track(p(4, 3, 4), TRACK.get(STRAIGHT), EAST);
+            track(p(14, 3, 14), TRACK.get(STRAIGHT), SOUTH);
+        });
+        test.step(320, this::sizeChoice);
+        test.step(336, () -> {
+            for (int i = 4; i <= 14; i++) for (int k = 4; k <= 14; k++)
+                if (rail(p(i, 3, k)) != null) erase(p(i, 3, k));
+        });
+        return 337;
+    }
+
+    private void sizeChoice() {
+        long a = p(4, 3, 4), b = p(14, 3, 14);
+        var small = TrackLaying.route(world, a, b, false, COMPACT, false);
+        var large = TrackLaying.route(world, a, b, false, COMPACT, true);
+        var back = TrackLaying.route(world, b, a, false, COMPACT, false);
+        test.expect(small.problem() == null && small.cells().size() == 19 && !small.spans().isEmpty()
+            && small.spans().size() < large.spans().size() && large.spans().size() == 19
+            && back.spans().keySet().equals(small.spans().keySet()), "a short bend leaves straight approaches in both directions · "
+                + small.spans().size() + " / " + large.spans().size());
+        expect(TrackLaying.lay(world, a, b, false, supply(19), false, event -> {}), "built", 19);
+        test.expect(rail(p(6, 3, 4)) != null && rail(p(6, 3, 4)).flex() == null,
+            "the actual line keeps a straight run to the tight corner");
+        expect(TrackLaying.lay(world, b, a, false, supply(1), true, event -> test.fail("curve was redrawn")), "joined", 0);
     }
 
     private boolean crossed;

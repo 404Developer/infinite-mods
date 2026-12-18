@@ -47,9 +47,13 @@ public record TrackRoute(List<Cell> cells, @Nullable String problem, Map<Long, F
 
     /** Plan a smooth new connection when the two mouths have room for one. */
     public static TrackRoute plan(End start, End end, boolean extend) {
+        return plan(start, end, extend, true);
+    }
+
+    public static TrackRoute plan(End start, End end, boolean extend, boolean sweeping) {
         TrackRoute fixed = fixed(start, end, extend);
         if (fixed.problem != null) return fixed;
-        TrackRoute smooth = FlexPlan.join(start, end, extend);
+        TrackRoute smooth = FlexPlan.join(start, end, extend, sweeping);
         return smooth == null ? fixed : smooth;
     }
 

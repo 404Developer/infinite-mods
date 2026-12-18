@@ -21,7 +21,7 @@ record FlexPlan(long from, long to, Direction first, Direction last, boolean rev
     private static final double[] ELBOW_ARMS = {QUARTER, .48, .62};
 
     @Nullable
-    static TrackRoute join(End start, End end, boolean extend) {
+    static TrackRoute join(End start, End end, boolean extend, boolean sweeping) {
         int dx = x(end.pos()) - x(start.pos()), dz = z(end.pos()) - z(start.pos());
         int length = Math.abs(dx) + Math.abs(dz);
         if (length < 3 || length > TrackRoute.LIMIT || !straight(start) || !extend && !straight(end)) return null;
@@ -52,8 +52,48 @@ record FlexPlan(long from, long to, Direction first, Direction last, boolean rev
         // Solve both orders from the same end, including ties where the line crosses a block corner.
         long a = reverse ? end.pos() : start.pos();
         long b = reverse ? start.pos() : end.pos();
-        return new FlexPlan(a, b, reverse ? last.opposite() : first, reverse ? first.opposite() : last,
-            reverse, extend).raster();
+        var plan = new FlexPlan(a, b, reverse ? last.opposite() : first, reverse ? first.opposite() : last,
+            reverse, extend);
+        if (!sweeping && y(a) == y(b) && last != first.opposite()) {
+            var tight = plan.tight();
+            if (tight != null) return tight;
+        }
+        return plan.raster();
+    }
+
+    /** Use the shortest drivable cubic between two straight approaches. Canonical order keeps
+     * odd-length offsets identical when the same track is drawn from the other end. */
+    @Nullable
+    private TrackRoute tight() {
+        int dx = x(to) - x(from), dz = z(to) - z(from);
+        int startRun = dx * first.dx + dz * first.dz;
+        int endRun = dx * last.dx + dz * last.dz;
+        for (int size = 2; size <= Math.min(startRun, endRun); size++) {
+            int before = first == last ? (startRun - size) / 2 : startRun - size;
+            int after = endRun - size - (first == last ? before : 0);
+            if (before + after == 0) break;
+            long a = offset(from, before * first.dx, 0, before * first.dz);
+            long b = offset(to, -after * last.dx, 0, -after * last.dz);
+            var turn = new FlexPlan(a, b, first, last, reverse, false).raster();
+            if (turn == null) continue;
+            var cells = new ArrayList<Cell>(before + turn.cells().size() + after + 1);
+            Direction head = reverse ? last.opposite() : first;
+            Direction tail = reverse ? first.opposite() : last;
+            long at = reverse ? to : from;
+            for (int i = 0; i < (reverse ? after : before); i++) {
+                at = offset(at, head);
+                cells.add(new Cell(at, head.opposite(), head, null));
+            }
+            cells.addAll(turn.cells());
+            at = reverse ? a : b;
+            int length = (reverse ? before : after) + (extend ? 1 : 0);
+            for (int i = 0; i < length; i++) {
+                cells.add(new Cell(at, tail.opposite(), tail, null));
+                at = offset(at, tail);
+            }
+            return new TrackRoute(cells, null, turn.spans());
+        }
+        return null;
     }
 
     /** Curves, switches and ramps keep their fixed socket geometry. */

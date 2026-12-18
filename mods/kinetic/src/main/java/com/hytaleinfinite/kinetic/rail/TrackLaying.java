@@ -63,6 +63,10 @@ public final class TrackLaying {
     }
 
     public static TrackRoute route(World world, long start, long end, boolean extend, int gauge) {
+        return route(world, start, end, extend, gauge, true);
+    }
+
+    public static TrackRoute route(World world, long start, long end, boolean extend, int gauge, boolean sweeping) {
         if (!world.isInThread()) return new TrackRoute(List.of(), "changed");
         if (!loaded(world, start) || !loaded(world, end)) return new TrackRoute(List.of(), "unloaded");
         Rail first = at(world, start), last = at(world, end);
@@ -80,8 +84,15 @@ public final class TrackLaying {
         if (first.flex() != null || last != null && last.flex() != null) return new TrackRoute(List.of(), "align");
         var from = endpoint(world, start, first);
         var to = extend ? new TrackRoute.End(end, TrackRoute.SIDES, null) : endpoint(world, end, last);
-        var plan = TrackRoute.plan(from, to, extend);
+        var plan = TrackRoute.plan(from, to, extend, sweeping);
         if (plan.spans().isEmpty()) return plan;
+        // A repair must reuse the installed bend, even if the builder has since changed pace.
+        var alternative = TrackRoute.plan(from, to, extend, !sweeping);
+        for (var entry : alternative.spans().entrySet()) {
+            Rail present = at(world, entry.getKey());
+            if (present != null && present.gauge() == gauge && sameSpan(present.flex(), entry.getValue())
+                && !sameSpan(present.flex(), plan.spans().get(entry.getKey()))) return alternative;
+        }
         // Never bend through a fitted line or divert a repair around its surviving spans.
         for (var cell : plan.cells()) {
             Rail existing = at(world, cell.pos());
@@ -222,11 +233,11 @@ public final class TrackLaying {
         if (!world.isInThread()) return new Report("changed", 0, start);
         Rail first = at(world, start);
         if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
-        return draw(world, start, end, extend, first.gauge(), null).quote;
+        return draw(world, start, end, extend, first.gauge(), null, true).quote;
     }
 
-    static Drawing draw(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock) {
-        var route = route(world, start, end, extend, gauge);
+    static Drawing draw(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock, boolean sweeping) {
+        var route = route(world, start, end, extend, gauge, sweeping);
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) {
             return new Drawing(route, new Report("denied", 0, end));
         }
@@ -274,17 +285,22 @@ public final class TrackLaying {
     /** Server-side construction from a supplied inventory. The caller dispatches each actual placement event. */
     public static Report lay(World world, long start, long end, boolean extend, ItemContainer stock,
                              Consumer<PlaceBlockEvent> permission) {
+        return lay(world, start, end, extend, stock, true, permission);
+    }
+
+    public static Report lay(World world, long start, long end, boolean extend, ItemContainer stock,
+                             boolean sweeping, Consumer<PlaceBlockEvent> permission) {
         if (!world.isInThread() || stock == null) return new Report("changed", 0, start);
         Rail first = at(world, start);
         if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
-        return lay(world, start, end, extend, first.gauge(), stock, null, permission, () -> true);
+        return lay(world, start, end, extend, first.gauge(), stock, sweeping, null, permission, () -> true);
     }
 
     static Report lay(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock,
-                      @Nullable Drawing shown, Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
+                      boolean sweeping, @Nullable Drawing shown, Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
         if (!world.isInThread() || !live.getAsBoolean()
                 || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return new Report("denied", 0, end);
-        var route = route(world, start, end, extend, gauge);
+        var route = route(world, start, end, extend, gauge, sweeping);
         if (route.problem() != null) return new Report(route.problem(), 0, end);
         List<Piece> work = new ArrayList<>();
         var report = inspect(world, start, end, route, gauge, work);
@@ -307,7 +323,7 @@ public final class TrackLaying {
             }
         }
         // Permission handlers can edit the route or inventory. Never pay for a changed drawing.
-        if (!unchanged(world, start, end, extend, gauge, route, work)) return new Report("changed", 0, end);
+        if (!unchanged(world, start, end, extend, gauge, sweeping, route, work)) return new Report("changed", 0, end);
         if (stock != null && !enough(stock, id, cost)) return new Report("stock", cost, end);
         int paid = stock == null ? 0 : spend(stock, id, cost);
         var written = new ArrayList<Written>(cost);
@@ -316,7 +332,7 @@ public final class TrackLaying {
         int retained = 0;
         try {
             if (stock != null && paid != cost) return new Report("stock", cost, end);
-            if (!live.getAsBoolean() || !unchanged(world, start, end, extend, gauge, route, work)) {
+            if (!live.getAsBoolean() || !unchanged(world, start, end, extend, gauge, sweeping, route, work)) {
                 return new Report("changed", 0, end);
             }
             boolean complete = true;
@@ -384,9 +400,9 @@ public final class TrackLaying {
     }
 
     private static boolean unchanged(World world, long start, long end, boolean extend, int gauge,
-                                     TrackRoute previous, List<Piece> work) {
+                                     boolean sweeping, TrackRoute previous, List<Piece> work) {
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
-                || !previous.equals(route(world, start, end, extend, gauge))) return false;
+                || !previous.equals(route(world, start, end, extend, gauge, sweeping))) return false;
         var current = new ArrayList<Piece>();
         return inspect(world, start, end, previous, gauge, current).status.equals("ready") && work.equals(current);
     }
