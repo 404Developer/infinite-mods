@@ -389,6 +389,21 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("ControllerRailRange", Codec.INTEGER),
             (s, v) -> s.controllerRailRange = Math.clamp(v, 1, 64), s -> s.controllerRailRange)
         .documentation("Maximum number of aligned controller rails a direct feed reaches in each direction.").add()
+        .append(new KeyedCodec<>("DriveSoundRange", Codec.INTEGER),
+            (s, v) -> s.driveSoundRange = Math.clamp(v, 0, 32), s -> s.driveSoundRange)
+        .documentation("Server radius for repeating drive sounds in blocks. Zero silences those sounds and their captions.").add()
+        .append(new KeyedCodec<>("DriveSoundGroups", Codec.INTEGER),
+            (s, v) -> s.driveSoundGroups = Math.clamp(v, 1, 16), s -> s.driveSoundGroups)
+        .documentation("Maximum distinct nearby drive sounds per player. Nearest sources take priority.").add()
+        .append(new KeyedCodec<>("RotationRingBudget", Codec.INTEGER),
+            (s, v) -> s.rotationRingBudget = Math.clamp(v, 0, 64), s -> s.rotationRingBudget)
+        .documentation("Maximum direction and speed rings per world tick. Zero disables them.").add()
+        .append(new KeyedCodec<>("StressPuffBudget", Codec.INTEGER),
+            (s, v) -> s.stressPuffBudget = Math.clamp(v, 0, 64), s -> s.stressPuffBudget)
+        .documentation("Maximum overload and recovery particles per world tick. Zero disables them.").add()
+        .append(new KeyedCodec<>("SpeedChangeLimit", Codec.INTEGER),
+            (s, v) -> s.speedChangeLimit = Math.clamp(v, 0, 1024), s -> s.speedChangeLimit)
+        .documentation("Rapid reversals on a new simple drive part add five points per speed change, decaying by one each tick. Drop it above this score with BreakOnDriveFault. Zero disables this check.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -463,7 +478,7 @@ public final class KineticSettings {
 
     public DriveRules driveRules() {
         return new DriveRules(maxRotationSpeed, moderateSpeed, fastSpeed, stressEnabled, networkSizeLimit,
-            impacts, capacities);
+            impacts, capacities, driveSoundRange, driveSoundGroups);
     }
 
     private boolean breakOnDriveFault = true;
@@ -582,6 +597,12 @@ public final class KineticSettings {
     private int railFuelDistance = 512;
     private int controllerRailRange = 8;
 
+    private int driveSoundRange = 16;
+    private int driveSoundGroups = 5;
+    private int rotationRingBudget = 8;
+    private int stressPuffBudget = 12;
+    private int speedChangeLimit = 128;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -697,6 +718,11 @@ public final class KineticSettings {
     public int boostedRailCurveSpeed() { return boostedRailCurveSpeed; }
     public int railFuelDistance() { return railFuelDistance; }
     public int controllerRailRange() { return controllerRailRange; }
+    public int driveSoundRange() { return driveSoundRange; }
+    public int driveSoundGroups() { return driveSoundGroups; }
+    public int rotationRingBudget() { return rotationRingBudget; }
+    public int stressPuffBudget() { return stressPuffBudget; }
+    public int speedChangeLimit() { return speedChangeLimit; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

@@ -7,6 +7,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.Bits;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.Collections;
@@ -31,8 +32,9 @@ public final class DriveEffects implements KineticNetworks.ChangeListener {
         void reset(long now) {
             if (tick != now) {
                 tick = now;
-                left = 8;
-                puffs = 12;
+                var settings = KineticSettings.current();
+                left = settings.rotationRingBudget();
+                puffs = settings.stressPuffBudget();
                 recent.values().removeIf((long until) -> until <= now);
             }
         }
@@ -74,7 +76,9 @@ public final class DriveEffects implements KineticNetworks.ChangeListener {
     @Override
     public void changed(World world, long pos, Direction front, @Nullable KineticNetworks.Node before, KineticNetworks.Node after) {
         if (after.network().status() == KineticNetworks.Status.OVERSTRESSED) {
-            worlds.computeIfAbsent(world, w -> new Budget()).stalled.add(pos);
+            if (KineticSettings.current().stressPuffBudget() > 0) {
+                worlds.computeIfAbsent(world, w -> new Budget()).stalled.add(pos);
+            }
             return;
         }
         if (before != null && before.network().status() == KineticNetworks.Status.OVERSTRESSED) {
@@ -85,7 +89,7 @@ public final class DriveEffects implements KineticNetworks.ChangeListener {
                 if (after.network().status() == KineticNetworks.Status.RUNNING) puff(world, budget, pos, "Kinetic_Recovery");
             }
         }
-        if (world.getPlayerRefs().isEmpty()) return;
+        if (KineticSettings.current().rotationRingBudget() == 0 || world.getPlayerRefs().isEmpty()) return;
         var tier = DriveRules.current().tier(after.speed());
         if (tier == DriveRules.Tier.NONE || before != null && before.speed() == after.speed()) return;
         var axis = after.speed() < 0 ? front.opposite() : front;

@@ -66,7 +66,8 @@ public final class DriveFaults implements Resource<EntityStore> {
         boolean changed(long tick) {
             score = (int) Math.max(0, score - (tick - last)) + 5;
             last = tick;
-            return score > 128;
+            int limit = KineticSettings.current().speedChangeLimit();
+            return limit > 0 && score > limit;
         }
     }
 
@@ -139,7 +140,9 @@ public final class DriveFaults implements Resource<EntityStore> {
             long pos = BlockPos.pack(at.x, at.y, at.z);
             var part = ToolPlan.block(world, pos);
             if (part == null || !part.id().equals(change.block)) continue;
-            if (SIMPLE.contains(change.block)) watching.put(pos, new Watch(change));
+            if (KineticSettings.current().speedChangeLimit() > 0 && SIMPLE.contains(change.block)) {
+                watching.put(pos, new Watch(change));
+            }
             if (!seen.add(node.network())) continue;
             switch (node.network().status()) {
                 case JAMMED -> release(world, change.builder, pos);

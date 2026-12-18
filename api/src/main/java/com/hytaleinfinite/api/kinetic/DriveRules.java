@@ -5,14 +5,23 @@ import java.util.Map;
 
 /** One immutable set of server rules shared by source controls, network solving and instruments. */
 public record DriveRules(int maxRpm, int moderateRpm, int fastRpm, boolean stressEnabled, int networkLimit,
-                         Map<String, Double> impacts, Map<String, Double> capacities) {
+                         Map<String, Double> impacts, Map<String, Double> capacities,
+                         int soundRange, int soundGroups) {
     private static volatile DriveRules active = new DriveRules(256, 30, 100, true, 0, Map.of(), Map.of());
+
+    public DriveRules(int maxRpm, int moderateRpm, int fastRpm, boolean stressEnabled, int networkLimit,
+                      Map<String, Double> impacts, Map<String, Double> capacities) {
+        this(maxRpm, moderateRpm, fastRpm, stressEnabled, networkLimit, impacts, capacities,
+            (int) KineticSounds.RANGE, KineticSounds.PER_PLAYER);
+    }
 
     public DriveRules {
         maxRpm = Math.clamp(maxRpm, 1, 1024);
         moderateRpm = Math.clamp(moderateRpm, 1, 1023);
         fastRpm = Math.clamp(fastRpm, moderateRpm + 1, 1024);
         networkLimit = Math.clamp(networkLimit, 0, 1_000_000);
+        soundRange = Math.clamp(soundRange, 0, 32);
+        soundGroups = Math.clamp(soundGroups, 1, 16);
         impacts = sanitize(impacts);
         capacities = sanitize(capacities);
     }

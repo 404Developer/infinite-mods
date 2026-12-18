@@ -17,6 +17,8 @@ import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.kinetic.KineticSounds;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import javax.annotation.Nonnull;
@@ -45,6 +47,50 @@ record DriveFaultTests(SelfTest test, World world, int x, int y, int z) {
                 event.setCancelled(true);
             }
         }
+    }
+
+    void tuning(PretendPlayer visitor, Runnable done) {
+        visitor.stand(x + 5.5, y, z + 2.5);
+        test.later(8, () -> {
+            test.place(x, y, z, MOTOR, Direction.EAST);
+            test.place(x, y, z + 3, MOTOR, Direction.EAST);
+            KineticSource.set(world, x, y, z + 3, 64);
+            test.place(x, y, z + 6, "SelfTest_Weak_Motor", Direction.EAST);
+            test.place(x + 1, y, z + 6, "Kinetic_Dynamo", Direction.WEST);
+        });
+        test.later(17, () -> {
+            var sounds = KineticSounds.of(world);
+            var slow = sounds.heard(x + .5, y + .5, z + .5);
+            var fast = sounds.heard(x + .5, y + .5, z + 3.5);
+            test.expect(slow.size() == 1 && fast.size() == 1 && !slow.getFirst().sound().equals(fast.getFirst().sound())
+                    && slow.getFirst().pos() == BlockPos.pack(x, y, z) && fast.getFirst().pos() == BlockPos.pack(x, y, z + 3),
+                "one drive channel prioritizes the nearer motor in either speed band");
+            test.expect(sounds.heard(x + .5, y + .5, z - 5.5).size() == 1
+                    && sounds.heard(x + .5, y + .5, z - 5.51).isEmpty(),
+                "a motor is audible at the configured six blocks and quiet just beyond");
+            var stalled = KineticNetworks.of(world).node(x + 1, y, z + 6);
+            test.expect(stalled != null && stalled.network().status() == KineticNetworks.Status.OVERSTRESSED,
+                "turning off stress particles leaves the overload protection in force");
+            test.place(x, y, z + 6, MOTOR, Direction.EAST);
+            connect(visitor, 1, 0, 0, SHAFT, false);
+        });
+        test.later(25, () -> {
+            var rpm = KineticNetworks.of(world).speed(x + 1, y, z + 6);
+            test.expect(rpm == -16, "the west-facing dynamo restarts at -16 local RPM, got " + rpm);
+            var effects = visitor.particles().stream().filter(effect -> effect.startsWith("Kinetic_Ring_")
+                || effect.startsWith("Kinetic_Overload ") || effect.startsWith("Kinetic_Recovery ")).toList();
+            test.expect(effects.isEmpty(), "zero ring and puff budgets suppress drive particles through stall and recovery " + effects);
+        });
+        for (int i = 0; i < 8; i++) {
+            int speed = (i & 1) == 0 ? -16 : 16;
+            test.later(28 + i, () -> KineticSource.set(world, x, y, z, speed));
+        }
+        test.later(30, () -> test.expect(!open(1, 0, 0), "brief changes stay below the custom fault threshold"));
+        test.later(39, () -> {
+            test.expect(open(1, 0, 0) && count(0, SHAFT) == 1,
+                "a configured lower threshold releases only one rapidly reversing shaft");
+            done.run();
+        });
     }
 
     void use(PretendPlayer visitor, Runnable done) {

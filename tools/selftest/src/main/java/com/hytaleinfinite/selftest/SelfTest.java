@@ -291,7 +291,8 @@ final class SelfTest {
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
                         if (expect(visitor.hasJoined(), "connect to the custom processing configuration")) {
-                            later(12, () -> tuning.use(visitor, this::finish));
+                            var drives = new DriveFaultTests(this, world, ROLLING_STOCK + 4, 236, OZ + 4);
+                            later(12, () -> tuning.use(visitor, () -> drives.tuning(visitor, this::finish)));
                         } else finish();
                     });
                 });

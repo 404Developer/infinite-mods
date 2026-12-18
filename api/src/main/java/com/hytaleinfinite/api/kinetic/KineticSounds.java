@@ -35,18 +35,17 @@ import org.joml.Vector3d;
  * one every {@link KineticBlock#soundEvery()} seconds, higher as its type says (see
  * {@link KineticBlock.SoundBySpeed}) and a little louder the faster it turns.
  *
- * <p>Each player hears each sound once, however many blocks near them make it: at the nearest, a
- * little louder the more there are, out to {@link #RANGE} blocks and up to {@link #PER_PLAYER}
- * sounds, the nearest. A big machine sounds like a machine, not like a hundred of them. A block
- * that stops is quiet from what would have been its next play, as its last one fades out.
+ * <p>Each listener hears the nearest source for each sound. More nearby sources raise the volume.
+ * DriveRules sets the listening radius and number of distinct sounds. A block that stops is quiet
+ * from what would have been its next play, as its last one fades out.
  *
  * <p>A machine can keep quiet while it only turns, and sound only at its work: its type says so
  * ({@link KineticBlock.SoundWhen#WORKING}), and its mod calls {@link #working} each tick it works.
  */
 public final class KineticSounds {
-    /** How far from a player a turning block is heard, in blocks. */
+    /** Default server radius for turning sounds in blocks. */
     public static final double RANGE = 16;
-    /** How many different sounds each player hears at once: the nearest. */
+    /** Default number of distinct drive sounds for one listener. */
     public static final int PER_PLAYER = 5;
     /**
      * The speeds, in RPM, that a block's four sounds are made for when its type has
@@ -183,14 +182,16 @@ public final class KineticSounds {
 
     /**
      * The sounds a listener at ({@code x}, {@code y}, {@code z}) hears, nearest first: each once,
-     * at the nearest block within {@link #RANGE} making it, up to {@link #PER_PLAYER}.
+     * at the nearest block making it, limited by the current drive rules.
      * On the world's thread.
      */
     @Nonnull
     public List<Heard> heard(double x, double y, double z) {
+        var rules = DriveRules.current();
+        if (rules.soundRange() == 0) return List.of();
         KineticNetworks networks = KineticNetworks.of(world);
         List<Near> near = new ArrayList<>();
-        double range2 = RANGE * RANGE;
+        double range2 = rules.soundRange() * rules.soundRange();
         networks.forEachNode((pos, node) -> {
             if (!node.isTurning()) {
                 return;
@@ -220,7 +221,7 @@ public final class KineticSounds {
             Group group = groups.get(sound);
             if (group != null) {
                 group.count++;
-            } else if (groups.size() < PER_PLAYER) {
+            } else if (groups.size() < rules.soundGroups()) {
                 groups.put(sound, new Group(block, type));
             }
         }

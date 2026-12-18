@@ -380,7 +380,9 @@ tasks.register("selfTest") {
                     "SurveyReach": 12, "SurveyCellsPerTick": 64, "MirrorRange": 8,
                     "BlueprintFileSlots": 12, "SharedBlueprintSlots": 0,
                     "RailFuelDistance": 4096, "ControllerRailRange": 4,
-                    "RailCurveSpeed": 12, "BoostedRailCurveSpeed": 16
+                    "RailCurveSpeed": 12, "BoostedRailCurveSpeed": 16,
+                    "DriveSoundRange": 6, "DriveSoundGroups": 1, "SpeedChangeLimit": 16,
+                    "RotationRingBudget": 0, "StressPuffBudget": 0
                 }
             """.trimIndent())
         }
