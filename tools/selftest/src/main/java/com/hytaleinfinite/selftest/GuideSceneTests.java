@@ -440,6 +440,36 @@ record GuideSceneTests(SelfTest test) {
                             && !stopped.rotation().equals(GuideScene.frame(lesson, 2, 7).pieces().getLast().rotation()),
                         "signal 15 stops the shaft until the lever returns to zero");
                 }
+                case "splice" -> test.expect(GuideScene.frame(lesson, 1, 5).pieces().stream()
+                        .filter(p -> p.item().equals("Kinetic_Belt_Pulley")).count() == 2
+                        && GuideScene.frame(lesson, 2, 5).pieces().stream().filter(p -> p.item().equals("Kinetic_Belt_End")).count() == 2,
+                    "the join retains two pulleys and a cut creates a second run");
+                case "sync" -> {
+                    var earlier = GuideScene.frame(lesson, 2, 3.25).pieces().stream()
+                        .filter(p -> p.name().startsWith("plate")).toList();
+                    var later = GuideScene.frame(lesson, 2, 7).pieces().stream()
+                        .filter(p -> p.name().startsWith("plate")).toList();
+                    test.expect(earlier.size() == 2 && earlier.getFirst().center().x == 0 && earlier.getLast().center().x < 0
+                            && later.size() == 2 && later.getFirst().center().x > 0 && later.getFirst().center().x == later.getLast().center().x,
+                        "the first plate waits for the second before synchronised release");
+                }
+                case "marking" -> {
+                    var high = GuideScene.frame(lesson, 1, 1).pieces();
+                    var low = GuideScene.frame(lesson, 1, 5).pieces();
+                    test.expect(high.getFirst().center().distanceSquared(high.getLast().center()) == 25
+                            && low.getFirst().center().distanceSquared(low.getLast().center()) == 18,
+                        "count the vertical distance in the arm route");
+                }
+                case "updraft" -> test.expect(GuideScene.frame(lesson, 2, 5.9).pieces().stream()
+                        .anyMatch(p -> p.name().equals("cargo") && p.center().x == .5 && p.center().y == .5),
+                    "a drawing fan sends the load to side storage");
+                case "direct" -> {
+                    var a = GuideScene.frame(lesson, 2, 2).pieces();
+                    var b = GuideScene.frame(lesson, 2, 3).pieces();
+                    test.expect(a.getLast().state().equals("ReceiveOn") && !a.getFirst().rotation().equals(b.getFirst().rotation())
+                            && a.get(2).rotation().equals(b.get(2).rotation()),
+                        "the wireless clutch keeps its input turning while the output holds");
+                }
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();
