@@ -169,6 +169,10 @@ public final class BlockMotion {
     public interface ActiveStorage extends StorageAccess {
         /** Fired only after the entire carrier has committed a new cell. */
         void arrived(World world, long position);
+
+        /** A detached carrier keeps the slots and program in its own save data. */
+        boolean validSetting(int setting);
+        void pass(World world, long position, Direction front, int setting, ItemContainer slots);
     }
 
     @Nullable public static ActiveStorage activeStorage(String block) {

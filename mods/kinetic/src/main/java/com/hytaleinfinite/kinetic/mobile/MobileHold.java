@@ -83,6 +83,17 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         return ordinary && com.hytaleinfinite.kinetic.workshop.Toolbox.protectDrawers(items);
     }
 
+    /** Run a carried device against its own slots. These are excluded from shared supply and dock transfers. */
+    public void pass(World world, long pos, Direction front, int setting, BlockMotion.ActiveStorage device) {
+        if (!ordinary || retired || inTransit) return;
+        inTransit = true;
+        try {
+            device.pass(world, pos, front, setting, items);
+        } finally {
+            inTransit = false;
+        }
+    }
+
     public boolean ordinary() { return ordinary; }
     public short slots() { return items.getCapacity(); }
 

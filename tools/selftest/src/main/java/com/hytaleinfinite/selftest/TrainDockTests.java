@@ -252,12 +252,21 @@ final class TrainDockTests {
             test.expect(supplies != null && supplies.insert(metal, false) == 9
                 && supplies.cycle() == com.hytaleinfinite.api.side.SideMode.OFF
                 && Bonds.join(world, bell, drawers) == 1, "mount an automation-disabled pink toolbox with marked metal");
+            long device = offset(drawers, NORTH);
+            test.expect(Blocks.place(world, x(device), y(device), z(device), "Signals_Utility_Dispenser",
+                com.hytaleinfinite.signals.SignalPlacement.along(0, -1)) && Bonds.join(world, drawers, device) == 1,
+                "mount an outboard dispenser above the workshop controls");
+            var feed = BlockMotion.storage(world, device);
+            if (!test.expect(feed != null && feed.getCapacity() == 9, "load a wagon dispenser")) return;
+            feed.setItemStackForSlot((short) 0, metal, false);
+            feed.setItemStackForSlot((short) 8, finished, false);
+            put(cell(DOCK, 4, 2), ItemVault.BLOCK, UP);
             put(cell(DOCK, 1, -2), LinearMotion.CONTACT, NORTH);
             long bed = offset(rail(DOCK), NORTH);
             put(bed, "Rock_Stone", UP);
             DroppedItems.drop(world, x(bed) + .5, y(bed) + 1.2, z(bed) + .5, grain);
             int n = WagonBody.attach(world, home, false);
-            test.expect(n == 10 && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
+            test.expect(n == 11 && feed.isEmpty() && section.isEmpty() && top.isEmpty() && slots.isEmpty(), "the ordinary chest leaves no second copy in its old slots · " + n + " " + at(home).bodyStatus());
             reload(home, ChunkStore.REGISTRY.getData().getComponentType("KineticRail"));
             var cargo = RailWorkshopCargo.aboard(at(home));
             var box = carried(cargo, lastSlot + 1);
@@ -309,7 +318,14 @@ final class TrainDockTests {
             put(chest, "air", UP);
             int n = WagonBody.attach(world, end, true);
             var slots = BlockMotion.storage(world, chest);
-            if (!test.expect(n == 10 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
+            if (!test.expect(n == 11 && slots != null, "restore the ordinary wagon chest · " + at(end).bodyStatus())) return;
+            var feed = BlockMotion.storage(world, cell(END, 4, 1));
+            var bin = BlockMotion.storage(world, cell(DOCK, 4, 2));
+            test.expect(bin != null && Containers.stacks(bin).equals(List.of(metal.withQuantity(1)))
+                && feed != null && metal.withQuantity(8).equals(feed.getItemStack((short) 0))
+                && finished.equals(feed.getItemStack((short) 8)), "a wagon feeds the one matching stop once and retains its return tray");
+            if (bin != null) bin.clear();
+            if (feed != null) feed.clear();
             test.expect(parcel.equals(slots.getItemStack(lastSlot)), "a marked stack returns to its last slot · " + slots.getItemStack(lastSlot));
             test.expect(Containers.stacks(slots).equals(List.of(parcel)), "the set-down chest holds only the original parcel");
             test.expect(!handle.canExtract(), "a set-down wagon retires the former cargo port");
@@ -346,7 +362,7 @@ final class TrainDockTests {
                 "display programme, tuned bell and contact polarity reach the end of the track");
             test.expect(sound != null && sound.count() == 1,
                 "the tuned bell rings once when the wagon stops, never at rail seams · " + (sound == null ? -1 : sound.count()));
-            test.expect(Bonds.release(world, floor) == 9, "all nine fittings stay attached to the wagon floor");
+            test.expect(Bonds.release(world, floor) == 10, "all ten fittings stay attached to the wagon floor");
             test.expect(frame.equals(use(end, null, true, RECOVERED)), "recover the empty chest wagon once");
         }
 

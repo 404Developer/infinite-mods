@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.Containers;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
@@ -95,7 +96,8 @@ public final class RailWorkshopCargo {
             if (tool != null) return hold == null && MobileWorkshop.tool(id);
             if (hold != null && hold.ordinary()) {
                 int capacity = BlockMotion.storageCapacity(BlockType.getAssetMap().getAsset(id));
-                return capacity > 0 && capacity == hold.slots();
+                var device = BlockMotion.activeStorage(id);
+                return capacity > 0 && capacity == hold.slots() && (device == null || device.validSetting(setting));
             }
             return hold != null && (hold.tank() ? MobileWorkshop.TANK : MobileWorkshop.CHEST).equals(id)
                 && (hold.tank() ? hold.contents().isEmpty() : hold.amount() == 0);
@@ -183,6 +185,12 @@ public final class RailWorkshopCargo {
         return m != null && m.id.equals(part.id()) ? m.control : null;
     }
 
+    void pass(World world, long pos, Direction front, Part part, BlockMotion.ActiveStorage device) {
+        var mount = mounts.get(part.local());
+        if (mount != null && mount.hold != null && mount.id.equals(part.id()))
+            mount.hold.pass(world, pos, front, mount.setting, device);
+    }
+
     @Nullable BeltGate funnel(Part part) {
         var m = mounts.get(part.local());
         return m != null && m.id.equals(part.id()) ? m.funnel : null;
@@ -203,7 +211,9 @@ public final class RailWorkshopCargo {
     }
 
     void retire() {
-        holds.forEach(TrainJobs::retireHold);
+        for (var mount : mounts.values()) {
+            if (mount.hold != null) TrainJobs.retireHold(mount.hold);
+        }
     }
 
     /** A break pays the shell once. The sealed tank replaces its plain building item. */

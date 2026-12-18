@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
+import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
@@ -90,17 +91,22 @@ final class TrainWorkshop {
             ContainerPort boxes = null;
             WagonPose pose = null;
             for (var part : wagon.body.parts()) {
-                if (FunnelTransit.funnel(part.id())) {
-                    var gate = cargo.funnel(part);
-                    if (gate == null || wagon.holds().isEmpty()) continue;
+                var device = BlockMotion.activeStorage(part.id());
+                if (device != null || FunnelTransit.funnel(part.id())) {
                     if (wagon.turnMode == Wagon.PAUSE && wagon.in != wagon.out.opposite()) continue;
-                    if (boxes == null) boxes = TrainJobs.cargo(wagon.holds());
                     if (pose == null) pose = WagonPose.body(train.world(), car.pos(), wagon);
                     var center = pose.center(part.dx(), part.dy(), part.dz(), wagon.body.forward());
                     int turns = wagon.body.turns(heading(pose));
                     var socket = Direction.of(Blocks.rotate(RotationTuple.get(part.turned(turns)), 0, 0, 1));
                     long cell = pack((int) Math.floor(center.x), (int) Math.floor(center.y), (int) Math.floor(center.z));
-                    FunnelTransit.visit(train.world(), cell, gate, socket, boxes);
+                    if (device != null) {
+                        cargo.pass(train.world(), cell, socket, part, device);
+                    } else {
+                        var gate = cargo.funnel(part);
+                        if (gate == null || wagon.holds().isEmpty()) continue;
+                        if (boxes == null) boxes = TrainJobs.cargo(wagon.holds());
+                        FunnelTransit.visit(train.world(), cell, gate, socket, boxes);
+                    }
                     continue;
                 }
                 if (!MobileWorkshop.tool(part.id())) continue;

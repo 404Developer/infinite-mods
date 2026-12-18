@@ -155,13 +155,35 @@ final class Dispenser {
             return d == null ? -1 : d.setting | (d.powered ? 8 : 0) | d.pending << 4;
         }
 
+        @Override public boolean validSetting(int setting) {
+            return setting >= 0 && setting <= 255 && (setting & 7) < MODES.length;
+        }
+
         @Override public boolean restore(World world, int x, int y, int z, int setting) {
             var d = Controls.at(world, pack(x, y, z));
-            if (d == null || d.dispensing || setting < 0 || setting > 255 || (setting & 7) >= MODES.length) return false;
+            if (d == null || d.dispensing || !validSetting(setting)) return false;
             d.setting = setting & 7;
             d.powered = (setting & 8) != 0;
             d.pending = setting >> 4;
             return true;
+        }
+
+        @Override public void pass(World world, long pos, Direction front, int setting, ItemContainer slots) {
+            if (!validSetting(setting) || slots.getCapacity() != 9 || slots.isEmpty()) return;
+            var device = new ControlDevice();
+            device.setting = setting & 7;
+            var inventory = device.carriage();
+            Containers.copy(slots, inventory);
+            // No block is installed on the rail. Use the same program against the real adjacent outlet,
+            // then put the remaining items back into the same wagon slots even if a callback throws.
+            var task = pulse(pos, device);
+            if (task.slots == 0) return;
+            slots.clear();
+            try {
+                if (task.run(world, offset(pos, front), front) == null) Controls.sound(world, pos, "Dispense");
+            } finally {
+                Containers.copy(inventory, slots);
+            }
         }
 
         @Override public void arrived(World world, long pos) {
