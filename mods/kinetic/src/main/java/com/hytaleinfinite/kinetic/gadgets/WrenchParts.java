@@ -142,7 +142,8 @@ final class WrenchParts {
         var type = edit.before().type();
         var bounds = BlockBoundingBoxes.getAssetMap().getAsset(type.getHitboxTypeIndex());
         if (bounds == null || bounds.protrudesUnitBox() || !BlockMotion.intact(world, edit.pos())) return false;
-        if (WrenchInteraction.part(edit.before().id()) != null) return true;
+        var registered = WrenchInteraction.part(edit.before().id());
+        if (registered != null) return edit.rotate() || registered.canRemove(world, edit.pos(), pickup);
         if (edit.rotate() && (KineticPlacement.decide(world, type, at, edit.after().rotation(), null, null, true).refusal() != null
                 || !BlockMotion.canStand(world, edit.pos(), type, edit.after().rotation()))) return false;
         if (Toolbox.TINTS.containsValue(edit.before().id())) return Toolbox.at(world, x, y, z) != null;

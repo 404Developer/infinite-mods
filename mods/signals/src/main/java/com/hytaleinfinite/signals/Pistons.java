@@ -217,15 +217,17 @@ public final class Pistons {
         moves.add(new PistonStroke(pos, front, head, !extended, powered, piston, load));
     }
 
+    static boolean idle(World world, long pos) {
+        var piston = SignalPiston.at(world, x(pos), y(pos), z(pos));
+        return piston != null && base(id(block(world, pos))) && piston.remaining() == 0 && !piston.detached()
+            && !piston.queued() && !EXTENDED.equals(Blocks.state(world, x(pos), y(pos), z(pos)))
+            && input(world, pos, facing(world, pos)) == 0;
+    }
+
     /** Aim an idle piston at a selected world face without replacing its block entity. */
     public static boolean aim(World world, int x, int y, int z, Direction face) {
         long pos = pack(x, y, z);
-        SignalPiston piston = SignalPiston.at(world, x, y, z);
-        if (piston == null || !base(id(block(world, pos))) || piston.remaining() > 0 || piston.detached()
-                || piston.queued() || EXTENDED.equals(Blocks.state(world, x, y, z))
-                || input(world, pos, facing(world, pos)) != 0) {
-            return false;
-        }
+        if (!idle(world, pos)) return false;
         if (facing(world, pos) != face && !PistonStroke.turn(world, pos, face)) {
             return false;
         }

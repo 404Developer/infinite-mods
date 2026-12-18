@@ -134,7 +134,7 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         };
         for (String name : new String[] {"Wire", "Bundled_Wire", "Crossing", "Channel_Tap", "Junction",
                 "Lever", "Button", "Constant", "Lamp", "Display", "Ribbon_Display", "Note_Block", "Bell",
-                "Gate", "Trapdoor", "Pressure_Plate", "Light_Weighted_Pressure_Plate", "Heavy_Weighted_Pressure_Plate",
+                "Gate", "Trapdoor", "Wire_Post", "Wire_Relay", "Tripwire_Hook", "Pressure_Plate", "Light_Weighted_Pressure_Plate", "Heavy_Weighted_Pressure_Plate",
                 "Daylight_Sensor", "Target_Pad", "Vibration_Sensor", "Trapped_Reader", "Bundled_Gate",
                 "Comparator", "Data_Latch", "Data_Register", "Diode", "Latch", "Multiplexer", "Observer",
                 "Pulse_Extender", "Pulse_Gate", "Repeater", "Timer", "Toggle_Gate", "Torch",
@@ -144,6 +144,29 @@ public final class SignalPlacement extends EntityEventSystem<EntityStore, PlaceB
         for (String colour : new String[] {"Black", "Blue", "Brown", "Cyan", "Gray", "Green", "Light_Blue",
                 "Light_Gray", "Lime", "Magenta", "Orange", "Pink", "Purple", "Red", "White", "Yellow"}) {
             WrenchInteraction.registerPart("Signals_Insulated_" + colour, part);
+        }
+
+        // Secondary use still edits ports and aims pistons. Primary pickup collects the real cargo.
+        var machine = new WrenchInteraction.Part() {
+            @Override public RotationTuple turn(BlockType type, RotationTuple before) { return null; }
+
+            @Override public boolean canRemove(World world, long pos, boolean pickup) {
+                if (!pickup) return false;
+                String id = Controls.id(world, pos);
+                if (Pistons.base(id)) return Pistons.idle(world, pos);
+                if (Controls.DISPENSER.equals(id) || Controls.GATE.equals(id)) return Controls.at(world, pos) != null;
+                return Tube.at(world, pos) != null;
+            }
+
+            @Override public void changed(World world, long pos) {
+                SignalNetwork.of(world).changed(pos);
+            }
+        };
+        for (String id : new String[] {Pistons.NORMAL, Pistons.STICKY, Controls.DISPENSER, Controls.GATE,
+                "Signals_Item_Tube", "Signals_Filter_Tube", "Signals_Loading_Tube", "Signals_Distributor",
+                "Signals_Hopper", "Signals_Dropper"}) WrenchInteraction.registerPart(id, machine);
+        for (int i = 1; i < Tube.COLORS.length; i++) {
+            WrenchInteraction.registerPart("Signals_Item_Tube_" + Tube.COLORS[i], machine);
         }
     }
 

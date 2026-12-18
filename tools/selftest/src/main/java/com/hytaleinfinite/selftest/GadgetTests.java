@@ -943,19 +943,26 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             "Kinetic_Item_Vault", "Kinetic_Packager", "Kinetic_Stock_Link", "Kinetic_Factory_Gauge", "Kinetic_Postbox",
             "Kinetic_Timer", "Kinetic_Display_Board", "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank", "Kinetic_Toolbox_Red",
             "Kinetic_Crafting_Plan", "Kinetic_Drafting_Table", "Kinetic_Item_Placard",
-            "Signals_Lamp", "Signals_Lever", "Signals_AND", "Signals_Wire", "Signals_Insulated_Lime", "Signals_Repeater"};
+            "Signals_Lamp", "Signals_Lever", "Signals_AND", "Signals_Wire", "Signals_Insulated_Lime", "Signals_Repeater",
+            "Signals_Wire_Post", "Signals_Wire_Relay", "Signals_Tripwire_Hook", "Signals_Hopper", "Signals_Dropper",
+            "Signals_Item_Tube", "Signals_Item_Tube_Brown", "Signals_Filter_Tube", "Signals_Loading_Tube",
+            "Signals_Distributor", "Signals_Utility_Dispenser", "Signals_Automatic_Gate", "Signals_Piston", "Signals_Sticky_Piston"};
         int[] counts = new int[empty.length];
         for (int i = 0; i < empty.length; i++) {
             String id = empty[i];
             int index = i;
             int start = (10 + i * 2) * delay;
             var tagged = switch (id) {
-                case "Kinetic_Mobile_Chest", "Kinetic_Item_Vault", "Kinetic_Depot", "Kinetic_Basin", "Kinetic_Chute" ->
+                case "Kinetic_Mobile_Chest", "Kinetic_Item_Vault", "Kinetic_Depot", "Kinetic_Basin", "Kinetic_Chute",
+                     "Signals_Hopper", "Signals_Dropper", "Signals_Utility_Dispenser", "Signals_Item_Tube_Brown" ->
                     new ItemStack(SHAFT).withMetadata("WrenchTest", Codec.STRING, id);
                 default -> null;
             };
             test.later(start, () -> {
                 counts[index] = count(bag, id);
+                if ("Signals_Item_Tube_Brown".equals(id)) {
+                    test.place(at.x + 1, at.y, at.z, "Signals_Hopper", Direction.WEST);
+                }
                 test.place(at.x, at.y, at.z, id, Direction.UP);
                 if (id.startsWith(Toolbox.PREFIX)) {
                     var toolbox = Toolbox.at(world, at.x, at.y, at.z);
@@ -965,7 +972,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             });
             test.later(start + delay, () -> {
                 if (tagged != null) {
-                    var port = ItemLookup.find(world, at.x, at.y, at.z, Direction.UP);
+                    var port = ItemLookup.find(world, at.x, at.y, at.z, id.startsWith("Signals_") ? null : Direction.UP);
                     test.expect(port != null && port.insert(tagged, false) == 1, "stock before wrench pickup of " + id);
                 }
                 if ("Kinetic_Mobile_Tank".equals(id)) {
@@ -990,10 +997,34 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                         .filter(b -> b != null && b.count(0) == 7).count() == 1,
                         "one wrench pickup returns a single toolbox holding all seven shafts");
                 }
+                if ("Signals_Item_Tube_Brown".equals(id)) test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
+                // Free each newly recovered shell so the rest of the parts fit in the test backpack.
+                if (counts[index] == 0) {
+                    for (short s = 0; s < bag.getCapacity(); ++s) {
+                        var stack = bag.getItemStack(s);
+                        if (!ItemStack.isEmpty(stack) && id.equals(stack.getItemId())) slot(bag, s, null);
+                    }
+                }
                 if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) test.place(at.x, at.y, at.z, "air", Direction.UP);
             });
         }
-        int end = (11 + 2 * empty.length) * delay;
+        int extend = (11 + 2 * empty.length) * delay;
+        test.later(extend, () -> {
+            test.place(at.x, at.y, at.z, "Signals_Piston", Direction.UP);
+            test.place(at.x + 1, at.y, at.z, "Signals_Constant", Direction.UP);
+        });
+        test.later(extend + 3 * delay, () -> {
+            test.expect("Extended".equals(Blocks.state(world, at.x, at.y, at.z)), "power and extend a signal piston");
+            click(visitor, at, true, "try to pick up an extended piston");
+        });
+        test.later(extend + 4 * delay, () -> {
+            test.expect("Extended".equals(Blocks.state(world, at.x, at.y, at.z))
+                    && "Signals_Piston_Head".equals(Blocks.withoutState(Blocks.type(world, at.x, at.y + 1, at.z)).getId()),
+                "a live piston and its head stay together");
+            test.place(at.x + 1, at.y, at.z, "air", Direction.UP);
+        });
+        test.later(extend + 7 * delay, () -> test.place(at.x, at.y, at.z, "air", Direction.UP));
+        int end = extend + 8 * delay;
         test.later(end, () -> {
             stance(motion, false);
             test.place(at.x, at.y, at.z, "Signals_Repeater", Direction.SOUTH);

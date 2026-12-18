@@ -60,12 +60,14 @@ public final class WrenchInteraction extends BlockInteraction {
     private boolean turn;
     private boolean menu;
 
-    /** A single-cell fitting which holds no cargo and drops exactly its base item. The
+    /** A single-cell fitting that drops its base item. Cargo requires a removal observer. The
      * physical action still checks occupancy, attachments, item recovery and player events.
      * A custom turn must preserve the mounting face. Return null for pickup only. */
     public interface Part {
         @Nullable RotationTuple turn(BlockType type, RotationTuple before);
         void changed(World world, long pos);
+        /** Pickup routes removal drops to a player. Other edits must leave occupied parts alone. */
+        default boolean canRemove(World world, long pos, boolean pickup) { return true; }
     }
 
     public static void registerPart(@Nonnull String id, @Nonnull Part part) {
