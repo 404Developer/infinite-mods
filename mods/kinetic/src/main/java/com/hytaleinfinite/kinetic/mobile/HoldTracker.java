@@ -18,7 +18,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.fluid.FluidStore;
-import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.tick.BlockTracker;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -125,9 +125,7 @@ final class HoldTracker extends BlockTracker {
         if (p != null) {
             World world = buffer.getExternalData().getWorld();
             List<ItemStack> drops = hold.tank ? List.of(hold.sealed()) : hold.contents();
-            if (!drops.isEmpty()) {
-                world.execute(() -> DroppedItems.scatter(world, p.x, p.y, p.z, drops));
-            }
+            ScatterOnBreak.release(world, p, drops);
         }
     }
 

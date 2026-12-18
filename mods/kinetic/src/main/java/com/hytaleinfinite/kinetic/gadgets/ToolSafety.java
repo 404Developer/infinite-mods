@@ -43,6 +43,10 @@ final class ToolSafety {
     }
 
     static boolean allowed(World world, ToolPlan.Edit edit) {
+        return allowed(world, edit, false);
+    }
+
+    static boolean allowed(World world, ToolPlan.Edit edit, boolean pickup) {
         var at = edit.at();
         int x = at.x, y = at.y, z = at.z;
         long pos = edit.pos();
@@ -62,7 +66,7 @@ final class ToolSafety {
                 || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))
                 || Bonds.group(world, pos).length != 1 || supportsSomething(world, pos, old.type())) return false;
         if (ToolPlan.wrenchable(old.id()) && (edit.rotate() || edit.after().empty())) {
-            return WrenchParts.allowed(world, edit);
+            return WrenchParts.allowed(world, edit, pickup);
         }
         return BlockMotion.movable(world, pos);
     }

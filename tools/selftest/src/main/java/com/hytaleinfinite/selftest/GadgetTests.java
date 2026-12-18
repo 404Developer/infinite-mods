@@ -799,24 +799,23 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                     && Deployers.facing(world, at.x, at.y, at.z).dx != 0,
                 "turning the hand retains inventory and matching settings");
             stance(motion, true);
-            click(visitor, at, true, "try to pick up a loaded hand");
+            click(visitor, at, true, "pick up a loaded hand");
         });
-        int prior = count(bag, Deployer.BLOCK);
+        int prior = count(bag, Deployer.BLOCK), gears = count(bag, part.getItemId());
         test.later(5 * delay, () -> {
             var arm = Deployer.at(world, at.x, at.y, at.z);
-            if (!test.expect(arm != null && part.equals(arm.hand()) && count(bag, Deployer.BLOCK) == prior,
-                    "pickup refuses a hand with cargo before touching the block")) return;
-            Deployers.toggleMode(world, at.x, at.y, at.z);
-            test.expect(part.equals(arm.extract(3, any -> true, false)), "empty the hand without losing its parts");
-            click(visitor, at, true, "pick up an empty hand");
+            test.expect(arm == null && count(bag, Deployer.BLOCK) == prior + 1 && count(bag, part.getItemId()) == gears + 3,
+                "one pickup returns the machine and all three parts held in its hand");
+            Gadgets.use(world, visitor.ref(), at, true);
         });
         String[] parts = {"Clutch", "Gearshift", "Chain_Drive", "Adjustable_Chain_Drive", "Speed_Gauge", "Stress_Gauge",
             "Press", "Fan", "Mechanical_Saw", "Rotation_Speed_Controller", "Drill", "Gilt_Brace", "Steel_Pillar",
             "Porcelain_Window", "Verdigris_Grate", "Lacquer_Stairs", "Mechanical_Piston", "Sticky_Mechanical_Piston",
             "Gantry_Shaft", "Rope_Pulley", "Mechanical_Bearing", "Clockwork_Bearing", "Windmill_Bearing"};
         test.later(6 * delay, () -> {
-            test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, Deployer.BLOCK) == prior + 1,
-                "one empty hand returns exactly one machine");
+            test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, Deployer.BLOCK) == prior + 1
+                    && count(bag, part.getItemId()) == gears + 3,
+                "repeating the pickup cannot pay for the hand or its contents twice");
             stance(motion, false);
         });
         for (int i = 0; i < parts.length; i++) {
@@ -880,7 +879,7 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
     private void collectParts(PretendPlayer visitor, Vector3i at, MovementStatesComponent motion,
                               ItemContainer bag, int delay, Runnable restore) {
         String tank = "Kinetic_Fluid_Tank", crafter = "Kinetic_Mechanical_Crafter";
-        int tanks = count(bag, tank), crafters = count(bag, crafter);
+        int tanks = count(bag, tank), crafters = count(bag, crafter), shafts = count(bag, SHAFT);
         stance(motion, true);
         test.place(at.x, at.y, at.z, tank, Direction.UP);
         test.later(delay, () -> {
@@ -906,9 +905,8 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(5 * delay, () -> {
             var station = MechanicalCrafter.at(world, at.x, at.y, at.z);
-            test.expect(station != null && count(bag, crafter) == crafters && new ItemStack(SHAFT).equals(station.item()),
-                "a crafting ingredient stays in the machine");
-            test.place(at.x, at.y, at.z, "air", Direction.UP);
+            test.expect(station == null && count(bag, crafter) == crafters + 1 && count(bag, SHAFT) == shafts + 1,
+                "an uncommitted crafting ingredient returns with the empty machine");
         });
         String press = "Kinetic_Repackager";
         int presses = count(bag, press);
@@ -943,13 +941,19 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
         String[] empty = {crafter, "Kinetic_Millstone", "Kinetic_Mixer", "Kinetic_Depot", "Kinetic_Basin",
             "Kinetic_Chute", "Kinetic_Hose_Pulley", "Kinetic_Spout", "Kinetic_Mechanical_Pump", "Kinetic_Fluid_Pipe",
             "Kinetic_Item_Vault", "Kinetic_Packager", "Kinetic_Stock_Link", "Kinetic_Factory_Gauge", "Kinetic_Postbox",
-            "Kinetic_Timer", "Kinetic_Display_Board", "Kinetic_Mobile_Chest", "Kinetic_Toolbox_Red",
+            "Kinetic_Timer", "Kinetic_Display_Board", "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank", "Kinetic_Toolbox_Red",
+            "Kinetic_Crafting_Plan", "Kinetic_Drafting_Table", "Kinetic_Item_Placard",
             "Signals_Lamp", "Signals_Lever", "Signals_AND", "Signals_Wire", "Signals_Insulated_Lime", "Signals_Repeater"};
         int[] counts = new int[empty.length];
         for (int i = 0; i < empty.length; i++) {
             String id = empty[i];
             int index = i;
             int start = (10 + i * 2) * delay;
+            var tagged = switch (id) {
+                case "Kinetic_Mobile_Chest", "Kinetic_Item_Vault", "Kinetic_Depot", "Kinetic_Basin", "Kinetic_Chute" ->
+                    new ItemStack(SHAFT).withMetadata("WrenchTest", Codec.STRING, id);
+                default -> null;
+            };
             test.later(start, () -> {
                 counts[index] = count(bag, id);
                 test.place(at.x, at.y, at.z, id, Direction.UP);
@@ -959,10 +963,28 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
                         "stock the toolbox before packing it with the wrench");
                 }
             });
-            test.later(start + delay, () -> click(visitor, at, true, "request pickup of " + id));
+            test.later(start + delay, () -> {
+                if (tagged != null) {
+                    var port = ItemLookup.find(world, at.x, at.y, at.z, Direction.UP);
+                    test.expect(port != null && port.insert(tagged, false) == 1, "stock before wrench pickup of " + id);
+                }
+                if ("Kinetic_Mobile_Tank".equals(id)) {
+                    var hold = com.hytaleinfinite.kinetic.mobile.MobileHold.at(world, at.x, at.y, at.z);
+                    test.expect(hold != null && hold.fluidPort(null).insert("Water", 425, false) == 425,
+                        "part-fill a sealable tank before pickup");
+                }
+                click(visitor, at, true, "request pickup of " + id);
+            });
             test.later(start + 2 * delay - 1, () -> {
                 test.expect(Blocks.isClear(Blocks.type(world, at.x, at.y, at.z)) && count(bag, id) == counts[index] + 1,
                     "collect exactly one " + id);
+                if (tagged != null) test.expect(Containers.stacks(bag).stream().filter(tagged::equals).count() == 1,
+                    "one tagged shaft recovered from " + id);
+                if ("Kinetic_Mobile_Tank".equals(id)) {
+                    test.expect(Containers.stacks(bag).stream().map(com.hytaleinfinite.kinetic.mobile.MobileHold::stored)
+                        .filter(s -> s != null && s.amount() == 425 && "Water".equals(s.fluid())).count() == 1,
+                        "one sealed mobile tank carries its exact liquid back to the inventory");
+                }
                 if (id.startsWith(Toolbox.PREFIX)) {
                     test.expect(Containers.stacks(bag).stream().filter(s -> id.equals(s.getItemId())).map(Toolbox::packed)
                         .filter(b -> b != null && b.count(0) == 7).count() == 1,

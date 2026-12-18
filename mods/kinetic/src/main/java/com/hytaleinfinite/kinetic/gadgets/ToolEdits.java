@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.side.WrenchInteraction;
@@ -65,6 +66,9 @@ final class ToolEdits {
                     var at = edit.at();
                     var press = Freight.at(world, at.x, at.y, at.z);
                     if (press == null || plan.edits().size() != 1 || !press.collectPress(
+                        () -> write(world, edit, edit.after()), stack -> give(hand, bag, edit.pos(), stack))) break;
+                } else if (edit.after().empty() && WrenchInteraction.ID.equals(settings.id())) {
+                    if (plan.edits().size() != 1 || !ScatterOnBreak.collect(world, edit.pos(),
                         () -> write(world, edit, edit.after()), stack -> give(hand, bag, edit.pos(), stack))) break;
                 } else if (!write(world, edit, edit.after())) break;
             }
@@ -161,7 +165,8 @@ final class ToolEdits {
 
     private static void recover(GadgetHand hand, ItemContainer bag, ToolPlan.Edit edit) {
         var prior = edit.before();
-        // ToolboxTracker pays the single shell with its live drawer contents on actual removal.
+        // The removal observers already paid the shell with its drawers or sealed liquid.
+        if (com.hytaleinfinite.kinetic.mobile.MobileWorkshop.TANK.equals(prior.id())) return;
         if (prior.id().startsWith(com.hytaleinfinite.kinetic.workshop.Toolbox.PREFIX)) return;
         if (ToolPlan.wrenchable(prior.id())) {
             give(hand, bag, edit.pos(), new ItemStack(prior.id()));

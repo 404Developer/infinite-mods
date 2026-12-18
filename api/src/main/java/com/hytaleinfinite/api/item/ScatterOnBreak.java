@@ -14,7 +14,11 @@ import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.annotation.Nonnull;
 import org.joml.Vector3i;
@@ -26,6 +30,44 @@ import org.joml.Vector3i;
  * one is enough: {@code new ScatterOnBreak<>(type, Machine::contents) {}}.
  */
 public abstract class ScatterOnBreak<T extends Component<ChunkStore>> extends RefSystem<ChunkStore> {
+    private record Pickup(World world, long pos, List<ItemStack> drops) {}
+    private static final ScopedValue<Pickup> PICKUP = ScopedValue.newInstance();
+
+    /** Redirect the actual removal drops of one block. Neighbour updates keep their own drops.
+     * Inventory listeners must run after the chunk store finishes removing the block entity. */
+    public static boolean collect(World world, long pos, BooleanSupplier change, Consumer<ItemStack> give) {
+        if (!world.isInThread()) return false;
+        var pickup = new Pickup(world, pos, new ArrayList<>());
+        int delivered = 0;
+        try {
+            if (!ScopedValue.where(PICKUP, pickup).call(change::getAsBoolean)) return false;
+            while (delivered < pickup.drops.size()) {
+                give.accept(pickup.drops.get(delivered));
+                delivered++;
+            }
+            return true;
+        } finally {
+            if (delivered < pickup.drops.size()) {
+                var rest = List.copyOf(pickup.drops.subList(delivered, pickup.drops.size()));
+                world.execute(() -> DroppedItems.scatter(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), rest));
+            }
+        }
+    }
+
+    /** For removal observers that package their own contents (such as a sealed vessel). */
+    public static void release(World world, Vector3i pos, List<ItemStack> items) {
+        if (items.isEmpty()) return;
+        var pickup = PICKUP.isBound() ? PICKUP.get() : null;
+        if (pickup != null && pickup.world == world && pickup.pos == BlockPos.pack(pos.x, pos.y, pos.z)) {
+            pickup.drops.addAll(items);
+            return;
+        }
+        // Blocks go while the world's entities are being worked through. New ones wait until after.
+        int x = pos.x, y = pos.y, z = pos.z;
+        var drops = List.copyOf(items);
+        world.execute(() -> DroppedItems.scatter(world, x, y, z, drops));
+    }
+
     private final ComponentType<ChunkStore, T> type;
     private final Function<T, List<ItemStack>> contents;
     private final Query<ChunkStore> query;
@@ -64,12 +106,6 @@ public abstract class ScatterOnBreak<T extends Component<ChunkStore>> extends Re
         if (component == null || pos == null) {
             return;
         }
-        List<ItemStack> items = List.copyOf(contents.apply(component));
-        if (items.isEmpty()) {
-            return;
-        }
-        // Blocks go while the world's entities are being worked through: new ones wait until after.
-        World world = commandBuffer.getExternalData().getWorld();
-        world.execute(() -> DroppedItems.scatter(world, pos.x, pos.y, pos.z, items));
+        release(commandBuffer.getExternalData().getWorld(), pos, contents.apply(component));
     }
 }

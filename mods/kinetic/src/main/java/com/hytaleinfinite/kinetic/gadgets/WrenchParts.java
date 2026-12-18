@@ -61,6 +61,7 @@ final class WrenchParts {
         "Glass_Fluid_Pipe", "Encased_Fluid_Pipe", "Filtered_Fluid_Pipe", "Industrial_Filter", "Item_Drain", "Spout", "Apiary", "Cauldron",
         "Millstone", "Mixer", "Basin", "Burner", "Ember_Cage", "Depot", "Chute", "Smart_Chute", "Item_Vault", "Item_Hatch",
         "Belt_Tunnel", "Filtered_Funnel", "Funnel", "Sorting_Tunnel", "Blueprint_Printer", "Symmetry_Mirror",
+        "Crafting_Plan", "Drafting_Table", "Item_Placard",
         "Chain_Station", "Chain_Conveyor", "Chain_Junction", "Delivery_Port", "Packager", "Postbox", "Repackager",
         "Stock_Link", "Stock_Requester", "Factory_Gauge", "Parcel_Filter", "Sale_Table", "Market_Cloth", "Creative_Supply_Crate",
         "Steam_Engine", "Steam_Whistle", "Whistle_Extension", "Boiler_Gauge", "Analog_Lever", "Powered_Latch", "Pulse_Extender",
@@ -130,8 +131,12 @@ final class WrenchParts {
         return AxialRotation.about(face).turn(old, 1);
     }
 
-    /** A turn leaves the exact component attached. A removal also needs empty stores. */
     static boolean allowed(World world, ToolPlan.Edit edit) {
+        return allowed(world, edit, false);
+    }
+
+    /** Only an explicit wrench pickup routes stored items through the removal observer. */
+    static boolean allowed(World world, ToolPlan.Edit edit, boolean pickup) {
         var at = edit.at();
         int x = at.x, y = at.y, z = at.z;
         var type = edit.before().type();
@@ -144,15 +149,15 @@ final class WrenchParts {
         return switch (edit.before().id()) {
             case "Kinetic_Deployer" -> {
                 var hand = Deployer.at(world, x, y, z);
-                yield hand != null && (edit.rotate() || hand.hand() == null && hand.products().isEmpty());
+                yield hand != null && (edit.rotate() || pickup || hand.hand() == null && hand.products().isEmpty());
             }
             case "Kinetic_Mechanical_Saw" -> {
                 var saw = Saws.at(world, x, y, z);
-                yield saw != null && saw.contents().isEmpty();
+                yield saw != null && (pickup || saw.contents().isEmpty());
             }
             case "Kinetic_Crushing_Wheel" -> {
                 var wheel = Crushers.at(world, x, y, z);
-                yield wheel != null && wheel.contents().isEmpty();
+                yield wheel != null && (pickup || wheel.contents().isEmpty());
             }
             case "Kinetic_Weighted_Ejector", "Kinetic_Mechanical_Arm", "Kinetic_Item_Hatch" -> {
                 var machine = HandlingUnit.at(world, x, y, z);
@@ -194,7 +199,7 @@ final class WrenchParts {
             }
             case "Kinetic_Item_Drain" -> {
                 var drain = ItemDrain.at(world, x, y, z);
-                yield drain != null && drain.item() == null && drain.fluidPort(null).amount() == 0;
+                yield drain != null && (pickup || drain.item() == null) && drain.fluidPort(null).amount() == 0;
             }
             case "Kinetic_Spout" -> {
                 var spout = Spout.at(world, x, y, z);
@@ -202,11 +207,11 @@ final class WrenchParts {
             }
             case "Kinetic_Mechanical_Crafter" -> {
                 var crafter = MechanicalCrafter.at(world, x, y, z);
-                yield crafter != null && crafter.idle();
+                yield crafter != null && (pickup ? crafter.canPack() : crafter.idle());
             }
             case "Kinetic_Millstone" -> {
                 var mill = Millstones.at(world, x, y, z);
-                yield mill != null && mill.contents().isEmpty();
+                yield mill != null && (pickup || mill.contents().isEmpty());
             }
             case "Kinetic_Mixer" -> {
                 var mixer = Mixers.at(world, x, y, z);
@@ -214,7 +219,7 @@ final class WrenchParts {
             }
             case "Kinetic_Basin" -> {
                 var basin = Basins.at(world, x, y, z);
-                boolean dry = basin != null && basin.contents().isEmpty();
+                boolean dry = basin != null && (pickup || basin.contents().isEmpty());
                 for (var side : Direction.ALL) if (dry && basin.fluidPort(side).amount() != 0) dry = false;
                 yield dry;
             }
@@ -224,20 +229,20 @@ final class WrenchParts {
             }
             case "Kinetic_Depot" -> {
                 var depot = Depots.at(world, x, y, z);
-                yield depot != null && depot.contents().isEmpty();
+                yield depot != null && (pickup || depot.contents().isEmpty());
             }
             case "Kinetic_Chute", "Kinetic_Smart_Chute" -> {
                 var chute = Chutes.at(world, x, y, z);
-                yield chute != null && chute.isEmpty();
+                yield chute != null && (pickup || chute.isEmpty());
             }
             case "Kinetic_Item_Vault" -> {
                 var vault = ItemVault.at(world, x, y, z);
-                yield vault != null && vault.width() == 1 && vault.length() == 1 && vault.contents().isEmpty();
+                yield vault != null && vault.width() == 1 && vault.length() == 1 && (pickup || vault.contents().isEmpty());
             }
             case "Kinetic_Blueprint_Printer", "Kinetic_Symmetry_Mirror" -> {
                 var station = BlueprintStation.at(world, x, y, z);
                 yield station != null && !station.running() && !station.paused() && !station.working()
-                    && station.contents().isEmpty();
+                    && (pickup || station.contents().isEmpty());
             }
             case "Kinetic_Chain_Station", "Kinetic_Chain_Conveyor", "Kinetic_Chain_Junction" -> {
                 var wheel = ChainNode.at(world, x, y, z);
@@ -258,7 +263,7 @@ final class WrenchParts {
             }
             case "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank" -> {
                 var hold = MobileHold.at(world, x, y, z);
-                yield hold != null && hold.canDismantle();
+                yield hold != null && (pickup ? hold.canPack() : hold.canDismantle());
             }
             default -> true;
         };

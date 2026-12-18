@@ -146,7 +146,8 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     }
 
     /** The load indicator on the block and on its moving model use the same live cargo. */
-    public boolean canDismantle() { return !inTransit && !retired && !filled(); }
+    public boolean canPack() { return !inTransit && !retired; }
+    public boolean canDismantle() { return canPack() && !filled(); }
 
     public boolean filled() {
         return tank ? amount() > 0 : !items.isEmpty();

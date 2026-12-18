@@ -120,9 +120,10 @@ record ToolPlan(long anchor, Block target, String label, List<Edit> edits) {
             return null;
         }
         for (var edit : edits) {
-            if (!ToolSafety.allowed(world, edit)) {
+            boolean pickup = WrenchInteraction.ID.equals(settings.id()) && edit.after().empty() && edits.size() == 1;
+            if (!ToolSafety.allowed(world, edit, pickup)) {
                 hand.tell("Protected, occupied or unsupported at " + BlockPos.toString(edit.pos)
-                    + (wrenchable(target.id()) ? ". Empty the machine and detach supports first." : "."));
+                    + (wrenchable(target.id()) ? ". Check fluids, moving parts and supports." : "."));
                 return null;
             }
         }
