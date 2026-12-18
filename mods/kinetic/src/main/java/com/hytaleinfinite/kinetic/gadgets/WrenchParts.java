@@ -66,7 +66,7 @@ final class WrenchParts {
         "Steam_Engine", "Steam_Whistle", "Whistle_Extension", "Boiler_Gauge", "Analog_Lever", "Powered_Latch", "Pulse_Extender",
         "Pulse_Repeater", "Timer", "Toggle_Latch", "Display_Link", "Indicator_Lamp", "Number_Tube", "Smart_Observer",
         "Wireless_Link", "Workshop_Bell", "Veil_Bell", "Clock", "Surprise_Clock", "Display_Board", "Threshold_Switch",
-        "Toolbox_Blue", "Toolbox_Brass", "Toolbox_Green", "Toolbox_Red", "Mobile_Chest", "Mobile_Tank",
+        "Mobile_Chest", "Mobile_Tank",
         "Mobile_Deployer", "Mobile_Drill", "Mobile_Harvester", "Mobile_Plough", "Mobile_Roller", "Mobile_Saw",
         "Portable_Fluid_Interface", "Portable_Item_Interface", "Linear_Chassis", "Radial_Chassis", "Adhesive_Block",
         "Gantry_Carriage", "Work_Carriage", "Motion_Control", "Ember_Screen", "Kiln_Screen", "Mist_Screen",
@@ -81,7 +81,7 @@ final class WrenchParts {
 
     static boolean matches(String id) {
         return secondary(id) || WrenchInteraction.part(id) != null
-            || id != null && id.startsWith("Kinetic_") && MACHINES.contains(id.substring(8));
+            || id != null && id.startsWith("Kinetic_") && (MACHINES.contains(id.substring(8)) || Toolbox.TINTS.containsValue(id));
     }
 
     static boolean secondary(String id) {
@@ -140,6 +140,7 @@ final class WrenchParts {
         if (WrenchInteraction.part(edit.before().id()) != null) return true;
         if (edit.rotate() && (KineticPlacement.decide(world, type, at, edit.after().rotation(), null, null, true).refusal() != null
                 || !BlockMotion.canStand(world, edit.pos(), type, edit.after().rotation()))) return false;
+        if (Toolbox.TINTS.containsValue(edit.before().id())) return Toolbox.at(world, x, y, z) != null;
         return switch (edit.before().id()) {
             case "Kinetic_Deployer" -> {
                 var hand = Deployer.at(world, x, y, z);
@@ -254,10 +255,6 @@ final class WrenchParts {
             case "Kinetic_Steam_Engine", "Kinetic_Steam_Whistle", "Kinetic_Boiler_Gauge" -> {
                 var fitting = SteamPower.at(world, x, y, z);
                 yield fitting != null && fitting.detached();
-            }
-            case "Kinetic_Toolbox_Blue", "Kinetic_Toolbox_Brass", "Kinetic_Toolbox_Green", "Kinetic_Toolbox_Red" -> {
-                var toolbox = Toolbox.at(world, x, y, z);
-                yield toolbox != null;
             }
             case "Kinetic_Mobile_Chest", "Kinetic_Mobile_Tank" -> {
                 var hold = MobileHold.at(world, x, y, z);

@@ -1,0 +1,122 @@
+{
+  "TranslationProperties": {
+    "Name": "kinetic.items.Kinetic_Toolbox_Pink.name",
+    "Description": "kinetic.items.Kinetic_Toolbox_Pink.description"
+  },
+  "Categories": [
+    "Infinite.Logistics"
+  ],
+  "Icon": "Icons/ItemsGenerated/Kinetic_Toolbox_Pink.png",
+  "IconProperties": {
+    "Scale": 0.6,
+    "Rotation": [
+      22.5,
+      45,
+      22.5
+    ],
+    "Translation": [
+      0,
+      -8
+    ]
+  },
+  "MaxStack": 1,
+  "PlayerAnimationsId": "Block",
+  "Model": "Items/Infinite/Kinetic/Toolbox_Pink_Held.blockymodel",
+  "Texture": "Items/Infinite/Kinetic/Toolbox_Pink_Held.png",
+  "Scale": 1.0,
+  "Recipe": {
+    "Input": [
+      {
+        "ResourceTypeId": "Wood_Planks",
+        "Quantity": 4
+      },
+      {
+        "ItemId": "Kinetic_Cogwheel",
+        "Quantity": 1
+      },
+      {
+        "ItemId": "Kinetic_Plate_Gold",
+        "Quantity": 2
+      },
+      {
+        "ItemId": "Ingredient_Crystal_Pink",
+        "Quantity": 1
+      }
+    ],
+    "OutputQuantity": 1,
+    "BenchRequirement": [
+      {
+        "Type": "Crafting",
+        "Id": "Workbench",
+        "Categories": [
+          "Workbench_Tinkering"
+        ]
+      }
+    ]
+  },
+  "Tags": {
+    "Infinite": [
+      "ItemPort"
+    ]
+  },
+  "BlockType": {
+    "Material": "Solid",
+    "DrawType": "Model",
+    "Opacity": "Transparent",
+    "VariantRotation": "NESW",
+    "CustomModel": "Blocks/Infinite/Kinetic/Workshop/Toolbox.blockymodel",
+    "CustomModelTexture": [
+      {
+        "Texture": "Blocks/Infinite/Kinetic/Workshop/Toolbox_Pink.png",
+        "Weight": 1
+      }
+    ],
+    "BlockSoundSetId": "Metal",
+    "BlockParticleSetId": "Metal",
+    "ParticleColor": "#E2758D",
+    "HitboxType": "Kinetic_Toolbox",
+    "InteractionHitboxType": "Kinetic_Toolbox",
+    "Gathering": {
+      "Breaking": {
+        "GatherType": "Benches",
+        "DropList": "Empty"
+      }
+    },
+    "BlockEntity": {
+      "Components": {
+        "KineticToolbox": {
+          "Item": "Kinetic_Toolbox_Pink"
+        }
+      }
+    },
+    "InteractionHint": "kinetic.interactionHints.toolbox",
+    "Interactions": {
+      "Use": {
+        "RequireNewClick": true,
+        "Interactions": [
+          {
+            "Type": "KineticToolboxUse"
+          }
+        ]
+      }
+    },
+    "State": {
+      "Definitions": {
+        "Open": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Workshop/Toolbox_Open.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "HitboxType": "Kinetic_Toolbox_Open",
+          "InteractionHitboxType": "Kinetic_Toolbox_Open"
+        },
+        "Closing": {
+          "CustomModelAnimation": "Blocks/Infinite/Kinetic/Workshop/Toolbox_Closing.blockyanim",
+          "CustomModelAnimationSpeed": 1,
+          "Looping": false,
+          "HitboxType": "Kinetic_Toolbox_Open",
+          "InteractionHitboxType": "Kinetic_Toolbox_Open"
+        }
+      }
+    }
+  }
+}

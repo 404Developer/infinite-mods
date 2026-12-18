@@ -26,8 +26,7 @@ import org.joml.Vector3i;
 public record RecipeBoard(String id, ItemStack product, List<ItemStack> cost) {
     private static final Set<String> TOOLS = Set.of("Kinetic_Blueprint", "Kinetic_Blueprint_Printer",
         "Kinetic_Symmetry_Mirror", "Kinetic_Extension_Grip", "Kinetic_Work_Clipboard", "Kinetic_Engineer_Goggles",
-        "Kinetic_Polishing_Cloth", "Kinetic_Toolbox_Red", "Kinetic_Toolbox_Blue", "Kinetic_Toolbox_Green",
-        "Kinetic_Toolbox_Brass", "Kinetic_Shaft", "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel",
+        "Kinetic_Polishing_Cloth", "Kinetic_Shaft", "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel",
         "Kinetic_Gearbox", "Kinetic_Depot", "Kinetic_Belt", "Kinetic_Item_Vault", "Kinetic_Analog_Lever",
         "Kinetic_Timer", "Kinetic_Pulse_Repeater", "Kinetic_Pulse_Extender");
 
@@ -40,7 +39,8 @@ public record RecipeBoard(String id, ItemStack product, List<ItemStack> cost) {
                 || !Float.isFinite(recipe.getTimeSeconds()) || recipe.getTimeSeconds() > 30) return null;
         var primary = recipe.getPrimaryOutput();
         var result = primary.getItemId();
-        if (result == null || result.length() > 192 || !(result.startsWith("Kinetic_Riveted_") || TOOLS.contains(result))
+        if (result == null || result.length() > 192 || !(result.startsWith("Kinetic_Riveted_") || TOOLS.contains(result)
+                || com.hytaleinfinite.kinetic.workshop.Toolbox.TINTS.containsValue(result))
                 || primary.getQuantity() <= 0 || primary.getMetadata() != null && !primary.getMetadata().isEmpty()
                 || recipe.isRestrictedByBenchTierLevel("Workbench", 1)) return null;
         var outputs = recipe.getOutputs();

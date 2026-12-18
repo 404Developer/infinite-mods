@@ -328,9 +328,77 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
                     "the alternate key can also pick a block from a drawer");
                 Blocks.place(world, target.x, target.y, target.z, "air", RotationTuple.NONE);
                 head.setRotation(old);
-                hotbar.setActiveSlot(active, actor, store);
-                finish.run();
+                short chosen = hotbar.getActiveSlot();
+                paint(visitor, bar, chosen, () -> {
+                    hotbar.setActiveSlot(active, actor, store);
+                    finish.run();
+                });
             });
+        });
+    }
+
+    private void paint(PretendPlayer visitor, ItemContainer bar, short slot, Runnable finish) {
+        test.expect(Toolbox.TINTS.size() == 17 && java.util.Set.copyOf(Toolbox.TINTS.values()).size() == 17,
+            "sixteen colours and brass have separate pigments and shells");
+        Toolbox.TINTS.forEach((material, id) -> test.expect(new ItemStack(material).isValid() && new ItemStack(id).isValid(),
+            "live ingredients for " + id));
+        var box = box();
+        if (!test.expect(box != null && box.mode() == SideMode.OFF, "a named, automation-disabled box to paint")) {
+            finish.run();
+            return;
+        }
+        var shafts = new ItemStack("Kinetic_Shaft", 19);
+        test.expect(shafts.equals(bar.getItemStack(slot)), "reuse the single stack picked from the box");
+        var rotation = Blocks.rotation(world, at.x, at.y, at.z);
+        visitor.open(ToolboxPage.open(visitor.ref(), world, at));
+        test.later(5, () -> visitor.click("Store"));
+        test.later(10, () -> {
+            test.expect(box.count(0) == 19, "store real shafts in a box ready for a new finish");
+            visitor.click("Link");
+        });
+        var ref = visitor.ref().getReference();
+        var links = ref.getStore().getComponent(ref, ToolboxLinks.type());
+        var paint = new ItemStack("Plant_Flower_Common_Lime", 2);
+        short brush = (short) ((slot + 1) % bar.getCapacity());
+        test.later(15, () -> {
+            put(bar, brush, paint);
+            visitor.click("Belt", brush, false);
+        });
+        test.later(20, () -> {
+            test.expect(visitor.text("TintText").equals("Paint Lime"), "preview the chosen finish before spending a tint");
+            visitor.click("Tint");
+        });
+        test.later(25, () -> {
+            var now = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
+            test.expect(now != null && "Kinetic_Toolbox_Lime".equals(now.getId()) && box() == box
+                && paint.withQuantity(1).equals(bar.getItemStack(brush)) && box.mode() == SideMode.OFF
+                && "Bridge kit".equals(visitor.text("Title")) && rotation.equals(Blocks.rotation(world, at.x, at.y, at.z)),
+                "one pigment repaints in place and keeps name, facing, automation and component · " + visitor.text("Notice"));
+            test.expect(links.size() == 1 && shafts.equals(bar.getItemStack(slot)), "the existing supply link survives");
+            visitor.click("Tint");
+        });
+        test.later(30, () -> {
+            test.expect(paint.withQuantity(1).equals(bar.getItemStack(brush)), "repeating the same colour costs nothing");
+            visitor.click("Return");
+        });
+        test.later(35, () -> {
+            test.expect(links.size() == 0 && box.count(0) == 19, "return stock through the repainted screen · " + box.count(0) + " / " + visitor.text("Notice"));
+            visitor.click("Close");
+        });
+        test.later(40, () -> take(visitor));
+        test.later(45, () -> {
+            var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
+            int shells = 0;
+            for (short i = 0; i < bag.getCapacity(); i++) {
+                var stack = bag.getItemStack(i);
+                if (ItemStack.isEmpty(stack) || !stack.getItemId().startsWith(Toolbox.PREFIX)) continue;
+                var saved = Toolbox.packed(stack);
+                test.expect("Kinetic_Toolbox_Lime".equals(stack.getItemId()) && saved != null && saved.count(0) == 19,
+                    "recoloured shell carries the stock on pickup");
+                shells++;
+            }
+            test.expect(shells == 1, "no duplicate shell on repaint");
+            finish.run();
         });
     }
 }

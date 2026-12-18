@@ -55,8 +55,8 @@ final class WorkshopReadings {
                 default -> null;
             };
         });
-        for (String colour : List.of("Red", "Blue", "Green", "Brass")) {
-            SignalReadings.register("Kinetic_Toolbox_" + colour, (world, x, y, z, kind) -> {
+        for (String id : Toolbox.TINTS.values()) {
+            SignalReadings.register(id, (world, x, y, z, kind) -> {
                 var box = Toolbox.at(world, x, y, z);
                 return box == null || kind != Kind.ITEMS ? null : fill(box.contents(), Toolbox.DRAWERS * Toolbox.STACKS);
             });

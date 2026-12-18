@@ -17,8 +17,45 @@ COMMON = ROOT / "Common"
 ITEMS = ROOT / "Server/Item/Items/Infinite"
 BLOCKS = "Blocks/Infinite/Kinetic/Workshop/"
 GREEN = px.METALS["Thorium"]
-PALETTE = px.KINETIC + (GREEN,)
-FINISHES = {"Red": RED, "Blue": COBALT, "Green": GREEN, "Brass": BRASS}
+FINISHES = {
+    "Red": RED,
+    "Blue": COBALT,
+    "Green": GREEN,
+    "Brass": BRASS,
+    "Black": GRAPHITE,
+    "Brown": px.Ramp("Brown Enamel", ["#281611", "#44241D", "#774127", "#985739", "#C08653"], 2),
+    "Cyan": TEAL,
+    "Gray": STEEL,
+    "Light_Blue": px.Ramp("Light Blue Enamel", ["#14305A", "#1D5881", "#398EC4", "#62B5E0", "#9BDAEB"], 2),
+    "Light_Gray": px.PEARL,
+    "Lime": px.Ramp("Lime Enamel", ["#215019", "#4C8120", "#7FAB24", "#A4D149", "#CAE375"], 2),
+    "Magenta": px.Ramp("Magenta Enamel", ["#4D1645", "#7C2068", "#AF358D", "#D95DB2", "#EC8ECA"], 2),
+    "Orange": px.Ramp("Orange Enamel", ["#723409", "#AA4613", "#DF6B18", "#FA953C", "#FFC165"], 2),
+    "Pink": px.Ramp("Pink Enamel", ["#732E42", "#AE475D", "#E2758D", "#F599A9", "#F8C5CE"], 2),
+    "Purple": px.Ramp("Purple Enamel", ["#311345", "#522371", "#803DA0", "#A860C2", "#CA95DF"], 2),
+    "White": IVORY,
+    "Yellow": px.Ramp("Yellow Enamel", ["#8B500B", "#B87F13", "#ECBA12", "#FFDF50", "#FFF19A"], 2),
+}
+TINTS = {
+    "Red": "Ingredient_Crystal_Red",
+    "Blue": "Ingredient_Crystal_Blue",
+    "Green": "Ingredient_Crystal_Green",
+    "Brass": "Ingredient_Bar_Copper",
+    "Black": "Ingredient_Charcoal",
+    "Brown": "Ingredient_Bar_Bronze",
+    "Cyan": "Ingredient_Crystal_Cyan",
+    "Gray": "Ingredient_Bar_Iron",
+    "Light_Blue": "Plant_Flower_Common_Blue",
+    "Light_Gray": "Plant_Flower_Common_Grey",
+    "Lime": "Plant_Flower_Common_Lime",
+    "Magenta": "Plant_Flower_Common_Violet",
+    "Orange": "Plant_Flower_Common_Orange",
+    "Pink": "Ingredient_Crystal_Pink",
+    "Purple": "Ingredient_Crystal_Purple",
+    "White": "Ingredient_Crystal_White",
+    "Yellow": "Ingredient_Crystal_Yellow",
+}
+PALETTE = px.KINETIC + (GREEN,) + tuple(t for t in FINISHES.values() if t not in px.KINETIC and t != GREEN)
 LENS, GOGGLES, HELMET = "Polished_Lens", "Engineer_Goggles", "Diving_Helmet"
 CLIPBOARD, CLOTH, GRIP = "Work_Clipboard", "Polishing_Cloth", "Extension_Grip"
 
@@ -33,7 +70,7 @@ RECIPES = {
            ("Kinetic_Plate_Bronze", 2), ("Ingredient_Leather_Light", 1)],
 }
 for finish in FINISHES:
-    tint = "Ingredient_Bar_Copper" if finish == "Brass" else "Ingredient_Crystal_" + finish
+    tint = TINTS[finish]
     RECIPES["Toolbox_" + finish] = [("Wood_Planks", 4), ("Kinetic_Cogwheel", 1),
                                     ("Kinetic_Plate_Gold", 2), (tint, 1)]
 
@@ -729,7 +766,8 @@ def toolboxes():
     mesh_path = BLOCKS + "Toolbox.blockymodel"
     mesh = None
     for finish, ramp in FINISHES.items():
-        b._made[0] = 73510
+        # Shift the enamel grain for the brighter five-tone paints on the wide lid.
+        b._made[0] = 73510 if ramp in px.KINETIC + (GREEN, px.PEARL) else 73511
         name = "Toolbox_" + finish
         model = Model([Node("Toolbox", rot=quat("y", 180), children=toolbox(ramp).nodes)])
         data = item(name, model, "Logistics", 148, 27, box=True)

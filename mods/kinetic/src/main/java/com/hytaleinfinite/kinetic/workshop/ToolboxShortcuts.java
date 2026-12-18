@@ -134,7 +134,7 @@ final class ToolboxShortcuts {
             if (!actor.equals(WorkshopKit.live(world, player))) return;
         }
         if (options.isEmpty()) {
-            player.sendMessage(Message.translation("server.kinetic.toolbox.none"));
+            player.sendMessage(Message.translation("kinetic.toolbox.none"));
             return;
         }
         if (actor.equals(WorkshopKit.live(world, player)) && pages.getCustomPage() == null)

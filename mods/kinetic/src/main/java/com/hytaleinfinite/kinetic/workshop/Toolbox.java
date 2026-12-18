@@ -33,6 +33,24 @@ import javax.annotation.Nullable;
 public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort {
     public static final String ID = "KineticToolbox";
     public static final String PREFIX = "Kinetic_Toolbox_";
+    public static final java.util.Map<String, String> TINTS = java.util.Map.ofEntries(
+        java.util.Map.entry("Ingredient_Crystal_Red", PREFIX + "Red"),
+        java.util.Map.entry("Ingredient_Crystal_Blue", PREFIX + "Blue"),
+        java.util.Map.entry("Ingredient_Crystal_Green", PREFIX + "Green"),
+        java.util.Map.entry("Ingredient_Bar_Copper", PREFIX + "Brass"),
+        java.util.Map.entry("Ingredient_Charcoal", PREFIX + "Black"),
+        java.util.Map.entry("Ingredient_Bar_Bronze", PREFIX + "Brown"),
+        java.util.Map.entry("Ingredient_Crystal_Cyan", PREFIX + "Cyan"),
+        java.util.Map.entry("Ingredient_Bar_Iron", PREFIX + "Gray"),
+        java.util.Map.entry("Plant_Flower_Common_Blue", PREFIX + "Light_Blue"),
+        java.util.Map.entry("Plant_Flower_Common_Grey", PREFIX + "Light_Gray"),
+        java.util.Map.entry("Plant_Flower_Common_Lime", PREFIX + "Lime"),
+        java.util.Map.entry("Plant_Flower_Common_Violet", PREFIX + "Magenta"),
+        java.util.Map.entry("Plant_Flower_Common_Orange", PREFIX + "Orange"),
+        java.util.Map.entry("Ingredient_Crystal_Pink", PREFIX + "Pink"),
+        java.util.Map.entry("Ingredient_Crystal_Purple", PREFIX + "Purple"),
+        java.util.Map.entry("Ingredient_Crystal_White", PREFIX + "White"),
+        java.util.Map.entry("Ingredient_Crystal_Yellow", PREFIX + "Yellow"));
     public static final int DRAWERS = 8;
     public static final int STACKS = 4;
     static ComponentType<ChunkStore, Toolbox> type;
@@ -352,7 +370,7 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
                 lines.add(label(i));
             }
         }
-        lines.add("F to store or take · Wrench to select · Crouch + wrench for automation");
+        lines.add("F to store or open drawers · Wrench to select · Crouch + wrench for automation");
         lines.add("Crouch + F to link or unlink a hotbar slot · Range 10 blocks");
     }
 

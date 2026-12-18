@@ -245,9 +245,9 @@ $C.@PageOverlay {
     Group #Active7 { Anchor: (Left: 712, Top: 484, Width: 56, Height: 4); Background: #ffcb6e; Visible: false; }
     Group #Supply8 { Anchor: (Left: 772, Top: 416, Width: 56, Height: 4); Background: #7cfbe3; Visible: false; }
     Group #Active8 { Anchor: (Left: 772, Top: 484, Width: 56, Height: 4); Background: #ffcb6e; Visible: false; }
-    Group { Anchor: (Left: 20, Top: 504, Width: 200, Height: 48); Background: #db9d56; }
+    Group { Anchor: (Left: 20, Top: 504, Width: 160, Height: 48); Background: #db9d56; }
     Button #Take {
-      Anchor: (Left: 22, Top: 506, Width: 196, Height: 44);
+      Anchor: (Left: 22, Top: 506, Width: 156, Height: 44);
       Style: (
         Default: (Background: #65452b),
         Hovered: (Background: #476977),
@@ -255,14 +255,14 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label {
-      Anchor: (Left: 0, Top: 0, Width: 196, Height: 44);
+      Anchor: (Left: 0, Top: 0, Width: 156, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.toolbox.takeStack;
     }
     }
-    Group { Anchor: (Left: 228, Top: 504, Width: 200, Height: 48); Background: #51717b; }
+    Group { Anchor: (Left: 186, Top: 504, Width: 160, Height: 48); Background: #51717b; }
     Button #Link {
-      Anchor: (Left: 230, Top: 506, Width: 196, Height: 44);
+      Anchor: (Left: 188, Top: 506, Width: 156, Height: 44);
       Style: (
         Default: (Background: #16323d),
         Hovered: (Background: #476977),
@@ -270,14 +270,14 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label #LinkText {
-      Anchor: (Left: 0, Top: 0, Width: 196, Height: 44);
+      Anchor: (Left: 0, Top: 0, Width: 156, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #c0fff1, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
     }
-    Group { Anchor: (Left: 436, Top: 504, Width: 200, Height: 48); Background: #51717b; }
+    Group { Anchor: (Left: 352, Top: 504, Width: 160, Height: 48); Background: #51717b; }
     Button #Store {
-      Anchor: (Left: 438, Top: 506, Width: 196, Height: 44);
+      Anchor: (Left: 354, Top: 506, Width: 156, Height: 44);
       Style: (
         Default: (Background: #16323d),
         Hovered: (Background: #476977),
@@ -285,14 +285,14 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label {
-      Anchor: (Left: 0, Top: 0, Width: 196, Height: 44);
+      Anchor: (Left: 0, Top: 0, Width: 156, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #c0fff1, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.toolbox.storeSlot;
     }
     }
-    Group { Anchor: (Left: 644, Top: 504, Width: 200, Height: 48); Background: #51717b; }
+    Group { Anchor: (Left: 518, Top: 504, Width: 160, Height: 48); Background: #51717b; }
     Button #Return {
-      Anchor: (Left: 646, Top: 506, Width: 196, Height: 44);
+      Anchor: (Left: 520, Top: 506, Width: 156, Height: 44);
       Style: (
         Default: (Background: #16323d),
         Hovered: (Background: #476977),
@@ -300,9 +300,24 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label {
-      Anchor: (Left: 0, Top: 0, Width: 196, Height: 44);
+      Anchor: (Left: 0, Top: 0, Width: 156, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #c0fff1, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.toolbox.return;
+    }
+    }
+    Group { Anchor: (Left: 684, Top: 504, Width: 160, Height: 48); Background: #51717b; }
+    Button #Tint {
+      Anchor: (Left: 686, Top: 506, Width: 156, Height: 44);
+      Style: (
+        Default: (Background: #16323d),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label #TintText {
+      Anchor: (Left: 0, Top: 0, Width: 156, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #c0fff1, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
     }
     }
     Label #Notice {

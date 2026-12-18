@@ -66,7 +66,7 @@ public final class ToolboxPage extends BlockScreen {
     }
 
     @Override @Nonnull protected List<String> previewGrids() { return GRIDS; }
-    @Override @Nonnull protected List<String> buttons() { return List.of("Take", "Link", "Store", "Return"); }
+    @Override @Nonnull protected List<String> buttons() { return List.of("Take", "Link", "Store", "Return", "Tint"); }
     @Override protected boolean requiresCurrentView(@Nonnull String key) { return true; }
 
     @Override protected void previewClick(@Nonnull String grid, int index, boolean right) {
@@ -90,6 +90,10 @@ public final class ToolboxPage extends BlockScreen {
         var sample = box.first(drawer);
         var held = bar.getItemStack(slot);
         boolean linked = links != null && links.matches(world, pos, box, slot);
+        if ("Tint".equals(button)) {
+            notice = ToolboxPaint.apply(world, actor, pos, box, bar, slot, held, this::isThere);
+            return;
+        }
         if ("Link".equals(button)) {
             if (linked) {
                 links.unlink(slot);
@@ -144,13 +148,16 @@ public final class ToolboxPage extends BlockScreen {
     }
 
     @Override protected void show(@Nonnull View view) {
-        view.text("#Title", box.name(playerRef.getLanguage()));
         view.text("#Position", x + ", " + y + ", " + z);
     }
 
     @Override protected void showLive(@Nonnull View view) {
         var links = actor.getStore().getComponent(actor, ToolboxLinks.type);
         var selected = links != null && links.matches(world, pos, box, slot);
+        view.text("#Title", box.name(playerRef.getLanguage()));
+        var pigment = bar.getItemStack(slot);
+        String tint = ItemStack.isEmpty(pigment) ? null : Toolbox.TINTS.get(pigment.getItemId());
+        view.text("#TintText", tint == null ? "Repaint" : "Paint " + tint.substring(Toolbox.PREFIX.length()).replace('_', ' '));
         view.text("#LinkText", selected ? "Unlink slot" : "Link slot");
         view.text("#Choice", "Drawer " + (drawer + 1) + "     /     Hotbar " + (slot + 1));
         for (int i = 0; i < Toolbox.DRAWERS; i++) {
