@@ -270,6 +270,28 @@ record GuideSceneTests(SelfTest test) {
                             && GuideScene.frame(lesson, 0, 3).pieces().getLast().name().equals("shot"),
                         "the next-slot potato is loaded before the shot appears");
                 }
+                case "honeycomb" -> test.expect(GuideScene.frame(lesson, 2, 4).pieces().getLast().state().equals("Fill1"),
+                    "the melted honey reaches the tank");
+                case "portions" -> {
+                    for (int i = 0; i < 3; i++) {
+                        test.expect(GuideScene.frame(lesson, i, 2).pieces().stream().anyMatch(p -> p.state().startsWith("Filling"))
+                                && GuideScene.frame(lesson, i, 4).pieces().getLast().item().equals(lesson.steps().get(i).item()),
+                            "the measured pour finishes the displayed item " + i);
+                    }
+                }
+                case "hotcakes" -> test.expect(GuideScene.frame(lesson, 2, 3).pieces().getFirst().state().equals("Hot"),
+                    "the cake reaches the fierce stage");
+                case "flours" -> test.expect(GuideScene.frame(lesson, 2, 1).pieces().stream()
+                        .filter(p -> p.item().equals("Kinetic_Corn_Kernels")).count() == 2
+                        && GuideScene.frame(lesson, 2, 4).pieces().getLast().item().equals("Food_Popcorn"),
+                    "one portion of popcorn uses two kernels");
+                case "pies" -> test.expect(GuideScene.frame(lesson, 1, 1).pieces().stream()
+                        .filter(p -> p.item().equals("Plant_Fruit_Apple")).count() == 3,
+                    "the filling uses three apples");
+                case "paperwork" -> test.expect(GuideScene.frame(lesson, 1, 4).pieces().stream()
+                        .filter(p -> p.item().equals("Kinetic_Paper")).count() == 2
+                        && GuideScene.frame(lesson, 1, 4).pieces().getLast().name().equals("water"),
+                    "a pair of wet sheets gives water back");
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();

@@ -203,6 +203,12 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         topics("reinforced", "Capacity_Rune", "Adamantite_Diving_Helmet", "Adamantite_Backtank", "Adamantite_Diving_Boots", "Adamantite_Diving_Gloves");
         topics("produce", "Potato_Cannon", "Power_Rune", "Punch_Rune", "Recovery_Rune", "Looting_Rune");
         topics("dive", "Diving_Gloves");
+        topics("honeycomb", "Honey_Block");
+        topics("portions", "Sweet_Roll", "Glazed_Berries", "Builders_Tea");
+        topics("hotcakes", "Ember_Base", "Ember_Cake");
+        topics("flours", "Rice_Flour", "Potato_Starch", "Corn_Kernels");
+        topics("pies", "Cornmeal", "Pie_Crust", "Raw_Apple_Pie", "Raw_Meat_Pie", "Raw_Pumpkin_Pie");
+        topics("paperwork", "Paper_Pulp", "Paper");
         var belt = GuideBook.topic(GuideBook.LESSONS, "Kinetic_Belt");
         test.expect(belt != null && "belt".equals(belt.key())
                 && GuideBook.topic(List.of(), "Kinetic_Belt") == null

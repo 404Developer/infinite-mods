@@ -121,6 +121,12 @@ public final class GuideBook {
             case "Kinetic_Capacity_Rune", "Kinetic_Adamantite_Diving_Helmet", "Kinetic_Adamantite_Backtank", "Kinetic_Adamantite_Diving_Boots", "Kinetic_Adamantite_Diving_Gloves" -> "reinforced";
             case "Kinetic_Potato_Cannon", "Kinetic_Power_Rune", "Kinetic_Punch_Rune", "Kinetic_Recovery_Rune", "Kinetic_Looting_Rune" -> "produce";
             case "Kinetic_Diving_Gloves" -> "dive";
+            case "Kinetic_Honey_Block" -> "honeycomb";
+            case "Kinetic_Sweet_Roll", "Kinetic_Glazed_Berries", "Kinetic_Builders_Tea" -> "portions";
+            case "Kinetic_Ember_Base", "Kinetic_Ember_Cake" -> "hotcakes";
+            case "Kinetic_Rice_Flour", "Kinetic_Potato_Starch", "Kinetic_Corn_Kernels" -> "flours";
+            case "Kinetic_Cornmeal", "Kinetic_Pie_Crust", "Kinetic_Raw_Apple_Pie", "Kinetic_Raw_Meat_Pie", "Kinetic_Raw_Pumpkin_Pie" -> "pies";
+            case "Kinetic_Paper_Pulp", "Kinetic_Paper" -> "paperwork";
             default -> construction(block);
         };
         Lesson first = null;
@@ -1308,6 +1314,60 @@ public final class GuideBook {
                 "Put a Power Rune in the next slot and right-click the cannon. Each level adds one damage per pellet up to V. Punch increases knockback up to II."),
             step("Recovery_Rune", "Recover",
                 "Recovery adds 25% per level to drop one round on a direct creature hit. Looting can add materials on a defeat. Both stop at III.")),
+        lesson("honeycomb", "Store a harvest", Section.PRODUCTION, Scene.HEAT,
+            "honey block recover storage honey bottle liquid press heated mixing compact",
+            "Keep space in the receiving tank for all 1,000 mB before melting a block.",
+            step("Honey_Bottle", "Gather",
+                "Empty four Honey Bottles into an Item Drain. Pipe the 1,000 mB of honey to a Basin. You can also pump from an Apiary."),
+            step("Honey_Block", "Compact",
+                "Drive a Press two blocks above the Basin. Each full bucket of honey yields one Honey Block. Take it out to store or place it."),
+            step("Mixer", "Recover",
+                "Place a lit Burner under a Basin and drive a Mixer two blocks above it. Feed in one Honey Block and collect 1,000 mB of liquid honey.")),
+        lesson("portions", "Measure a pour", Section.PRODUCTION, Scene.PIPE,
+            "spout depot chocolate berries sweet roll milk bottle builders tea apple leaves",
+            "Place the Spout two blocks above the Depot and pump the matching liquid into it.",
+            step("Sweet_Roll", "Glaze",
+                "Place a Grain Roll on the Depot. Use 250 mB of milk for a Sweet Roll."),
+            step("Glazed_Berries", "Coat",
+                "Switch the supply to liquid chocolate. Each portion of red berries takes 100 mB."),
+            step("Builders_Tea", "Brew",
+                "Heat two Apple Leaves with 500 mB each of milk and water in a Mixer. Bottle 250 mB from the 1,000 mB batch for three minutes of stronger mining hits.")),
+        lesson("hotcakes", "Fuel a hot batch", Section.PRODUCTION, Scene.HEAT,
+            "ember base cake burner fierce heat lava charcoal fuel grain press compact",
+            "The Spout dispenses one quarter of a bucket per base. Supply the lava through a pipe.",
+            step("Ember_Base", "Base",
+                "Put one Grain Mix and two Charcoal into a Basin. Drive a Press overhead to compact them into an Ember Base."),
+            step("Ember_Cake", "Finish",
+                "Put the base on a Depot. Set a Spout two blocks above it and supply 250 mB of lava. Collect the Ember Cake."),
+            step("Burner", "Heat",
+                "Feed the finished cake to a Burner for fierce heat. Check the flame before starting a recipe that requires this stage.")),
+        lesson("flours", "From grain to dough", Section.PRODUCTION, Scene.FARM,
+            "wash mist smoke ember meal rice flour potato starch dough bread corn kernels popcorn",
+            "Use a Mist Screen to wash and an Ember Screen to smoke. A Kiln Screen is too hot.",
+            step("Rice_Flour", "Rice",
+                "Mill four portions of rice. Set the Rice Flour in washing air to make dough. Move the dough into smoke for bread."),
+            step("Potato_Starch", "Potato",
+                "Mill five potatoes for Potato Starch. Wash it into dough and smoke the dough to bake bread."),
+            step("Corn_Kernels", "Pop",
+                "Mill four ears of corn. Keep the meal for pie crust. Smoke the two Corn Kernels together on a Depot to make popcorn.")),
+        lesson("pies", "Bake a pie", Section.PRODUCTION, Scene.HEAT,
+            "farm crust cornmeal washing mixing spices apple pumpkin wildmeat meat raw pie smoking",
+            "Add spices to every pie. Swap the apples for a pumpkin or raw wildmeat with salt.",
+            step("Cornmeal", "Crust",
+                "Mill four ears of corn. Wash the Cornmeal in air from a Mist Screen to make a Pie Crust."),
+            step("Pie_Crust", "Filling",
+                "Add one Pie Crust, three apples and spices to a Basin. Turn the Mixer above it for a Raw Apple Pie."),
+            step("Raw_Apple_Pie", "Bake",
+                "Place the raw pie on a Depot in smoky air. A Fan blowing through an Ember Screen bakes all three flavours.")),
+        lesson("paperwork", "Wet paper to tags", Section.PRODUCTION, Scene.PRESS,
+            "paper pulp fibre water basin tag address blueprint copper plate stick link private",
+            "For a Blueprint, combine two sheets with two sticks and a Copper Plate at a Workbench.",
+            step("Paper_Pulp", "Mix",
+                "Mix four Fibre with 1,000 mB of water in a Basin. One batch produces four portions of wet pulp."),
+            step("Paper", "Press",
+                "Compact two pulp at a time with a Press. Each pair makes two sheets and returns 250 mB of water. Pump the water back for reuse."),
+            step("Address_Tag", "Write",
+                "Craft a sheet with a copper bar at a Workbench for an Address Tag. Press F with paper on a Display Board to change its lettering.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",
