@@ -93,6 +93,9 @@ record KineticTankTests(SelfTest test, World world, int x, int y, int z) {
                 && legacy.insert("Water", 5_000, false) == 1_000,
                 "withdrawing old excess restores the configured capacity without losing a drop");
         }
+        test.expect(legacy != null && legacy.extract("Water", 8_000, false) == 8_000
+                && legacy.insert("SelfTest_Coolant", 3_750, false) == 3_750,
+            "switch an emptied tank from water to a registered liquid without a dedicated skin");
         FluidPort top = at(0, 1, 0);
         test.expect(top != null && top.capacity() == 16_000 && top.amount() == 0, "two tank sections hold 16 buckets");
         test.expect(top.insert("Water", 20_000, true) == 16_000 && top.amount() == 0,
@@ -116,6 +119,13 @@ record KineticTankTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Blocks.type(world, x, y, z).getLight() == null, "water emits no light");
         test.expect("Fill8".equals(Blocks.state(world, x, y, z)) && "Fill4".equals(Blocks.state(world, x, y + 1, z)),
             "water reaches the second window after filling the first");
+        var sample = at(4, 0, 2);
+        test.expect("Sample4".equals(Blocks.state(world, x + 4, y, z + 2)) && sample.amount() == 3_750
+                && Inspector.inspect(world, x + 4, y, z + 2).stream().anyMatch(s -> s.contains("Test Coolant")),
+            "a registered liquid uses the neutral window at its own level and the probe names it");
+        test.expect(sample.insert("SelfTest_Sap", 1000, false) == 0 && sample.extract("SelfTest_Sap", 1000, false) == 0
+                && sample.extract("SelfTest_Coolant", 3_750, false) == 3_750 && sample.insert("SelfTest_Sap", 8_000, false) == 8_000,
+            "liquids sharing the neutral window cannot mix or be withdrawn under another name");
         KineticTank top = KineticTank.at(world, x, y + 1, z);
         KineticTank reload = KineticTank.CODEC.decode(KineticTank.CODEC.encode(top, new ExtraInfo()), new ExtraInfo());
         test.expect(reload.storedAmount() == 4_000 && top.clone().storedAmount() == 4_000,
@@ -135,6 +145,9 @@ record KineticTankTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(at(4, 2, 4).capacity() == 24_000 && at(4, 2, 4).amount() == 2_000, "empty sections can rejoin");
         test.expect("Lava".equals(source().fluid()) && FluidLookup.move(source(), at(0, 0, 0), 8_000) == 0,
             "a water tank rejects the lava supply");
+        test.expect("Sample8".equals(Blocks.state(world, x + 4, y, z + 2)) && "SelfTest_Sap".equals(at(4, 0, 2).fluid())
+                && Inspector.inspect(world, x + 4, y, z + 2).stream().anyMatch(s -> s.contains("Test Sap")),
+            "switch between neutral liquids without a stale height or label");
         KineticTanks.wrench(world, x, y, z);
         expand(1);
     }
