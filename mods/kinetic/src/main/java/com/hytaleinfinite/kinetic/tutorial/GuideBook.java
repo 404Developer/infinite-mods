@@ -42,7 +42,7 @@ public final class GuideBook {
 
     private static Step step(String id, String name, String text) {
         String item = id.startsWith("S.") ? "Signals_" + id.substring(2)
-            : id.startsWith("C.") ? "Circuitry_" + id.substring(2) : "Kinetic_" + id;
+            : id.startsWith("C.") ? "Circuitry_" + id.substring(2) : id.startsWith("Infinite_") ? id : "Kinetic_" + id;
         return new Step(item, name, text);
     }
 
@@ -69,6 +69,8 @@ public final class GuideBook {
             case "Kinetic_Belt", "Kinetic_Funnel" -> "belt";
             case "Kinetic_Chute" -> "chutes";
             case "Kinetic_Boiler_Gauge" -> "whistles";
+            case "Kinetic_Mounted_Copper_Backtank", "Kinetic_Mounted_Adamantite_Backtank" -> "dive";
+            case "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel" -> "wrench";
             case "Kinetic_Fluid_Tank" -> "pump";
             case "Kinetic_Pulse_Repeater" -> "sequence";
             case "Kinetic_Chain_Junction" -> "chain";
@@ -680,6 +682,76 @@ public final class GuideBook {
                 "Leave one air block between sockets. Place a chest behind the fixed one. The train pauses while items transfer."),
             step("Portable_Fluid_Interface", "Fluid",
                 "For liquids, use two round sockets, a Mobile Tank on the train and a tank behind the fixed socket. Wrench the tank for loading.")),
+
+        lesson("wrench", "Extend and adjust shafts", Section.POWER, Scene.DRIVE,
+            "wrench setting pick up rotate turn case casing cover extend reach shaft cog cap",
+            "Crouch to place a single shaft. Both bearings on an encased shaft stay connected.",
+            step("Shaft", "Extend",
+                "Aim a second Shaft at the nearer half of a straight run. Use it to keep laying along the axle, up to 16 blocks away."),
+            step("Infinite_Wrench", "Wrench",
+                "Left-click a compatible part to turn it. Crouch and left-click to recover it. Use Ability 1 to choose a direction."),
+            step("Riveted_Casing", "Cover",
+                "Fit a casing to a shaft or cog in place. Right-click a capped end of an encased cog with the Wrench to toggle its shaft socket.")),
+
+        lesson("lens", "See inside a machine", Section.TOOLS, Scene.PRESS,
+            "goggles engineer lens polish look inspect hud overlay crouch air speed",
+            "Wear the goggles on your head. Crouch to see a second level of detail.",
+            step("Polishing_Cloth", "Polish",
+                "Put a Cyan Crystal on a Depot. Right-click it with a Polishing Cloth. A Deployer with the cloth can do this too."),
+            step("Polished_Lens", "Lenses",
+                "Repeat for two Polished Lenses. For loose crystals, hold left-click with the cloth for 1.6 seconds."),
+            step("Engineer_Goggles", "Goggles",
+                "Make Engineer Goggles and wear them. Look at a powered machine to read its speed and load. Check supplies and progress while it runs.")),
+
+        lesson("paddles", "A larger water wheel", Section.POWER, Scene.DRIVE,
+            "water wheel large paddles stream power 4 rpm 512 torque plank wood",
+            "Keep the paddles clear. Water must flow past the outer rim. Use planks with F to change the wood.",
+            step("Water_Wheel", "Small",
+                "First check your flowing stream with a small wheel. The one-block wheel gives 256 SU at 8 RPM by default."),
+            step("Large_Water_Wheel", "Large",
+                "Combine a wheel with eight planks. Leave a three by three opening and run water across the rim for 512 SU at 4 RPM by default."),
+            step("Shaft", "Hub",
+                "Bring the shaft out from the centre. Connect more matching wheels along the axle if you need a larger supply.")),
+
+        lesson("speed", "Check the output", Section.POWER, Scene.GEARS,
+            "speed gauge quick threshold 32 rpm hand crank gear inspection rotate run stress",
+            "Aim the Field Guide at the shaft itself while it runs. A halted or overloaded shaft gives no reading for the goal.",
+            step("Large_Cogwheel", "Input",
+                "Start with a 16 RPM drive on a Large Cogwheel. Leave room for a small gear one block up and one across."),
+            step("Cogwheel", "Output",
+                "Fit a small cog on the diagonal. Both axles must be parallel. The small wheel gives 32 RPM in the opposite direction."),
+            step("Shaft", "Measure",
+                "Extend the small axle with a Shaft and place a Speed Gauge on its end. Check the Shaft while it turns.")),
+
+        lesson("precision", "Assemble a precision drive", Section.PRODUCTION, Scene.PRESS,
+            "automation brass sequence drive precision steps pass toothed disc core cogwheel shaft unfinished loop",
+            "Leave a gap below each working head. Return an Unfinished Drive to the first hand for another pass.",
+            step("Toothed_Disc", "First hand",
+                "Start with a Brass Plate. Power a Deployer two blocks over the work and load a Cogwheel with F. Let the hand fit the gear."),
+            step("Drive_Core", "Next hand",
+                "Send the Toothed Disc to a second Deployer holding a Shaft. The fitted assembly is a Drive Core."),
+            step("Precision_Drive", "Press",
+                "Press the core. By default you repeat the sequence five times. The last press gives an 80% chance of a Precision Drive or returns one part.")),
+
+        lesson("nozzle", "Spread and gather", Section.PRODUCTION, Scene.HEAT,
+            "nozzle radial fan loose gather spread items blast draw suction reverse",
+            "Reverse rotation to gather a spill. Crouch to stand your ground in the current.",
+            step("Fan", "Airflow",
+                "Feed a shaft into the back of a Fan. Test the direction with a few dropped items in front."),
+            step("Fan_Nozzle", "Spread",
+                "Place a Fan Nozzle directly against the front. Outward airflow now scatters loose items in every direction."),
+            step("Gearshift", "Gather",
+                "Run the drive through a Gearshift. Give it a signal to reverse the flow and draw loose items together again.")),
+
+        lesson("dive", "Store air for a dive", Section.TOOLS, Scene.HOIST,
+            "copper helmet pressure diving boots air capacity backtank recharge oxygen weighted suit",
+            "Fit up to three Capacity Runes to a placed tank. Each adds five minutes to its capacity.",
+            step("Copper_Backtank", "Tank",
+                "Right-click to set down a Backtank. Drive it from above to store air. Break it to take the charge with you. Left-click to wear it."),
+            step("Diving_Helmet", "Helmet",
+                "Right-click a turning drive with the helmet for a 15-minute reserve. Wear the helmet and a filled Backtank to use the tank first."),
+            step("Diving_Boots", "Boots",
+                "Equip weighted boots to walk along the bottom and jump higher underwater. On a moving belt the boots help you stand still.")),
 
         lesson("plans", "Print a blueprint", Section.TOOLS, Scene.BUILD,
             "blueprint schematic copy mirror symmetry",

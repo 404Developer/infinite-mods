@@ -16,9 +16,9 @@ record GuideSceneTests(SelfTest test) {
         new MilestoneTests(test).catalogue();
         var book = GuideBook.LESSONS.stream().filter(GuideBook.Lesson::available).toList();
         long core = GuideBook.LESSONS.stream().filter(l -> l.steps().stream()
-            .allMatch(s -> s.item().startsWith("Kinetic_"))).count();
+            .allMatch(s -> s.item().startsWith("Kinetic_") || s.item().equals("Infinite_Wrench"))).count();
         test.expect(core >= 62 && book.size() == core && book.stream().allMatch(l -> GuideScene.supports(l.key())
-                && l.steps().stream().allMatch(s -> s.item().startsWith("Kinetic_"))),
+                && l.steps().stream().allMatch(s -> s.item().startsWith("Kinetic_") || s.item().equals("Infinite_Wrench"))),
             "standalone lessons exclude only the absent Circuitry and Signals chapters · " + book.size());
         for (var lesson : book) for (int i = 0; i < 3; i++) sample(lesson, i);
     }
@@ -34,6 +34,17 @@ record GuideSceneTests(SelfTest test) {
             count++;
             for (int i = 0; i < 3; i++) sample(lesson, i);
             switch (lesson.key()) {
+                case "precision" -> {
+                    test.expect(GuideScene.frame(lesson, 2, 2.5).pieces().stream()
+                        .anyMatch(p -> p.item().equals("Kinetic_Unfinished_Drive"))
+                        && GuideScene.frame(lesson, 2, 22.5).pieces().stream()
+                        .anyMatch(p -> p.item().equals("Kinetic_Precision_Drive")), "show the first and fifth press in the sequence");
+                }
+                case "nozzle" -> {
+                    var start = GuideScene.frame(lesson, 2, 0).pieces().getLast().center();
+                    var end = GuideScene.frame(lesson, 2, 3.75).pieces().getLast().center();
+                    test.expect(end.length() < start.length() / 2, "the nozzle gathers under reverse power");
+                }
                 case "valves" -> {
                     var shut = GuideScene.frame(lesson, 0, .999).pieces();
                     var open = GuideScene.frame(lesson, 0, 1).pieces();
@@ -211,7 +222,7 @@ record GuideSceneTests(SelfTest test) {
         boolean focus = false, changed = false;
         var problems = new HashSet<String>();
         var first = GuideScene.frame(lesson, step, 0);
-        for (double time : new double[]{0, .25, .5, .8, 1, 1.25, 1.5, 2, 2.5, 3.25, 4, 4.625, 5, 6, 8, 12.5, 59.75}) {
+        for (double time : new double[]{0, .25, .5, .8, 1, 1.25, 1.5, 2, 2.5, 3.25, 4, 4.625, 5, 6, 8, 12.5, 22.5, 59.75}) {
             var scene = GuideScene.frame(lesson, step, time);
             if (scene.cue() == null || scene.cue().isBlank() || scene.cue().length() > 94) problems.add("cue");
             var parts = scene.pieces();
