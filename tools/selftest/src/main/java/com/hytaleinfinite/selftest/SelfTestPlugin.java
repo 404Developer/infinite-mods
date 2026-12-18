@@ -7,12 +7,13 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.events.StartWorldEvent;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.tick.WorldTicks;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.annotation.Nonnull;
 
 /** Runs {@link SelfTest} once, in the first world that starts. */
 public final class SelfTestPlugin extends JavaPlugin {
-    private final AtomicBoolean started = new AtomicBoolean();
+    private final AtomicReference<World> first = new AtomicReference<>();
+    private SelfTest test;
 
     public SelfTestPlugin(@Nonnull JavaPluginInit init) {
         super(init);
@@ -38,15 +39,21 @@ public final class SelfTestPlugin extends JavaPlugin {
         getEventRegistry().registerGlobal(EventPriority.LAST, StartWorldEvent.class, event -> {
             String suite = System.getProperty("infinite.test", "");
             if ((suite.startsWith("gate") || suite.equals("stockWorld")) && !"default".equals(event.getWorld().getName())) return;
-            if (started.compareAndSet(false, true)) {
-                World world = event.getWorld();
-                SelfTest test = new SelfTest(world, getLogger());
-                WorldTicks.register(w -> {
-                    if (w == world) {
-                        test.tick();
-                    }
-                });
+            first.compareAndSet(null, event.getWorld());
+        });
+    }
+
+    @Override
+    protected void start() {
+        // The first world may start while dependencies are still enabling their machines.
+        // Register here so assertions always see the completed simulation step.
+        WorldTicks.register(world -> {
+            if (first.get() != world) return;
+            if (test == null) {
+                test = new SelfTest(world, getLogger());
                 test.begin();
+            } else {
+                test.tick();
             }
         });
     }
