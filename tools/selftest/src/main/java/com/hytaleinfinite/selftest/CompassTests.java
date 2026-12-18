@@ -135,9 +135,51 @@ record CompassTests(SelfTest test, World world, int x, int y, int z) {
                 Blocks.place(world, x + d, y, z, "air", TURN);
                 Blocks.place(world, x, y + d, z, "air", TURN);
             }
-            head.setRotation(old);
-            all.clear();
-            if (active != 0) hotbar.setActiveSlot(active, ref, store);
+            bag.clear();
+            fixtures(visitor, bag, () -> {
+                head.setRotation(old);
+                all.clear();
+                if (active != 0) hotbar.setActiveSlot(active, ref, store);
+                then.run();
+            });
+        });
+    }
+
+    private void fixtures(PretendPlayer visitor, ItemContainer bag, Runnable then) {
+        String[] parts = {"Kinetic_Shaft", "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel", "Kinetic_Water_Wheel",
+            "Kinetic_Chain_Conveyor", "Kinetic_Seat", "Kinetic_Hose_Pulley", "Kinetic_Factory_Gauge",
+            "Kinetic_Stock_Requester", "Signals_Lamp", "Furniture_Crude_Stool", "Wood_Softwood_Fence",
+            "Furniture_Crude_Ladder", "Kinetic_Toolbox_Blue"};
+        var source = new Vector3i(x + 3, y, z);
+        var copy = new Vector3i(x - 3, y, z);
+        for (var p : java.util.List.of(source, copy)) Blocks.place(world, p.x, y - 1, z, STONE, TURN);
+        for (int i = 0; i < parts.length; i++) {
+            String id = parts[i];
+            int tick = 2 + i * 7;
+            test.later(tick, () -> {
+                bag.setItemStackForSlot((short) 0, new ItemStack(id));
+                bag.setItemStackForSlot((short) 1, new ItemStack(id));
+                test.expect(BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true),
+                    "place a plain live building item " + id);
+            });
+            test.later(tick + 5, () -> {
+                var type = Blocks.withoutState(Blocks.type(world, copy.x, y, z));
+                test.expect(bag.isEmpty() && type != null && id.equals(type.getId()),
+                    "one additional plain item pays for the reflected " + id + " · " + (type == null ? "missing" : type.getId()));
+                Blocks.place(world, source.x, y, z, "air", TURN);
+                Blocks.place(world, copy.x, y, z, "air", TURN);
+                bag.clear();
+            });
+        }
+        test.later(3 + 7 * parts.length, () -> {
+            var named = new ItemStack("Kinetic_Hose_Pulley").withMetadata("BenchMark", com.hypixel.hytale.codec.Codec.INTEGER, 19);
+            bag.setItemStackForSlot((short) 0, named);
+            test.expect(!BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true)
+                && named.equals(bag.getItemStack((short) 0)), "do not spend customized equipment as plain stock");
+            bag.setItemStackForSlot((short) 0, new ItemStack("Kinetic_Belt_Start"));
+            test.expect(!BuilderEdits.place(world, visitor.ref(), source, TURN, bag, (short) 0, true, () -> true),
+                "a hidden belt end cannot be minted as a single machine");
+            for (var p : java.util.List.of(source, copy)) Blocks.place(world, p.x, y - 1, z, "air", TURN);
             then.run();
         });
     }

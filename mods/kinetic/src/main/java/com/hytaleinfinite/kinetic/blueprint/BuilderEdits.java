@@ -1,6 +1,9 @@
 package com.hytaleinfinite.kinetic.blueprint;
 
+import com.hypixel.hytale.protocol.BlockMaterial;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -10,6 +13,8 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
+import com.hytaleinfinite.api.kinetic.KineticPlacement;
+import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
@@ -20,6 +25,34 @@ import org.joml.Vector3i;
 /** Single-cell edits made from the player's own stock, shared by the extension grip and live mirrors. */
 public final class BuilderEdits {
     private BuilderEdits() {}
+
+    /** Live construction spends an actual plain item and fires a placement event for each copy.
+     * It does not need to serialize the block's state, inventory, seat or machine settings. */
+    static boolean material(String id) {
+        if (BlueprintMaterials.printable(id)) return true;
+        if (id == null || id.length() > 128) return false;
+        var item = Item.getAssetMap().getAsset(id);
+        if (item == null || item.isState() || !item.hasBlockType() || !id.equals(item.getBlockId())
+                || item.getCategories() == null || item.getCategories().length == 0) return false;
+        var block = BlockType.getAssetMap().getAsset(id);
+        if (block == null || block.isUnknown() || block.isState() || !id.equals(block.getId())
+                || block.getMaterial() != BlockMaterial.Solid || block.getFarming() != null
+                || block.getExplosionConfig() != null || block.getDamageToEntities() > 0
+                || block.getFallingBlockSettings() != null || BlockBreaking.hardness(block) < 0) return false;
+        var footprint = Footprint.of(block, RotationTuple.NONE);
+        return footprint != null && footprint.single();
+    }
+
+    static boolean supply(ItemStack stack) {
+        return BlueprintStation.plain(stack) && material(stack.getItemId());
+    }
+
+    private static boolean allowed(World world, Vector3i at, String id, RotationTuple rotation) {
+        long pos = BlockPos.pack(at.x, at.y, at.z);
+        if (!clear(world, at) || !BlueprintMaterials.supported(world, pos, id, rotation)) return false;
+        var block = BlockType.getAssetMap().getAsset(id);
+        return KineticPlacement.decide(world, block, at, rotation, null, null, true).refusal() == null;
+    }
 
     private static boolean clear(World world, Vector3i at) {
         return world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
@@ -46,8 +79,7 @@ public final class BuilderEdits {
         var stack = free == null ? bag.getItemStack(slot) : free;
         int reach = grip ? 12 : 2 * LiveMirror.RADIUS + 1;
         var ref = BlueprintPreview.nearby(world, player, target.x, target.y, target.z, reach);
-        if (ref == null || !BlueprintStation.supply(stack) || !clear(world, target)
-                || !BlueprintMaterials.supported(world, BlockPos.pack(target.x, target.y, target.z), stack.getItemId(), rotation)) return false;
+        if (ref == null || !supply(stack) || !allowed(world, target, stack.getItemId(), rotation)) return false;
 
         var unit = stack.withQuantity(1);
         var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(target), rotation);
@@ -62,8 +94,8 @@ public final class BuilderEdits {
         boolean placed = false;
         boolean attempted = false;
         try {
-            if (free != null && !creative(world, player) || !authorised.getAsBoolean() || !clear(world, target)
-                    || !BlueprintMaterials.supported(world, BlockPos.pack(target.x, target.y, target.z), stack.getItemId(), rotation)) return false;
+            if (free != null && !creative(world, player) || !authorised.getAsBoolean()
+                    || !allowed(world, target, stack.getItemId(), rotation)) return false;
             attempted = true;
             placed = Blocks.place(world, target.x, target.y, target.z, stack.getItemId(), rotation);
             return placed;

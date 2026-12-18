@@ -204,7 +204,7 @@ public final class LiveMirror implements Resource<EntityStore> {
             if (link == null || link.compass == null || !link.compass.breaking() || !link.within(at)) return;
             var original = event.getBlockType();
             var base = Blocks.withoutState(original);
-            if (base == null || !BlueprintPlan.printable(base.getId()) || original != Blocks.type(world, at.x, at.y, at.z)
+            if (base == null || !BuilderEdits.material(base.getId()) || original != Blocks.type(world, at.x, at.y, at.z)
                     || BlueprintPreview.nearby(world, viewer, at.x, at.y, at.z, 12) == null) return;
             var pivot = link.pivot;
             var cell = new BlueprintPlan.Cell(at.x - pivot.x, at.y - pivot.y, at.z - pivot.z, base.getId(),
@@ -237,7 +237,7 @@ public final class LiveMirror implements Resource<EntityStore> {
             var world = store.getExternalData().getWorld();
             if (viewer == null || point == null) return;
             var link = state.link(world, viewer);
-            if (link == null || !link.within(point) || !BlueprintStation.supply(stack)
+            if (link == null || !link.within(point) || !BuilderEdits.supply(stack)
                     || Blocks.type(world, point.x, point.y, point.z) != BlockType.EMPTY
                     || state.pending.size() >= 64) return;
             state.pending.add(new Edit(viewer, link, new Vector3i(point), stack.getItemId(), event));
@@ -275,7 +275,7 @@ public final class LiveMirror implements Resource<EntityStore> {
 
     private boolean unchanged(World world, Edit edit) {
         var p = edit.at;
-        var block = Blocks.type(world, p.x, p.y, p.z);
+        var block = Blocks.withoutState(Blocks.type(world, p.x, p.y, p.z));
         return block != null && edit.item.equals(block.getId()) && edit.link.enabled(world, edit.player);
     }
 
@@ -317,7 +317,7 @@ public final class LiveMirror implements Resource<EntityStore> {
                 blocked = target;
                 continue;
             }
-            var present = Blocks.type(world, target.x, target.y, target.z);
+            var present = Blocks.withoutState(Blocks.type(world, target.x, target.y, target.z));
             if (present != null && edit.item.equals(present.getId())
                     && (present.getVariantRotation() == VariantRotation.None
                         || Blocks.rotation(world, target.x, target.y, target.z).equals(copy.rotation()))) continue;
@@ -334,7 +334,7 @@ public final class LiveMirror implements Resource<EntityStore> {
             if (!creative) {
                 for (short i = 0; i < stock.getCapacity(); i++) {
                     var held = stock.getItemStack(i);
-                    if (!ItemStack.isEmpty(held) && edit.item.equals(held.getItemId()) && BlueprintStation.supply(held)) {
+                    if (!ItemStack.isEmpty(held) && edit.item.equals(held.getItemId()) && BuilderEdits.supply(held)) {
                         slot = i;
                         break;
                     }
