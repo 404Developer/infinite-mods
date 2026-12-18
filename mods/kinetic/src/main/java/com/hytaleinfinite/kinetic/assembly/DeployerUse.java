@@ -33,17 +33,17 @@ import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
 /** One stroke into the world. A change of tool, support or target cancels the stroke. */
 record DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face,
-                   @Nullable LiquidMeasure measure) {
+                   @Nullable LiquidMeasure measure, @Nullable Livestock animal) {
     private DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face) {
-        this(action, supply, product, target, support, face, null);
+        this(action, supply, product, target, support, face, null, null);
     }
 
-    enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, PRESS, FILL, DRAIN, SCOOP, POUR }
+    enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, HARVEST, PRESS, FILL, DRAIN, SCOOP, POUR }
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
         String id = stack.getItemId();
-        return LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
+        return Livestock.SHEARS.equals(id) || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
             || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack)
             || CasingWork.FINISHES.containsKey(id) || BuilderEdits.supply(stack);
@@ -59,8 +59,15 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         var floor = Blocks.type(world, x, y - 1, z);
         var drive = KineticNetworks.of(world);
         if (type == null || floor == null || type.isUnknown() || floor.isUnknown()
-                || drive.isSwept(x, y, z) || drive.isSwept(x, y + 1, z)
-                || BlockMotion.occupied(world, pos) || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
+                || drive.isSwept(x, y, z) || drive.isSwept(x, y + 1, z)) return null;
+        if (BlockMotion.occupied(world, pos)) {
+            if (empty || !Livestock.supply(hand.getItemId()) || !Blocks.isClear(type) || Fluids.fluid(world, x, y, z) != null
+                    || !world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()) return null;
+            var animal = Livestock.plan(world, x, y, z, hand);
+            return animal == null ? null : new DeployerUse(Action.HARVEST, hand.getItemId(), animal.role(), type, floor,
+                face, animal.milk(), animal);
+        }
+        if (BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
         if (empty) return new DeployerUse(Action.PRESS, "", "", type, floor, face);
         String id = hand.getItemId();
         if (CopperWork.tool(hand)) {
@@ -68,6 +75,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             return surface == null ? null : new DeployerUse(Action.FINISH, id, surface, type, floor, face);
         }
         var liquid = Fluids.fluid(world, x, y, z);
+        if (Livestock.SHEARS.equals(id)) return null;
         boolean filling = LiquidMeasure.empty(hand);
         var drain = LiquidMeasure.drain(hand);
         if (filling || drain != null) {
@@ -78,7 +86,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
                 int amount = unit.amount();
                 int accepted = filling ? port.extract(unit.liquid(), amount, true) : port.insert(unit.liquid(), amount, true);
                 return accepted != amount ? null : new DeployerUse(filling ? Action.FILL : Action.DRAIN,
-                    id, unit.liquid(), type, floor, face, unit);
+                    id, unit.liquid(), type, floor, face, unit, null);
             }
             // A world source costs one full measure. Cups, bottles and flowing cells stay put.
             var config = world.getGameplayConfig().getWorldConfig();
@@ -91,12 +99,12 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
                     default -> "";
                 });
                 return unit != null && unit.amount() == VOLUME
-                    ? new DeployerUse(Action.SCOOP, id, unit.liquid(), type, floor, face, unit) : null;
+                    ? new DeployerUse(Action.SCOOP, id, unit.liquid(), type, floor, face, unit, null) : null;
             }
             String carried = drain.liquid();
             return config.isBlockPlacementAllowed() && liquid == null && drain.amount() == VOLUME
                     && ("Water".equals(carried) || "Lava".equals(carried))
-                ? new DeployerUse(Action.POUR, id, carried, type, floor, face, drain) : null;
+                ? new DeployerUse(Action.POUR, id, carried, type, floor, face, drain, null) : null;
         }
         if (liquid != null || Blocks.base(world, x, y, z) != pos || Bonds.group(world, pos).length > 1) return null;
 
@@ -170,6 +178,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         var hand = arm.hand();
         if (!equals(plan(world, x, y, z, face, hand)) || !fits(arm)) return false;
         boolean applied = switch (action) {
+            case HARVEST -> animal.harvest(world, arm);
             case PRESS -> MachineControls.at(target).press(world, x, y, z);
             case FILL, DRAIN -> {
                 var port = FluidLookup.find(world, x, y, z, face.opposite());
@@ -185,7 +194,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case FEED -> Burners.use(world, x, y, z, hand) == 1;
             case SOW, PLANT, BUILD -> Blocks.place(world, x, y, z, product, rotation());
         };
-        if (applied && action != Action.PRESS) {
+        if (applied && action != Action.PRESS && action != Action.HARVEST) {
             if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
             else arm.consumeOne();
             if (measure != null) arm.output.insert(measure.result(), false);
@@ -195,6 +204,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     String describe() {
         return switch (action) {
+            case HARVEST -> measure == null ? "Shear tamed livestock" : "Collect " + FluidContainers.name(measure.liquid());
             case PRESS -> "Operate the control with an empty hand";
             case SCOOP, FILL -> "Collect " + measure.amount() + " mB of " + FluidContainers.name(product);
             case DRAIN, POUR -> "Pour " + measure.amount() + " mB of " + FluidContainers.name(product);

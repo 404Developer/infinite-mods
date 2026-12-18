@@ -1,0 +1,94 @@
+package com.hytaleinfinite.selftest;
+
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.vector.Rotation3f;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.entity.component.ModelComponent;
+import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.hypixel.hytale.server.npc.storage.AlarmStore;
+import com.hytaleinfinite.api.fluid.FluidContainers;
+import com.hytaleinfinite.api.fluid.LiquidMeasure;
+import com.hytaleinfinite.api.kinetic.KineticSource;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
+import org.joml.Vector3d;
+
+import static com.hytaleinfinite.api.world.Direction.DOWN;
+import static com.hytaleinfinite.api.world.Direction.UP;
+
+/** Small pens let real livestock move a little without stepping into adjacent arms. */
+record LivestockTests(SelfTest test, World world, int x, int y, int z) {
+    private static final String SHEARS = "Tool_Shears_Basic";
+    private static final String STONE = "Rock_Stone";
+
+    int schedule() {
+        pen(0, 0, "Tamed_Cow", LiquidMeasure.BUCKET, LiquidMeasure.MILK);
+        pen(6, 0, "Tamed_Mosshorn", LiquidMeasure.WOODEN_BUCKET, "*Deco_Bucket_State_Filled_Mosshorn_Milk");
+        pen(12, 0, "Tamed_Mosshorn_Plain", FluidContainers.EMPTY, FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), "MosshornMilk").getItemId());
+        pen(18, 0, "Cow", LiquidMeasure.BUCKET, null);
+        pen(0, 7, "Tamed_Sheep", SHEARS, "Ingredient_Fabric_Scrap_Wool");
+        pen(6, 7, "Tamed_Chicken", SHEARS, "Ingredient_Feathers_Light");
+        pen(12, 7, "Tamed_Chicken_Desert", SHEARS, "Ingredient_Feathers_Light");
+        pen(18, 7, "Tamed_Skrill", SHEARS, "Ingredient_Feathers_Red");
+        pen(0, 14, "Sheep", SHEARS, null);
+        pen(6, 14, "Tamed_Cow_Calf", LiquidMeasure.BUCKET, null);
+        return 112;
+    }
+
+    private void pen(int i, int j, String role, String tool, String product) {
+        int px = x + i, pz = z + j;
+        test.step(1, () -> {
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int h = 0; h <= 5; h++) {
+                boolean wall = h <= 2 && (Math.abs(dx) == 2 || Math.abs(dz) == 2);
+                Blocks.place(world, px + dx, y + h, pz + dz, wall || h == 0 ? STONE : "air", UP);
+            }
+            test.place(px, y + 3, pz, Deployer.BLOCK, UP);
+            test.place(px, y + 4, pz, "Kinetic_Creative_Motor", DOWN);
+        });
+        test.step(9, () -> {
+            var store = world.getEntityStore().getStore();
+            var npc = NPCPlugin.get().spawnNPC(store, role, null, new Vector3d(px + .5, y + 1.01, pz + .5), new Rotation3f());
+            if (!test.expect(npc != null && npc.first().isValid(), "native livestock in the pen · " + role)) return;
+            var ref = npc.first();
+            var arm = Deployer.at(world, px, y + 3, pz);
+            var stack = new ItemStack(tool, tool.equals(FluidContainers.EMPTY) ? 2 : 1);
+            test.expect(arm.insert(stack, false) == stack.getQuantity(), "load the correct tool for " + role);
+            KineticSource.set(world, px, y + 4, pz, 256);
+            test.later(68, () -> {
+                var alarms = ref.isValid() ? store.getComponent(ref, AlarmStore.getComponentType()) : null;
+                var timer = alarms == null ? null : alarms.get("Harvest_Ready");
+                var items = arm.products();
+                if (product == null) {
+                    test.expect(items.isEmpty() && stack.equals(arm.hand()), "leave young and wild animals alone · " + role);
+                } else {
+                    test.expect(timer != null && timer.isSet() && items.stream().anyMatch(s -> s.getItemId().equals(product)),
+                        "harvest once and set the native cooldown · " + role + " · " + items + " · alarm " + (timer != null && timer.isSet()));
+                    test.expect(tool.equals(SHEARS) ? arm.hand() != null && SHEARS.equals(arm.hand().getItemId())
+                            : stack.getQuantity() > 1 ? stack.withQuantity(1).equals(arm.hand()) : arm.hand() == null,
+                        "retain shears or spend one vessel · " + role);
+                    if (role.equals("Tamed_Sheep") && ref.isValid()) {
+                        var parts = store.getComponent(ref, ModelComponent.getComponentType()).getModel().getRandomAttachmentIds();
+                        test.expect(parts == null || !parts.containsKey("Fleece"), "wool is gone until the native alarm clears");
+                        KineticSource.set(world, px, y + 4, pz, 0);
+                        if (timer != null) {
+                            timer.set(ref, store.getResource(WorldTimeResource.getResourceType()).getGameTime().minusSeconds(1), store);
+                            test.later(30, () -> {
+                                if (test.expect(ref.isValid(), "the shorn sheep stays in the pen")) {
+                                    var fleece = store.getComponent(ref, ModelComponent.getComponentType()).getModel().getRandomAttachmentIds();
+                                    test.expect(!timer.isSet() && fleece != null && "Wool".equals(fleece.get("Fleece")),
+                                        "the native alarm restores sheep wool after the cooldown");
+                                    store.removeEntity(ref, RemoveReason.REMOVE);
+                                }
+                            });
+                            return;
+                        }
+                    }
+                }
+                if (ref.isValid()) store.removeEntity(ref, RemoveReason.REMOVE);
+                KineticSource.set(world, px, y + 4, pz, 0);
+            });
+        });
+    }
+}

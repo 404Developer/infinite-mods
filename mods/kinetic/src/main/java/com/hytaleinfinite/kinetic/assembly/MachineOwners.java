@@ -134,7 +134,7 @@ public final class MachineOwners implements Resource<EntityStore> {
 
     static boolean terrain(DeployerUse action) {
         return switch (action.action()) {
-            case CASE, FINISH, BUILD, PLANT, SOW, GROW, SCOOP, POUR, PRESS -> true;
+            case CASE, FINISH, BUILD, PLANT, SOW, GROW, SCOOP, POUR, PRESS, HARVEST -> true;
             default -> false;
         };
     }

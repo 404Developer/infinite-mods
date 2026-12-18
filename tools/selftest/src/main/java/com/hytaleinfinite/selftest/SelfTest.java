@@ -477,7 +477,8 @@ final class SelfTest {
                 var tree = new TreeDressingTests(this, world, GROVE + 16, 134, OZ + 16);
                 var staff = new LandscapeTests(this, world, GROVE + 16, 176, OZ + 16);
                 var field = new FarmSupplyTests(this, world, RAIL_YARD + 2, 194, OZ + 2);
-                step(field.schedule() + 5, () -> {
+                int animals = new LivestockTests(this, world, GROVE + 3, 248, OZ + 3).schedule();
+                step(Math.max(animals, field.schedule()) + 5, () -> {
                     var visitor = new PretendPlayer();
                     visitor.join();
                     when(visitor::hasJoined, 60 * world.getTps(), () -> {
@@ -956,6 +957,7 @@ final class SelfTest {
         screens.visit(new GoggleTests(this, world, RAIL_YARD + 9, 182, OZ + 24)::use);
         var farmSupplies = new FarmSupplyTests(this, world, RAIL_YARD + 2, 194, OZ + 2);
         last = Math.max(last, farmSupplies.schedule());
+        last = Math.max(last, new LivestockTests(this, world, GROVE + 3, 248, OZ + 3).schedule());
         screens.visit(farmSupplies::use);
         screens.visit(new TreeDressingTests(this, world, GROVE + 16, 134, OZ + 16)::use);
         screens.visit(new LandscapeTests(this, world, GROVE + 16, 176, OZ + 16)::use);
