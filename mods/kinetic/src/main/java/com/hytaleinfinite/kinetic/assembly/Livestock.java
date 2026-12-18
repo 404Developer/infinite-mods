@@ -36,7 +36,7 @@ record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable L
     private static final String READY = "Harvest_Ready";
 
     static boolean supply(String id) {
-        return SHEARS.equals(id) || LiquidMeasure.BUCKET.equals(id) || LiquidMeasure.WOODEN_BUCKET.equals(id)
+        return SHEARS.equals(id) || AnimalMeals.supply(id) || LiquidMeasure.BUCKET.equals(id) || LiquidMeasure.WOODEN_BUCKET.equals(id)
             || FluidContainers.EMPTY.equals(id);
     }
 
@@ -56,6 +56,13 @@ record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable L
                     || MountPlugin.getInstance() != null && (store.getComponent(ref, MountedByComponent.getComponentType()) != null
                         || store.getComponent(ref, MountedComponent.getComponentType()) != null)) continue;
             String role = npc.getRoleName();
+            if (AnimalMeals.supply(hand.getItemId())) {
+                if (AnimalMeals.ready(ref, role, hand)) {
+                    if (contact != null) return null;
+                    contact = new Livestock(ref, role, "", null);
+                }
+                continue;
+            }
             String drops = switch (role) {
                 case "Tamed_Cow" -> "Drop_Cow_Harvest";
                 case "Tamed_Mosshorn", "Tamed_Mosshorn_Plain" -> "Drop_Mosshorn_Poop";
@@ -88,8 +95,12 @@ record Livestock(Ref<EntityStore> animal, String role, String drops, @Nullable L
         };
     }
 
-    boolean harvest(World world, Deployer arm) {
-        if (!animal.isValid() || !friendly(world, arm.owner) || ItemDropList.getAssetMap().getAsset(drops) == null) return false;
+    boolean feeding() { return drops.isEmpty(); }
+
+    boolean use(World world, Deployer arm) {
+        if (!animal.isValid() || !friendly(world, arm.owner)) return false;
+        if (feeding()) return AnimalMeals.feed(animal, arm);
+        if (ItemDropList.getAssetMap().getAsset(drops) == null) return false;
         var store = animal.getStore();
         var timer = store.getComponent(animal, AlarmStore.getComponentType()).get(READY);
         if (timer == null || timer.isSet()) return false;

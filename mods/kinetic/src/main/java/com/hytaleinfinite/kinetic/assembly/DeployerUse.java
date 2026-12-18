@@ -38,12 +38,12 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         this(action, supply, product, target, support, face, null, null);
     }
 
-    enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, HARVEST, PRESS, FILL, DRAIN, SCOOP, POUR }
+    enum Action { FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, PRESS, FILL, DRAIN, SCOOP, POUR }
 
     static boolean accepts(@Nullable ItemStack stack) {
         if (ItemStack.isEmpty(stack) || stack.getItem() == null) return false;
         String id = stack.getItemId();
-        return Livestock.SHEARS.equals(id) || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
+        return Livestock.supply(id) || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
             || CopperWork.tool(stack) || Burners.fuel(stack) || FieldMaterials.paving(stack)
             || CasingWork.FINISHES.containsKey(id) || BuilderEdits.supply(stack);
@@ -64,7 +64,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             if (empty || !Livestock.supply(hand.getItemId()) || !Blocks.isClear(type) || Fluids.fluid(world, x, y, z) != null
                     || !world.getGameplayConfig().getWorldConfig().isBlockGatheringAllowed()) return null;
             var animal = Livestock.plan(world, x, y, z, hand);
-            return animal == null ? null : new DeployerUse(Action.HARVEST, hand.getItemId(), animal.role(), type, floor,
+            return animal == null ? null : new DeployerUse(Action.TEND, hand.getItemId(), animal.role(), type, floor,
                 face, animal.milk(), animal);
         }
         if (BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
@@ -178,7 +178,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         var hand = arm.hand();
         if (!equals(plan(world, x, y, z, face, hand)) || !fits(arm)) return false;
         boolean applied = switch (action) {
-            case HARVEST -> animal.harvest(world, arm);
+            case TEND -> animal.use(world, arm);
             case PRESS -> MachineControls.at(target).press(world, x, y, z);
             case FILL, DRAIN -> {
                 var port = FluidLookup.find(world, x, y, z, face.opposite());
@@ -194,7 +194,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case FEED -> Burners.use(world, x, y, z, hand) == 1;
             case SOW, PLANT, BUILD -> Blocks.place(world, x, y, z, product, rotation());
         };
-        if (applied && action != Action.PRESS && action != Action.HARVEST) {
+        if (applied && action != Action.PRESS && action != Action.TEND) {
             if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
             else arm.consumeOne();
             if (measure != null) arm.output.insert(measure.result(), false);
@@ -204,7 +204,8 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     String describe() {
         return switch (action) {
-            case HARVEST -> measure == null ? "Shear tamed livestock" : "Collect " + FluidContainers.name(measure.liquid());
+            case TEND -> animal.feeding() ? "Feed tamed livestock"
+                : measure == null ? "Shear tamed livestock" : "Collect " + FluidContainers.name(measure.liquid());
             case PRESS -> "Operate the control with an empty hand";
             case SCOOP, FILL -> "Collect " + measure.amount() + " mB of " + FluidContainers.name(product);
             case DRAIN, POUR -> "Pour " + measure.amount() + " mB of " + FluidContainers.name(product);

@@ -34,6 +34,10 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
         pen(18, 7, "Tamed_Skrill", SHEARS, "Ingredient_Feathers_Red");
         pen(0, 14, "Sheep", SHEARS, null);
         pen(6, 14, "Tamed_Cow_Calf", LiquidMeasure.BUCKET, null);
+        pen(12, 14, "Tamed_Sheep", "Plant_Crop_Lettuce_Item", "meal");
+        pen(18, 14, "Tamed_Chicken", "Plant_Crop_Lettuce_Item", null);
+        pen(0, 21, "Tamed_Chicken", "Plant_Crop_Corn_Item", "meal");
+        pen(6, 21, "Tamed_Cow_Calf", "Plant_Crop_Lettuce_Item", "meal");
         return 112;
     }
 
@@ -53,7 +57,7 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
             if (!test.expect(npc != null && npc.first().isValid(), "native livestock in the pen · " + role)) return;
             var ref = npc.first();
             var arm = Deployer.at(world, px, y + 3, pz);
-            var stack = new ItemStack(tool, tool.equals(FluidContainers.EMPTY) ? 2 : 1);
+            var stack = new ItemStack(tool, tool.equals(FluidContainers.EMPTY) || tool.startsWith("Plant_") ? 2 : 1);
             test.expect(arm.insert(stack, false) == stack.getQuantity(), "load the correct tool for " + role);
             KineticSource.set(world, px, y + 4, pz, 256);
             test.later(68, () -> {
@@ -61,7 +65,11 @@ record LivestockTests(SelfTest test, World world, int x, int y, int z) {
                 var timer = alarms == null ? null : alarms.get("Harvest_Ready");
                 var items = arm.products();
                 if (product == null) {
-                    test.expect(items.isEmpty() && stack.equals(arm.hand()), "leave young and wild animals alone · " + role);
+                    test.expect(items.isEmpty() && stack.equals(arm.hand()), "ignore a wild animal, calf milking or wrong crop · " + role);
+                } else if (product.equals("meal")) {
+                    var meal = alarms == null ? null : alarms.get("Eat_Ready");
+                    test.expect(items.isEmpty() && stack.withQuantity(1).equals(arm.hand()) && meal != null && meal.isSet(),
+                        "one meal starts the native hunger cooldown · " + role + " · " + arm.hand());
                 } else {
                     test.expect(timer != null && timer.isSet() && items.stream().anyMatch(s -> s.getItemId().equals(product)),
                         "harvest once and set the native cooldown · " + role + " · " + items + " · alarm " + (timer != null && timer.isSet()));
