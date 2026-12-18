@@ -119,7 +119,7 @@ public final class ClipboardBook {
             var result = new ArrayList<ItemStack>();
             var seen = new java.util.HashSet<String>();
             for (var part : parts) {
-                if (ItemStack.isEmpty(part) || !BlueprintStation.supply(part.withQuantity(1))
+                if (ItemStack.isEmpty(part) || !BlueprintStation.billable(part.withQuantity(1))
                     || part.getQuantity() < 1 || part.getQuantity() > BlueprintStation.MAX_LAYOUT - total
                     || !seen.add(part.getItemId())) return List.of();
                 total += part.getQuantity();

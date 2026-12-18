@@ -60,7 +60,7 @@ public final class ShoppingListUse extends SimpleInstantInteraction {
         var ids = new HashSet<String>();
         for (var line : lines) {
             if (ItemStack.isEmpty(line) || line.getQuantity() < 1 || line.getQuantity() > remaining
-                    || !ids.add(line.getItemId()) || !BlueprintStation.supply(line.withQuantity(1))) return false;
+                    || !ids.add(line.getItemId()) || !BlueprintStation.billable(line.withQuantity(1))) return false;
             remaining -= line.getQuantity();
         }
         return true;

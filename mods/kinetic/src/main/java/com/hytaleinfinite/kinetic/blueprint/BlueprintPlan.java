@@ -31,7 +31,11 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
     static final int NOTES = 32768;
     private static final String PACKED = "KBP3:";
 
-    record Cell(int x, int y, int z, String item, RotationTuple rotation, String settings, @Nullable PlanBelts.Part belt) {
+    record Cell(int x, int y, int z, String item, RotationTuple rotation, String settings,
+                @Nullable PlanBelts.Part belt, boolean mount) {
+        Cell(int x, int y, int z, String item, RotationTuple rotation, String settings, @Nullable PlanBelts.Part belt) {
+            this(x, y, z, item, rotation, settings, belt, false);
+        }
         Cell(int x, int y, int z, String item, RotationTuple rotation, String settings) {
             this(x, y, z, item, rotation, settings, null);
         }
@@ -91,7 +95,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             }
         }
         int copies = result.size() / cells.size();
-        if (!PlanBelts.expand(result, copies)) throw new IllegalStateException("Invalid transformed belt");
+        if (!PlanBelts.expand(result, copies) || !PlanDisplays.expand(result, copies))
+            throw new IllegalStateException("Invalid transformed attachment");
         return new BlueprintPlan(fullWidth, height, fullDepth, List.copyOf(result), PlanBonds.repeat(faces, copies));
     }
 
@@ -104,6 +109,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
         for (Cell cell : cells) {
             counts.merge(cell.item, 1, Integer::sum);
             if (PlanBelts.marked(cell)) counts.merge(PlanBelts.ITEM, 1, Integer::sum);
+            if (PlanDisplays.marked(cell)) counts.merge(PlanDisplays.sample(cell), 1, Integer::sum);
         }
         return counts;
     }
@@ -282,7 +288,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             bytes += settings.length();
             var cell = cells.get(index);
             if (bytes > NOTES || !(CraftingPlan.ID.equals(cell.item)
-                    ? CraftingPlan.decodeDrawing(settings) != null : PlanBelts.marked(cell.item, settings) || ControlNotes.accepts(cell.item, settings))) return null;
+                    ? CraftingPlan.decodeDrawing(settings) != null : PlanBelts.marked(cell.item, settings)
+                        || PlanDisplays.accepts(cell.item, settings) || ControlNotes.accepts(cell.item, settings))) return null;
             cells.set(index, new Cell(cell.x, cell.y, cell.z, cell.item, cell.rotation, settings));
             last = index;
         }

@@ -84,7 +84,7 @@ final class BlueprintPlacement {
 
     private static boolean offers(ItemPort port, String id) {
         return port.canExtract() && !ItemStack.isEmpty(port.extract(1,
-            s -> id.equals(s.getItemId()) && (BlueprintStation.powder(s) || BlueprintStation.supply(s)), true));
+            s -> id.equals(s.getItemId()) && BlueprintStation.plain(s), true));
     }
 
     static boolean creative(World world, BlueprintPreview job) {
@@ -110,24 +110,28 @@ final class BlueprintPlacement {
     /** Either a single block or one complete connector. Use the same payment and refund path for both. */
     private record Placement(BlueprintPlan.Cell cell, Vector3i at, PrinterEdit block, BeltChange belt) {
         static Placement prepare(World world, BlueprintPlan.Cell cell, Vector3i at, boolean replace) {
+            if (cell.mount()) return new Placement(cell, at, null, null);
             if (cell.connector()) return new Placement(cell, at, null, cell.belt().prepare(world, at));
             return new Placement(cell, at, PrinterEdit.prepare(world, BlockPos.pack(at.x, at.y, at.z),
                 cell.item(), cell.rotation(), replace), null);
         }
 
         boolean allowed(World world) {
+            if (cell.mount()) return PlanDisplays.clear(world, cell, at, false);
             if (cell.connector()) return belt != null && belt.equals(cell.belt().prepare(world, at));
             return block != null && block.allowed(world)
                 && BlueprintMaterials.supported(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation());
         }
 
         boolean permit(World world, Ref<EntityStore> player, ItemStack sheet, ItemStack unit) {
+            if (cell.mount()) return BlueprintPlacement.permit(world, player, unit, at, cell);
             if (cell.connector()) return PlanBelts.permit(world, player, unit, belt);
             return block.permitBreak(world, player, sheet) && player.isValid() && block.allowed(world)
                 && BlueprintPlacement.permit(world, player, unit, at, cell);
         }
 
         boolean write(World world, int x, int y, int z, boolean free) {
+            if (cell.mount()) return PlanDisplays.mount(world, cell, at);
             return cell.connector() ? belt.apply(world) : block.write(world, x, y, z, free);
         }
     }
@@ -161,7 +165,7 @@ final class BlueprintPlacement {
         ItemPort source = free ? null : supply(station, world, x, y, z, cell.item());
         if (source == null && !free) return Step.WAITING;
         ItemStack paid = source == null ? null : source.extract(1,
-            s -> cell.item().equals(s.getItemId()) && BlueprintStation.supply(s), false);
+            s -> cell.item().equals(s.getItemId()) && BlueprintStation.plain(s), false);
         if (!free && ItemStack.isEmpty(paid)) return Step.WAITING;
         boolean attempted = false, placed = false;
         ItemPort hopper = null;

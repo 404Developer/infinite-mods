@@ -256,9 +256,9 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(92, () -> player.click("Load"));
         test.later(97, () -> {
-            test.expect("1 / 64".equals(player.text("LineTotal")) && "1".equals(player.text("Amount0"))
+            test.expect(("1 / " + BlueprintStation.MATERIALS).equals(player.text("LineTotal")) && "1".equals(player.text("Amount0"))
                 && player.slots("Product0").equals(List.of("1 Rock_Stone")) && "All".equals(player.text("PartialText")),
-                "a real printer shortage becomes an editable full order in the ledger");
+                "a real printer shortage becomes an editable full order in the ledger · " + player.text("LineTotal"));
             player.type("Destination", "Print room");
         });
         test.later(102, () -> player.click("Send"));

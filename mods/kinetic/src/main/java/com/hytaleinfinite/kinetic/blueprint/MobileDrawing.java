@@ -59,7 +59,7 @@ public final class MobileDrawing {
         if (id == null) return null;
         var cells = new Long2ObjectOpenHashMap<BlueprintPlan.Cell>();
         for (var cell : pose.layout(plan).cells()) {
-            if (cell.connector()) continue;
+            if (cell.connector() || cell.mount()) continue;
             var shape = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
             // A moving hand only owns its contact cell. Never extend a fixture into the carrier's path.
             if (shape == null || !shape.single()) continue;

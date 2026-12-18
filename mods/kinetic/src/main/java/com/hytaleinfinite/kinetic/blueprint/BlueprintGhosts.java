@@ -101,6 +101,7 @@ public final class BlueprintGhosts implements Resource<EntityStore> {
                 var changes = new java.util.ArrayList<BlockChange>(cells.size());
                 var palette = new HashMap<String, Integer>();
                 for (var cell : cells) {
+                    if (cell.mount()) continue;
                     var part = cell.belt();
                     if (part != null && !part.connector()) continue;
                     int n = part == null ? 1 : part.path().length();

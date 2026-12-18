@@ -49,7 +49,7 @@ record BlueprintPose(int turns, int mirror, @Nullable Vector3i anchor) {
     }
 
     BlueprintPlan layout(BlueprintPlan plan) {
-        return turns == 0 && mirror == 0 && plan.cells().stream().noneMatch(PlanBelts::marked)
+        return turns == 0 && mirror == 0 && plan.cells().stream().noneMatch(cell -> PlanBelts.marked(cell) || PlanDisplays.marked(cell))
             ? plan : plan.layout(turns, mirror, false);
     }
 

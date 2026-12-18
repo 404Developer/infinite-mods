@@ -79,7 +79,9 @@ final class SurveyScan {
             }
             if (palette.size() > BlueprintPlan.MATERIALS || cells.size() == BlueprintPlan.MAX_BLOCKS) return new Survey("bounds");
             String settings;
-            if (CraftingPlan.ID.equals(id)) {
+            if (com.hytaleinfinite.kinetic.instruments.Instruments.PLACARD.equals(id)) {
+                settings = PlanDisplays.capture(world, x, y, z);
+            } else if (CraftingPlan.ID.equals(id)) {
                 var sheet = CraftingPlan.at(world, x, y, z);
                 settings = sheet == null ? null : sheet.drawing();
             } else settings = BlueprintMaterials.machine(id) ? ControlNotes.drawing(world, new Vector3i(x, y, z)) : "";

@@ -153,7 +153,7 @@ public final class RecipeBoard {
             int missing = row.needed() - row.available();
             for (short slot = 0; missing > 0 && slot < source.getCapacity(); slot++) {
                 var stack = source.getItemStack(slot);
-                if (ItemStack.isEmpty(stack) || !row.item().equals(stack.getItemId()) || !BlueprintStation.supply(stack)) continue;
+                if (ItemStack.isEmpty(stack) || !row.item().equals(stack.getItemId()) || !station.material(stack)) continue;
                 if (station != BlueprintStation.at(world, at.x, at.y, at.z)
                         || !sheet.equals(station.inventory().getItemStack((short) 0))) return moved;
                 int sent = Containers.move(source, slot, port, missing);

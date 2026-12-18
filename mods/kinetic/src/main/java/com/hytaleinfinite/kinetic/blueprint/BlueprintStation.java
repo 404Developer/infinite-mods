@@ -197,7 +197,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
 
     public boolean accepts(int slot, @Nullable ItemStack stack) {
         if (slot == 0) return !running && BlueprintPlan.read(stack) != null;
-        return slot > 0 && slot < items.getCapacity() && (powder(stack) || supply(stack));
+        return slot > 0 && slot < items.getCapacity() && (powder(stack) || material(stack));
     }
 
     public int shots() { return shots; }
@@ -221,7 +221,24 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     }
 
     public static boolean supply(@Nullable ItemStack stack) {
-        return !ItemStack.isEmpty(stack) && stack.isValid() && (PlanBelts.ITEM.equals(stack.getItemId()) || BlueprintPlan.printable(stack.getItemId()))
+        return plain(stack) && BlueprintPlan.printable(stack.getItemId());
+    }
+
+    /** A shopping list may also need a connector or one unmodified item for a placard. */
+    public static boolean billable(@Nullable ItemStack stack) {
+        return supply(stack) || plain(stack) && (PlanBelts.ITEM.equals(stack.getItemId()) || PlanDisplays.material(stack.getItemId()));
+    }
+
+    boolean material(@Nullable ItemStack stack) {
+        if (!plain(stack)) return false;
+        String id = stack.getItemId();
+        if (PlanBelts.ITEM.equals(id) || BlueprintPlan.printable(id)) return true;
+        readSheet();
+        return layout != null && layout.cells().stream().anyMatch(c -> c.mount() && id.equals(c.item()));
+    }
+
+    static boolean plain(@Nullable ItemStack stack) {
+        return !ItemStack.isEmpty(stack) && stack.isValid()
             && stack.getQuantity() <= stack.getItem().getMaxStack()
             && stack.equals(new ItemStack(stack.getItemId(), stack.getQuantity()));
     }
@@ -233,7 +250,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             private final ContainerPort input = new ContainerPort(List.of(items), List.of());
 
             @Override public int insert(@Nonnull ItemStack stack, boolean simulate) {
-                return powder(stack) || supply(stack) ? input.insert(stack, simulate) : 0;
+                return powder(stack) || material(stack) ? input.insert(stack, simulate) : 0;
             }
 
             @Override public boolean canExtract() { return false; }
@@ -357,7 +374,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             int available = 0;
             for (short slot = 1; slot < items.getCapacity(); slot++) {
                 var stack = items.getItemStack(slot);
-                if (!ItemStack.isEmpty(stack) && item.equals(stack.getItemId()) && supply(stack)) {
+                if (!ItemStack.isEmpty(stack) && item.equals(stack.getItemId()) && plain(stack)) {
                     available += stack.getQuantity();
                 }
             }

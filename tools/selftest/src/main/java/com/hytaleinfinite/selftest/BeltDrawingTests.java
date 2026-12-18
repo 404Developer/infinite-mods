@@ -23,6 +23,10 @@ import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
+import com.hytaleinfinite.kinetic.instruments.ItemPlacard;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.Belts;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
@@ -115,6 +119,65 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void placard(PretendPlayer visitor, BlueprintStation printer, Runnable then) {
+        var p = new Vector3i(x + 2, y + 7, z);
+        var dest = new Vector3i(x + 4, y + 7, z);
+        test.place(p.x, p.y, p.z, Instruments.PLACARD, SOUTH);
+        var bag = new SimpleItemContainer((short) 1);
+        var iron = new ItemStack("Ingredient_Bar_Iron");
+        var custom = iron.withMetadata("Lot", Codec.INTEGER, 72);
+        bag.setItemStackForSlot((short) 0, custom);
+        test.expect(ItemPlacard.use(world, p, false, bag, (short) 0) == ItemPlacard.Action.MOUNTED
+            && BlueprintStation.survey(world, p, p) == null
+            && ItemPlacard.use(world, p, true, bag, (short) 0) == ItemPlacard.Action.TAKEN
+            && custom.equals(bag.getItemStack((short) 0)), "a custom placard item stays intact when the drawing is refused");
+        bag.setItemStackForSlot((short) 0, iron);
+        var mounted = ItemPlacard.use(world, p, false, bag, (short) 0);
+        var plan = BlueprintStation.survey(world, p, p);
+        if (!test.expect(mounted == ItemPlacard.Action.MOUNTED && plan != null && printer.accepts(0, plan),
+                "save a placard and a plain displayed bar on one sheet · " + mounted + " · plate " + BlueprintStation.supply(new ItemStack(Instruments.PLACARD))
+                    + " · bar " + BlueprintStation.billable(iron) + " · capture " + (plan != null))) {
+            then.run();
+            return;
+        }
+        var stock = printer.inventory();
+        stock.setItemStackForSlot((short) 0, plan);
+        stock.setItemStackForSlot((short) 1, new ItemStack(Instruments.PLACARD));
+        printer.configure(world, new Vector3i(x, y, z), new int[]{0, 0, 4, 7, 0});
+        var port = printer.port(UP);
+        int shots = printer.shots();
+        test.expect(printer.total() == 2 && printer.materials().size() == 2 && port.insert(iron, true) == 1
+            && port.insert(custom, true) == 0 && port.insert(new ItemStack("Ingredient_Bar_Copper"), true) == 0,
+            "accept the requested sample separately from the backing, rejecting unrelated bars and custom data");
+        java.util.function.Consumer<String> click = key -> printer.click(world, x, y, z, visitor.ref(), key);
+        test.later(6, () -> {
+            click.accept("Preview");
+            click.accept("Print");
+        });
+        test.later(28, () -> {
+            var d = Instrument.at(world, dest.x, dest.y, dest.z);
+            test.expect(printer.running() && printer.progress() == 1 && d != null && d.displayItem() == null
+                && printer.shots() == shots - 1, "a missing sample leaves a paid blank placard · " + printer.status());
+            test.expect(port.insert(iron, false) == 1, "supply one sample through the printer port");
+        });
+        test.later(75, () -> {
+            var a = Instrument.at(world, p.x, p.y, p.z);
+            var b = Instrument.at(world, dest.x, dest.y, dest.z);
+            test.expect(a != null && b != null && iron.equals(a.displayItem()) && iron.equals(b.displayItem())
+                && !printer.running() && printer.progress() == 2 && printer.shots() == shots - 2 && printer.contents().size() == 1,
+                "mount exactly one paid bar without taking the original · " + printer.status());
+            if (b != null && ItemPlacard.use(world, dest, true, bag, (short) 0) == ItemPlacard.Action.TAKEN) {
+                bag.setItemStackForSlot((short) 0, custom);
+                ItemPlacard.use(world, dest, false, bag, (short) 0);
+            }
+            click.accept("Preview");
+            test.expect(b != null && custom.equals(b.displayItem()) && printer.status().contains("Occupied placard"),
+                "a repeat preview cannot replace an occupied stand · " + printer.status());
+            click.accept("Stop");
+            then.run();
+        });
+    }
+
     void run(PretendPlayer visitor, Runnable then) {
         var actor = visitor.ref().getReference();
         var store = actor.getStore();
@@ -191,10 +254,10 @@ record BeltDrawingTests(SelfTest test, World world, int x, int y, int z) {
                 click.accept("Preview");
                 test.expect(printer.materials().stream().allMatch(row -> row.needed() == 0), "a finished belt costs nothing on a repeat preview");
                 click.accept("Stop");
-                routing(visitor, printer, () -> {
+                routing(visitor, printer, () -> placard(visitor, printer, () -> {
                     Player.setGameMode(actor, mode, store);
                     then.run();
-                });
+                }));
             });
         });
     }
