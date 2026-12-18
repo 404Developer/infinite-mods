@@ -522,9 +522,22 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         return taken;
     }
 
+    boolean carry(World world, long pos, java.util.function.LongPredicate include) {
+        return lower.progress == 0 && upper.progress == 0 && activeTurn == null && sample == null
+            && lower.load.carry(world, pos, lower.index, include)
+            && upper.load.carry(world, pos, upper.index, include);
+    }
+
     @Override
     public Bearing clone() {
         var copy = new Bearing();
+        copyTo(copy);
+        return copy;
+    }
+
+    void copyTo(Bearing copy) {
+        copy.activeTurn = null;
+        copy.lower.motion = copy.upper.motion = null;
         copy.kind = kind;
         copy.mode = mode;
         copy.state = state;
@@ -539,6 +552,5 @@ public final class Bearing implements Component<ChunkStore>, ItemPorts, ItemPort
         copy.phase = phase;
         copy.retryAt = retryAt;
         copy.clickAt = clickAt;
-        return copy;
     }
 }

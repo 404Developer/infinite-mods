@@ -45,6 +45,7 @@ public final class Bearings {
     public static void setup(JavaPlugin plugin) {
         Bearing.type = plugin.getChunkStoreRegistry().registerComponent(Bearing.class, Bearing.ID, Bearing.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register(BearingUse.ID, BearingUse.class, BearingUse.CODEC);
+        CarriedBearing.setup();
         ItemLookup.registerComponent(Bearing.type);
         WrenchInteraction.register(BearingUse::wrench);
         Inspector.register(Bearings::inspect);

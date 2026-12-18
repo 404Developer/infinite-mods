@@ -25,6 +25,8 @@ import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.machine.Drills;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.bearing.Bearing;
+import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
@@ -52,6 +54,7 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
         new MountedMachineTests(test, world, x + 19, y + 1, z + 22).schedule();
         nested();
         cranes();
+        spindle();
         test.step(25, this::start);
         test.step(36, this::travelling);
         test.step(78, this::out);
@@ -320,6 +323,47 @@ record LinearMotionTests(SelfTest test, World world, int x, int y, int z) {
                 "retracted drives take their head loads and rear poles back home");
             speed(8, 13, 1, 0);
             speed(12, 11, 1, 0);
+        });
+    }
+
+    private void spindle() {
+        test.step(18, () -> {
+            for (int i = 2; i <= 5; i++) for (int j = 8; j <= 16; j++) for (int h = 10; h <= 14; h++) {
+                if (!is(i, h, j, BlockType.EMPTY_KEY)) air(i, h, j);
+            }
+            put(2, 11, 10, MOTOR, SOUTH);
+            speed(2, 11, 10, 0);
+            for (int j = 11; j <= 14; j++) put(2, 11, j, GANTRY, SOUTH);
+            put(3, 11, 11, CARRIAGE, EAST);
+            put(4, 11, 11, Bearings.MECHANICAL, EAST);
+            put(5, 11, 11, Bearings.CHASSIS, EAST);
+            put(5, 11, 10, STONE, UP);
+        });
+        test.step(25, () -> {
+            String mode = Bearings.cycle(world, x + 4, y + 11, z + 11);
+            boolean selected = Bearings.toggle(world, x + 4, y + 11, z + 11);
+            var bearing = Bearing.at(world, x + 4, y + 11, z + 11);
+            test.expect("Quarter turn".equals(mode) && selected && bearing.size() == 2
+                && !BlockMotion.carry(world, new long[]{pos(4, 11, 11)}, SOUTH),
+                "a mounted spindle refuses to leave its selected arm behind · " + mode + " · " + selected
+                + " · " + (bearing == null ? "missing" : bearing.size()) + " · hub " + is(5, 11, 11, Bearings.CHASSIS)
+                + " · tip " + is(5, 11, 10, STONE) + " · free " + BlockMotion.carryable(world, pos(5, 11, 11)));
+            speed(2, 11, 10, 128);
+        });
+        test.step(75, () -> {
+            var bearing = Bearing.at(world, x + 4, y + 11, z + 14);
+            test.expect(bearing != null && bearing.size() == 2 && "Quarter turn".equals(bearing.mode())
+                && is(5, 11, 14, Bearings.CHASSIS) && is(5, 11, 13, STONE) && is(5, 11, 10, BlockType.EMPTY_KEY),
+                "a gantry carries an assembled, indexed spindle · " + drive(2, 11, 11).issue()
+                    + " · " + (bearing == null ? "missing" : bearing.mode() + " " + bearing.size()));
+            put(2, 10, 11, SIGNAL, UP);
+        });
+        test.step(110, () -> {
+            var bearing = Bearing.at(world, x + 4, y + 11, z + 14);
+            test.expect(bearing != null && !bearing.attached() && is(5, 12, 14, STONE)
+                && is(5, 11, 13, BlockType.EMPTY_KEY), "the relocated spindle spends one turn on its new drive · "
+                    + (bearing == null ? "missing" : bearing.state()));
+            speed(2, 11, 10, 0);
         });
     }
 

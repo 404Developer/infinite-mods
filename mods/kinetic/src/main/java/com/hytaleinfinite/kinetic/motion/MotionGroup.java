@@ -9,6 +9,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
+import com.hytaleinfinite.kinetic.bearing.CarriedBearing;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
@@ -171,6 +172,7 @@ public final class MotionGroup {
         while (!pending.isEmpty()) {
             long pos = pending.dequeueLong();
             String name = id(world, pos);
+            if (carriesHolds && CarriedBearing.spindle(name) && !CarriedBearing.collect(world, pos, this::add)) return NONE;
             if (carriesHolds && isActuator(name) && !NestedDrive.collect(world, pos, name, this::add)) return NONE;
             boolean chassis = CHASSIS.equals(name);
             boolean radial = RADIAL.equals(name);

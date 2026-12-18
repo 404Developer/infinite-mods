@@ -72,6 +72,15 @@ final class BearingLoad {
         return LinearMotion.paused(world, cells);
     }
 
+    boolean carry(World world, long pivot, int index, java.util.function.LongPredicate include) {
+        var frame = AxialRotation.about(face(world, pivot));
+        for (Piece piece : pieces) {
+            long cell = piece.at(frame, pivot, index);
+            if (!piece.block.equals(block(world, cell)) || !include.test(cell)) return false;
+        }
+        return true;
+    }
+
     int size() {
         return pieces.size();
     }
