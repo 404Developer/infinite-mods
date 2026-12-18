@@ -107,6 +107,7 @@ public final class RailPost implements Component<ChunkStore> {
     private static int dx(long link) { return ((int) link & 63) - 16; }
     private static int dy(long link) { return ((int) (link >>> 6) & 63) - 16; }
     private static int dz(long link) { return ((int) (link >>> 12) & 63) - 16; }
+    boolean loose() { return link == 0; }
     public long track(long here) { return offset(here, -dx(link), -dy(link), -dz(link)); }
     static long post(long pos, long link) { return offset(pos, dx(link), dy(link), dz(link)); }
 

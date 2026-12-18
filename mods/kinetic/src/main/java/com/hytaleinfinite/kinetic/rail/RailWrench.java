@@ -3,6 +3,8 @@ package com.hytaleinfinite.kinetic.rail;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.protocol.InteractionType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.entity.InteractionContext;
 import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
@@ -18,6 +20,7 @@ import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.side.WrenchInteraction;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.rail.Train.Car;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -33,6 +36,35 @@ public final class RailWrench {
     private static final double MARGIN = 1.0 / 32;
 
     private RailWrench() {}
+
+    /** Occupied track and drawn curves have their own actions before ordinary tool pickup. */
+    static void registerParts() {
+        var track = new WrenchInteraction.Part() {
+            @Override public RotationTuple turn(BlockType type, RotationTuple before) { return null; }
+
+            @Override public boolean canRemove(World world, long pos, boolean pickup) {
+                if (!pickup) return false;
+                var post = RailPost.at(world, pos);
+                if (post != null) {
+                    if (post.loose()) return true;
+                    if (RailPost.linked(world, pos) == null) return false;
+                    pos = post.track(pos);
+                }
+                var rail = Railways.at(world, pos);
+                return rail != null && !rail.occupied() && !rail.wreck() && !rail.gate()
+                    && (post != null || rail.post == 0 && rail.flex() == null)
+                    && !RailSections.claimed(world, pos, null) && !TrackPath.reserved(world, pos, pos)
+                    && !Railways.intersects(world, LongSet.of(), LongSet.of(pos));
+            }
+
+            // RailTraffic and RailPost.Watch invalidate routes and release links on actual removal.
+            @Override public void changed(World world, long pos) {}
+        };
+        for (var gauge : Railways.TRACKS) {
+            for (var id : gauge) WrenchInteraction.registerPart(id, track);
+        }
+        for (var id : RailPost.ITEMS) WrenchInteraction.registerPart(id, track);
+    }
 
     private record Hit(Car car, boolean joint) {}
 

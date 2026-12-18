@@ -952,6 +952,9 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             "Kinetic_Workshop_Sign", "Kinetic_Control_Stand", "Kinetic_Fan_Nozzle", "Kinetic_Honey_Block",
             "Kinetic_Elevator_Pulley", "Kinetic_Elevator_Controls", "Kinetic_Elevator_Contact", "Kinetic_Elevator_Gate",
             "Kinetic_Elevator_Indicator", "Kinetic_Elevator_Platform",
+            "Kinetic_Rail", "Kinetic_Powered_Rail", "Kinetic_Standard_Switch_Rail", "Kinetic_Wide_Curved_Rail",
+            "Kinetic_Controller_Rail", "Kinetic_Rail_Stop", "Kinetic_Cart_Assembler",
+            "Kinetic_Signal_Post", "Kinetic_Station_Post", "Kinetic_Detector_Post",
             "Signals_Lamp", "Signals_Lever", "Signals_AND", "Signals_Wire", "Signals_Insulated_Lime", "Signals_Repeater",
             "Signals_Wire_Post", "Signals_Wire_Relay", "Signals_Tripwire_Hook", "Signals_Hopper", "Signals_Dropper",
             "Signals_Item_Tube", "Signals_Item_Tube_Brown", "Signals_Filter_Tube", "Signals_Loading_Tube",
@@ -969,6 +972,8 @@ record GadgetTests(SelfTest test, World world, int x, int y, int z) {
             };
             test.later(start, () -> {
                 counts[index] = count(bag, id);
+                if ("Kinetic_Rail".equals(id)) test.place(at.x, at.y - 1, at.z, STONE, Direction.UP);
+                if ("Signals_Lamp".equals(id)) test.place(at.x, at.y - 1, at.z, "air", Direction.UP);
                 if ("Signals_Item_Tube_Brown".equals(id)) {
                     test.place(at.x + 1, at.y, at.z, "Signals_Hopper", Direction.WEST);
                 }

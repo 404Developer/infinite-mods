@@ -68,6 +68,7 @@ public final class Railways {
         WrenchRay.register(RailWrench::hit);
         WrenchInteraction.register(RailUse::wrench);
         WrenchInteraction.registerTurn(RailWrench::pickup);
+        RailWrench.registerParts();
         Inspector.register(Railways::inspect);
         registerTrackSignals();
     }

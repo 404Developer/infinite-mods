@@ -147,6 +147,8 @@ final class RailWrenchTests {
         test.expect(RailOrders.use(world, x(p), y, z(p), hand, (short) 0, true) == PARKED
                 && hand.isEmpty() && stock.equals(rail(p).frame()),
             "one marked chassis parked at " + x(p) + ", " + z(p));
+        var piece = WrenchInteraction.part(Railways.track(rail(p).gauge()).get(rail(p).shape()));
+        test.expect(piece != null && !piece.canRemove(world, p, true), "a parked chassis protects its rail from pickup");
     }
 
     private ItemStack recover(long p, ItemStack expected) {
