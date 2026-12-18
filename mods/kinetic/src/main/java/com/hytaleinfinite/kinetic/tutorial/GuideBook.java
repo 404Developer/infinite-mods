@@ -111,6 +111,10 @@ public final class GuideBook {
             case "Kinetic_Creative_Motor", "Kinetic_Flywheel", "Kinetic_Dynamo" -> "drivebench";
             case "Kinetic_Creative_Supply_Crate", "Kinetic_Creative_Fluid_Tank" -> "supplies";
             case "Kinetic_Harvester", "Kinetic_Tree_Dressing" -> "harvesting";
+            case "Kinetic_Market_Cloth", "Kinetic_Packing_Bale" -> "stalls";
+            case "Kinetic_Wooden_Bracket", "Kinetic_Metal_Bracket", "Kinetic_Riveted_Brace" -> "supports";
+            case "Kinetic_Belt_Side_Table", "Kinetic_Inspection_Arch", "Kinetic_Workshop_Rack" -> "inspection";
+            case "Kinetic_Music_Box", "Kinetic_Sunrise_Cylinder", "Kinetic_Jungle_Cylinder", "Kinetic_Temple_Cylinder" -> "music";
             default -> construction(block);
         };
         Lesson first = null;
@@ -354,13 +358,13 @@ public final class GuideBook {
             step("Belt", "Belt",
                 "Use one Belt on the first shaft, then on the second. Both shafts should turn together."),
             step("Funnel", "Feed",
-                "Fit a Funnel to a container over the level belt. Press F to switch between sending and collecting.")),
+                "Fit a Funnel to a container above a belt or Depot. Press F empty-handed to reverse the flow, or with a stack to insert items.")),
 
         lesson("arm", "Route a mechanical arm", Section.SUPPLY, Scene.BELT,
             "routing wand stack transfer",
-            "Keep two blocks above the arm empty. Both ports must be near.",
+            "Keep each mark less than five blocks from the arm. Aim a wrench at it to see the route.",
             step("Mechanical_Arm", "Arm",
-                "Power an arm through its base. Put a source on the left and a destination on the right, one or two blocks away."),
+                "Stand the arm on its base or hang it from the ceiling. Power the base or mesh a cog. Try a Depot two blocks away on each side."),
             step("Routing_Wand", "Ports",
                 "Left-click the source with the wand. Press F on the arm. Mark the destination next, then crouch and press F on the arm."),
             step("Item_Filter", "Filter",
@@ -1172,6 +1176,42 @@ public final class GuideBook {
                 "Fit a Harvester in front of each crop. Turn a side shaft. Each reel picks ripe crops directly in front and starts the next growth cycle."),
             step("Tree_Dressing", "Sapling",
                 "Plant a sapling clear of the machinery. Right-click it with Tree Dressing for a mature tree. Leave room for branches and the trunk.")),
+        lesson("stalls", "A market stall", Section.SUPPLY, Scene.BELT,
+            "market cloth samples copper plating wool price order sale tag delivery packing bale",
+            "Keep supplies behind the counter for local sales. For shipping, set the delivery address before opening.",
+            step("Market_Cloth", "Join",
+                "Place two Market Cloths side by side. Crouch and press F with matching wool, Copper Plates, Iron Plates or Bronze Plates on both to join the finish."),
+            step("Sale_Table", "Offer",
+                "Press F on a cloth to show up to four samples or set up a sale. Like a Sale Table, a local stall needs supplies behind it and a price."),
+            step("Packing_Bale", "Ship",
+                "Build a Packager with a Packing Bale. Use a private Stock Link within 16 blocks of the shop. Select a written Address Tag, then choose Ship.")),
+        lesson("supports", "Fixed supports", Section.TOOLS, Scene.BUILD,
+            "fixed mount bracket fitting gear shaft brace truss wood metal pipe sides",
+            "Crouch when placing a bracket by itself. A fitted bracket stays still while the shaft spins.",
+            step("Wooden_Bracket", "Shaft",
+                "Use a Wooden Bracket on a bare shaft. Crouch and wrench to remove a shaft fitting."),
+            step("Metal_Bracket", "Cog",
+                "Fit a Metal Bracket to a bare cogwheel. Keep the teeth free so another wheel can mesh."),
+            step("Riveted_Brace", "Pipe",
+                "Use a brace or bracket on a straight Mechanical Fluid Pipe to block side branches. Use primary attack with the wrench to remove the fitting.")),
+        lesson("inspection", "A lit workbench", Section.TOOLS, Scene.BUILD,
+            "inspection arch lamp light belt side table gear plan workshop rack spanner spool",
+            "Keep the path through the arch clear. The table and rack are decorations.",
+            step("Belt_Side_Table", "Table",
+                "Set the table beside a flat conveyor. Its worktop lines up with the belt."),
+            step("Inspection_Arch", "Arch",
+                "Place the Inspection Arch in the block above the belt. Rotate it so that goods pass through the opening. It provides steady light."),
+            step("Workshop_Rack", "Rack",
+                "Mount a Workshop Rack on the wall beside the table. Leave room for the shelves and the conveyor.")),
+        lesson("music", "Music on the floor", Section.TOOLS, Scene.BUILD,
+            "cylinder music box sunrise jungle temple tunes record dance mechanical arm",
+            "The arm returns to its normal route as soon as work arrives.",
+            step("Music_Box", "Player",
+                "Set down a Music Box and press F to open it. There is room for one music cylinder."),
+            step("Sunrise_Cylinder", "Song",
+                "Insert a Sunrise Cylinder to play Sunrise of Lutes. Remove it to stop. Try a Jungle Cylinder or Temple Cylinder next."),
+            step("Mechanical_Arm", "Dance",
+                "Mark the Music Box as a delivery for a powered Mechanical Arm. Let it finish its other work. The empty arm dances while music plays.")),
         lesson("wire", "Light a signal lamp", Section.SIGNAL, Scene.PULSE,
             "red wire power lever support gate",
             "Check the support under each piece. Bridge gaps with solid blocks.",

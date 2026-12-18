@@ -216,6 +216,20 @@ record GuideSceneTests(SelfTest test) {
                             .filter(p -> p.item().equals("Plant_Crop_Wheat_Item")).count() == 3,
                         "three reels harvest a row of three ripe plants");
                 }
+                case "stalls" -> {
+                    var joined = GuideScene.frame(lesson, 0, 4).pieces();
+                    test.expect(joined.getFirst().state().equals("ClothCopperJoin2")
+                            && joined.getLast().state().equals("ClothCopperJoin8"),
+                        "matching stalls meet on opposite edges");
+                }
+                case "supports" -> {
+                    test.expect(GuideScene.frame(lesson, 0, 4).pieces().getFirst().state().equals("FittedBracket_Wooden")
+                            && GuideScene.frame(lesson, 1, 4).pieces().getFirst().state().equals("FittedBracket_Metal")
+                            && GuideScene.frame(lesson, 2, 4).pieces().getFirst().state().equals("Brace0"),
+                        "choose actual fitted models for both supports and the pipe");
+                }
+                case "inspection" -> pointsAt(lesson, 1, "light", new Vector3d(0, -1, 0), "belt0");
+                case "music" -> pointsAt(lesson, 2, "drive", new Vector3d(0, 1, 0), "arm");
                 case "spring" -> {
                     var path = GuideScene.frame(lesson, 2, 1.28 + .365).pieces().getLast().center();
                     var finish = GuideScene.frame(lesson, 2, 2.1).pieces().getLast().center();
