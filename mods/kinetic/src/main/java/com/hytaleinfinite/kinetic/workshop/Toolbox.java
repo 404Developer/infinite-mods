@@ -446,7 +446,7 @@ public final class Toolbox implements Component<ChunkStore>, ItemPorts, ItemPort
             }
         }
         lines.add("F to store or open drawers · Wrench to select · Crouch + wrench for automation");
-        lines.add("Crouch + F to link or unlink a hotbar slot · Range 10 blocks");
+        lines.add("Crouch + F to link or unlink a hotbar slot · Range " + ToolboxLinks.range() + " blocks");
     }
 
     @Override

@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
 import com.hytaleinfinite.kinetic.logistics.Depots;
@@ -50,7 +51,8 @@ final class ExtensionGrip {
         return main != null && off != null && main.getActiveSlot() >= 0 && off.getActiveSlot() >= 0
             && main.getActiveSlot() < main.getInventory().getCapacity() && off.getActiveSlot() < off.getInventory().getCapacity()
             && grip(main.getInventory().getItemStack(main.getActiveSlot()))
-            && grip(off.getInventory().getItemStack(off.getActiveSlot())) ? WorkshopAim.PAIRED_REACH : WorkshopAim.REACH;
+            && grip(off.getInventory().getItemStack(off.getActiveSlot()))
+            ? KineticSettings.current().pairedGripReach() : KineticSettings.current().gripReach();
     }
 
     record Material(ItemContainer items, short slot) {

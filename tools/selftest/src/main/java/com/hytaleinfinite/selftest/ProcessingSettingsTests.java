@@ -18,6 +18,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
 import com.hytaleinfinite.kinetic.fan.Airing;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.logistics.Depot;
 import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.machine.Crushers;
@@ -28,6 +30,7 @@ import com.hytaleinfinite.kinetic.mixing.Mixer;
 import com.hytaleinfinite.kinetic.mixing.Mixes;
 import com.hytaleinfinite.kinetic.workshop.Backtank;
 import com.hytaleinfinite.kinetic.workshop.Headgear;
+import com.hytaleinfinite.kinetic.workshop.ToolboxLinks;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.List;
 import org.bson.BsonDocument;
@@ -48,6 +51,11 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
         test.step(8, () -> {
             test.place(x, y, z - 1, MOTOR, SOUTH);
             test.place(x, y, z, "Kinetic_Fan", SOUTH);
+            test.place(x + 12, y, z + 13, Instruments.LINK, UP);
+            test.place(x + 16, y, z + 13, Instruments.BOARD, UP);
+            test.place(x + 7, y, z + 13, Instruments.BOARD, UP);
+            test.expect(Instruments.configure(world, x + 12, y, z + 13, 1, Instrument.Port.BELOW,
+                Instrument.Mode.TEXT, 0, "FAR", ""), "configure the reduced display range");
             for (int i : new int[]{4, 6}) {
                 test.place(x + i, y, z - 1, MOTOR, SOUTH);
                 test.place(x + i, y, z, "Kinetic_Crushing_Wheel", SOUTH);
@@ -135,6 +143,17 @@ record ProcessingSettingsTests(SelfTest test, World world, int x, int y, int z) 
             """), new ExtraInfo());
         test.expect(limits.fanRange() == 3 && limits.fanProcessingTicks() == 1 && limits.crushingDamage() == 1000,
             "range, duration and damage settings have finite limits");
+        test.expect(cfg.gripReach() == 7 && cfg.pairedGripReach() == 9 && ToolboxLinks.inRange(196)
+            && !ToolboxLinks.inRange(196.01) && !ToolboxLinks.inRange(Double.NaN),
+            "toolbox refill range includes its outer edge and both grips have their own reach");
+        var reach = KineticSettings.CODEC.decode(BsonDocument.parse("""
+            {"DisplayRange":99999, "ToolboxRange":-1, "GripReach":9999, "PairedGripReach":6}
+            """), new ExtraInfo());
+        test.expect(reach.displayRange() == 256 && reach.toolboxRange() == 6 && reach.gripReach() == 12
+            && reach.pairedGripReach() == 12, "reach limits keep two grips at least as long as one");
+        test.expect("FAR".equals(Instrument.at(world, x + 16, y, z + 13).text())
+            && Instrument.at(world, x + 7, y, z + 13).text().isEmpty(),
+            "broadcast reaches the display four blocks away and skips the display five blocks away");
         var helmet = Headgear.charged(new ItemStack("Kinetic_Diving_Helmet"), Integer.MAX_VALUE);
         var tank = Headgear.charged(new ItemStack(Backtank.COPPER), Integer.MAX_VALUE);
         var runed = Headgear.charged(new ItemStack(Backtank.ADAMANTITE)

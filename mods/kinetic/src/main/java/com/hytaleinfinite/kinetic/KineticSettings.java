@@ -338,6 +338,18 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("CannonAirTenths", Codec.INTEGER),
             (s, v) -> s.cannonAirTenths = Math.clamp(v, 1, 600), s -> s.cannonAirTenths)
         .documentation("Tenths of a second of backtank air spent per successful Potato Cannon shot.").add()
+        .append(new KeyedCodec<>("ToolboxRange", Codec.INTEGER),
+            (s, v) -> s.toolboxRange = Math.clamp(v, 6, 32), s -> s.toolboxRange)
+        .documentation("Distance in blocks for linked refills and nearby toolbox shortcuts.").add()
+        .append(new KeyedCodec<>("GripReach", Codec.INTEGER),
+            (s, v) -> s.gripReach = Math.clamp(v, 6, 12), s -> s.gripReach)
+        .documentation("Reach of a single Extension Grip in blocks.").add()
+        .append(new KeyedCodec<>("PairedGripReach", Codec.INTEGER),
+            (s, v) -> s.pairedGripReach = Math.clamp(v, 6, 12), KineticSettings::pairedGripReach)
+        .documentation("Reach when both hands hold a grip. Never shorter than GripReach.").add()
+        .append(new KeyedCodec<>("DisplayRange", Codec.INTEGER),
+            (s, v) -> s.displayRange = Math.clamp(v, 1, 256), s -> s.displayRange)
+        .documentation("Maximum distance from a Display Link to a board, number tube or indicator lamp in blocks.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -508,6 +520,11 @@ public final class KineticSettings {
     private int gripAirTenths = 9;
     private int cannonAirTenths = 45;
 
+    private int toolboxRange = 10;
+    private int gripReach = 10;
+    private int pairedGripReach = 12;
+    private int displayRange = 64;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -606,6 +623,10 @@ public final class KineticSettings {
     public int compressorPercent() { return compressorPercent; }
     public int gripAirTenths() { return gripAirTenths; }
     public int cannonAirTenths() { return cannonAirTenths; }
+    public int toolboxRange() { return toolboxRange; }
+    public int gripReach() { return gripReach; }
+    public int pairedGripReach() { return Math.max(gripReach, pairedGripReach); }
+    public int displayRange() { return displayRange; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

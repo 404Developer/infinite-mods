@@ -23,7 +23,10 @@ final class Radio {
         long range = KineticSettings.current().wirelessRange();
         return range * range;
     }
-    private static final int DISPLAY_RANGE = 64;
+    private static long displayRangeSquared() {
+        long range = KineticSettings.current().displayRange();
+        return range * range;
+    }
 
     private static final int BURST = 8;
     private static final int SIGNAL_STEPS = 20;
@@ -214,7 +217,7 @@ final class Radio {
     }
 
     static boolean withinDisplayRange(long from, long to) {
-        return distance(from, to) <= DISPLAY_RANGE * DISPLAY_RANGE;
+        return distance(from, to) <= displayRangeSquared();
     }
 
     /** A marked cell remains the destination even when the row grows beyond it. */
@@ -243,7 +246,7 @@ final class Radio {
     Message nearest(long to, int channel, int line) {
         Message best = null;
         var direct = line == -1 ? null : grouped.get(to);
-        long limit = direct == null ? DISPLAY_RANGE * DISPLAY_RANGE : Long.MAX_VALUE;
+        long limit = direct == null ? displayRangeSquared() : Long.MAX_VALUE;
         var links = direct == null ? data.get(channel) : direct;
         if (links != null) {
             for (var link : links) {

@@ -15,6 +15,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -23,7 +24,16 @@ import org.joml.Vector3i;
 
 /** Player-persistent supply choices. A link can move real stacks only while its original box is present. */
 public final class ToolboxLinks implements Component<EntityStore> {
+    /** Default radius. Use range() for the configured distance. */
     public static final int RANGE = 10;
+
+    public static int range() { return KineticSettings.current().toolboxRange(); }
+
+    public static boolean inRange(double distanceSquared) {
+        int radius = range();
+        return distanceSquared >= 0 && distanceSquared <= radius * radius;
+    }
+
     public static final String ID = "KineticToolboxLinks";
     static ComponentType<EntityStore, ToolboxLinks> type;
 
@@ -127,7 +137,7 @@ public final class ToolboxLinks implements Component<EntityStore> {
                 continue;
             }
             int x = BlockPos.x(link.pos), y = BlockPos.y(link.pos), z = BlockPos.z(link.pos);
-            if (!(at.distanceSquared(x + .5, y + .5, z + .5) <= RANGE * RANGE)) continue;
+            if (!inRange(at.distanceSquared(x + .5, y + .5, z + .5))) continue;
             var box = Toolbox.at(world, x, y, z);
             if (box == null) {
                 var block = Blocks.withoutState(Blocks.type(world, x, y, z));

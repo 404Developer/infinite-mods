@@ -373,7 +373,8 @@ tasks.register("selfTest") {
                     "CartPickup": false, "AutomaticPacking": false, "AutomaticMixing": false,
                     "AutomaticBrewing": false, "AutomaticSawRecipes": false,
                     "BacktankMinutes": 20, "HelmetMinutes": 6, "CapacityRuneMinutes": 4,
-                    "CompressorPercent": 50, "GripAirTenths": 3, "CannonAirTenths": 17
+                    "CompressorPercent": 50, "GripAirTenths": 3, "CannonAirTenths": 17,
+                    "GripReach": 7, "PairedGripReach": 9, "ToolboxRange": 14, "DisplayRange": 4
                 }
             """.trimIndent())
         }

@@ -55,8 +55,7 @@ public final class ToolboxPage extends BlockScreen {
 
     static boolean near(Ref<EntityStore> ref, Vector3i pos) {
         var body = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
-        return body != null && body.getPosition().distanceSquared(pos.x + .5, pos.y + .5, pos.z + .5)
-            <= ToolboxLinks.RANGE * ToolboxLinks.RANGE;
+        return body != null && ToolboxLinks.inRange(body.getPosition().distanceSquared(pos.x + .5, pos.y + .5, pos.z + .5));
     }
 
     @Override protected boolean isThere() {

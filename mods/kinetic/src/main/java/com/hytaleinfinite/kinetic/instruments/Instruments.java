@@ -526,7 +526,7 @@ public final class Instruments {
                 if (BOARD.equals(id) && Math.abs(KineticNetworks.of(world).speed(x, y, z)) < 30) {
                     lines.add("Drive the rear cog at 30 RPM or faster");
                 } else if (s.reading == null) {
-                    lines.add("No Display Link on this channel within 64 blocks");
+                    lines.add("No Display Link on this channel within " + com.hytaleinfinite.kinetic.KineticSettings.current().displayRange() + " blocks");
                 } else if (s.text.isEmpty() && s.digits < s.reading.digits()) {
                     lines.add("Scrolling · Extend the row to " + s.reading.digits() + " digits for a steady reading");
                 }

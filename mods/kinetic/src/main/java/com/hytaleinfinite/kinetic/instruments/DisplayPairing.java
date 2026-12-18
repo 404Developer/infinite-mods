@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -44,7 +45,7 @@ public final class DisplayPairing {
         if (clear) pair.selections.remove(viewer.getUuid());
         else pair.selections.put(viewer.getUuid(), new Mark(pos, world.getTick() + 180L * world.getTps()));
         viewer.sendMessage(Message.raw(clear ? "Display choice cleared" : "Display " + BlockPos.toString(pos)
-            + " · Place a link on the source within 64 blocks"));
+            + " · Place a link on the source within " + KineticSettings.current().displayRange() + " blocks"));
         return true;
     }
 
@@ -60,7 +61,7 @@ public final class DisplayPairing {
         if (mark != null && (!Radio.withinDisplayRange(pos, mark.target) || !display(world, mark.target))) {
             event.setCancelled(true);
             Blocks.resend(world, at.x, at.y, at.z);
-            player.sendMessage(Message.raw("Place within 64 blocks of a loaded display · Crouch + F on a display to clear"));
+            player.sendMessage(Message.raw("Place within " + KineticSettings.current().displayRange() + " blocks of a loaded display · Crouch + F on a display to clear"));
             return;
         }
         placements.put(id, new Attempt(event, pos, mark, source, world.getTick()));

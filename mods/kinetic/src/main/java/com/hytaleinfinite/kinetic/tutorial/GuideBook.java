@@ -815,7 +815,8 @@ public final class GuideBook {
             step("Timer", "Apply",
                 "Crouch and right-click a second Timer with that clipboard. Compare both settings before connecting the second timer."),
             step("Extension_Grip", "Reach",
-                "Right-click a distant control with the Extension Grip. To place blocks within ten paces, aim at a face with blocks in the next slot.")),
+                "Reach " + KineticSettings.current().gripReach() + " blocks with one grip, " + KineticSettings.current().pairedGripReach()
+                    + " with two. Right-click a control or aim at a face with blocks in the next slot.")),
 
         lesson("land", "Shape a small site", Section.TOOLS, Scene.BUILD,
             "terrain guide brush placement pickup",
@@ -829,7 +830,7 @@ public final class GuideBook {
 
         lesson("toolbox", "Keep supplies close", Section.TOOLS, Scene.BUILD,
             "toolbox refills clipboard note grip remote build",
-            "Bring the toolbox within ten blocks for automatic refills.",
+            "Bring the toolbox within " + KineticSettings.current().toolboxRange() + " blocks for automatic refills.",
             step("Toolbox_Brass", "Toolbox",
                 "Wrench to select a drawer. Press F with a stack to store it. Crouch and press F to link that hotbar slot for refills."),
             step("Work_Clipboard", "Notes",

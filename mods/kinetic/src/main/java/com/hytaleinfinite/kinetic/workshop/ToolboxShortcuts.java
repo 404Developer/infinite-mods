@@ -142,7 +142,7 @@ final class ToolboxShortcuts {
             if (!actor.equals(WorkshopKit.live(world, player))) return;
         }
         if (options.isEmpty()) {
-            player.sendMessage(Message.translation("kinetic.toolbox.none"));
+            player.sendMessage(Message.translation("kinetic.toolbox.none").param("range", ToolboxLinks.range()));
             return;
         }
         if (actor.equals(WorkshopKit.live(world, player)) && pages.getCustomPage() == null)
@@ -177,7 +177,7 @@ final class ToolboxShortcuts {
         for (long key : WorkshopKit.boxes.positions(world)) {
             int x = BlockPos.x(key), y = BlockPos.y(key), z = BlockPos.z(key);
             double distance = at.distanceSquared(x + .5, y + .5, z + .5);
-            if (distance > ToolboxLinks.RANGE * ToolboxLinks.RANGE) continue;
+            if (!ToolboxLinks.inRange(distance)) continue;
             var box = Toolbox.at(world, x, y, z);
             if (box != null && !box.item.isEmpty()) result.add(new Nearby(new Vector3i(x, y, z), box, distance));
         }

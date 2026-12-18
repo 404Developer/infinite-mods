@@ -105,7 +105,8 @@ public final class ToolboxUse extends BlockInteraction {
                 return false;
             }
             access.ensureAndGetComponent(ref, ToolboxLinks.type).link(world, block, box, slot, sample);
-            player.sendMessage(message("linked").param("slot", slot + 1).param("item", sample.getItem().getTranslationMessage()));
+            player.sendMessage(message("linked").param("slot", slot + 1).param("range", ToolboxLinks.range())
+                .param("item", sample.getItem().getTranslationMessage()));
             box.openTicks = Math.max(LID_TICKS, world.getTps());
             return true;
         }

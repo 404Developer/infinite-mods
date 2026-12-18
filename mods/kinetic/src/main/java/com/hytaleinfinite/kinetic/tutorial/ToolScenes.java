@@ -1,5 +1,7 @@
 package com.hytaleinfinite.kinetic.tutorial;
 
+import com.hytaleinfinite.kinetic.KineticSettings;
+
 import static com.hytaleinfinite.kinetic.tutorial.GuideScene.QUARTER;
 import static com.hytaleinfinite.kinetic.tutorial.GuideScene.ease;
 
@@ -37,7 +39,7 @@ final class ToolScenes {
     static void copy(GuideScene s) {
         s.cue("Read the configured Timer with a Work Clipboard.",
             "Crouch and use the clipboard on the second Timer to copy its settings.",
-            "Use the Extension Grip to reach controls from up to ten blocks away.");
+            "Use the Extension Grip to reach controls from up to " + KineticSettings.current().gripReach() + " blocks away.");
         double t = s.cycle(6);
         boolean lit = s.cycle(2) < .45;
         s.state("timer", "Kinetic_Timer", -1.6, 0, 0, 0, 0, lit ? "On" : "");
