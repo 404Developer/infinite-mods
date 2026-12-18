@@ -112,6 +112,8 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
             return new SurfaceWork(this).canClear(name, forward, next, tool.settings.mode(name));
         }
         return forward == way && switch (name) {
+            case DEPLOYER -> !tool.settings.extended() && tool.settings.mode(name) == ToolSettings.Mode.STRIKE
+                && WorkshopSupply.plan(this, next, forward, tool) != null;
             case DRILL -> drillable(next);
             case HARVESTER -> ripe(next, block(next)) || wild(next);
             case SAW -> tool.settings.mode(name) == ToolSettings.Mode.PRUNE
@@ -245,7 +247,8 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         long pos = BlockPos.offset(head, forward);
         if (DEPLOYER.equals(name)) {
-            boolean contact = tool.settings.mode(name) == ToolSettings.Mode.USE;
+            boolean contact = tool.settings.mode(name) == ToolSettings.Mode.USE
+                || tool.settings.mode(name) == ToolSettings.Mode.STRIKE;
             if (forward == way && !contact && !tool.settings.extended() && !end) return null;
             if (tool.settings.extended()) {
                 if (!clear(pos)) return null;
@@ -276,6 +279,13 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
                 case ROLLER -> "SFX_Kinetic_Mobile_Roller";
                 default -> "SFX_Kinetic_Mobile_Work";
             });
+            if (DEPLOYER.equals(name) && !end && forward == way && !tool.settings.extended()
+                    && tool.settings.mode(name) == ToolSettings.Mode.STRIKE && !Blocks.isClear(block(BlockPos.offset(head, forward)))) {
+                // Pay for each blow and wait to move until a fresh stroke actually clears the lane.
+                tool.done = false;
+                tool.target = "";
+                return true;
+            }
         }
         return false;
     }

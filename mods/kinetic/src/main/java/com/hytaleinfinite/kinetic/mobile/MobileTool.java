@@ -46,6 +46,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     long next;
     long last;
     long seen;
+    private long workedAt = Long.MIN_VALUE;
     int transferred;
     boolean reversed;
     Boolean loading;
@@ -108,6 +109,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         if (tick < next) return true;
         if (stroke.action().getAsBoolean()) {
             done = true;
+            workedAt = tick;
             status = "Stroke complete";
             show("Working", tick + Math.max(3, rate / 4));
         }
@@ -129,6 +131,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     boolean reverseSignal() { return "REVERSE".equals(settings.operation()); }
 
     public boolean done() { return done; }
+    public boolean workedAt(long tick) { return workedAt == tick; }
     public String status() { return status; }
     public String operation(String name) { return ToolSettings.configurable(name) ? settings.mode(name).name() : ""; }
     @Nullable public java.util.UUID operator() { return settings.operator(); }

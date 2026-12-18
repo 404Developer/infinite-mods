@@ -36,7 +36,8 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
         DRESS("Fertilize", "Use Field Dressing for crops or Tree Dressing for saplings"),
         WATER("Water", "Supply 250 mB of water from a Mobile Tank per dry plot"),
         FEED("Supply", "Deliver one matching item to an adjacent input"),
-        USE("Use", "Operate a control empty or use a matching supply from cargo");
+        USE("Use", "Operate a control empty or use a matching supply from cargo"),
+        STRIKE("Strike", "Swing a matching tool or melee weapon from cargo and return it after contact");
 
         final String title;
         final String hint;
@@ -50,7 +51,7 @@ record ToolSettings(String operation, String sample, boolean extended, @Nullable
     private static final List<Mode> PLOUGH_MODES = List.of(Mode.TILL, Mode.SWEEP, Mode.STRIP);
     private static final List<Mode> ROLLER_MODES = List.of(Mode.PAVE, Mode.FILL, Mode.LEVEL, Mode.BANK, Mode.TUNNEL);
     private static final List<Mode> SAW_MODES = List.of(Mode.TREE, Mode.REPLANT, Mode.PRUNE);
-    private static final List<Mode> DEPLOYER_MODES = List.of(Mode.AUTO, Mode.BUILD, Mode.PLANT, Mode.DRESS, Mode.WATER, Mode.FEED, Mode.USE);
+    private static final List<Mode> DEPLOYER_MODES = List.of(Mode.AUTO, Mode.BUILD, Mode.PLANT, Mode.DRESS, Mode.WATER, Mode.FEED, Mode.USE, Mode.STRIKE);
 
     private static List<Mode> modes(String name) {
         return switch (name) {

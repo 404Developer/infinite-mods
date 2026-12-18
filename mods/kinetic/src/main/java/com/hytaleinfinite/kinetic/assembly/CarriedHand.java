@@ -6,7 +6,9 @@ import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.blueprint.BuilderEdits;
+import com.hytaleinfinite.kinetic.mobile.WorkshopDrops;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -21,6 +23,28 @@ public final class CarriedHand {
 
     public static boolean accepts(ItemStack sample) {
         return DeployerUse.uses(sample);
+    }
+
+    public static boolean tool(ItemStack held) {
+        return DeployerStrike.tool(held);
+    }
+
+    @Nullable
+    public static Contact strike(World world, long pos, Direction face, @Nullable UUID operator, ItemStack tool,
+                                 ContainerPort cargo, boolean wait, BooleanSupplier current) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var arm = new Deployer();
+        arm.owner = operator;
+        arm.switchMode();
+        if (!MachineOwners.present(world, arm) || arm.insert(tool, false) != 1) return null;
+        var hit = DeployerStrike.plan(world, x, y, z, face, arm);
+        if (hit == null || hit.creature() != null && !KineticSettings.current().movingToolContact()) return null;
+        if (wait && hit.creature() == null && !WorkshopDrops.strike(world, pos, face, tool, cargo, true)) return null;
+        String key = pos + "/strike/" + tool.getItemId() + "/" + hit.block().getId();
+        if (hit.creature() != null) key += "/" + hit.creature().getIndex();
+        return new Contact(key, () -> MachineOwners.permit(world, arm, hit) && current.getAsBoolean()
+            && (!wait || hit.creature() != null || WorkshopDrops.strike(world, pos, face, tool, cargo, true))
+            && pay(world, pos, cargo, arm, () -> hit.apply(world, arm)));
     }
 
     /** Only a loaded sample requests an item. An empty selection operates controls without taking cargo. */

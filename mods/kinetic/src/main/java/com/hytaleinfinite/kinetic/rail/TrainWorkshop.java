@@ -224,11 +224,12 @@ final class TrainWorkshop {
             mount.jobs.contact(head);
             boolean clearing = pending.contains(mount.next());
             if (head.face() == mount.way && !clearing) {
-                // A travelling plough can till underneath its blade with a clear lane ahead.
-                if (!MobileWorkshop.PLOUGH.equals(head.name()) || occupied(mount.next())) continue;
+                // A plough works below its blade. An extended hand can work past a clear leading cell.
+                boolean reaches = MobileWorkshop.DEPLOYER.equals(head.name()) && head.tool().extended();
+                if ((!MobileWorkshop.PLOUGH.equals(head.name()) && !reaches) || occupied(mount.next())) continue;
             }
             boolean wait = mount.jobs.waiting(head);
-            if (head.tool().done()) mount.car.save(world);
+            if (head.tool().done() || head.tool().workedAt(world.getTick())) mount.car.save(world);
             if (wait) {
                 reason = "Working · " + label(head.name());
                 winding = true;

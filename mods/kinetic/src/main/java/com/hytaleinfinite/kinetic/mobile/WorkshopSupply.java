@@ -41,12 +41,14 @@ final class WorkshopSupply {
         Mode mode = settings.mode(name);
         if (ROLLER.equals(name)) return paving(held) ? settings.withSample(id) : null;
         if (mode != Mode.FEED) {
-            if (LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null
+            if (mode == Mode.STRIKE && CarriedHand.tool(held)) mode = Mode.STRIKE;
+            else if (LiquidMeasure.empty(held) || LiquidMeasure.drain(held) != null
                     || mode == Mode.USE && CarriedHand.accepts(held)) mode = Mode.USE;
             else if (FarmSupplies.dressing(id)) mode = Mode.DRESS;
             else if (plant(id) != null) mode = Mode.PLANT;
             else if (paving(held) || BuilderEdits.supply(held)) mode = Mode.BUILD;
             else if (CarriedHand.accepts(held)) mode = Mode.USE;
+            else if (CarriedHand.tool(held)) mode = Mode.STRIKE;
             else return null;
         }
         return new ToolSettings(mode.name(), id, settings.extended());
@@ -96,6 +98,16 @@ final class WorkshopSupply {
         var settings = tool.settings;
         Mode mode = settings.mode(DEPLOYER);
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        if (mode == Mode.STRIKE) {
+            var item = jobs.freight().extract(1, s -> settings.accepts(s.getItemId()) && CarriedHand.tool(s), true);
+            if (item == null) {
+                tool.status = "Supply a working tool or melee weapon in cargo";
+                return null;
+            }
+            var hit = CarriedHand.strike(world, pos, forward, settings.operator(), item, jobs.freight(), jobs.waitForSpace(),
+                () -> tool.settings == settings && jobs.reachable(pos));
+            return hit == null ? null : new Stroke(hit.key(), .2, hit.run());
+        }
         if (mode == Mode.USE) {
             var unit = settings.sample().isEmpty() ? null
                 : jobs.freight().extract(1, s -> settings.accepts(s.getItemId()) && CarriedHand.accepts(s), true);

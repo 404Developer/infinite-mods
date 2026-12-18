@@ -1,8 +1,11 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.component.RemoveReason;
+import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -13,6 +16,7 @@ import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import org.joml.Vector3d;
 
 /** Move below a real pinned, quarter-turned strip. The material and selected scroll must travel too. */
 record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
@@ -36,6 +40,59 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x, y, z + i, "air", Direction.UP);
         }
         then.run();
+    }
+
+    private void mine(PretendPlayer player, Runnable then) {
+        test.place(x, y + 1, z, MobileWorkshop.DEPLOYER, Direction.SOUTH);
+        test.place(x + 1, y + 1, z, MobileWorkshop.CHEST, Direction.UP);
+        test.place(x, y + 1, z + 1, "Rock_Stone", Direction.UP);
+        test.later(5, () -> {
+            var pick = new ItemStack("Tool_Pickaxe_Iron").withMaxDurability(20).withDurability(20);
+            MobileWorkshop.configure(world, x, y + 1, z, pick, false, player.ref());
+            var tool = MobileTool.at(world, head(0));
+            test.expect("STRIKE".equals(tool.operation(MobileWorkshop.DEPLOYER))
+                    && MobileWorkshop.face(world, head(0)) == Direction.SOUTH && chest(0).port(null).insert(pick, false) == 1,
+                "a forward-facing mobile hand accepts an iron pick");
+            var last = new WorkshopStep.Result[] {step(0, false)};
+            test.expect(!last[0].blocked() && !last[0].moved(), "the leading tool waits for a paid strike · " + last[0].status());
+            test.when(() -> {
+                if (!last[0].blocked() && !last[0].moved()) last[0] = step(0, false);
+                return last[0].blocked() || last[0].moved();
+            }, 110, () -> {
+                var hold = chest(1);
+                test.expect(last[0].moved() && hold != null
+                        && hold.contents().stream().anyMatch(s -> pick.getItemId().equals(s.getItemId()) && s.getDurability() < 20)
+                        && hold.contents().contains(new ItemStack("Rock_Stone_Cobble"))
+                        && MobileWorkshop.DEPLOYER.equals(Blocks.withoutState(Blocks.type(world, x, y + 1, z + 1)).getId()),
+                    "the hand clears the leading cell, returns the worn pick and takes the cobble · " + last[0].status());
+                finish(() -> test.later(5, () -> strike(player, then)));
+            });
+        });
+    }
+
+    private void strike(PretendPlayer player, Runnable then) {
+        test.place(x, y + 1, z, MobileWorkshop.DEPLOYER, Direction.DOWN);
+        test.place(x + 1, y + 1, z, MobileWorkshop.CHEST, Direction.UP);
+        test.place(x, y - 1, z, "Rock_Stone", Direction.UP);
+        for (Direction side : Direction.ALL) if (side.dy == 0) test.place(x + side.dx, y, z + side.dz, "Rock_Stone", Direction.UP);
+        test.later(5, () -> {
+            var sword = new ItemStack("Weapon_Sword_Iron").withMaxDurability(20).withDurability(20);
+            MobileWorkshop.configure(world, x, y + 1, z, sword, false, player.ref());
+            var store = world.getEntityStore().getStore();
+            var npc = NPCPlugin.get().spawnNPC(store, "Chicken", null, new Vector3d(x + .5, y + .01, z + .5), new Rotation3f());
+            test.expect(npc != null && chest(0).port(null).insert(sword, false) == 1, "prepare a mobile sword stroke");
+            test.later(3, () -> {
+                test.expect(!step(0, true).finished(), "a side strike winds up before disassembly");
+                test.later(12, () -> {
+                    test.expect(step(0, true).finished() && chest(0).contents().contains(sword.withDurability(19)),
+                        "exactly one melee stroke wears the sword in cargo");
+                    if (npc != null && npc.first().isValid()) store.removeEntity(npc.first(), RemoveReason.REMOVE);
+                    for (Direction side : Direction.ALL) if (side.dy == 0) test.place(x + side.dx, y, z + side.dz, "air", Direction.UP);
+                    test.place(x, y - 1, z, "air", Direction.UP);
+                    finish(then);
+                });
+            });
+        });
     }
 
     private void operate(PretendPlayer player, Runnable then) {
@@ -75,7 +132,7 @@ record MobilePrintTests(SelfTest test, World world, int x, int y, int z) {
                             && chest(1).contents().equals(java.util.List.of(new ItemStack(LiquidMeasure.WATER))),
                         "the moving control stroke toggles a lantern without spending cargo");
                     test.place(x, y - 1, z + 1, "air", Direction.UP);
-                    finish(then);
+                    finish(() -> test.later(5, () -> mine(player, then)));
                 });
             });
         });

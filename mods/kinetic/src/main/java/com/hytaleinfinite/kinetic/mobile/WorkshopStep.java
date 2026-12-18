@@ -184,7 +184,7 @@ public final class WorkshopStep {
                 boolean complete = tool.done;
                 var local = spin == null ? jobs : new WorkshopJobs(world, spin.motion(pos), frame, claimed, freight, tanks, waitForSpace, blocksPerSecond);
                 busy |= local.waiting(pos, name, face(world, pos), tool, end);
-                if (!complete && tool.done) {
+                if (!complete && (tool.done || tool.workedAt(world.getTick()))) {
                     changed(world, pos);
                     worked = true;
                 }
