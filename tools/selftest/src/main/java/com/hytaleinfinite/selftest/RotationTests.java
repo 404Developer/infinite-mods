@@ -283,6 +283,8 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Boolean.FALSE.equals(Windmills.reverse(world, x + 5, y + 5, z + 3)), "rotor reverses without replacing the sails");
         var tip = Windmills.display(world, pos(5, 5, 3), pos(7, 7, 4));
         if (test.expect(tip != null && tip.isValid(), "rotor corner frame has a live display")) {
+            var solid = Windmills.contacts(world, pos(5, 5, 3));
+            test.expect(MovingSurfaceChecks.check(solid) == null, "native hard contacts span the rotor");
             var before = new Vector3d(tip.getStore().getComponent(tip, TransformComponent.getComponentType()).getPosition());
             test.later(15, () -> {
                 var after = Windmills.display(world, pos(5, 5, 3), pos(7, 7, 4));
@@ -291,6 +293,14 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(at.distanceSquared(before) > 1e-10 && Math.abs(at.z - (z + 4.5)) < 1e-6
                     && Math.abs(at.distanceSquared(x + 5.5, y + 5.5, z + 4.5) - 8) < 1e-5,
                     "rotor corner follows a true circle in the vertical sail plane");
+                var contacts = Windmills.contacts(world, pos(5, 5, 3));
+                var spoke = Windmills.display(world, pos(5, 5, 3), pos(6, 5, 4));
+                var center = spoke == null ? null : spoke.getStore().getComponent(spoke, TransformComponent.getComponentType());
+                test.expect(contacts.equals(solid) && center != null
+                    && MovingSurfaceChecks.solid(contacts, new Vector3d(center.getPosition()).add(0, 0, .49))
+                    && !MovingSurfaceChecks.solid(contacts, new Vector3d(center.getPosition()).add(0, 0, .51))
+                    && !MovingSurfaceChecks.solid(contacts, new Vector3d(at).lerp(new Vector3d(x + 5.5, y + 5.5, z + 4.5), .5)),
+                    "rotor contacts reverse with the rim, preserving the wooden spoke and the gap beside it");
             });
         }
     }
@@ -322,7 +332,7 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void obstructed() {
-        test.expect(!mill().isTurning() && blades() == 0 && !reserved() && has(6, 6, 4, "Rock_Stone")
+        test.expect(!mill().isTurning() && blades() == 0 && Windmills.contacts(world, pos(5, 5, 3)).isEmpty() && !reserved() && has(6, 6, 4, "Rock_Stone")
             && has(3, 3, 4, FRAME) && Bonds.group(world, pos(5, 5, 4)).length == 21,
             "rotor obstruction releases space without deleting the obstacle, original materials or bonds");
         put(6, 6, 4, "air", UP);

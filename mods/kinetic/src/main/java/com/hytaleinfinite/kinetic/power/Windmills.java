@@ -172,6 +172,10 @@ public final class Windmills {
         return WindmillRotor.shown(world, BlockPos.pack(x, y, z));
     }
 
+    public static List<Ref<EntityStore>> contacts(World world, long pivot) {
+        return WindmillRotor.contacts(world, pivot);
+    }
+
     /** One moving frame member, indexed by its original world cell. */
     @Nullable
     public static Ref<EntityStore> display(World world, long pivot, long source) {
