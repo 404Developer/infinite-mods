@@ -27,6 +27,12 @@ import static com.hytaleinfinite.kinetic.rail.Railways.*;
 public final class TrackLaying {
     private TrackLaying() {}
 
+    public enum Shape {
+        TIGHT, SWEEP, DIAGONAL;
+
+        static Shape turn(boolean sweeping) { return sweeping ? SWEEP : TIGHT; }
+    }
+
     public record Report(String status, int count, long point) {}
 
     record Drawing(TrackRoute route, Report quote, TrackPaving bed) {}
@@ -67,6 +73,10 @@ public final class TrackLaying {
     }
 
     public static TrackRoute route(World world, long start, long end, boolean extend, int gauge, boolean sweeping) {
+        return route(world, start, end, extend, gauge, Shape.turn(sweeping));
+    }
+
+    public static TrackRoute route(World world, long start, long end, boolean extend, int gauge, Shape shape) {
         if (!world.isInThread()) return new TrackRoute(List.of(), "changed");
         if (!loaded(world, start) || !loaded(world, end)) return new TrackRoute(List.of(), "unloaded");
         Rail first = at(world, start), last = at(world, end);
@@ -84,7 +94,17 @@ public final class TrackLaying {
         if (first.flex() != null || last != null && last.flex() != null) return new TrackRoute(List.of(), "align");
         var from = endpoint(world, start, first);
         var to = extend ? new TrackRoute.End(end, TrackRoute.SIDES, null) : endpoint(world, end, last);
+        if (shape == Shape.DIAGONAL) return FlexPlan.diagonal(from, to, extend);
+        boolean sweeping = shape == Shape.SWEEP;
         var plan = TrackRoute.plan(from, to, extend, sweeping);
+        // Recognise existing diagonal beds for repairs from either end even without the paper selection.
+        if (Math.abs(x(start) - x(end)) == Math.abs(z(start) - z(end))) {
+            var diagonal = FlexPlan.diagonal(from, to, extend);
+            for (var entry : diagonal.spans().entrySet()) {
+                Rail present = at(world, entry.getKey());
+                if (present != null && present.gauge() == gauge && sameSpan(present.flex(), entry.getValue())) return diagonal;
+            }
+        }
         if (plan.spans().isEmpty()) return plan;
         // A repair must reuse the installed bend, even if the builder has since changed pace.
         var alternative = TrackRoute.plan(from, to, extend, !sweeping);
@@ -233,12 +253,12 @@ public final class TrackLaying {
         if (!world.isInThread()) return new Report("changed", 0, start);
         Rail first = at(world, start);
         if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
-        return draw(world, start, end, extend, first.gauge(), null, true, null).quote;
+        return draw(world, start, end, extend, first.gauge(), null, Shape.SWEEP, null).quote;
     }
 
     static Drawing draw(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock,
-                        boolean sweeping, @Nullable String material) {
-        var route = route(world, start, end, extend, gauge, sweeping);
+                        Shape shape, @Nullable String material) {
+        var route = route(world, start, end, extend, gauge, shape);
         var work = new ArrayList<Piece>();
         Report quote;
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) quote = new Report("denied", 0, end);
@@ -300,17 +320,22 @@ public final class TrackLaying {
 
     public static Report lay(World world, long start, long end, boolean extend, ItemContainer stock,
                              boolean sweeping, @Nullable String material, Consumer<PlaceBlockEvent> permission) {
+        return lay(world, start, end, extend, stock, Shape.turn(sweeping), material, permission);
+    }
+
+    public static Report lay(World world, long start, long end, boolean extend, ItemContainer stock,
+                             Shape shape, @Nullable String material, Consumer<PlaceBlockEvent> permission) {
         if (!world.isInThread() || stock == null) return new Report("changed", 0, start);
         Rail first = at(world, start);
         if (first == null) return new Report(loaded(world, start) ? "changed" : "unloaded", 0, start);
-        return lay(world, start, end, extend, first.gauge(), stock, sweeping, material, null, permission, () -> true);
+        return lay(world, start, end, extend, first.gauge(), stock, shape, material, null, permission, () -> true);
     }
 
     static Report lay(World world, long start, long end, boolean extend, int gauge, @Nullable ItemContainer stock,
-                      boolean sweeping, @Nullable String material, @Nullable Drawing shown, Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
+                      Shape shape, @Nullable String material, @Nullable Drawing shown, Consumer<PlaceBlockEvent> permission, BooleanSupplier live) {
         if (!world.isInThread() || !live.getAsBoolean()
                 || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return new Report("denied", 0, end);
-        var route = route(world, start, end, extend, gauge, sweeping);
+        var route = route(world, start, end, extend, gauge, shape);
         if (route.problem() != null) return new Report(route.problem(), 0, end);
         List<Piece> work = new ArrayList<>();
         var report = inspect(world, start, end, route, gauge, work);
@@ -338,7 +363,7 @@ public final class TrackLaying {
             }
         }
         // Permission handlers can edit the route or inventory. Never pay for a changed drawing.
-        if (!unchanged(world, start, end, extend, gauge, sweeping, route, work)) return new Report("changed", 0, end);
+        if (!unchanged(world, start, end, extend, gauge, shape, route, work)) return new Report("changed", 0, end);
         if (stock != null && !enough(stock, id, cost)) return new Report("stock", cost, end);
         if (!bed.equals(TrackPaving.plan(world, work, material))) return new Report("changed", 0, end);
         if (stock != null && bed.cost() > 0 && !enough(stock, material, bed.cost())) return new Report("paving", bed.cost(), end);
@@ -355,7 +380,7 @@ public final class TrackLaying {
                 paved = spend(stock, material, bed.cost());
                 if (paved != bed.cost()) return new Report("paving", bed.cost(), end);
             }
-            if (!live.getAsBoolean() || !unchanged(world, start, end, extend, gauge, sweeping, route, work)
+            if (!live.getAsBoolean() || !unchanged(world, start, end, extend, gauge, shape, route, work)
                 || !bed.equals(TrackPaving.plan(world, work, material))) {
                 return new Report("changed", 0, end);
             }
@@ -428,9 +453,9 @@ public final class TrackLaying {
     }
 
     private static boolean unchanged(World world, long start, long end, boolean extend, int gauge,
-                                     boolean sweeping, TrackRoute previous, List<Piece> work) {
+                                     Shape shape, TrackRoute previous, List<Piece> work) {
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
-                || !previous.equals(route(world, start, end, extend, gauge, sweeping))) return false;
+                || !previous.equals(route(world, start, end, extend, gauge, shape))) return false;
         var current = new ArrayList<Piece>();
         return inspect(world, start, end, previous, gauge, current).status.equals("ready") && work.equals(current);
     }

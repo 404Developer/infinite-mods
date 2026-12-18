@@ -96,6 +96,57 @@ record FlexPlan(long from, long to, Direction first, Direction last, boolean rev
         return null;
     }
 
+    /** Short easements at the two square joints leave a straight running line at exactly 45 degrees. */
+    static TrackRoute diagonal(End start, End end, boolean extend) {
+        long from = start.pos(), to = end.pos();
+        int dx = x(to) - x(from), dz = z(to) - z(from), n = Math.abs(dx);
+        if (n > TrackRoute.LIMIT / 2 || Math.abs(dz) > TrackRoute.LIMIT / 2)
+            return new TrackRoute(java.util.List.of(), "far");
+        if (n < 4 || Math.abs(dz) != n || y(from) != y(to) || !straight(start) || !extend && !straight(end))
+            return new TrackRoute(java.util.List.of(), "diagonal");
+        Direction first = start.sides().getFirst();
+        if (dx * first.dx + dz * first.dz < 0) first = first.opposite();
+        Direction last = Direction.of(Integer.signum(dx) - first.dx, 0, Integer.signum(dz) - first.dz);
+        if (!start.sides().contains(first) || !end.sides().contains(last.opposite()))
+            return new TrackRoute(java.util.List.of(), "diagonal");
+
+        var a = new Vector3d(first.dx, 0, first.dz);
+        var b = new Vector3d(last.dx, 0, last.dz);
+        var tangent = new Vector3d(a).add(b).normalize();
+        var origin = new Vector3d(x(from) + .5, y(from) + .5, z(from) + .5);
+        var l = new Vector3d(a).mul(.5);
+        var r = new Vector3d(dx, 0, dz).fma(-.5, b);
+        double reach = Math.sqrt(2), inset = 2 - reach, h = 8.0 / 3 * Math.tan(Math.PI / 16);
+        var p = new Vector3d(l).fma(reach, a).fma(inset, b);
+        var q = new Vector3d(r).fma(-inset, a).fma(-reach, b);
+        var enter = new Curve(l, new Vector3d(l).fma(h, a), new Vector3d(p).fma(-h, tangent), p);
+        var leave = new Curve(q, new Vector3d(q).fma(h, tangent), new Vector3d(r).fma(-h, b), r);
+        var line = new Curve(p, new Vector3d(p).lerp(q, 1.0 / 3), new Vector3d(p).lerp(q, 2.0 / 3), q);
+
+        // The owner walks one face per step. The controls stay on the continuous line, including at cell corners.
+        int count = 2 * n - 1;
+        var cells = new ArrayList<Cell>(count + 1);
+        var spans = new LinkedHashMap<Long, FlexSpan>();
+        for (int i = 0; i < count; i++) {
+            Curve curve = i < 2 ? enter : i >= count - 2 ? leave : line;
+            int divisions = curve == line ? count - 4 : 2;
+            int step = curve == line ? i - 2 : curve == enter ? i : i - (count - 2);
+            double u = (double) step / divisions, v = (double) (step + 1) / divisions;
+            int across = i / 2;
+            int along = i + 1 - across;
+            long pos = offset(from, first.dx * along + last.dx * across, 0, first.dz * along + last.dz * across);
+            Direction entry = (i == 0 || i % 2 == 1 ? first : last).opposite();
+            Direction exit = i % 2 == 0 && i < count - 1 ? first : last;
+            cells.add(new Cell(pos, entry, exit, null));
+            var left = curve.point(u).add(origin);
+            var right = curve.point(v).add(origin);
+            spans.put(pos, new FlexSpan(entry, exit, left, new Vector3d(left).fma(v - u, curve.handle(u)),
+                new Vector3d(right).fma(u - v, curve.handle(v)), right));
+        }
+        if (extend) cells.add(new Cell(to, last.opposite(), last, null));
+        return new TrackRoute(cells, null, spans);
+    }
+
     /** Curves, switches and ramps keep their fixed socket geometry. */
     private static boolean straight(End end) {
         var sides = end.sides();

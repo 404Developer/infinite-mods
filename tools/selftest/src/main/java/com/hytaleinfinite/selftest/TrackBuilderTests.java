@@ -1,6 +1,7 @@
 package com.hytaleinfinite.selftest;
 
 import com.hypixel.hytale.codec.Codec;
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
@@ -68,7 +69,67 @@ final class TrackBuilderTests {
         test.step(358, this::pave);
         test.step(368, this::recoverBend);
         test.step(372, this::clearBridges);
-        return 373;
+        test.step(380, this::diagonal);
+        test.step(387, this::rollDiagonal);
+        test.step(680, () -> {
+            var receiver = rail(p(14, 4, 15));
+            String location = "";
+            for (int x = 4; x <= 14; x++) for (int z = 5; z <= 15; z++) {
+                var track = rail(p(x, 4, z));
+                if (track != null && track.occupied()) location = x + ", " + z + " heading " + track.heading();
+            }
+            test.expect(receiver != null && receiver.parked(), "cart ran the full diagonal into the far assembly clamp · " + location);
+            if (receiver != null && receiver.parked()) RailOrders.use(world, x(origin) + 14, y(origin) + 4, z(origin) + 15,
+                new SimpleItemContainer((short) 1), (short) 0, true);
+            clearBridges();
+        });
+        return 681;
+    }
+
+    private void diagonal() {
+        long first = p(4, 4, 5), last = p(14, 4, 15);
+        track(first, TRACK.get(STRAIGHT), EAST);
+        track(last, TRACK.get(ASSEMBLER), SOUTH);
+        var shape = TrackLaying.Shape.DIAGONAL;
+        var items = supply(20);
+        expect(TrackLaying.lay(world, first, offset(last, EAST), true, items, shape, null,
+            event -> test.fail("skew target asked permission")), "diagonal", 0);
+        var route = TrackLaying.route(world, first, last, false, COMPACT, shape);
+        var back = TrackLaying.route(world, last, first, false, COMPACT, shape);
+        if (!test.expect(route.spans().size() == 19 && route.spans().keySet().equals(back.spans().keySet()),
+                "nineteen spans with the same owners both ways")) return;
+        var spans = new ArrayList<>(route.spans().values());
+        for (int i = 0; i < spans.size(); i++) {
+            var span = spans.get(i);
+            var opposite = back.spans().get(route.cells().get(i).pos());
+            test.expect(span.point(.2).distance(opposite.point(.8)) < 1e-6
+                && (i == 0 || span.point(0).distance(spans.get(i - 1).point(1)) < 1e-6
+                    && span.tangent(0).normalize().distance(spans.get(i - 1).tangent(1).normalize()) < 1e-6),
+                "a continuous reversible diagonal at joint " + i);
+            if (i >= 2 && i < spans.size() - 2) {
+                var tangent = span.tangent(.5).normalize();
+                test.expect(Math.abs(tangent.x - tangent.z) < 1e-6 && tangent.x > .7
+                    && tangent.distance(span.tangent(0).normalize()) < 1e-6
+                    && tangent.distance(span.tangent(1).normalize()) < 1e-6, "constant 45 degree bearing at " + i);
+            }
+        }
+        expect(TrackLaying.lay(world, first, last, false, items, shape, null, event -> {}), "built", 19);
+        long middle = route.cells().get(9).pos();
+        if (!test.expect(rail(middle) != null && rail(middle).flex() != null, "installed a diagonal bed")) return;
+        var saved = Rail.CODEC.decode(Rail.CODEC.encode(rail(middle), new ExtraInfo()), new ExtraInfo());
+        test.expect(saved.flex().equals(spans.get(9)), "diagonal geometry survives a rail save");
+        erase(middle);
+        expect(TrackLaying.lay(world, last, first, false, items, event -> {}), "built", 1);
+        test.expect(ItemStack.isEmpty(items.getItemStack((short) 0)), "repair from the far end needs one rail");
+    }
+
+    private void rollDiagonal() {
+        long first = p(4, 4, 5);
+        var hand = new SimpleItemContainer((short) 1);
+        hand.setItemStackForSlot((short) 0, new ItemStack(CartWorks.CART));
+        test.expect(RailOrders.use(world, x(first), y(first), z(first), hand, (short) 0, true) == RailOrders.Result.PARKED
+            && RailOrders.use(world, x(first), y(first), z(first), hand, (short) 0, false) == RailOrders.Result.RELEASED,
+            "start a cart toward the diagonal");
     }
 
     private void recoverBend() {

@@ -57,6 +57,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
     private final Map<PlayerRef, Selection> choices = new HashMap<>();
     private record Sample(long pos, String id, long until) {}
     private final Map<PlayerRef, Sample> materials = new HashMap<>();
+    private record Diagonal(long pos, long until) {}
+    private final Map<PlayerRef, Diagonal> diagonals = new HashMap<>();
 
     @Nullable
     private static String utility(Ref<EntityStore> ref) {
@@ -104,6 +106,14 @@ public final class TrackBuilder implements Resource<EntityStore> {
         if (gauge < 0) {
             var rail = at(world, pos);
             if (!crouch || rail == null || rail.occupied() || rail.kind() != Rail.STRAIGHT || rail.flex() != null) return false;
+            if (!ItemStack.isEmpty(actual) && "Kinetic_Paper".equals(actual.getItemId())) {
+                var old = state.diagonals.remove(player);
+                boolean clear = old != null && old.pos == pos;
+                if (!clear) state.diagonals.put(player, new Diagonal(pos, world.getTick() + 90L * world.getTps()));
+                state.forget(player);
+                tell(player, clear ? "normal" : "angle", pos, 0);
+                return true;
+            }
             var sample = TrackPaving.material(actual);
             if (sample == null) return false;
             var old = state.materials.remove(player);
@@ -129,11 +139,14 @@ public final class TrackBuilder implements Resource<EntityStore> {
         } else if (selected == null) {
             var sample = state.materials.get(player);
             String road = sample != null && sample.pos == pos && world.getTick() < sample.until ? sample.id : utility(ref);
-            var first = new Selection(world, ref, pos, rail, road);
+            var angle = state.diagonals.get(player);
+            boolean diagonal = angle != null && angle.pos == pos && world.getTick() < angle.until;
+            var first = new Selection(world, ref, pos, rail, road, diagonal);
             if (!first.present(world, player) || !first.near(pos) || !first.holding()) return true;
             state.materials.remove(player);
+            state.diagonals.remove(player);
             state.choices.put(player, first);
-            tell(player, "first", pos, 0);
+            tell(player, diagonal ? "angled" : "first", pos, 0);
         } else if (selected.pending == null) {
             selected.pending = new Target(pos, rail, selected.sprinting());
         }
@@ -205,6 +218,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
     }
 
     private void tick(World world) {
+        if (!diagonals.isEmpty()) diagonals.entrySet().removeIf(entry ->
+            !entry.getKey().isValid() || world.getTick() >= entry.getValue().until);
         if (!materials.isEmpty()) materials.entrySet().removeIf(entry ->
             !entry.getKey().isValid() || world.getTick() >= entry.getValue().until);
         if (choices.isEmpty()) return;
@@ -248,6 +263,11 @@ public final class TrackBuilder implements Resource<EntityStore> {
         final int rotation;
         final int gauge;
         @Nullable final String road;
+        final boolean diagonal;
+
+        TrackLaying.Shape shape(boolean sprint) {
+            return diagonal ? TrackLaying.Shape.DIAGONAL : TrackLaying.Shape.turn(sprint);
+        }
         int lastPaving = -1;
         final long expires;
         @Nullable Target pending;
@@ -264,7 +284,8 @@ public final class TrackBuilder implements Resource<EntityStore> {
         int lastCost;
         String lastHint = "";
 
-        Selection(World world, Ref<EntityStore> ref, long start, Rail origin, @Nullable String road) {
+        Selection(World world, Ref<EntityStore> ref, long start, Rail origin, @Nullable String road, boolean diagonal) {
+            this.diagonal = diagonal;
             this.road = road;
             this.ref = ref;
             this.start = start;
@@ -308,7 +329,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var stock = supplies(ref);
             if (stock == null || slot < 0) return new TrackLaying.Report("changed", 0, target.pos);
             return TrackLaying.lay(world, start, target.pos, target.rail == null, gauge,
-                mode == GameMode.Creative ? null : stock, target.sweeping, road,
+                mode == GameMode.Creative ? null : stock, shape(target.sweeping), road,
                 sweeping == target.sweeping && last == target.pos && extending == (target.rail == null) ? drawing : null, event -> {
                     var at = event.getTargetBlock();
                     var old = Blocks.type(world, at.x, at.y, at.z);
@@ -364,7 +385,7 @@ public final class TrackBuilder implements Resource<EntityStore> {
             var body = store.getComponent(ref, Player.getComponentType());
             var stock = body == null || body.getGameMode() == GameMode.Creative ? null
                 : supplies(ref);
-            drawing = TrackLaying.draw(world, start, end, extend, gauge, stock, sweeping, road);
+            drawing = TrackLaying.draw(world, start, end, extend, gauge, stock, shape(sweeping), road);
             var plan = drawing.route();
             var quote = drawing.quote();
             boolean blocked = quote.count() == 0 && !quote.status().equals("joined");
