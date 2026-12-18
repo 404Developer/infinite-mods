@@ -1259,6 +1259,37 @@ final class RailDriverTests {
         test.later(233, () -> {
             test.expect(at(22, LINE).parked() && use(22, LINE, "", true) == RECOVERED,
                 "the express clears a person on the line and completes its trip");
+            headOn(player, then);
+        });
+    }
+
+    private void headOn(PretendPlayer player, Runnable then) {
+        platform(player, LINE, 11.5);
+        player.forgetParticles();
+        test.expect(use(5, LINE, Railways.WAGON, true) == PARKED && use(18, LINE, Railways.WAGON, true) == PARKED
+            && RailOrders.wrench(world, x + 18, y, z + LINE, false) == REVERSED
+            && use(5, LINE, "Ingredient_Charcoal", true) == FUELED && use(18, LINE, "Ingredient_Charcoal", true) == FUELED
+            && use(5, LINE, "Rock_Stone", false) == LOADED && use(18, LINE, "Wood_Hardwood_Planks", false) == LOADED
+            && use(5, LINE, "", false) == RELEASED && use(18, LINE, "", false) == RELEASED,
+            "send two loaded trains toward one another on unprotected straight track");
+        test.later(105, () -> {
+            int count = 0;
+            for (int i = 2; i <= 22; i++) {
+                var rail = at(i, LINE);
+                if (!rail.occupied()) continue;
+                count++;
+                var item = rail.heading() == EAST ? "Rock_Stone" : "Wood_Hardwood_Planks";
+                var persisted = Rail.CODEC.decode(Rail.CODEC.encode(rail, new ExtraInfo()), new ExtraInfo());
+                test.expect(rail.derailed() && rail.parked() && rail.phase() == 0 && persisted.derailed()
+                    && persisted.clone().derailed() && new ItemStack(item).equals(persisted.cargo())
+                    && use(i, LINE, "", false) == DERAILED, "a crashed train keeps its freight and brake across reload · " + i);
+                test.expect(RailOrders.wrench(world, x + i, y, z + LINE, false) == RERAILED
+                    && !rail.derailed() && rail.parked() && use(i, LINE, "", true) == COLLECTED
+                    && use(i, LINE, "", true) == RECOVERED, "wrench recovery leaves a parked, unloadable train");
+            }
+            test.expect(count == 2 && player.particles().stream().anyMatch(p -> p.startsWith("Kinetic_Splash_Ember "))
+                && player.particles().stream().filter(p -> p.startsWith("Kinetic_Fan_Smoke ")).count() > 6,
+                "one collision flash and lingering smoke with both trains accounted for · " + count);
             prepare();
             then.run();
         });

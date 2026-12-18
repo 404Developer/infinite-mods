@@ -203,7 +203,7 @@ final class CabKeys {
         }
 
         boolean tick() {
-            if (quit || !active && world.getTick() >= deadline || !actor.isValid() || !player.isValid()
+            if (quit || wagon.derailed || !active && world.getTick() >= deadline || !actor.isValid() || !player.isValid()
                 || actor.getStore() != world.getEntityStore().getStore() || !actor.equals(player.getReference())
                 || RailRide.interrupted(actor) || !RailRiders.installed(wagon, board)) return false;
             var body = actor.getStore().getComponent(actor, Player.getComponentType());

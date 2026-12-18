@@ -22,7 +22,7 @@ final class TrainFormation {
         for (int i = 0; i < train.cars().size(); i++) {
             var car = train.cars().get(i);
             var wagon = car.wagon();
-            if (wagon.phase != 0 || wagon.manual || (parked && !wagon.parked)
+            if (wagon.derailed || wagon.phase != 0 || wagon.manual || (parked && !wagon.parked)
                 || wagon.length != train.cars().size() || wagon.index != i
                 || car.rail().gauge() != gauge || car.rail().car != wagon
                 || Railways.at(train.world(), car.pos()) != car.rail()) return false;

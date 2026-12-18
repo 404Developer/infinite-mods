@@ -172,6 +172,7 @@ public final class Rail implements Component<ChunkStore> {
     /** Vertical rise across this cell in the wagon's current direction of travel. */
     public int grade() { return car == null ? 0 : car.grade; }
     public boolean coupled() { return car != null && car.link != 0; }
+    public boolean derailed() { return car != null && car.derailed; }
     public boolean parked() { return car != null && car.parked; }
     public double fuelDistance() { return car == null || car.spacer ? 0 : car.fuel / (double) (2 * Wagon.HALF); }
     @Nullable public ItemStack frame() { return car == null || car.spacer ? null : car.frameItem(); }

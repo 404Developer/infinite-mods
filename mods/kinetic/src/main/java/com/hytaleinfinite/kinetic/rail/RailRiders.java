@@ -317,7 +317,7 @@ public final class RailRiders implements Resource<EntityStore> {
         if (command < -2 || command > HORN || wagon == null || wagon.spacer
             || board == null || !board.cab() || !installed(wagon, board)) return false;
         var rail = at(world, pos);
-        if (rail == null || rail.car != wagon) return false;
+        if (rail == null || rail.car != wagon || wagon.derailed) return false;
         var train = Train.find(world, pos, rail);
         if (train == null || command != HORN && CouplerTakeup.active(train)) return false;
         var frame = board.part() == null ? WagonPose.physical(world, pos, wagon)
@@ -350,7 +350,12 @@ public final class RailRiders implements Resource<EntityStore> {
         return true;
     }
 
+    void emergency(Train train) {
+        set(train, null);
+    }
+
     boolean drive(Train train, Wagon wagon, RailSeat board, int command) {
+        if (train.head().wagon().derailed) return false;
         if (command == 0) {
             set(train, null);
             return true;
@@ -631,7 +636,7 @@ public final class RailRiders implements Resource<EntityStore> {
         if (train == null || CouplerTakeup.active(train)) return false;
         var lead = train.head().wagon();
         var car = rail.car;
-        if (car == null || car.spacer || car.body != null && car.body.standing != 0) return false;
+        if (car == null || car.derailed || car.spacer || car.body != null && car.body.standing != 0) return false;
         if (selected != null && !installed(car, selected)) return false;
         var frame = car.body == null ? WagonPose.physical(world, pos, car) : WagonPose.loadedBody(world, pos, car);
         if (frame == null) return false;

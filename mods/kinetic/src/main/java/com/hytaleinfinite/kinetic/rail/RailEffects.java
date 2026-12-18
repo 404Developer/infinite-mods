@@ -5,6 +5,10 @@ import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
 import com.hypixel.hytale.server.core.universe.world.ParticleUtil;
 import com.hypixel.hytale.server.core.universe.world.SoundUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.entity.Pushing;
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.steam.SteamPower;
 import org.joml.Vector3d;
@@ -15,6 +19,35 @@ final class RailEffects {
     private long next;
     private double lastSpeed;
     private boolean exhaust;
+    private long smoke;
+
+    /** A burst of hot metal with a short pressure wave. The track and surrounding builds survive. */
+    static void crash(Train first, Train second, long target) {
+        var world = first.world();
+        var store = world.getEntityStore().getStore();
+        long pos = first.head().pos();
+        var center = new Vector3d((BlockPos.x(pos) + BlockPos.x(target) + 1) * .5,
+            BlockPos.y(pos) + .85, (BlockPos.z(pos) + BlockPos.z(target) + 1) * .5);
+        int impact = SoundEvent.getAssetMap().getIndexOrDefault("SFX_Kinetic_Crushing_1", -1);
+        if (impact >= 0) SoundUtil.playSoundEvent3d(impact, SoundCategory.SFX, center.x, center.y, center.z, 1, .66f, store);
+        ParticleUtil.spawnParticleEffect("Kinetic_Splash_Ember", center, store);
+        for (int i = 0; i < 6; i++) {
+            var point = new Vector3d(center).add(Math.cos(i * Math.PI / 3), (i & 1) * .6, Math.sin(i * Math.PI / 3));
+            ParticleUtil.spawnParticleEffect("Kinetic_Rail_Sparks", point, store);
+            ParticleUtil.spawnParticleEffect("Kinetic_Fan_Smoke", point, store);
+        }
+        if (!KineticSettings.current().trainImpacts()) return;
+        for (var ref : Creatures.touching(world, new Vector3d(center).sub(3, 3, 3), new Vector3d(center).add(3, 3, 3))) {
+            if (!ref.isValid() || RailSpace.allowed(first, null, ref) || RailSpace.allowed(second, null, ref)
+                || Creatures.isCreative(store, ref)) continue;
+            var person = RailContacts.Person.at(ref);
+            var direction = new Vector3d(person.x() - center.x, (person.bottom() + person.top()) / 2 - center.y, person.z() - center.z);
+            double reach = 3 - direction.length();
+            if (reach <= 0) continue;
+            direction.y = Math.max(.5, direction.y);
+            Pushing.push(world, ref, direction.normalize(6 * reach), false);
+        }
+    }
 
     /** Limit an assembled chord to four sources, in order from the front of the train. */
     static boolean horn(Train train) {
@@ -59,6 +92,10 @@ final class RailEffects {
             return;
         }
         var store = world.getEntityStore().getStore();
+        if (lead.derailed && world.getTick() >= smoke) {
+            smoke = world.getTick() + Math.max(1, world.getTps() / 4);
+            ParticleUtil.spawnParticleEffect("Kinetic_Fan_Smoke", new Vector3d(pose.x(), pose.y() + .65, pose.z()), store);
+        }
         if (brake) {
             ParticleUtil.spawnParticleEffect("Kinetic_Rail_Sparks",
                 new Vector3d(pose.x(), pose.y() - .35, pose.z()), store);

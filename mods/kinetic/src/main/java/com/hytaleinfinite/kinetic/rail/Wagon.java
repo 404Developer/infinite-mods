@@ -84,6 +84,8 @@ public final class Wagon {
         .documentation("Remaining fast ticks.").add()
         .append(new KeyedCodec<>("Parked", Codec.BOOLEAN), (w, v) -> w.parked = v, w -> w.parked || w.manual)
         .documentation("The manual brake.").add()
+        .append(new KeyedCodec<>("Derailed", Codec.BOOLEAN), (w, v) -> w.derailed = v, w -> w.derailed ? true : null)
+        .documentation("Brake locked until this train is put back on track.").add()
         .append(new KeyedCodec<>("Dwell", Codec.INTEGER), (w, v) -> w.dwell = Math.clamp(v, SERVED, 150), w -> w.dwell)
         .documentation("Arrival, service, or ticks before departure.").add()
         .append(new KeyedCodec<>("Coupling", Codec.LONG), Wagon::readLink, w -> w.link)
@@ -124,7 +126,7 @@ public final class Wagon {
     int phase, boost, fuel;
     private boolean frameCharged;
     int dwell = ARRIVING;
-    boolean parked;
+    boolean parked, derailed;
     long link;
     int length = 1, index, buddy, grade;
     boolean spacer;
@@ -246,6 +248,7 @@ public final class Wagon {
         copy.phase = phase;
         copy.boost = boost;
         copy.parked = parked || manual;
+        copy.derailed = derailed;
         copy.dwell = dwell;
         copy.link = link;
         copy.length = length;

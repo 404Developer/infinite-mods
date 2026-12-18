@@ -235,6 +235,9 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("TrainImpacts", Codec.BOOLEAN),
             (s, v) -> s.trainImpacts = v, s -> s.trainImpacts)
         .documentation("Above 5 blocks per second, trains strike and push people and creatures on the line. Disable to wait for them at all speeds.").add()
+        .append(new KeyedCodec<>("TrainCrashes", Codec.BOOLEAN),
+            (s, v) -> s.trainCrashes = v, s -> s.trainCrashes)
+        .documentation("Unprotected collisions at speed derail both trains. Disable to hold trains before occupied track.").add()
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -353,6 +356,8 @@ public final class KineticSettings {
 
     private boolean trainImpacts = true;
 
+    private boolean trainCrashes = true;
+
     static void use(KineticSettings settings) {
         active = settings;
         DriveRules.install(settings.driveRules());
@@ -417,6 +422,7 @@ public final class KineticSettings {
     public int trainAcceleration() { return trainAcceleration; }
     public boolean trainPassThroughBlocks() { return trainPassThroughBlocks; }
     public boolean trainImpacts() { return trainImpacts; }
+    public boolean trainCrashes() { return trainCrashes; }
     public static KineticSettings current() { return active; }
     public int gogglesRange() { return gogglesRange; }
     public boolean hoverWarnings() { return hoverWarnings; }

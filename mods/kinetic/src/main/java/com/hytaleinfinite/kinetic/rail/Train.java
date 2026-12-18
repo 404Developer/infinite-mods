@@ -89,6 +89,10 @@ record Train(World world, List<Car> cars) {
         // Stamp the whole train before crossing a joint. Traffic may visit the destination later this tick.
         for (var car : train.cars) car.wagon.lastTick = world.getTick();
         Wagon lead = train.head().wagon;
+        if (lead.derailed) {
+            train.status("Derailed · Use a wrench to recover the train");
+            return;
+        }
         if (CouplerTakeup.active(train)) {
             lead.drive.stop();
             return;
@@ -151,6 +155,44 @@ record Train(World world, List<Car> cars) {
         var schedule = head().wagon.schedule;
         if (schedule != null) schedule.status(this, text);
         for (var car : cars) car.wagon.status = text;
+    }
+
+    /** The wheelsets keep their receipts and contents even during recovery after a collision. */
+    void derail() {
+        for (var car : cars) {
+            var w = car.wagon;
+            w.phase = w.boost = w.retry = 0;
+            w.nextExit = null;
+            w.derailed = true;
+            w.lastTick = world.getTick();
+            if (w.schedule != null) w.schedule.plan = null;
+        }
+        RailRiders.of(world).emergency(this);
+        status("Derailed · Use a wrench to recover the train");
+    }
+
+    void restore() {
+        for (var car : cars) car.wagon.derailed = false;
+        brake(true);
+    }
+
+    /** Stop before a sheltered platform or signal and during ordinary yard work. A live
+     * head-on run on an unprotected line can knock both trains off the track. */
+    private boolean collision(long target, Rail next) {
+        var lead = head();
+        if (!com.hytaleinfinite.kinetic.KineticSettings.current().trainCrashes() || next.spacer()
+            || next.derailed() || RailSections.boundary(lead.rail) || RailSections.boundary(next)
+            || contains(target) || lead.wagon.parked) return false;
+        var other = find(world, target, next);
+        if (other == null || CouplerTakeup.active(other)) return false;
+        var front = other.head().wagon;
+        boolean opposing = !front.parked && other.head().pos == target && front.out == lead.wagon.out.opposite();
+        double closing = lead.wagon.drive.speed() + (opposing ? front.drive.speed() : 0);
+        if (closing <= 5) return false;
+        derail();
+        other.derail();
+        RailEffects.crash(this, other, target);
+        return true;
     }
 
     private void halt(String text) {
@@ -269,6 +311,7 @@ record Train(World world, List<Car> cars) {
             halt("Rail ends do not meet");
             return null;
         }
+        if (next.occupied() && collision(target, next)) return null;
         if (next.occupied() || TrackPath.reserved(world, target, head.pos)) {
             halt("Track occupied");
             return null;
