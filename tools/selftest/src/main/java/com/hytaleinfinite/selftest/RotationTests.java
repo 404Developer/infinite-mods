@@ -7,6 +7,7 @@ import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.entity.Pushing;
 import com.hytaleinfinite.api.fluid.FluidLookup;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -19,9 +20,14 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.bearing.DoorDisplays;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
+import com.hytaleinfinite.kinetic.belt.GatePlacement;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.Sequencer.Mode;
@@ -55,8 +61,10 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
         test.step(133, this::obstructed);
         test.step(174, this::restart);
         test.step(193, this::finish);
+        connectedTanks();
         windmillDelivery();
-        return 448;
+        rotatingFunnel();
+        return 493;
     }
 
     private void largeCloth() {
@@ -145,6 +153,42 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
         });
     }
 
+    private void connectedTanks() {
+        long port = pos(3, 1, 17), bottom = pos(5, 1, 17), top = pos(5, 2, 17);
+        test.step(12, () -> {
+            put(3, 1, 17, MobileWorkshop.FLUID, SOUTH);
+            put(3, 1, 19, MobileWorkshop.FLUID, Direction.NORTH);
+            put(3, 1, 20, MobileWorkshop.TANK, UP);
+            put(5, 1, 17, KineticTank.BLOCK, UP);
+            put(5, 2, 17, KineticTank.BLOCK, UP);
+        });
+        test.step(19, () -> {
+            var supply = FluidLookup.find(world, x + 5, y + 1, z + 17, UP);
+            test.expect(supply != null && supply.capacity() == KineticTank.capacityPerSection() * 2
+                    && supply.insert("Water", 8750, false) == 8750, "prime both sections of a regular carried tank");
+        });
+        for (int i = 20; i < 74; i++) {
+            long[] payload = i < 34 ? new long[]{port, bottom} : new long[]{port, bottom, top};
+            test.step(i, () -> WorkshopStep.prepare(world, payload, Direction.EAST, new LongOpenHashSet(), false, false, port));
+        }
+        test.step(33, () -> test.expect(MobileHold.at(world, x + 3, y + 1, z + 20).amount() == 0
+                && FluidLookup.find(world, x + 3, y + 1, z + 19, UP) == null,
+            "one carried section cannot expose or drain its stationary neighbour"));
+        test.step(70, () -> {
+            var ports = FluidLookup.findAll(world, x + 3, y + 1, z + 19, UP);
+            if (!test.expect(ports.size() == 1 && ports.getFirst().capacity() == KineticTank.capacityPerSection() * 2,
+                    "one port serves the whole two-section tank · " + ports.size())) return;
+            var link = ports.getFirst();
+            test.expect(link.amount() == 750 && MobileHold.at(world, x + 3, y + 1, z + 20).amount() == 8000,
+                "the fixed tank fills and exactly 750 mB stay on the carriage · " + link.amount());
+            test.later(9, () -> {
+                test.expect(link.extract("Water", 1, false) == 0, "an expired station valve cannot drain a regular tank");
+                test.expect(WorkshopStep.run(world, new long[]{port, bottom, top}, Direction.EAST, new LongOpenHashSet(),
+                        false, true).servicing(), "a returning carriage reconnects before it moves");
+            });
+        });
+    }
+
     private void windmillDelivery() {
         int a = x + 16, b = y + 8, c = z + 15;
         long spindle = pos(16, 9, 15);
@@ -153,6 +197,8 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
             put(19, 10, 15, MobileWorkshop.FLUID, UP);
             put(16, 10, 14, MobileWorkshop.CHEST, UP);
             put(16, 10, 16, MobileWorkshop.TANK, UP);
+            put(17, 10, 17, KineticTank.BLOCK, UP);
+            put(17, 11, 17, KineticTank.BLOCK, UP);
             put(13, 12, 15, MobileWorkshop.ITEMS, Direction.DOWN);
             put(13, 13, 15, MobileWorkshop.CHEST, UP);
             put(19, 13, 15, MobileWorkshop.FLUID, Direction.DOWN);
@@ -167,23 +213,27 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
                     && Bonds.join(world, pos(13, 9, 15), pos(13, 10, 15)) > 0
                     && Bonds.join(world, pos(19, 9, 15), pos(19, 10, 15)) > 0
                     && Bonds.join(world, pos(16, 9, 14), pos(16, 10, 14)) > 0
-                    && Bonds.join(world, pos(16, 9, 16), pos(16, 10, 16)) > 0,
+                    && Bonds.join(world, pos(16, 9, 16), pos(16, 10, 16)) > 0
+                    && Bonds.join(world, pos(17, 9, 17), pos(17, 11, 17)) > 0,
                 "mount both interfaces and both holds on the cloth rotor");
             var box = ItemLookup.find(world, a, y + 10, c - 1, UP);
             var tank = FluidLookup.find(world, a, y + 10, c + 1, UP);
             test.expect(box != null && box.insert(new ItemStack("Kinetic_Shaft", 17), false) == 17
                     && tank != null && tank.insert("Water", 1250, false) == 1250, "prime windmill cargo");
+            var sections = FluidLookup.find(world, a + 1, b + 2, c + 2, UP);
+            test.expect(sections != null && sections.insert("Water", 750, false) == 750, "add a standard tank beside the mobile tank");
             var result = Windmills.use(world, a, b, c);
-            test.expect(result == null && Windmills.at(world, a, b, c).rotorSize() == 148,
+            test.expect(result == null && Windmills.at(world, a, b, c).rotorSize() == 150,
                 "assemble two windmill ports · " + result);
         });
         test.step(267, () -> {
             var items = MobileHold.at(world, x + 13, y + 13, c);
             var liquids = MobileHold.at(world, x + 19, y + 14, c);
             test.expect(items.contents().equals(java.util.List.of(new ItemStack("Kinetic_Shaft", 17)))
-                    && liquids.amount() == 1250 && "Water".equals(liquids.fluid())
+                    && liquids.amount() == 2000 && "Water".equals(liquids.fluid())
                     && MobileHold.at(world, a, y + 10, c - 1).contents().isEmpty()
-                    && MobileHold.at(world, a, y + 10, c + 1).amount() == 0,
+                    && MobileHold.at(world, a, y + 10, c + 1).amount() == 0
+                    && FluidLookup.find(world, a + 1, b + 2, c + 2, UP).amount() == 0,
                 "transfer once across one and two clear cells from the real rotating holds · "
                     + items.contents() + "/" + liquids.amount());
             test.expectSpeed(a, b, c, 0, "a docked windmill pauses its power output");
@@ -211,6 +261,45 @@ record RotationTests(SelfTest test, World world, int x, int y, int z) {
                     && ItemLookup.find(world, a, y + 12, c - 3, UP) == null
                     && ItemLookup.find(world, a, y + 12, c + 3, UP) == null
                     && Bonds.release(world, spindle) > 0, "taking down a docked rotor closes its live ports");
+        });
+    }
+
+    private void rotatingFunnel() {
+        int a = x + 16, b = y + 8, c = z + 15;
+        var marked = new ItemStack("Ingredient_Bar_Copper", 9).withMetadata("Rotor", com.hypixel.hytale.codec.Codec.INTEGER, 17);
+        test.step(381, () -> {
+            put(13, 10, 15, "air", UP);
+            put(19, 10, 15, "air", UP);
+            put(16, 10, 16, "air", UP);
+            put(17, 11, 17, "air", UP);
+            put(17, 10, 17, "air", UP);
+            test.expect(Blocks.place(world, a - 3, b + 2, c, "Kinetic_Funnel", GatePlacement.towards(Direction.DOWN)),
+                "fit a collecting funnel three cells off the spindle");
+        });
+        test.step(390, () -> {
+            var gate = BeltGate.at(world, a - 3, b + 2, c);
+            if (!test.expect(gate != null, "rotor has a funnel control")) return;
+            gate.flow(BeltGate.Flow.COLLECT);
+            test.expect(Bonds.join(world, pos(10, 9, 10), pos(22, 9, 20)) > 0
+                    && Bonds.join(world, pos(13, 9, 15), pos(13, 10, 15)) > 0
+                    && Bonds.join(world, pos(16, 9, 14), pos(16, 10, 14)) > 0,
+                "attach the funnel and a separate chest to the same rotor");
+            var result = Windmills.use(world, a, b, c);
+            test.expect(result == null && Windmills.at(world, a, b, c).rotorSize() == 146,
+                "start the windmill with its collecting lip · " + result);
+            for (int side : new int[]{-2, 2}) {
+                DroppedItems.spawn(world, new Vector3d(a - 1.5, b + 2.2, c + .5 + side), new Vector3d(), marked);
+            }
+        });
+        test.step(463, () -> {
+            var hold = MobileHold.at(world, a, b + 2, c - 1);
+            test.expect(hold != null && hold.contents().stream().filter(s -> s.getItemId().equals(marked.getItemId()))
+                    .toList().equals(java.util.List.of(marked)),
+                "the funnel visits a diagonal cell and collects its entire marked stack · " + (hold == null ? null : hold.contents()));
+            test.expect(Windmills.carries(world, pos(13, 10, 15)) && ItemLookup.find(world, a - 3, b + 2, c, UP) == null,
+                "a moving funnel has no second inlet below the rotating display");
+            if (Windmills.at(world, a, b, c).isTurning()) Windmills.use(world, a, b, c);
+            test.expect(Bonds.release(world, pos(16, 9, 15)) > 0, "take down the collecting rotor");
         });
     }
 

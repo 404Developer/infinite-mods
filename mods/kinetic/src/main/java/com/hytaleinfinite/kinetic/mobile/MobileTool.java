@@ -70,6 +70,9 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
     boolean reversed;
     Boolean loading;
     boolean done;
+    // A quarter turn replaces the block component even when its centre hasn't moved.
+    // These timers belong to the tool, independent of a visit to an indexed position.
+    long nextAxial;
     private long nextThrow;
 
     /** An installed hand and its moving head share the same cooldown. */
@@ -199,6 +202,8 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         if (tool == null || tool == saved) return;
         tool.approved.clear();
         tool.approved.addAll(saved.approved);
+        tool.nextThrow = saved.nextThrow;
+        tool.nextAxial = saved.nextAxial;
         restore(world, pos, saved.settings, saved.done);
     }
 
@@ -222,6 +227,7 @@ public final class MobileTool implements Component<ChunkStore>, ItemPorts, Fluid
         copy.approved.addAll(approved);
         copy.done = done;
         copy.nextThrow = nextThrow;
+        copy.nextAxial = nextAxial;
         return copy;
     }
 }

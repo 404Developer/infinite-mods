@@ -18,6 +18,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.bearing.BlockMasks;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.glue.BlockProp;
 import com.hytaleinfinite.kinetic.glue.MovingHull;
 import com.hytaleinfinite.kinetic.glue.Bonds;
@@ -61,7 +62,8 @@ final class WindmillRotor {
         boolean sameBlock(BlockType current) {
             if (id.equals(current.getId())) return true;
             var base = Blocks.withoutState(current);
-            return (MobileWorkshop.cargo(base.getId()) || BlockMotion.activeStorage(base.getId()) != null)
+            return (MobileWorkshop.cargo(base.getId()) || KineticTank.BLOCK.equals(base.getId())
+                || BlockMotion.activeStorage(base.getId()) != null)
                 && base == Blocks.withoutState(BlockType.getAssetMap().getAsset(id));
         }
 

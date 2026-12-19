@@ -14,7 +14,7 @@ record Docking(World world, LongSet frame, List<Long> holds, List<MobileHold> bo
         boolean sameSlots(Cargo other) {
             if (holds.size() != other.holds.size()) return false;
             for (int i = 0; i < holds.size(); i++)
-                if (holds.get(i).items != other.holds.get(i).items) return false;
+                if (!holds.get(i).sameStorage(other.holds.get(i))) return false;
             return true;
         }
     }

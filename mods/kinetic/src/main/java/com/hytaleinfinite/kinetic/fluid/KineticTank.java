@@ -14,15 +14,18 @@ import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.api.fluid.FluidPorts;
 import com.hytaleinfinite.api.fluid.FluidStore;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.steam.BoilerPanel;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
 import javax.annotation.Nullable;
 
 /** One section saves only its share of the liquid, even if part of a tank is unloaded. */
 public final class KineticTank implements Component<ChunkStore>, FluidPorts {
+    public static final String BLOCK = "Kinetic_Fluid_Tank";
     static final String ID = "KineticTank";
     static ComponentType<ChunkStore, KineticTank> type;
     /** Default volume for callers compiled against earlier builds. */
@@ -92,6 +95,14 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
     @Override
     public FluidPort fluidPort(@Nullable Direction side) {
         return volume;
+    }
+
+    /** Expose one port per complete tank. Never tap another section left on the ground. */
+    @Nullable
+    public static FluidPort cargo(World world, long pos, LongSet frame) {
+        var section = at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return section != null && !section.creative && section.volume != null && section.volume.aboard(section, frame)
+            ? section.volume : null;
     }
 
     /** Positions across an end cap where another whole layer can attach. */

@@ -84,6 +84,9 @@ public final class BeltRouting {
                 continue;
             }
             gate.expire(world);
+            // The moving frame services the visible lip. Its masked block cannot
+            // simultaneously move a second stack at the original coordinates.
+            if (gate.funnel() && FunnelTransit.inMotion(world, pos)) continue;
             Belts.Ride ride = Belts.ride(world, x, y - 1, z);
             gate.travel = gate.funnel() ? along(ride) : travel(ride);
             if (gate.funnel()) {
@@ -96,7 +99,7 @@ public final class BeltRouting {
                 };
                 if (gate.powered) {
                     gate.ready = 0;
-                } else if (!FunnelTransit.inMotion(world, pos)) {
+                } else {
                     funnel(world, x, y, z, gate, target, ride);
                 }
             }
@@ -156,7 +159,7 @@ public final class BeltRouting {
     /** The same collecting lip can be fed by a belt end, an arm or another item outlet. */
     static ItemPort inlet(World world, int x, int y, int z, Direction side) {
         var gate = BeltGate.at(world, x, y, z);
-        if (gate == null || !gate.funnel()) return null;
+        if (gate == null || !gate.funnel() || FunnelTransit.inMotion(world, BlockPos.pack(x, y, z))) return null;
         var target = socket(world, x, y, z);
         if (side == target || target == null) return null;
         return new Inlet(world, x, y, z, gate, target);
@@ -165,6 +168,7 @@ public final class BeltRouting {
     private record Inlet(World world, int x, int y, int z, BeltGate gate, Direction target) implements ItemPort {
         private ItemPort backing() {
             if (!world.isInThread() || gate.transferring || BeltGate.at(world, x, y, z) != gate || socket(world, x, y, z) != target
+                    || FunnelTransit.inMotion(world, BlockPos.pack(x, y, z))
                     || gate.flow() == BeltGate.Flow.FEED || gate.flow() == BeltGate.Flow.AUTO
                         && (target == Direction.UP || along(Belts.ride(world, x, y - 1, z)) == target.opposite())
                     || SignalInputs.level(world, x, y, z) > 0) return null;
@@ -288,7 +292,7 @@ public final class BeltRouting {
             return wait;
         }
         Direction socket = socket(world, x, y, z);
-        if (gate.feeding || socket == travel.opposite()) {
+        if (gate.feeding || socket == travel.opposite() || FunnelTransit.inMotion(world, BlockPos.pack(x, y, z))) {
             return false;
         }
         boolean blocking = socket == travel;

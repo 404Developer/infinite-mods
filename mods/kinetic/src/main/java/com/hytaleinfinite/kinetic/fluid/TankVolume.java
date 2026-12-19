@@ -4,6 +4,7 @@ import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.fluid.FluidPort;
 import com.hytaleinfinite.kinetic.steam.BoilerPanel;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
 import javax.annotation.Nonnull;
 
@@ -84,6 +85,12 @@ final class TankVolume implements FluidPort {
         int count = width * width;
         int start = top ? cells.size() - count : 0;
         return cells.subList(start, start + count);
+    }
+
+    boolean aboard(KineticTank section, LongSet frame) {
+        if (!active || cells.getFirst() != section || cells.size() > frame.size()) return false;
+        for (var cell : cells) if (!frame.contains(cell.position)) return false;
+        return true;
     }
 
     int height() {

@@ -12,6 +12,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import com.hytaleinfinite.kinetic.power.Windmills;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import org.joml.Vector3d;
@@ -38,7 +39,11 @@ public final class FunnelTransit {
     }
 
     static boolean inMotion(World world, long pos) {
-        return GantryDisplays.hidden(world, pos) || Bearings.swinging(world, pos);
+        return GantryDisplays.hidden(world, pos) || Bearings.swinging(world, pos) || Windmills.carries(world, pos);
+    }
+
+    public static Direction socket(World world, long pos) {
+        return BeltRouting.socket(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
     }
 
     public static BeltGate at(World world, long pos) {

@@ -38,7 +38,8 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
         landing(14, 6, 1, 30, true);
         landing(5, 18, 2, 30, false);
         landing(14, 18, 2, 5, true);
-        return 190;
+        centeredDrill();
+        return 269;
     }
 
     /** Reuse four of the released spindle positions to check stopping at and away from home. */
@@ -214,6 +215,44 @@ record AxialBearingTests(SelfTest test, World world, int ox, int oy, int oz) {
             Bonds.release(world, hub);
         });
         test.step(165, () -> clear(pivot));
+    }
+
+    private void centeredDrill() {
+        int x = ox + 8, y = oy, z = oz + 26;
+        long pivot = pack(x, y, z);
+        long drill = offset(pivot, Direction.UP);
+        long target = offset(drill, Direction.UP);
+        test.step(172, () -> {
+            put(offset(pivot, Direction.DOWN), "Kinetic_Creative_Motor", Direction.UP);
+            put(pivot, Bearings.MECHANICAL, Direction.UP);
+            put(drill, MobileWorkshop.DRILL, Direction.UP);
+            put(offset(drill, Direction.EAST), MobileWorkshop.CHEST, Direction.UP);
+            put(target, STONE, Direction.UP);
+        });
+        test.step(179, () -> test.expect(Bonds.join(world, drill, offset(drill, Direction.EAST)) == 1
+                && KineticSource.set(world, x, y - 1, z, 180), "set up a fast drill on the spindle"));
+        test.step(188, () -> {
+            test.expectSpeed(x, y, z, 180, "fast spindle drive reaches full speed before mounting");
+            test.expect(Bearings.toggle(world, x, y, z) && Bearing.at(world, x, y, z).size() == 2,
+                "mount the centered drill and its chest");
+            test.when(() -> !at(target, STONE), 22, () -> {
+                if (!test.expect(!at(target, STONE), "centered drill takes the first block")) return;
+                long first = world.getTick();
+                put(target, STONE, Direction.UP);
+                test.when(() -> !at(target, STONE), world.getTps() + 6, () -> {
+                    long elapsed = world.getTick() - first;
+                    int drops = 0;
+                    for (var side : Direction.ALL) if (side.dy == 0) drops += Math.max(0, cobble(offset(drill, side)));
+                    test.expect(!at(target, STONE) && elapsed >= world.getTps() - 1 && elapsed <= world.getTps() + 2
+                            && drops == 2, "spindle timing survives repeated quarter turns · " + elapsed + " ticks, " + drops + " drops");
+                });
+            });
+        });
+        test.step(263, () -> {
+            if (Bearing.at(world, x, y, z).attached()) Bearings.toggle(world, x, y, z);
+            Bonds.release(world, drill);
+            clear(pivot);
+        });
     }
 
     private void rotations() {

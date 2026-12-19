@@ -5,6 +5,8 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.belt.FunnelTransit;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionControl;
@@ -39,12 +41,13 @@ public final class RotorWorkshop {
             if (LinearMotion.CONTROL.equals(block)) controls.add(cell);
             if (head(block)) (socket(block) ? sockets : tools).add(
                 new Pass(cell, MountedMachines.operation(block), face(world, cell)));
+            if (FunnelTransit.funnel(block)) tools.add(new Pass(cell, block, FunnelTransit.socket(world, cell)));
             var device = BlockMotion.activeStorage(block);
             if (device != null) {
                 var rotation = Blocks.rotation(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
                 tools.add(new Pass(cell, block, device.outlet(rotation)));
             }
-            if (cargo(block) || device == null
+            if (cargo(block) || KineticTank.BLOCK.equals(block) || device == null
                     && BlockMotion.storageCapacity(Blocks.type(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell))) > 0)
                 storage.add(cell);
         }
@@ -53,7 +56,7 @@ public final class RotorWorkshop {
 
     @Nullable
     public static RotorWorkshop create(World world, long[] cells) {
-        for (long cell : cells) if (head(id(world, cell)) || BlockMotion.activeStorage(id(world, cell)) != null) {
+        for (long cell : cells) if (worker(id(world, cell))) {
             var rotor = new RotorWorkshop(world, cells);
             return rotor.tools.isEmpty() && rotor.sockets.isEmpty() ? null : rotor;
         }
@@ -82,12 +85,15 @@ public final class RotorWorkshop {
         var occupied = new LongOpenHashSet(frame);
         for (var it = frame.iterator(); it.hasNext();) occupied.add(project(pivot, it.nextLong(), rotation));
         var holds = new ArrayList<MobileHold>(boxes.length);
+        var anchors = new LongArrayList(boxes.length);
         for (long source : boxes) {
-            var hold = MobileHold.onBuild(world, source);
+            var hold = MobileHold.onBuild(world, source, frame);
+            if (hold == null && KineticTank.BLOCK.equals(id(world, source))) continue;
             if (hold == null || hold.retired || hold.inTransit) {
                 depart();
                 return false;
             }
+            anchors.add(source);
             holds.add(hold);
         }
         boolean busy = false;
@@ -112,7 +118,7 @@ public final class RotorWorkshop {
             var head = new TrainJobs.Head(cell, port.name, face, arm);
             var cargo = new Docking.Cargo(holds, () -> {
                 if (!attached.getAsBoolean() || MobileTool.at(world, port.source) != arm) return false;
-                for (int i = 0; i < boxes.length; i++) if (!holds.get(i).attached(world, boxes[i])) return false;
+                for (int i = 0; i < holds.size(); i++) if (!holds.get(i).attached(world, anchors.getLong(i))) return false;
                 return true;
             }, () -> {
                 for (long box : boxes) changed(world, box);
@@ -159,7 +165,8 @@ public final class RotorWorkshop {
         var tanks = new ArrayList<MobileHold>();
         boolean wait = false;
         for (long pos : boxes) {
-            var hold = MobileHold.onBuild(world, pos);
+            var hold = MobileHold.onBuild(world, pos, frame);
+            if (hold == null && KineticTank.BLOCK.equals(id(world, pos))) continue;
             if (hold == null || hold.inTransit || hold.retired) return;
             stores.add(hold);
             if (hold.tank) tanks.add(hold);
@@ -171,11 +178,13 @@ public final class RotorWorkshop {
             if (!attached.getAsBoolean()) break;
             if (disabled.contains(pass.name)) continue;
             var device = BlockMotion.activeStorage(pass.name);
-            var tool = device == null ? MobileTool.at(world, pass.source) : null;
-            if (device == null && tool == null || !pass.name.equals(MountedMachines.operation(id(world, pass.source)))) continue;
+            var funnel = FunnelTransit.funnel(pass.name) ? FunnelTransit.at(world, pass.source) : null;
+            boolean body = device != null || funnel != null;
+            var tool = body ? null : MobileTool.at(world, pass.source);
+            if (!body && tool == null || !pass.name.equals(MountedMachines.operation(id(world, pass.source)))) continue;
             long axle = platforms == null ? pass.source : platforms.getOrDefault(pass.source, pass.source);
-            // A dispenser pulses as its body crosses a cell. A cutting head follows its tip instead.
-            int reach = device != null ? 0 : DEPLOYER.equals(pass.name) && tool.extended() ? 2 : 1;
+            // Outlets and funnels work when their bodies enter a cell. Cutting heads follow their tips.
+            int reach = body ? 0 : DEPLOYER.equals(pass.name) && tool.extended() ? 2 : 1;
             var normal = pass.normal;
             var base = new Vector3d(BlockPos.x(axle) - BlockPos.x(pivot), BlockPos.y(axle) - BlockPos.y(pivot),
                 BlockPos.z(axle) - BlockPos.z(pivot));
@@ -194,7 +203,7 @@ public final class RotorWorkshop {
             long first = offset(pivot, point.set(base), level ? tip : null);
             turn(rotation, axis, Math.copySign(Math.PI / 2, angle));
             long last = offset(pivot, point.set(base).mul(rotation), level ? tip : null);
-            if (device != null) {
+            if (body) {
                 turn(rotation, axis, angle - change);
                 pass.at = offset(pivot, point.set(base).mul(rotation), level ? tip : null);
             }
@@ -204,13 +213,21 @@ public final class RotorWorkshop {
                 tangent.zero().setComponent(axis, change).cross(point);
                 long target = offset(pivot, point, level ? tip : null);
                 if (platforms != null && first != last && (target == first || target == last)) continue;
-                if ((device != null || i < steps) && pass.at == target) continue;
+                if ((body || i < steps) && pass.at == target) continue;
                 Direction forward = level ? normal : cardinal(direction.set(normal.dx, normal.dy, normal.dz).mul(rotation));
                 long cell = BlockPos.offset(target, -forward.dx * reach, -forward.dy * reach, -forward.dz * reach);
                 Direction way = radius < 1e-8 ? (forward.dx == 0 ? Direction.EAST : Direction.NORTH) : cardinal(tangent);
                 var jobs = new WorkshopJobs(world, way, frame, claimed, freight, tanks, wait, tangent.length() * world.getTps(),
                     () -> attached.getAsBoolean() && MobileTool.at(world, pass.source) == tool);
-                if (device != null) {
+                if (funnel != null) {
+                    pass.at = target;
+                    if (FunnelTransit.at(world, pass.source) != funnel) break;
+                    if (!claimed.contains(cell) && Blocks.sectionRef(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell)) != null
+                            && FunnelTransit.visit(world, cell, funnel, forward, freight)) {
+                        changed(world, pass.source);
+                        worked = true;
+                    }
+                } else if (device != null) {
                     pass.at = target;
                     if (!jobs.reachable(BlockPos.offset(cell, forward))) continue;
                     var stock = MobileHold.onBuild(world, pass.source);
@@ -219,7 +236,7 @@ public final class RotorWorkshop {
                     if (!device.validSetting(setting)) break;
                     worked |= stock.pass(world, cell, forward, setting, device, stores);
                     changed(world, pass.source);
-                } else if (pass.visit(jobs, tool, cell, forward, target, radius < 1e-8, platforms != null)) {
+                } else if (pass.visit(jobs, tool, cell, forward, target, radius < 1e-8)) {
                     changed(world, pass.source);
                     worked = true;
                 }
@@ -252,7 +269,7 @@ public final class RotorWorkshop {
         final long source;
         final String name;
         final Direction normal;
-        long at, next;
+        long at;
         boolean paid;
 
         Pass(long source, String name, Direction normal) {
@@ -262,26 +279,19 @@ public final class RotorWorkshop {
         }
 
         boolean visit(WorkshopJobs jobs, MobileTool tool, long cell, Direction forward, long target,
-                      boolean stationary, boolean indexed) {
+                      boolean stationary) {
             var world = jobs.world();
             long tick = world.getTick();
             if (at != target) {
                 at = target;
                 paid = false;
             }
-            if (stationary && tick >= next) {
-                if (indexed && next == 0 && tool.done()) {
-                    next = tick + world.getTps();
-                    return false;
-                }
-                paid = false;
-            }
-            if (paid || stationary && tick < next || !jobs.reachable(target)) return false;
+            if ((stationary ? tick < tool.nextAxial : paid) || !jobs.reachable(target)) return false;
             ToolContact.apply(jobs, cell, name, forward);
             var stroke = jobs.plan(cell, name, forward, tool, false);
             if (stroke == null || !jobs.current(cell, tool, forward)) return false;
             paid = stroke.action().getAsBoolean();
-            if (stationary) next = tick + Math.max(1, world.getTps());
+            if (stationary && paid) tool.nextAxial = tick + Math.max(1, world.getTps());
             return paid;
         }
     }

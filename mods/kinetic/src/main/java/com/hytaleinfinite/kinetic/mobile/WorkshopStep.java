@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.FunnelTransit;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
 import com.hytaleinfinite.kinetic.motion.MotionControl;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
@@ -97,6 +98,11 @@ public final class WorkshopStep {
     }
 
     private record Spin(long pivot, AxialRotation frame, int sign) {
+        boolean onAxis(long pos, Direction face) {
+            return face.axis() == frame.axis().axis() && AxialRotation.distance(pivot, pos, frame.right()) == 0
+                && AxialRotation.distance(pivot, pos, frame.forward()) == 0;
+        }
+
         Direction motion(long pos) {
             int x = AxialRotation.distance(pivot, pos, frame.right());
             int z = AxialRotation.distance(pivot, pos, frame.forward());
@@ -131,8 +137,10 @@ public final class WorkshopStep {
                 if (filter != null) disabled.add(filter);
             } else if (BlockMotion.activeStorage(block) != null) {
                 if (BlockMotion.storage(world, pos) == null) return BLOCKED;
-            } else if (cargo(name) || BlockMotion.storageCapacity(BlockType.getAssetMap().getAsset(block)) > 0) {
-                var hold = MobileHold.onBuild(world, pos);
+            } else if (cargo(name) || KineticTank.BLOCK.equals(block)
+                    || BlockMotion.storageCapacity(BlockType.getAssetMap().getAsset(block)) > 0) {
+                var hold = MobileHold.onBuild(world, pos, frame);
+                if (hold == null && KineticTank.BLOCK.equals(block)) continue;
                 if (hold == null || hold.inTransit || hold.retired) {
                     return BLOCKED;
                 }
@@ -147,7 +155,9 @@ public final class WorkshopStep {
                 if (MobileTool.at(world, pos) == null) {
                     return BLOCKED;
                 }
-                heads.add(pos);
+                // A tool at the centre pointing along the spindle never visits a new
+                // target when this turn lands. RotorWorkshop services it on a timer.
+                if (spin == null || socket(name) || !spin.onAxis(pos, face(world, pos))) heads.add(pos);
             }
         }
         if (!disabled.isEmpty()) heads.removeIf(pos -> disabled.contains(MountedMachines.operation(id(world, pos))));

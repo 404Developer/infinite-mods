@@ -89,7 +89,7 @@ final class DockLink {
         double amount = 0, capacity = 0;
         for (var hold : cargo.holds()) {
             if (hold.tank != liquid) continue;
-            capacity += liquid ? MobileHold.CAPACITY : hold.items.getCapacity();
+            capacity += liquid ? hold.capacity() : hold.items.getCapacity();
             amount += liquid ? hold.amount() : SignalReadings.filledSlots(hold.items, hold.items.getCapacity());
         }
         return new SignalReadings.Reading(kind, amount, capacity);
@@ -128,7 +128,7 @@ final class DockLink {
         Tank(MobileHold hold) { this.hold = hold; }
         @Override public boolean canInsert() { return live(); }
         @Override public boolean canExtract() { return live(); }
-        @Override public int capacity() { return live() ? MobileHold.CAPACITY : 0; }
+        @Override public int capacity() { return live() ? hold.capacity() : 0; }
         @Override public int amount() { return live() ? hold.amount() : 0; }
         @Override public @Nonnull String fluid() { return live() ? hold.fluid() : ""; }
         @Override public int insert(@Nonnull String id, int amount, boolean simulate) {

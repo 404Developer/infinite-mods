@@ -25,6 +25,8 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
@@ -45,7 +47,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         .documentation("Hold mounted cutters until there is room for all their drops.").add()
         .append(new KeyedCodec<>("Cargo", SimpleItemContainer.CODEC), (h, v) -> Containers.copy(v, h.items), h -> h.items instanceof SimpleItemContainer simple ? simple : h.boxSnapshot())
         .documentation("Cargo stacks with their original item data.").add()
-        .append(new KeyedCodec<>("Liquid", FluidStore.CODEC), MobileHold::fill, h -> h.liquid)
+        .append(new KeyedCodec<>("Liquid", FluidStore.CODEC), MobileHold::fill, h -> h.local)
         .documentation("Fluid type and exact volume.").add()
         .append(new KeyedCodec<>("CollectOnArrival", Codec.BOOLEAN), (h, v) -> h.collectOnArrival = v,
             h -> h.collectOnArrival)
@@ -60,11 +62,30 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     public MobileHold() {
         items = new SimpleItemContainer(SLOTS);
         ordinary = false;
+        liquid = local;
     }
 
     private MobileHold(ItemContainer contents) {
         items = contents;
         ordinary = true;
+        liquid = local;
+    }
+
+    private MobileHold(FluidPort port) {
+        items = new SimpleItemContainer((short) 1);
+        ordinary = false;
+        tank = true;
+        liquid = port;
+    }
+
+    @Nullable static MobileHold onBuild(World world, long pos, LongSet frame) {
+        if (!KineticTank.BLOCK.equals(MobileWorkshop.id(world, pos))) return onBuild(world, pos);
+        var shared = KineticTank.cargo(world, pos, frame);
+        return shared == null ? null : new MobileHold(shared);
+    }
+
+    boolean sameStorage(MobileHold other) {
+        return tank == other.tank && (tank ? liquid == other.liquid : items == other.items);
     }
 
     /** Detached ordinary storage keeps the original slot count on a wagon. */
@@ -115,10 +136,15 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     }
 
     boolean attached(World world, long pos) {
+        if (liquid != local) {
+            var section = KineticTank.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+            return section != null && section.fluidPort(null) == liquid && liquid.canExtract();
+        }
         return ordinary ? BlockMotion.storage(world, pos) == items : at(world, pos) == this;
     }
 
-    final FluidStore liquid = new FluidStore(CAPACITY);
+    private final FluidStore local = new FluidStore(CAPACITY);
+    final FluidPort liquid;
     boolean tank;
     boolean loading;
     boolean waitForSpace;
@@ -139,6 +165,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     public boolean loading() { return loading; }
     public boolean waitForSpace() { return waitForSpace; }
     public boolean tank() { return tank; }
+    public int capacity() { return liquid.capacity(); }
     public int amount() { return liquid.amount(); }
     public String fluid() { return liquid.fluid(); }
     public List<ItemStack> contents() { return Containers.stacks(items); }
@@ -158,19 +185,19 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
     }
 
     void fill(FluidStore stored) {
-        liquid.set(stored.fluid(), stored.amount());
+        local.set(stored.fluid(), stored.amount());
     }
 
     void restore(MobileHold source) {
         loading = source.loading;
         waitForSpace = source.waitForSpace;
-        fill(source.liquid);
+        fill(source.local);
         Containers.copy(source.items, items);
     }
 
     String gauge() {
         return (amount() == 0 ? "Empty" : FluidContainers.name(fluid())) + " · "
-            + Format.number(amount()) + " / " + Format.number(CAPACITY) + " mB";
+            + Format.number(amount()) + " / " + Format.number(capacity()) + " mB";
     }
 
     /** The tank has an empty native drop table. Its single replacement carries even a partial fill. */
@@ -180,7 +207,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
             return stack;
         }
         var label = new ItemDisplayMetadata(stack.getItem().getTranslationMessage(), Message.raw(gauge()));
-        return stack.withMetadata(VESSEL, liquid.copy()).withMetadata(ItemDisplayMetadata.KEYED_CODEC, label);
+        return stack.withMetadata(VESSEL, local.copy()).withMetadata(ItemDisplayMetadata.KEYED_CODEC, label);
     }
 
     @Override
@@ -212,7 +239,7 @@ public final class MobileHold implements Component<ChunkStore>, ItemPorts, Fluid
         private boolean available() { return !hold.retired && !hold.inTransit; }
         @Override public boolean canInsert() { return available(); }
         @Override public boolean canExtract() { return available(); }
-        @Override public int capacity() { return available() ? CAPACITY : 0; }
+        @Override public int capacity() { return available() ? hold.capacity() : 0; }
         @Override public int amount() { return available() ? hold.amount() : 0; }
         @Override @Nonnull public String fluid() { return available() ? hold.fluid() : ""; }
         @Override public int insert(@Nonnull String id, int n, boolean simulate) {
