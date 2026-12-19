@@ -448,7 +448,7 @@ public final class MechanicalPumps {
                 int first = Math.floorMod(priority++, order.length);
                 for (int i = 0; i < order.length; i++) pressure.run(order[(i + first) % order.length]);
                 if (order.length > 1 && KineticSettings.current().pipeReactions()) {
-                    for (long pos : order) pressure.meet(world, contacts, pos);
+                    pressure.meet(world, contacts, order);
                 }
             }
             contacts.finishStep();

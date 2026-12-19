@@ -45,6 +45,11 @@ final class Cooling {
         }
     }
 
+    static boolean joint(World world, long pos) {
+        var pipe = FluidPipe.at(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
+        return pipe != null && pipe.buffered() == 0;
+    }
+
     static boolean inside(World world, long at, @Nullable String product, FluidPort left, FluidPort right,
                           String first, String second) {
         int x = BlockPos.x(at), y = BlockPos.y(at), z = BlockPos.z(at);

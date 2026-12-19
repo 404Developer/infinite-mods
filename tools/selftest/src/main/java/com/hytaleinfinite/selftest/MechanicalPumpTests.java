@@ -227,10 +227,29 @@ final class MechanicalPumpTests {
                 "opposed water and honey burst their joint without leaving stone");
             test.expect(count == 1 && new ItemStack(FluidPipe.FILTERED).equals(recovered.getItemStack((short) 0)),
                 "a burst filter drops its own pipe exactly once · " + count + " / " + recovered.getItemStack((short) 0));
+            clear();
+        });
+        test.step(start + 63, () -> {
+            opposed();
+            test.place(x + 5, y + 2, z + 2, TANK, UP);
+        });
+        test.step(start + 70, () -> {
+            test.expect(source().insert("Water", 1000, false) == 1000 && straight().insert("Lava", 1000, false) == 1000,
+                "two pressurized lines share an active tee into a tank above");
+        });
+        test.step(start + 94, () -> {
+            var outlet = port(5, 2, 2);
+            test.expect(outlet.amount() > 0 && source().amount() + straight().amount() + outlet.amount() == 1500
+                && "Rock_Stone_Cobble".equals(Blocks.type(world, x + 5, y + 1, z + 2).getId()),
+                "the live tee hardens once and keeps the liquid already delivered to its branch");
+            var recovered = new SimpleItemContainer((short) 4);
+            test.expect(DroppedItems.collect(world, new Vector3d(x + 3, y - 1, z),
+                new Vector3d(x + 8, y + 4, z + 5), ContainerPort.of(recovered)) == 1,
+                "the tee returns one pipe");
             for (int i = 3; i <= 7; i++) for (int j = 0; j <= 4; j++) test.place(x + i, y, z + j, "air", UP);
             clear();
         });
-        return start + 54;
+        return start + 95;
     }
 
     private MechanicalPump barePump() {

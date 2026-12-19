@@ -12,7 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Cached pipe paths contain coordinates only. Resolve every storage face again before moving fluid. */
-record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, FluidSet bypass) {
+record PumpPath(Direction front, Run back, Run ahead, FluidSet bypass) {
+    record Run(List<Tap> taps, List<Step> joints) {}
     record Storage(Object identity, FluidPort port) {}
 
     @FunctionalInterface
@@ -25,15 +26,9 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, FluidSet bypas
         void passed(long pos, String fluid, Direction direction, int amount);
     }
 
-    private record Step(long pos, Step parent, int distance, FluidSet allowed, Direction fromPump) {}
+    record Step(long pos, Step parent, int distance, FluidSet allowed, Direction fromPump) {}
 
     record Tap(long pos, Direction face, Step line) {
-        long midpoint() {
-            Step step = line;
-            for (int back = (line.distance - 1) / 2; back > 0; back--) step = step.parent;
-            return step.pos;
-        }
-
         FluidSet allowed() {
             return line == null ? FluidSet.ALL : line.allowed;
         }
@@ -75,13 +70,15 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, FluidSet bypas
     }
 
     /** Visit each joint once per liquid. A longer open path may admit what a short filtered path rejected. */
-    private static List<Tap> search(long pump, Direction start, Long2IntMap pipes, Long2ObjectMap<FluidSet> filters, Long2ObjectMap<FluidSet> seen) {
+    private static Run search(long pump, Direction start, Long2IntMap pipes, Long2ObjectMap<FluidSet> filters, Long2ObjectMap<FluidSet> seen) {
         int range = KineticSettings.current().pumpRange();
         List<Tap> taps = new ArrayList<>();
+        List<Step> joints = new ArrayList<>();
         var queue = new ArrayDeque<Step>();
         queue.add(new Step(pump, null, 0, FluidSet.ALL, start));
         while (!queue.isEmpty()) {
             Step here = queue.remove();
+            if (here.distance > 0) joints.add(here);
             int mask = here.distance == 0 ? FluidPipe.bit(start) : pipes.get(here.pos);
             for (Direction d : Direction.ALL) {
                 if ((mask & FluidPipe.bit(d)) == 0) {
@@ -105,6 +102,6 @@ record PumpPath(Direction front, List<Tap> back, List<Tap> ahead, FluidSet bypas
                 }
             }
         }
-        return taps;
+        return new Run(taps, joints);
     }
 }
