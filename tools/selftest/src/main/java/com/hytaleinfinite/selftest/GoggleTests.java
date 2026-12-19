@@ -62,6 +62,7 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         int wait = Math.max(8, world.getTps() / 2);
         int[] updates = {0};
         String location = " " + (x + .5) + " " + (y + .5) + " " + (z + .5);
+        String extra = " " + (x + 1.5) + " " + (y + .5) + " " + (z + .5);
         visitor.stand(x + .5, y - 1, z + 4.5);
         var eye = BlockHit.eye(store, ref);
         var look = Rotation3f.lookAt(eye, new Vector3d(x + .5, y + .5, z + .5));
@@ -75,10 +76,16 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
                 "an overloaded dynamo still accounts for its own requested SU");
             test.expect(manager.getCustomHud(key) != null && text.getOrDefault("Line0", "").contains("Overloaded"),
                 "an uncovered eye sees a fault on the aimed drive · " + text);
+            equip(armor, Headgear.charged(new ItemStack(WorkshopKit.HELMET), 73));
+        });
+        test.later(wait + wait / 2, () -> {
+            test.expect(text.getOrDefault("Line0", "").contains("Overloaded")
+                    && text.getOrDefault("AirReserve", "").contains("1 min 13 s"),
+                "a diving helmet keeps both its reserve and the machine fault visible · " + text);
             equip(armor, new ItemStack(WorkshopKit.GOGGLES));
         });
         test.later(2 * wait, () -> {
-            test.expect("Dynamo".equals(text.get("PartName")) && text.getOrDefault("Mode", "").contains("OVERSTRESSED")
+            test.expect(text.getOrDefault("AirReserve", "").isEmpty() && "Dynamo".equals(text.get("PartName")) && text.getOrDefault("Mode", "").contains("OVERSTRESSED")
                     && text.getOrDefault("Line0", "").contains("Part demand") && text.getOrDefault("Line1", "").contains("Network"),
                 "equipped goggles show the part, stopped speed, individual and shared load · " + text);
             test.expect(visitor.particles().contains("Kinetic_Overload" + location), "overload smoke reaches nearby players");
@@ -88,6 +95,11 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(visitor.particles().contains("Kinetic_Recovery" + location), "the same dynamo puffs once when power returns");
             test.place(x, y, z, "Kinetic_Shaft", Direction.EAST);
             test.place(x + 1, y, z, "Kinetic_Shaft", Direction.WEST);
+        });
+        test.later(3 * wait + 3, () -> {
+            test.expect(KineticNetworks.of(world).speed(x + 1, y, z) != 0
+                && visitor.particles().stream().noneMatch(s -> s.startsWith("Kinetic_Ring_") && s.endsWith(extra)),
+                "first observing an already turning shaft does not announce a speed change");
             KineticSource.set(world, x - 1, y, z, -32);
         });
         test.later(4 * wait, () -> {
@@ -98,8 +110,9 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
                     && "Moderate".equals(text.get("TierModerate")) && text.getOrDefault("TierSlow", "").isEmpty()
                     && text.getOrDefault("Line2", "").isEmpty(),
                 "looking at the same cell follows a new part and clears the fault · " + text);
-            test.expect(visitor.particles().contains("Kinetic_Ring_Moderate_West" + location),
-                "a reversed shaft sends a blue rotation ring about its west axis");
+            // Observe the same fresh shaft as above. The neighbour may still have the dynamo's effect cooldown.
+            test.expect(visitor.particles().contains("Kinetic_Ring_Moderate_West" + extra),
+                "a reversed shaft sends a blue rotation ring about its west axis · " + visitor.particles());
             updates[0] = visitor.instrumentUpdates.get();
         });
         test.later(5 * wait, () -> {

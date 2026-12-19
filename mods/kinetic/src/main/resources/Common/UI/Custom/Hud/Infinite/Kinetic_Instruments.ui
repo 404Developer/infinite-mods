@@ -3,10 +3,22 @@ Group {
   HitTestVisible: false;
   LayoutMode: Middle;
   Group {
-    Anchor: (Width: 868, Height: 214);
+    Anchor: (Width: 868, Height: 298);
     LayoutMode: Full;
+    Group #AirStrip {
+      Anchor: (Right: 0, Top: 1, Width: 364, Height: 34);
+      LayoutMode: Full;
+      Visible: false;
+      Background: #0d1b26(0.93);
+      Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #6ad9ff; }
+      Group #AirWarning { Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #ff9360; }
+      Label #AirReserve {
+        Anchor: (Left: 17, Top: 5, Width: 334, Height: 24);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #c5edf9, VerticalAlignment: Center);
+      }
+    }
     Group {
-      Anchor: (Right: 0, Top: 0, Width: 364, Height: 214);
+      Anchor: (Right: 0, Top: 42, Width: 364, Height: 214);
       LayoutMode: Full;
       Group #Panel1 {
         Anchor: (Top: 0, Left: 0, Width: 364, Height: 101);

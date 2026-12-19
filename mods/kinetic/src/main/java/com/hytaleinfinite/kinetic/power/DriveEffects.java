@@ -89,9 +89,11 @@ public final class DriveEffects implements KineticNetworks.ChangeListener {
                 if (after.network().status() == KineticNetworks.Status.RUNNING) puff(world, budget, pos, "Kinetic_Recovery");
             }
         }
-        if (KineticSettings.current().rotationRingBudget() == 0 || world.getPlayerRefs().isEmpty()) return;
+        // Discovering a running factory as its chunks load is not a speed change.
+        if (before == null || before.speed() == after.speed() || KineticSettings.current().rotationRingBudget() == 0
+                || world.getPlayerRefs().isEmpty()) return;
         var tier = DriveRules.current().tier(after.speed());
-        if (tier == DriveRules.Tier.NONE || before != null && before.speed() == after.speed()) return;
+        if (tier == DriveRules.Tier.NONE) return;
         var axis = after.speed() < 0 ? front.opposite() : front;
         String way = axis.name().charAt(0) + axis.name().substring(1).toLowerCase(Locale.ROOT);
         var budget = worlds.computeIfAbsent(world, w -> new Budget());
