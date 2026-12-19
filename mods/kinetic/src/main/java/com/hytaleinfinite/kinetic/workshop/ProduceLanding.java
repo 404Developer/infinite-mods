@@ -12,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
@@ -21,6 +22,7 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.PassengerMount;
 import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.farm.FieldMaterials;
+import javax.annotation.Nullable;
 import org.joml.Vector3d;
 import org.joml.Vector3i;
 
@@ -28,19 +30,26 @@ import org.joml.Vector3i;
 final class ProduceLanding {
     private ProduceLanding() {}
 
-    static void contact(CommandBuffer<EntityStore> buffer, Ref<EntityStore> pellet, Ref<EntityStore> owner, Produce round) {
-        if (round != Produce.SPIRAL && (round.count() != 1 || !round.item().startsWith("Plant_Crop_"))) return;
+    static void contact(CommandBuffer<EntityStore> buffer, Ref<EntityStore> pellet, Ref<EntityStore> owner, Produce round,
+                        @Nullable ItemStack refund) {
+        if (refund == null && round != Produce.SPIRAL && (round.count() != 1 || !round.item().startsWith("Plant_Crop_"))) return;
         var physics = buffer.getComponent(pellet, StandardPhysicsProvider.getComponentType());
         if (physics == null) return;
         var normal = physics.getContactNormal();
         var block = physics.getContactBlock();
-        if (normal == null || normal.y < .9 || block == null) return;
+        if (normal == null || block == null) return;
+        boolean top = normal.y >= .9;
+        if (!top && refund == null) return;
         var world = buffer.getExternalData().getWorld();
         var pos = new Vector3i(block.x, block.y, block.z);
         var floor = Blocks.type(world, pos.x, pos.y, pos.z);
-        if (floor == null) return;
+        if (floor == null || floor.isUnknown() || Blocks.isClear(floor)) return;
+        var drop = new Vector3d(pos.x + .5, pos.y + .5, pos.z + .5).add(normal.x * .8, normal.y * .8, normal.z * .8);
         world.execute(() -> {
-            if (floor == Blocks.type(world, pos.x, pos.y, pos.z)) land(world, owner, pos, round);
+            if (floor != Blocks.type(world, pos.x, pos.y, pos.z)) return;
+            // A planted or placed round was already put to use. Only the first paid pellet can return.
+            if (top && land(world, owner, pos, round)) return;
+            if (refund != null && drop.isFinite()) DroppedItems.drop(world, drop.x, drop.y, drop.z, refund);
         });
     }
 

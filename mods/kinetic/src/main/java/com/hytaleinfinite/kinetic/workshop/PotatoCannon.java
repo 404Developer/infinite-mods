@@ -194,7 +194,8 @@ public final class PotatoCannon extends SimpleInstantInteraction {
             var pose = buffer.getComponent(pellet, TransformComponent.getComponentType());
             if (pose != null) WorkshopKit.particles(world, "Mark", new Vector3d(pose.getPosition()));
             if (type == InteractionType.ProjectileMiss) {
-                ProduceLanding.contact(buffer, pellet, shot.owner, shot.round);
+                var refund = shot.recoverable != null && shot.runes.returns() ? shot.recoverable : null;
+                ProduceLanding.contact(buffer, pellet, shot.owner, shot.round, refund);
                 return;
             }
             var target = context.getTargetEntity();

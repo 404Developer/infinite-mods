@@ -206,8 +206,13 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
             var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(gun, new ExtraInfo()), new ExtraInfo());
             var runes = CannonRunes.read(saved);
             test.expect(saved.equals(gun) && runes.power() == 5 && runes.punch() == 2 && runes.looting() == 3
-                && runes.recovery() == 3 && runes.returns(2) && !runes.returns(3),
-                "all four rune choices persist with an exact three-in-four recovery chance");
+                && runes.recovery() == 3 && runes.returns(3) && !runes.returns(4),
+                "all four rune choices persist with a one-in-two top recovery chance");
+            for (int level = 0; level <= 3; level++) {
+                var shot = new CannonRunes.Shot(0, 0, level, 0);
+                test.expect(java.util.stream.IntStream.range(0, 8).filter(shot::returns).count() == (level == 0 ? 0 : level + 1)
+                    && !shot.returns(-1) && !shot.returns(8), "recovery probability in eighths at level " + level);
+            }
             visitor.stand(x + .5, y + 2.5, z + .5);
             head.setRotation(Rotation3f.lookAt(.001, -1, 0));
             var states = store.getComponent(actor, MovementStatesComponent.getComponentType()).getMovementStates();

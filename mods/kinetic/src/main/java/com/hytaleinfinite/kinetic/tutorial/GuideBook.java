@@ -1357,7 +1357,7 @@ public final class GuideBook {
             step("Power_Rune", "Tune",
                 "Put a Power Rune in the next slot and right-click the cannon. Each level adds one damage per pellet up to V. Punch increases knockback up to II."),
             step("Recovery_Rune", "Recover",
-                "Recovery adds 25% per level to drop one round on a direct creature hit. Looting can add materials on a defeat. Both stop at III.")),
+                "Recovery can return one spent round on a creature or block hit. Chances are 25%, 37.5% and 50%. Looting can add materials on a defeat.")),
         lesson("honeycomb", "Store a harvest", Section.PRODUCTION, Scene.HEAT,
             "honey block recover storage honey bottle liquid press heated mixing compact",
             "Keep space in the receiving tank for all 1,000 mB before melting a block.",

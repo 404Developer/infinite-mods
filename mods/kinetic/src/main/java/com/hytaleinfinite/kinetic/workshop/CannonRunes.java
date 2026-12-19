@@ -14,8 +14,9 @@ public enum CannonRunes {
     POWER("Power", 5), PUNCH("Punch", 2), RECOVERY("Recovery", 3), LOOTING("Looting", 3);
 
     public record Shot(int power, int punch, int recovery, int looting) {
-        public boolean returns(int roll) { return roll >= 0 && roll < recovery; }
-        boolean returns() { return returns(ThreadLocalRandom.current().nextInt(4)); }
+        /** Each roll is an eighth, with two, three or four winning values. */
+        public boolean returns(int roll) { return recovery > 0 && roll >= 0 && roll < Math.min(recovery, 3) + 1; }
+        boolean returns() { return returns(ThreadLocalRandom.current().nextInt(8)); }
     }
 
     private final String label, key;
