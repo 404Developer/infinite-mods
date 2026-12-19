@@ -1,6 +1,8 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
+import org.bson.BsonDocument;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
@@ -27,7 +29,12 @@ record ClockTests(SelfTest test, World world, int x, int y, int z) {
 
     int schedule(int start) {
         var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType());
-        boolean damage = "tuning".equals(System.getProperty("infinite.test"));
+        boolean damage = !"tuning".equals(System.getProperty("infinite.test"));
+        test.expect(new KineticSettings().clockBlockDamage()
+            && !KineticSettings.CODEC.decode(new BsonDocument(), new ExtraInfo()).clockBlockDamage()
+            && KineticSettings.CODEC.decode(BsonDocument.parse("{\"ClockBlockDamage\":true}"), new ExtraInfo()).clockBlockDamage()
+            && !KineticSettings.CODEC.decode(BsonDocument.parse("{\"ClockBlockDamage\":false}"), new ExtraInfo()).clockBlockDamage(),
+            "new installations allow clock damage while legacy files and explicit choices retain their rule");
         test.expect(damage == KineticSettings.current().clockBlockDamage(), "read the configured surprise clock rule");
         var original = time.getGameTime();
         var midnight = original.truncatedTo(ChronoUnit.DAYS);
@@ -71,9 +78,9 @@ record ClockTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(Blocks.isClear(Blocks.type(world, x, y, z)), "a powered surprise consumes itself");
             float near = sample(1), far = sample(5);
             test.expect(far == 1 && (damage ? near >= 0 && near < 1 : near == 1),
-                (damage ? "block damage affects only the nearby sample" : "default rule leaves both samples at full health")
+                (damage ? "block damage affects only the nearby sample" : "block protection leaves both samples at full health")
                     + " · adjacent " + near + ", distant " + far);
-            if (!damage) test.expect(!Blocks.isClear(Blocks.type(world, x, y, z - 1)), "the default surprise spares its drive");
+            if (!damage) test.expect(!Blocks.isClear(Blocks.type(world, x, y, z - 1)), "block protection spares the clock drive");
             test.place(x + 1, y, z, "air", UP);
             test.place(x + 5, y, z, "air", UP);
             test.place(x, y, z - 1, "air", UP);

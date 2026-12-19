@@ -225,8 +225,8 @@ public final class KineticSettings {
             (s, v) -> s.wirelessRange = Math.clamp(v, 1, 4096), s -> s.wirelessRange)
         .documentation("Wireless Link and Remote Control range in blocks. Endpoints must be strictly inside this distance.").add()
         .append(new KeyedCodec<>("ClockBlockDamage", Codec.BOOLEAN),
-            (s, v) -> s.clockBlockDamage = v, s -> s.clockBlockDamage)
-        .documentation("Allow Surprise Clocks to damage neighbouring blocks when they go off.").add()
+            (s, v) -> { s.clockBlockDamage = v; s.clockRuleSpecified = true; }, s -> s.clockBlockDamage)
+        .documentation("Fire Essence clocks can damage nearby blocks. Enabled on new installations. Older configurations without this key keep block protection.").add()
         .append(new KeyedCodec<>("ChainCapacity", Codec.INTEGER),
             (s, v) -> s.chainCapacity = Math.clamp(v, 1, 64), s -> s.chainCapacity)
         .documentation("Maximum simultaneous loads per chain wheel. A lower setting lets existing cargo drain.").add()
@@ -431,6 +431,10 @@ public final class KineticSettings {
         .append(new KeyedCodec<>("SpeedChangeLimit", Codec.INTEGER),
             (s, v) -> s.speedChangeLimit = Math.clamp(v, 0, 1024), s -> s.speedChangeLimit)
         .documentation("Starting, stopping or reversing a drive adds five points, decaying by one each tick. Drop it above this score with BreakOnDriveFault. Zero disables this check.").add()
+        .afterDecode(s -> {
+            // Config files written before the block damage option predate destructive clock bursts.
+            if (!s.clockRuleSpecified) s.clockBlockDamage = false;
+        })
         .build();
 
     private static volatile KineticSettings active = new KineticSettings();
@@ -537,7 +541,8 @@ public final class KineticSettings {
 
     private int wirelessRange = 256;
 
-    private boolean clockBlockDamage;
+    private boolean clockBlockDamage = true;
+    private boolean clockRuleSpecified;
 
     private int chainCapacity = 20;
     private int gaugeRestockSeconds = 5;
@@ -639,7 +644,8 @@ public final class KineticSettings {
     private int stressPuffBudget = 12;
     private int speedChangeLimit = 128;
 
-    static void use(KineticSettings settings) {
+    static void use(KineticSettings settings, boolean newConfig) {
+        if (newConfig && !settings.clockRuleSpecified) settings.clockBlockDamage = true;
         active = settings;
         DriveRules.install(settings.driveRules());
         MovementRules.install(settings.movementRules());

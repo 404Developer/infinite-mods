@@ -135,6 +135,8 @@ import javax.annotation.Nonnull;
  * chests; and the belt, which carries them along.
  */
 public final class KineticPlugin extends JavaPlugin {
+    // The config loader also decodes an empty document for a first install.
+    private final boolean newConfig = java.nio.file.Files.notExists(getDataDirectory().resolve("Kinetic.json"));
     private final Config<KineticSettings> settings = withConfig("Kinetic", KineticSettings.CODEC);
     private ComponentType<ChunkStore, Dynamo> dynamoType;
     private ComponentType<ChunkStore, HandCrank> crankType;
@@ -161,7 +163,7 @@ public final class KineticPlugin extends JavaPlugin {
 
     @Override
     protected void setup() {
-        KineticSettings.use(settings.get());
+        KineticSettings.use(settings.get(), newConfig);
         settings.save().join();
         getCommandRegistry().registerCommand(new KineticCommand());
         SignalFittings.register("Kinetic", "Riveted", "Verdigris", "Steel", "Lacquer", "Gilt", "Porcelain");
