@@ -710,8 +710,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                     continue;
                 }
                 if (block.shape() == KineticShape.LARGE_COG
-                        && besideCog(there, frontOf(world, there, at.x + d[0], at.y + d[1], at.z + d[2]),
-                            axis, steps, d[1])) continue;
+                        && besideCog(there, steps, d[1])) continue;
                 if (steps == 2 * radius && !block.sweepsCorners()
                     && fitsCorner(there, frontOf(world, there, at.x + d[0], at.y + d[1], at.z + d[2]), axis)) {
                     continue;
@@ -748,7 +747,7 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
                         continue;
                     }
                     if (other.shape() == KineticShape.LARGE_COG
-                            && besideCog(block, front, otherFront.axis(), steps, -dy)) continue;
+                            && besideCog(block, steps, -dy)) continue;
                     if (steps == 2 * other.sweepRadius() && !other.sweepsCorners() && fitsCorner(block, front, otherFront.axis())) {
                         continue; // a cog or shaft at its corner, clear of its wheel
                     }
@@ -828,12 +827,13 @@ public final class KineticPlacement extends EntityEventSystem<EntityStore, Place
 
     /** Apply the same rule whichever neighbour was placed first. A controller directly below a
      * large cog has already had its coupling checked. Ordinary blocks have no meshing surface. */
-    private static boolean besideCog(@Nullable KineticBlock neighbour, @Nullable Direction front,
-                                     int axis, int steps, int dy) {
+    private static boolean besideCog(@Nullable KineticBlock neighbour, int steps, int dy) {
         if (neighbour == null) return true;
+        // The four rim cells exclude other gears on every axis. Diagonal gear centres
+        // remain available, including a second large cog. Paddles retain their sweep.
+        if (neighbour.shape().isGear()) return steps == 2;
         if (neighbour.wide()) return false;
-        if (neighbour.shape() == KineticShape.CONTROLLER && dy == -1 && steps == 1) return false;
-        return !neighbour.shape().isGear() || steps == 2 || front != null && front.axis() != axis;
+        return neighbour.shape() != KineticShape.CONTROLLER || dy != -1 || steps != 1;
     }
 
     /**

@@ -509,6 +509,7 @@ final class SelfTest {
                     });
                 });
             } else if ("drive".equals(System.getProperty("infinite.test"))) {
+                step(61, this::checkPlacement);
                 var gadgets = new GadgetTests(this, world, RAIL_YARD + 2, 178, OZ + 2);
                 int last = Math.max(gadgets.schedule(),
                     new ControlTests(this, world, screens, OX + 2, DY - 18, OZ + 17).schedule(80));
@@ -1806,8 +1807,14 @@ final class SelfTest {
             "the teeth of a small parallel cog still cannot cut into the large gear");
         expectRefused("Kinetic_Large_Cogwheel", lx + 1, OY, lz, Direction.UP, KineticPlacement.NO_ROOM,
             "adjacent large gears cannot overlap");
-        expectRefused("Kinetic_Cogwheel", lx + 1, OY, lz, Direction.SOUTH, null,
-            "an adjacent small cog on a perpendicular axis is independent");
+        expectRefused("Kinetic_Cogwheel", lx + 1, OY, lz, Direction.SOUTH, KineticPlacement.IN_THE_WAY,
+            "a crossing cog cannot clip the face of a large cog");
+        expectRefused("Kinetic_Large_Cogwheel", lx + 1, OY, lz - 1, Direction.UP, null,
+            "a second large cog can stand at a diagonal");
+        place(lx + 3, OY, lz, "Kinetic_Cogwheel", Direction.SOUTH);
+        expectRefused("Kinetic_Large_Cogwheel", lx + 2, OY, lz, Direction.UP, KineticPlacement.NO_ROOM,
+            "a large cog must also leave room for a crossing cog placed first");
+        place(lx + 3, OY, lz, "air", Direction.UP);
         expectRefused("Kinetic_Speed_Gauge", lx + 1, OY, lz - 1, Direction.UP, null,
             "a gauge can stand at its corner");
         expectRefused("Kinetic_Shaft", lx + 1, OY, lz - 1, Direction.UP, null, "but a shaft can stand at its corner");

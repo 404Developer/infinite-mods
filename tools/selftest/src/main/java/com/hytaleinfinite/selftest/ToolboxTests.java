@@ -1,5 +1,6 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
@@ -114,6 +115,13 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
             var hit = new DamageBlockEvent(world.getChunkStore(), null, new Vector3i(at), type, 0, .1f);
             store.invoke(ref, hit);
             test.expect(hit.getDamage() == 1 && !hit.isCancelled(), "a bare hand can lift a toolbox in one strike");
+            var tap = new DamageBlockEvent(world.getChunkStore(), shafts, new Vector3i(at), type, 0, .1f);
+            store.invoke(ref, tap);
+            test.expect(tap.getDamage() == 1 && !tap.isCancelled(), "one strike also works while holding supplies");
+            var stopped = new DamageBlockEvent(world.getChunkStore(), sample, new Vector3i(at), type, 0, .1f);
+            stopped.setCancelled(true);
+            store.invoke(ref, stopped);
+            test.expect(stopped.isCancelled() && stopped.getDamage() == .1f, "the toolbox respects a cancelled strike");
             var veto = new BreakBlockEvent(world.getChunkStore(), null, new Vector3i(at), type);
             store.invoke(ref, veto);
             veto.setCancelled(true);
@@ -159,8 +167,15 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
                         "when inventory is full a single sealed toolbox lands at the block");
                     if (!ItemStack.isEmpty(dropped)) {
                         Player.setGameMode(ref, GameMode.Creative, store);
-                        test.expect(place(visitor, bar, slot, dropped, true) && new ItemStack(ID).equals(bar.getItemStack(slot))
-                            && box().count(0) == 19 && box().count(1) == 4, "creative placement keeps only the emptied shell in hand");
+                        var data = Toolbox.CODEC.encode(Toolbox.packed(dropped), new ExtraInfo()).asDocument();
+                        var id = Codec.UUID_STRING.encode(java.util.UUID.randomUUID(), new ExtraInfo());
+                        data.put("BoxId", id);
+                        var template = dropped.withMetadata("KineticPackedToolbox", Codec.BSON_DOCUMENT, data);
+                        test.expect(place(visitor, bar, slot, template, true) && template.equals(bar.getItemStack(slot))
+                            && box().count(0) == 19 && box().count(1) == 4
+                            && !id.equals(Toolbox.CODEC.encode(box(), new ExtraInfo()).asDocument().get("BoxId"))
+                            && id.equals(Toolbox.CODEC.encode(Toolbox.packed(template), new ExtraInfo()).asDocument().get("BoxId")),
+                            "creative placement keeps the sealed toolbox and gives each copy an independent link");
                     }
                     if (box() == null) {
                         finish.run();

@@ -35,7 +35,7 @@ import org.joml.Vector3i;
 
 /** Tie inventory transfers to the corresponding block entity change, never to a proposed edit alone. */
 final class ToolboxTracker extends BlockTracker {
-    private record Placement(long tick, PlaceBlockEvent event, ItemStack held, Toolbox saved, BooleanSupplier spend) {}
+    private record Placement(long tick, PlaceBlockEvent event, ItemStack held, Toolbox saved, BooleanSupplier validSource) {}
     private record Pickup(long tick, BreakBlockEvent event, Toolbox box, PlayerRef player) {}
 
     private static final class Pending {
@@ -59,9 +59,9 @@ final class ToolboxTracker extends BlockTracker {
         public void handle(int i, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                            @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull DamageBlockEvent event) {
             if (event.isCancelled() || !event.getChunkGrid().isMainChunkGrid() || !Float.isFinite(event.getDamage())
-                    || event.getDamage() <= 0 || !ItemStack.isEmpty(event.getItemInHand())) return;
+                    || event.getDamage() <= 0) return;
             var block = Blocks.withoutState(event.getBlockType());
-            if (block != null && block.getId().startsWith(Toolbox.PREFIX)) event.setDamage(1f);
+            if (block != null && block.getId().startsWith(Toolbox.PREFIX)) event.setDamage(Math.max(1f, event.getDamage()));
         }
     }
 
@@ -114,9 +114,13 @@ final class ToolboxTracker extends BlockTracker {
                 if (event.getChunkGrid().isMainChunkGrid()) Blocks.resend(world, at.x, at.y, at.z);
                 return;
             }
-            boolean keepShell = packed && user.getGameMode() == GameMode.Creative;
+            // Creative placement copies the sealed contents, never the identity used to
+            // replenish hotbar slots. Adventure placement still moves the original box.
+            boolean copy = packed && user.getGameMode() == GameMode.Creative;
+            if (copy) saved.linkId = null;
             pending.placements.put(pos, new Placement(world.getTick(), event, held, saved,
-                () -> !keepShell || bar.getInventory().replaceItemStackInSlot(slot, held, new ItemStack(held.getItemId())).succeeded()));
+                () -> !copy || user.getGameMode() == GameMode.Creative
+                    && held.equals(bar.getInventory().getItemStack(slot))));
         }
     }
 
@@ -135,7 +139,7 @@ final class ToolboxTracker extends BlockTracker {
         var entry = pending.placements.remove(key(at));
         if (entry == null || entry.tick != world.getTick() || entry.event.isCancelled()
                 || !at.equals(entry.event.getTargetBlock()) || !entry.held.equals(entry.event.getItemInHand())
-                || !entry.held.getItemId().equals(box.item) || !box.contents().isEmpty() || !entry.spend.getAsBoolean()) return;
+                || !entry.held.getItemId().equals(box.item) || !box.contents().isEmpty() || !entry.validSource.getAsBoolean()) return;
         if (entry.saved == null) box.label = entry.held.getFromMetadataOrNull(ItemDisplayMetadata.KEYED_CODEC);
         else box.restore(entry.saved);
         BlockEntities.markChanged(world, at.x, at.y, at.z);
