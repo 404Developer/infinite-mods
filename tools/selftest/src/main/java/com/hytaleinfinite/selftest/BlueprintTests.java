@@ -152,7 +152,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         var encoded = BlueprintStation.CODEC.encode(station, new ExtraInfo());
         var restored = BlueprintStation.CODEC.decode(encoded, new ExtraInfo());
         test.expect(encoded.equals(BlueprintStation.CODEC.encode(station.clone(), new ExtraInfo()))
-                && restored.running() == (station.running() && !station.mode().destructive())
+                && restored.running() == station.running() && restored.mode() == station.mode()
                 && (!restored.running() || restored.status().equals("Waiting for the operator") || restored.paused())
                 && restored.projectile() == null && restored.contents().equals(station.contents())
                 && restored.progress() == station.progress() && restored.transform().equals(station.transform())
@@ -502,6 +502,10 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         click(visitor, PAIR, "Mirror");
         test.expect(printer.dimensions().equals("1 × 2 × 2") && mirror.dimensions().equals("2 × 1 × 2"),
             "a quarter turn swaps the footprint and the mirror changes axes");
+        test.expect(printer.mode() == BlueprintStation.Mode.REPLACE && guard.mode() == BlueprintStation.Mode.REPLACE,
+            "new printers default to replacing eligible terrain after confirmation");
+        for (int i = 0; i < 3; i++) click(visitor, GUARD, "Obstructions");
+        test.expect(guard.mode() == BlueprintStation.Mode.STRICT, "select Stop for a strictly clear site");
         for (int row : List.of(SINGLE, PAIR, GUARD)) click(visitor, row, "Preview");
 
         test.later(6, () -> {
@@ -680,7 +684,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!station.running() && is(11, 1, GUARD, STONE) && stock(station, STONE) == 1,
                 "replace a loose plain block after fresh break and place checks · " + station.status());
             station.configure(world, at, new int[]{0, 0, 1, 0, 1});
-            for (var action : List.of("Obstructions", "Obstructions", "Preview", "Print")) click(visitor, GUARD, action);
+            test.expect(station.mode() == BlueprintStation.Mode.REPLACE, "replacement remains the ordinary mode");
+            for (var action : List.of("Preview", "Print")) click(visitor, GUARD, action);
             test.expect(!station.running() && is(11, 1, GUARD + 1, CHEST) && stock(station, STONE) == 1,
                 "even explicit replacement cannot remove storage");
             test.later(8, () -> table(visitor, station, at, () -> glue(visitor, station, at, then)));

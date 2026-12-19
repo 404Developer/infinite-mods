@@ -694,13 +694,13 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         var click = (java.util.function.Consumer<String>) action -> printer.click(world, at.x, at.y, at.z, player.ref(), action);
         int charge = printer.shots();
         Blocks.place(world, px, py, pz, "Kinetic_Riveted_Stairs", RotationTuple.NONE);
-        for (String action : List.of("Obstructions", "Obstructions", "Obstructions", "Preview", "Print")) click.accept(action);
+        for (String action : List.of("Obstructions", "Preview", "Print")) click.accept(action);
         test.later(6, () -> {
             test.expect(!printer.running() && charge == printer.shots() && count(STONE, printer.inventory()) == 2
                 && "Kinetic_Riveted_Stairs".equals(Blocks.type(world, px, py, pz).getId()), "Cubes preserves a shaped obstruction");
             Blocks.place(world, px, py, pz, STONE, RotationTuple.NONE);
             Blocks.place(world, px, py + 1, pz, "Furniture_Crude_Chest_Small", RotationTuple.NONE);
-            for (int i = 0; i < 4; i++) click.accept("Obstructions");
+            for (int i = 0; i < 2; i++) click.accept("Obstructions");
             click.accept("Preview");
             test.expect(printer.mode() == BlueprintStation.Mode.EXACT && printer.status().startsWith("Cannot clear")
                 && "Furniture_Crude_Chest_Small".equals(Blocks.type(world, px, py + 1, pz).getId()),
@@ -718,18 +718,21 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
             test.expect(!printer.running() && charge == printer.shots()
                 && "Rock_Basalt".equals(Blocks.type(world, px, py + 1, pz).getId()),
                 "a replacement after preview cancels the air edit before it can spend powder");
-            for (int i = 0; i < 4; i++) click.accept("Obstructions");
+            for (int i = 0; i < 2; i++) click.accept("Obstructions");
             click.accept("Preview");
             click.accept("Print");
-            test.expect(printer.running() && !printer.clone().running(), "a removal cannot resume without a fresh preview after reload");
+            var saved = reload(at, printer);
+            test.expect(saved.running() && saved.mode() == BlueprintStation.Mode.EXACT,
+                "the confirmed air edit persists with its original block and pose");
         });
         test.later(41, () -> {
-            test.expect(!printer.running() && printer.shots() == charge - 1 && count(STONE, printer.inventory()) == 2
+            var resumed = station(4);
+            test.expect(!resumed.running() && resumed.shots() == charge - 1 && count(STONE, resumed.inventory()) == 2
                 && Blocks.type(world, px, py + 1, pz) == BlockType.EMPTY && STONE.equals(Blocks.type(world, px, py, pz).getId()),
-                "Match air clears only the confirmed block for one shot, leaving the already matching root · " + printer.status());
+                "Match air clears only the confirmed block for one shot, leaving the already matching root · " + resumed.status());
             Blocks.place(world, px, py + 1, pz, "air", RotationTuple.NONE);
             Blocks.place(world, px, py, pz, "air", RotationTuple.NONE);
-            reach(player, printer, at, done);
+            reach(player, resumed, at, done);
         });
     }
 

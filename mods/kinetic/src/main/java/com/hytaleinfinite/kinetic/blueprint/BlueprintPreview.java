@@ -39,16 +39,9 @@ final class BlueprintPreview {
     final BitSet present = new BitSet();
     final BitSet skipped = new BitSet();
     final BitSet built = new BitSet();
-    private final Map<Integer, Existing> replacements = new HashMap<>();
+    private final Map<Integer, PrintChange> replacements = new HashMap<>();
     private final BlueprintStation.Mode mode;
     @Nullable final AirPlan air;
-    private record Existing(BlockType type, int rotation, String fluid, int level) {
-        static Existing at(World world, Vector3i p) {
-            var liquid = Fluids.fluid(world, p.x, p.y, p.z);
-            return new Existing(Blocks.type(world, p.x, p.y, p.z), Blocks.rotation(world, p.x, p.y, p.z).index(),
-                liquid == null ? "" : liquid.getId(), Fluids.level(world, p.x, p.y, p.z));
-        }
-    }
     private boolean scanned, checkingAir, checkingSite;
     boolean confirming;
     private int offset;
@@ -123,7 +116,26 @@ final class BlueprintPreview {
 
     boolean replacement(World world, int index, Vector3i at) {
         var before = replacements.get(index);
-        return before != null && before.equals(Existing.at(world, at));
+        return before != null && before.matches(world, at);
+    }
+
+    PrintChange[] changes() {
+        var result = new java.util.ArrayList<PrintChange>(replacements.size());
+        replacements.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> result.add(e.getValue()));
+        if (air != null) result.addAll(air.remaining());
+        return result.toArray(PrintChange[]::new);
+    }
+
+    boolean resume(PrintChange[] changes) {
+        for (var change : changes) {
+            if (change == null || !change.valid()) return false;
+            if (change.index < 0) {
+                if (air == null || !air.resume(change)) return false;
+            } else if (mode == BlueprintStation.Mode.STRICT || change.index >= layout.cells().size()
+                    || replacements.putIfAbsent((int) change.index, change) != null) return false;
+        }
+        if (air != null) air.loaded();
+        return true;
     }
 
     boolean checking() { return checkingSite || checkingAir; }
@@ -182,7 +194,7 @@ final class BlueprintPreview {
                 if (edit == null || !edit.allowed(world)) {
                     if (problem.isEmpty()) problem = "Blocked at " + coordinates(at);
                 } else if (!scanned) {
-                    replacements.put(i, Existing.at(world, at));
+                    replacements.put(i, PrintChange.capture(i, world, at));
                 } else if (!replacement(world, i, at)) {
                     if (problem.isEmpty()) problem = "Site changed · Preview again";
                 }
@@ -226,7 +238,7 @@ final class BlueprintPreview {
         if (air != null && air.count() > 0) {
             int start = (age % Math.max(REFRESH, Math.ceilDiv(air.count(), BATCH))) * BATCH;
             for (int i = start; i < Math.min(start + BATCH, air.count()); i++) {
-                var p = air.edit(i).position();
+                var p = air.position(i);
                 if (BlueprintPlan.loaded(world, p.x, p.y, p.z)) ParticleUtil.spawnParticleEffect(OBSTRUCTION,
                     new Vector3d(p.x + .5, p.y + .5, p.z + .5), List.of(player), player.getStore());
             }

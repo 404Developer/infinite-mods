@@ -18,7 +18,7 @@ final class AirPlan {
     private final Vector3i origin;
     private long next;
     private String problem = "";
-    private final List<PrinterEdit> edits = new ArrayList<>();
+    private final List<PrintChange> edits = new ArrayList<>();
     int cleared;
 
     AirPlan(BlueprintPlan drawing, Vector3i origin) {
@@ -31,7 +31,28 @@ final class AirPlan {
     }
 
     int count() { return edits.size(); }
-    PrinterEdit edit(int index) { return edits.get(index); }
+    List<PrintChange> remaining() { return edits.subList(cleared, edits.size()); }
+
+    boolean resume(PrintChange change) {
+        long cell = ~change.index;
+        if (cell < 0 || cell > next || occupied == null || occupied.contains(cell)
+                || edits.size() >= BlueprintPlan.MAX_BLOCKS) return false;
+        edits.add(change);
+        next = cell - 1;
+        return true;
+    }
+
+    void loaded() { next = -1; }
+
+    Vector3i position(int index) {
+        long cell = ~edits.get(index).index;
+        return new Vector3i(origin).add((int) (cell % width), (int) (cell / width / depth), (int) (cell / width % depth));
+    }
+
+    PrinterEdit edit(World world, Vector3i at) {
+        if (!edits.get(cleared).matches(world, at)) return null;
+        return PrinterEdit.clear(world, BlockPos.pack(at.x, at.y, at.z));
+    }
     boolean checking() { return problem.isEmpty() && next >= 0; }
     String issue() { return checking() ? "Checking empty spaces · " + (next + 1) + " left" : problem; }
 
@@ -60,7 +81,7 @@ final class AirPlan {
                 problem = "Clear at most " + BlueprintPlan.MAX_BLOCKS + " blocks at once";
                 return;
             }
-            edits.add(edit);
+            edits.add(PrintChange.capture(~next, world, edit.position()));
         }
     }
 }

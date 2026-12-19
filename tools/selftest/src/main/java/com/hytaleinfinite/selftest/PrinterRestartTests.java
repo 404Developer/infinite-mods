@@ -55,7 +55,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             printer.inventory().setItemStackForSlot((short) 0, sheet);
             printer.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, dz == 0 ? 4 : 1));
             printer.inventory().setItemStackForSlot((short) 2, new ItemStack(BlueprintStation.POWDER));
-            if (dz != 0) printer.click(world, x, y, z + dz, owner.ref(), "Obstructions");
+            if (dz == 0) Blocks.place(world, x + 3, y, z, "Rock_Basalt", Direction.UP);
+            else for (int i = 0; i < 4; i++) printer.click(world, x, y, z + dz, owner.ref(), "Obstructions");
             printer.click(world, x, y, z + dz, owner.ref(), "Preview");
             printer.click(world, x, y, z + dz, owner.ref(), "Print");
             test.expect(printer.running() && printer.total() == 4, "confirm a four-block order · " + printer.status());
@@ -73,7 +74,7 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
 
     private boolean saved(BlueprintStation printer, int dz, boolean paused, int left) {
         return printer != null && printer.running() && printer.paused() == paused && printer.progress() == 1
-            && printer.mode() == (dz == 0 ? BlueprintStation.Mode.STRICT : BlueprintStation.Mode.FILL)
+            && printer.mode() == (dz == 0 ? BlueprintStation.Mode.REPLACE : BlueprintStation.Mode.FILL)
             && printer.shots() == 399 && count(STONE, printer.inventory()) == left && printer.projectile() == null
             && STONE.equals(Blocks.type(world, x + 1, y, z + dz).getId()) && Blocks.isClear(Blocks.type(world, x + 2, y, z + dz));
     }

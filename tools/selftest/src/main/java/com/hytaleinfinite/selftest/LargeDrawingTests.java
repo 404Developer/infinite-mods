@@ -108,6 +108,8 @@ record LargeDrawingTests(SelfTest test, World world, int x, int y, int z) {
             station.inventory().setItemStackForSlot((short) 0, importSheet(file(19, 12, 18, 4104, false)));
             station.configure(world, p, new int[]{0, 0, 1, 0, 0});
             java.util.function.Consumer<String> click = key -> station.click(world, p.x, p.y, p.z, visitor.ref(), key);
+            for (int turn = 0; turn < 3; turn++) click.accept("Obstructions");
+            test.expect(station.mode() == BlueprintStation.Mode.STRICT, "use Stop to reject a late obstruction");
             click.accept("Preview");
             click.accept("Print");
             test.expect(station.total() == 4104 && station.status().startsWith("Checking site") && !station.running(),

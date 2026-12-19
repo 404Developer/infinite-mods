@@ -77,13 +77,18 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         .documentation("Allow extraction of plain materials through neighbouring automation ports.").add()
         .append(new KeyedCodec<>("SkipMissing", Codec.BOOLEAN), (s, v) -> s.skip = v, s -> s.skip)
         .documentation("Keep looking for supplied blocks after a missing item.").add()
+        .append(new KeyedCodec<>("Obstructions", Codec.STRING), (s, v) -> {
+            try { s.mode = Mode.valueOf(v); }
+            catch (IllegalArgumentException invalid) { s.mode = Mode.STRICT; }
+        }, s -> s.mode.name())
+        .documentation("Treatment of existing terrain, always subject to a new preview before starting an order.").add()
         .append(new KeyedCodec<>("Shots", Codec.INTEGER), (s, n) -> s.shots = Math.clamp(n, 0, 65535), s -> s.shots)
         .documentation("Remaining loaded placements. Loose powder stays in the tray.").add()
         .append(new KeyedCodec<>("Progress", Codec.INTEGER), (s, v) -> s.cursor = Math.clamp(v, 0, 4 * BlueprintPlan.MAX_BLOCKS),
             s -> s.cursor)
         .documentation("Cells checked in the last run.").add()
         .append(new KeyedCodec<>("Order", PrintOrder.CODEC), BlueprintStation::loadOrder, BlueprintStation::saveOrder)
-        .documentation("Confirmed jobs that may continue placing into empty spaces.").add()
+        .documentation("Confirmed print jobs and their original site checks.").add()
         .build();
 
     public record Material(String item, int needed, int available, int planned) {
@@ -108,7 +113,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     @Nullable private BlueprintPreview preview;
     private String status = "";
     private boolean running, paused, skip, pull;
-    private Mode mode = Mode.STRICT;
+    private Mode mode = Mode.REPLACE;
     private int missing;
     private int delay, stroke, previewDelay;
     private boolean refreshModel = true;
@@ -287,7 +292,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private void loadOrder(@Nullable PrintOrder saved) {
         if (saved == null || !saved.valid()) return;
         order = saved;
-        mode = saved.fill ? Mode.FILL : Mode.STRICT;
+        mode = saved.mode();
         running = true;
         paused = saved.paused;
         status = "Waiting for the operator";
@@ -315,7 +320,11 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             return;
         }
         var job = new BlueprintPreview(operator, layout, x + dx, y + dy, z + dz, mode);
-        order.restore(job, cursor);
+        if (!order.restore(job, cursor)) {
+            stop("Site record changed · Preview again");
+            BlockEntities.markChanged(world, x, y, z);
+            return;
+        }
         missing = job.skipped.cardinality();
         preview = job;
         status = "Printing";
@@ -327,7 +336,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         preview = null;
         flight = null;
         running = paused = false;
-        if (mode.destructive()) mode = Mode.STRICT;
+        if (mode.destructive()) mode = Mode.REPLACE;
         delay = 0;
         status = reason;
     }
@@ -450,8 +459,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     }
 
     private void beginPrint(World world, int x, int y, int z, PlayerRef player) {
-        String key = mode.destructive() ? null : layoutKey(world, x, y, z);
-        order = key == null ? null : new PrintOrder(player, key, mode == Mode.FILL);
+        String key = layoutKey(world, x, y, z);
+        order = key == null ? null : new PrintOrder(player, key, mode);
         checkedOrder = true;
         running = true;
         missing = 0;
@@ -530,10 +539,14 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                 delay = 1;
                 return;
             }
-            var edit = air.edit(air.cleared);
-            var at = edit.position();
+            var at = air.position(air.cleared);
             if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) {
                 status = "Waiting for loaded terrain";
+                return;
+            }
+            var edit = air.edit(world, at);
+            if (edit == null) {
+                stop("Site changed · Preview again");
                 return;
             }
             var result = BlueprintPlacement.clear(this, job, world, x, y, z, edit);
@@ -544,6 +557,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                 return;
             }
             status = "Clearing " + ++air.cleared + " / " + air.count();
+            BlockEntities.markChanged(world, x, y, z);
             if (!creative) {
                 stroke = interval;
                 refreshModel = true;
@@ -621,6 +635,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         var copy = new BlueprintStation();
         System.arraycopy(saved, 0, copy.saved, 0, saved.length);
         copy.symmetry = symmetry;
+        copy.mode = mode;
         copy.turns = turns;
         copy.mirror = mirror;
         copy.dx = dx;
