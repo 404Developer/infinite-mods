@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import java.util.UUID;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.NamePattern;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +40,11 @@ public final class RailSchedule {
     }
 
     /** Keep old second-based records readable. An explicit tick timer is independent of the world's tick rate. */
-    public record Visit(String station, Action action, int seconds, int speed, List<RailWait> checks, int ticks) {
+    public record Visit(String station, Action action, int seconds, int speed, List<RailWait> checks, int ticks, String mail) {
+        public Visit(String station, Action action, int seconds, int speed, List<RailWait> checks, int ticks) {
+            this(station, action, seconds, speed, checks, ticks, "*");
+        }
+
         public Visit(String station, Action action, int seconds, int speed, List<RailWait> checks) {
             this(station, action, seconds, speed, checks, 0);
         }
@@ -51,6 +56,8 @@ public final class RailSchedule {
             checks = List.copyOf(checks);
             if (checks.size() > RailWait.LIMIT) throw new IllegalArgumentException("Too many departure checks");
             station = destination(station);
+            mail = action == Action.FETCH ? Parcel.clean(mail) : "*";
+            if (mail.isEmpty()) throw new IllegalArgumentException("Invalid parcel address");
             if (station.isEmpty() || action == null || seconds < 0 || seconds > MAX_WAIT || speed < 5 || speed > 100
                     || ticks < 0 || ticks > 120 || ticks != 0 && seconds != 0) {
                 throw new IllegalArgumentException("Invalid timetable entry");
@@ -61,19 +68,22 @@ public final class RailSchedule {
 
         public boolean matches(String name) { return NamePattern.matches(station, name); }
 
-        Visit to(String name) { return new Visit(name, action, seconds, speed, checks, ticks); }
+        public Visit address(String pattern) { return new Visit(station, action, seconds, speed, checks, ticks, pattern); }
+        Visit to(String name) { return new Visit(name, action, seconds, speed, checks, ticks, mail); }
         Visit task(Action value) { return new Visit(station, value, seconds, speed, checks, ticks); }
         public int waitTicks(int rate) { return ticks > 0 ? ticks : seconds * rate; }
-        public Visit delayTicks(int value) { return new Visit(station, action, 0, speed, checks, value); }
-        Visit delay(int value) { return new Visit(station, action, value, speed, checks); }
-        Visit limit(int value) { return new Visit(station, action, seconds, value, checks, ticks); }
-        Visit conditions(List<RailWait> rules) { return new Visit(station, action, seconds, speed, rules, ticks); }
+        public Visit delayTicks(int value) { return new Visit(station, action, 0, speed, checks, value, mail); }
+        Visit delay(int value) { return new Visit(station, action, value, speed, checks, 0, mail); }
+        Visit limit(int value) { return new Visit(station, action, seconds, value, checks, ticks, mail); }
+        Visit conditions(List<RailWait> rules) { return new Visit(station, action, seconds, speed, rules, ticks, mail); }
 
         String encode() {
             var out = new StringBuilder(action.name()).append(':');
             if (ticks > 0) out.append(ticks).append('t');
             else out.append(seconds);
             out.append(':').append(station);
+            // Neither station names nor parcel patterns contain a slash. Leave old calls byte-for-byte intact.
+            if (!mail.equals("*")) out.append('/').append(mail);
             if (speed != 100 || !checks.isEmpty()) out.append(':').append(speed);
             for (var check : checks) out.append(':').append(check.encode());
             return out.toString();
@@ -247,8 +257,12 @@ public final class RailSchedule {
                 for (int i = 4; i < fields.length; i++) checks.add(RailWait.decode(fields[i]));
                 boolean ticks = fields[1].endsWith("t");
                 int time = Integer.parseInt(ticks ? fields[1].substring(0, fields[1].length() - 1) : fields[1]);
-                stops.add(new Visit(fields[2], Action.valueOf(fields[0]), ticks ? 0 : time,
-                    fields.length == 3 ? 100 : Integer.parseInt(fields[3]), checks, ticks ? time : 0));
+                String[] destination = fields[2].split("/", 2);
+                var action = Action.valueOf(fields[0]);
+                if (destination.length == 2 && action != Action.FETCH) return;
+                stops.add(new Visit(destination[0], action, ticks ? 0 : time,
+                    fields.length == 3 ? 100 : Integer.parseInt(fields[3]), checks, ticks ? time : 0,
+                    destination.length == 2 ? destination[1] : "*"));
             } catch (IllegalArgumentException invalid) {
                 return;
             }

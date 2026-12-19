@@ -187,7 +187,8 @@ public final class RailDispatch {
         if (rail.kind() == STOP && lead.dwell != Wagon.SERVED && (lead.dwell == Wagon.ARRIVING
                 ? RailMail.matches(train, train.head().pos(), rail, call) : call.matches(rail.name))) {
             if (lead.dwell == Wagon.ARRIVING) {
-                RailMail.exchange(train);
+                if (RailMail.awaitingOutbox(train, call)) return "Waiting for the outgoing Postbox to load";
+                RailMail.exchange(train, call.mail());
                 lead.dwell = 0;
                 for (var car : train.cars()) car.wagon().boost = 0;
                 train.save();
@@ -284,9 +285,23 @@ public final class RailDispatch {
             default -> "No loaded route to " + station + " · Check the track and points";
         };
         if (world.getTick() < order.retry) return missing;
-        var ahead = TrackPath.plan(train, head.pos(), front, order.next());
-        var behind = TrackPath.plan(train, last.pos(), last.wagon().in, order.next());
+        var forward = TrackPath.plan(train, head.pos(), front, order.next());
+        var back = TrackPath.plan(train, last.pos(), last.wagon().in, order.next());
+        var ahead = forward.plan();
+        var behind = back.plan();
         if (ahead == null && behind == null) {
+            if (order.next().postal() && !forward.loading() && !back.loading()) {
+                // An empty mail leg has no dwell or wait conditions. Advance at most one row per tick.
+                head.wagon().dwell = Wagon.ARRIVING;
+                head.wagon().retry = 0;
+                if (!order.advance()) {
+                    train.brake(true);
+                    return "Timetable complete · F to repeat";
+                }
+                if (order.index() == 0 && order.next().postal()) order.retry = world.getTick() + 15;
+                train.save();
+                return "";
+            }
             order.retry = world.getTick() + 15;
             return missing;
         }

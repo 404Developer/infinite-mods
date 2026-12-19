@@ -91,16 +91,19 @@ public final class ChainPlatform {
         return true;
     }
 
-    @Nullable public ItemStack collect(boolean simulate) {
+    @Nullable public ItemStack collect(String filter, boolean simulate) {
         var node = tray.node();
         if (!node.sending() || node.outbox.isEmpty() || tray.paused() || !tray.live() || !node.atTrain()) return null;
-        var parcel = node.outbox.getFirst();
-        if (!ChainNode.accepts(parcel, false)) return null;
-        if (!simulate) {
-            node.outbox.removeFirst();
-            dock(true);
+        for (int i = 0; i < node.outbox.size(); i++) {
+            var parcel = node.outbox.get(i);
+            if (!ChainNode.accepts(parcel, false) || !Parcel.matches(filter, Parcel.destination(parcel))) continue;
+            if (!simulate) {
+                node.outbox.remove(i);
+                dock(true);
+            }
+            return parcel;
         }
-        return parcel;
+        return null;
     }
 
     private void dock(boolean sending) {

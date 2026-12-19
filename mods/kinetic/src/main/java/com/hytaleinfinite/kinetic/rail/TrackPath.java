@@ -102,8 +102,10 @@ record TrackPath(Direction front, Direction right) {
     }
 
     /** Shortest path over loaded, joined rails only. A powered turnout has an operator override. */
-    @Nullable
-    static Plan plan(Train train, long origin, Direction travel, RailSchedule.Visit call) {
+    record Search(@Nullable Plan plan, boolean loading) {}
+
+    static Search plan(Train train, long origin, Direction travel, RailSchedule.Visit call) {
+        boolean loading = false;
         var world = train.world();
         var open = new ArrayDeque<Step>();
         var seen = new HashSet<Entry>();
@@ -116,6 +118,7 @@ record TrackPath(Direction front, Direction right) {
             long pos = RailGrade.step(world, source, previous.exit);
             if (!RailGrade.joins(world, source, previous.exit, pos)) {
                 if (RailGrade.pending(world, source, previous.exit)) {
+                    loading = true;
                     RailTickets.search(world, pos);
                     if (y(pos) > 0 && !Railways.loaded(world, offset(pos, Direction.DOWN))) {
                         RailTickets.search(world, offset(pos, Direction.DOWN));
@@ -145,7 +148,7 @@ record TrackPath(Direction front, Direction right) {
                 // beyond a different turnout takes priority in either direction.
                 boolean busy = rail.occupied() || reserved(world, pos, source);
                 Plan candidate = new Plan(exits, pos, rail.gauge(), busy, origin, route);
-                if (!busy) return candidate;
+                if (!busy) return new Search(candidate, loading);
                 if (waiting == null) waiting = candidate;
                 continue;
             }
@@ -155,7 +158,7 @@ record TrackPath(Direction front, Direction right) {
                 open.add(new Step(entry, turn(from, 1), step.distance, previous));
             } else if (facing && !locked) open.add(new Step(entry, path.branch(rail), step.distance, previous));
         }
-        return waiting;
+        return new Search(waiting, loading);
     }
 
     @Nullable
@@ -244,7 +247,7 @@ record TrackPath(Direction front, Direction right) {
         if (order.plan != null && order.plan.gauge() != rail.gauge()) order.plan = null;
         // A save can straddle a joint. Recover the intended turnout before completing the crossing.
         if (order.plan == null && order.next() != null && car.phase > 0) {
-            order.plan = plan(train, train.head().pos(), car.out, order.next());
+            order.plan = plan(train, train.head().pos(), car.out, order.next()).plan();
         }
         if (order.plan == null) return null;
         Direction to = order.plan.exit(pos, from);

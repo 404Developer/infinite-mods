@@ -40,6 +40,11 @@ public final class PostOffice implements Resource<ChunkStore> {
             .documentation("Last known address or address pattern.").add()
             .append(new KeyedCodec<>("Paused", Codec.BOOLEAN), (t, v) -> t.paused = v, t -> t.paused)
             .documentation("Whether this Postbox last had a signal.").add()
+            .append(new KeyedCodec<>("OutgoingAddresses", Codec.STRING_ARRAY), (t, values) -> {
+                if (values.length > MAIL_SLOTS) throw new IllegalArgumentException("Mail tray too large");
+                for (var value : values) if (!Parcel.clean(value).isEmpty()) t.addresses.add(value);
+            }, t -> t.addresses.isEmpty() ? null : t.addresses.toArray(String[]::new))
+            .documentation("Address hints for train routing. The actual outgoing parcels stay in the Postbox.").add()
             .append(new KeyedCodec<>("Pending", new ArrayCodec<>(ItemStack.CODEC, n -> {
                 if (n > MAIL_SLOTS) throw new IllegalArgumentException("Mail tray too large");
                 return new ItemStack[n];
@@ -53,6 +58,7 @@ public final class PostOffice implements Resource<ChunkStore> {
         String address = "";
         boolean paused;
         final List<ItemStack> pending = new ArrayList<>();
+        final List<String> addresses = new ArrayList<>();
     }
 
     public static final BuilderCodec<PostOffice> CODEC = BuilderCodec.builder(PostOffice.class, PostOffice::new)
@@ -78,6 +84,7 @@ public final class PostOffice implements Resource<ChunkStore> {
             next.address = tray.address;
             next.paused = tray.paused;
             next.pending.addAll(tray.pending);
+            next.addresses.addAll(tray.addresses);
             copy.trays.put(next.pos, next);
         }
         return copy;
@@ -93,6 +100,7 @@ public final class PostOffice implements Resource<ChunkStore> {
         tray.pos = pos;
         tray.address = box.destination();
         tray.paused = box.powered();
+        tray.addresses.clear();
         return tray;
     }
 
@@ -123,6 +131,13 @@ public final class PostOffice implements Resource<ChunkStore> {
             found = tray.pos;
         }
         return found;
+    }
+
+    public boolean outgoing(long pos, String filter) {
+        var tray = trays.get(pos);
+        if (tray == null || tray.paused) return false;
+        for (var address : tray.addresses) if (Parcel.matches(filter, address)) return true;
+        return false;
     }
 
     @Nullable public static String offlineAddress(World world, long pos) {
@@ -169,7 +184,8 @@ public final class PostOffice implements Resource<ChunkStore> {
             }
             var office = buffer.getResource(PostOffice.type);
             if (reason != RemoveReason.REMOVE) {
-                office.record(pos, f);
+                var tray = office.record(pos, f);
+                for (var item : f.outgoing) tray.addresses.add(Parcel.destination(item));
                 return;
             }
             var tray = office.trays.remove(pos);

@@ -695,10 +695,10 @@ $C.@PageOverlay {
       Style: (FontSize: 17, TextColor: #fff3da);
       PlaceholderStyle: (FontSize: 15, TextColor: #adbdc9);
       PlaceholderText: %kinetic.customUI.timetable.pattern;
-      MaxLength: 18;
+      MaxLength: 25;
     }
       Button #SetTarget {
-      Anchor: (Left: 132, Top: 358, Width: 220, Height: 42);
+      Anchor: (Left: 70, Top: 358, Width: 220, Height: 42);
       Style: (
         Default: (Background: "Kinetic_Rail_Timetable/Action.png"),
         Hovered: (Background: "Kinetic_Rail_Timetable/ActionHovered.png"),
@@ -709,6 +709,21 @@ $C.@PageOverlay {
       Anchor: (Left: 0, Top: 0, Width: 220, Height: 42);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: %kinetic.customUI.timetable.replace;
+    }
+    }
+      Button #SetMail {
+      Anchor: (Left: 316, Top: 358, Width: 92, Height: 42);
+      Visible: false;
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Small.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/SmallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/SmallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 92, Height: 42);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: %kinetic.customUI.timetable.mail;
     }
     }
       Button #Append {

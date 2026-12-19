@@ -113,19 +113,27 @@ final class RailScheduleTests {
         test.step(326, this::waitForBoth);
         test.step(330, this::postal);
         test.step(355, () -> {
-            test.expect(rail(9, 25).occupied() && !rail(9, 25).parked(), "a fetch order holds its place until mail appears");
+            test.expect(rail(9, 25).occupied() && rail(9, 25).parked(),
+                "empty Fetch and Deliver calls skip their long delays and finish the route");
             var top = ItemLookup.find(world, x + 10, y, z + 18, UP);
             var parcel = Parcel.seal(List.of(bars(IRON, 11)), "Arch 3");
-            test.expect(top.insert(parcel, false) == 1, "post a letter at the far end of the shuttle");
+            var other = Parcel.seal(List.of(bars(IRON, 1)), "Another train");
+            test.expect(top.insert(other, false) == 1 && top.insert(parcel, false) == 1,
+                "post a matching letter behind an unrelated parcel at the far end of the shuttle");
             var packet = Parcel.seal(List.of(bars(IRON, 7)), "Spur 4");
             test.expect(depot(11, 18).insert(packet, false) == 1
                 && depot(11, 18).insert(bars(IRON, 2), false) == 0, "post a second sealed parcel directly from a Chain Station");
+            send(9, 25, false, new Visit("*", RailSchedule.Action.FETCH, 1).address("{Arch 3,Spur 4}"),
+                new Visit("Br*", RailSchedule.Action.DELIVER, 0));
         });
         test.step(635, () -> {
             var parcel = take(10, 25);
             test.expect(rail(9, 25).parked() && rail(9, 25).mail().isEmpty() && "Arch 3".equals(Parcel.destination(parcel))
                 && List.of(bars(IRON, 11)).equals(Parcel.contents(parcel)) && take(10, 25) == null,
                 "wildcard Fetch and Deliver find the two live platforms, wait after collection and finish once");
+            var remaining = Freight.at(world, x + 10, y, z + 18).outgoing();
+            test.expect(remaining.size() == 1 && "Another train".equals(Parcel.destination(remaining.getFirst())),
+                "Fetch searches the tray by parcel address and leaves unrelated mail in place");
             var packet = take(11, 25);
             test.expect("Spur 4".equals(Parcel.destination(packet)) && List.of(bars(IRON, 7)).equals(Parcel.contents(packet))
                 && take(11, 25) == null && ChainNode.at(world, x + 11, y, z + 18).loadCount() == 0,
@@ -607,7 +615,7 @@ final class RailScheduleTests {
         Freight.at(world, x + 10, y, z + 18).address("Island");
         Freight.at(world, x + 10, y, z + 25).address("Arch *");
         use(9, 22, false, false, CLEAR);
-        send(9, 25, false, new Visit("*", RailSchedule.Action.FETCH, 1), new Visit("Br*", RailSchedule.Action.DELIVER, 0));
+        send(9, 25, false, new Visit("*", RailSchedule.Action.FETCH, 60), new Visit("Br*", RailSchedule.Action.DELIVER, 60));
     }
 
     private void fill() {
@@ -679,6 +687,10 @@ final class RailScheduleTests {
 
     private void portable(PretendPlayer player, Runnable finish) {
         var blank = new ItemStack(RailDispatch.TIMETABLE, 1);
+        var fetch = new Visit("P*er", RailSchedule.Action.FETCH, 0).address("River [2-5]").delayTicks(4);
+        var roundTrip = RailSchedule.readCard(new RailSchedule(List.of(fetch), true).write(blank));
+        test.expect(roundTrip != null && fetch.equals(roundTrip.next()) && fetch.matches("Pier"),
+            "a timetable keeps independent station and parcel patterns through a portable edit");
         var max = new Visit("P*er", VISIT, RailSchedule.MAX_WAIT, 5);
         var route = new java.util.ArrayList<>(java.util.Collections.nCopies(2048, max));
         route.add(new Visit("Orchard", VISIT, 1));

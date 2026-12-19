@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Action;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Visit;
 import java.util.ArrayList;
@@ -33,6 +34,7 @@ public final class TimetablePage extends BlockScreen {
     private RailSchedule installed;
     private String current;
     private String draft = "";
+    private String mail = "";
     private int row;
     private String title = "";
     private String originalName;
@@ -84,7 +86,7 @@ public final class TimetablePage extends BlockScreen {
 
     private static List<String> buttonsForTrip() {
         List<String> keys = new ArrayList<>(List.of("Add", "Remove", "Earlier", "Later", "Previous", "Next",
-            "Mode", "Less", "More", "Repeat", "Save", "PrevPage", "NextPage", "Tools", "SetTarget",
+            "Mode", "Less", "More", "Repeat", "Save", "PrevPage", "NextPage", "Tools", "SetTarget", "SetMail",
             "Append", "Crew", "Write", "Read", "Rename", "TrainName", "Start", "Skip", "Reset", "Unit", "SetDelay", "Slower", "Faster", "Checks", "Kind", "Compare",
             "Logic", "AddCheck", "RemoveCheck"));
         for (int i = 0; i < RailWait.LIMIT; i++) keys.add("Check" + i);
@@ -122,7 +124,10 @@ public final class TimetablePage extends BlockScreen {
         if (lead != null) {
             if (field.equals("Title")) titleInput = value.length() > 64 ? null : value;
             else if (field.equals("TimeValue")) delay = value.strip().matches("[0-9]{1,3}") ? value.strip() : "";
-            else if (field.equals("Target")) draft = RailSchedule.destination(value);
+            else if (field.equals("Target")) {
+                draft = RailSchedule.destination(value);
+                mail = Parcel.clean(value);
+            }
             return;
         }
         draft = RailSchedule.clean(value);
@@ -207,6 +212,14 @@ public final class TimetablePage extends BlockScreen {
                 else {
                     title = name;
                     notice = name.isEmpty() ? "Service name cleared" : "Save route to keep this service name";
+                }
+            }
+            case "SetMail" -> {
+                if (calls.isEmpty() || calls.get(row).action() != Action.FETCH) return;
+                if (mail.isEmpty()) notice = "Type an address or pattern · * collects all mail";
+                else {
+                    calls.set(row, calls.get(row).address(mail));
+                    notice = "Collect mail for " + mail;
                 }
             }
             case "SetTarget", "Append" -> {
@@ -606,7 +619,11 @@ public final class TimetablePage extends BlockScreen {
             view.text("#Speed", editing ? calls.get(row).speed() + "%" : "–");
             view.visible("#Limit", editing);
             view.text("#UnitText", timeUnit == 0 ? "Sec" : timeUnit == 1 ? "Min" : "Ticks");
-            view.text("#Notice", notice.isEmpty() ? "Copy writes to this item · Paste replaces your draft" : notice);
+            boolean fetch = editing && calls.get(row).action() == Action.FETCH;
+            view.visible("#SetMail", fetch);
+            String hint = fetch ? "Mail · " + calls.get(row).mail() + " · * for all labels"
+                : "Copy writes to this item · Paste replaces your draft";
+            view.text("#Notice", notice.isEmpty() ? hint : notice);
             return;
         }
         int first = row / ROWS * ROWS;
@@ -642,8 +659,8 @@ public final class TimetablePage extends BlockScreen {
             view.text("#Duration", duration(call));
             tip = switch (call.action()) {
                 case VISIT -> "Stop here · Only mail moves automatically";
-                case FETCH -> "Find a stop with outgoing mail · * for any name";
-                case DELIVER -> "Find a Postbox for your mail · * for any stop";
+                case FETCH -> "Fetch · " + call.mail() + " · Tools to change address";
+                case DELIVER -> "Find room for mail · Skip when there is none";
                 case LOAD -> "Wait for cargo in at least one car";
                 case FILL -> "Wait for cargo in every car";
                 case UNLOAD -> "Deliver to storage beside or below the stop until empty";

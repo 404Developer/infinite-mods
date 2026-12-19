@@ -420,11 +420,23 @@ public final class Freight implements Component<ChunkStore> {
     /** The caller accepts ownership of this exact sealed item on the same world tick. */
     @Nullable
     public ItemStack collectMail(World world, long pos) {
+        return collectMail(world, pos, "*", false);
+    }
+
+    @Nullable
+    public ItemStack collectMail(World world, long pos, String filter, boolean simulate) {
         if (kind != POSTBOX || paused() || outgoing.isEmpty() || FreightSystem.at(world, pos) != this) return null;
-        var box = outgoing.removeFirst();
-        start();
-        FreightSystem.changed(world, pos);
-        return box;
+        for (int i = 0; i < outgoing.size(); i++) {
+            var box = outgoing.get(i);
+            if (!Parcel.matches(filter, Parcel.destination(box))) continue;
+            if (!simulate) {
+                outgoing.remove(i);
+                start();
+                FreightSystem.changed(world, pos);
+            }
+            return box;
+        }
+        return null;
     }
 
     public int waiting() { return fragments.size(); }

@@ -22,12 +22,16 @@ final class RailMail {
             return tray == null ? PostOffice.receive(world, pos, parcel, simulate) : tray.receive(parcel, simulate);
         }
 
-        boolean waiting() {
-            return tray != null ? tray.collect(true) != null : box != null && !box.outgoing().isEmpty();
+        boolean waiting(World world, String filter) {
+            if (box != null || tray != null) return collect(world, filter, true) != null;
+            if (!PostOffice.of(world).outgoing(pos, filter)) return false;
+            RailTickets.search(world, pos);
+            return true;
         }
 
-        @Nullable ItemStack collect(World world) {
-            return tray != null ? tray.collect(false) : box == null ? null : box.collectMail(world, pos);
+        @Nullable ItemStack collect(World world, String filter, boolean simulate) {
+            return tray != null ? tray.collect(filter, simulate)
+                : box == null ? null : box.collectMail(world, pos, filter, simulate);
         }
     }
 
@@ -72,7 +76,7 @@ final class RailMail {
         var boxes = counters(train.world(), pos);
         if (boxes.isEmpty()) return false;
         if (call.action() == RailSchedule.Action.FETCH) {
-            return boxes.stream().anyMatch(Counter::waiting)
+            return boxes.stream().anyMatch(c -> c.waiting(train.world(), call.mail()))
                 && train.cars().stream().anyMatch(car -> !car.wagon().spacer && car.wagon().mail.size() < Freight.MAIL_SLOTS);
         }
         for (var car : train.cars()) {
@@ -92,7 +96,20 @@ final class RailMail {
         return false;
     }
 
-    static boolean exchange(Train train) {
+    static boolean awaitingOutbox(Train train, RailSchedule.Visit call) {
+        if (call.action() != RailSchedule.Action.FETCH) return false;
+        boolean loading = false;
+        for (var counter : counters(train.world(), train.head().pos())) {
+            if (!counter.waiting(train.world(), call.mail())) continue;
+            if (counter.box != null || counter.tray != null) return false;
+            loading = true;
+        }
+        return loading;
+    }
+
+    static boolean exchange(Train train) { return exchange(train, "*"); }
+
+    static boolean exchange(Train train, String filter) {
         var world = train.world();
         var counters = counters(world, train.head().pos());
         if (counters.isEmpty()) return false;
@@ -107,7 +124,7 @@ final class RailMail {
             }
             for (var counter : counters) {
                 while (wagon.mail.size() < Freight.MAIL_SLOTS) {
-                    var box = counter.collect(world);
+                    var box = counter.collect(world, filter, false);
                     if (box == null) break;
                     if (!deliver(world, counters, box)) wagon.mail.add(box);
                     changed = true;

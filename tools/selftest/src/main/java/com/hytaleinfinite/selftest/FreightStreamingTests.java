@@ -96,6 +96,9 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
             done.run();
             return;
         }
+        var parcel = Parcel.seal(List.of(new ItemStack("Ingredient_Stick")), "Hub 2");
+        test.expect(ItemLookup.find(world, x, y, z, Direction.UP).insert(parcel, false) == 1,
+            "put a sealed letter in the outgoing tray before the mail section sleeps");
         world.getChunkStore().removeSection(ref, RemoveReason.UNLOAD);
         var letter = Parcel.seal(List.of(new ItemStack("Ingredient_Stick", 2)), "Last stop");
         test.expect("Last stop".equals(PostOffice.offlineAddress(world, pos()))
@@ -123,6 +126,8 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
         for (int i = 1; i < Freight.MAIL_SLOTS; i++) PostOffice.receive(world, pos(), letter, false);
         var encoded = PostOffice.CODEC.encode(PostOffice.of(world).clone(), new ExtraInfo());
         var saved = PostOffice.CODEC.decode(encoded, new ExtraInfo());
+        test.expect(saved.outgoing(pos(), "Hub *") && !saved.outgoing(pos(), "Dock *"),
+            "a sleeping Postbox advertises only its outgoing destination hints to trains");
         test.expect(saved.waiting(pos()) == Freight.MAIL_SLOTS && !PostOffice.receive(world, pos(), letter, false)
             && Blocks.sectionRef(world, x, y, z) == null, "save and restore eighteen mail items without loading the Postbox");
         load(() -> {
