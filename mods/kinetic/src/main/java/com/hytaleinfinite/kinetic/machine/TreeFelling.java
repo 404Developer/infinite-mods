@@ -145,7 +145,7 @@ public final class TreeFelling {
             if (!contested.contains(p)) plan[cursor++] = p;
         }
         System.arraycopy(wood, 0, plan, cursor, wood.length);
-        return plan;
+        return CutSupports.include(world, plan, false, limit);
     }
 
     /** The stationary head still cuts a lone post. Never propagate through a protected or occupied tree. */

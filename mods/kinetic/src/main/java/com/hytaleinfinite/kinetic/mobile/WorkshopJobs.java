@@ -18,6 +18,7 @@ import com.hytaleinfinite.kinetic.GroundMaterials;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.machine.CutSupports;
 import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.machine.SawPlants;
 import com.hytaleinfinite.kinetic.machine.TreeFelling;
@@ -124,7 +125,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         return forward == way && switch (name) {
             case DEPLOYER -> !tool.settings.extended() && tool.settings.mode(name) == ToolSettings.Mode.STRIKE
                 && WorkshopSupply.plan(this, next, forward, tool) != null;
-            case DRILL -> tool.accepts(block(next)) && drillable(next);
+            case DRILL -> tool.accepts(block(next)) && drill(next, tool) != null;
             case HARVESTER -> ripe(next, block(next)) || wild(next);
             case SAW -> tool.settings.mode(name) == ToolSettings.Mode.PRUNE
                 ? leaves(next) : TreeFelling.trunk(block(next)) || TreeFelling.roots(block(next)) || SawPlants.accepts(block(next));
@@ -133,14 +134,17 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
     }
 
     boolean drillable(long pos) {
+        return material(pos) && safeCut(pos, null, true);
+    }
+
+    private boolean material(long pos) {
         var target = block(pos);
         if (target == null || target == BlockType.EMPTY || target.isUnknown()) return false;
+        boolean loose = CutSupports.falling(target);
         if (!KineticSettings.current().naturalDrillingOnly()) {
-            // Never drill through inventories, drive parts, rails, active machinery or planted crops.
-            String id = Blocks.withoutState(target).getId();
-            return (!id.startsWith("Kinetic_") || id.startsWith("Kinetic_Zinc_Ore_"))
-                && !id.startsWith("Signals_") && !id.startsWith("Circuitry_")
-                && target.getFarming() == null && BlockMotion.cuttable(world, pos) && safeCut(pos, null, true);
+            // Use the block's capabilities. Casing, stone and ore can share a namespace with a machine.
+            return target.getFarming() == null && !BlockMotion.registered(Blocks.withoutState(target).getId())
+                && (loose || BlockMotion.cuttable(world, pos) || BlockMotion.path(world, pos));
         }
         if (target.isState()) return false;
         String name = target.getId();
@@ -152,15 +156,35 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
                     "Soil_Mud", "Soil_Snow", "Soil_Snow_Block", "Soil_Sand_Red", "Soil_Sand_White" -> true;
                 default -> false;
             };
-        return natural && safeCut(pos, null, false);
+        return natural && (loose || BlockMotion.cuttable(world, pos));
     }
 
+    @Nullable
     private Stroke drill(long pos, MobileTool tool) {
-        Stroke cut = gather(pos, tool, false);
-        // Five blocks per second corresponds to a 128 RPM linear drive. A stopped
-        // visit still pays a finite windup. The tool rechecks the target at impact.
+        if (!material(pos)) return null;
+        long[] sites = CutSupports.include(world, new long[]{pos}, true, BlockMotion.MAX_BLOCKS);
+        if (sites.length == 0) return null;
+        var removing = new LongOpenHashSet(sites);
+        var targets = new BlockType[sites.length];
+        for (int i = 0; i < sites.length; i++) {
+            if (!safeCut(sites[i], removing, true)) return null;
+            targets[i] = block(sites[i]);
+        }
+        // Five blocks per second corresponds to a 128 RPM linear drive.
         double rate = blocksPerSecond > 0 ? Math.clamp(blocksPerSecond / 5, .4, 3) : 1;
-        return new Stroke(cut.key(), cut.seconds() / rate, cut.action());
+        Stroke cut = gather(pos, tool, false);
+        if (sites.length == 1) return new Stroke(cut.key(), cut.seconds() / rate, cut.action());
+        double seconds = cut.seconds() + (sites.length - 1) * .025;
+        return new Stroke(cut.key() + "/" + Arrays.hashCode(sites) + "/" + Arrays.hashCode(targets), seconds / rate, () -> {
+            if (!WorkshopDrops.fitsAll(capacity(), targets)) {
+                tool.status = "Make room for the full column";
+                return false;
+            }
+            for (int i = 0; i < sites.length; i++) {
+                if (!WorkshopDrops.gather(world, sites[i], targets[i], freight, false)) return i > 0;
+            }
+            return true;
+        });
     }
 
     private boolean leaves(long pos) {
@@ -271,7 +295,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         }
         if (end && forward.axis() == way.axis() || forward == way.opposite() || !available(pos, SAW.equals(name))) return null;
         return switch (name) {
-            case DRILL -> tool.accepts(block(pos)) && drillable(pos) ? drill(pos, tool) : null;
+            case DRILL -> tool.accepts(block(pos)) ? drill(pos, tool) : null;
             case SAW -> saw(pos, tool);
             case HARVESTER -> ripe(pos, block(pos)) ? gather(pos, tool, true)
                 : wild(pos) ? gather(pos, tool, false) : null;

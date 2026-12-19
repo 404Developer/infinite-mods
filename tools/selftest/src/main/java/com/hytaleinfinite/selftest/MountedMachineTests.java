@@ -32,6 +32,7 @@ record MountedMachineTests(SelfTest test, World world, int x, int y, int z) {
         test.step(14, this::build);
         test.step(22, this::transfer);
         test.step(25, this::drills);
+        test.step(28, this::columns);
         test.step(86, this::plants);
         test.step(172, this::clear);
     }
@@ -83,6 +84,31 @@ record MountedMachineTests(SelfTest test, World world, int x, int y, int z) {
             DroppedItems.collect(world, new Vector3d(x + 4, 0, z),
                 new Vector3d(x + 7, y + 5, z + 5), ContainerPort.of(new SimpleItemContainer((short) 8)));
         });
+    }
+
+    private void columns() {
+        for (int row : new int[]{0, 2}) {
+            test.place(x + 5, y, z + row, MobileWorkshop.DRILL, UP);
+            test.place(x + 6, y, z + row, MobileWorkshop.CHEST, UP);
+            test.place(x + 5, y + 1, z + row, "Rock_Stone", UP);
+            test.place(x + 5, y + 2, z + row, row == 0 ? "Soil_Sand" : "Furniture_Crude_Torch", UP);
+            if (row == 0) test.place(x + 5, y + 3, z + row, "Soil_Gravel", UP);
+            long[] load = {at(5, row), at(6, row)};
+            test.later(5, () -> test.when(() -> {
+                WorkshopStep.run(world, load, EAST, new LongOpenHashSet(), true, true, 10);
+                return Blocks.type(world, x + 5, y + 1, z + row) == BlockType.EMPTY;
+            }, 60, () -> {
+                var hold = MobileHold.at(world, x + 6, y, z + row);
+                var cargo = hold.contents();
+                test.expect(cargo.contains(new ItemStack("Rock_Stone_Cobble"))
+                        && (row == 0 ? cargo.stream().anyMatch(item -> "Rubble_Stone".equals(item.getItemId()))
+                                && cargo.contains(new ItemStack("Soil_Sand"))
+                            : cargo.contains(new ItemStack("Furniture_Crude_Torch")))
+                        && Blocks.type(world, x + 5, y + 2, z + row) == BlockType.EMPTY
+                        && Blocks.type(world, x + 5, y + 3, z + row) == BlockType.EMPTY,
+                    "drill takes the loose column or torch before its support · " + cargo);
+            }));
+        }
     }
 
     private void plants() {

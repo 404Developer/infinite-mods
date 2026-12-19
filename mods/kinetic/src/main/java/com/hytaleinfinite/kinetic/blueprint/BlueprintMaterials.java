@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.GroundMaterials;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.PlacementSupport;
 import com.hytaleinfinite.kinetic.rail.RailRiders;
@@ -91,17 +92,13 @@ final class BlueprintMaterials {
             && type.getId().contains("Torch") && type.hasSupport();
     }
 
-    private static boolean granular(String id) {
-        return id.startsWith("Soil_") && (id.endsWith("_Gravel") || id.endsWith("_Sand") || id.startsWith("Soil_Sand_"));
-    }
-
     static boolean printable(String id) {
         if (id == null || id.length() > 96) return false;
         Item item = Item.getAssetMap().getAsset(id);
         if (item == null || item.isState() || !item.hasBlockType() || !id.equals(item.getBlockId())) return false;
         BlockType block = BlockType.getAssetMap().getAsset(id);
         if (block == null || !id.equals(block.getId()) || block.isUnknown() || block.isState()
-                || block.getFallingBlockSettings() != null && !granular(id) || block.getExplosionConfig() != null
+                || block.getFallingBlockSettings() != null && !GroundMaterials.granular(id) || block.getExplosionConfig() != null
                 || block.getDamageToEntities() > 0 || block.isTrigger() || block.getTickProcedure() != null) return false;
         boolean plant = plant(block) || light(block);
         boolean furnishing = furnishing(block);

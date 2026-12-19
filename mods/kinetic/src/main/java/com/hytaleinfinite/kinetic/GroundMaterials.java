@@ -10,6 +10,11 @@ public final class GroundMaterials {
 
     private GroundMaterials() {}
 
+    /** Some sand and gravel variants fall through support rules rather than a falling-block component. */
+    public static boolean granular(String id) {
+        return id.startsWith("Soil_") && (id.endsWith("_Gravel") || id.endsWith("_Sand") || id.startsWith("Soil_Sand_"));
+    }
+
     public static boolean terrain(String id) {
         return NATURAL.contains(id) || "Rock_Stone_Cobble".equals(id);
     }
