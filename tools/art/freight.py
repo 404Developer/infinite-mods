@@ -1032,6 +1032,7 @@ def ledger_input(name, hint, x, y, w, limit):
 
 
 def ledger_cart():
+    from infinite_art.timetable_screen import WHITE, key as pick, panel
     key = "%kinetic.customUI.ledger."
     yield f"""Group {{
       {anchor(28, 0, 256, 30)}
@@ -1063,6 +1064,11 @@ def ledger_cart():
     yield label("", 147, 288, 56, 19, 16, "#7cfbe3", " #CartPage")
     yield button("CartNext", "Small", ">", 203, 289)
     yield button("Send", "Action", key+"send", 238, 289)
+    yield panel("Suggestions", [
+        pick("Back", "Step", 28, 316, extra=label("‹", 0, 0, 22, 21, 22, WHITE)),
+        pick("Suggest", "Call", 57, 316),
+        pick("Forward", "Step", 262, 316, extra=label("›", 0, 0, 22, 21, 22, WHITE))
+    ])
     yield label("", 24, 318, 264, 18, 15, "#fff1d5", " #Notice")
     yield f"""Button #Close {{
       {anchor(287, 32, 15, 15)}

@@ -1633,6 +1633,53 @@ $C.@PageOverlay {
     }
     }
 
+    Group #Suggestions {
+      Visible: false;
+      LayoutMode: Full;
+      Button #Back {
+      Anchor: (Left: 56, Top: 632, Width: 44, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "‹";
+    }
+    }
+      Button #Suggest {
+      Anchor: (Left: 114, Top: 632, Width: 396, Height: 40);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Call.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/CallHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/CallPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #SuggestText {
+      Anchor: (Left: 0, Top: 0, Width: 396, Height: 40);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      Button #Forward {
+      Anchor: (Left: 524, Top: 632, Width: 44, Height: 42);
+      Style: (
+        Default: (Background: "Kinetic_Rail_Timetable/Step.png"),
+        Hovered: (Background: "Kinetic_Rail_Timetable/StepHovered.png"),
+        Pressed: (Background: "Kinetic_Rail_Timetable/StepPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label {
+      Anchor: (Left: 0, Top: 0, Width: 44, Height: 42);
+      Style: (FontSize: 22, RenderBold: true, TextColor: #fff3da, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "›";
+    }
+    }
+    }
+
     Label #Notice {
       Anchor: (Left: 48, Top: 636, Width: 528, Height: 36);
       Style: (FontSize: 15, RenderBold: true, TextColor: #fff1d5, HorizontalAlignment: Center, VerticalAlignment: Center);

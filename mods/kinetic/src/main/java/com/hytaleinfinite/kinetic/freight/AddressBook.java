@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
-/** A local snapshot for the person writing the tag. No network directories or private stock records. */
+/** Personal suggestions from carried tags and active notes, never a network or private stock directory. */
 public final class AddressBook {
     private static final int LIMIT = 256;
     private final LinkedHashMap<String, String> names = new LinkedHashMap<>();
@@ -134,7 +134,7 @@ public final class AddressBook {
     private void read(ItemStack board) {
         for (var line : ClipboardBook.lines(board, false)) {
             String text = line.text().strip();
-            if (text.startsWith("#")) add(Parcel.clean(text.substring(1).strip()));
+            if (!line.done() && text.startsWith("#")) add(Parcel.clean(text.substring(1).strip()));
         }
     }
 

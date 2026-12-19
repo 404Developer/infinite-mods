@@ -22,6 +22,7 @@ import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.ui.FreightScreen;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.List;
 import org.joml.Vector3i;
@@ -170,6 +171,12 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
             "return both test links to the public channel");
         Blocks.place(world, x - 2, y, z, "Kinetic_Stock_Requester", RotationTuple.NONE);
         test.expect(requester().pair(playerId), "join the public ledger from the fresh requester");
+        short other = (short) ((slot + 1) % bar.getInventory().getCapacity());
+        var prior = bar.getInventory().getItemStack(other);
+        var addresses = ClipboardBook.write(new ItemStack(WorkshopKit.CLIPBOARD), false, List.of(
+            new ClipboardBook.Line("#Sorting closed", true), new ClipboardBook.Line("#Sorting dock", false),
+            new ClipboardBook.Line("#Sorting room", false)));
+        bar.getInventory().setItemStackForSlot(other, addresses, false);
         player.open(FreightScreen.open(player.ref(), BlockModule.getBlockEntity(world, x - 3, y, z)));
         test.later(4, () -> {
             player.type("Search", STICK);
@@ -198,9 +205,18 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         test.later(24, () -> {
             test.expect("Enter a delivery address".equals(player.text("Notice")),
                 "a held requester needs a destination before writing");
-            player.type("Destination", "Sorting room");
+            player.type("Destination", "sOrTinG");
         });
-        test.later(28, () -> player.click("Write"));
+        test.later(25, () -> {
+            test.expect("Use Sorting dock  ·  1 / 2".equals(player.text("SuggestText")),
+                "the ledger filters personal addresses without offering checked notes · " + player.text("SuggestText"));
+            player.click("Forward");
+        });
+        test.later(27, () -> {
+            test.expect("Use Sorting room  ·  2 / 2".equals(player.text("SuggestText")), "browse the next saved destination");
+            player.click("Suggest");
+        });
+        test.later(30, () -> player.click("Write"));
         test.later(32, () -> {
             var stack = bar.getInventory().getItemStack(slot);
             var item = ItemStack.CODEC.decode(ItemStack.CODEC.encode(stack, new ExtraInfo()), new ExtraInfo());
@@ -277,6 +293,8 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                 "the printer shipment carries the exact material and address");
             Blocks.place(world, x - 4, y, z, "air", RotationTuple.NONE);
             Blocks.place(world, x - 4, y - 1, z, "air", RotationTuple.NONE);
+            if (ItemStack.isEmpty(prior)) bar.getInventory().removeItemStackFromSlot(other, false);
+            else bar.getInventory().setItemStackForSlot(other, prior, false);
             if (ItemStack.isEmpty(held)) bar.getInventory().removeItemStackFromSlot(slot, false);
             else bar.getInventory().setItemStackForSlot(slot, held, false);
             if (active < 0) bar.setActiveSlot(active, actor, store);

@@ -47,6 +47,8 @@ public final class FreightScreen extends BlockScreen {
     private List<Row> shown = List.of();
     private StockSearch search = new StockSearch("");
     private String address = "";
+    private final AddressChoices addresses;
+    private boolean fillAddress;
     private String notice = "";
     private int cartPage;
     private int step;
@@ -72,7 +74,8 @@ public final class FreightScreen extends BlockScreen {
 
     private static List<String> buttonsForRows() {
         var keys = new ArrayList<>(List.of("Minus", "Plus", "SortName", "SortCount", "Previous", "Next",
-            "Access", "Catalogue", "Categories", "Take", "Outlet", "NewGroup", "ShowAll", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send"));
+            "Access", "Catalogue", "Categories", "Take", "Outlet", "NewGroup", "ShowAll", "CartPrev", "CartNext", "Step", "Partial", "Write", "Load", "Clear", "Send",
+            "Back", "Forward", "Suggest"));
         for (int i = 0; i < ROWS; i++) {
             keys.add("Fold" + i);
             keys.add("Hide" + i);
@@ -87,6 +90,7 @@ public final class FreightScreen extends BlockScreen {
     private FreightScreen(PlayerRef player, World world, Vector3i pos, Freight link) {
         super(player, world, pos, "Pages/Infinite/" + ID + ".ui");
         this.link = link;
+        addresses = new AddressChoices(player, (short) -1);
         network = link.network();
         group = link.stockGroup();
         locked = link.locked();
@@ -136,7 +140,7 @@ public final class FreightScreen extends BlockScreen {
     @Override @Nonnull protected List<String> textFields() { return List.of("Search", "Destination"); }
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
         return switch (button) {
-            case "Send", "Write", "Load", "Access", "Take", "Outlet" -> true;
+            case "Send", "Write", "Load", "Access", "Take", "Outlet", "Suggest" -> true;
             default -> button.startsWith("Pick") || button.startsWith("Fold") || button.startsWith("Hide") || button.startsWith("DropGroup");
         };
     }
@@ -147,7 +151,9 @@ public final class FreightScreen extends BlockScreen {
             search = new StockSearch(value);
             page = 0;
         } else if ("Destination".equals(field)) {
+            addresses.filter(value);
             address = Parcel.clean(value);
+            fillAddress = false;
             if (address.isEmpty() && !value.isEmpty()) notice = "Check the address";
         }
     }
@@ -157,6 +163,16 @@ public final class FreightScreen extends BlockScreen {
         // A second event in the same tick may sort the new list. Never act on a stale cart or row.
         if (differentNetwork()
             && !button.equals("SortName") && !button.equals("SortCount")) return;
+        if (button.equals("Suggest") || button.equals("Back") || button.equals("Forward")) {
+            if (!notice.isEmpty() || grouping || addresses.selected().isEmpty()) return;
+            if (button.equals("Suggest")) {
+                address = addresses.selected();
+                addresses.filter(address);
+                fillAddress = true;
+                notice = "Delivery · " + address;
+            } else addresses.cycle(button);
+            return;
+        }
         notice = "";
         switch (button) {
             case "Minus", "Plus", "Access" -> {
@@ -489,6 +505,12 @@ public final class FreightScreen extends BlockScreen {
         view.text("#StepText", "×" + STEPS[step]);
         view.text("#LineTotal", cart.size() + " / " + (materials ? ClipboardBook.limit(true) : Parcel.SLOTS));
         String hint = grouping ? "Hold a filter to add · Fold and hide are personal" : "Load a list or choose stock · All requires every item";
+        if (fillAddress) {
+            view.inputValue("#Destination", address);
+            fillAddress = false;
+        }
+        boolean suggesting = addresses.show(view, notice.isEmpty() && !sending && !grouping);
+        view.visible("#Notice", !suggesting);
         view.text("#Notice", notice.isEmpty() ? hint : notice);
         for (int i = 0; i < ROWS; i++) {
             int index = cartPage * ROWS + i;
