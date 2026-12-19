@@ -1,0 +1,62 @@
+package com.hytaleinfinite.kinetic.rail;
+
+import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.api.world.Direction;
+import javax.annotation.Nullable;
+import org.joml.Vector3d;
+
+/** Encode a 45 degree offset from a rail socket in two bits. The socket is still its routing key.
+ * A diagonal joint has to agree on both the key and the actual neighbour, in both directions. */
+final class RailAngles {
+    static final int CROSS = 1 << 12;
+    private RailAngles() {}
+
+    static int sockets(@Nullable FlexSpan span) { return span == null ? 0 : span.sockets(); }
+
+    static int forSide(Direction side, int dx, int dz) {
+        if (side.dy != 0 || dx * side.dx + dz * side.dz != 1 || Math.abs(dx) > 1 || Math.abs(dz) > 1)
+            throw new IllegalArgumentException("Direction is outside this rail socket");
+        int turn = side.dx * dz - side.dz * dx;
+        return (turn == 0 ? 0 : turn > 0 ? 1 : 2) << (2 * side.ordinal());
+    }
+
+    static int turn(int sockets, Direction side) {
+        int value = (sockets >>> (2 * side.ordinal())) & 3;
+        return value == 2 ? -1 : value;
+    }
+
+    static int dx(int sockets, Direction side) { return side.dx - side.dz * turn(sockets, side); }
+    static int dz(int sockets, Direction side) { return side.dz + side.dx * turn(sockets, side); }
+
+    static boolean valid(int sockets, Direction in, Direction out) {
+        if (sockets == 0) return true;
+        if ((sockets & ~0x1ff0) != 0 || in == null || out == null || in.dy != 0 || out.dy != 0
+                || turn(sockets, in) == 0 && turn(sockets, out) == 0) return false;
+        boolean cross = (sockets & CROSS) != 0;
+        for (var side : TrackRoute.SIDES) {
+            int turn = turn(sockets, side);
+            if (turn == 3 || !cross && side != in && side != out && turn != 0) return false;
+            if (cross && (turn != turn(sockets, side.opposite()) || turn != 0 && turn != turn(sockets, in))) return false;
+        }
+        return cross ? in == out.opposite() : dx(sockets, in) != dx(sockets, out) || dz(sockets, in) != dz(sockets, out);
+    }
+
+    static boolean fits(long pos, int sockets, Direction in, Direction out, double[] points) {
+        return fits(pos, sockets, in, points, 0) && fits(pos, sockets, out, points, 9);
+    }
+
+    private static boolean fits(long pos, int sockets, Direction side, double[] p, int i) {
+        return p[i] == BlockPos.x(pos) + .5 + .5 * dx(sockets, side)
+            && p[i + 1] == BlockPos.y(pos) + .5 && p[i + 2] == BlockPos.z(pos) + .5 + .5 * dz(sockets, side);
+    }
+
+    static FlexSpan span(long pos, Direction in, Direction out, int sockets) {
+        var center = new Vector3d(BlockPos.x(pos) + .5, BlockPos.y(pos) + .5, BlockPos.z(pos) + .5);
+        var first = new Vector3d(dx(sockets, in), 0, dz(sockets, in)).mul(.5);
+        var last = new Vector3d(dx(sockets, out), 0, dz(sockets, out)).mul(.5);
+        // A straight runs at uniform speed. Turn tangents meet the next straight exactly.
+        double handle = first.dot(last) >= 0 ? .55 : 1.0 / 3;
+        return new FlexSpan(in, out, new Vector3d(center).add(first), new Vector3d(center).fma(handle, first),
+            new Vector3d(center).fma(handle, last), new Vector3d(center).add(last), sockets);
+    }
+}
