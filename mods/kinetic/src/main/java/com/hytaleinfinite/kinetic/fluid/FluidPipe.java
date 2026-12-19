@@ -104,8 +104,8 @@ public final class FluidPipe implements Component<ChunkStore>, MachineOwners.Mac
         public boolean bracket() { return this == BRACE || this == WOOD_BRACE; }
     }
 
-    long dripAt;
-    final FluidStore buffer = new FluidStore(FluidContainers.VOLUME);
+    final PipeOutlet outlet = new PipeOutlet();
+    final FluidStore buffer = outlet.buffer;
     @Nullable private UUID owner;
     @Override @Nullable public UUID owner() { return owner; }
     @Override public void bind(UUID builder) { if (owner == null) owner = builder; }

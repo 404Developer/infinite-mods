@@ -100,7 +100,7 @@ public final class KineticSettings {
         .documentation("Chance in percent of a finished Precision Drive. Other outcomes recover parts.").add()
         .append(new KeyedCodec<>("OpenPipeEnds", Codec.BOOLEAN),
             (s, v) -> s.openPipeEnds = v, s -> s.openPipeEnds)
-        .documentation("Allow an exposed pipe opposite a single connection to fill or drain world liquid sources.").add()
+        .documentation("Allow open pipe ends and bare pump sockets to fill or drain world liquid sources.").add()
         .append(new KeyedCodec<>("PipeReactions", Codec.BOOLEAN),
             (s, v) -> s.pipeReactions = v, s -> s.pipeReactions)
         .documentation("Allow opposing tank-fed pumps to turn an ordinary pipe into stone.").add()

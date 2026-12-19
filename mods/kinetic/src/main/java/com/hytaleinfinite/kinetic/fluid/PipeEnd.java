@@ -17,11 +17,16 @@ import static com.hytaleinfinite.api.world.BlockPos.x;
 import static com.hytaleinfinite.api.world.BlockPos.y;
 import static com.hytaleinfinite.api.world.BlockPos.z;
 
-/** A temporary port on a real pipe, with a persistent bucket for fractional pump transfers. */
-record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements FluidPort {
+/** A temporary port on one pipe or pump socket, with a persistent bucket for fractional pump transfers. */
+record PipeEnd(World world, MachineOwners.Machine machine, PipeOutlet pipe, long at, long cell) implements FluidPort {
+
+    private boolean present() {
+        return machine instanceof FluidPipe ? FluidPipe.at(world, x(at), y(at), z(at)) == machine
+            : MechanicalPump.at(world, x(at), y(at), z(at)) == machine;
+    }
 
     private boolean clear() {
-        return y(cell) > 0 && FluidPipe.at(world, x(at), y(at), z(at)) == pipe
+        return y(cell) > 0 && present()
             && Blocks.sectionRef(world, x(cell), y(cell), z(cell)) != null
             && WorldLiquids.permeable(Blocks.type(world, x(cell), y(cell), z(cell)))
             && !KineticNetworks.of(world).isSwept(x(cell), y(cell), z(cell));
@@ -29,7 +34,7 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
 
     private boolean permit() {
         var block = Blocks.type(world, x(cell), y(cell), z(cell));
-        return block != null && MachineOwners.permitUse(world, pipe.owner(), x(cell), y(cell), z(cell), block)
+        return block != null && MachineOwners.permitUse(world, machine.owner(), x(cell), y(cell), z(cell), block)
             && clear() && Blocks.type(world, x(cell), y(cell), z(cell)) == block;
     }
 
@@ -67,7 +72,7 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
 
     @Override
     public int extract(@Nonnull String id, int max, boolean simulate) {
-        if (max <= 0 || id.isBlank()) return 0;
+        if (max <= 0 || id.isBlank() || !present()) return 0;
         if (pipe.buffer.amount() > 0) {
             int n = pipe.buffer.extract(id, max, simulate);
             if (!simulate && n > 0) changed(false);
@@ -95,7 +100,7 @@ record PipeEnd(World world, FluidPipe pipe, long at, long cell) implements Fluid
     @Override
     public int insert(@Nonnull String id, int max, boolean simulate) {
         if (max <= 0 || !canPour(id)) return 0;
-        int n = pipe.buffer.insert(id, Math.min(max, PipeSpray.measure(id) - pipe.buffered()), true);
+        int n = pipe.buffer.insert(id, Math.min(max, PipeSpray.measure(id) - pipe.buffer.amount()), true);
         if (n <= 0 || simulate) return n;
         if (!permit() || !canPour(id)) return 0;
         return accept(id, n);

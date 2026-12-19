@@ -50,7 +50,7 @@ final class PipeSpray {
         return List.of();
     }
 
-    static void drip(World world, FluidPipe pipe, long at, long cell, String id) {
+    static void drip(World world, PipeOutlet pipe, long at, long cell, String id) {
         if (world.getTick() < pipe.dripAt) return;
         pipe.dripAt = world.getTick() + Math.max(1, world.getTps() / 5);
         var tip = new Vector3d((BlockPos.x(at) + BlockPos.x(cell)) * .5 + .5,

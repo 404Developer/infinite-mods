@@ -112,7 +112,48 @@ final class MechanicalPumpTests {
                 "the hardened joint returns exactly one reusable pipe");
             clear();
         });
-        return when + 35;
+        int bare = when + 42;
+        test.step(bare, () -> {
+            openLine();
+            Blocks.place(world, x + 5, y + 1, z + 2, "air", UP);
+            test.place(x + 6, y + 1, z + 2, "Rock_Stone", UP);
+        });
+        test.step(bare + 7, () -> {
+            var old = MechanicalPump.CODEC.decode(new BsonDocument("Flipped", BsonBoolean.FALSE), new ExtraInfo());
+            test.expect(!old.clone().worldEnds() && barePump().worldEnds(), "old pumps stay sealed while new bare sockets open");
+            source().insert("Water", 600, false);
+            motor(-256);
+        });
+        test.step(bare + 33, () -> {
+            var saved = MechanicalPump.CODEC.decode(MechanicalPump.CODEC.encode(barePump(), new ExtraInfo()), new ExtraInfo());
+            test.expect(source().amount() == 0 && saved.clone().buffered() == 600 && saved.worldEnds()
+                && Inspector.inspect(world, x + 4, y + 1, z + 2).stream().anyMatch(s -> s.contains("600 mB")),
+                "a bare pump keeps and reports the paid fraction at its socket");
+            MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
+        });
+        test.step(bare + 57, () -> {
+            test.expect(source().amount() == 600 && barePump().buffered() == 0,
+                "reversing a bare pump recovers its original balance");
+            source().insert("Water", 400, false);
+            MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
+        });
+        test.step(bare + 84, () -> {
+            var water = Fluids.fluid(world, x + 5, y + 1, z + 2);
+            test.expect(source().amount() == 0 && barePump().buffered() == 0 && water != null && "Water_Source".equals(water.getId()),
+                "a bare pump pours one full bucket without a pipe");
+            barePump().bind(java.util.UUID.randomUUID());
+            MechanicalPumps.reverse(world, x + 4, y + 1, z + 2);
+        });
+        test.step(bare + 108, () -> {
+            test.expect(source().amount() == 0 && barePump().buffered() == 0
+                && Fluids.fluid(world, x + 5, y + 1, z + 2) != null, "an absent pump owner cannot draw a source");
+            restorePit();
+        });
+        return bare + 109;
+    }
+
+    private MechanicalPump barePump() {
+        return MechanicalPump.at(world, x + 4, y + 1, z + 2);
     }
 
     private void opposed() {

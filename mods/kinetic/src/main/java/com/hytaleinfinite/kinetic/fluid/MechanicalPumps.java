@@ -365,7 +365,7 @@ public final class MechanicalPumps {
         return FluidLookup.find(world, x, y, z, d.opposite()) != null;
     }
 
-    /** A single connected arm continues straight out. No side leaks from bends, tees or bare pumps. */
+    /** A single connected arm continues straight out. Bends and tees have no additional open ends. */
     @Nullable
     private static Direction mouth(World world, long pos, FluidPipe pipe, int mask) {
         if (!KineticSettings.current().openPipeEnds() || Integer.bitCount(mask) != 1) return null;
@@ -507,11 +507,19 @@ public final class MechanicalPumps {
             if (!KineticSettings.current().openPipeEnds()) return List.of();
             long previous = BlockPos.offset(at, side);
             var pipe = FluidPipe.at(world, x(previous), y(previous), z(previous));
-            if (pipe == null || !pipe.exposed(side.opposite())
-                    || mouth(world, previous, pipe, connected(world, previous, pipe)) != side.opposite()) {
-                return List.of();
+            if (pipe != null) {
+                if (!pipe.exposed(side.opposite())
+                        || mouth(world, previous, pipe, connected(world, previous, pipe)) != side.opposite()) {
+                    return List.of();
+                }
+                return List.of(new PumpPath.Storage(at, new PipeEnd(world, pipe, pipe.outlet, previous, at)));
             }
-            return List.of(new PumpPath.Storage(at, new PipeEnd(world, pipe, previous, at)));
+            var pump = MechanicalPump.at(world, x(previous), y(previous), z(previous));
+            if (pump == null || !pump.worldEnds() || !WorldLiquids.permeable(Blocks.type(world, x, y, z))) return List.of();
+            Direction axis = front(world, x(previous), y(previous), z(previous));
+            if (axis == null || axis.axis() != side.axis()) return List.of();
+            var socket = axis == side.opposite() ? pump.front : pump.back;
+            return List.of(new PumpPath.Storage(at, new PipeEnd(world, pump, socket, previous, at)));
         }
         KineticTank tank = KineticTank.at(world, x, y, z);
         HosePulley hose = tank == null ? HosePulley.at(world, x, y, z) : null;
@@ -554,6 +562,12 @@ public final class MechanicalPumps {
         }
     }
 
+    private static void inspectEnd(List<String> lines, Direction face, PipeOutlet end) {
+        if (end.buffer.amount() > 0) {
+            lines.add("Held at " + face + " · " + end.buffer.amount() + " mB of " + FluidContainers.name(end.buffer.fluid()));
+        }
+    }
+
     private static void inspect(World world, int x, int y, int z, List<String> lines) {
         MechanicalPump pump = MechanicalPump.at(world, x, y, z);
         if (pump != null) {
@@ -561,6 +575,14 @@ public final class MechanicalPumps {
             float speed = KineticNetworks.of(world).speed(x, y, z);
             if (out != null) {
                 lines.add("Intake " + out.opposite() + " · outlet " + out + " · reach " + KineticSettings.current().pumpRange() + " blocks each way");
+            }
+            if (!pump.worldEnds()) lines.add("Sealed sockets · place the pump again to enable bare ends");
+            if (pump.buffered() > 0) {
+                var axis = front(world, x, y, z);
+                if (axis != null) {
+                    inspectEnd(lines, axis, pump.front);
+                    inspectEnd(lines, axis.opposite(), pump.back);
+                }
             }
             String status = pump.moved == 0 ? pump.status : pump.fluid;
             lines.add(status + " · " + pump.moved * 20 + " / " + MechanicalPump.rate(speed) * 20 + " mB/s");
