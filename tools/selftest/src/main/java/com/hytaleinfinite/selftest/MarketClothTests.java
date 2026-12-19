@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.freight.MarketCloth;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
+import com.hytaleinfinite.kinetic.freight.StockTuning;
 import com.hytaleinfinite.kinetic.ui.StockMarketPage;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,14 @@ record MarketClothTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Blocks.place(world, x + offset, y, z, block, RotationTuple.NONE), "arrange market stand " + offset);
     }
 
+    private void clearStand(int offset) {
+        int px = x + offset;
+        var recovered = new ArrayList<ItemStack>();
+        boolean removed = ScatterOnBreak.collect(world, BlockPos.pack(px, y, z),
+            () -> Blocks.place(world, px, y, z, "air", RotationTuple.NONE), recovered::add);
+        test.expect(removed && recovered.size() <= 1, "a cleared market stand leaves no loose samples");
+    }
+
     ItemStack lift() {
         var drops = new ArrayList<ItemStack>();
         boolean removed = ScatterOnBreak.collect(world, BlockPos.pack(x, y, z),
@@ -58,6 +67,38 @@ record MarketClothTests(SelfTest test, World world, int x, int y, int z) {
         if (cancelled) event.setCancelled(true);
         // A separate blank block placed on the same tick must not inherit a cancelled offer.
         place(0, MarketCloth.ID);
+    }
+
+    private void fresh(PretendPlayer visitor) {
+        var actor = visitor.ref().getReference();
+        for (int i = 0; i < 4; i++) {
+            String id = i % 2 == 0 ? MarketCloth.ID : "Kinetic_Sale_Table";
+            var at = new Vector3i(x + i, y, z);
+            var proposal = new PlaceBlockEvent(world.getChunkStore(), new ItemStack(id), at, RotationTuple.NONE);
+            if (i < 3) actor.getStore().invoke(actor, proposal);
+            test.expect(!proposal.isCancelled(), "a blank shop can be placed");
+            if (i == 2) proposal.setCancelled(true);
+            place(i, id);
+            if (i == 3) StockTuning.printed(world, id, at, visitor.ref().getUuid());
+        }
+    }
+
+    private void rights(PretendPlayer visitor) {
+        var items = new SimpleItemContainer((short) 1);
+        items.setItemStackForSlot((short) 0, new ItemStack(SAMPLE.getFirst()));
+        for (int i : List.of(0, 1, 3)) {
+            var shop = at(i);
+            var user = visitor.ref().getUuid();
+            if (!test.expect(shop != null && shop.editable(user) && !shop.editable(OWNER),
+                    "the builder controls a blank shop before the first edit at " + i)) continue;
+            test.expect("Owner controls only".equals(shop.act(world, x + i, y, z, items, (short) 0, OWNER, "Sample", shop.quote()))
+                    && shop.sample() == null, "a visitor cannot claim the builder's empty shop");
+            var saved = StockMarket.CODEC.decode(StockMarket.CODEC.encode(shop.clone(), new ExtraInfo()), new ExtraInfo());
+            test.expect(saved.editable(user) && !saved.editable(OWNER), "preserve the blank counter's builder on reload");
+            shop.act(world, x + i, y, z, items, (short) 0, user, "Sample", shop.quote());
+            test.expect(shop.sample() != null && !shop.editable(OWNER), "the actual builder can finish opening the shop");
+        }
+        test.expect(at(2) != null && at(2).editable(OWNER), "a cancelled build cannot claim a later empty cloth");
     }
 
     void schedule(PretendPlayer visitor, Runnable then) {
@@ -112,12 +153,19 @@ record MarketClothTests(SelfTest test, World world, int x, int y, int z) {
                 && !at(0).editable(visitor.ref().getUuid()), "a moved offer keeps its entire lot, price, finish and owner, closed");
             test.expect(at(1).sample() == null && "Red".equals(at(1).cloth()), "a cancelled placement cannot seed a later shop");
             for (int i = 0; i <= 3; i++) {
-                place(i, "air");
-                Blocks.place(world, x + i, y - 1, z, "air", RotationTuple.NONE);
+                clearStand(i);
             }
         });
         test.later(38, () -> {
             test.expect(MarketCloth.shown(world, x + 1, y, z).isEmpty(), "unmounting cloth removes every sample");
+            fresh(visitor);
+        });
+        test.later(43, () -> {
+            rights(visitor);
+            for (int i = 0; i <= 3; i++) {
+                clearStand(i);
+                Blocks.place(world, x + i, y - 1, z, "air", RotationTuple.NONE);
+            }
             then.run();
         });
     }

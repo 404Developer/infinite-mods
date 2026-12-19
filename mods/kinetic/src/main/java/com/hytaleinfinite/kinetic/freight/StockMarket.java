@@ -51,7 +51,7 @@ public final class StockMarket implements Component<ChunkStore> {
             .documentation("The player who first configured the station.").add()
             .append(new KeyedCodec<>("Builder", Codec.STRING),
                 (m, v) -> m.builder = v.isEmpty() ? null : UUID.fromString(v), m -> m.builder == null ? "" : m.builder.toString())
-            .documentation("Placer of a gauge on a shared stock network.").add()
+            .documentation("Builder of the stock gauge or sale counter.").add()
             .append(new KeyedCodec<>("NewStockGroup", Codec.BOOLEAN), (m, v) -> m.newGroup = v, m -> m.newGroup)
             .documentation("Allocate a separate network when a blank station enters the world.").add()
             .append(new KeyedCodec<>("StockGroup", Codec.STRING),

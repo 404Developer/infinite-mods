@@ -98,7 +98,6 @@ record NetworkShopTests(SelfTest test, World world, int x, int y, int z, UUID ow
     private void basket(PretendPlayer visitor, Runnable then) {
         var second = new ItemStack("Ingredient_Fibre", 2);
         var iron = new ItemStack("Ingredient_Bar_Iron");
-        configure(-5, second, iron);
         var list = new ItemStack(ShoppingListUse.ITEM);
         var wallet = new SimpleItemContainer((short) 3);
         wallet.setItemStackForSlot((short) 0, list);
@@ -107,6 +106,17 @@ record NetworkShopTests(SelfTest test, World world, int x, int y, int z, UUID ow
         var vault = ItemVault.at(world, x, y, z + 1);
         vault.insert(LOT.withQuantity(4), false);
         vault.insert(second, false);
+        var samples = new SimpleItemContainer((short) 2);
+        samples.setItemStackForSlot((short) 0, second);
+        samples.setItemStackForSlot((short) 1, new ItemStack("Kinetic_Plate_Bronze"));
+        act(-5, samples, (short) 0, owner, "Sample");
+        act(-4, wallet, (short) 0, BUYER, "Copy");
+        var reserved = wallet.getItemStack((short) 0);
+        var refusal = act(-5, wallet, (short) 0, BUYER, "Copy");
+        test.expect(!reserved.equals(list) && reserved.equals(wallet.getItemStack((short) 0))
+                && refusal.startsWith("Use a blank"), "a local offer cannot erase the quoted shopping list");
+        wallet.setItemStackForSlot((short) 0, list);
+        configure(-5, second, iron);
         act(-4, wallet, (short) 0, BUYER, "Copy");
         act(-5, wallet, (short) 0, BUYER, "Copy");
         act(-5, wallet, (short) 0, owner, "PriceUp");
@@ -126,6 +136,10 @@ record NetworkShopTests(SelfTest test, World world, int x, int y, int z, UUID ow
         test.expect(lines.equals(ShoppingListUse.read(paper)) && prices.equals(ShoppingListUse.totals(paper))
             && ShoppingListUse.totals(ShoppingListUse.write(paper, List.of())).isEmpty(),
             "three offers from two counters add up by exact goods and currency · " + copied);
+        var offered = StockMarket.at(world, x - 5, y, z);
+        int quote = offered.quote();
+        act(-5, samples, (short) 1, owner, "Finish");
+        test.expect("Bronze".equals(offered.cloth()) && quote == offered.quote(), "changing the finish preserves an outstanding quote");
         wallet.removeItemStackFromSlot((short) 2, false);
         test.expect(act(-4, wallet, (short) 0, BUYER, "Buy").startsWith("Need ") && desk().contents().isEmpty()
             && prices.getFirst().equals(wallet.getItemStack((short) 1)), "one missing currency cancels all charges");

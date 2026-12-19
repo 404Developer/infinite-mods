@@ -23,6 +23,7 @@ final class MarketControls {
         if (m.kind() != FILTER && "Copy".equals(action)) {
             if (!ShoppingListUse.paper(held)) return "Select a shopping list";
             if (m.shipping()) return MarketBasket.copy(world, pos, m, hand, slot, quote);
+            if (MarketBasket.present(held)) return "Use a blank or matching shop list";
             List<ItemStack> lines = m.lines;
             if (lines.isEmpty() && m.kind() == TABLE && m.sample != null) lines = List.of(m.sample);
             if (lines.isEmpty()) return "Add items first";
@@ -226,7 +227,8 @@ final class MarketControls {
         }
         // A teammate editing a shared gauge doesn't acquire the right to lock its network.
         if (m.owner == null) m.owner = m.builder == null ? player : m.builder;
-        if (m.kind() == TABLE) m.quote++;
+        // A new price or product must void an old quote. A finish or drawer outlet changes neither.
+        if (m.kind() == TABLE && !"Finish".equals(action) && !"Outlet".equals(action)) m.quote++;
         m.retry = 0;
         m.blocked = "";
         FreightSystem.changed(world, pos);

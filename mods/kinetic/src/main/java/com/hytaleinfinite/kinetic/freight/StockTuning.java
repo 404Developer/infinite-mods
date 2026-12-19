@@ -160,6 +160,13 @@ public final class StockTuning implements Resource<EntityStore> {
 
     /** Restore builder attribution for a plain shell printed while its operator is away. */
     public static void printed(World world, String id, Vector3i at, UUID builder) {
+        if (MarketClothPlacement.counter(id)) {
+            var market = StockMarket.at(world, at.x, at.y, at.z);
+            if (market == null || MarketCloth.ID.equals(id) == market.cloth.isEmpty()) return;
+            MarketClothPlacement.claim(market, builder);
+            BlockEntities.markChanged(world, at.x, at.y, at.z);
+            return;
+        }
         if (!ITEMS.contains(id)) return;
         if (GAUGE.equals(id)) {
             var gauge = StockMarket.at(world, at.x, at.y, at.z);

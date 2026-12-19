@@ -71,7 +71,7 @@ public final class StockMarketSystem {
                 var station = buffer.getComponent(ref, StockMarket.type);
                 if (station != null) {
                     station.initializeGroup();
-                    if (!station.cloth.isEmpty()) placements.added(buffer.getExternalData().getWorld(),
+                    if (station.kind() == TABLE) placements.added(buffer.getExternalData().getWorld(),
                         BlockEntities.position(ref, buffer), station);
                 }
             }
