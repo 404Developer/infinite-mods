@@ -37,6 +37,7 @@ import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import com.hytaleinfinite.kinetic.power.EnclosedDrives;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongArrays;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -394,9 +395,11 @@ final class WagonAssembly {
         if (type == null || type.isUnknown()) return null;
         // Keep the actual lamp or brazier state for the model and landing. Recover only its base item.
         boolean fixture = BlockMotion.fixture(type) && type.getBlockEntity() == null;
-        if (fixture || WagonFurniture.tier(type) || type.isState() && BlockMotion.buildingShape(type)) type = Blocks.withoutState(type);
+        boolean transmission = EnclosedDrives.transmission(type);
+        if (fixture || transmission || WagonFurniture.tier(type) || type.isState() && BlockMotion.buildingShape(type))
+            type = Blocks.withoutState(type);
         if (type.isState() || !WagonFurniture.accepts(type)
-                && (type.getBlockEntity() != null && !RailWorkshopCargo.attachment(type.getId())
+                && (type.getBlockEntity() != null && !transmission && !RailWorkshopCargo.attachment(type.getId())
                 || !fixture && type.hasSupport() && !type.shouldIgnoreSupportWhenPlaced()
                     && BlockMotion.storageTemplate(type) == null)) return null;
         Item item = Item.getAssetMap().getAsset(type.getId());

@@ -13,17 +13,25 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import java.util.List;
+import java.util.Set;
 
 /** A wrench fits or removes the end of the axle on the face being pointed at. */
 public final class EnclosedDrives {
     private EnclosedDrives() {}
 
+    private static final Set<String> PARTS = Set.of("Kinetic_Shaft", "Kinetic_Cogwheel", "Kinetic_Large_Cogwheel",
+        "Kinetic_Gearbox", "Kinetic_Encased_Shaft", "Kinetic_Encased_Cogwheel", "Kinetic_Encased_Large_Cogwheel",
+        "Kinetic_Flywheel", "Kinetic_Clutch", "Kinetic_Gearshift", "Kinetic_Speed_Gauge", "Kinetic_Stress_Gauge");
+
+    public static boolean transmission(BlockType type) {
+        var base = Blocks.withoutState(type);
+        return base != null && PARTS.contains(base.getId());
+    }
+
     public static void setup() {
         // Axle caps, cases and lever positions live in the rotated block state.
         // KineticSystem disconnects the old cells and solves the new neighbours.
-        for (String part : List.of("Shaft", "Cogwheel", "Large_Cogwheel", "Gearbox", "Encased_Shaft",
-                "Encased_Cogwheel", "Encased_Large_Cogwheel", "Flywheel", "Clutch", "Gearshift",
-                "Speed_Gauge", "Stress_Gauge")) BlockMotion.registerRebuildable("Kinetic_" + part);
+        for (String part : PARTS) BlockMotion.registerRebuildable(part);
         GearAxles.registerCover("Kinetic_Shaft");
         GearAxles.registerCover("Kinetic_Cogwheel");
         GearAxles.registerCover("Kinetic_Large_Cogwheel");

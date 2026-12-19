@@ -131,8 +131,8 @@ final class TrainWorkshopTests {
         long car = track(START, lane), stop = track(END, lane);
         long bowl = offset(car, UP), head = offset(bowl, 0, 2, 0);
         boolean mixer = lane == FARM, platform = lane == FULL;
-        long motor = offset(head, mixer ? UP : platform ? WEST : EAST);
-        int count = platform ? 5 : 6;
+        long motor = platform ? offset(head, WEST) : offset(head, mixer ? 1 : 2, mixer ? 1 : 0, 0);
+        int count = platform ? 5 : 7;
         String machine = mixer ? CarriedProduction.MIXER : CarriedProduction.PRESS;
         test.step(270, () -> line(lane, Rail.STANDARD));
         test.step(278, () -> {
@@ -140,13 +140,14 @@ final class TrainWorkshopTests {
             put(bowl, CarriedProduction.BASIN);
             for (int h = 0; h <= 2; h++) put(offset(bowl, 0, h, -1), STONE);
             put(head, machine);
+            if (!platform) place(offset(head, EAST), mixer ? "Kinetic_Cogwheel" : "Kinetic_Shaft", mixer ? UP : EAST);
             place(motor, CarriedProduction.MOTOR, mixer ? DOWN : platform ? EAST : WEST);
         });
         test.step(285, () -> test.expect(KineticSource.set(world, x(motor), y(motor), z(motor), 128),
             "power the wagon's " + machine));
         test.step(294, () -> {
             var basin = Basins.at(world, x(bowl), y(bowl), z(bowl));
-            test.expectSpeed(x(head), y(head), z(head), platform ? 128 : -128,
+            test.expectSpeed(x(head), y(head), z(head), platform || mixer ? 128 : -128,
                 "solve the drive before lifting " + machine);
             if (!test.expect(basin != null && Basins.configure(world, x(bowl), y(bowl), z(bowl), platform ? EAST : DOWN, null),
                     "set the " + lane + " basin outlet")) return;
@@ -202,7 +203,9 @@ final class TrainWorkshopTests {
                 test.expect(basin.contents().equals(List.of(new ItemStack("Soil_Clay", 4))) && basin.fluidPort(null).amount() == 375
                         && is(motor, CarriedProduction.MOTOR), "the platform motor stays home with the idle basin's materials intact");
             } else {
-                long source = offset(machineCell, mixer ? UP : EAST);
+                long source = offset(machineCell, mixer ? 1 : 2, mixer ? 1 : 0, 0);
+                test.expect(is(offset(machineCell, EAST), mixer ? "Kinetic_Cogwheel" : "Kinetic_Shaft"),
+                    "land the same drive part behind the " + machine);
                 test.expect(Float.valueOf(128).equals(KineticSource.get(world, x(source), y(source), z(source))),
                     "land the original 128 RPM motor");
                 var made = basin.contents();

@@ -32,6 +32,7 @@ import com.hytaleinfinite.kinetic.mobile.MobileHold;
 import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
 import com.hytaleinfinite.kinetic.mobile.TrainJobs;
+import com.hytaleinfinite.kinetic.power.EnclosedDrives;
 import com.hytaleinfinite.kinetic.rail.WagonBody.Part;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -286,6 +287,10 @@ public final class RailWorkshopCargo {
         for (var part : body.parts()) {
             for (long p : WagonFurniture.shape(part.id(), part.rotation()))
                 solid.add(BlockPos.offset(part.local(), BlockPos.x(p), BlockPos.y(p), BlockPos.z(p)));
+            if (EnclosedDrives.transmission(BlockType.getAssetMap().getAsset(part.id()))) {
+                input.add(new KineticNetworks.MountedPart(part.local(), part.id(), part.rotation(), null));
+                continue;
+            }
             var m = mounts.get(part.local());
             if (m == null || m.production == null || m.production.basin() != null) continue;
             input.add(new KineticNetworks.MountedPart(m.offset, m.id, part.rotation(), m.production.motor()));
@@ -294,12 +299,14 @@ public final class RailWorkshopCargo {
         for (var piece : input) {
             long pos = piece.position();
             float rpm = speeds.get(pos);
-            if (rpm == 0 || piece.source() != null || solid.contains(BlockPos.offset(pos, Direction.DOWN))) continue;
+            var head = mounts.get(pos);
+            if (rpm == 0 || head == null || head.production == null || piece.source() != null
+                    || solid.contains(BlockPos.offset(pos, Direction.DOWN))) continue;
             var bowl = mounts.get(BlockPos.offset(pos, 0, -2, 0));
             if (bowl == null || bowl.production == null || bowl.production.basin() == null) continue;
             var heater = mounts.get(BlockPos.offset(bowl.offset, Direction.DOWN));
             var drive = KineticBlock.of(BlockType.getAssetMap().getAsset(piece.block()));
-            if (drive != null) stations.add(new Station(mounts.get(pos), bowl, heater == null ? null : heater.burner, drive, rpm));
+            if (drive != null) stations.add(new Station(head, bowl, heater == null ? null : heater.burner, drive, rpm));
         }
     }
 
