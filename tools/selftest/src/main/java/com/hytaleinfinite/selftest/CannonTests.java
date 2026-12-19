@@ -226,6 +226,14 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
                 "a top hit plants a potato on the tilled bed · " + (crop == null ? null : crop.getId()));
             Blocks.place(world, x, y, z, "air", Direction.UP);
             Blocks.place(world, x, y - 1, z, "Rock_Stone", Direction.UP);
+            bar.setItemStackForSlot(next, new ItemStack(Produce.PUMPKIN.item()), false);
+            test.expect(fire(visitor), "launch a pumpkin at an ordinary stone floor");
+        });
+        start += Produce.PUMPKIN.delay(world.getTps()) + 6;
+        test.later(start, () -> {
+            test.expect(Produce.PUMPKIN.item().equals(Blocks.type(world, x, y, z).getId()) && ItemStack.isEmpty(bar.getItemStack(next)),
+                "a pumpkin stays whole on a solid floor and spends its round");
+            Blocks.place(world, x, y, z, "air", Direction.UP);
             bar.setItemStackForSlot(next, new ItemStack(Produce.SPIRAL.item()), false);
             test.expect(fire(visitor), "fire a spiral fruit at the ground");
         });

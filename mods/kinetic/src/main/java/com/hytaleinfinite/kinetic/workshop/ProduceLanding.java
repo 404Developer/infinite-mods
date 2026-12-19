@@ -119,16 +119,21 @@ final class ProduceLanding {
         if (block == null || block.isUnknown()) return false;
         var above = new Vector3i(floor).add(0, 1, 0);
         if (!round.item().startsWith("Plant_Crop_") || round.count() != 1) return false;
-        String seed = FieldMaterials.SEEDS + round.item().substring("Plant_Crop_".length(), round.item().length() - "_Item".length());
-        String crop = FieldMaterials.plant(seed);
         var bed = BlockEntities.get(TilledSoilBlock.getComponentType(), world, floor.x, floor.y, floor.z);
-        var rules = world.getGameplayConfig().getWorldConfig();
-        if (crop == null || bed == null || !rules.isBlockPlacementAllowed()) return false;
-        var unit = new ItemStack(seed);
+        boolean whole = round == Produce.PUMPKIN && bed == null;
+        if (whole) {
+            if (block.getMaterial() != BlockMaterial.Solid || block.getDamageToEntities() > 0) return false;
+        } else if (bed == null) return false;
+        String item = whole ? round.item() : FieldMaterials.SEEDS
+            + round.item().substring("Plant_Crop_".length(), round.item().length() - "_Item".length());
+        String crop = whole ? round.item() : FieldMaterials.plant(item);
+        if (crop == null || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
+        var unit = new ItemStack(item);
         var place = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(above), RotationTuple.NONE);
         LiveMirror.generated(owner, place);
         return !place.isCancelled() && above.equals(place.getTargetBlock()) && RotationTuple.NONE.equals(place.getRotation())
             && unit.equals(place.getItemInHand()) && owner.equals(WorkshopKit.live(world, player)) && clear(world, floor)
+            && block == Blocks.type(world, floor.x, floor.y, floor.z)
             && bed == BlockEntities.get(TilledSoilBlock.getComponentType(), world, floor.x, floor.y, floor.z)
             && Blocks.place(world, above.x, above.y, above.z, crop, Direction.UP);
     }
