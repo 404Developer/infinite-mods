@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.ChunkSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.rail.CartWorks;
@@ -433,6 +434,10 @@ final class MainLineTests {
             }
             Rail head = at(pos);
             double now = pos + head.phase() / 12d;
+            if (head.kind() == Rail.STOP && head.speed() > 0) {
+                var passing = SignalReadings.read(world, x + pos, y, z + lane, SignalReadings.Kind.AUTO);
+                if (passing == null || passing.level() != 0) fault = "passing traffic triggered the station comparator at " + pos;
+            }
             if (now < previous || now - previous > limit / (double) world.getTps() + .084 || pos > BRAKE) {
                 fault = "unexpected travel " + previous + " to " + now;
             }
@@ -462,6 +467,10 @@ final class MainLineTests {
                 "actual one-second travel at " + limit + " blocks/s, measured " + measured + ", peak " + top);
             test.expect(arrived && pos == BRAKE && at(pos).phase() == 0 && !at(pos + 1).occupied(),
                 "train brakes exactly at its destination after a fast approach, stopped at " + previous);
+            if (at(pos).kind() == Rail.STOP) {
+                var stopped = SignalReadings.read(world, x + pos, y, z + lane, SignalReadings.Kind.AUTO);
+                test.expect(stopped != null && stopped.level() == 15, "the station comparator reaches full strength at rest");
+            }
             Rail copy = Rail.CODEC.decode(Rail.CODEC.encode(at(pos), new ExtraInfo()), new ExtraInfo());
             if (lane == 0) {
                 test.expect(copy.fuelDistance() == 0 && COAL.equals(copy.cargo()), "normal service preserves coal as cargo");

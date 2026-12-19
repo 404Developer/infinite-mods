@@ -274,6 +274,12 @@ record TracksideTests(SelfTest test, World world, long corner) {
         test.expect(Blocks.place(world, x(compare), y(compare), z(compare), "Signals_Comparator", SignalPlacement.along(0, 1)),
             "read a remote signal post away from its wire output");
         test.place(x(indicator), y(indicator), z(indicator), "Signals_Display", UP);
+        long presence = offset(station, NORTH), stopped = offset(presence, NORTH);
+        put(offset(presence, DOWN), STONE, NORTH);
+        put(offset(stopped, DOWN), STONE, NORTH);
+        test.expect(Blocks.place(world, x(presence), y(presence), z(presence), "Signals_Comparator", SignalPlacement.along(0, -1)),
+            "read a Station Post away from the occupied rail and its right-hand output");
+        test.place(x(stopped), y(stopped), z(stopped), "Signals_Display", UP);
         long depot = offset(station, WEST);
         test.place(x(depot), y(depot), z(depot), "Kinetic_Depot", UP);
         test.later(6, () -> {
@@ -332,6 +338,8 @@ record TracksideTests(SelfTest test, World world, long corner) {
             test.expect(rail(corner).parked() && rail(corner).heading() == SOUTH && signal(station) == 15
                 && signal(beacon) == 0 && "Waiting".equals(Blocks.state(world, x(station), y(station), z(station))),
                 "a loaded train takes the bend and parks at a station beyond the track");
+            test.expect(SignalInputs.level(world, x(stopped), y(stopped), z(stopped)) == 15,
+                "a comparator on the north side reads the train at rest at the remote post");
             if (rail(corner).parked()) {
                 var stock = ItemLookup.find(world, x(depot), y(depot), z(depot), null);
                 test.expect(stock != null && new ItemStack(STONE).equals(stock.extract(1, it -> true, false))
@@ -342,6 +350,8 @@ record TracksideTests(SelfTest test, World world, long corner) {
             put(ramp, "air", NORTH);
         });
         test.later(186, () -> {
+            test.expect(SignalInputs.level(world, x(stopped), y(stopped), z(stopped)) == 0,
+                "removing a remote Station Post clears the comparator");
             test.expect(rail(corner).kind() == CURVE && rail(corner).name().isEmpty() && RailPost.linked(world, mast) == null
                 && signal(mast) == 0 && SignalInputs.level(world, x(indicator), y(indicator), z(indicator)) == 0,
                 "breaking either side releases the remote connection and turns off both outputs");

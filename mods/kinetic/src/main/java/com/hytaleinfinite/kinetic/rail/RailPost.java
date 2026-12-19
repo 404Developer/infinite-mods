@@ -83,11 +83,12 @@ public final class RailPost implements Component<ChunkStore> {
                     return new SignalOutputs.Output(rail.reportsRed() ? aspect : 0, TrackPath.at(world, here).right(),
                         0, null, aspect);
                 }
-                boolean high = switch (rail.kind()) {
-                    case STOP -> rail.occupied();
-                    default -> rail.detects(world, at(world, here).track(here));
-                };
-                return new SignalOutputs.Output(high ? 15 : 0, rail.kind() == DETECTOR ? null : TrackPath.at(world, here).right());
+                long track = at(world, here).track(here);
+                if (rail.kind() == STOP) {
+                    return new SignalOutputs.Output(rail.occupied() ? SignalInputs.MAX : 0, TrackPath.at(world, here).right(),
+                        0, null, Railways.stationLevel(world, track, rail));
+                }
+                return new SignalOutputs.Output(rail.detects(world, track) ? SignalInputs.MAX : 0, null);
             });
             if (!OBSERVER.equals(item)) SignalInputs.register(item, (world, x, y, z, old, value) -> {
                 long here = pack(x, y, z);

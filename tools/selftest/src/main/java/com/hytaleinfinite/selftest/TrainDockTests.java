@@ -448,8 +448,10 @@ final class TrainDockTests {
                 if (r == null || !r.occupied()) continue;
                 if (loading && (i == DOCK || i == END)) {
                     var meter = SignalReadings.read(world, x(p), y(p), z(p), SignalReadings.Kind.AUTO);
-                    if (meter == null || meter.kind() != SignalReadings.Kind.ACTIVITY || meter.level() != 15) {
-                        fault = "the platform comparator did not detect its train";
+                    int expected = r.phase() == 0 && r.speed() == 0 ? 15 : 0;
+                    if (meter == null || meter.kind() != SignalReadings.Kind.ACTIVITY || meter.level() != expected) {
+                        fault = "station comparator at " + i + " expected " + expected + " with phase " + r.phase()
+                            + " and speed " + r.speed() + " but got " + meter;
                         return;
                     }
                 }

@@ -622,6 +622,12 @@ final class AssemblyProgramTests {
                 "controller holds the assembled cart at zero input");
             test.expect(LeverInteraction.use(world, x + 22, y, z + 1), "apply controller power");
         });
+        test.step(58, () -> {
+            var source = SignalOutputs.source(Blocks.type(world, x + 22, y, z));
+            var result = source == null ? null : source.sample(world, x + 22, y, z);
+            test.expect(result != null && result.level() == 0 && result.comparator() == 15,
+                "the controller clamp exposes its speed setting to a comparator without emitting a wire signal");
+        });
         for (int tick = 29; tick <= 265; tick++) test.step(tick, this::observe);
         test.step(278, () -> {
             test.expect(boosted && detected && carried, "boosted arrival, detector output and live load · " + boosted + "/" + detected + "/" + carried);

@@ -182,6 +182,15 @@ public final class Railways {
         if (rail != null && traffic != null) traffic.changed(world, pack(x, y, z), rail);
     }
 
+    /** The right-side wire reports occupancy. A station comparator requires a train at rest. */
+    static int stationLevel(World world, long pos, Rail rail) {
+        if (!rail.occupied() || rail.phase() != 0) return 0;
+        if (rail.parked()) return SignalInputs.MAX;
+        if (rail.index() == 0) return rail.speed() == 0 ? SignalInputs.MAX : 0;
+        var train = Train.find(world, pos, rail);
+        return train != null && train.head().wagon().drive.speed() == 0 ? SignalInputs.MAX : 0;
+    }
+
     @Nullable
     static SignalReadings.Reading read(World world, int x, int y, int z, SignalReadings.Kind kind) {
         Rail rail = Rail.at(world, x, y, z);
@@ -190,6 +199,8 @@ public final class Railways {
             case ACTIVITY -> {
                 if (rail.controller())
                     yield new SignalReadings.Reading(kind, ControllerRail.level(world, pack(x, y, z)), 15);
+                if (rail.kind() == STOP)
+                    yield new SignalReadings.Reading(kind, stationLevel(world, pack(x, y, z), rail) > 0 ? 1 : 0, 1);
                 long face = rail.post == 0 ? pack(x, y, z) : RailPost.post(pack(x, y, z), rail.post);
                 boolean active = rail.kind() == SIGNAL ? Blocks.DEFAULT_STATE.equals(Blocks.state(world, x(face), y(face), z(face)))
                     : rail.occupied();

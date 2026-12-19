@@ -76,6 +76,9 @@ public final class CartWorks {
             SignalInputs.register(track.get(ASSEMBLER), CartWorks::signal);
             SignalOutputs.register(track.get(ASSEMBLER), (world, x, y, z) -> {
                 var rail = Rail.at(world, x, y, z);
+                if (rail != null && rail.controller()) {
+                    return new SignalOutputs.Output(0, null, 0, null, ControllerRail.level(world, pack(x, y, z)));
+                }
                 return new SignalOutputs.Output(rail != null && rail.works == Program.EXCHANGE
                     && !rail.mode && rail.occupied() ? SignalInputs.MAX : 0, null);
             });
