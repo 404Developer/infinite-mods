@@ -173,14 +173,20 @@ public final class BlockBreaking {
         return false;
     }
 
-    /** A hand without a mining tool can still hit materials covered by the world's unarmed
-     * gathering profile. Never substitute that profile for an unsuitable or broken tool. */
+    /** In the absence of an effective tool, allow only a material the bare hand can gather. */
     public static boolean canPunch(@Nullable BlockType material, @Nullable ItemStack held) {
         if (hardness(material) < 0) return false;
         if (!ItemStack.isEmpty(held)) {
             var item = held.getItem();
-            if (item == null || held.isBroken() || item.getWeapon() != null || item.getBuilderTool() != null) return false;
-            if (item.getTool() != null) return effective(material, held);
+            if (item == null || held.isBroken() || item.getBuilderTool() != null) return false;
+            // Never bypass an explicit incorrect or under-tier tool spec with a fallback hit.
+            var tool = item.getTool();
+            var breaking = material.getGathering().getBreaking();
+            if (tool != null && tool.getSpecs() != null && breaking != null && breaking.getGatherType() != null) {
+                for (var spec : tool.getSpecs()) {
+                    if (breaking.getGatherType().equals(spec.getGatherType())) return effective(material, held);
+                }
+            }
         }
         var gathering = material.getGathering();
         if (gathering.isSoft()) return true;
@@ -198,7 +204,16 @@ public final class BlockBreaking {
 
     /** Attach remote tool strikes to the actual player so world rules, protection listeners and drops agree. */
     public static boolean strike(World world, int x, int y, int z, ItemStack held, @Nullable Ref<EntityStore> player) {
-        if (!world.isInThread()) return false;
+        return strike(world, x, y, z, held, player, 1f);
+    }
+
+    public static boolean punch(World world, int x, int y, int z, ItemStack held, float swings) {
+        return strike(world, x, y, z, held, null, swings);
+    }
+
+    private static boolean strike(World world, int x, int y, int z, ItemStack held, @Nullable Ref<EntityStore> player,
+                                  float swings) {
+        if (!world.isInThread() || !Float.isFinite(swings) || swings <= 0) return false;
         var before = Blocks.type(world, x, y, z);
         if (player == null ? !canPunch(before, held) : !effective(before, held)) return false;
         var section = Blocks.sectionRef(world, x, y, z);
@@ -207,8 +222,9 @@ public final class BlockBreaking {
         int lx = x & ChunkUtil.SIZE_MASK, ly = y & ChunkUtil.SIZE_MASK, lz = z & ChunkUtil.SIZE_MASK;
         float start = health == null ? 1 : health.getHealth(lx, ly, lz);
         if (player == null) {
-            ItemStack item = ItemStack.isEmpty(held) ? null : held;
-            BlockHarvestUtils.performBlockDamage(new Vector3i(x, y, z), item, item == null ? null : item.getItem().getTool(), 1f, 0, false, section,
+            // Keep the actual item in the machine and its permission event. Only apply a valid gathering profile.
+            ItemStack item = effective(before, held) ? held : null;
+            BlockHarvestUtils.performBlockDamage(new Vector3i(x, y, z), item, item == null ? null : item.getItem().getTool(), swings, 0, false, section,
                 world.getEntityStore().getStore(), world.getChunkStore().getStore());
         } else {
             var rules = world.getGameplayConfig().getWorldConfig();

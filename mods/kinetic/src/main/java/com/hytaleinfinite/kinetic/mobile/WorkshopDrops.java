@@ -180,7 +180,7 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
             if (crop) {
                 return FarmingUtil.harvest(world.getChunkStore().getStore(), store, null, new Vector3i(x, y, z));
             }
-            if (held != null) return BlockBreaking.strike(world, x, y, z, held);
+            if (held != null) return BlockBreaking.punch(world, x, y, z, held, MiningStroke.swings(expected, held));
             BlockBreaking.shatter(world, x, y, z);
             return Blocks.type(world, x, y, z) != expected;
         });

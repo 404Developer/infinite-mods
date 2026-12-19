@@ -21,6 +21,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.assembly.Deployers;
+import com.hytaleinfinite.kinetic.mobile.MiningStroke;
 import com.hytaleinfinite.kinetic.mobile.WorkshopDrops;
 import java.util.List;
 import org.joml.Vector3d;
@@ -41,10 +42,10 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
         return start + 133;
     }
 
-    private static final int BARE = 5, STICK = 9, FILTERED = 13;
+    private static final int BLADE = 1, BARE = 5, STICK = 9, FILTERED = 13;
 
     private void build() {
-        for (int i : new int[]{BARE, STICK, FILTERED}) {
+        for (int i : new int[]{BARE, STICK, FILTERED, BLADE}) {
             test.place(x + i, y, z + 6, STONE, UP);
             test.place(x + i, y + 1, z + 6, "Soil_Dirt", UP);
             test.place(x + i, y + 3, z + 6, Deployer.BLOCK, UP);
@@ -65,14 +66,18 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
     private Deployer arm(int i) { return Deployer.at(world, x + i, y + 3, z + 6); }
 
     private void load() {
-        for (int i : new int[]{BARE, STICK, FILTERED}) {
+        for (int i : new int[]{BARE, STICK, FILTERED, BLADE}) {
             test.expect(Deployers.toggleMode(world, x + i, y + 3, z + 6), "set the hand over soil to strike at " + i);
             KineticSource.set(world, x + i, y + 4, z + 6, 256);
         }
         var plain = new ItemStack("Ingredient_Stick");
         var dirt = Blocks.type(world, x + BARE, y + 1, z + 6);
         test.expect(BlockBreaking.canPunch(dirt, null) && BlockBreaking.canPunch(dirt, plain)
-            && !BlockBreaking.canPunch(dirt, new ItemStack(SWORD)), "the native unarmed profile accepts dirt and ordinary supplies");
+            && BlockBreaking.canPunch(dirt, new ItemStack(SWORD))
+            && !BlockBreaking.canPunch(dirt, new ItemStack(SWORD).withMaxDurability(20).withDurability(0)),
+            "an improvised tool gets only the bare-hand gathering profile and a broken blade cannot work");
+        test.expect(arm(BLADE).insert(new ItemStack(SWORD).withMaxDurability(20).withDurability(20), false) == 1,
+            "use a sword as an improvised hand over soil");
         test.expect(arm(STICK).insert(plain, false) == 1
             && Deployers.filter(world, x + FILTERED, y + 3, z + 6, new ItemStack(PICK)),
             "load an improvised hand and leave another waiting for the requested pick");
@@ -88,10 +93,17 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(saved.punching() && saved.clone().punching() && arm(3).hand().equals(saved.hand()),
             "strike mode saves with the loaded tool");
         var target = Blocks.type(world, x + 3, y + 1, z + 6);
+        float pick = MiningStroke.swings(target, arm(3).hand());
+        float axe = MiningStroke.swings(target, arm(7).hand());
+        float bare = MiningStroke.swings(dirt, null);
+        test.expect(Math.abs(pick - 3.2f) < .01 && Math.abs(axe - 3.2f) < .01
+                && bare > 0 && MiningStroke.swings(dirt, new ItemStack(SWORD)) == bare,
+            "sixteen mining ticks use each native swing time · " + pick + " pick, " + axe + " axe, " + bare + " bare");
         test.expect(BlockBreaking.effective(target, arm(3).hand()) && BlockBreaking.effective(target, arm(7).hand())
                 && !BlockBreaking.effective(com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType.getAssetMap()
                     .getAsset(METAL), arm(3).hand()), "both tools can chip stone and the pick rejects an incorrect metal spec");
         test.when(() -> arm(7).hand().getDurability() < 20, 35, () -> {
+            KineticSource.set(world, x + 7, y + 4, z + 6, 0);
             long partial = BlockPos.pack(x + 7, y + 1, z + 6);
             test.expect(!BlockMotion.intact(world, partial) && BlockMotion.movable(world, partial) && BlockMotion.cuttable(world, partial),
                 "a cracked block can move with its damage or take another blow");
@@ -148,28 +160,33 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void check() {
-        for (int i : new int[]{BARE, STICK}) {
+        for (int i : new int[]{BARE, STICK, BLADE}) {
             var type = Blocks.type(world, x + i, y + 1, z + 6);
             boolean cleared = Blocks.isClear(type);
             test.expect(cleared ? !arm(i).products().isEmpty()
                     : !BlockMotion.intact(world, BlockPos.pack(x + i, y + 1, z + 6)),
                 "unarmed gathering changes the real soil at " + i + " · " + type.getId() + " · " + arm(i).products());
         }
+        test.expect(arm(BLADE).hand().getDurability() < 20, "using the blade on dirt spends durability");
         test.expect(new ItemStack("Ingredient_Stick").equals(arm(STICK).hand()) && arm(BARE).hand() == null
                 && "Soil_Dirt".equals(Blocks.type(world, x + FILTERED, y + 1, z + 6).getId())
                 && BlockMotion.intact(world, BlockPos.pack(x + FILTERED, y + 1, z + 6)),
             "striking leaves the stick intact and a missing filtered tool holds the other hand");
-        test.expect(Blocks.isClear(Blocks.type(world, x + 3, y + 1, z + 6)) && arm(3).hand().getDurability() < 20
+        test.expect(Blocks.isClear(Blocks.type(world, x + 3, y + 1, z + 6)) && arm(3).hand().getDurability() == 19
                 && arm(3).products().equals(List.of(new ItemStack("Rock_Stone_Cobble", 1))),
             "the pick returns the actual drop and leaves unrelated iron alone, found " + arm(3).products()
                 + " over " + Blocks.type(world, x + 3, y + 1, z + 6).getId() + " with " + arm(3).hand().getDurability());
         test.expect(STONE.equals(Blocks.type(world, x + 7, y + 1, z + 6).getId())
                 && arm(7).hand().getDurability() < 20, "the axe chips stone at its lower power");
-        var broken = ItemLookup.find(world, x + 11, y + 3, z + 6, UP).extract(1, s -> true, false);
+        var spentPort = ItemLookup.find(world, x + 11, y + 3, z + 6, UP);
+        var broken = spentPort.extract(1, s -> PICK.equals(s.getItemId()), false);
+        test.expect(new ItemStack("Rock_Stone_Cobble").equals(spentPort.extract(1, s -> true, false))
+                && !spentPort.canExtract(), "the last use yields its drop even after routing out the spent pick");
         test.expect(broken != null && broken.isBroken() && arm(11).hand() == null,
             "an extractor takes a spent pick without a second strike");
         test.expect(METAL.equals(Blocks.type(world, x + 15, y + 1, z + 6).getId())
-                && arm(15).hand().getDurability() == 20, "a replacement block cancels a pending blow");
+                && arm(15).hand().getDurability() == 20, "a replacement block cancels a pending blow, found "
+                + Blocks.type(world, x + 15, y + 1, z + 6).getId() + " with " + arm(15).hand().getDurability());
         test.expect(Deployers.toggleMode(world, x + 3, y + 3, z + 6) && !arm(3).punching()
                 && arm(3).extract(1, s -> PICK.equals(s.getItemId()), false) != null,
             "changing modes lets the line retrieve an incompatible tool");
