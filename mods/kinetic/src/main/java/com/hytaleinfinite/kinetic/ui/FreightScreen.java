@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.freight.CraftOrder;
 import com.hytaleinfinite.kinetic.freight.Freight;
 import com.hytaleinfinite.kinetic.freight.Parcel;
@@ -30,6 +31,7 @@ import org.joml.Vector3i;
 
 /** Only the channel belongs to the link. Search terms and the unsent order belong to one viewer. */
 public final class FreightScreen extends BlockScreen {
+    private final KineticText labels = new KineticText(playerRef);
     public static final String ID = "Kinetic_Stock_Ledger";
     private static final int ROWS = 6;
     private static final int GRID_SIZE = 9 * 6;
@@ -170,7 +172,7 @@ public final class FreightScreen extends BlockScreen {
             addresses.filter(value);
             address = Parcel.clean(value);
             fillAddress = false;
-            if (address.isEmpty() && !value.isEmpty()) notice = "Check the address";
+            if (address.isEmpty() && !value.isEmpty()) notice = labels.ui("ledger.checkAddress");
         }
     }
 
@@ -193,7 +195,7 @@ public final class FreightScreen extends BlockScreen {
                 address = addresses.selected();
                 addresses.filter(address);
                 fillAddress = true;
-                notice = "Delivery · " + address;
+                notice = labels.ui("ledger.delivery", address);
             } else addresses.cycle(button);
             return;
         }
@@ -201,12 +203,12 @@ public final class FreightScreen extends BlockScreen {
         switch (button) {
             case "Minus", "Plus", "Access" -> {
                 if (!link.configurable(playerRef.getUuid())) {
-                    notice = "Only the builder can change network settings";
+                    notice = labels.ui("ledger.builder");
                     return;
                 }
                 if ("Access".equals(button)) {
                     if (!link.togglePrivate(playerRef.getUuid())) {
-                        notice = "Collect the payments first";
+                        notice = labels.ui("ledger.collectFirst");
                         return;
                     }
                 } else link.cycleNetwork(button.equals("Plus") ? 1 : -1);
@@ -221,7 +223,7 @@ public final class FreightScreen extends BlockScreen {
                 if (button.equals("Outlet")) {
                     if (!link.toggleOutlet(playerRef.getUuid())) return;
                     BlockEntities.markChanged(world, x, y, z);
-                    notice = link.outlet() ? "Payment outlet open on the outer face" : "Payment outlet closed";
+                    notice = link.outlet() ? labels.ui("ledger.outOpen") : labels.ui("ledger.outShut");
                     return;
                 }
                 var bar = hotbar();
@@ -235,7 +237,7 @@ public final class FreightScreen extends BlockScreen {
                 if (!grouping || bar == null) return;
                 var filter = bar.getInventory().getItemStack(bar.getActiveSlot());
                 if (!link.addCategory(playerRef.getUuid(), filter)) {
-                    notice = groups.size() == StockCategory.LIMIT ? "Six categories per link" : "Hold a new, configured filter";
+                    notice = groups.size() == StockCategory.LIMIT ? labels.ui("ledger.sixGroups") : labels.ui("ledger.holdFilter");
                     return;
                 }
                 BlockEntities.markChanged(world, x, y, z);
@@ -263,8 +265,8 @@ public final class FreightScreen extends BlockScreen {
             case "Step" -> step = (step + 1) % STEPS.length;
             case "Partial" -> {
                 partial = !partial;
-                notice = !partial ? "Require the entire order"
-                    : craft == null ? "Send any available items" : "Send as many whole crafts as possible";
+                notice = !partial ? labels.ui("ledger.entire")
+                    : craft == null ? labels.ui("ledger.available") : labels.ui("ledger.whole");
             }
             case "Write" -> write();
             case "Send" -> send();
@@ -292,11 +294,11 @@ public final class FreightScreen extends BlockScreen {
 
     private void add(ItemStack unit, int amount) {
         if (craft != null) {
-            notice = "Use + or − to adjust whole crafts, or clear the order";
+            notice = labels.ui("ledger.adjust");
             return;
         }
         if (ShoppingListUse.ITEM.equals(unit.getItemId())) {
-            notice = "Order loose products only";
+            notice = labels.ui("ledger.loose");
             return;
         }
         for (int i = 0; i < cart.size(); i++) {
@@ -306,11 +308,11 @@ public final class FreightScreen extends BlockScreen {
             }
         }
         if (materials) {
-            notice = "Clear the materials to add other items";
+            notice = labels.ui("ledger.clearMaterials");
             return;
         }
         if (cart.size() >= Parcel.SLOTS) {
-            notice = "Nine products per order";
+            notice = labels.ui("ledger.limit");
             return;
         }
         cartPage = cart.size() / ROWS;
@@ -327,7 +329,7 @@ public final class FreightScreen extends BlockScreen {
                 craft = craft.times(count);
                 cart.clear();
                 cart.addAll(craft.lines());
-                notice = available < requested ? "Available for " + available + " whole crafts" : "One order group per craft";
+                notice = available < requested ? labels.ui("ledger.availableCrafts", available) : labels.ui("ledger.oneGroup");
             }
             return;
         }
@@ -355,7 +357,7 @@ public final class FreightScreen extends BlockScreen {
 
     private void load() {
         if (!cart.isEmpty()) {
-            notice = "Clear the current order first";
+            notice = labels.ui("ledger.clearFirst");
             return;
         }
         var bar = hotbar();
@@ -366,7 +368,7 @@ public final class FreightScreen extends BlockScreen {
         if (materials) lines = ClipboardBook.materials(held);
         if (lines.isEmpty()) {
             materials = false;
-            notice = "Use a written list or printer checklist";
+            notice = labels.ui("ledger.written");
             return;
         }
         partial = ShoppingListUse.partial(held);
@@ -378,22 +380,22 @@ public final class FreightScreen extends BlockScreen {
             craft = resolved.times(Math.min(resolved.count(), available));
             cart.addAll(craft.lines());
             cartPage = 0;
-            notice = available == 0 ? "Waiting for a complete set of ingredients"
-                : "Use + or − on any row to change the number of crafts";
+            notice = available == 0 ? labels.ui("ledger.waiting")
+                : labels.ui("ledger.steps");
             return;
         }
         cart.addAll(lines);
         cartPage = 0;
-        notice = materials ? "Loaded unchecked printer supplies" : "Loaded your shopping list";
+        notice = materials ? labels.ui("ledger.materialsLoaded") : labels.ui("ledger.listLoaded");
     }
 
     private void write() {
         if (cart.isEmpty()) {
-            notice = "Choose at least one item first";
+            notice = labels.ui("ledger.choose");
             return;
         }
         if (cart.size() > Parcel.SLOTS || cart.stream().anyMatch(s -> s.getQuantity() > ShoppingListUse.ORDER_LIMIT)) {
-            notice = "Write up to 9 products of " + ShoppingListUse.ORDER_LIMIT + " each";
+            notice = labels.ui("ledger.writeLimit", ShoppingListUse.ORDER_LIMIT);
             return;
         }
         var bar = hotbar();
@@ -402,36 +404,36 @@ public final class FreightScreen extends BlockScreen {
         var held = bar.getInventory().getItemStack(slot);
         boolean requester = StockTuning.requester(held);
         if (requester && address.isEmpty()) {
-            notice = "Enter a delivery address";
+            notice = labels.ui("ledger.enter");
             return;
         }
         var written = requester ? StockTuning.preset(held, link, address, cart, partial, craft)
             : craft != null ? craft.write(held, partial) : ShoppingListUse.write(held, cart, partial);
-        if (written == null) notice = "Hold a shopping list or stock requester";
+        if (written == null) notice = labels.ui("ledger.holdList");
         else if (held.equals(written) || bar.getInventory().replaceItemStackInSlot(slot, held, written).succeeded())
-            notice = requester ? "Saved to your held requesters" : "Saved to your shopping list";
-        else notice = "The held item changed";
+            notice = requester ? labels.ui("ledger.toRequest") : labels.ui("ledger.toList");
+        else notice = labels.ui("ledger.changed");
     }
 
     private void send() {
         if (cart.isEmpty()) {
-            notice = "Choose at least one item first";
+            notice = labels.ui("ledger.choose");
             return;
         }
         sending = true;
         String destination = address;
         var order = List.copyOf(cart);
-        notice = "Checking supply";
+        notice = labels.ui("ledger.checking");
         var recipe = craft;
         link.dispatchAsync(world, x, y, z, playerRef.getUuid(), destination, order, partial, recipe).thenAccept(sent -> {
             sending = false;
             if (differentNetwork()) return;
             notice = sent.problem();
             if (sent.count() > 0) {
-                if (recipe == null) notice = "Sent " + sent.count() + " to " + destination;
+                if (recipe == null) notice = labels.ui("ledger.sent", sent.count()).replace("{target}", destination);
                 else {
                     int crafts = sent.count() / recipe.unit().stream().mapToInt(ItemStack::getQuantity).sum();
-                    notice = "Sent " + crafts + (crafts == 1 ? " craft to " : " crafts to ") + destination;
+                    notice = labels.ui(crafts == 1 ? "ledger.sentOne" : "ledger.sentMany", crafts).replace("{target}", destination);
                 }
                 if (cart.equals(order)) resetCart();
             }
@@ -478,7 +480,7 @@ public final class FreightScreen extends BlockScreen {
 
     private void showGroups(View view) {
         var player = playerRef.getUuid();
-        view.text("#CategoriesText", grouping ? "Back" : "Groups");
+        view.text("#CategoriesText", labels.ui(grouping ? "guide.back" : "ledger.groups"));
         view.visible("#CategoryPanel", grouping);
         view.visible("#StockPager", !grouping);
         view.visible("#ShowAll", grouping);
@@ -487,7 +489,7 @@ public final class FreightScreen extends BlockScreen {
         view.visible("#Outlet", grouping && edit && locked);
         view.visible("#Register", grouping && edit && locked);
         if (grouping && edit && locked) {
-            view.text("#OutletText", link.outlet() ? "Auto" : "Shut");
+            view.text("#OutletText", labels.ui(link.outlet() ? "threshold.auto" : "market.shut"));
             view.text("#Register", link.contents().size() + " / 27");
         }
         view.visible("#NewGroup", grouping && edit && groups.size() < StockCategory.LIMIT);
@@ -500,7 +502,7 @@ public final class FreightScreen extends BlockScreen {
             if (!visible) continue;
             view.slots("#GroupIcon" + i, List.of(category.icon()));
             view.text("#GroupName" + i, shorten(category.name(), 17));
-            view.text("#Fold" + i + "Text", category.mode(player) == Mode.FOLDED ? "Open" : "Fold");
+            view.text("#Fold" + i + "Text", labels.ui(category.mode(player) == Mode.FOLDED ? "market.open" : "ledger.fold"));
             view.visible("#DropGroup" + i, edit);
         }
     }
@@ -513,7 +515,7 @@ public final class FreightScreen extends BlockScreen {
             network = link.network();
             group = link.stockGroup();
             locked = link.locked();
-            notice = locked ? "Private · Only your locked stations" : group == null ? "Public · Shared with all players" : "Paired · Copy this link to connect";
+            notice = locked ? labels.ui("ledger.privateHelp") : group == null ? labels.ui("ledger.publicHelp") : labels.ui("ledger.pairedHelp");
         }
         paused = link.powered();
         lastScan = world.getTick();
@@ -534,7 +536,7 @@ public final class FreightScreen extends BlockScreen {
         view.visible("#ByCount", byCount);
         view.visible("#Paused", paused && !grouping);
         view.visible("#Order", !paused || grouping);
-        view.text("#CatalogueText", grid ? "List" : "Grid");
+        view.text("#CatalogueText", labels.ui(grid ? "ledger.list" : "ledger.grid"));
         view.visible("#ListCaption", !grouping && !grid);
         view.visible("#GridCaption", !grouping && grid);
         view.visible("#Offers", !grouping && grid && !empty);
@@ -549,7 +551,7 @@ public final class FreightScreen extends BlockScreen {
             if (!grouping && !grid && index < shown.size()) {
                 Row row = shown.get(index);
                 view.text("#Item" + i, shorten(row.name, 25));
-                view.text("#Count" + i, row.count == Integer.MAX_VALUE ? "Infinite" : Format.number(row.count));
+                view.text("#Count" + i, row.count == Integer.MAX_VALUE ? labels.ui("common.infinite") : Format.number(row.count));
                 // Preview icons are not transferable. Keep the actual variant and any private metadata on the server.
                 view.slots("#Icon" + i, List.of(new ItemStack(row.id(), 1)));
             }
@@ -561,14 +563,14 @@ public final class FreightScreen extends BlockScreen {
     private void showCart(View view) {
         int last = Math.max(1, Math.ceilDiv(cart.size(), ROWS));
         cartPage = Math.min(cartPage, last - 1);
-        view.text("#AccessText", locked ? "Private" : "Public");
+        view.text("#AccessText", labels.ui(locked ? "ledger.private" : "ledger.public"));
         view.text("#CartPage", (cartPage + 1) + " / " + last);
-        view.text("#PartialText", partial ? "Some" : "All");
+        view.text("#PartialText", labels.ui(partial ? "ledger.some" : "desk.all"));
         view.text("#StepText", "×" + STEPS[step]);
         view.text("#LineTotal", craft == null ? cart.size() + " / " + (materials ? ClipboardBook.limit(true) : Parcel.SLOTS)
-            : craft.count() + (craft.count() == 1 ? " craft" : " crafts"));
-        String hint = grouping ? "Hold a filter to add · Fold and hide are personal" : "Load a list or choose stock · All requires every item";
-        if (craft != null && !grouping) hint = "Adjust any row by whole crafts · One shipment per craft";
+            : labels.ui(craft.count() == 1 ? "ledger.oneCraft" : "ledger.crafts", craft.count()));
+        String hint = grouping ? labels.ui("ledger.groupsHelp") : labels.ui("ledger.cartHelp");
+        if (craft != null && !grouping) hint = labels.ui("ledger.craftHelp");
         if (fillAddress) {
             view.inputValue("#Destination", address);
             fillAddress = false;
