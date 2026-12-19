@@ -22,7 +22,7 @@ import static com.hytaleinfinite.kinetic.rail.Rail.*;
 /** The train itself reserves the section. A saved crossing cannot lose a separate lock on reload. */
 final class RailSections {
     private static final Map<World, RailSections> NETWORKS = Collections.synchronizedMap(new WeakHashMap<>());
-    private static final int LIMIT = 128;
+    static final int LIMIT = TrackPath.PLAN_LIMIT;
     private static final int NO_SIGNAL = -1;
     // One refresh budget across all gauges, but a post only enables section checks on its own gauge.
     private final Long2IntLinkedOpenHashMap signals = new Long2IntLinkedOpenHashMap();
@@ -48,7 +48,7 @@ final class RailSections {
         WRONG_WAY(Blocks.DEFAULT_STATE, "Red · This is a one-way signal"),
         EXIT_BLOCKED(Blocks.DEFAULT_STATE, "Red · Waiting for a clear junction exit"),
         DISCONNECTED(Blocks.DEFAULT_STATE, "Red · Connect track of the same gauge ahead of the arrow"),
-        UNKNOWN(Blocks.DEFAULT_STATE, "Red · Load the route or add a signal within 128 rails"),
+        UNKNOWN(Blocks.DEFAULT_STATE, "Red · Load the route or divide the section with another signal"),
         APPROACH("Approach", "Amber · Proceed toward a stop, signal or track end"),
         CLEAR("Clear", "Green · Proceed");
 

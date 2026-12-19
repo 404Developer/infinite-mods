@@ -151,10 +151,7 @@ public final class RailTickets implements Resource<ChunkStore> {
                 if (rail == null || rail.car == null || rail.car.index != 0 || rail.car.parked) continue;
                 var w = rail.car;
                 if (w.drive.speed() == 0 && !Train.UNLOADED.equals(w.status)) continue;
-                for (int distance = ChunkUtil.SIZE; distance <= (w.drive.speed() > 18 ? 2 : 1) * ChunkUtil.SIZE;
-                        distance += ChunkUtil.SIZE) {
-                    near(p, w.out.dx * distance, w.out.dz * distance, cap);
-                }
+                lookAhead(world, p, w, cap);
             }
         } else resume.clear();
 
@@ -181,6 +178,38 @@ public final class RailTickets implements Resource<ChunkStore> {
         for (long key : wanted) {
             Lease lease = leases.computeIfAbsent(key, ignored -> new Lease());
             if (lease.visit(world, key, now, starts < 2)) starts++;
+        }
+    }
+
+    /** Follow the train's route beyond its stopping distance. A timetable already knows where
+     * the rails are, including bends and vertical seams. Free running follows live sockets
+     * up to the first cold section and resumes there once its components arrive. */
+    private void lookAhead(World world, long pos, Wagon lead, int cap) {
+        double speed = lead.drive.speed();
+        double stop = speed * speed / (2 * KineticSettings.current().trainAcceleration());
+        int distance = ChunkUtil.SIZE + (int) Math.ceil(stop + 2 * speed);
+        var plan = lead.manual || lead.schedule == null ? null : lead.schedule.plan;
+        if (plan != null) {
+            int start = plan.next(pos, lead.in);
+            if (start >= 0 && start < plan.route().length) {
+                int end = Math.min(plan.route().length, start + distance);
+                for (int i = start; i < end && wanted.size() < cap; i++) near(plan.route()[i], 0, 0, cap);
+                // Timetable validation also needs the platform itself to remain available.
+                near(plan.destination(), 0, 0, cap);
+                return;
+            }
+        }
+        var forward = lead.out;
+        for (int i = 0; i < distance && wanted.size() < cap; i++) {
+            long next = RailGrade.step(world, pos, forward);
+            near(next, 0, 0, cap);
+            Rail rail = Railways.at(world, next);
+            if (rail == null || !RailGrade.joins(world, pos, forward, next)) break;
+            var from = forward.opposite();
+            forward = i == 0 && lead.phase > 0 && lead.nextExit != null ? lead.nextExit
+                : TrackPath.manual(world, lead, next, rail, from);
+            if (forward == null || !TrackPath.at(world, next).allows(rail, from, forward)) break;
+            pos = next;
         }
     }
 

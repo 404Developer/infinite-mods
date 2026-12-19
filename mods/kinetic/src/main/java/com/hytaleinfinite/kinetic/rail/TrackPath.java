@@ -15,7 +15,9 @@ import static com.hytaleinfinite.kinetic.rail.Rail.*;
 
 /** Track ends are always in world space. A trailing move can enter either fork of a switch. */
 record TrackPath(Direction front, Direction right) {
-    static final int PLAN_LIMIT = 512;
+    // Keep a finite search budget even for a fully loaded grid of four-way junctions.
+    // A straight leg can span the maximum window of 512 whole chunk columns.
+    static final int PLAN_LIMIT = 512 * com.hypixel.hytale.math.util.ChunkUtil.SIZE;
     private static final TrackPath[] ORIENTATIONS = orientations();
 
     /** All sections of a train reuse the same socket directions for a given rotation. */
@@ -72,7 +74,13 @@ record TrackPath(Direction front, Direction right) {
 
     private record Hop(Direction exit, int remaining) {}
 
-    record Plan(Map<Entry, Hop> exits, long destination, int gauge, boolean busy) {
+    record Plan(Map<Entry, Hop> exits, long destination, int gauge, boolean busy, long origin, long[] route) {
+        // First untraversed rail, even if a chunk that the train has yet to reach goes cold.
+        int next(long pos, Direction from) {
+            int left = remaining(pos, from);
+            return left > 0 ? route.length - left + 1 : pos == origin ? 0 : -1;
+        }
+
         int cost() { return exits.size() + (busy ? PLAN_LIMIT : 0); }
         @Nullable Direction exit(long pos, Direction from) {
             var hop = exits.get(new Entry(pos, from));
@@ -128,13 +136,15 @@ record TrackPath(Direction front, Direction right) {
             Step step = new Step(entry, exit, previous.distance + 1, previous);
             if (RailMail.matches(train, pos, rail, call)) {
                 Map<Entry, Hop> exits = new HashMap<>();
+                long[] route = new long[step.distance];
                 for (Step s = step; s.entry != null; s = s.previous) {
+                    route[s.distance - 1] = s.entry.pos;
                     exits.put(s.entry, new Hop(s.exit, step.distance - s.distance + 1));
                 }
                 // Keep the shortest occupied platform as a fallback. A free namesake
                 // beyond a different turnout takes priority in either direction.
                 boolean busy = rail.occupied() || reserved(world, pos, source);
-                Plan candidate = new Plan(exits, pos, rail.gauge(), busy);
+                Plan candidate = new Plan(exits, pos, rail.gauge(), busy, origin, route);
                 if (!busy) return candidate;
                 if (waiting == null) waiting = candidate;
                 continue;
@@ -154,7 +164,7 @@ record TrackPath(Direction front, Direction right) {
     }
 
     @Nullable
-    private static Direction manual(World world, Wagon lead, long pos, Rail rail, Direction from) {
+    static Direction manual(World world, Wagon lead, long pos, Rail rail, Direction from) {
         if (rail.shape() == SWITCH || rail.junction()) {
             TrackPath path = at(world, pos);
             if (rail.junction() || from == path.front.opposite()) {

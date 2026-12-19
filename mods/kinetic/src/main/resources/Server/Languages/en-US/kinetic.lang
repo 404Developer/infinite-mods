@@ -1963,7 +1963,7 @@ rail.signal_exit = Manual hold released. The selected exit must clear before dep
 rail.signal_powered = Manual hold released. Switch off power to clear the red signal.
 rail.signal_occupied = Manual hold released. Red stays on until the train clears the section.
 rail.signal_gap = Manual hold released. Connect a rail in front of the arrow.
-rail.signal_range = Manual hold released. Load the route or add another signal within 128 rails.
+rail.signal_range = Manual hold released. Load the route or divide the section with another signal.
 
 items.Kinetic_Wide_Cart_Assembler.description = Park a cart or bogie here on wide track. Glue a deck above one frame or across two bogies. Use an empty hand or pulse the rail to assemble and depart. Arriving trains stop to set down the build. Hold power or use an empty clamp for through traffic. Crouch + F with Paper on an empty clamp to choose a rail program.
 items.Kinetic_Wide_Rail.description = Hold Wide Freight Rail. Right-click the top of a matching rail or press F. Aim ahead and to one side for a tight turn. Sprint for a sweeping turn. Right-click the far rail or clear ground to finish. For paving, equip a block in your utility hand or crouch + F with it on the starting straight before selecting the rail. Crouch and press F with rail to cancel.

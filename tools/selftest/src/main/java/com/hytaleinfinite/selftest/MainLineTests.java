@@ -180,7 +180,7 @@ final class MainLineTests {
             service.finish();
             express.finish();
         });
-        return 786;
+        return new LongRouteTests(test, world, x, y + 8, z).schedule();
     }
 
     // A running line must keep its speed through green signals and an unrelated platform.

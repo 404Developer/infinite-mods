@@ -72,7 +72,7 @@ public final class Wagon {
             w -> !w.extended || w.previousEntry == null ? null : w.previousEntry.ordinal())
         .documentation("Entry face of the track still under a long bogie's trailing axle.").add()
         .append(new KeyedCodec<>("ReservedTrack", Codec.LONG_ARRAY),
-            (w, v) -> w.reservation = v.length > 0 && v.length <= 129 ? v : null,
+            (w, v) -> w.reservation = v.length > 0 && v.length <= RailSections.LIMIT + 1 ? v : null,
             w -> w.parked || w.manual || w.index != 0 ? null : w.reservation)
         .documentation("Remaining path through a junction entered on a chain signal.").add()
         .append(new KeyedCodec<>("Grade", Codec.INTEGER), (w, v) -> w.grade = Integer.signum(v), w -> w.grade)
