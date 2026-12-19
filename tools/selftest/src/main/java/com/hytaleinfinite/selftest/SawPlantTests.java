@@ -82,6 +82,17 @@ record SawPlantTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void woods() {
+        int s = lane(4);
+        test.place(s, y, z, "Kinetic_Creative_Motor", SOUTH);
+        test.place(s, y, z + 1, "Kinetic_Mechanical_Saw", SOUTH);
+        test.place(s, y - 1, z + 2, "Soil_Dirt", UP);
+        test.place(s, y, z + 2, OAK, UP);
+        test.place(s + 1, y + 1, z + 3, OAK, UP);
+        test.place(s, y + 2, z + 2, OAK, UP);
+        test.place(s, y + 3, z + 2, "Plant_Leaves_Oak", UP);
+        test.place(s - 1, y - 1, z + 3, "Soil_Dirt", UP);
+        for (int h = 0; h <= 2; h++) test.place(s - 1, y + h, z + 3, OAK, UP);
+        test.place(s - 1, y + 3, z + 3, "Plant_Leaves_Oak", UP);
         for (int i : new int[]{0, 2}) {
             int u = lane(i);
             test.place(u, y, z, "Kinetic_Creative_Motor", SOUTH);
@@ -96,6 +107,12 @@ record SawPlantTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void sawWoods() {
+        int s = lane(4);
+        long base = BlockPos.pack(s, y, z + 2);
+        var cut = TreeFelling.plan(world, base);
+        test.expect(cut.length == 4 && cut[3] == base && cut[0] == BlockPos.offset(base, 0, 3, 0),
+            "follow both upward diagonals and only their own leaves · " + cut.length);
+        test.expect(KineticSource.set(world, s, y, z, 256), "start the saw beside the second oak");
         for (int i : new int[]{0, 2}) {
             var plan = TreeFelling.plan(world, BlockPos.pack(lane(i), y, z + 2));
             test.expect(plan.length == (i == 0 ? 4 : 5), "follow a sideways trunk and include only attached roots · " + plan.length);
@@ -104,6 +121,17 @@ record SawPlantTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void checkWoods() {
+        int s = lane(4);
+        test.expect(is(4, 0, BlockType.EMPTY_KEY) && is(4, 2, BlockType.EMPTY_KEY) && is(4, 3, BlockType.EMPTY_KEY)
+                && Blocks.type(world, s + 1, y + 1, z + 3) == BlockType.EMPTY,
+            "stepped trunk, branch, tip and crown after sawing · " + Blocks.type(world, s, y, z + 2).getId()
+                + "/" + Blocks.type(world, s + 1, y + 1, z + 3).getId() + "/" + Blocks.type(world, s, y + 2, z + 2).getId()
+                + "/" + Blocks.type(world, s, y + 3, z + 2).getId() + " @ "
+                + com.hytaleinfinite.api.kinetic.KineticNetworks.of(world).speed(s, y, z + 1));
+        test.expect(OAK.equals(Blocks.type(world, s - 1, y, z + 3).getId())
+                && OAK.equals(Blocks.type(world, s - 1, y + 2, z + 3).getId())
+                && "Plant_Leaves_Oak".equals(Blocks.type(world, s - 1, y + 3, z + 3).getId()),
+            "a second tree rooted diagonally beside the cut retains its wood and leaves");
         test.expect(is(0, -1, OAK) && is(2, -1, BlockType.EMPTY_KEY),
             "a high cut leaves the stump and a low cut gathers connected root blocks");
         for (int i : new int[]{0, 2}) test.expect(is(i, 0, BlockType.EMPTY_KEY) && is(i, 1, BlockType.EMPTY_KEY)

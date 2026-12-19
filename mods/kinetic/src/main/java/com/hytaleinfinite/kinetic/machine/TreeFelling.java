@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.machine;
 
 import com.hypixel.hytale.builtin.adventure.farming.FarmingUtil;
+import com.hypixel.hytale.builtin.blockphysics.BlockPhysicsUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockFace;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -18,6 +19,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.LongPredicate;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
@@ -48,6 +50,11 @@ public final class TreeFelling {
         return id.startsWith("Plant_Leaves_") && !id.endsWith("_Floor");
     }
 
+    private record Timber(String trunk, String full, String prefix, String roots) {
+        boolean branch(String id) { return id.startsWith(prefix) && !id.endsWith("_Deco"); }
+        boolean limb(String id) { return trunk.equals(id) || full.equals(id) || branch(id); }
+    }
+
     /** A neighbouring stem joined only higher up
      * must keep supporting its own crown. Ordinary wood below the cut stays as a stump. */
     public static long[] logs(World world, long base) {
@@ -55,46 +62,75 @@ public final class TreeFelling {
         BlockType root = block(world, base);
         if (!trunk(root) && !roots(root)) return NONE;
         String kind = root.getId().substring(0, root.getId().lastIndexOf(roots(root) ? "_Roots" : "_Trunk"));
-        String log = kind + "_Trunk", full = log + "_Full", branch = kind + "_Branch_", roots = kind + "_Roots";
+        var species = new Timber(kind + "_Trunk", kind + "_Trunk_Full", kind + "_Branch_", kind + "_Roots");
         int y = BlockPos.y(base), limit = KineticSettings.current().treeLimit();
         var queue = new ArrayList<Long>();
         var seen = new HashSet<Long>();
-        queue.add(base);
-        seen.add(base);
-        boolean crown = false, hasRoots = roots(root), hasBranch = false;
-        for (int i = 0; i < queue.size(); i++) {
-            long current = queue.get(i);
-            int cx = BlockPos.x(current), cy = BlockPos.y(current), cz = BlockPos.z(current);
-            if (Blocks.origin(world, cx, cy, cz) != current) return NONE;
-            for (Direction side : Direction.ALL) {
-                long next = BlockPos.offset(current, side);
-                if (!seen.add(next)) continue;
-                int bx = BlockPos.x(next), by = BlockPos.y(next), bz = BlockPos.z(next);
-                if (bx - cx != side.dx || by - cy != side.dy || bz - cz != side.dz) return NONE;
-                BlockType adjacent = block(world, next);
-                if (adjacent == null || adjacent.isUnknown()) return NONE;
-                if (adjacent == BlockType.EMPTY) continue;
-                String id = adjacent.getId();
-                boolean rootPart = roots.equals(id);
-                if (by < y && !rootPart) continue;
-                boolean limb = id.startsWith(branch) && !id.endsWith("_Deco");
-                if (id.equals(log) || id.equals(full) || limb || rootPart) {
-                    if (queue.size() >= limit) return NONE;
-                    if (by == y && cy > y && !rootPart && !limb) {
-                        var below = block(world, BlockPos.offset(next, Direction.DOWN));
-                        if (below == null || below != BlockType.EMPTY) return NONE;
-                    }
-                    queue.add(next);
-                    hasBranch |= limb;
-                    hasRoots |= rootPart;
-                } else if (leaves(id)) crown = true;
+        var seeds = new ArrayList<Long>();
+        seeds.add(base);
+        boolean tree = false;
+        for (int i = 0; i < seeds.size(); i++) {
+            long seed = seeds.get(i);
+            if (!seen.add(seed)) continue;
+            int start = queue.size();
+            queue.add(seed);
+            boolean rooted = false, natural = roots(root) || species.branch(block(world, seed).getId());
+            // A face-connected group reached by a diagonal step can belong to another tree.
+            // Follow it down before keeping any of its wood or looking for the next step.
+            for (int j = start; j < queue.size(); j++) {
+                if (seen.size() > limit) return NONE;
+                long current = queue.get(j);
+                int cx = BlockPos.x(current), cy = BlockPos.y(current), cz = BlockPos.z(current);
+                if (Blocks.origin(world, cx, cy, cz) != current) return NONE;
+                for (Direction side : Direction.ALL) {
+                    long next = BlockPos.offset(current, side);
+                    if (seen.contains(next)) continue;
+                    int bx = BlockPos.x(next), by = BlockPos.y(next), bz = BlockPos.z(next);
+                    if (bx - cx != side.dx || by - cy != side.dy || bz - cz != side.dz) return NONE;
+                    BlockType adjacent = block(world, next);
+                    if (adjacent == null || adjacent.isUnknown()) return NONE;
+                    if (adjacent == BlockType.EMPTY) continue;
+                    String id = adjacent.getId();
+                    if (seed != base && side == Direction.DOWN && !leaves(id)
+                            && (by <= y || !species.limb(id))) rooted = true;
+                    if (by < y && !species.roots.equals(id)) continue;
+                    if (species.limb(id) || species.roots.equals(id)) {
+                        if (seed == base && by == y && cy > y && (species.trunk.equals(id) || species.full.equals(id))) {
+                            var below = block(world, BlockPos.offset(next, Direction.DOWN));
+                            if (below != BlockType.EMPTY) return NONE;
+                        }
+                        natural |= species.branch(id) || species.roots.equals(id);
+                        seen.add(next);
+                        queue.add(next);
+                    } else if (leaves(id)) natural = true;
+                }
+            }
+            if (rooted) {
+                queue.subList(start, queue.size()).clear();
+                continue;
+            }
+            tree |= natural;
+            for (int j = start; j < queue.size(); j++) {
+                long current = queue.get(j);
+                if (BlockPos.y(current) >= y) higherLimbs(world, current, species, seen, seeds);
             }
         }
-        if (queue.size() < 2 || !(crown || hasBranch || hasRoots)) return NONE;
+        if (queue.size() < 2 || !tree) return NONE;
         queue.sort(Comparator.<Long>comparingInt(BlockPos::y).reversed().thenComparingLong(Long::longValue));
         queue.remove(Long.valueOf(base));
         queue.add(base);
         return queue.stream().mapToLong(Long::longValue).toArray();
+    }
+
+    private static void higherLimbs(World world, long current, Timber species, Set<Long> seen, ArrayList<Long> seeds) {
+        int x = BlockPos.x(current), z = BlockPos.z(current);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            if (dx == 0 && dz == 0) continue;
+            long next = BlockPos.offset(current, dx, 1, dz);
+            if (seen.contains(next) || BlockPos.x(next) - x != dx || BlockPos.z(next) - z != dz) continue;
+            BlockType tip = block(world, next);
+            if (tip != null && species.limb(tip.getId())) seeds.add(next);
+        }
     }
 
     /** Include leaves nearer this tree than any other stem. Never cross the canopy to select more wood. */
@@ -181,6 +217,21 @@ public final class TreeFelling {
         return true;
     }
 
+    /** A trunk can accept diagonal support from our tree without depending on it. */
+    public static boolean rootedElsewhere(World world, long pos, BlockType type, LongPredicate cutting) {
+        if (!trunk(type)) return false;
+        int x = BlockPos.x(pos), z = BlockPos.z(pos);
+        for (int y = BlockPos.y(pos) - 1; y >= 0; y--) {
+            if (cutting.test(BlockPos.pack(x, y, z))) return false;
+            var below = Blocks.type(world, x, y, z);
+            if (below == null || below == BlockType.EMPTY || below.isUnknown()) return false;
+            if (trunk(below) || roots(below)) continue;
+            var faces = below.getSupporting(Blocks.rotation(world, x, y, z).index());
+            return faces != null && BlockPhysicsUtil.doesMatchFaceType(new Vector3i(), "Full", BlockFace.UP, faces);
+        }
+        return false;
+    }
+
     /** Refusing a whole crown must also prevent taking a supporting log out from under it. */
     private static boolean attached(World world, long p, BlockType wood, Set<Long> cutting) {
         for (var face : BlockFace.VALUES) {
@@ -192,7 +243,8 @@ public final class TreeFelling {
             if (other == null || other.isUnknown()) return true;
             if (other == BlockType.EMPTY || other.getId().startsWith("Plant_Leaves_")
                 || Blocks.origin(world, x, y, z) == p) continue;
-            if (BlockMotion.dependsOn(other, Blocks.rotation(world, x, y, z).index(), face, wood)) return true;
+            if (BlockMotion.dependsOn(other, Blocks.rotation(world, x, y, z).index(), face, wood)
+                    && !rootedElsewhere(world, next, other, cutting::contains)) return true;
         }
         return false;
     }

@@ -105,7 +105,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
             if (tree != null && (tree.contains(near) || id(world, near).startsWith("Plant_Leaves_")
                 || Blocks.origin(world, BlockPos.x(near), BlockPos.y(near), BlockPos.z(near)) == pos)) continue;
             if (BlockMotion.dependsOn(other, Blocks.rotation(world, BlockPos.x(near), BlockPos.y(near), BlockPos.z(near)).index(),
-                side, material)) return false;
+                side, material) && (tree == null || !TreeFelling.rootedElsewhere(world, near, other, tree::contains))) return false;
         }
         return true;
     }
