@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
 import com.hytaleinfinite.api.fluid.LiquidMeasure;
 import com.hytaleinfinite.api.interaction.MachineControls;
+import com.hytaleinfinite.api.interaction.MachineUse;
 import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -35,7 +36,13 @@ import static com.hytaleinfinite.api.fluid.FluidContainers.VOLUME;
 
 /** One stroke into the world. A change of tool, support or target cancels the stroke. */
 record DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face,
-                   @Nullable LiquidMeasure measure, @Nullable Livestock animal, @Nullable UUID diner, @Nullable ItemStack transfer) {
+                   @Nullable LiquidMeasure measure, @Nullable Livestock animal, @Nullable UUID diner, @Nullable ItemStack transfer,
+                   @Nullable MachineUse.Match interaction) {
+    private DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face,
+                        @Nullable LiquidMeasure measure, @Nullable Livestock animal, @Nullable UUID diner, @Nullable ItemStack transfer) {
+        this(action, supply, product, target, support, face, measure, animal, diner, transfer, null);
+    }
+
     private DeployerUse(Action action, String supply, String product, BlockType target, BlockType support, Direction face,
                         @Nullable LiquidMeasure measure, @Nullable Livestock animal, @Nullable UUID diner) {
         this(action, supply, product, target, support, face, measure, animal, diner, null);
@@ -45,7 +52,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         this(action, supply, product, target, support, face, null, null, null);
     }
 
-    enum Action { TILL, PATH, STRIP, FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, SERVE, LIGHT, PRESS, THROW, FILL, DRAIN, SCOOP, POUR, LOAD, COLLECT }
+    enum Action { INTERACT, TILL, PATH, STRIP, FINISH, CASE, BUILD, SOW, PLANT, GROW, FEED, TEND, SERVE, LIGHT, PRESS, THROW, FILL, DRAIN, SCOOP, POUR, LOAD, COLLECT }
 
     static boolean accepts(@Nullable ItemStack stack) {
         // A machine at the tip may request an ingredient with no separate action in the world.
@@ -56,7 +63,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     static boolean uses(ItemStack stack) {
         String id = stack.getItemId();
-        return surfaceTool(id) && !stack.isBroken() || "Furniture_Crude_Torch".equals(id) || Livestock.supply(id)
+        return MachineUse.accepts(stack) || surfaceTool(id) && !stack.isBroken() || "Furniture_Crude_Torch".equals(id) || Livestock.supply(id)
             || LiquidMeasure.empty(stack) || LiquidMeasure.drain(stack) != null
             || FarmSupplies.dressing(id) || FieldMaterials.plant(id) != null
             || CopperWork.tool(stack) || Burners.fuel(stack) || CasingWork.FINISHES.containsKey(id) || HandThrow.find(stack) != null;
@@ -99,7 +106,6 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         if (!empty && !accepts(hand)) return null;
         if (type == null || type.isUnknown()) return null;
         var station = type == BlockType.EMPTY ? null : ItemLookup.hand(world, x, y, z, face.opposite(), hand);
-        if (empty && station == null && MachineControls.at(type) == null) return null;
         var floor = Blocks.type(world, x, y - 1, z);
         var drive = KineticNetworks.of(world);
         if (floor == null || floor.isUnknown()
@@ -117,6 +123,11 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
                 face, animal.milk(), animal, null);
         }
         if (BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))) return null;
+        var match = MachineUse.find(world, x, y, z, face, type, hand);
+        if (match != null) {
+            return new DeployerUse(Action.INTERACT, empty ? "" : hand.getItemId(), match.key(), type, floor, face,
+                null, null, null, match.offer().result(), match);
+        }
         if (station != null) {
             if (empty) {
                 if (!station.canExtract()) return null;
@@ -129,7 +140,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
                 return new DeployerUse(Action.LOAD, hand.getItemId(), "", type, floor, face, null, null, null, one);
             if (!LiquidMeasure.empty(hand) && LiquidMeasure.drain(hand) == null) return null;
         }
-        if (empty) return new DeployerUse(Action.PRESS, "", "", type, floor, face);
+        if (empty) return MachineControls.at(type) == null ? null : new DeployerUse(Action.PRESS, "", "", type, floor, face);
         if (type == BlockType.EMPTY && Fluids.fluid(world, x, y, z) == null) {
             var shot = HandThrow.find(hand);
             if (shot != null) return new DeployerUse(Action.THROW, hand.getItemId(), shot.projectile().getId(), type, floor, face);
@@ -223,6 +234,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
     }
 
     boolean fits(World world, Deployer arm) {
+        if (interaction != null) return transfer == null || arm.output.insert(transfer, true) == transfer.getQuantity();
         if (action == Action.COLLECT) return transfer != null && arm.output.insert(transfer, true) == 1;
         if (action == Action.THROW) return arm.owner != null && arm.work().canThrow(world.getTick());
         if (diner != null && diner.equals(arm.served)) return false;
@@ -234,6 +246,16 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         var hand = arm.hand();
         if (!equals(plan(world, x, y, z, face, hand)) || !fits(world, arm)) return false;
         boolean applied = switch (action) {
+            case INTERACT -> {
+                if (!interaction.use(world, x, y, z, face, target, arm.owner)) yield false;
+                switch (interaction.offer().cost()) {
+                    case CONSUME -> arm.consumeOne();
+                    case WEAR -> arm.wear();
+                    case KEEP -> { }
+                }
+                if (transfer != null) arm.output.insert(transfer, false);
+                yield true;
+            }
             case LOAD, COLLECT -> {
                 var port = ItemLookup.hand(world, x, y, z, face.opposite(), hand);
                 if (port == null || transfer == null) yield false;
@@ -271,7 +293,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             MachineOwners.printed(world, product, at, arm.owner);
             com.hytaleinfinite.kinetic.freight.StockTuning.printed(world, product, at, arm.owner);
         }
-        if (applied && action != Action.THROW && action != Action.PRESS && action != Action.TEND
+        if (applied && action != Action.INTERACT && action != Action.THROW && action != Action.PRESS && action != Action.TEND
                 && action != Action.LIGHT && action != Action.COLLECT) {
             if (action == Action.TILL || action == Action.PATH || action == Action.STRIP) arm.wear();
             else if (action == Action.FINISH && WorkshopKit.CLOTH.equals(supply)) arm.wearCloth();
@@ -283,6 +305,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
 
     String describe() {
         return switch (action) {
+            case INTERACT -> interaction.offer().description();
             case LOAD -> "Supply one ingredient to the machine";
             case COLLECT -> "Collect one finished item";
             case THROW -> "Throw along the arm · The builder must be in this world";

@@ -21,7 +21,10 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.item.ContainerPort;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.kinetic.assembly.CarriedHand;
+import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
 import com.hytaleinfinite.signals.SignalPlacement;
@@ -138,8 +141,28 @@ record TracksideTests(SelfTest test, World world, long corner) {
         });
     }
 
+    private void deployFrame(long p) {
+        var cargo = ContainerPort.of(new SimpleItemContainer((short) 2));
+        var kart = new ItemStack("Rail_Kart").withMetadata("Lot", com.hypixel.hytale.codec.Codec.INTEGER, 312);
+        cargo.insert(kart, false);
+        var arm = new Deployer();
+        var action = CarriedHand.mounted(world, p, DOWN, arm, cargo, q -> true, () -> true);
+        test.expect(action != null && action.run().getAsBoolean() && rail(p).parked() && arm.hand() == null
+                && ItemStack.isEmpty(cargo.extract(1, s -> true, true)) && rail(p).frame().equals(kart),
+            "a moving mechanical hand parks a paid native kart with its original metadata");
+        cargo.insert(kart, false);
+        test.expect(CarriedHand.mounted(world, p, DOWN, arm, cargo, q -> true, () -> true) == null
+                && kart.equals(cargo.extract(1, s -> true, true)),
+            "a hand will not spend another frame on the occupied rail");
+        var hand = new SimpleItemContainer((short) 1);
+        test.expect(RailOrders.use(world, x(p), y(p), z(p), hand, (short) 0, true) == RECOVERED
+                && kart.equals(hand.getItemStack((short) 0)) && !rail(p).occupied(),
+            "the rail returns exactly the frame placed by the mechanical hand");
+    }
+
     private void nativeKart(PretendPlayer visitor, long p) {
         var store = world.getEntityStore().getStore();
+        deployFrame(p);
         var cart = spawnKart(p, 2);
         if (!test.expect(cart != null && cart.isValid(), "a native minecart at the clamp")) return;
         try {

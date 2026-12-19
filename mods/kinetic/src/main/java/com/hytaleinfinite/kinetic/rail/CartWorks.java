@@ -1,10 +1,12 @@
 package com.hytaleinfinite.kinetic.rail;
 
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.MachineUse;
 import com.hytaleinfinite.api.item.DispensedItems;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalOutputs;
@@ -13,6 +15,8 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.rail.RailOrders.Result;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import static com.hytaleinfinite.api.world.BlockPos.*;
 import static com.hytaleinfinite.kinetic.rail.Rail.ASSEMBLER;
@@ -55,14 +59,38 @@ public final class CartWorks {
     private CartWorks() {}
 
     private static Runnable unregisterOutlet;
+    private static Runnable unregisterHand;
+
+    private static final class LoadFrame implements MachineUse.Handler {
+        @Override public MachineUse.Offer preview(MachineUse.Site site) {
+            var world = site.world();
+            var rail = at(world, site.position());
+            if (rail == null || rail.occupied() || rail.wreck() || rail.derailed()
+                    || !matches(site.supply().getItemId(), rail.gauge())
+                    || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
+                    || !RollingCouplers.level(world, site.position(), rail)) return null;
+            return new MachineUse.Offer("park", "Park one frame on the track", MachineUse.Cost.CONSUME, null);
+        }
+
+        @Override public boolean use(MachineUse.Site site, MachineUse.Offer offer, UUID builder) {
+            var unit = new SimpleItemContainer((short) 1);
+            unit.setItemStackForSlot((short) 0, site.supply());
+            return RailOrders.use(site.world(), site.x(), site.y(), site.z(), unit, (short) 0, true) == Result.PARKED;
+        }
+    }
 
     public static void shutdown() {
         if (unregisterOutlet != null) unregisterOutlet.run();
         unregisterOutlet = null;
+        if (unregisterHand != null) unregisterHand.run();
+        unregisterHand = null;
     }
 
     public static void setup(JavaPlugin plugin) {
         shutdown();
+        unregisterHand = MachineUse.register("kinetic:cart", MachineUse.Trigger.ITEM,
+            Set.of(CART, FURNACE, CHEST, "Rail_Kart", PackedCart.ID, WAGON, BOGIE, STANDARD, WIDE, LONG_STANDARD, LONG_WIDE),
+            new LoadFrame());
         unregisterOutlet = DispensedItems.register((world, dest, front, inventory, slot, stack) -> {
             if (!PackedCart.ID.equals(stack.getItemId()) && !frame(stack.getItemId())) return DispensedItems.Result.PASS;
             var rail = at(world, dest);
