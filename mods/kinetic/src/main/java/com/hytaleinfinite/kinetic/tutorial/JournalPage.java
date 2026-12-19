@@ -4,6 +4,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hytaleinfinite.api.ui.BlockScreen.View;
 import com.hytaleinfinite.kinetic.KineticSettings;
+import com.hytaleinfinite.kinetic.journal.MilestoneObjectives;
 import com.hytaleinfinite.kinetic.journal.MilestoneTracker;
 import com.hytaleinfinite.kinetic.journal.Milestones;
 import com.hytaleinfinite.kinetic.journal.Milestones.Chapter;
@@ -16,10 +17,10 @@ import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 
-/** The only writable preference here is the reader's own notification setting. */
+/** This reader can mute journal updates or track one of their own unfinished goals. */
 final class JournalPage {
     static final List<String> BUTTONS = List.of("Goals", "GoalBook", "ChapterPrev", "ChapterNext",
-        "GoalsPrev", "GoalsNext", "GoalsFilter", "GoalNext", "GoalsMute", "GoalAdvance", "GoalLesson",
+        "GoalsPrev", "GoalsNext", "GoalsFilter", "GoalNext", "GoalTrack", "GoalsMute", "GoalAdvance", "GoalLesson",
         "GoalRecipe", "GoalPick0", "GoalPick1", "GoalPick2", "GoalPick3", "GoalPick4", "GoalPick5",
         "GoalTrace0", "GoalTrace1", "GoalTrace2", "GoalTrace3");
     private static final int ROWS = 6;
@@ -123,6 +124,11 @@ final class JournalPage {
                 int next = nextOpen();
                 if (next >= 0) index = next;
             }
+            case "GoalTrack" -> {
+                var goal = selected();
+                if (goal != null && !journal.earned(goal) && journal == MilestoneTracker.journal(player))
+                    MilestoneObjectives.toggle(player, goal);
+            }
             case "GoalsMute" -> {
                 if (KineticSettings.current().milestoneNotifications() && journal == MilestoneTracker.journal(player))
                     journal.quiet(!journal.quiet());
@@ -168,7 +174,10 @@ final class JournalPage {
         view.text("#GoalTitle", goal == null ? "" : goal.title());
         view.text("#GoalStatus", goal == null ? "" : progress(goal));
         view.text("#GoalHint", "Select an item for its recipes");
-        view.text("#GoalProgress", goal == null ? "" : journal.earned(goal) ? "Milestone earned" : "To earn this milestone");
+        boolean track = goal != null && !journal.earned(goal) && MilestoneObjectives.available();
+        view.visible("#GoalPin", track);
+        if (track) view.text("#GoalTracking", MilestoneObjectives.selected(player) == goal ? "Untrack" : "Track");
+        view.text("#GoalProgress", goal == null ? "" : journal.earned(goal) ? "Milestone earned" : "Requirements");
         for (int i = 0; i < 4; i++) {
             boolean has = goal != null && i < goal.needs().size();
             view.visible("#GoalPart" + i, has);

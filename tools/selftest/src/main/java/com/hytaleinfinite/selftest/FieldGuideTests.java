@@ -536,6 +536,17 @@ record FieldGuideTests(SelfTest test, World world, int x, int y, int z) {
         }, () -> {
             test.expect(reader.text("GoalTitle").equals("Picking up speed") && reader.text("GoalPartLabel0").equals("16 / 32")
                 && reader.text("GoalNeed0").contains("32+ RPM"), "the guide shows the best verified speed below a target");
+            reader.click("GoalTrack");
+        }, () -> {
+            var selected = com.hytaleinfinite.kinetic.journal.MilestoneObjectives.selected(reader.ref());
+            test.expect(reader.text("GoalTracking").equals("Untrack") && selected != null && selected.key().equals("quick")
+                && MilestoneTests.progress(reader, selected) == 16,
+                "Track opens a native objective at the previously measured speed");
+            reader.click("GoalTrack");
+        }, () -> {
+            test.expect(reader.text("GoalTracking").equals("Track") && reader.text("GoalPartLabel0").equals("16 / 32")
+                && com.hytaleinfinite.kinetic.journal.MilestoneObjectives.selected(reader.ref()) == null,
+                "Untrack keeps all the journal evidence");
             reader.type("GoalSearch", "no matching milestone");
         }, () -> {
             test.expect(reader.seen().contains("#NoGoals") && !reader.seen().contains("#GoalDetail")

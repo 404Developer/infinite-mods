@@ -3513,10 +3513,28 @@ Group {
       Text: "";
     }
       Label #GoalProgress {
-      Anchor: (Left: 552, Top: 286, Width: 402, Height: 30);
+      Anchor: (Left: 552, Top: 286, Width: 266, Height: 30);
       Style: (FontSize: 17, RenderBold: true, TextColor: #0b3962, VerticalAlignment: Center);
       Text: "";
     }
+      Group #GoalPin {
+        Anchor: (Left: 828, Top: 278, Width: 128, Height: 44);
+        Visible: false;
+        Button #GoalTrack {
+      Anchor: (Left: 0, Top: 0, Width: 128, Height: 44);
+      Style: (
+        Default: (Background: "Kinetic_Field_Guide/Action.png"),
+        Hovered: (Background: "Kinetic_Field_Guide/ActionHovered.png"),
+        Pressed: (Background: "Kinetic_Field_Guide/ActionPressed.png"),
+        Sounds: $C.@ButtonSounds
+      );
+      Label #GoalTracking {
+      Anchor: (Left: 2, Top: 0, Width: 124, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #fff5d9, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "";
+    }
+    }
+      }
       Label #GoalAdvice0 {
       Anchor: (Left: 584, Top: 448, Width: 362, Height: 22);
       Style: (FontSize: 15, RenderBold: false, TextColor: #64350e, VerticalAlignment: Center);

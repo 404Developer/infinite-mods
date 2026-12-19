@@ -574,7 +574,12 @@ def milestones():
         Background: #172c40(0.94);
       }}
       {label("GoalHint", 282, 116, 190, 16, 14, GOLD, True, True)}
-      {label("GoalProgress", 276, 143, 201, 15, 17, BLUE, True)}
+      {label("GoalProgress", 276, 143, 133, 15, 17, BLUE, True)}
+      Group #GoalPin {{
+        {anchor(414, 139, 64, 22)}
+        Visible: false;
+        {button("GoalTrack", "Action", 0, 0, dynamic="GoalTracking")}
+      }}
       {label("GoalAdvice0", 292, 224, 181, 11, 15, "#64350e")}
       {label("GoalAdvice1", 292, 235, 181, 11, 15, "#64350e")}
       {label("GoalAdvice2", 292, 246, 181, 11, 15, "#64350e")}
