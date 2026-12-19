@@ -8,6 +8,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.kinetic.assembly.MachineOwners;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.BitSet;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
@@ -19,20 +20,30 @@ public final class MobileDrawing {
     private final String key;
     private volatile Index recent;
 
-    private record Index(UUID world, ItemStack sheet, String key, Long2ObjectOpenHashMap<BlueprintPlan.Cell> cells) {}
+    private final BitSet approved = new BitSet();
+    private record Entry(int index, BlueprintPlan.Cell cell) {}
+    private record Index(UUID world, ItemStack sheet, String key, BlueprintPlan layout, Vector3i origin,
+                         Long2ObjectOpenHashMap<Entry> cells) {}
 
     private MobileDrawing(UUID operator, String key) {
         this.operator = operator;
         this.key = key;
     }
 
-    public String save() { return operator + "/" + key; }
+    public String stamp() { return operator + "/" + key; }
+
+    public synchronized String save() {
+        return approved.isEmpty() ? stamp() : stamp() + "/" + PrintOrder.encode(approved);
+    }
 
     @Nullable
     public static MobileDrawing load(String value) {
-        if (value == null || value.length() != 101 || value.charAt(36) != '/') return null;
+        if (value == null || value.length() < 101 || value.charAt(36) != '/'
+                || value.length() > 101 && value.charAt(101) != '/') return null;
         try {
-            return new MobileDrawing(UUID.fromString(value.substring(0, 36)), value.substring(37));
+            var drawing = new MobileDrawing(UUID.fromString(value.substring(0, 36)), value.substring(37, 101));
+            if (value.length() > 101) drawing.approved.or(PrintOrder.bits(value.substring(102)));
+            return drawing;
         } catch (IllegalArgumentException invalid) {
             return null;
         }
@@ -58,16 +69,18 @@ public final class MobileDrawing {
         var dimension = world.getWorldConfig().getUuid();
         String id = DrawingKey.of(world, at, pose.turns(), pose.mirror(), plan);
         if (id == null) return null;
-        var cells = new Long2ObjectOpenHashMap<BlueprintPlan.Cell>();
-        for (var cell : pose.layout(plan).cells()) {
+        var cells = new Long2ObjectOpenHashMap<Entry>();
+        var layout = pose.layout(plan);
+        for (int i = 0; i < layout.cells().size(); i++) {
+            var cell = layout.cells().get(i);
             if (cell.connector() || cell.mount() && !PlanDisplays.secondHalf(cell)) continue;
             var shape = Footprint.of(BlockType.getAssetMap().getAsset(cell.item()), cell.rotation());
             if (shape == null) continue;
             int x = at.x + cell.x(), y = at.y + cell.y(), z = at.z + cell.z();
             long pos = BlockPos.pack(x, y, z);
-            if (BlockPos.x(pos) == x && BlockPos.y(pos) == y && BlockPos.z(pos) == z) cells.put(pos, cell);
+            if (BlockPos.x(pos) == x && BlockPos.y(pos) == y && BlockPos.z(pos) == z) cells.put(pos, new Entry(i, cell));
         }
-        return new Index(dimension, sheet, id, cells);
+        return new Index(dimension, sheet, id, layout, at, cells);
     }
 
     @Nullable
@@ -79,8 +92,9 @@ public final class MobileDrawing {
             recent = index;
         }
         if (!key.equals(index.key)) return null;
-        var cell = index.cells.get(pos);
-        if (cell == null) return null;
+        var entry = index.cells.get(pos);
+        if (entry == null) return null;
+        var cell = entry.cell;
         if (BlockMotion.clear(world, pos) || BlockMotion.printSurface(world, pos) != null) {
             // A pair is indexed by the last operation at this address. The first visit still
             // lays a single half and consumes one item. A later pass can complete it.
@@ -89,6 +103,39 @@ public final class MobileDrawing {
         if (!cell.mount()) return null;
         var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
         return PlanDisplays.clear(world, cell, at, false) ? cell : null;
+    }
+
+    /** A saved approval applies only to a dry, empty site in this exact pinned layout. */
+    public void review(World world, PlayerRef viewer, BooleanSupplier current, Runnable changed) {
+        var index = recent;
+        if (index == null || !key.equals(index.key) || !operator.equals(viewer.getUuid())) return;
+        var at = index.origin;
+        var job = new BlueprintPreview(viewer, index.layout, at.x, at.y, at.z, BlueprintStation.Mode.STRICT);
+        SurveyTasks.review(world, viewer, current, new BooleanSupplier() {
+            int next;
+
+            @Override public boolean getAsBoolean() {
+                var actor = BlueprintPreview.owner(world, viewer);
+                if (actor == null || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return false;
+                int budget = Math.min(32, com.hytaleinfinite.kinetic.KineticSettings.current().printerCheckBudget());
+                boolean update = false;
+                while (next < job.layout.cells().size() && budget-- > 0) {
+                    int i = next++;
+                    var target = job.target(i);
+                    long pos = BlockPos.pack(target.x, target.y, target.z);
+                    var entry = index.cells.get(pos);
+                    if (entry == null || entry.index != i || entry.cell.mount() || !BlockMotion.clear(world, pos)) continue;
+                    boolean allow = BlueprintPlacement.review(world, job, i, actor, index.sheet);
+                    if (!current.getAsBoolean() || !actor.equals(BlueprintPreview.owner(world, viewer))) return false;
+                    if (allow && BlockMotion.clear(world, pos)) {
+                        synchronized (MobileDrawing.this) { approved.set(i); }
+                        update = true;
+                    }
+                }
+                if (update) changed.run();
+                return next < job.layout.cells().size();
+            }
+        });
     }
 
     @Nullable
@@ -108,11 +155,21 @@ public final class MobileDrawing {
         var cell = cell(world, sheet, pos);
         if (cell == null || !new ItemStack(cell.item()).equals(paid)) return false;
         var actor = MachineOwners.player(world, operator);
-        if (actor == null) return false;
+        var entry = recent.cells.get(pos);
+        boolean replace = BlockMotion.printSurface(world, pos) != null;
+        if (actor == null && (replace || entry.cell.mount() || !approved.get(entry.index))) return false;
         var at = new Vector3i(BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos));
-        var result = BlueprintPlacement.mobile(world, actor, cell, at, sheet, BlockMotion.printSurface(world, pos) != null,
-            () -> actor.equals(MachineOwners.player(world, operator)) && active.getAsBoolean());
+        var result = BlueprintPlacement.mobile(world, actor, cell, at, sheet, replace,
+            () -> java.util.Objects.equals(actor, MachineOwners.player(world, operator)) && active.getAsBoolean());
+        if (actor != null && result == BlueprintPlacement.Step.DENIED) {
+            synchronized (this) { approved.clear(entry.index); }
+        }
         // A settings failure still leaves the new block in the world and must consume its supply.
-        return result == BlueprintPlacement.Step.PLACED || result == BlueprintPlacement.Step.SETTINGS;
+        if (result != BlueprintPlacement.Step.PLACED && result != BlueprintPlacement.Step.SETTINGS) return false;
+        if (actor == null) {
+            MachineOwners.printed(world, cell.item(), at, operator);
+            com.hytaleinfinite.kinetic.freight.StockTuning.printed(world, cell.item(), at, operator);
+        }
+        return true;
     }
 }

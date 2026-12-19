@@ -256,12 +256,12 @@ final class BlueprintPlacement {
             && player.equals(BlueprintPreview.owner(world, job.viewer)) && creative(world, job));
     }
 
-    static Step mobile(World world, Ref<EntityStore> player, BlueprintPlan.Cell cell, Vector3i at, ItemStack sheet,
+    static Step mobile(World world, @javax.annotation.Nullable Ref<EntityStore> player, BlueprintPlan.Cell cell, Vector3i at, ItemStack sheet,
                        boolean replace, BooleanSupplier active) {
         return direct(world, player, cell, at, sheet, replace, false, active);
     }
 
-    private static Step direct(World world, Ref<EntityStore> player, BlueprintPlan.Cell cell, Vector3i at,
+    private static Step direct(World world, @javax.annotation.Nullable Ref<EntityStore> player, BlueprintPlan.Cell cell, Vector3i at,
                                ItemStack sheet, boolean replace, boolean creative, BooleanSupplier active) {
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) return Step.CHANGED;
@@ -270,7 +270,7 @@ final class BlueprintPlacement {
         var edit = Placement.prepare(world, cell, at, replace);
         if (!edit.allowed(world)) return Step.BLOCKED;
         var unit = new ItemStack(cell.item());
-        if (!edit.permit(world, player, sheet, unit)) return Step.DENIED;
+        if (player != null && !edit.permit(world, player, sheet, unit)) return Step.DENIED;
         if (!active.getAsBoolean() || !world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
             || BlockMotion.occupied(world, pos) || !edit.allowed(world)) return Step.CHANGED;
         return edit.write(world, at.x, at.y, at.z, creative) ? restore(world, cell, at) : Step.BLOCKED;

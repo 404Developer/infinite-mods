@@ -1,13 +1,20 @@
 package com.hytaleinfinite.selftest;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintStation;
+import com.hytaleinfinite.kinetic.mobile.MobileHold;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
+import com.hytaleinfinite.kinetic.mobile.MobileWorkshop;
+import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.joml.Vector3i;
 
 import static com.hytaleinfinite.selftest.BlueprintScreenTests.count;
@@ -27,6 +34,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + dx, y + 2, z + SPAN, "Kinetic_Creative_Motor", Direction.DOWN);
             test.place(x + dx, y - 2, z + SPAN, STONE, Direction.UP);
         }
+        test.place(x + 7, y + 1, z + 2, MobileWorkshop.DEPLOYER, Direction.DOWN);
+        test.place(x + 8, y + 1, z + 2, MobileWorkshop.CHEST, Direction.UP);
         test.place(x, y, z, PRINTER, Direction.UP);
         test.place(x, y, z + SPAN, PRINTER, Direction.UP);
         test.place(x, y, z - SPAN, PRINTER, Direction.UP);
@@ -34,6 +43,22 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x, y - 1, z + 3, STONE, Direction.UP);
         test.place(x - 1, y - 1, z + 3, STONE, Direction.UP);
         join(OWNER, player -> start(player, done), done);
+    }
+
+    private MobileHold cargo() { return MobileHold.at(world, x + 8, y + 1, z + 2); }
+
+    private String headState() {
+        long head = BlockPos.pack(x + 7, y + 1, z + 2);
+        var tool = MobileTool.at(world, head);
+        return tool == null ? "missing head" : tool.operation(MobileWorkshop.DEPLOYER)
+            + " facing " + MobileWorkshop.face(world, head) + " · " + tool.status() + " · supplies " + cargo().contents().stream().map(ItemStack::getItemId).toList()
+            + " · target " + Blocks.type(world, x + 7, y, z + 2).getId();
+    }
+
+    private WorkshopStep.Result print() {
+        long head = BlockPos.pack(x + 7, y + 1, z + 2);
+        return WorkshopStep.run(world, new long[]{head, BlockPos.offset(head, Direction.EAST)},
+            Direction.SOUTH, new LongOpenHashSet(), true, true);
     }
 
     private Deployer arm(int dx) { return Deployer.at(world, x + dx, y + 1, z + SPAN); }
@@ -68,6 +93,16 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             BlockEntities.markChanged(world, x + dx, y + 1, z + SPAN);
             KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
         }
+        var source = new Vector3i(x + 1, y, z + 12);
+        var scroll = BlueprintStation.survey(world, source, source)
+            .withMetadata("KineticAnchor", Codec.LONG, BlockPos.pack(x + 7, y, z + 2))
+            .withMetadata("KineticAnchorWorld", Codec.STRING, world.getWorldConfig().getUuid().toString());
+        MobileWorkshop.configure(world, x + 7, y + 1, z + 2, scroll, false, owner.ref());
+        test.expect(cargo().port(null).insert(scroll, false) == 1
+                && cargo().port(null).insert(new ItemStack(STONE), false) == 1,
+            "load a pinned drawing and material before saving the moving printer");
+        BlockEntities.markChanged(world, x + 8, y + 1, z + 2);
+        test.expect(!print().finished(), "the pinned drawing can start its stroke before saving · " + headState());
         for (int dz : new int[]{0, SPAN, -SPAN}) {
             var printer = station(dz);
             var sheet = BlueprintStation.survey(world, new Vector3i(x + 1, y, z + 12), new Vector3i(x + 4, y, z + 12));
@@ -116,12 +151,16 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         Blocks.place(world, x + 6, y - 1, z + SPAN, "air", Direction.UP);
         arm(9).insert(new ItemStack(STONE), false);
         for (int dx : new int[]{6, 9}) KineticSource.set(world, x + dx, y + 2, z + SPAN, 256);
+        test.expect(!print().finished(), "begin a paid drawing stroke with the original builder away · " + headState());
         var guarded = station(-SPAN);
         test.expect(saved(guarded, -SPAN, false, 0), "the guarded order retained its original terrain");
         Blocks.place(world, x + 2, y, z - SPAN, "Rock_Marble", Direction.UP);
         guarded.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         join(GUEST, stranger -> test.when(() -> !second.running(), 200, () -> {
+            test.expect(print().finished() && STONE.equals(Blocks.type(world, x + 7, y, z + 2).getId())
+                    && cargo().contents().size() == 1 && !STONE.equals(cargo().contents().getFirst().getItemId()),
+                "a prechecked moving head pays once after restart and keeps the drawing · " + headState());
             test.expect(saved(first, 0, true, 3) && complete(second, SPAN),
                 "prechecked cells finish with real supplies while the original operator is absent");
             test.expect(!guarded.running() && guarded.status().contains("Site changed")

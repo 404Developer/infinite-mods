@@ -218,6 +218,7 @@ public final class MobileWorkshop {
         if (tool == null) return null;
         if (GantryDisplays.hidden(world, pos) || Bearings.swinging(world, pos)) return Message.translation("kinetic.mobile.moving");
         var settings = tool.settings;
+        MobileDrawing assigned = null;
         if (crouch && DEPLOYER.equals(name)) {
             settings = settings.withReach(!settings.extended());
         } else if (!ItemStack.isEmpty(held) && (ROLLER.equals(name) || DEPLOYER.equals(name))) {
@@ -225,6 +226,7 @@ public final class MobileWorkshop {
             if (DEPLOYER.equals(name) && ScrollPage.ITEM.equals(wanted)) {
                 var drawing = player == null ? null : MobileDrawing.bind(world, player, held);
                 if (drawing == null) return Message.translation("kinetic.mobile.pin");
+                assigned = drawing;
                 settings = new ToolSettings(ToolSettings.Mode.PRINT.name(), wanted, settings.extended(), drawing);
             } else if (settings.sample().equals(wanted)) {
                 settings = settings.withSample("");
@@ -238,6 +240,11 @@ public final class MobileWorkshop {
         }
         if (DEPLOYER.equals(name) && player != null) settings = settings.withOperator(player.getUuid());
         MobileTool.restore(world, pos, settings, false);
+        if (assigned != null) {
+            var drawing = assigned;
+            drawing.review(world, player, () -> MobileTool.at(world, pos) == tool && tool.settings.drawing() == drawing,
+                () -> changed(world, pos));
+        }
         play(world, pos, "SFX_Kinetic_Mobile_Work");
         return Message.translation("kinetic.mobile.setting").param("choice", settings.describe(name))
             .param("hint", settings.mode(name).hint);

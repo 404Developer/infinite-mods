@@ -18,6 +18,14 @@ final class SurveyTasks implements Resource<EntityStore> {
     private record Paste(BooleanSupplier current, BooleanSupplier step) {}
     private final LinkedHashMap<PlayerRef, Paste> printing = new LinkedHashMap<>();
 
+    // Keep one pending drawing review per operator and share one bounded slice across the world.
+    private final LinkedHashMap<PlayerRef, Paste> reviews = new LinkedHashMap<>();
+
+    static void review(World world, PlayerRef player, BooleanSupplier current, BooleanSupplier step) {
+        var tasks = world.getEntityStore().getStore().getResource(type).reviews;
+        tasks.put(player, new Paste(current, step));
+    }
+
     static boolean print(World world, PlayerRef player, BooleanSupplier current, BooleanSupplier step) {
         var tasks = world.getEntityStore().getStore().getResource(type).printing;
         var previous = tasks.get(player);
@@ -38,6 +46,9 @@ final class SurveyTasks implements Resource<EntityStore> {
     }
 
     void tick(World world) {
+        var review = reviews.pollFirstEntry();
+        if (review != null && review.getValue().current.getAsBoolean() && review.getValue().step.getAsBoolean())
+            reviews.putIfAbsent(review.getKey(), review.getValue());
         // Check every hand even if its turn has not arrived. Swapping away cancels the selection.
         printing.entrySet().removeIf(e -> !e.getValue().current.getAsBoolean());
         var paste = printing.pollFirstEntry();

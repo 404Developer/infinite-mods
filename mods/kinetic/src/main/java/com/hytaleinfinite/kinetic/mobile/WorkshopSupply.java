@@ -210,7 +210,7 @@ final class WorkshopSupply {
             tool.status = "Supply " + id.replace('_', ' ');
             return null;
         }
-        return new Stroke(pos + "/print/" + drawing.save(), .15, () -> spend(jobs, pos, material,
+        return new Stroke(pos + "/print/" + drawing.stamp(), .15, () -> spend(jobs, pos, material,
             paid -> drawing.place(world, sheet, pos, paid, current)));
     }
 

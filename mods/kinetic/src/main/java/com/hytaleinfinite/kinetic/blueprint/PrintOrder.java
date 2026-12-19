@@ -59,11 +59,11 @@ final class PrintOrder {
         this.mode = mode.name();
     }
 
-    private static String encode(BitSet cells) {
+    static String encode(BitSet cells) {
         return Base64.getEncoder().encodeToString(cells.toByteArray());
     }
 
-    private static BitSet bits(String data) {
+    static BitSet bits(String data) {
         try {
             if (data.length() <= 4 * Math.ceilDiv(BlueprintStation.MAX_LAYOUT, 24)) {
                 var value = BitSet.valueOf(Base64.getDecoder().decode(data));
