@@ -42,6 +42,7 @@ final class GoggleHud extends CustomUIHud {
                     if (next == null && (goggles || config.hoverWarnings())) {
                         next = LensReading.read(world, aim, viewer, goggles, crouching);
                     }
+                    if (next == null) next = LensReading.sample(world, aim, viewer);
                 }
             }
         }

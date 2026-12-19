@@ -1,6 +1,7 @@
 package com.hytaleinfinite.kinetic.workshop;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
+import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hytaleinfinite.kinetic.blueprint.CraftingPlan;
@@ -8,6 +9,7 @@ import com.hytaleinfinite.kinetic.blueprint.RecipeBoard;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.inspect.Inspector;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.world.BlockPos;
@@ -15,11 +17,14 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
+import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.belt.BeltRouting;
 import com.hytaleinfinite.kinetic.conveyor.ChainNode;
 import com.hytaleinfinite.kinetic.fluid.HosePulley;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
 import com.hytaleinfinite.kinetic.freight.FreightReading;
+import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.mixing.Basins;
@@ -90,6 +95,39 @@ record LensReading(String name, String heading, List<String> lines, int bar, boo
         String name = fit(product.getQuantity() + " × " + Format.name(product.getItem(), language), 30);
         return new LensReading(name, board + "   ·   HAVE / NEED", List.copyOf(lines),
             segments(bill.size() - missing, bill.size()), missing > 0);
+    }
+
+    @Nullable
+    static LensReading sample(World world, Vector3i at, PlayerRef viewer) {
+        var ref = viewer.getReference();
+        var type = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
+        if (ref == null || !ref.isValid() || type == null) return null;
+        String id = type.getId();
+        boolean smart = "Kinetic_Smart_Chute".equals(id);
+        boolean tunnel = "Kinetic_Sorting_Tunnel".equals(id);
+        if (!smart && !tunnel && !"Kinetic_Filtered_Funnel".equals(id)) return null;
+        var hit = BlockHit.of(world, ref.getStore(), ref, at);
+        if (smart || tunnel ? !FilterWheel.window(hit, tunnel) : !FilterWheel.frame(world, at, hit)) return null;
+        ItemStack sample;
+        String amount;
+        if (smart) {
+            var chute = Chutes.at(world, at.x, at.y, at.z);
+            if (chute == null) return null;
+            sample = chute.sample();
+            amount = (chute.exact() ? "Exactly " : "Up to ") + chute.amount() + " per batch";
+        } else {
+            var gate = BeltGate.at(world, at.x, at.y, at.z);
+            if (gate == null) return null;
+            int side = tunnel ? BeltGate.SIDES.indexOf(hit.face()) : 0;
+            if (side < 0) return null;
+            sample = gate.samples().getItemStack((short) side);
+            amount = tunnel ? "Exit    " + hit.face() : (gate.exact() ? "Exactly " : "Up to ") + gate.amount() + " per batch";
+        }
+        String name = ItemStack.isEmpty(sample) ? "Any item" : RoutingTools.card(sample)
+            ? HandlingFilter.read(sample).describe() : sample.getItem() == null ? sample.getItemId()
+            : Format.name(sample.getItem(), viewer.getLanguage());
+        return new LensReading(fit(name, 30), "ITEM FILTER",
+            List.of(amount, tunnel ? "F to copy an item onto this side" : "F to copy an item, then scroll to adjust"), -1, false);
     }
 
     static LensReading air(int seconds, int capacity, boolean tank) {

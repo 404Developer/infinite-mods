@@ -307,6 +307,17 @@ record GoggleTests(SelfTest test, World world, int x, int y, int z) {
         test.later(41 * wait, () -> {
             test.expect(text.values().stream().anyMatch(s -> s.contains("Note ") && s.contains("/ 13")),
                 "the whistle reports its selected note · " + text);
+            equip(armor, null);
+            test.place(x, y, z, "Kinetic_Smart_Chute", Direction.UP);
+            var chute = com.hytaleinfinite.kinetic.logistics.Chutes.at(world, x, y, z);
+            chute.amount(21);
+            chute.sample(new ItemStack("Kinetic_Cogwheel"));
+            head.setRotation(Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(x + .5, y + .7, z + 1)));
+        });
+        test.later(42 * wait, () -> {
+            test.expect("ITEM FILTER".equals(text.get("Mode")) && "Cogwheel".equals(text.get("PartName"))
+                    && "Up to 21 per batch".equals(text.get("Line0")),
+                "a working chute window shows its current filter and batch size without goggles · " + text);
             test.place(x, y, z, "air", Direction.UP);
             checkCrank(store.getComponent(ref, EntityStatMap.getComponentType()));
             equip(armor, original);

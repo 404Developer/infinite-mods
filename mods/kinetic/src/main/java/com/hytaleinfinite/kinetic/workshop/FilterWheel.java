@@ -14,7 +14,10 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.belt.BeltGate;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
@@ -22,13 +25,37 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import org.joml.Vector3i;
 
-/** A brief extension of crouch-use. Changing the sample, target, slot or stance releases the wheel. */
+/** Keep the wheel bound to the same held sample and the same visible control. */
 public final class FilterWheel extends EntityEventSystem<EntityStore, InventoryActiveSlotRequestEvent> {
+    /** Coordinates of the sample frame in the funnel's own rotation, including floor and ceiling mounts. */
+    public static boolean frame(World world, Vector3i at, @Nullable BlockHit hit) {
+        if (hit == null) return false;
+        var rotation = Blocks.rotation(world, at.x, at.y, at.z);
+        if (hit.face() != Direction.of(Blocks.rotate(rotation, 0, 0, -1))) return false;
+        var right = Blocks.rotate(rotation, 1, 0, 0);
+        var up = Blocks.rotate(rotation, 0, 1, 0);
+        double x = hit.x() * right.x + hit.y() * right.y + hit.z() * right.z;
+        double y = hit.x() * up.x + hit.y() * up.y + hit.z() * up.z;
+        return Math.abs(x) <= 6.0 / 32 && Math.abs(y - .25) <= 3.5 / 32;
+    }
+
+    /** Chutes have four matching sample windows. The central port on a tunnel selects that side. */
+    public static boolean window(@Nullable BlockHit hit, boolean tunnel) {
+        if (hit == null || hit.face().dy != 0) return false;
+        double offset = hit.face().dx == 0 ? hit.x() : hit.z();
+        return Math.abs(offset) <= .20 && Math.abs(hit.y() - (tunnel ? 0 : .203125)) <= .17;
+    }
+
     record Selection(Vector3i at, short slot, ItemStack held, @Nullable BeltGate gate, @Nullable Chute chute,
-                     ItemStack sample, int amount, boolean exact, long until) {
+                     ItemStack sample, int amount, boolean exact, boolean direct, long until) {
         boolean current(World world, Ref<EntityStore> ref, InventoryComponent.Hotbar bar) {
-            if (world.getTick() >= until || bar.getActiveSlot() != slot || !WorkshopKit.crouching(ref.getStore(), ref)
+            if (world.getTick() >= until || bar.getActiveSlot() != slot
                 || !held.equals(bar.getInventory().getItemStack(slot))) return false;
+            if (!WorkshopKit.crouching(ref.getStore(), ref)) {
+                if (!direct) return false;
+                var hit = BlockHit.of(world, ref.getStore(), ref, at);
+                if (gate != null ? !frame(world, at, hit) : !window(hit, false)) return false;
+            }
             if (gate != null) return BeltGate.at(world, at.x, at.y, at.z) == gate && gate.kind() == BeltGate.Kind.FILTERED
                 && sample.equals(gate.samples().getItemStack((short) 0)) && gate.exact() == exact && gate.amount() == amount;
             return chute != null && Chutes.at(world, at.x, at.y, at.z) == chute && chute.smart()
@@ -46,7 +73,7 @@ public final class FilterWheel extends EntityEventSystem<EntityStore, InventoryA
         if (ItemStack.isEmpty(sample)) return;
         WorkshopKit.session(ref.getStore(), ref).filter = new Selection(new Vector3i(at), bar.getActiveSlot(), held, gate, chute,
             sample, gate == null ? chute.amount() : gate.amount(), gate == null ? chute.exact() : gate.exact(),
-            world.getTick() + 6L * world.getTps());
+            !WorkshopKit.crouching(ref.getStore(), ref), world.getTick() + 6L * world.getTps());
     }
 
     @Override public Query<EntityStore> getQuery() { return InventoryComponent.Hotbar.getComponentType(); }

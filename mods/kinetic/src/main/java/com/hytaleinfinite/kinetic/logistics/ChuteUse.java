@@ -15,6 +15,7 @@ import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.kinetic.workshop.FilterWheel;
 import com.hytaleinfinite.kinetic.Hands;
+import com.hytaleinfinite.api.interaction.BlockHit;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.ui.FeedPage;
 import java.util.List;
@@ -45,10 +46,10 @@ public final class ChuteUse extends BlockInteraction {
         if (!crouch && !ItemStack.isEmpty(held) && held.getItemId().equals("Kinetic_Steel_Casing")) {
             return Chutes.cover(world, at.x, at.y, at.z, Chute.Cover.STEEL);
         }
-        if (chute.smart() && crouch && !ItemStack.isEmpty(held)) {
+        if (chute.smart() && !ItemStack.isEmpty(held) && (crouch || RoutingTools.card(held)
+                || FilterWheel.window(BlockHit.of(world, buffer, ref, at), false))) {
             if (!Hands.holding(context, held)) return false;
             chute.sample(held);
-            if (!RoutingTools.card(held)) chute.amount(held.getQuantity());
             BlockEntities.markChanged(world, at.x, at.y, at.z);
             var player = buffer.getComponent(ref, PlayerRef.getComponentType());
             if (player != null) {

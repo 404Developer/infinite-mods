@@ -46,12 +46,12 @@ public final class GateInteraction extends BlockInteraction {
         boolean crouch = movement != null && movement.getMovementStates() != null && movement.getMovementStates().crouching;
         boolean sorter = gate.kind() == BeltGate.Kind.SORTER;
         if (!ItemStack.isEmpty(held) && !Hands.holding(context, held)) return false;
-        if (crouch && !ItemStack.isEmpty(held) && (sorter || gate.kind() == BeltGate.Kind.FILTERED)) {
-            var hit = sorter ? BlockHit.of(world, buffer, actor, block) : null;
+        if (!ItemStack.isEmpty(held) && (sorter || gate.kind() == BeltGate.Kind.FILTERED)) {
+            var hit = BlockHit.of(world, buffer, actor, block);
+            boolean direct = sorter ? FilterWheel.window(hit, true) : FilterWheel.frame(world, block, hit);
             int side = sorter ? (hit == null ? -1 : BeltGate.SIDES.indexOf(hit.face())) : 0;
-            if (side >= 0) {
+            if (side >= 0 && (crouch || direct || RoutingTools.card(held))) {
                 gate.sample(side, held);
-                if (!sorter && !RoutingTools.card(held)) gate.amount(held.getQuantity());
                 BlockEntities.markChanged(world, block.x, block.y, block.z);
                 var ref = buffer.getComponent(actor, PlayerRef.getComponentType());
                 if (!sorter && ref != null) FilterWheel.begin(world, actor, block, held, gate, null);

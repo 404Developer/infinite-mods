@@ -1005,7 +1005,7 @@ public final class GuideBook {
             step("Depot", "Landing",
                 "Put a Depot in front of a chest, one block lower. Leave the space above the Depot clear for the funnel."),
             step("Filtered_Funnel", "Sample",
-                "Fit the funnel to the chest. Crouch and press F with two Zinc Bars to copy the item and a batch size of two."),
+                "Fit the funnel to the chest. Press F with a Zinc Bar on its sample frame. The amount stays the same. Scroll over the frame to set it to two."),
             step("Item_Filter", "Choose",
                 "Crouch and press F with a filter card to accept more kinds. Stay crouched and scroll to adjust the count. A signal pauses the funnel.")),
         lesson("deposit", "Pack to chest", Section.SUPPLY, Scene.BELT,

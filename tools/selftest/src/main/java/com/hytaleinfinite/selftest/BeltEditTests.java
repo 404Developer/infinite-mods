@@ -309,21 +309,29 @@ record BeltEditTests(SelfTest test, World world, int x, int y, int z) {
             motion.setMovementStates(stance);
             var sample = new ItemStack("Ingredient_Stick", 7);
             stock.setItemStackForSlot((short) 0, sample);
-            test.expect(supply(player, at) && gate.exact() && gate.amount() == 7
+            test.expect(supply(player, at) && gate.exact() && gate.amount() == 3
                 && gate.flow() == BeltGate.Flow.AUTO && sample.withQuantity(1).equals(gate.samples().getItemStack((short) 0))
                 && sample.equals(stock.getItemStack((short) 0)) && count(chest, "Ingredient_Stick") == 0,
-                "copy a filtered funnel rule and size without feeding it or changing flow");
+                "copy a filtered funnel rule without changing size, feeding it or reversing flow");
             store.getComponent(ref, HeadRotation.getComponentType()).setRotation(
                 Rotation3f.lookAt(BlockHit.eye(store, ref), new Vector3d(at.x + .5, at.y + .5, at.z + .5)));
-            test.expect(player.requestHotbar(0, 8) && gate.amount() == 8 && player.requestHotbar(0, 1)
-                && gate.amount() == 7 && gate.exact() && gate.flow() == BeltGate.Flow.AUTO,
+            test.expect(player.requestHotbar(0, 8) && gate.amount() == 4 && player.requestHotbar(0, 1)
+                && gate.amount() == 3 && gate.exact() && gate.flow() == BeltGate.Flow.AUTO,
                 "scroll the batch straight on the filtered funnel without changing direction");
             motion.setMovementStates(new MovementStates());
-            test.expect(!player.requestHotbar(0, 1) && gate.amount() == 7, "standing returns the wheel to the hotbar");
+            test.expect(!player.requestHotbar(0, 1) && gate.amount() == 3, "standing returns the wheel to the hotbar");
+            var up = Blocks.rotate(Blocks.rotation(world, at.x, at.y, at.z), 0, 1, 0);
+            var label = new Vector3d(at.x + .5 + up.x * .25, at.y + .8125, at.z + .5 + up.z * .25);
+            player.stand(label.x, at.y + 1, label.z);
+            store.getComponent(ref, HeadRotation.getComponentType()).setRotation(Rotation3f.lookAt(BlockHit.eye(store, ref), label));
+            stock.setItemStackForSlot((short) 0, cargo);
+            test.expect(supply(player, at) && cargo.withQuantity(1).equals(gate.samples().getItemStack((short) 0))
+                    && gate.amount() == 3 && cargo.equals(stock.getItemStack((short) 0)) && count(chest, cargo.getItemId()) == 6,
+                "the rotated front sample frame works while standing and never feeds the chest");
             motion.setMovementStates(stance);
             var card = new ItemStack("Kinetic_Item_Filter");
             stock.setItemStackForSlot((short) 0, card);
-            test.expect(supply(player, at) && gate.exact() && gate.amount() == 7
+            test.expect(supply(player, at) && gate.exact() && gate.amount() == 3
                 && card.equals(gate.samples().getItemStack((short) 0)), "a filter card keeps the existing batch size");
             stock.setItemStackForSlot((short) 0, new ItemStack("Infinite_Wrench"));
             store.forEachChunk(PlayerRef.getComponentType(), (chunk, buffer) -> {
