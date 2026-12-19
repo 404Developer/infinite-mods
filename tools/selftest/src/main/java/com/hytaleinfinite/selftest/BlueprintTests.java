@@ -53,6 +53,7 @@ import com.hytaleinfinite.kinetic.blueprint.LiveMirror;
 import com.hytaleinfinite.kinetic.blueprint.SurveyInteraction;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.workshop.ClipboardBook;
+import com.hytaleinfinite.kinetic.workshop.PostedClipboard;
 import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import java.util.List;
@@ -861,8 +862,8 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
     private void signalRow(PretendPlayer visitor, BlueprintStation station, Vector3i at, Runnable then) {
         var from = new Vector3i(x + 4, y + 6, z + 17);
         var to = new Vector3i(x + 11, y + 6, z + 17);
-        String[] items = {"Signals_Repeater", "Signals_Filter_Tube", "Signals_Item_Tube"};
-        String[] values = {"S1:3", "S1:0|Ingredient_Bar_Iron", "S1:32"};
+        String[] items = {"Signals_Repeater", "Signals_Filter_Tube", "Signals_Item_Tube", PostedClipboard.ID};
+        String[] values = {"S1:3", "S1:0|Ingredient_Bar_Iron", "S1:32", "N1:1\n1Bring copper\n0Check water\n1Turn pump\n0Add fuel\n1Start line"};
         station.inventory().clear();
         for (int i = 0; i < items.length; i++) {
             var src = new Vector3i(from).add(i, 0, 0);
@@ -870,11 +871,16 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             Blocks.place(world, to.x, to.y - 1, to.z + i, STONE, UP);
             Blocks.place(world, src.x, src.y, src.z, items[i], RotationTuple.NONE);
             test.expect(ControlNotes.restore(world, src, items[i], values[i]), "prepare " + items[i]);
-            station.inventory().setItemStackForSlot((short) (1 + i), new ItemStack(items[i]));
+            station.inventory().setItemStackForSlot((short) (1 + i), new ItemStack(i == 3 ? WorkshopKit.CLIPBOARD : items[i]));
         }
-        var plan = BlueprintStation.survey(world, from, new Vector3i(from).add(2, 0, 0));
+        var plan = BlueprintStation.survey(world, from, new Vector3i(from).add(items.length - 1, 0, 0));
         if (plan != null) station.inventory().setItemStackForSlot((short) 0, save(plan));
         station.configure(world, at, new int[]{1, 2, 1, 5, -2});
+        test.expect(station.total() == 4 && station.materials().stream().anyMatch(m -> WorkshopKit.CLIPBOARD.equals(m.item())
+                && m.needed() == 1 && m.available() == 1) && !BlueprintStation.supply(new ItemStack(PostedClipboard.ID))
+                && !ControlNotes.accepts(PostedClipboard.ID, "N1:0\n1<unsafe>")
+                && !ControlNotes.accepts(PostedClipboard.ID, "N1:1\n1Short"),
+            "quote one blank clipboard and reject malformed checklists · " + station.materials());
         click(visitor, GUARD, "Preview");
         click(visitor, GUARD, "Print");
         test.when(() -> !station.running(), 120, () -> {
@@ -882,11 +888,18 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
             var delay = com.hytaleinfinite.signals.SignalLogic.at(world, to.x, to.y, to.z);
             var filter = com.hytaleinfinite.signals.Tube.at(world, to.x, to.y, to.z + 1);
             var tube = com.hytaleinfinite.signals.Tube.at(world, face.x, face.y, face.z);
-            test.expect(station.progress() == 3 && delay != null && delay.delay() == 4 && delay.output() == 0
+            test.expect(station.progress() >= 3 && delay != null && delay.delay() == 4 && delay.output() == 0
                     && filter != null && new ItemStack("Ingredient_Bar_Iron").equals(filter.sample()) && filter.contents().isEmpty()
                     && tube != null && !tube.open(Direction.SOUTH) && tube.open(Direction.NORTH) && tube.open(Direction.EAST),
                 "print a four-step repeater, an empty sample filter and a reflected closed tube end · " + station.status()
                     + " · " + ControlNotes.drawing(world, to) + " · " + ControlNotes.drawing(world, face));
+            var board = PostedClipboard.at(world, to.x, to.y, to.z + 3);
+            test.expect(station.progress() == 4 && stock(station, WorkshopKit.CLIPBOARD) == 0
+                    && board != null && board.page() == 1 && board.display().equals("+ Start line")
+                    && ClipboardBook.lines(board.item(), false).size() == 5 && ClipboardBook.lines(board.item(), true).isEmpty()
+                    && ClipboardBook.profiles(board.item()).isEmpty(),
+                "the printed clipboard keeps the public checklist, marks and page · " + station.status()
+                    + " · " + (board == null ? "missing" : board.display()));
             for (int i = 0; i < items.length; i++) for (int j = 0; j >= -1; j--) {
                 Blocks.place(world, from.x + i, from.y + j, from.z, "air", UP);
                 Blocks.place(world, to.x, to.y + j, to.z + i, "air", UP);

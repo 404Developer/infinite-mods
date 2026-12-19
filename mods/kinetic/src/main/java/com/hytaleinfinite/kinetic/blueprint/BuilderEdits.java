@@ -30,6 +30,7 @@ public final class BuilderEdits {
     /** Live construction spends an actual plain item and fires a placement event for each copy.
      * It does not need to serialize the block's state, inventory, seat or machine settings. */
     static boolean material(String id) {
+        if (com.hytaleinfinite.kinetic.workshop.PostedClipboard.ID.equals(id)) return false;
         if (BlueprintMaterials.printable(id)) return true;
         if (id == null || id.length() > 128) return false;
         var item = Item.getAssetMap().getAsset(id);

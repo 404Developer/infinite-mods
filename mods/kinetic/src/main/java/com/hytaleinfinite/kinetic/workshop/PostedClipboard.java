@@ -44,6 +44,54 @@ public final class PostedClipboard implements Component<ChunkStore> {
         }, p -> p.board).documentation("The original Work Clipboard, including its saved settings.").add()
         .build();
 
+    /** A drawing can reproduce the posted checklist. The supply list and copied controls remain private
+     * to the original item. Each new mount consumes a plain Work Clipboard. */
+    static final class Notes implements com.hytaleinfinite.api.world.BlockPresets.Profile {
+        @Override @Nullable public String capture(World world, Vector3i pos) {
+            var mount = at(world, pos.x, pos.y, pos.z);
+            if (mount == null || !PostedClipboard.valid(mount.board)) return null;
+            var data = new StringBuilder("N1:").append(mount.page);
+            for (var line : ClipboardBook.lines(mount.board, false)) {
+                data.append('\n').append(line.done() ? '1' : '0').append(line.text());
+            }
+            return data.toString();
+        }
+
+        private record Page(int index, List<ClipboardBook.Line> lines) {}
+
+        @Nullable private static Page read(String data) {
+            if (data == null || !data.startsWith("N1:") || data.length() > 16_384) return null;
+            var rows = data.split("\n", -1);
+            if (rows.length > ClipboardBook.LIMIT + 1) return null;
+            int page;
+            try { page = Integer.parseInt(rows[0].substring(3)); }
+            catch (NumberFormatException invalid) { return null; }
+            if (page < 0 || page > Math.max(0, rows.length - 2) / ClipboardBook.ROWS || !rows[0].equals("N1:" + page)) return null;
+            var lines = new java.util.ArrayList<ClipboardBook.Line>();
+            for (int i = 1; i < rows.length; i++) {
+                var row = rows[i];
+                if (row.length() < 2 || row.charAt(0) != '1' && row.charAt(0) != '0') return null;
+                var text = row.substring(1);
+                if (!text.equals(text.strip()) || !ClipboardBook.valid(text, false)) return null;
+                lines.add(new ClipboardBook.Line(text, row.charAt(0) == '1'));
+            }
+            return new Page(page, lines);
+        }
+
+        @Override public boolean valid(String settings) { return read(settings) != null; }
+
+        @Override public boolean apply(World world, Vector3i pos, String settings) {
+            var page = read(settings);
+            var mount = at(world, pos.x, pos.y, pos.z);
+            if (page == null || mount == null || mount.board != null) return false;
+            var clipboard = new ItemStack(WorkshopKit.CLIPBOARD);
+            if (!page.lines.isEmpty()) clipboard = ClipboardBook.write(clipboard, false, page.lines);
+            if (!mount.write(world, pos.x, pos.y, pos.z, null, clipboard)) return false;
+            mount.showPage(world, pos.x, pos.y, pos.z, page.index);
+            return true;
+        }
+    }
+
     private ItemStack board;
     private int page;
     private String display;

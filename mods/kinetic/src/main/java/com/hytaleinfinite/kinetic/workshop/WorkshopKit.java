@@ -101,6 +101,7 @@ public final class WorkshopKit {
         chunks.registerSystem(tracker);
         var parcels = new BlockTracker(PlacedParcel.type) {};
         chunks.registerSystem(parcels);
+        com.hytaleinfinite.api.world.BlockPresets.register(PostedClipboard.ID, new PostedClipboard.Notes());
         PostedClipboard.tracker = new BlockTracker(PostedClipboard.type) {};
         chunks.registerSystem(PostedClipboard.tracker);
         chunks.registerSystem(new ScatterOnBreak<>(PlacedParcel.type, PlacedParcel::spill) {});

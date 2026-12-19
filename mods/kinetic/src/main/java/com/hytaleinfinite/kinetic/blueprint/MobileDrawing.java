@@ -141,7 +141,7 @@ public final class MobileDrawing {
     @Nullable
     public String material(World world, ItemStack sheet, long pos) {
         var cell = cell(world, sheet, pos);
-        return cell == null ? null : cell.item();
+        return cell == null ? null : cell.material();
     }
 
     public boolean fits(World world, ItemStack sheet, long pos, java.util.function.LongPredicate space) {
@@ -153,7 +153,7 @@ public final class MobileDrawing {
 
     public boolean place(World world, ItemStack sheet, long pos, ItemStack paid, BooleanSupplier active) {
         var cell = cell(world, sheet, pos);
-        if (cell == null || !new ItemStack(cell.item()).equals(paid)) return false;
+        if (cell == null || !new ItemStack(cell.material()).equals(paid)) return false;
         var actor = MachineOwners.player(world, operator);
         var entry = recent.cells.get(pos);
         boolean replace = BlockMotion.printSurface(world, pos) != null;

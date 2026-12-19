@@ -28,7 +28,7 @@ public final class BlueprintMaterials {
         "Elevator_Gate", "Elevator_Indicator", "Elevator_Platform", "Elevator_Pulley", "Encased_Large_Cogwheel",
         "Extension_Pole", "Factory_Gauge", "Flywheel", "Gantry_Carriage", "Hose_Pulley", "Industrial_Filter",
         "Large_Cogwheel", "Large_Water_Wheel", "Market_Cloth", "Mechanical_Piston", "Music_Box", "Parcel_Filter",
-        "Postbox", "Rope_Pulley", "Sale_Table", "Signal_Post", "Station_Post", "Sticky_Mechanical_Piston",
+        "Postbox", "Posted_Clipboard", "Rope_Pulley", "Sale_Table", "Signal_Post", "Station_Post", "Sticky_Mechanical_Piston",
         "Stock_Link", "Stock_Requester", "Surprise_Clock", "Water_Wheel", "Work_Carriage", "Workshop_Sign",
         "Adjustable_Chain_Drive", "Analog_Lever", "Apiary", "Cauldron", "Basin", "Belt_Side_Table",
         "Belt_Tunnel", "Blueprint_Printer", "Boiler_Gauge", "Burner",
@@ -148,6 +148,11 @@ public final class BlueprintMaterials {
 
     public static boolean supported(World world, long pos, String id, RotationTuple rotation) {
         BlockType type = BlockType.getAssetMap().getAsset(id);
+        if (com.hytaleinfinite.kinetic.workshop.PostedClipboard.ID.equals(id)) {
+            long anchor = BlockPos.offset(pos, com.hytaleinfinite.api.world.Direction.DOWN.toWorld(rotation));
+            var wall = Blocks.type(world, BlockPos.x(anchor), BlockPos.y(anchor), BlockPos.z(anchor));
+            return wall != null && wall.getMaterial() == BlockMaterial.Solid;
+        }
         var shape = Footprint.of(type, rotation);
         return shape != null && shape.clear(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), type, rotation, true)
             && (storage(type) ? BlockMotion.canStand(world, pos, type, rotation)

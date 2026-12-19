@@ -54,7 +54,7 @@ final class BlueprintPlacement {
 
         String reason(BlueprintPlan.Cell cell, Vector3i at) {
             String reason = switch (this) {
-                case WAITING -> "Need " + Format.items(new ItemStack(cell.item(), 1));
+                case WAITING -> "Need " + Format.items(new ItemStack(cell.material(), 1));
                 case OPERATOR -> "Waiting for the operator";
                 case FUEL -> "Need Boom Powder in Supply";
                 case OCCUPIED -> "Stand clear of " + BlueprintPreview.coordinates(at);
@@ -174,7 +174,7 @@ final class BlueprintPlacement {
         var player = BlueprintPreview.owner(world, job.viewer);
         if (player == null && (job.authorization == null || !job.authorization.approved(index))) return Step.OPERATOR;
         boolean free = free(world, job, x, y, z);
-        if (!free && supply(station, world, x, y, z, cell.item()) == null) return Step.WAITING;
+        if (!free && supply(station, world, x, y, z, cell.material()) == null) return Step.WAITING;
         int rate = free ? 0 : KineticSettings.current().printerPlacementsPerPowder();
         boolean reload = rate > 0 && station.shots() == 0;
         if (reload && supply(station, world, x, y, z, BlueprintStation.POWDER) == null) return Step.FUEL;
@@ -189,16 +189,16 @@ final class BlueprintPlacement {
         if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
                 || !java.util.Objects.equals(player, BlueprintPreview.owner(world, job.viewer)) || free != free(world, job, x, y, z)
                 || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)) return Step.CHANGED;
-        ItemPort source = free ? null : supply(station, world, x, y, z, cell.item());
+        ItemPort source = free ? null : supply(station, world, x, y, z, cell.material());
         if (source == null && !free) return Step.WAITING;
         ItemStack paid = source == null ? null : source.extract(1,
-            s -> cell.item().equals(s.getItemId()) && BlueprintStation.plain(s), false);
+            s -> cell.material().equals(s.getItemId()) && BlueprintStation.plain(s), false);
         if (!free && ItemStack.isEmpty(paid)) return Step.WAITING;
         boolean attempted = false, placed = false;
         ItemPort hopper = null;
         ItemStack cartridge = null;
         try {
-            if (!free && !unit.equals(paid)) return Step.WAITING;
+            if (!free && !new ItemStack(cell.material()).equals(paid)) return Step.WAITING;
             if (reload) {
                 hopper = supply(station, world, x, y, z, BlueprintStation.POWDER);
                 if (hopper == null) return Step.FUEL;

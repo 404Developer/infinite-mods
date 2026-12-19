@@ -40,6 +40,11 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             this(x, y, z, item, rotation, settings, null);
         }
         boolean connector() { return belt != null && belt.connector(); }
+
+        String material() {
+            return !mount && com.hytaleinfinite.kinetic.workshop.PostedClipboard.ID.equals(item)
+                ? com.hytaleinfinite.kinetic.workshop.WorkshopKit.CLIPBOARD : item;
+        }
         Cell(int x, int y, int z, String item, RotationTuple rotation) { this(x, y, z, item, rotation, ""); }
 
         String oriented(int turns, int axis) {
@@ -118,7 +123,7 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
                 PlanWires.count(cell, counts);
                 continue;
             }
-            counts.merge(cell.item, 1, Integer::sum);
+            counts.merge(cell.material(), 1, Integer::sum);
             if (PlanBelts.marked(cell)) counts.merge(PlanBelts.ITEM, 1, Integer::sum);
             if (PlanDisplays.marked(cell)) {
                 for (String sample : PlanDisplays.samples(cell)) counts.merge(sample, 1, Integer::sum);
@@ -308,6 +313,8 @@ record BlueprintPlan(int width, int height, int depth, List<Cell> cells, List<Pl
             cells.set(index, new Cell(cell.x, cell.y, cell.z, cell.item, cell.rotation, settings));
             last = index;
         }
+        for (var cell : cells) if (com.hytaleinfinite.kinetic.workshop.PostedClipboard.ID.equals(cell.item)
+                && cell.settings.isEmpty()) return null;
         if (!Footprint.valid(data.width, data.height, data.depth, cells)) return null;
         var faces = PlanBonds.decode(cells, data.faces);
         return faces == null ? null : new BlueprintPlan(data.width, data.height, data.depth, List.copyOf(cells), faces);

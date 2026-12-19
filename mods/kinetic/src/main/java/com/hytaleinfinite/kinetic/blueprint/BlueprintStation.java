@@ -234,7 +234,12 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     }
 
     public static boolean supply(@Nullable ItemStack stack) {
-        return plain(stack) && BlueprintPlan.printable(stack.getItemId());
+        return plain(stack) && supplied(stack.getItemId());
+    }
+
+    private static boolean supplied(String id) {
+        return com.hytaleinfinite.kinetic.workshop.WorkshopKit.CLIPBOARD.equals(id)
+            || !com.hytaleinfinite.kinetic.workshop.PostedClipboard.ID.equals(id) && BlueprintPlan.printable(id);
     }
 
     /** A shopping list may also need a connector or one unmodified item for a placard. */
@@ -245,7 +250,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     boolean material(@Nullable ItemStack stack) {
         if (!plain(stack)) return false;
         String id = stack.getItemId();
-        if (PlanBelts.ITEM.equals(id) || BlueprintPlan.printable(id)) return true;
+        if (PlanBelts.ITEM.equals(id) || supplied(id)) return true;
         readSheet();
         return layout != null && layout.cells().stream().anyMatch(c -> c.mount() && id.equals(c.item()));
     }
@@ -381,7 +386,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         for (int i = 0; i < layout.cells().size(); i++) {
             int count = preview != null && preview.skipped.get(i) ? 1
                 : i < cursor || preview != null && preview.present.get(i) ? 0 : 1;
-            costs.merge(layout.cells().get(i).item(), new Cost(count, 1),
+            costs.merge(layout.cells().get(i).material(), new Cost(count, 1),
                 (a, b) -> new Cost(a.outstanding + b.outstanding, a.planned + b.planned));
         }
         var result = new ArrayList<Material>(costs.size());
