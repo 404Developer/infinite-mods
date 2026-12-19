@@ -713,14 +713,83 @@ final class RailScheduleTests {
             then.run();
         };
         test.later(3, () -> {
-            track(15, 20, STOP, NORTH);
-            track(15, 21, STRAIGHT, NORTH);
-            track(15, 22, STOP, NORTH);
+            for (int k = 19; k <= 23; k++) track(15, k, k == 22 ? STOP : STRAIGHT, NORTH);
         });
-        test.later(9, () -> edit(player, () -> {
+        test.later(9, () -> markedBogies(player, () -> edit(player, () -> {
             test.expect(tool.equals(bar.getInventory().getItemStack(slot)), "ordinary timetable edits leave the tool blank");
             portable(player, finish);
-        }));
+        })));
+    }
+
+    private void markedBogies(PretendPlayer player, Runnable then) {
+        var block = new Vector3i(x + 15, y, z + 22);
+        var page = TimetablePage.open(player.ref(), world, block, true);
+        if (!test.expect(page != null, "prepare a bare station to gauge several casings")) {
+            then.run();
+            return;
+        }
+        player.open(page);
+        long first = BlockPos.offset(pos(15, 22), UP);
+        long second = BlockPos.offset(pos(15, 21), UP);
+        long third = BlockPos.offset(pos(15, 19), UP);
+        long middle = BlockPos.offset(pos(15, 20), UP);
+        test.later(4, () -> player.click("Assembly"));
+        test.later(9, () -> {
+            player.dismiss();
+            use(15, 23, true, true, PARKED);
+            for (int k : new int[]{21, 22, 19}) {
+                var kit = new SimpleItemContainer((short) 1);
+                kit.setItemStackForSlot((short) 0, new ItemStack(CartWorks.CASING));
+                var result = RailOrders.use(world, x + 15, y, z + k, kit, (short) 0, false, player.ref());
+                test.expect(result == PARKED && kit.isEmpty(), "fit one marked case at " + k + " · " + result);
+                test.place(x + 15, y + 1, z + k, "Wood_Hardwood_Planks", UP);
+            }
+            test.place(x + 15, y + 2, z + 22, "Rock_Stone_Brick", UP);
+            test.expect(Bonds.join(world, first, BlockPos.offset(first, UP)) == 1, "prepare a short nose deck");
+        });
+        test.later(14, () -> {
+            var fresh = TimetablePage.open(player.ref(), world, block, true);
+            if (test.expect(fresh != null, "return to the station after fitting casings")) player.open(fresh);
+        });
+        test.later(19, () -> player.click("Assembly"));
+        test.later(24, () -> {
+            test.expect(player.text("Current").contains("3 marked"), "only our three paid kits are selected · " + player.text("Current"));
+            player.click("Whole");
+        });
+        test.later(29, () -> {
+            test.expect(rail(15, 22).length() == 1 && rail(15, 21).length() == 1 && rail(15, 19).length() == 1
+                && !rail(15, 20).occupied() && rail(15, 22).body() == null && Bonds.group(world, first).length == 2,
+                "a failed collective lift cancels every temporary coupling and gap · " + player.text("Notice"));
+            test.place(x + 15, y + 1, z + 20, "Wood_Hardwood_Planks", UP);
+            test.expect(Bonds.join(world, second, middle) == 1 && Bonds.join(world, middle, third) == 1,
+                "bridge two reserved bogies with one glued deck");
+            player.click("Whole");
+        });
+        test.later(34, () -> {
+            test.expect(player.text("Notice").startsWith("Assembled 2 carriages") && rail(15, 22).length() == 4
+                    && rail(15, 20).spacer() && Math.abs(rail(15, 21).buddy()) == 2 && rail(15, 22).body() != null
+                    && rail(15, 23).length() == 1 && rail(15, 23).body() == null,
+                "join three paid bogies under two decks without touching a neighbour · " + player.text("Notice"));
+            player.click("Whole");
+        });
+        test.later(39, () -> {
+            test.expect(player.text("Notice").startsWith("Returned 2 carriages") && !rail(15, 20).occupied()
+                && rail(15, 19).buddy() == 0 && rail(15, 21).buddy() == 0 && Bonds.group(world, second).length == 3,
+                "lowering both decks releases only the shared span · " + player.text("Notice"));
+            player.click("Mark");
+        });
+        test.later(44, () -> {
+            player.dismiss();
+            Bonds.release(world, first);
+            Bonds.release(world, second);
+            for (int k = 19; k <= 23; k++) {
+                for (int h = 2; h >= 1; h--) Blocks.place(world, x + 15, y + h, z + k, "air", UP);
+                if (k != 20) use(15, k, false, true, RECOVERED);
+                if (k <= 20 || k == 23) place(15, k, "air");
+            }
+        });
+        test.later(49, () -> track(15, 20, STOP, NORTH));
+        test.later(54, then);
     }
 
     private void portable(PretendPlayer player, Runnable finish) {
