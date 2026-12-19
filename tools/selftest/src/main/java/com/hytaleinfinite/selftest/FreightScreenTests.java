@@ -53,7 +53,10 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
             "place a standalone stock reader in reach of a linked vault");
     }
 
-    private void fill() {
+    private void fill(java.util.UUID owner) {
+        var reader = Freight.at(world, x + 21, y, z + 6);
+        var supply = Freight.at(world, x + 24, y + 1, z + 6);
+        test.expect(reader.pair(owner) && supply.pair(owner), "join both stations to public channel one");
         ItemVault stock = vault();
         if (!test.expect(stock != null, "the stock ledger fixture has its vault")) {
             return;
@@ -91,7 +94,7 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
             screens.checkFeed("empty stock ledger", open(viewer), false);
             test.expect(FreightScreen.open(viewer, BlockModule.getBlockEntity(world, x + 24, y, z + 6)) == null
                 && FreightScreen.open(viewer, null) == null, "the ledger rejects a Packager and a missing block");
-            fill();
+            fill(viewer.getUuid());
         });
         test.step(55, () -> {
             var page = open(InstrumentSnapshot.viewer());
@@ -130,7 +133,7 @@ record FreightScreenTests(SelfTest test, World world, ScreenTests screens, int x
         player.stand(x + 21.5, y + 1, z + 4.5);
         test.later(3, this::build);
         test.later(10, () -> {
-            fill();
+            fill(player.ref().getUuid());
             var page = open(player.ref());
             if (!test.expect(page != null && vault() != null, "the player can open the freight ledger")) {
                 clear();

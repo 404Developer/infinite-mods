@@ -74,8 +74,8 @@ record StockKeeperTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(useBurner(actor), "empty F at a burner routes to its single adjacent ledger");
         });
         test.later(10, () -> {
-            test.expect(visitor.hasPage() && visitor.text("Network").equals("6"),
-                "the burner opens the adjacent stock ledger on channel six");
+            test.expect(visitor.hasPage() && visitor.text("Network").equals("K6"),
+                "the burner opens the adjacent stock ledger on its own channel K6");
             if (visitor.hasPage()) visitor.dismiss();
         });
         test.later(15, () -> {
@@ -98,7 +98,7 @@ record StockKeeperTests(SelfTest test, World world, int x, int y, int z) {
                     "the seated shopkeeper has a single noncollectible cap");
             });
             test.later(8, () -> {
-                test.expect(visitor.hasPage() && visitor.text("Network").equals("6"), "a seated chicken can serve the same shop");
+                test.expect(visitor.hasPage() && visitor.text("Network").equals("K6"), "a seated chicken can serve the same shop");
                 if (visitor.hasPage()) visitor.dismiss();
                 if (npc.isValid()) store.removeEntity(npc, RemoveReason.REMOVE);
             });

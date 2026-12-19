@@ -66,9 +66,10 @@ record WorldStockTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void setup(World peer, Runnable finish) {
-        test.expect(vault(world).insert(LOT.withQuantity(3), false) == 3 && count(LOT) == 3, "three marked bars locally");
+        test.expect(link(world).pair(OWNER) && vault(world).insert(LOT.withQuantity(3), false) == 3 && count(LOT) == 3,
+            "share three marked bars locally on a numbered network");
         on(peer, () -> vault(peer).insert(LOT.withQuantity(9), false) == 9
-                && vault(peer).insert(new ItemStack(IRON, 4), false) == 4 && link(peer).togglePrivate(OWNER),
+                && vault(peer).insert(new ItemStack(IRON, 4), false) == 4 && link(peer).pair(OWNER) && link(peer).togglePrivate(OWNER),
             "lock a second supply with nine matching bars and four unmarked bars", () -> test.later(22, () -> {
                 test.expect(count(LOT) == 3 && count(new ItemStack(IRON)) == 0, "a public link cannot read another world's private supply");
                 var reader = link(world);
@@ -131,7 +132,7 @@ record WorldStockTests(SelfTest test, World world, int x, int y, int z) {
         var request = Freight.at(world, x - 2, y, z);
         var line = new ItemStack(IRON, 2);
         request.address("Machine shop");
-        test.expect(request.togglePrivate(OWNER) && request.order(line) && FreightSystem.trigger(world, x - 2, y, z)
+        test.expect(request.pair(OWNER) && request.togglePrivate(OWNER) && request.order(line) && FreightSystem.trigger(world, x - 2, y, z)
             && !FreightSystem.trigger(world, x - 2, y, z), "trigger a private stock requester exactly once");
         // Hold the peer's task queue for one short pulse. Never wait on the originating world.
         // The timeout also releases the peer if the test aborts before the falling edge.

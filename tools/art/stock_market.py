@@ -223,7 +223,7 @@ def machine(kind, name, make, bounds):
     if name in ("Sale_Table", "Parcel_Filter"):
         data["Tags"] = {"Infinite": ["ItemPort"]}
     data["BlockType"] = {
-        "BlockEntity": {"Components": {"KineticStockMarket": {"Kind": kind}}},
+        "BlockEntity": {"Components": {"KineticStockMarket": {"Kind": kind, **({"NewStockGroup": True} if kind == 0 else {})}}},
         "ParticleColor": "#B21E1E" if name == "Sale_Table" else "#123D8F",
         "InteractionHitboxType": "Kinetic_" + name,
         "State": {"Definitions": states},

@@ -168,8 +168,13 @@ final class LogisticsCompletionTests {
     }
 
     private void configure() {
-        for (int i : new int[]{3, 7}) Freight.at(world, x + i, y + 2, z + 7).cycleNetwork(NETWORK - 1);
+        for (int i : new int[]{3, 7}) {
+            var link = Freight.at(world, x + i, y + 2, z + 7);
+            test.expect(link.pair(OWNER), "connect the supplier to numbered stock");
+            link.cycleNetwork(NETWORK - 1);
+        }
         var requester = freight(5, 10);
+        test.expect(requester.pair(OWNER), "connect the requester to numbered stock");
         requester.cycleNetwork(NETWORK - 1);
         requester.address(MAIL);
         freight(16, 6).address(MAIL);

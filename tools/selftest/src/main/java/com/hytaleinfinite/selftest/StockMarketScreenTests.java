@@ -144,7 +144,7 @@ record StockMarketScreenTests(SelfTest test, World world, ScreenTests screens, i
             player.click("Add");
         });
         test.later(8, () -> {
-            test.expect("81".equals(player.text("Target")) && "16".equals(player.text("Network"))
+            test.expect("81".equals(player.text("Target")) && "K16".equals(player.text("Network"))
                 && "2".equals(player.text("Address")) && "Pulse".equals(player.text("ModeText"))
                 && player.slots("Product").equals(List.of("3 " + GOODS)) && player.seen().contains("#Selected0"),
                 "the owner sets a template, raises the target by seventeen and selects the route and trigger");

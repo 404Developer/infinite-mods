@@ -83,8 +83,10 @@ final class StockTuningTests {
             }
             Blocks.place(world, at.x + rear.dx, y, at.z + rear.dz, ItemVault.BLOCK, UP);
         }
-        Blocks.place(world, x, y, z + 10, LINK, UP);
-        Freight.at(world, x, y, z + 10).cycleNetwork(6);
+        place(new ItemStack(LINK), new Vector3i(x, y, z + 10), null, false);
+        place(new ItemStack(LINK), new Vector3i(x - 1, y, z + 10), null, false);
+        place(new ItemStack(REQUESTER), new Vector3i(x - 2, y, z + 10), null, false);
+        place(new ItemStack(GAUGE), new Vector3i(x - 3, y, z + 10), null, false);
     }
 
     private ItemStack mark(PretendPlayer visitor, String id, int expected) {
@@ -120,8 +122,13 @@ final class StockTuningTests {
 
     private void install(PretendPlayer visitor) {
         var reader = Freight.at(world, x, y, z + 10);
-        test.expect(reader.pair(visitor.ref().getUuid()) && reader.networkLabel().equals("K7") && reader.stockGroup() != null,
-            "start a distinct paired network without changing the channel");
+        var fresh = java.util.stream.Stream.of(reader.stockGroup(),
+            Freight.at(world, x - 1, y, z + 10).stockGroup(), Freight.at(world, x - 2, y, z + 10).stockGroup(),
+            StockMarket.at(world, x - 3, y, z + 10).stockGroup()).filter(java.util.Objects::nonNull).distinct().count();
+        test.expect(fresh == 4 && reader.networkLabel().equals("K1") && !reader.locked(),
+            "each blank link, requester and gauge starts a separate group even for one builder");
+        reader.cycleNetwork(6);
+        test.expect(reader.networkLabel().equals("K7"), "the number can change within a paired group");
         var held = mark(visitor, LINK, 7);
         var store = actor.getStore();
         for (int i = 0; i < FACES.size(); i++) {
@@ -159,6 +166,11 @@ final class StockTuningTests {
         }
         var cancelled = Freight.at(world, x + 3, y, z + 10);
         test.expect(cancelled.network() == 1 && cancelled.configurable(other), "a cancelled placement cannot claim a later block");
+        test.expect(cancelled.stockGroup() != null && cancelled.pair(owner) && cancelled.stockGroup() == null,
+            "a separate blank placement can opt in to public numbered stock");
+        var numbered = Freight.CODEC.decode(Freight.CODEC.encode(cancelled, info), info);
+        test.expect(numbered.stockGroup() == null && numbered.networkLabel().equals("1"),
+            "a saved numbered channel remains public when reloaded");
         cancelled.cycleNetwork(6);
         test.expect(cancelled.ledger(world, x + 3, y, z + 10).isEmpty() && cancelled.pair(owner)
             && cancelled.network() == reader.network() && !cancelled.stockGroup().equals(reader.stockGroup())
@@ -209,6 +221,9 @@ final class StockTuningTests {
             }
         });
         motion.setMovementStates(stance);
+        test.expect(gauge.panel(1).stockGroup() != null && !gauge.stockGroup().equals(gauge.panel(1).stockGroup())
+            && gauge.stockGroup().equals(gauge.panel(2).stockGroup()),
+            "an extra blank gauge gets a separate group while a preset panel keeps the copied group");
         if (!test.expect(gauge.panelCount() == 4 && gauge.contents().equals(List.of(new ItemStack(GAUGE, 3)))
             && !gauge.canDismantle(), "a full plate returns three extra gauges on break")) return;
         hand.setItemStackForSlot(slot, new ItemStack("Ingredient_Bar_Iron"), false);

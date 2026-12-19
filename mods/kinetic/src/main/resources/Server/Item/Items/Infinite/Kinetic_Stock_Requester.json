@@ -72,7 +72,8 @@
     "BlockEntity": {
       "Components": {
         "KineticFreight": {
-          "Kind": 5
+          "Kind": 5,
+          "NewStockGroup": true
         }
       }
     },

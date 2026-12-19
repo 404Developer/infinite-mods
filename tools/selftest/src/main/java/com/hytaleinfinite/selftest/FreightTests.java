@@ -122,7 +122,7 @@ final class FreightTests {
             var request = at(9, 12);
             supply(2, 13, batch(3));
             supply(6, 13, batch(6));
-            test.expect(link(6).togglePrivate(owner) && request.togglePrivate(owner)
+            test.expect(link(6).pair(owner) && request.pair(owner) && link(6).togglePrivate(owner) && request.togglePrivate(owner)
                     && request.order(batch(2)) && press(2, 12) && press(9, 12),
                 "start a direct press and a private request on independent supplies");
         });
@@ -361,10 +361,15 @@ final class FreightTests {
             "both filtered views count one chest exactly once " + when);
     }
 
+    private void numbered(Freight station, int channel) {
+        test.expect(station.pair(new java.util.UUID(13, 211)), "select numbered network " + channel);
+        station.cycleNetwork(channel - 1);
+    }
+
     private void stockFilteredChest() {
-        Freight.at(world, x + 8, y + 2, z + 8).cycleNetwork(FILTERED_NETWORK - 1);
-        Freight.at(world, x + 10, y + 2, z + 10).cycleNetwork(FILTERED_NETWORK - 1);
-        at(9, 7).cycleNetwork(FILTERED_NETWORK - 1);
+        numbered(Freight.at(world, x + 8, y + 2, z + 8), FILTERED_NETWORK);
+        numbered(Freight.at(world, x + 10, y + 2, z + 10), FILTERED_NETWORK);
+        numbered(at(9, 7), FILTERED_NETWORK);
         var near = ItemFilter.at(world, x + 8, y + 1, z + 9);
         var far = ItemFilter.at(world, x + 9, y + 1, z + 10);
         test.expect(near.remember(new ItemStack(IRON, 1)) && far.remember(new ItemStack(IRON, 1))
@@ -422,7 +427,7 @@ final class FreightTests {
 
     private void stock() {
         for (int k : new int[]{13, 14}) {
-            Freight.at(world, x + 14, y + 2, z + k).cycleNetwork(11);
+            numbered(Freight.at(world, x + 14, y + 2, z + k), 12);
         }
         supply(13, 14, new ItemStack(IRON, 7));
         var joined = Freight.at(world, x + 14, y + 2, z + 13);
@@ -432,9 +437,9 @@ final class FreightTests {
         test.expect(!press(14, 13) && Inspector.inspect(world, x + 14, y + 1, z + 13).stream()
             .anyMatch(line -> line.contains("Stock orders only")), "a mounted link prevents empty-hand shipping");
         put(14, 12, SIGNAL);
-        for (int i : new int[]{2, 6}) link(i).cycleNetwork(NETWORK - 1);
+        for (int i : new int[]{2, 6}) numbered(link(i), NETWORK);
         var order = at(3, 14);
-        order.cycleNetwork(NETWORK - 1);
+        numbered(order, NETWORK);
         order.address(11);
         at(3, 11).address("*");
         at(12, 11).address(11);

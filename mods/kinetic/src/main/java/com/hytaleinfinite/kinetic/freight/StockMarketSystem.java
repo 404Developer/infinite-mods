@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.freight;
 
+import com.hypixel.hytale.component.AddReason;
 import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.RemoveReason;
@@ -61,6 +62,14 @@ public final class StockMarketSystem {
 
     public static void start(JavaPlugin plugin) {
         tracker = new BlockTracker(StockMarket.type) {
+            @Override
+            public void onEntityAdded(@Nonnull Ref<ChunkStore> ref, @Nonnull AddReason reason,
+                                      @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {
+                super.onEntityAdded(ref, reason, store, buffer);
+                var station = buffer.getComponent(ref, StockMarket.type);
+                if (station != null) station.initializeGroup();
+            }
+
             @Override
             public void onEntityRemove(@Nonnull Ref<ChunkStore> ref, @Nonnull RemoveReason reason,
                                        @Nonnull Store<ChunkStore> store, @Nonnull CommandBuffer<ChunkStore> buffer) {

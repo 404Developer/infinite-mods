@@ -56,6 +56,8 @@ public final class Freight implements Component<ChunkStore> {
         .append(new KeyedCodec<>("Builder", Codec.STRING),
             (f, v) -> f.builder = v.isEmpty() ? null : UUID.fromString(v), f -> f.builder == null ? "" : f.builder.toString())
         .documentation("Placer allowed to configure this stock station.").add()
+        .append(new KeyedCodec<>("NewStockGroup", Codec.BOOLEAN), (f, v) -> f.newGroup = v, f -> f.newGroup)
+        .documentation("Allocate a separate network when a blank station enters the world.").add()
         .append(new KeyedCodec<>("StockGroup", Codec.STRING),
             (f, value) -> f.group = value.isEmpty() ? null : UUID.fromString(value),
             f -> f.group == null ? "" : f.group.toString())
@@ -131,6 +133,13 @@ public final class Freight implements Component<ChunkStore> {
     @Nullable private UUID owner;
     @Nullable private UUID builder;
     @Nullable UUID group;
+    private boolean newGroup;
+
+    // Component templates can be cloned repeatedly. Allocate only on the live block.
+    void initializeGroup() {
+        if (newGroup && group == null && (kind == LINK || kind == REQUESTER)) group = UUID.randomUUID();
+        newGroup = false;
+    }
     int priority;
     private boolean outlet;
     private String enamel = "";
@@ -521,6 +530,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.mailName = mailName;
         copy.network = network;
         copy.group = group;
+        copy.newGroup = newGroup;
         copy.owner = owner;
         copy.builder = builder;
         for (var category : categories) copy.categories.add(category.copy());

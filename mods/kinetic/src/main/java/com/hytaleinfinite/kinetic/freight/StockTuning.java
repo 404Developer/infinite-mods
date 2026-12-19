@@ -152,7 +152,10 @@ public final class StockTuning implements Resource<EntityStore> {
 
     static void bind(StockMarket m, UUID builder, int channel, ItemStack held) {
         m.builder = builder;
-        if (channel != 0) {
+        if (channel == 0) {
+            // Extra panels mounted on an existing gauge do not pass through the block tracker.
+            if (m.group == null) m.group = UUID.randomUUID();
+        } else {
             m.network = Math.abs(channel);
             m.group = group(held);
             if (channel < 0) {
@@ -221,13 +224,10 @@ public final class StockTuning implements Resource<EntityStore> {
                         && (source.kind() != Freight.REQUESTER || source.group == null))) return;
                 event.setCancelled(true);
                 if (resetGauge) {
-                    if (!gauge.controlsAccess(player.getUuid()) || gauge.pending > 0) {
+                    if (!gauge.leaveGroup(player.getUuid())) {
                         player.sendMessage(Message.raw("Only the owner can disconnect an idle gauge"));
                         return;
                     }
-                    gauge.group = null;
-                    gauge.current = gauge.retry = 0;
-                    gauge.switched = gauge.pulse = false;
                 } else if (!source.pair(player.getUuid())) {
                     player.sendMessage(Message.raw("Only the builder can change an idle network"));
                     return;

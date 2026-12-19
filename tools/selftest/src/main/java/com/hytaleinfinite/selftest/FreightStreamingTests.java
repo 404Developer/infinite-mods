@@ -52,6 +52,12 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
         Blocks.place(world, x + 4, y + 1, z, "Kinetic_Stock_Link", RotationTuple.NONE);
     }
 
+    private void connect() {
+        test.expect(Freight.at(world, x + 4, y + 1, z).pair(new java.util.UUID(92, 1)),
+            "connect the new supply to the numbered network");
+        com.hytaleinfinite.api.world.BlockEntities.markChanged(world, x + 4, y + 1, z);
+    }
+
     private StockMarket gauge() { return StockMarket.at(world, x + 4, y, z - 2); }
 
     private String action(String name) {
@@ -68,6 +74,10 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + 4, y, z - 2, "Kinetic_Factory_Gauge", Direction.UP);
             test.later(4, () -> {
                 ItemVault.at(world, x + 4, y, z + 1).insert(new ItemStack("Ingredient_Stick", 5), false);
+                connect();
+                var owner = new java.util.UUID(92, 1);
+                test.expect(gauge().leaveGroup(owner),
+                    "connect the gauge to the numbered network");
                 action("Sample");
                 action("Scope");
                 action("Enable");
@@ -118,14 +128,20 @@ record FreightStreamingTests(SelfTest test, World world, int x, int y, int z) {
         load(() -> {
             // A forced section removal in the scratch world discards its unsaved block data.
             if (Freight.at(world, x, y, z) == null) build();
-            if (Freight.at(world, x + 4, y + 1, z) == null) supplier();
+            boolean rebuilt = Freight.at(world, x + 4, y + 1, z) == null;
+            if (rebuilt) supplier();
             test.later(4, () -> {
+                if (rebuilt) connect();
                 var vault = ItemVault.at(world, x + 4, y, z + 1);
                 vault.extract(5, s -> true, false);
                 vault.insert(new ItemStack("Ingredient_Stick", 7), false);
             });
             test.later(38, () -> {
-                test.expect(!gauge().incomplete() && gauge().current() == 7, "a returning network automatically measures live stock again");
+                var link = Freight.at(world, x + 4, y + 1, z);
+                test.expect(link.stockGroup() == null && link.network() == 1,
+                    "preserve an explicit public network across unload · " + link.networkLabel() + " · rebuilt " + rebuilt);
+                test.expect(!gauge().incomplete() && gauge().current() == 7, "a returning network automatically measures live stock again · "
+                    + gauge().status() + " · " + gauge().current() + " · " + gauge().networkLabel() + " · " + link.ledger(world, x + 4, y + 1, z));
                 ItemVault.at(world, x + 4, y, z + 1).extract(7, s -> true, false);
                 for (var offset : new int[][] {{1, 0}, {0, 0}, {0, 1}, {0, -2}})
                     test.place(x + 4, y + offset[0], z + offset[1], "air", Direction.UP);

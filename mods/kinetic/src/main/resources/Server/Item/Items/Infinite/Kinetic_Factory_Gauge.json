@@ -72,7 +72,8 @@
     "BlockEntity": {
       "Components": {
         "KineticStockMarket": {
-          "Kind": 0
+          "Kind": 0,
+          "NewStockGroup": true
         }
       }
     },

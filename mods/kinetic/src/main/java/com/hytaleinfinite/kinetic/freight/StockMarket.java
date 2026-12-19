@@ -51,6 +51,8 @@ public final class StockMarket implements Component<ChunkStore> {
             .append(new KeyedCodec<>("Builder", Codec.STRING),
                 (m, v) -> m.builder = v.isEmpty() ? null : UUID.fromString(v), m -> m.builder == null ? "" : m.builder.toString())
             .documentation("Placer of a gauge on a shared stock network.").add()
+            .append(new KeyedCodec<>("NewStockGroup", Codec.BOOLEAN), (m, v) -> m.newGroup = v, m -> m.newGroup)
+            .documentation("Allocate a separate network when a blank station enters the world.").add()
             .append(new KeyedCodec<>("StockGroup", Codec.STRING),
                 (m, value) -> m.group = value.isEmpty() ? null : UUID.fromString(value),
                 m -> m.group == null ? "" : m.group.toString())
@@ -169,6 +171,13 @@ public final class StockMarket implements Component<ChunkStore> {
     @Nullable UUID owner;
     @Nullable UUID builder;
     @Nullable UUID group;
+    private boolean newGroup;
+
+    // Component templates can be cloned repeatedly. Allocate only on the live block.
+    void initializeGroup() {
+        if (newGroup && group == null && (kind == GAUGE)) group = UUID.randomUUID();
+        newGroup = false;
+    }
     long register;
     int network = 1;
     int address = 1;
@@ -328,6 +337,16 @@ public final class StockMarket implements Component<ChunkStore> {
         return owner == null && !locked && pending == 0 && waiting == 0 && cargo.isEmpty() && inserts.isEmpty();
     }
 
+    @Nullable public UUID stockGroup() { return group; }
+
+    public boolean leaveGroup(UUID player) {
+        if (kind != GAUGE || group == null || !controlsAccess(player) || pending > 0) return false;
+        group = null;
+        current = retry = 0;
+        switched = pulse = false;
+        return true;
+    }
+
     public boolean controlsAccess(UUID player) {
         UUID manager = builder == null ? owner : builder;
         return player != null && (manager == null || manager.equals(player));
@@ -454,6 +473,7 @@ public final class StockMarket implements Component<ChunkStore> {
         m.builder = builder;
         m.network = network;
         m.group = group;
+        m.newGroup = newGroup;
         m.address = address;
         m.mailName = mailName;
         m.target = target;

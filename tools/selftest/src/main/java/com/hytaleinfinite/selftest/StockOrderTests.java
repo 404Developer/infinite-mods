@@ -169,6 +169,7 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(link.togglePrivate(playerId) && Freight.at(world, x, y + 1, z).togglePrivate(playerId),
             "return both test links to the public channel");
         Blocks.place(world, x - 2, y, z, "Kinetic_Stock_Requester", RotationTuple.NONE);
+        test.expect(requester().pair(playerId), "join the public ledger from the fresh requester");
         player.open(FreightScreen.open(player.ref(), BlockModule.getBlockEntity(world, x - 3, y, z)));
         test.later(4, () -> {
             player.type("Search", STICK);

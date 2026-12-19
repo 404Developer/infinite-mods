@@ -211,7 +211,12 @@ final class AdvancedStockTests {
         owner.setItemStackForSlot((short) 1, iron(3));
         owner.setItemStackForSlot((short) 2, new ItemStack("Tool_Hatchet_Iron", 1).withMaxDurability(60).withDurability(23));
         for (int[] link : new int[][]{{3, 9, 16}, {13, 5, 14}, {16, 5, 14}, {23, 7, 13}}) {
-            Freight.at(world, x + link[0], y + 2, z + link[1]).cycleNetwork(link[2] - 1);
+            var source = Freight.at(world, x + link[0], y + 2, z + link[1]);
+            test.expect(source.pair(OWNER), "share stock on a numbered channel");
+            source.cycleNetwork(link[2] - 1);
+        }
+        for (int i : new int[]{3, 11, 19, 23}) {
+            test.expect(station(i).leaveGroup(OWNER), "watch the numbered supplies");
         }
         maximum = copper(1).getItem().getMaxStack();
         supply(3, 10, copper(12));

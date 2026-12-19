@@ -743,7 +743,7 @@ def machine(kind, name, make, bounds):
         data["Tags"] = {"Infinite": ["ItemPort"]}
     use = {"Type": "OpenCustomUI", "Page": {"Id": LEDGER}} if kind == 4 else {"Type": "KineticFreightUse"}
     data["BlockType"] = {
-        "BlockEntity": {"Components": {"KineticFreight": {"Kind": kind}}},
+        "BlockEntity": {"Components": {"KineticFreight": {"Kind": kind, **({"NewStockGroup": True} if kind in (4, 5) else {})}}},
         "State": {"Definitions": states},
         "InteractionHint": "kinetic.interactionHints." + ("stockLedger" if kind == 4 else "freight"),
         "Interactions": {"Use": {"RequireNewClick": True, "Interactions": [use]}},
