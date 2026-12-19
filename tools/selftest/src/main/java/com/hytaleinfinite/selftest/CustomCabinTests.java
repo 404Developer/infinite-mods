@@ -63,7 +63,8 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         new Part(-1, 0, 1, BASALT, UP), new Part(0, 0, 1, STONE, UP), new Part(1, 0, 1, BASALT, WEST),
         new Part(0, 1, -1, BASALT, SOUTH), new Part(0, 2, -1, STONE, EAST),
         new Part(0, 3, -1, BASALT, WEST), new Part(0, 3, 0, ANCHOR, UP),
-        new Part(0, 4, -1, STONE, NORTH), new Part(1, -1, 1, STONE, WEST), new Part(1, -2, 1, BASALT, SOUTH));
+        new Part(0, 4, -1, STONE, NORTH), new Part(1, -1, 1, STONE, WEST), new Part(1, -2, 1, BASALT, SOUTH),
+        new Part(-1, 1, 1, "Furniture_Crude_Torch", UP), new Part(1, 1, 1, "Deco_Lantern", UP));
 
     private static final List<Part> WIDE = wide();
 
@@ -72,7 +73,8 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         for (int dx = -3; dx < -1; dx++)
             for (int dz = -1; dz <= 1; dz++) parts.add(new Part(dx, 0, dz, STONE, EAST));
         parts.add(new Part(-3, 0, 2, BASALT, UP));
-        parts.add(new Part(-3, 1, 2, CHEST, UP));
+        parts.add(new Part(-3, 1, 2, BASALT, UP));
+        parts.add(new Part(-3, 2, 2, CHEST, UP));
         for (int h = 1; h <= 3; h++) parts.add(new Part(-3, h, -1, h == 3 ? ANCHOR : BASALT, h == 3 ? UP : SOUTH));
         return List.copyOf(parts);
     }
@@ -136,7 +138,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
         test.step(at(300), () -> {
             car.arrived(LOW);
             long roof = car.pos(0, LOW + 3, 0);
-            test.expect(Bonds.release(world, roof) == (car.outer() ? 34 : 19) && car.parts.stream().allMatch(part -> {
+            test.expect(Bonds.release(world, roof) == (car.outer() ? 37 : 21) && car.parts.stream().allMatch(part -> {
                 long cell = car.pos(LOW, part);
                 return Bonds.group(world, cell).length == 1 && part.id.equals(id(cell));
             }), "the returned assembly releases from its roof without losing blocks");
@@ -218,9 +220,9 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             if (outer()) test.expect(Bonds.join(world, pos(-3, LOW, -1), pos(-3, LOW + 3, -1)) == 3,
                 "select the outer column beyond the original cabin boundary");
             if (outer()) {
-                var storage = BlockMotion.storage(world, pos(-3, LOW + 1, 2));
-                test.expect(storage != null && Bonds.join(world, pos(-3, LOW, 2), pos(-3, LOW + 1, 2)) == 1,
-                    "fasten a chest directly to a selected basalt floor");
+                var storage = BlockMotion.storage(world, pos(-3, LOW + 2, 2));
+                test.expect(storage != null && Bonds.join(world, pos(-3, LOW, 2), pos(-3, LOW + 2, 2)) == 2,
+                    "fasten a chest to an upper basalt shelf above the selected floor");
                 if (storage != null) storage.setItemStackForSlot((short) 4, GOODS, false);
             }
             if (parts != CORNER) {
@@ -230,6 +232,9 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             }
             if (parts != CORNER) test.expect(Bonds.join(world, pos(0, LOW + 3, -1), pos(0, LOW + 4, -1)) == 1
                 && Bonds.join(world, pos(1, LOW - 2, 1), pos(1, LOW, 1)) == 2, "extend a glued post above the roof and hang two blocks below the deck");
+            if (parts != CORNER) for (int side : new int[]{-1, 1})
+                test.expect(Bonds.join(world, pos(side, LOW, 1), pos(side, LOW + 1, 1)) == 1,
+                    "bond the lamp to its moving support at " + side);
             test.expect(bonded(LOW), "exact selected faces are connected to the control at " + cx);
             if (outer()) test.expect(KineticSource.set(world, cx - 4, y + DRUM, cz - 1, 64), "drive the outer pulley");
             test.expect(KineticSource.set(world, cx - 1, y + DRUM, cz, 64), "power the custom cabin at " + cx);
@@ -387,7 +392,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
             var type = registry.getComponentType("KineticElevatorStop");
             boolean loaded = CabinGlueTests.reload(world, pulley, registry.getComponentType("KineticElevator"), null);
             for (Part p : parts) {
-                if (!p.id.equals(ANCHOR) && !p.id.equals(CHEST)) loaded &= CabinGlueTests.reload(world, pos(h, p), type, null);
+                if (p.layer == 0 || p.custom()) loaded &= CabinGlueTests.reload(world, pos(h, p), type, null);
             }
             test.expect(loaded, "reload the drive, controls, platform and every disguised block through their save codecs");
         }
@@ -470,7 +475,7 @@ record CustomCabinTests(SelfTest test, World world, int x, int y, int z) {
                 }
             }
             if (outer()) {
-                var store = BlockMotion.storage(world, pos(-3, h + 1, 2));
+                var store = BlockMotion.storage(world, pos(-3, h + 2, 2));
                 if (store == null || !GOODS.equals(store.getItemStack((short) 4))) errors.add("missing goods in slot four");
             }
             if (!bonded(h)) errors.add("broken bonds");

@@ -224,13 +224,19 @@ final class ElevatorCabin {
             && Math.abs(b.max.x - 1) < 1e-7 && Math.abs(b.max.y - 1) < 1e-7 && Math.abs(b.max.z - 1) < 1e-7;
     }
 
-    /** A closed single-cell store needs a real panel or a full tile of the selected floor. */
+    /** A closed single-cell store needs a real panel or a full supporting tile in the moving load. */
     static boolean storage(World world, long pos) {
         var block = Elevators.type(world, pos);
         long floor = BlockPos.offset(pos, Direction.DOWN);
         return BlockMotion.storageCapacity(block) > 0
             && (Elevators.PLATFORM.equals(Elevators.id(world, floor)) || full(world, floor))
             && BlockMotion.storage(world, pos) != null;
+    }
+
+    static boolean decoration(World world, long pos) {
+        var type = Elevators.type(world, pos);
+        return BlockMotion.fixture(type) && !BlockMotion.registered(Blocks.withoutState(type).getId())
+            && BlockMotion.carryable(world, pos);
     }
 
     /** The cabin gate has a transient shaft link. Powered controls need a full settings snapshot. */

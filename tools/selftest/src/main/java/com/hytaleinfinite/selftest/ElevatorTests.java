@@ -312,6 +312,7 @@ final class ElevatorTests {
         cargo.put(0, HIGH + 1, -1, "Rock_Basalt");
         protectedLoad.put(-1, LOW, -1, ADHESIVE);
         protectedLoad.put(-1, LOW + 1, -1, CHEST);
+        protectedLoad.put(-1, LOW + 2, -1, STONE);
     }
 
     private void configure() {
@@ -411,7 +412,7 @@ final class ElevatorTests {
 
     private void unloadChest() {
         var shaft = protectedLoad;
-        shaft.check(LOW, "a glued inventory prevents departure");
+        shaft.check(LOW, "a low ceiling prevents departure above a loaded chest");
         var port = ItemLookup.find(world, shaft.cx - 1, y + LOW + 1, shaft.cz - 1, Direction.UP);
         var stack = port == null ? null : port.extract(10, s -> STONE.equals(s.getItemId()), false);
         test.expect(!ItemStack.isEmpty(stack) && stack.getQuantity() == 3 && shaft.count(-1, -1, CHEST) == 1
@@ -420,6 +421,7 @@ final class ElevatorTests {
         // Remove the first destination while blocked. The second request must still mean the same height.
         shaft.put(2, HIGH + 1, 0, "air");
         shaft.put(2, HIGH, 0, "air");
+        shaft.put(-1, LOW + 2, -1, "air");
         shaft.put(-1, LOW + 1, -1, "air");
         shaft.put(-1, LOW, -1, "air");
     }

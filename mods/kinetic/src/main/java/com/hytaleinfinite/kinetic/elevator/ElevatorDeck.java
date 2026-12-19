@@ -130,7 +130,7 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
             if (height(state(world, pos)) != step - y * STEPS) {
                 return "Remove new panels and reset with a crouching wrench";
             }
-            if (!usable(pos, false) || attached(pos, dy, carries(load, bit, 1))) {
+            if (!usable(pos, false) || attached(pos, dy, load)) {
                 return "Clear attachments or repair the platform";
             }
             for (int h = low; h <= high; h++) {
@@ -149,8 +149,19 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 }
                 long from = BlockPos.offset(pos, 0, h, 0);
                 String block = id(world, from);
-                if (h == 1 && BlockMotion.storageCapacity(type(world, from)) > 0) {
-                    if (!ElevatorCabin.storage(world, from)) return "Close the chest and set it directly on the cabin floor";
+                if (BlockMotion.storageCapacity(type(world, from)) > 0) {
+                    if (!included(load, BlockPos.offset(from, Direction.DOWN)) || !ElevatorCabin.storage(world, from))
+                        return "Close the chest and include a full block beneath it";
+                } else if (ElevatorCabin.decoration(world, from)) {
+                    boolean supported = false;
+                    for (var side : Direction.ALL) {
+                        long backing = BlockPos.offset(from, side);
+                        if (included(load, backing) && BlockMotion.attachedTo(world, from, backing)) {
+                            supported = true;
+                            break;
+                        }
+                    }
+                    if (!supported) return "Include the block supporting each lamp or decoration";
                 } else if (GATE.equals(block)) {
                     ElevatorStop door = ElevatorStop.at(world, from);
                     if (door == null || door.link != pulley || !ElevatorCabin.movable(world, from)) {
@@ -167,7 +178,7 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                         && !GATE.equals(block) && !MountedControl.handles(block) && ElevatorCabin.full(world, from)) {
                     custom.set(CabinCells.slot(bit, h));
                 }
-                if (!usable(from, false) || attached(from, 0, false)) {
+                if (!usable(from, false) || attached(from, 0, load)) {
                     return "Use intact building blocks for the cabin and remove attachments";
                 }
                 if (dy == 0) {
@@ -248,7 +259,13 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
         return !empty || data == null || !data.hasBlockComponents(index);
     }
 
-    private boolean attached(long pos, int floorShift, boolean carriesAbove) {
+    private boolean included(BitSet load, long cell) {
+        int bit = CabinCells.column(BlockPos.x(cell) - BlockPos.x(center), BlockPos.z(cell) - BlockPos.z(center));
+        int h = BlockPos.y(cell) - BlockPos.y(center);
+        return bit >= 0 && CabinCells.within(h) && load.get(CabinCells.slot(bit, h));
+    }
+
+    private boolean attached(long pos, int floorShift, BitSet load) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         BlockType moving = Blocks.type(world, x, y, z);
         for (BlockFace face : BlockFace.VALUES) {
@@ -258,7 +275,8 @@ record ElevatorDeck(World world, long pulley, long center, CabinFloor floor, @Nu
                 continue;
             }
             BlockType near = Blocks.type(world, bx, by, bz);
-            if (carriesAbove && by == y + 1 && ElevatorCabin.storage(world, BlockPos.pack(bx, by, bz))) continue;
+            // Every selected neighbour is checked independently, including its support and storage.
+            if (included(load, BlockPos.pack(bx, by, bz))) continue;
             if (near == null || near.isUnknown()
                 || near.hasSupport() && BlockMotion.dependsOn(near, Blocks.rotation(world, bx, by, bz).index(), face, moving)) {
                 return true;
