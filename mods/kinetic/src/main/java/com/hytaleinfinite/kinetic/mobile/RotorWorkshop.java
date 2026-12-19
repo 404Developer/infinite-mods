@@ -24,6 +24,8 @@ import static com.hytaleinfinite.kinetic.mobile.MobileWorkshop.*;
 /** Follow a rotating tool tip between physical stops. Keep payment and cargo on the real blocks. */
 public final class RotorWorkshop {
     private final List<Pass> tools = new ArrayList<>();
+    private final List<Pass> sockets = new ArrayList<>();
+    private final List<MobileTool> connected = new ArrayList<>();
     private final LongSet frame;
     private final long[] boxes;
     private final LongArrayList controls = new LongArrayList();
@@ -35,7 +37,8 @@ public final class RotorWorkshop {
         for (long cell : cells) {
             String block = id(world, cell);
             if (LinearMotion.CONTROL.equals(block)) controls.add(cell);
-            if (head(block) && !socket(block)) tools.add(new Pass(cell, MountedMachines.operation(block), face(world, cell)));
+            if (head(block)) (socket(block) ? sockets : tools).add(
+                new Pass(cell, MountedMachines.operation(block), face(world, cell)));
             var device = BlockMotion.activeStorage(block);
             if (device != null) {
                 var rotation = Blocks.rotation(world, BlockPos.x(cell), BlockPos.y(cell), BlockPos.z(cell));
@@ -52,15 +55,89 @@ public final class RotorWorkshop {
     public static RotorWorkshop create(World world, long[] cells) {
         for (long cell : cells) if (head(id(world, cell)) || BlockMotion.activeStorage(id(world, cell)) != null) {
             var rotor = new RotorWorkshop(world, cells);
-            return rotor.tools.isEmpty() ? null : rotor;
+            return rotor.tools.isEmpty() && rotor.sockets.isEmpty() ? null : rotor;
         }
         return null;
+    }
+
+    /** Windmill blocks sit at their starting cells under the displays. Stop on a grid
+     * alignment and project the port and the occupied cells, never copies of the cargo. */
+    public double alignment(double angle) {
+        if (sockets.isEmpty()) return Double.NaN;
+        double quarter = Math.PI / 2;
+        if (!Double.isFinite(previous)) {
+            double nearest = Math.rint(angle / quarter) * quarter;
+            return Math.abs(angle - nearest) < 1e-6 ? nearest : Double.NaN;
+        }
+        double change = Math.IEEEremainder(angle - previous, Math.TAU);
+        if (Math.abs(change) < 1e-9) return Double.NaN;
+        double start = angle - change;
+        double stop = change > 0 ? Math.floor(start / quarter + 1e-9) + 1 : Math.ceil(start / quarter - 1e-9) - 1;
+        return (stop * quarter - angle) * Math.signum(change) <= 1e-9 ? stop * quarter : Double.NaN;
+    }
+
+    public boolean dock(World world, long pivot, Direction axis, double angle, BooleanSupplier attached) {
+        var rotation = new Matrix3d();
+        turn(rotation, axis.axis(), angle);
+        var occupied = new LongOpenHashSet(frame);
+        for (var it = frame.iterator(); it.hasNext();) occupied.add(project(pivot, it.nextLong(), rotation));
+        var holds = new ArrayList<MobileHold>(boxes.length);
+        for (long source : boxes) {
+            var hold = MobileHold.onBuild(world, source);
+            if (hold == null || hold.retired || hold.inTransit) {
+                depart();
+                return false;
+            }
+            holds.add(hold);
+        }
+        boolean busy = false;
+        for (Pass port : sockets) {
+            var arm = MobileTool.at(world, port.source);
+            if (!attached.getAsBoolean() || arm == null || !port.name.equals(id(world, port.source))) continue;
+            if (!connected.contains(arm)) {
+                arm.reset();
+                connected.add(arm);
+            }
+            boolean disabled = false;
+            for (var it = controls.iterator(); it.hasNext();) {
+                if (port.name.equals(MotionControl.disabledTool(world, it.nextLong()))) disabled = true;
+            }
+            if (disabled) {
+                arm.reset();
+                continue;
+            }
+            long cell = project(pivot, port.source, rotation);
+            var d = port.normal;
+            var face = cardinal(new Vector3d(d.dx, d.dy, d.dz).mul(rotation));
+            var head = new TrainJobs.Head(cell, port.name, face, arm);
+            var cargo = new Docking.Cargo(holds, () -> {
+                if (!attached.getAsBoolean() || MobileTool.at(world, port.source) != arm) return false;
+                for (int i = 0; i < boxes.length; i++) if (!holds.get(i).attached(world, boxes[i])) return false;
+                return true;
+            }, () -> {
+                for (long box : boxes) changed(world, box);
+            });
+            busy |= TrainDock.pause(world, head, axis, occupied, cargo);
+        }
+        if (!busy) depart();
+        return busy;
+    }
+
+    private static long project(long pivot, long source, Matrix3d rotation) {
+        var step = new Vector3d(BlockPos.x(source) - BlockPos.x(pivot), BlockPos.y(source) - BlockPos.y(pivot),
+            BlockPos.z(source) - BlockPos.z(pivot));
+        return offset(pivot, step.mul(rotation), null);
+    }
+
+    public void depart() {
+        for (var arm : connected) arm.reset();
+        connected.clear();
     }
 
     public void turn(World world, long pivot, int axis, double angle, BooleanSupplier attached) {
         double change = Math.IEEEremainder(angle - previous, Math.TAU);
         previous = angle;
-        if (Double.isFinite(change)) sweep(world, pivot, axis, angle, change, null, LongSet.of(), attached);
+        if (!tools.isEmpty() && Double.isFinite(change)) sweep(world, pivot, axis, angle, change, null, LongSet.of(), attached);
     }
 
     /** Indexed bearings already service the endpoints, including work that must stop the drive. */

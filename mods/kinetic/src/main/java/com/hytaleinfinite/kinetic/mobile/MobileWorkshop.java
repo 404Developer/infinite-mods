@@ -32,6 +32,7 @@ import com.hytaleinfinite.kinetic.machine.MountedMachines;
 import com.hytaleinfinite.kinetic.bearing.Bearings;
 import com.hytaleinfinite.kinetic.glue.Bonds;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import com.hytaleinfinite.kinetic.power.Windmills;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -151,7 +152,8 @@ public final class MobileWorkshop {
                 }
                 // Motion has committed every frame by now. Never unmask a tool between
                 // translating its real block and moving the display over it.
-                if (!GantryDisplays.hidden(world, pos) && !GantryDisplays.mounted(world, pos) && !Bearings.swinging(world, pos)) {
+                if (!GantryDisplays.hidden(world, pos) && !GantryDisplays.mounted(world, pos) && !Bearings.swinging(world, pos)
+                        && !Windmills.carries(world, pos)) {
                     Blocks.setState(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), tool.pose(world.getTick()));
                 }
                 if (world.getTick() >= tool.until) {

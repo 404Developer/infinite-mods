@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.motion.GantryDisplays;
+import com.hytaleinfinite.kinetic.power.Windmills;
 import java.util.function.BooleanSupplier;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
@@ -117,7 +118,7 @@ public final class TrainDock {
     }
 
     private static boolean moving(World world, long pos) {
-        return GantryDisplays.hidden(world, pos) || GantryDisplays.mounted(world, pos);
+        return GantryDisplays.hidden(world, pos) || GantryDisplays.mounted(world, pos) || Windmills.carries(world, pos);
     }
 
     private static int pulse(World world, long rear, Direction side, LongSet frame,

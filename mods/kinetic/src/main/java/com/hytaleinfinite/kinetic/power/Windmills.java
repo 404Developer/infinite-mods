@@ -160,12 +160,17 @@ public final class Windmills {
         var status = face == null ? WindmillRotor.Status.CHANGED : mill.rotor.run(world, pivot, face, mill);
         switch (status) {
             case RUNNING -> KineticSource.set(world, x, y, z, speed(mill.sailCount(), mill.clockwise));
+            case DOCKED -> KineticSource.set(world, x, y, z, 0);
             case CHANGED -> stop(world, x, y, z, mill);
             case UNLOADED -> {
                 WindmillRotor.clear(world, pivot);
                 KineticSource.set(world, x, y, z, 0);
             }
         }
+    }
+
+    public static boolean carries(World world, long source) {
+        return WindmillRotor.carries(world, source);
     }
 
     /** Number of ordinary block displays in an active custom rotor. */
@@ -605,7 +610,7 @@ public final class Windmills {
         BlockEntities.markChanged(world, x, y, z);
         if (mill.isTurning() && mill.startsAt == 0) {
             if (mill.rotor != WindmillRotor.EMPTY) {
-                if (displayed(world, x, y, z) > 0) {
+                if (displayed(world, x, y, z) > 0 && !WindmillRotor.docked(world, BlockPos.pack(x, y, z))) {
                     KineticSource.set(world, x, y, z, speed(mill.sailCount(), mill.clockwise));
                 }
                 return mill.clockwise;
@@ -645,6 +650,7 @@ public final class Windmills {
             int sails = mill.rotor == WindmillRotor.EMPTY ? KineticNetworks.of(world).carriedCount(x, y, z) : mill.sailCount();
             if (mill.rotor != WindmillRotor.EMPTY) {
                 lines.add(displayed(world, x, y, z) == 0 ? "Waiting for the rotor to load"
+                    : WindmillRotor.docked(world, BlockPos.pack(x, y, z)) ? "Docked · waiting for transfer to finish"
                     : "Glued rotor · " + mill.rotorSize() + " blocks · F to put it down");
             }
             lines.add("Sails: " + sails + ", for " + Format.number(Math.abs(speed(sails, false))) + " RPM " + way
