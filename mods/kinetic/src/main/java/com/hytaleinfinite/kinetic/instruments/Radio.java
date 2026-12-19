@@ -233,21 +233,51 @@ final class Radio {
     /** A whole row listens at its rightmost digit. At equal distance the packed position wins. */
     @Nullable
     Message nearest(long to, int channel) {
-        return nearest(to, channel, -1);
+        return closest(to, -1, displayRangeSquared(), data.get(channel));
     }
 
     /** Tubes accept the closest message on any row. Lamps ignore plain text. */
     @Nullable
     Message tube(long to, int channel) {
-        return nearest(to, channel, -2);
+        var direct = grouped.get(to);
+        return direct == null ? closest(to, -2, displayRangeSquared(), data.get(channel))
+            : closest(to, -2, Long.MAX_VALUE, direct);
     }
 
-    /** A board can receive one addressed line over its sign's general programme. */
-    @Nullable
-    Message nearest(long to, int channel, int line) {
-        var direct = line == -1 ? null : grouped.get(to);
-        long limit = direct == null ? displayRangeSquared() : Long.MAX_VALUE;
-        return closest(to, line, limit, direct == null ? data.get(channel) : direct);
+    /** Read both programmes in row order so a directly addressed line only covers the rows it writes. */
+    static final class Rows {
+        private final long position;
+        private final long range;
+        private final List<Message> messages;
+        private final Message general;
+        private Message continuation;
+        private int last;
+
+        private Rows(long position, long range, @Nullable List<Message> messages) {
+            this.position = position;
+            this.range = range;
+            this.messages = messages;
+            general = closest(position, 0, range, messages);
+        }
+
+        @Nullable Message read(int line) {
+            var message = line <= DisplayText.LINES ? closest(position, line, range, messages) : null;
+            if (message != null) {
+                continuation = message;
+                last = line;
+                for (int i = 0; i < message.text().length(); i++) {
+                    if (message.text().charAt(i) == '|') last++;
+                }
+            }
+            return line <= last ? continuation : general;
+        }
+    }
+
+    Rows broadcast(long to, int channel) { return new Rows(to, displayRangeSquared(), data.get(channel)); }
+
+    @Nullable Rows overlay(long to) {
+        var links = grouped.get(to);
+        return links == null ? null : new Rows(to, Long.MAX_VALUE, links);
     }
 
     boolean addressedTo(long to, long now) {

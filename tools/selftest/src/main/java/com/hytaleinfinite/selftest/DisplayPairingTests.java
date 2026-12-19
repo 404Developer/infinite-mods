@@ -118,6 +118,35 @@ record DisplayPairingTests(SelfTest test, World world, Vector3i at) {
         test.later(47, () -> {
             test.expect("Pier 7|||".equals(Instrument.at(world, x, y, z).text()),
                 "disconnecting restores the original ink and leaves channel broadcasts off the sign");
+            test.place(link.x, y, z, "air", UP);
+            for (int row = 0; row < 3; row++) test.place(x, y + row, z, Instruments.BOARD, UP);
+            Instruments.configure(world, x, y, z - 1, 1, Instrument.Port.REAR, Instrument.Mode.TEXT, 1, "UP|MID|END", "");
+        });
+        test.later(51, () -> {
+            test.expect(DisplayPairing.select(world, visitor.ref(), at, false), "mark the bottom board in a three-row display");
+            var event = new PlaceBlockEvent(world.getChunkStore(), items.getItemStack(slot), new Vector3i(link), RotationTuple.NONE);
+            store.invoke(ref, event);
+            test.expect(!event.isCancelled() && Blocks.place(world, link.x, y, z, Instruments.LINK, event.getRotation()),
+                "place a private link for a single line");
+        });
+        test.later(55, () -> Instruments.configure(world, link.x, y, z, 1, Instrument.Port.LEFT, Instrument.Mode.TEXT, 2, "MINE", ""));
+        test.later(61, () -> {
+            test.expect("UP".equals(Instrument.at(world, x, y + 2, z).text()) && "MINE".equals(Instrument.at(world, x, y + 1, z).text())
+                && "END".equals(Instrument.at(world, x, y, z).text()),
+                "a direct row overlays the middle of a broadcast and leaves both other rows live");
+            Instruments.configure(world, x, y, z - 1, 1, Instrument.Port.REAR, Instrument.Mode.TEXT, 0, "NEW|MID|LOW", "");
+        });
+        test.later(65, () -> {
+            test.expect("NEW".equals(Instrument.at(world, x, y + 2, z).text()) && "MINE".equals(Instrument.at(world, x, y + 1, z).text())
+                && "LOW".equals(Instrument.at(world, x, y, z).text()),
+                "a whole-board broadcast keeps updating behind a directly addressed line");
+            Instruments.configure(world, link.x, y, z, 1, Instrument.Port.LEFT, Instrument.Mode.TEXT, 0, "ALL|HERE", "");
+        });
+        test.later(70, () -> {
+            test.expect("ALL".equals(Instrument.at(world, x, y + 2, z).text()) && "HERE".equals(Instrument.at(world, x, y + 1, z).text())
+                && Instrument.at(world, x, y, z).text().isEmpty(), "a whole-board private link still owns every row");
+            test.place(x, y + 2, z, "air", UP);
+            test.place(x, y + 1, z, "air", UP);
             items.setItemStackForSlot(slot, before, false);
             head.setRotation(prior);
             for (int i : new int[]{0, 1, 3, 4, 5}) test.place(x + i, y, z, "air", UP);

@@ -104,24 +104,16 @@ final class Displays {
             frame.gather(anchor.pos(), row);
             height += row.getFirst().device().twoLines ? 2 : 1;
         }
-        var general = frame.nearest(anchor.pos(), channel, 0);
+        var broadcast = frame.broadcast(anchor.pos(), channel);
+        var overlay = frame.overlay(anchor.pos());
         int line = 1;
-        Radio.Message continuation = null;
-        int last = 0;
         for (var row = top; row != null; row = adjacent(boards, row, Direction.DOWN)) {
             boolean compact = row.getFirst().device().twoLines;
             Radio.Message upper = null;
             for (int part = 0; part < (compact ? 2 : 1); part++, line++) {
-                var message = line <= DisplayText.LINES ? frame.nearest(anchor.pos(), channel, line) : null;
-                if (message != null) {
-                    // A link addressing this line takes priority over text flowing down from above.
-                    continuation = message;
-                    last = line;
-                    for (int i = 0; i < message.text().length(); i++) {
-                        if (message.text().charAt(i) == '|') last++;
-                    }
-                }
-                var active = line <= last ? continuation : general;
+                var active = broadcast.read(line);
+                var direct = overlay == null ? null : overlay.read(line);
+                if (direct != null) active = direct;
                 if (!compact) show(world, row, active, line, height, anchor);
                 else if (part == 0) upper = active;
                 else compact(world, row, upper, active, line - 1, height, anchor);
