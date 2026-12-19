@@ -285,9 +285,14 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
             int delivered = count(12, 0, STICK);
             test.expect(delivered >= 8 && delivered % 4 == 0 && !player.seen().contains("#TopIdle"),
                 "the supply feeds repeated exact batches into a real chest and its header moves (" + delivered + ")");
+            player.ref().setLanguage("es-ES");
             player.click("Sample0", 0, false);
         });
         test.later(55, () -> {
+            test.expect("Eliminar".equals(player.text("IntakeText")) && "En lista".equals(player.text("ListingText"))
+                && player.text("Status").contains("Elimina todas las entradas"),
+                "the active viewer sees the disposal warning and both supply options in their language");
+            player.ref().setLanguage("en-US");
             test.expect(!side.canExtract() && side.insert(new ItemStack(IRON, 3), false) == 3
                 && crate.sample() == null && bar.getItemStack((short) 1).getQuantity() == 11,
                 "clearing the crate stops even cached ports without paying out a sample");

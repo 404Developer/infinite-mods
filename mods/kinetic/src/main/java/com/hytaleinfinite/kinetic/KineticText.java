@@ -1,10 +1,17 @@
 package com.hytaleinfinite.kinetic;
 
 import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 
 /** Resolve the same strings used by client labels when composing server-side text and search indexes. */
-public final class KineticText {
-    private KineticText() {}
+public record KineticText(PlayerRef viewer) {
+    public String ui(String key) {
+        return get(viewer.getLanguage(), "customUI." + key);
+    }
+
+    public String ui(String key, Object value) {
+        return ui(key).replace("{value}", String.valueOf(value));
+    }
 
     public static String get(String language, String key) {
         var module = I18nModule.get();

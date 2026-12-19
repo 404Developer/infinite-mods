@@ -9,6 +9,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockEntities;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
@@ -19,6 +20,7 @@ import org.joml.Vector3i;
 
 /** The sample is a picture of the selection. It never goes into a player's pockets. */
 public final class FeedPage extends BlockScreen {
+    private final KineticText labels = new KineticText(playerRef);
     public static final String ID = "Kinetic_Feed";
     private final Chute chute;
     private final SupplyCrate crate;
@@ -107,7 +109,7 @@ public final class FeedPage extends BlockScreen {
         ItemStack sample = chute == null ? crate.sample() : chute.sample();
         if (sample == null) {
             preview.removeItemStackFromSlot((short) 0);
-            view.text("#Choice", chute == null ? "Choose an item below" : "Any item");
+            view.text("#Choice", labels.ui(chute == null ? "feed.chooseBelow" : "feed.any"));
         } else {
             preview.setItemStackForSlot((short) 0, sample, false);
             String choice = chute != null && chute.filter() != null ? chute.filter().describe()
@@ -115,11 +117,11 @@ public final class FeedPage extends BlockScreen {
             view.text("#Choice", choice.length() <= 36 ? choice : choice.substring(0, 35) + "…");
         }
         if (chute != null) {
-            view.text("#LimitText", chute.exact() ? "Exactly" : "Up to");
+            view.text("#LimitText", labels.ui(chute.exact() ? "feed.exact" : "feed.upTo"));
             view.text("#Amount", Integer.toString(chute.amount()));
         } else {
-            view.text("#IntakeText", crate.destroysInputs() ? "Delete" : "Reject");
-            view.text("#ListingText", crate.listed() ? "Listed" : "Local");
+            view.text("#IntakeText", labels.ui(crate.destroysInputs() ? "feed.delete" : "feed.reject"));
+            view.text("#ListingText", labels.ui(crate.listed() ? "feed.listed" : "common.local"));
         }
     }
 
@@ -132,17 +134,18 @@ public final class FeedPage extends BlockScreen {
             view.visible("#Top" + i, frame == i);
         }
         if (chute == null) {
-            String source = crate.sample() == null ? "No supply" : crate.listed() ? "Stock Link" : "Local";
-            view.text("#Status", !SupplyCrate.enabled(world) ? "Paused · Creative only"
-                : source + (crate.destroysInputs() ? " · Deletes all inputs" : " · Rejects inputs"));
+            String source = crate.sample() == null ? labels.ui("feed.none")
+                : crate.listed() ? KineticText.get(playerRef.getLanguage(), "items.Kinetic_Stock_Link.name") : labels.ui("common.local");
+            view.text("#Status", !SupplyCrate.enabled(world) ? labels.ui("feed.creative")
+                : labels.ui(crate.destroysInputs() ? "feed.deletes" : "feed.rejects", source));
         } else {
-            view.text("#Status", chute.powered() ? "Paused by signal"
-                : chute.filter() != null && !chute.filter().ready() ? "Set up the filter card first"
-                : chute.gathering() ? "Combining · " + chute.items().getQuantity() + " / " + chute.amount()
-                : chute.falling() ? chute.rising() ? "Lifting" : "Transferring"
-                : !chute.isEmpty() ? "Waiting for space at the outlet"
-                : chute.rising() ? "Fan lift · Drawing from below"
-                : chute.exact() ? "Waiting for a full batch above" : "Ready to pull from above");
+            view.text("#Status", chute.powered() ? labels.ui("common.pausedBySignal")
+                : chute.filter() != null && !chute.filter().ready() ? labels.ui("feed.filter")
+                : chute.gathering() ? labels.ui("feed.combining", chute.items().getQuantity() + " / " + chute.amount())
+                : chute.falling() ? labels.ui(chute.rising() ? "feed.lifting" : "feed.transferring")
+                : !chute.isEmpty() ? labels.ui("feed.space")
+                : chute.rising() ? labels.ui("feed.fan")
+                : labels.ui(chute.exact() ? "feed.full" : "feed.ready"));
         }
     }
 }

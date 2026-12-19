@@ -2,12 +2,12 @@ package com.hytaleinfinite.kinetic.instruments;
 
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.modules.i18n.I18nModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.KineticText;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -18,6 +18,7 @@ import static com.hytaleinfinite.kinetic.instruments.Instruments.*;
 
 /** Draft text belongs to one viewer. Each button edits one property of the live link. */
 final class DisplayDesk extends BlockScreen {
+    private final KineticText labels = new KineticText(playerRef);
     private static final int PAGE_SIZE = 11;
     private static final int LINES_PER_PAGE = 8;
     private int firstLine;
@@ -141,14 +142,13 @@ final class DisplayDesk extends BlockScreen {
             view.visible("#SideLit" + port.ordinal(), port == link.port);
         }
         Instrument.Mode[] modes = Instrument.Mode.values();
-        view.text("#ModePage", "More " + (page + 1) + "/" + Math.ceilDiv(modes.length, PAGE_SIZE));
+        view.text("#ModePage", labels.ui("common.more") + " " + (page + 1) + "/" + Math.ceilDiv(modes.length, PAGE_SIZE));
         for (int i = 0; i < PAGE_SIZE; i++) {
             int choice = page * PAGE_SIZE + i;
             view.visible("#Mode" + i, choice < modes.length);
             if (choice >= modes.length) continue;
             var mode = modes[choice];
-            String title = I18nModule.get().getMessage(playerRef.getLanguage(), "kinetic.customUI.desk.mode" + choice);
-            view.text("#ModeText" + i, title == null ? mode.label : title);
+            view.text("#ModeText" + i, labels.ui("desk.mode" + choice));
             view.visible("#ModeLit" + i, mode == link.mode);
         }
         for (int i = 1; i <= Instrument.CHANNELS; i++) {
@@ -159,21 +159,21 @@ final class DisplayDesk extends BlockScreen {
             view.text("#LineText" + i, Integer.toString(firstLine + i));
             view.visible("#LineLit" + i, firstLine + i == link.line);
         }
-        String normal = link.mode == Instrument.Mode.TEXT ? "Blank" : "Digits";
+        String normal = labels.ui(link.mode == Instrument.Mode.TEXT ? "address.blank" : "desk.digits");
         boolean arrivals = link.mode == Instrument.Mode.ARRIVALS;
-        if (arrivals) normal = "Train * / Station *";
+        if (arrivals) normal = labels.ui("desk.arrivals");
         view.text("#Normal", link.caption.isEmpty() ? normal : clip(link.caption));
-        view.text("#High", link.litCaption.isEmpty() ? (arrivals ? "Destination *" : "Same as normal") : clip(link.litCaption));
+        view.text("#High", link.litCaption.isEmpty() ? labels.ui(arrivals ? "desk.destination" : "desk.same") : clip(link.litCaption));
         view.text("#Count", draft.length() + " / " + DisplayText.LIMIT);
         if (link.mode == Instrument.Mode.PLUGIN) {
-            view.text("#Source", "Server plugin");
+            view.text("#Source", labels.ui("desk.plugin"));
             return;
         }
         var side = link.port.side(front(world, x, y, z));
         var source = Blocks.withoutState(Blocks.type(world, x + side.dx, y + side.dy, z + side.dz));
         var item = source == null || Blocks.isClear(source) ? null : Item.getAssetMap().getAsset(source.getId());
-        String name = item == null ? link.mode.label : Format.name(item, playerRef.getLanguage());
-        view.text("#Source", (name.length() > 17 ? name.substring(0, 16) + "…" : name) + "   /   " + side);
+        String name = item == null ? labels.ui("desk.mode" + link.mode.ordinal()) : Format.name(item, playerRef.getLanguage());
+        view.text("#Source", (name.length() > 17 ? name.substring(0, 16) + "…" : name) + "   /   " + labels.ui("face." + side.name()));
     }
 
     private static String clip(String text) {
@@ -182,8 +182,8 @@ final class DisplayDesk extends BlockScreen {
 
     @Override
     protected void showLive(@Nonnull View view) {
-        view.text("#LiveValue", link.paused ? "Paused" : link.reading == null
-            ? (link.mode == Instrument.Mode.PLUGIN ? "Awaiting plugin" : "No source") : clip(link.reading.label()));
+        view.text("#LiveValue", link.paused ? labels.ui("common.paused") : link.reading == null
+            ? labels.ui(link.mode == Instrument.Mode.PLUGIN ? "desk.awaiting" : "desk.noSource") : clip(link.reading.label()));
         view.visible("#Online", link.reading != null);
         String preview = DisplayText.line(link.text, 1);
         if (link.reading != null && link.text.isEmpty() && link.mode != Instrument.Mode.TEXT) {
