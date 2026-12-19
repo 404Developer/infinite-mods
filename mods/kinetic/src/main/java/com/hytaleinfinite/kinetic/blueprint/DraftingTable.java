@@ -26,7 +26,7 @@ public final class DraftingTable extends BlockScreen {
     public static final String ITEM = "Kinetic_Drafting_Table";
     private static final int ROWS = 10;
     private static final List<String> ACTIONS = List.of("BackPage", "MorePage", "Shelf", "Refresh", "Import", "Export", "Copy", "Previous", "Next",
-        "File1", "File2", "File3", "File4", "File5", "File6", "File7", "File8", "File9", "File10");
+        "Codes", "MakeCode", "ReadCode", "File1", "File2", "File3", "File4", "File5", "File6", "File7", "File8", "File9", "File10");
 
     public static final class Use extends BlockInteraction {
         static final BuilderCodec<Use> CODEC = BuilderCodec.builder(Use.class, Use::new, SimpleBlockInteraction.CODEC)
@@ -44,6 +44,9 @@ public final class DraftingTable extends BlockScreen {
     private int file = 1, blank;
     private boolean shared;
     private String status = "";
+    private String code = "";
+    private boolean sharing, replaceField;
+    private long nextCode;
     private long nextRefresh;
     private List<Scroll> drawings = List.of();
     @Nullable private Scroll selected, replacing, writing;
@@ -72,8 +75,16 @@ public final class DraftingTable extends BlockScreen {
 
     @Override @Nonnull protected List<String> buttons() { return ACTIONS; }
 
+    @Override @Nonnull protected List<String> textFields() { return List.of("Code"); }
+
+    @Override protected void input(@Nonnull String field, @Nonnull String value) {
+        if (!sharing || !"Code".equals(field)) return;
+        code = value.length() <= BlueprintArchive.CODE_LENGTH + 2 ? value.strip() : "";
+        status = code.isEmpty() ? "Paste a drawing code up to 256 KiB" : "Read code writes the drawing to one blank Blueprint";
+    }
+
     @Override protected boolean requiresCurrentView(@Nonnull String button) {
-        return button.startsWith("File") || button.equals("Import") || button.equals("Export") || button.equals("Copy");
+        return button.startsWith("File") || button.endsWith("Code") || button.equals("Import") || button.equals("Export") || button.equals("Copy");
     }
 
     private ItemContainer bag() {
@@ -136,13 +147,14 @@ public final class DraftingTable extends BlockScreen {
 
     @Override protected void click(@Nonnull String button) {
         if (request != null || !ACTIONS.contains(button)) return;
+        if (sharing ? button.equals("Import") || button.equals("Export") : button.endsWith("Code")) return;
         var bag = bag();
         var before = selected;
         boolean replace = replacing != null && replacing.equals(selected);
         replacing = null;
         inventory(bag);
         status = "";
-        if (!Objects.equals(before, selected) && (button.equals("Copy") || button.equals("Export"))) {
+        if (!Objects.equals(before, selected) && (button.equals("Copy") || button.equals("Export") || button.equals("MakeCode"))) {
             status = "Drawing changed · Select it again";
             return;
         }
@@ -172,6 +184,29 @@ public final class DraftingTable extends BlockScreen {
                     int i = drawings.indexOf(selected) + (button.equals("Next") ? 1 : -1);
                     select(drawings.get(Math.floorMod(i, drawings.size())));
                 }
+            }
+            case "Codes" -> {
+                sharing = !sharing;
+                code = "";
+                replaceField = sharing;
+                if (sharing) status = "Make a code from the chosen drawing, or paste one to import";
+            }
+            case "MakeCode" -> {
+                if (world.getTick() < nextCode) return;
+                nextCode = world.getTick() + 4;
+                var text = selected == null ? null : BlueprintArchive.share(selected.item);
+                if (text == null) status = "Choose a saved drawing up to 256 KiB";
+                else {
+                    code = text;
+                    replaceField = true;
+                    status = "Select the field and copy all · Base64 drawing without the pin";
+                }
+            }
+            case "ReadCode" -> {
+                if (world.getTick() < nextCode) return;
+                nextCode = world.getTick() + 4;
+                if (blank == 0) status = "Carry a blank Blueprint to import";
+                else status = BlueprintArchive.importCode(code, bag);
             }
             case "Copy" -> {
                 if (selected == null) status = "Carry a saved drawing to copy";
@@ -232,8 +267,16 @@ public final class DraftingTable extends BlockScreen {
             view.text("#Detail" + i, info == null ? "" : info.detail());
             view.visible("#Selected" + i, file == index);
         }
-        view.visible("#Export", !shared);
-        view.visible("#ReadOnly", shared);
+        view.visible("#FileNumber", !sharing);
+        view.visible("#Import", !sharing);
+        view.visible("#Export", !sharing && !shared);
+        view.visible("#ReadOnly", !sharing && shared);
+        view.visible("#Transfer", sharing);
+        view.text("#CodesText", sharing ? "Files" : "Codes");
+        if (sharing && replaceField) {
+            view.inputValue("#Code", code);
+            replaceField = false;
+        }
         view.text("#ExportText", replacing == null ? "Export" : "Replace");
         view.text("#FileNumber", "File " + file);
         view.text("#Chosen", selected == null ? "No saved drawings" : title);
@@ -244,6 +287,6 @@ public final class DraftingTable extends BlockScreen {
         while (slots.size() < 5) slots.add(ItemStack.EMPTY);
         view.slots("#Materials", slots);
         view.text("#Notice", !status.isEmpty() ? status : listing != null ? "Reading files…"
-            : "Import and Copy each use one blank Blueprint");
+            : sharing ? "Paste a Base64 drawing or make a code to share" : "Import and Copy each use one blank Blueprint");
     }
 }

@@ -66,10 +66,31 @@ record DraftingTableTests(SelfTest test, World world, int x, int y, int z) {
                         });
                         test.later(15, () -> {
                             test.expect(player.text("Notice").contains("blank Blueprint"), "importing needs a blank sheet");
+                            player.click("Codes");
+                        });
+                        test.later(20, () -> player.click("MakeCode"));
+                        var transfer = new String[1];
+                        test.later(25, () -> {
+                            transfer[0] = player.text("Code");
+                            test.expect(transfer[0] != null && transfer[0].startsWith("S0JQ") && player.seen().contains("#Transfer"),
+                                "the table exports the carried drawing as a portable file code · " + player.text("Notice"));
+                            bag.setItemStackForSlot((short) 3, blank);
+                            player.type("Code", "S0JQAA==");
+                        });
+                        test.later(29, () -> player.click("ReadCode"));
+                        test.later(34, () -> {
+                            test.expect(blank.equals(bag.getItemStack((short) 3)) && player.text("Notice").startsWith("Invalid"),
+                                "an invalid file cannot consume a blank or change the shelf · " + player.text("Notice"));
+                            player.type("Code", String.valueOf(transfer[0]));
+                        });
+                        test.later(38, () -> player.click("ReadCode"));
+                        test.later(43, () -> {
+                            test.expect(named.equals(bag.getItemStack((short) 3)) && player.text("Notice").startsWith("Copied"),
+                                "a pasted drawing reproduces the named scroll on one blank · " + player.text("Notice"));
                             player.stand(x + 18, y, z);
                             player.click("Copy");
                         });
-                        test.later(21, () -> {
+                        test.later(49, () -> {
                             test.expect(!player.hasPage() && named.equals(bag.getItemStack((short) 2)),
                                 "walking away closes the library and rejects late actions");
                             Containers.copy(saved, bag);

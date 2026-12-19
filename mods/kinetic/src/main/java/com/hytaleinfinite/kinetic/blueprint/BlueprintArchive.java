@@ -90,7 +90,8 @@ public final class BlueprintArchive {
             var printed = SurveyInteraction.finish(sheet, plan);
             if (!title.isEmpty()) printed = SurveyInteraction.title(printed, plan, title);
             return bag.replaceItemStackInSlot(slot, sheet, printed).succeeded()
-                ? "Copied " + plan.cells().size() + " blocks to your scroll" : "Blank scroll changed";
+                ? "Copied " + plan.cells().size() + (plan.cells().size() == 1 ? " block" : " blocks") + " to your scroll"
+                : "Blank scroll changed";
         }
         return "Carry one blank Blueprint to import";
     }
@@ -199,6 +200,33 @@ public final class BlueprintArchive {
             out.writeInt((int) crc.getValue());
         }
         return bytes.toByteArray();
+    }
+
+    // Plain Base64 of the same file used on disk, so players can bring a drawing without server filesystem access.
+    static final int CODE_LENGTH = 4 * Math.ceilDiv(LIMIT, 3);
+
+    @Nullable static String share(ItemStack source) {
+        var plan = BlueprintPlan.read(source);
+        if (plan == null) return null;
+        try {
+            var file = named(title(source, plan), pack(plan.drawing()));
+            return file.length > LIMIT ? null : java.util.Base64.getEncoder().encodeToString(file);
+        } catch (IOException invalid) {
+            return null;
+        }
+    }
+
+    static String importCode(String code, ItemContainer bag) {
+        if (code.isEmpty()) return "Paste a drawing code first";
+        if (code.length() > CODE_LENGTH) return "Drawing too large · 256 KiB maximum";
+        final byte[] file;
+        try {
+            file = java.util.Base64.getDecoder().decode(code);
+        } catch (IllegalArgumentException invalid) {
+            return "Invalid drawing code";
+        }
+        // Reuse file validation, including checksum, item, pose, setting and volume checks.
+        return new Result("", file, false).copyTo(bag);
     }
 
     /** No path components come from text fields or file contents. Only a server UUID and a slot. */

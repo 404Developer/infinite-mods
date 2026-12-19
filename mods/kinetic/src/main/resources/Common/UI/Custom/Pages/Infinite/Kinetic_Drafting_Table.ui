@@ -349,7 +349,7 @@ $C.@PageOverlay {
       Text: "";
     }
     Button #Copy {
-      Anchor: (Left: 548, Top: 428, Width: 344, Height: 44);
+      Anchor: (Left: 548, Top: 428, Width: 196, Height: 44);
       Style: (
         Default: (Background: #1e4955),
         Hovered: (Background: #476977),
@@ -357,17 +357,74 @@ $C.@PageOverlay {
         Sounds: $C.@ButtonSounds
       );
     Label {
-      Anchor: (Left: 0, Top: 0, Width: 344, Height: 44);
+      Anchor: (Left: 0, Top: 0, Width: 196, Height: 44);
       Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
-      Text: "Copy to a blank Blueprint";
+      Text: "Copy to blank";
     }
+    }
+    Button #Codes {
+      Anchor: (Left: 756, Top: 428, Width: 136, Height: 44);
+      Style: (
+        Default: (Background: #1e4955),
+        Hovered: (Background: #476977),
+        Pressed: (Background: #152731),
+        Sounds: $C.@ButtonSounds
+      );
+    Label #CodesText {
+      Anchor: (Left: 0, Top: 0, Width: 136, Height: 44);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #91e1d8, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Codes";
+    }
+    }
+    Group #Transfer {
+      Anchor: (Left: 548, Top: 480, Width: 344, Height: 104);
+      Visible: false;
+      TextField #Code {
+        Anchor: (Left: 0, Top: 0, Width: 344, Height: 40);
+        Background: #0c1c26;
+        Padding: (Left: 12, Right: 12);
+        Style: (FontSize: 15, TextColor: #baebdf);
+        PlaceholderStyle: (FontSize: 15, TextColor: #94aeb9);
+        PlaceholderText: "Paste drawing code";
+        MaxLength: 349528;
+      }
+      Button #ReadCode {
+        Anchor: (Left: 0, Top: 50, Width: 166, Height: 54);
+        Style: (
+          Default: (Background: #21635f),
+          Hovered: (Background: #476977),
+          Pressed: (Background: #152731),
+          Sounds: $C.@ButtonSounds
+        );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 166, Height: 54);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #f5efe1, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "Read code";
+      }
+      }
+      Button #MakeCode {
+        Anchor: (Left: 178, Top: 50, Width: 166, Height: 54);
+        Style: (
+          Default: (Background: #d4ae60),
+          Hovered: (Background: #476977),
+          Pressed: (Background: #152731),
+          Sounds: $C.@ButtonSounds
+        );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 166, Height: 54);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #0e202b, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "Make code";
+      }
+      }
     }
     Label #FileNumber {
+      Visible: false;
       Anchor: (Left: 548, Top: 482, Width: 344, Height: 34);
       Style: (FontSize: 17, RenderBold: true, TextColor: #ebc369, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
     Button #Import {
+      Visible: false;
       Anchor: (Left: 548, Top: 526, Width: 166, Height: 56);
       Style: (
         Default: (Background: #21635f),

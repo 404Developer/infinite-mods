@@ -480,7 +480,7 @@ final class PretendPlayer {
             BsonValue value = BsonDocument.parse(command.data).get("0");
             if (command.selector.endsWith(".Slots")) {
                 slots.put(part, value.asArray().stream().map(slot -> stack(slot.asDocument())).toList());
-            } else if (command.selector.endsWith(".Text")) {
+            } else if (command.selector.endsWith(".Text") || command.selector.endsWith(".Value") && value.isString()) {
                 texts.put(part, value.asString().getValue());
             }
         }

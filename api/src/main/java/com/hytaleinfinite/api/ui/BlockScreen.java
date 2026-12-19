@@ -500,6 +500,12 @@ public abstract class BlockScreen extends CustomUIPage {
             this.ui = ui;
         }
 
+        /** Explicitly replace a text field after a user action. Unrelated refreshes keep typed input. */
+        public void inputValue(@Nonnull String element, @Nonnull String value) {
+            ui.set(element + ".Value", value);
+            changed = true;
+        }
+
         /** What a label says. */
         public void text(@Nonnull String element, @Nonnull String text) {
             String property = element + ".Text";
