@@ -280,6 +280,9 @@ final class MobileSurfaceTests {
     private void checkStops() {
         test.expect(is(12, 4, 5, OAK) && is(12, 5, 5, OAK) && is(12, 6, 5, OAK)
             && count(12, 3, TANK) == MobileHold.SLOTS, "a full saw cannot start a partial tree harvest");
+        var saw = MobileTool.at(world, pos(12, 4, 4));
+        test.expect(saw != null && "Make room for the whole tree".equals(saw.status()),
+            "a full saw reports the complete harvest storage requirement");
         test.expect(is(16, 4, 5, BlockType.EMPTY_KEY) && count(16, 3, BRICK) == 0,
             "removing supplies during windup cancels placement without a phantom block or refund");
         test.expect(is(20, 4, 5, BlockType.EMPTY_KEY) && count(20, 3, DIRT) == 1,

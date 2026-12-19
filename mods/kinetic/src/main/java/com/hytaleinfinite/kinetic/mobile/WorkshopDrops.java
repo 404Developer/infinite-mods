@@ -62,24 +62,31 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
         return new ContainerPort(trial, List.of());
     }
 
-    /** All cuts in a single stroke compete for the same free cargo slots. */
-    static boolean fitsAll(ContainerPort freight, BlockType[] targets) {
+    /** Reserve each maximum yield against the same copy. Missing loot data is not a space shortage. */
+    static boolean fits(ContainerPort freight, @Nullable MobileTool tool, boolean crop, String full, BlockType... targets) {
         var capacity = preview(freight);
         for (var cell : targets) {
-            if (!reserve(capacity, cell, false, 1)) return false;
+            var possible = yields(cell, crop);
+            if (possible == null) {
+                if (tool != null) tool.status = "Cannot determine drops for " + cell.getId();
+                return false;
+            }
+            if (capacity.into().isEmpty()) continue; // Loose drops allowed.
+            for (var stack : possible) {
+                if (capacity.insert(stack, false) != stack.getQuantity()) {
+                    if (tool != null) tool.status = full;
+                    return false;
+                }
+            }
         }
         return true;
     }
 
-    /** Check the largest possible yield without rolling the actual harvest or reserving real slots. */
-    static boolean fits(ContainerPort freight, BlockType type, boolean crop, int cells) {
-        return reserve(preview(freight), type, crop, cells);
-    }
-
-    private static boolean reserve(ContainerPort test, BlockType type, boolean crop, int cells) {
+    @Nullable
+    private static List<ItemStack> yields(BlockType type, boolean crop) {
         var gathering = type.getGathering();
         if (gathering == null) {
-            return false;
+            return null;
         }
         String item;
         String list;
@@ -95,13 +102,13 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
             list = gathering.getBreaking().getDropListId();
             count = Math.max(1, gathering.getBreaking().getQuantity());
         } else {
-            return false;
+            return null;
         }
         var possible = new ArrayList<ItemStack>();
         if (list != null && !list.isBlank()) {
             var table = ItemDropList.getAssetMap().getAsset(list);
             if (table == null || table.getContainer() == null) {
-                return false;
+                return null;
             }
             for (var drop : table.getContainer().getAllDrops(new ArrayList<>())) {
                 if (drop.getQuantityMax() > 0) {
@@ -111,16 +118,7 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
         } else {
             possible.add(new ItemStack(item == null || item.isBlank() ? type.getId() : item, count));
         }
-        // A bare tool or a build allowing overflow still needs a valid drop table.
-        if (test.into().isEmpty()) return true;
-        for (int i = 0; i < cells; i++) {
-            for (var stack : possible) {
-                if (test.insert(stack, false) != stack.getQuantity()) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return possible;
     }
 
     /** Capture only drops spawned by this specific damage event. Leave unrelated items alone. */
@@ -144,7 +142,7 @@ public final class WorkshopDrops extends RefSystem<EntityStore> {
         if (!BlockBreaking.canPunch(block, held)) return false;
         var job = new WorkshopJobs(world, direction, LongSets.EMPTY_SET, LongSets.EMPTY_SET, freight, List.of(), true, 0);
         if (!BlockMotion.cuttable(world, pos) || !job.safeCut(pos, null, true)
-                || !fits(freight, block, false, 1)) return false;
+                || !fits(freight, null, false, "", block)) return false;
         // Null in gather means a powered cutter. An empty hand still uses normal block damage.
         return simulate || gather(world, pos, block, freight, false, held == null ? ItemStack.EMPTY : held);
     }

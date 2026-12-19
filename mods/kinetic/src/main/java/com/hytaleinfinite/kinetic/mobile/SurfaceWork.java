@@ -86,10 +86,7 @@ record SurfaceWork(WorkshopJobs jobs) {
         var roof = jobs.gather(high, tool, false);
         var lower = jobs.gather(low, tool, false);
         return new Stroke(roof.key() + "/" + lower.key(), roof.seconds() + lower.seconds(), () -> {
-            if (!WorkshopDrops.fitsAll(jobs.capacity(), new BlockType[]{a, b})) {
-                tool.status = "Fit or empty a Mobile Chest";
-                return false;
-            }
+            if (!WorkshopDrops.fits(jobs.capacity(), tool, false, "Fit or empty a Mobile Chest", a, b)) return false;
             return roof.action().getAsBoolean() && jobs.drillable(low) && lower.action().getAsBoolean();
         });
     }

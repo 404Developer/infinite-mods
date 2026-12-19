@@ -176,10 +176,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         if (sites.length == 1) return new Stroke(cut.key(), cut.seconds() / rate, cut.action());
         double seconds = cut.seconds() + (sites.length - 1) * .025;
         return new Stroke(cut.key() + "/" + Arrays.hashCode(sites) + "/" + Arrays.hashCode(targets), seconds / rate, () -> {
-            if (!WorkshopDrops.fitsAll(capacity(), targets)) {
-                tool.status = "Make room for the full column";
-                return false;
-            }
+            if (!WorkshopDrops.fits(capacity(), tool, false, "Make room for the full column", targets)) return false;
             for (int i = 0; i < sites.length; i++) {
                 if (!WorkshopDrops.gather(world, sites[i], targets[i], freight, false)) return i > 0;
             }
@@ -234,10 +231,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         BlockType target = block(pos);
         double duration = harvest ? .15 : Math.clamp(BlockBreaking.hardness(target) / 8, .15, .8);
         return new Stroke(pos + "/" + target.getId(), duration, () -> {
-            if (!WorkshopDrops.fits(capacity(), target, harvest, 1)) {
-                tool.status = "Fit or empty a Mobile Chest";
-                return false;
-            }
+            if (!WorkshopDrops.fits(capacity(), tool, harvest, "Fit or empty a Mobile Chest", target)) return false;
             return WorkshopDrops.gather(world, pos, target, freight, harvest);
         });
     }
@@ -258,10 +252,7 @@ record WorkshopJobs(World world, Direction way, LongSet frame, LongSet claimed, 
         String trunk = id(world, pos);
         double seconds = Math.clamp(BlockBreaking.hardness(block(pos)) / 8 + (logs.length - 1) * .025, .15, 1.5);
         return new Stroke(trunk + "/" + Arrays.hashCode(logs), seconds, () -> {
-            if (!WorkshopDrops.fitsAll(capacity(), targets)) {
-                tool.status = "Make room for the whole tree";
-                return false;
-            }
+            if (!WorkshopDrops.fits(capacity(), tool, false, "Make room for the whole tree", targets)) return false;
             boolean cut = false;
             for (int i = 0; i < logs.length; i++) {
                 if (!WorkshopDrops.gather(world, logs[i], targets[i], freight, false)) return cut;
