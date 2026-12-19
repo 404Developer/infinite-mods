@@ -109,8 +109,14 @@ public final class RailDispatch {
         var head = train.head();
         var car = head.wagon();
         var station = head.rail();
-        if (station.automatic == null || car.schedule != null || car.dwell != Wagon.ARRIVING
-                || RailRiders.driven(train)) return;
+        if (station.automatic == null || car.issued || car.dwell != Wagon.ARRIVING || RailRiders.driven(train)) return;
+        // An express passes other platforms without accepting their schedules. An explicit
+        // call can hand the train to a different service, even if it was already scheduled.
+        if (car.schedule != null) {
+            var call = car.schedule.next();
+            if (call == null || !RailMail.matches(train, head.pos(), station, call)) return;
+        }
+        car.issued = true;
         car.schedule = station.automatic.startingAt(0);
         car.retry = 0;
         train.save();
@@ -127,6 +133,7 @@ public final class RailDispatch {
         if (train == null) return false;
         Wagon head = train.head().wagon();
         head.schedule = schedule == null ? null : schedule.startingAt(row);
+        head.issued = schedule != null;
         head.dwell = Wagon.ARRIVING;
         head.retry = 0;
         for (var car : train.cars()) {

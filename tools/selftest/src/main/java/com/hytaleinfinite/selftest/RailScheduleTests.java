@@ -90,6 +90,7 @@ final class RailScheduleTests {
         test.step(19, this::dispatch);
         oval();
         hillside();
+        alternatePlatforms();
         // At 3 blocks/s² the first twelfth is committed after seven ticks.
         test.step(29, this::entry);
         test.step(29, this::reload);
@@ -186,7 +187,8 @@ final class RailScheduleTests {
         }
         for (int i = 2; i <= 25; i++) for (int k = 1; k <= 26; k++) {
             if (i <= 6 && k <= 13 || i >= 8 && i <= 11 || i >= 12 && i <= 22 && k <= 14
-                || i >= 19 && k >= 16 && k <= 24) {
+                || i >= 19 && k >= 16 && k <= 24 || i == 13 && k >= 17 && k <= 25
+                || i >= 14 && i <= 18 && k == 21) {
                 if (Blocks.type(world, x + i, y, z + k) != BlockType.EMPTY) place(i, k, "air");
             }
         }
@@ -300,7 +302,7 @@ final class RailScheduleTests {
             && Instruments.configure(world, x + 8, y, z + 20, 16, Instrument.Port.RIGHT, Instrument.Mode.PASSING, 0, "", ""),
             "read arrivals, current train and passing train with three physical display links");
         name(4, 4, "Harbour");
-        test.expect(!RailDispatch.name(world, pos(4, 12), "a\nb") && !RailDispatch.name(world, pos(4, 12), "01234567890123456789")
+        test.expect(!RailDispatch.name(world, pos(4, 12), "a\nb") && !RailDispatch.name(world, pos(4, 12), "1".repeat(RailSchedule.NAME_LIMIT + 1))
             && rail(4, 12).name().equals("Foundry"), "reject malformed and oversized station signs without replacing valid names");
         test.expect("Clear".equals(state(4, 9)) && "Approach".equals(state(4, 7)),
             "a green section leads to an amber station approach");
@@ -437,6 +439,55 @@ final class RailScheduleTests {
         test.step(446, () -> test.expect(rail(4, 23).parked() && rail(4, 23).index() == 0
             && rail(4, 23).heading() == NORTH && rail(4, 26).index() == 3,
             "a stop already under the rear frame is served by changing ends in place"));
+    }
+
+    /** The branch platform costs one more joint than the straight route, before accounting for traffic. */
+    private void alternatePlatforms() {
+        test.step(6, () -> {
+            for (int j = 17; j <= 25; j++) {
+                int kind = j == 17 || j == 23 || j == 25 ? STOP : j == 19 ? SIGNAL : j == 21 ? SWITCH : STRAIGHT;
+                track(13, j, kind, NORTH);
+            }
+            for (int i = 14; i <= 18; i++) track(i, 21, i == 18 ? STOP : STRAIGHT, EAST);
+        });
+        test.step(19, () -> {
+            name(13, 17, "Northern Wharf, Port No 1");
+            name(13, 23, "Shed");
+            var siding = new RailSchedule(List.of(new Visit("Shed", VISIT, 0)), false);
+            test.expect(RailDispatch.automatic(world, pos(13, 23), siding),
+                "install a timetable at a stop the express only passes");
+            name(18, 21, "Northern Wharf, Port No 1");
+            use(13, 19, false, false, HOLD);
+            use(13, 25, true, true, PARKED);
+            send(13, 25, false, new Visit("Northern Wharf, Port No 1", VISIT, 0));
+        });
+        test.step(225, () -> {
+            test.expect(rail(18, 21).parked() && !present(13, 17) && rail(13, 19).mode(),
+                "choose the clear branch ahead of a shorter route behind a held signal");
+            use(18, 21, false, true, RECOVERED);
+            use(13, 19, false, false, CLEAR);
+            use(13, 18, true, true, PARKED);
+            use(13, 25, true, true, PARKED);
+            send(13, 25, false, new Visit("Northern *, Port *", VISIT, 0));
+        });
+        test.step(430, () -> {
+            test.expect(rail(18, 21).parked() && rail(13, 18).parked() && !present(13, 17),
+                "avoid a queue before a free matching platform without disturbing the waiting train");
+            use(18, 21, false, true, RECOVERED);
+            use(13, 18, false, true, RECOVERED);
+            var harbour = new RailSchedule(List.of(new Visit("Northern Wharf, Port No 1", VISIT, 1)), false, "Harbour Spur");
+            test.expect(RailDispatch.automatic(world, pos(13, 17), harbour),
+                "set a new service at the scheduled destination");
+            use(13, 25, true, true, PARKED);
+            send(13, 25, false, new Visit("Northern Wharf, Port No 1", VISIT, 0));
+        });
+        test.step(630, () -> {
+            test.expect(rail(13, 17).parked() && !present(18, 21),
+                "a fresh order takes the shorter route after the queue clears");
+            var order = RailDispatch.order(world, pos(13, 17));
+            test.expect(order != null && order != rail(13, 17).stationRoute() && "Harbour Spur".equals(order.title()),
+                "only the destination replaces an existing schedule, and the assigned dwell can finish");
+        });
     }
 
     /** A smaller version of the two-car driving oval. A lone post must not count its own approach twice. */

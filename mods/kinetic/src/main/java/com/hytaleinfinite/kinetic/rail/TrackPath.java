@@ -4,7 +4,8 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
-import java.util.ArrayDeque;
+import java.util.Comparator;
+import java.util.PriorityQueue;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -75,19 +76,40 @@ record TrackPath(Direction front, Direction right) {
 
     /** Entry face matters on a trailing switch. The same rail can lead to two different places. */
     private record Entry(long pos, Direction from) {}
-    private record Step(Entry entry, Direction exit, int distance, Step previous) {}
+    private record Step(Entry entry, Direction exit, int distance, Step previous, int delay, boolean queued, int serial) {
+        int cost() { return distance + delay; }
+        Step turn(Direction direction, int sequence) {
+            return new Step(entry, direction, distance, previous, delay, queued, sequence);
+        }
+    }
+
+    // Estimated wait in equivalent clear rails. Charge one delay per queue, independent of
+    // train length or the number of cells covered by one chain reservation. A held route
+    // stays available as a fallback. Admission at the actual signal is always authoritative.
+    private static Step approach(World world, @Nullable Train train, Entry entry, Rail rail, TrackPath path,
+                                 Direction exit, Step previous, int serial) {
+        boolean occupied = rail.occupied() && (train == null || !Train.same(train.head().wagon(), rail.car));
+        boolean queued = occupied || RailSections.claimed(world, entry.pos, train);
+        int delay = previous.delay;
+        if (queued && !previous.queued) delay += occupied && rail.speed() == 0 ? 96 : 24;
+        if (rail.kind() == SIGNAL && path.front == exit && Railways.on(world, entry.pos, rail)
+                || rail.kind() == STOP && Railways.high(world, entry.pos)
+                || rail.kind() == POWERED && !Railways.on(world, entry.pos, rail)
+                || rail.controller() && ControllerRail.level(world, entry.pos) == 0) delay += 96;
+        return new Step(entry, exit, previous.distance + 1, previous, delay, queued, serial);
+    }
 
     private record Hop(Direction exit, int remaining) {}
 
     record Plan(Map<Entry, Hop> exits, long destination, int gauge, boolean busy, long origin, long[] route,
-                @Nullable RailGates.End via, int onwardCost) {
+                @Nullable RailGates.End via, int onwardCost, int delay) {
         // First untraversed rail, even if a chunk that the train has yet to reach goes cold.
         int next(long pos, Direction from) {
             int left = remaining(pos, from);
             return left > 0 ? route.length - left + 1 : pos == origin ? 0 : -1;
         }
 
-        int cost() { return exits.size() + (busy ? PLAN_LIMIT : 0) + (via == null ? 0 : PLAN_LIMIT * 2 + onwardCost); }
+        int cost() { return exits.size() + delay + (busy ? PLAN_LIMIT : 0) + (via == null ? 0 : PLAN_LIMIT * 2 + onwardCost); }
         @Nullable Direction exit(long pos, Direction from) {
             var hop = exits.get(new Entry(pos, from));
             return hop == null ? null : hop.exit;
@@ -109,7 +131,7 @@ record TrackPath(Direction front, Direction right) {
         }
     }
 
-    /** Shortest path over loaded, joined rails only. A powered turnout has an operator override. */
+    /** Lowest-cost path over loaded, joined rails only. A powered turnout has an operator override. */
     record Search(@Nullable Plan plan, boolean loading) {}
 
     static Search plan(Train train, long origin, Direction travel, RailSchedule.Visit call) {
@@ -124,12 +146,15 @@ record TrackPath(Direction front, Direction right) {
     private static Search search(World world, @Nullable Train train, long origin, Direction travel, RailSchedule.Visit call,
                                  @Nullable Map<RailGates.End, Integer> onward, @Nullable RailMail.Query mail) {
         boolean loading = false;
-        var open = new ArrayDeque<Step>();
+        // The sequence number preserves straight-before-turn ordering on equal-cost paths.
+        var open = new PriorityQueue<Step>(Comparator.comparingInt(Step::cost).thenComparingInt(Step::serial));
+        int serial = 0;
         var seen = new HashSet<Entry>();
         Plan waiting = null;
-        open.add(new Step(null, travel, 0, null));
+        open.add(new Step(null, travel, 0, null, 0, false, serial++));
         while (!open.isEmpty() && seen.size() < 4 * PLAN_LIMIT) {
             Step previous = open.remove();
+            if (waiting != null && previous.cost() + 1 >= waiting.cost()) break;
             if (previous.distance >= PLAN_LIMIT) continue;
             long source = previous.entry == null ? origin : previous.entry.pos;
             long pos = RailGrade.step(world, source, previous.exit);
@@ -150,7 +175,7 @@ record TrackPath(Direction front, Direction right) {
             boolean locked = facing && Railways.high(world, pos);
             Direction exit = path.exit(rail, from, locked);
             if (exit == null) continue;
-            Step step = new Step(entry, exit, previous.distance + 1, previous);
+            Step step = approach(world, train, entry, rail, path, exit, previous, serial++);
             boolean awaitingPost = call.postal() && rail.kind() == STOP && call.matches(rail.name())
                 && RailPost.pending(world, pos, rail);
             if (awaitingPost) loading = true;
@@ -160,7 +185,7 @@ record TrackPath(Direction front, Direction right) {
                 var here = RailGates.end(world, pos, rail);
                 var there = here == null ? null : RailGates.match(here).destination();
                 if (there != null) {
-                    int cost = step.distance + (rail.occupied() || reserved(world, pos, source) ? PLAN_LIMIT : 0);
+                    int cost = step.cost() + (rail.occupied() || reserved(world, pos, source) ? PLAN_LIMIT : 0);
                     onward.merge(there, cost, Math::min);
                 }
                 continue;
@@ -182,8 +207,7 @@ record TrackPath(Direction front, Direction right) {
                 // beyond a different turnout takes priority in either direction.
                 boolean busy = rail.occupied() || reserved(world, pos, source);
                 Plan candidate = new Plan(exits, pos, rail.gauge(), busy, origin, route,
-                    routeGate == null ? null : routeGate.end(), routeGate == null ? 0 : routeGate.distance());
-                if (!busy && local) return new Search(candidate, loading);
+                    routeGate == null ? null : routeGate.end(), routeGate == null ? 0 : routeGate.distance(), step.delay);
                 if (waiting == null || candidate.cost() < waiting.cost()) waiting = candidate;
                 continue;
             }
@@ -191,9 +215,9 @@ record TrackPath(Direction front, Direction right) {
             if (rail.gate()) continue;
             open.add(step);
             if (rail.junction()) {
-                open.add(new Step(entry, turn(from, -1), step.distance, previous));
-                open.add(new Step(entry, turn(from, 1), step.distance, previous));
-            } else if (facing && !locked) open.add(new Step(entry, path.branch(rail), step.distance, previous));
+                open.add(step.turn(turn(from, -1), serial++));
+                open.add(step.turn(turn(from, 1), serial++));
+            } else if (facing && !locked) open.add(step.turn(path.branch(rail), serial++));
         }
         return new Search(waiting, loading);
     }

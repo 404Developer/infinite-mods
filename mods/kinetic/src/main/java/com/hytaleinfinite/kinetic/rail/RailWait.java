@@ -32,7 +32,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     public enum Kind {
         ITEMS(100000000), STACKS(1000000), FLUID(100000000),
         RIDERS(4096), TIME(1439), IDLE(3600), WIRELESS(15),
-        UNWATCHED(0), DELAY(RailSchedule.MAX_WAIT), PULSE(0);
+        UNWATCHED(0), DELAY(RailSchedule.MAX_WAIT), PULSE(0), PLAYERS(4096);
 
         final int max;
 
@@ -47,7 +47,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     }
 
     public enum Comparison {
-        AT_LEAST("≥"), EXACT("="), AT_MOST("≤");
+        AT_LEAST("≥"), EXACT("="), AT_MOST("≤"), GREATER(">"), LESS("<");
 
         final String label;
         Comparison(String label) { this.label = label; }
@@ -57,6 +57,8 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
                 case AT_LEAST -> value >= amount;
                 case EXACT -> value == amount;
                 case AT_MOST -> value <= amount;
+                case GREATER -> value > amount;
+                case LESS -> value < amount;
             };
         }
     }
@@ -219,6 +221,7 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             long actual = switch (rule.kind) {
                 case UNWATCHED -> watched(train) ? 1 : 0;
                 case RIDERS -> RailRiders.seated(train);
+                case PLAYERS -> RailRiders.seatedPlayers(train);
                 case WIRELESS -> Instruments.wireless(world, train.head().pos(), Integer.parseInt(rule.filter));
                 case TIME -> {
                     var time = world.getEntityStore().getStore().getResource(WorldTimeResource.getResourceType()).getGameDateTime();

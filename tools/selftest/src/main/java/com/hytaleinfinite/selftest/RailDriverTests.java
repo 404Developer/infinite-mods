@@ -1085,7 +1085,7 @@ final class RailDriverTests {
         player.stand(x + 5.5, y, z + LINE + 2.5);
         long first = BlockPos.pack(x + 5, y, z + LINE), last = BlockPos.pack(x + 13, y, z + LINE);
         test.later(5, () -> {
-            var passenger = new RailWait(RailWait.Kind.RIDERS, RailWait.Comparison.EXACT, 1, "", false);
+            var passenger = new RailWait(RailWait.Kind.PLAYERS, RailWait.Comparison.GREATER, 0, "", false);
             var vacancy = new RailWait(RailWait.Kind.UNWATCHED, RailWait.Comparison.EXACT, 0, "", false);
             var order = new RailSchedule(List.of(
                 new RailSchedule.Visit("Mill", RailSchedule.Action.VISIT, 0, 100, List.of(passenger)).delayTicks(17),
@@ -1099,7 +1099,7 @@ final class RailDriverTests {
         test.later(26, () -> {
             var order = RailDispatch.order(world, first);
             test.expect(at(5, LINE).phase() == 0 && order != null && order.remaining() < 0,
-                "the platform holds indefinitely with no passenger");
+                "the platform waits when the player count equals a strict lower bound");
             mapId = RailMapTests.station(test, world, player, x, z + LINE);
             test.expect(RailRiders.board(world, actor, x + 5, y, z + LINE), "one live passenger boards the waiting train");
         });
@@ -1777,15 +1777,19 @@ final class RailDriverTests {
         }
         long first = BlockPos.pack(x + 5, y, z + LINE);
         long chair = BlockPos.offset(first, UP);
-        var trip = new RailSchedule(List.of(new RailSchedule.Visit("Garden", RailSchedule.Action.VISIT, 0)),
-            false, "Morning", true);
+        var crew = new RailWait(RailWait.Kind.RIDERS, RailWait.Comparison.EXACT, 1, "", false);
+        var empty = new RailWait(RailWait.Kind.PLAYERS, RailWait.Comparison.LESS, 1, "", false);
+        var trip = new RailSchedule(List.of(
+            new RailSchedule.Visit("Shed", RailSchedule.Action.VISIT, 0, 100, List.of(crew, empty)),
+            new RailSchedule.Visit("Garden", RailSchedule.Action.VISIT, 0)), false, "Morning", true);
         test.later(5, () -> {
             test.expect(use(5, LINE, Railways.WAGON, true) == PARKED, "park a new crew car");
             put(5, 1, LINE, SEAT);
             test.expect(Blocks.place(world, x + 5, y + 1, z + LINE + 1, CAB, RotationTuple.NONE)
                 && Bonds.join(world, chair, BlockPos.offset(chair, SOUTH)) == 1
                 && WagonBody.attach(world, first, false) == 2, "assemble a passenger chair directly behind the controls");
-            test.expect(RailDispatch.name(world, BlockPos.pack(x + 13, y, z + LINE), "Garden")
+            test.expect(RailDispatch.name(world, first, "Shed")
+                && RailDispatch.name(world, BlockPos.pack(x + 13, y, z + LINE), "Garden")
                 && RailDispatch.program(world, first, trip) && use(5, LINE, "", false) == RELEASED,
                 "release a scheduled service with an empty cab");
         });

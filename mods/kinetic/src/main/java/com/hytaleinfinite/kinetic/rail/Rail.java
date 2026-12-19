@@ -67,7 +67,7 @@ public final class Rail implements Component<ChunkStore> {
         .append(new KeyedCodec<>("StationRoute", RailSchedule.CODEC),
             (r, v) -> r.automatic = v == null || v.next() == null ? null : v.startingAt(0),
             r -> r.kind() == STOP ? r.automatic : null)
-        .documentation("Route template offered to arriving trains without a timetable.").add()
+        .documentation("Route template assigned once to trains calling at this stop.").add()
         .append(new KeyedCodec<>("AssemblyProgram", Codec.INTEGER), (r, v) -> r.works = CartWorks.Program.read(v),
             r -> r.kind == ASSEMBLER && r.works != CartWorks.Program.CLAMP ? r.works.ordinal() : null)
         .documentation("How the clamp responds to cart arrivals and power.").add()

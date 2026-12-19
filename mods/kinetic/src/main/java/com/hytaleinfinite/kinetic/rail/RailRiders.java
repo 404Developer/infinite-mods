@@ -166,6 +166,19 @@ public final class RailRiders implements Resource<EntityStore> {
         return count;
     }
 
+    static int seatedPlayers(Train train) {
+        var registry = of(train.world());
+        int count = 0;
+        for (var car : train.cars()) {
+            for (var ride : registry.riders(car.wagon())) {
+                if (!ride.rider.isValid()) continue;
+                var player = ride.rider.getStore().getComponent(ride.rider, PlayerRef.getComponentType());
+                if (player != null && player.isValid()) count++;
+            }
+        }
+        return count;
+    }
+
     static boolean playersAboard(Train train) {
         var registry = of(train.world());
         for (var car : train.cars()) {

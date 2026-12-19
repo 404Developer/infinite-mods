@@ -26,11 +26,11 @@ public final class RailSchedule {
     public static final int MAX_WAIT = 120 * 60;
     private static final int MAX_JOURNEY = 24 * 60 * 60;
     private static final String ITEM_KEY = "KineticTimetable";
-    public static final int NAME_LIMIT = 18;
+    public static final int NAME_LIMIT = 25;
     private static final Pattern TRAIN = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ._'-]{0,34}");
-    private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ._'-]{0,17}");
+    private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} ,._'-]{0," + (NAME_LIMIT - 1) + "}");
 
-    private static final Pattern DESTINATION = Pattern.compile("[*\\p{L}\\p{N}][*\\p{L}\\p{N} ._'-]{0,17}");
+    private static final Pattern DESTINATION = Pattern.compile("[*\\p{L}\\p{N}][*\\p{L}\\p{N} ,._'-]{0," + (NAME_LIMIT - 1) + "}");
 
     public enum Action {
         VISIT("Visit"), LOAD("Load"), FILL("Load all"), UNLOAD("Unload"), SIGNAL("Pulse"),

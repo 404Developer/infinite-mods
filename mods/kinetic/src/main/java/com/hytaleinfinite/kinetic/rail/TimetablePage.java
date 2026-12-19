@@ -211,7 +211,7 @@ public final class TimetablePage extends BlockScreen {
             }
             case "Rename" -> {
                 String name = RailSchedule.clean(titleInput);
-                if (titleInput == null || name.isEmpty() && !titleInput.isBlank()) notice = "Use up to 18 letters or numbers for the service";
+                if (titleInput == null || name.isEmpty() && !titleInput.isBlank()) notice = labels.ui("railWorks.serviceNameLimit");
                 else {
                     title = name;
                     notice = name.isEmpty() ? "Service name cleared" : "Save route to keep this service name";
@@ -380,6 +380,8 @@ public final class TimetablePage extends BlockScreen {
                 case AT_LEAST -> labels.ui("timetable.minimum");
                 case EXACT -> labels.ui("feed.exact");
                 case AT_MOST -> labels.ui("timetable.maximum");
+                case GREATER -> labels.ui("timetable.greater");
+                case LESS -> labels.ui("timetable.less");
             });
             view.text("#LogicText", alternative ? labels.ui("timetable.newGroup") : labels.ui("timetable.together"));
             view.visible("#Match", matchField());
@@ -391,6 +393,7 @@ public final class TimetablePage extends BlockScreen {
                 case FLUID -> labels.ui("timetable.fluidHelp");
                 case UNWATCHED -> labels.ui("timetable.unwatchedHelp");
                 case RIDERS -> labels.ui("timetable.ridersHelp");
+                case PLAYERS -> labels.ui("timetable.playersHelp");
                 case TIME -> matchField() ? labels.ui("timetable.repeatHelp") : labels.ui("timetable.timeHelp");
                 case DELAY -> labels.ui("timetable.delayHelp");
                 case PULSE -> labels.ui("timetable.pulseHelp");

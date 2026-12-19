@@ -147,7 +147,7 @@ $C.@PageOverlay {
       Style: (FontSize: 18, TextColor: #fff3da);
       PlaceholderStyle: (FontSize: 16, TextColor: #adbdc9);
       PlaceholderText: %kinetic.customUI.timetable.placeholder;
-      MaxLength: 18;
+      MaxLength: 25;
     }
 
     Button #Save {

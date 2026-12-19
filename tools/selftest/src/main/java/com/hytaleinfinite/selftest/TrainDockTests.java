@@ -415,11 +415,13 @@ final class TrainDockTests {
                 var volume = RailWait.sampled(RailWait.Kind.FLUID, EXACT, WATER, blacklist, false);
                 test.expect(volume.sample().matches("Water") && !volume.sample().matches("Milk"),
                     "the station uses the pipe filter's excluded liquids");
-                var checks = List.of(
+                checks = List.of(
                     new RailWait(RailWait.Kind.ITEMS, AT_LEAST, 1, "*Gold", false),
                     new RailWait(RailWait.Kind.ITEMS, EXACT, parcel.getQuantity(), "*Bar_Copp*r", true),
                     lane % 2 == 0 ? stackRule : new RailWait(STACKS, EXACT, 1, "", false),
                     lane % 2 == 0 ? volume : new RailWait(RailWait.Kind.FLUID, EXACT, WATER, "Wa*er", false),
+                    new RailWait(RailWait.Kind.ITEMS, RailWait.Comparison.GREATER, parcel.getQuantity() - 1, "*Bar_Copp*r", false),
+                    new RailWait(RailWait.Kind.FLUID, RailWait.Comparison.LESS, WATER + 1, "Wa*er", false),
                     new RailWait(RIDERS, AT_MOST, 0, "", false),
                     new RailWait(TIME, AT_LEAST, 0, "", false),
                     new RailWait(IDLE, AT_LEAST, 1, "", false),
@@ -434,6 +436,7 @@ final class TrainDockTests {
             }
         }
 
+        private List<RailWait> checks = List.of();
         private boolean radio;
 
         /** Record the first bad tick rather than flooding the test report during a stalled visit. */
@@ -481,7 +484,7 @@ final class TrainDockTests {
                     }
                     if (loading && (aboard < WATER || paused - lastTransfer < world.getTps())) {
                         var order = RailDispatch.order(world, p);
-                        if (order == null || order.index() != 0 || order.next().checks().size() != 8)
+                        if (order == null || order.index() != 0 || !order.next().checks().equals(checks))
                             fault = "departure gate skipped, lost or completed before cargo settled";
                     }
                     if (loading && aboard == WATER && paused - lastTransfer == world.getTps() + 9) {
