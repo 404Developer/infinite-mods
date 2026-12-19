@@ -24,6 +24,8 @@ import com.hypixel.hytale.server.core.modules.physics.component.Velocity;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hytaleinfinite.api.interaction.BlockHit;
+import com.hytaleinfinite.api.world.BlockMotion;
+import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.workshop.Backtank;
@@ -289,7 +291,31 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!WorkshopUse.activate(world, visitor.ref()) && box.getWindows().isEmpty()
                     && bar.getItemStack(slot).getDurability() == 195, "the grip cannot open unrolled loot and refunds its stroke");
             box.setDroplist(null);
-            box.getItemContainer().clear();
+        });
+        test.later(delay * 21, () -> {
+            Blocks.place(world, x + 1, y - 1, z, "Rock_Stone", Direction.UP);
+            Blocks.place(world, x + 1, y, z, "Rock_Stone", Direction.UP);
+            test.expect(WorkshopUse.activate(world, visitor.ref()), "reopen the packed chest before departure");
+        });
+        test.later(delay * 22, () -> {
+            long pos = BlockPos.pack(x, y, z);
+            var old = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x, y, z);
+            var window = old.getWindows().get(visitor.ref().getUuid());
+            test.expect(window != null && BlockMotion.carryable(world, pos)
+                && !BlockMotion.carry(world, new long[]{pos}, Direction.EAST)
+                && window.validate(ref, store), "a blocked departure leaves the chest open");
+            Blocks.place(world, x + 1, y, z, "air", Direction.UP);
+            boolean moved = BlockMotion.carry(world, new long[]{pos}, Direction.EAST);
+            var box = BlockModule.getComponent(ItemContainerBlock.getComponentType(), world, x + 1, y, z);
+            test.expect(moved && window != null && old.getWindows().isEmpty()
+                && store.getComponent(ref, Player.getComponentType()).getWindowManager().getWindow(window.getId()) == null
+                && box != null && new ItemStack(OAK, 7).equals(box.getItemContainer().getItemStack((short) 0)),
+                "departure closes the real chest window and transfers the seven logs once · moved " + moved
+                    + " · viewers " + old.getWindows().size() + " · pose " + Blocks.state(world, x, y, z));
+            if (box != null) box.getItemContainer().clear();
+            else old.getItemContainer().clear();
+            Blocks.place(world, x + 1, y, z, "air", Direction.UP);
+            Blocks.place(world, x + 1, y - 1, z, "air", Direction.UP);
             put(0, "air");
             Player.setGameMode(ref, GameMode.Creative, store);
             put(0, "Rock_Stone");
@@ -297,7 +323,7 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             bar.setItemStackForSlot(next, new ItemStack(OAK, 1), false);
             armor.setItemStackForSlot(Backtank.CHEST, full, false);
         });
-        test.later(delay * 21, () -> {
+        test.later(delay * 23, () -> {
             test.expect(WorkshopUse.activate(world, visitor.ref()) && new ItemStack(OAK, 1).equals(bar.getItemStack(next))
                 && grip.equals(bar.getItemStack(slot)) && OAK.equals(Blocks.type(world, x, y, z + 1).getId())
                 && full.equals(armor.getItemStack(Backtank.CHEST)), "creative grip keeps the sample, air and tool intact");
@@ -306,7 +332,7 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             bar.setItemStackForSlot(slot, new ItemStack(OAK, 1), false);
             bar.removeItemStackFromSlot(next, false);
         });
-        test.later(delay * 22, () -> {
+        test.later(delay * 24, () -> {
             test.expect(WorkshopUse.utility(world, visitor.ref()) && new ItemStack(OAK, 1).equals(bar.getItemStack(slot))
                 && grip.equals(utility.getItemStack(other)) && OAK.equals(Blocks.type(world, x, y, z + 1).getId())
                 && full.equals(armor.getItemStack(Backtank.CHEST)), "creative utility grip reuses the selected main-hand block");

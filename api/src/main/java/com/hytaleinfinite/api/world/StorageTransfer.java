@@ -2,6 +2,7 @@ package com.hytaleinfinite.api.world;
 
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.components.ItemContainerBlock;
@@ -158,6 +159,16 @@ public final class StorageTransfer {
     /** Reject unresolved loot, open windows, multi-cell furniture and other kinds of saved data. */
     @Nullable
     static ItemContainer storage(World world, long pos) {
+        return candidate(world, pos, false);
+    }
+
+    /** A preview must neither close a viewer's window nor expose its inventory to the carrier. */
+    static boolean canCarry(World world, long pos) {
+        return candidate(world, pos, true) != null;
+    }
+
+    @Nullable
+    private static ItemContainer candidate(World world, long pos, boolean allowViewers) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
         BlockType type = Blocks.type(world, x, y, z);
         var special = BlockMotion.registeredStorage(type);
@@ -168,13 +179,35 @@ public final class StorageTransfer {
         }
         var block = BlockEntities.get(ItemContainerBlock.getComponentType(), world, x, y, z);
         if (block == null || block.getDroplist() != null && !block.getDroplist().isBlank()
-                || !block.getWindows().isEmpty() || block.getItemContainer() == null) return null;
-        if (type == null || type.isState() && !"CloseWindow".equals(type.getCurrentInteractionState())) return null;
+                || !allowViewers && !block.getWindows().isEmpty() || block.getItemContainer() == null) return null;
+        if (type == null || type.isState() && !"CloseWindow".equals(type.getCurrentInteractionState())
+                && !(allowViewers && "OpenWindow".equals(type.getCurrentInteractionState()))) return null;
         var template = BlockMotion.storageTemplate(type);
         if (template == null || Blocks.spaces(world, x, y, z).length != 1
                 || block.getCapacity() != template.getCapacity()
                 || block.isStayOpenWhenEmpty() != template.isStayOpenWhenEmpty()) return null;
         return block.getItemContainer();
+    }
+
+    /** Invalidate the actual player windows before relinquishing the original slots. */
+    static boolean closeViewers(World world, long pos) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        var box = BlockEntities.get(ItemContainerBlock.getComponentType(), world, x, y, z);
+        if (box == null) return false;
+        var store = world.getEntityStore().getStore();
+        for (var entry : new ArrayList<>(box.getWindows().entrySet())) {
+            var window = entry.getValue();
+            var player = window == null ? null : window.getPlayerRef();
+            var ref = player == null ? null : player.getReference();
+            if (ref == null || !ref.isValid() || ref.getStore() != store || !player.getUuid().equals(entry.getKey())) return false;
+            var body = store.getComponent(ref, Player.getComponentType());
+            if (body == null || body.getWindowManager().getWindow(window.getId()) != window) return false;
+            body.getWindowManager().closeWindow(ref, window.getId(), store);
+        }
+        if (!box.getWindows().isEmpty() || BlockEntities.get(ItemContainerBlock.getComponentType(), world, x, y, z) != box)
+            return false;
+        if ("OpenWindow".equals(Blocks.state(world, x, y, z)) && !Blocks.setState(world, x, y, z, "CloseWindow")) return false;
+        return storage(world, pos) == box.getItemContainer();
     }
 
     @Nullable

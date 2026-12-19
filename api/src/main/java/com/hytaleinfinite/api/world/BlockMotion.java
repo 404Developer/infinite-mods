@@ -681,11 +681,17 @@ public final class BlockMotion {
 
     private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
                                 boolean cargo, Map<Long, Long> platforms) {
+        return move(world, destinations, axis, quarterTurns, cargo, platforms, true);
+    }
+
+    private static boolean move(World world, Map<Long, Long> destinations, Direction axis, int quarterTurns,
+                                boolean cargo, Map<Long, Long> platforms, boolean closeViewers) {
         if (!canEdit(world) || destinations.isEmpty() || destinations.size() > MAX_BLOCKS) {
             return false;
         }
         // Capture all the sources first. A cell can be both a destination and a source.
         var containers = new ArrayList<StorageTransfer>();
+        var open = new ArrayList<Long>();
         var fittings = new ArrayList<Fitting>();
         Map<Long, Cell> before = new TreeMap<>();
         Map<Long, Block> after = HashMap.newHashMap(destinations.size());
@@ -704,8 +710,9 @@ public final class BlockMotion {
             if (axis.dy == 0 && (turns & 3) != 0 && (source.container || source.block().needsFloor() || source.block().furniture())) return false;
             if (source.container) {
                 var transfer = StorageTransfer.plan(world, from, entry.getValue());
-                if (transfer == null) return false;
-                containers.add(transfer);
+                if (transfer != null) containers.add(transfer);
+                else if (closeViewers) open.add(from);
+                else return false;
             } else if (cargo && !source.block().fillerCell()) {
                 Capture fitting = source.block().fitting();
                 if (fitting != null) {
@@ -771,6 +778,11 @@ public final class BlockMotion {
                 return false;
             }
             edits.add(cell);
+        }
+        if (!open.isEmpty()) {
+            for (long pos : open) if (!StorageTransfer.closeViewers(world, pos)) return false;
+            // Closing the lid may change the native pose and fire inventory events. Re-read the complete plan once.
+            return move(world, destinations, axis, quarterTurns, cargo, platforms, false);
         }
         // Removal callbacks for a moving fitting must not pay out its internal stock,
         // including when a failed installation has to be rolled back.
@@ -915,7 +927,7 @@ public final class BlockMotion {
             && block.fitting() == null;
         if (purpose != Purpose.SURVEY && container && (!cargo
                 || !block.fullFloor() && (type.hasSupport() || registeredStorage(type) == null)
-                || StorageTransfer.storage(world, pos) == null)) return null;
+                || !StorageTransfer.canCarry(world, pos))) return null;
         float damage = health != null && health.isDamaged(index) ? 1f - health.getHealth(index) : 0;
         if (purpose == Purpose.MOVE && !(damage >= 0 && damage < 1)) return null;
         return new Cell(pos, ref, section, block, container, water, level, damage);
