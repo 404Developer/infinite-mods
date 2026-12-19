@@ -6,7 +6,6 @@ import com.hypixel.hytale.server.core.event.events.ecs.BreakBlockEvent;
 import com.hypixel.hytale.server.core.event.events.ecs.PlaceBlockEvent;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.ItemContainer;
-import com.hypixel.hytale.server.core.modules.item.ItemModule;
 import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
@@ -17,6 +16,7 @@ import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.side.WrenchInteraction;
+import com.hytaleinfinite.api.world.BlockBreaking;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
@@ -211,17 +211,7 @@ final class ToolEdits {
     }
 
     static java.util.List<ItemStack> drops(ToolPlan.Block prior) {
-        var gathering = prior.type().getGathering();
-        var breaking = gathering == null ? null : gathering.getBreaking();
-        if (breaking == null) return java.util.List.of();
-        var table = breaking.getDropListId();
-        if (table != null && !table.isBlank()) {
-            return java.util.List.copyOf(ItemModule.get().getRandomItemDrops(table));
-        } else {
-            var item = breaking.getItemId();
-            return java.util.List.of(new ItemStack(item == null || item.isBlank() ? prior.id() : item,
-                Math.max(1, breaking.getQuantity())));
-        }
+        return BlockBreaking.drops(prior.type(), prior.id());
     }
 
     static void give(GadgetHand hand, ItemContainer bag, long pos, ItemStack stack) {

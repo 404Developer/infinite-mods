@@ -8,7 +8,10 @@ import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.entity.Creatures;
+import com.hytaleinfinite.api.fluid.WorldLiquids;
+import com.hytaleinfinite.api.item.DroppedItems;
 import com.hytaleinfinite.api.item.ItemLookup;
+import com.hytaleinfinite.api.item.ItemPort;
 import com.hytaleinfinite.api.kinetic.KineticBlock;
 import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.signal.SignalInputs;
@@ -19,7 +22,9 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.glue.Bonds;
+import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.mobile.WorkshopDrops;
 import java.util.List;
 import javax.annotation.Nonnull;
@@ -154,19 +159,55 @@ public final class Drills {
         }
         BlockBreaking.hitSound(world, block, x + 0.5, y + 0.5, z + 0.5);
         drill.wait = (int) Math.min(Integer.MAX_VALUE, hardness / strength);
-        BlockBreaking.crack(world, bx, by, bz, drill.progress / (float) THROUGH);
+        if (saw || !renewable(world, block, bx, by, bz) || outlet(world, bx, by, bz) == null)
+            BlockBreaking.crack(world, bx, by, bz, drill.progress / (float) THROUGH);
         return true;
     }
 
-    /** Route the actual drops of a generator block into its support, leaving overflow at the bit. */
+    /** Both liquids must still border the same regenerating stone at the end of every stroke. */
+    private static boolean renewable(World world, BlockType block, int x, int y, int z) {
+        String id = block.getId();
+        if (!id.equals("Rock_Stone") && !id.equals("Rock_Stone_Cobble")) return false;
+        boolean water = false, lava = false;
+        for (var side : Direction.ALL) {
+            if (side == Direction.DOWN) continue;
+            var fluid = Fluids.fluid(world, x + side.dx, y + side.dy, z + side.dz);
+            water |= Fluids.isWater(fluid);
+            lava |= "Lava".equals(WorldLiquids.liquid(fluid));
+            if (water && lava) return true;
+        }
+        return false;
+    }
+
+    @Nullable
+    private static ItemPort outlet(World world, int x, int y, int z) {
+        if (Blocks.sectionRef(world, x, y + 1, z) != null) {
+            var chute = Chutes.at(world, x, y + 1, z);
+            if (chute != null && chute.rising()) {
+                var lift = ItemLookup.find(world, x, y + 1, z, Direction.DOWN);
+                if (lift != null && lift.canInsert()) return lift;
+            }
+        }
+        if (y <= 0 || Blocks.sectionRef(world, x, y - 1, z) == null) return null;
+        var below = ItemLookup.find(world, x, y - 1, z, Direction.UP);
+        return below != null && below.canInsert() ? below : null;
+    }
+
+    /** Preserve the reaction while a generator is running. Ordinary blocks are still mined once. */
     private static boolean breakMaterial(World world, long at, BlockType block, int x, int y, int z) {
         boolean generator = switch (Blocks.withoutState(block).getId()) {
             case "Rock_Stone", "Rock_Stone_Cobble", "Rock_Calcite", "Rock_Volcanic", "Rock_Magma_Cooled" -> true;
             default -> false;
         };
-        if (generator && y > 0 && Blocks.sectionRef(world, x, y - 1, z) != null) {
-            var outlet = ItemLookup.find(world, x, y - 1, z, Direction.UP);
-            if (outlet != null && outlet.canInsert()) return WorkshopDrops.drill(world, at, block, outlet);
+        var to = generator ? outlet(world, x, y, z) : null;
+        if (to != null) {
+            if (!renewable(world, block, x, y, z)) return WorkshopDrops.drill(world, at, block, to);
+            for (var drop : BlockBreaking.drops(block, block.getId())) {
+                int left = drop.getQuantity() - to.insert(drop, false);
+                if (left > 0) DroppedItems.scatter(world, x, y, z, List.of(drop.withQuantity(left)));
+            }
+            BlockBreaking.hitSound(world, block, x + .5, y + .5, z + .5);
+            return true;
         }
         return BlockBreaking.shatter(world, x, y, z);
     }

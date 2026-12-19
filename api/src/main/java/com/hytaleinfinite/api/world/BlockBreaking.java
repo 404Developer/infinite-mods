@@ -13,6 +13,7 @@ import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import com.hypixel.hytale.server.core.asset.type.item.config.ItemTool;
 import com.hypixel.hytale.server.core.asset.type.item.config.ItemToolSpec;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.modules.item.ItemModule;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection;
 import com.hypixel.hytale.server.core.modules.interaction.BlockHarvestUtils;
@@ -105,6 +106,21 @@ public final class BlockBreaking {
         float more = health.getHealth(lx, ly, lz) - (1 - Math.clamp(done, 0, 1));
         if (more > 1e-4f) {
             health.damage(lx, ly, lz, more, Instant.now());
+        }
+    }
+
+    /** Roll the ordinary material drops for a world edit that leaves no block entity to dismantle. */
+    public static List<ItemStack> drops(@Nonnull BlockType type, @Nonnull String fallback) {
+        var gathering = type.getGathering();
+        var breaking = gathering == null ? null : gathering.getBreaking();
+        if (breaking == null) return List.of();
+        var table = breaking.getDropListId();
+        if (table != null && !table.isBlank()) {
+            return List.copyOf(ItemModule.get().getRandomItemDrops(table));
+        } else {
+            var item = breaking.getItemId();
+            return List.of(new ItemStack(item == null || item.isBlank() ? fallback : item,
+                Math.max(1, breaking.getQuantity())));
         }
     }
 

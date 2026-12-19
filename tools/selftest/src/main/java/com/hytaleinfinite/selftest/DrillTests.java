@@ -100,10 +100,53 @@ final class DrillTests {
         test.step(from + 4, this::start);
         test.step(from + 5, this::watch);
         test.step(from + 25, this::checkCracked);
+        generator(from);
         test.step(from + 100, this::checkBroken);
         test.step(from + 101, this::placeAgain);
         test.step(from + 160, this::checkBrokenAgain);
         return from + 162;
+    }
+
+    private void generator(int from) {
+        int gx = ox + 19, gz = z0 + 2;
+        test.step(from + 3, () -> {
+            test.place(gx, y, z0, MOTOR, Direction.SOUTH);
+            test.place(gx, y, z0 + 1, DRILL, Direction.SOUTH);
+            test.place(gx, y, gz, STONE, Direction.UP);
+            test.place(gx, y - 1, gz, "Kinetic_Depot", Direction.UP);
+            for (int side : new int[]{-1, 1}) {
+                test.place(gx + 2 * side, y, gz, STONE, Direction.UP);
+                test.place(gx + side, y, gz - 1, STONE, Direction.UP);
+                test.place(gx + side, y, gz + 1, STONE, Direction.UP);
+            }
+            Fluids.set(world, gx - 1, y, gz, "Water_Source", 8);
+            Fluids.set(world, gx + 1, y, gz, "Lava_Source", 9);
+        });
+        test.step(from + 8, () -> KineticSource.set(world, gx, y, z0, 256));
+        test.step(from + 64, () -> {
+            var down = ItemLookup.find(world, gx, y - 1, gz, Direction.UP).extract(64, s -> COBBLE.equals(s.getItemId()), true);
+            test.expect(!ItemStack.isEmpty(down) && down.getQuantity() > 1 && STONE.equals(Blocks.type(world, gx, y, gz).getId()),
+                "water and lava sustain the same drilled stone across multiple strokes · " + down);
+            test.place(gx, y + 1, gz, "Kinetic_Chute", Direction.UP);
+            test.place(gx, y + 2, gz, "Kinetic_Fan", Direction.DOWN);
+            test.place(gx, y + 3, gz, MOTOR, Direction.DOWN);
+            test.place(gx + 1, y + 1, gz, "Kinetic_Depot", Direction.UP);
+        });
+        test.step(from + 69, () -> KineticSource.set(world, gx, y + 3, gz, -128));
+        test.step(from + 122, () -> {
+            var up = ItemLookup.find(world, gx + 1, y + 1, gz, Direction.UP).extract(64, s -> COBBLE.equals(s.getItemId()), true);
+            test.expect(!ItemStack.isEmpty(up) && STONE.equals(Blocks.type(world, gx, y, gz).getId()),
+                "an upward chute above the bit can take the generated cobble · " + up);
+            Fluids.set(world, gx - 1, y, gz, null, 0);
+            Fluids.set(world, gx + 1, y, gz, null, 0);
+        });
+        test.step(from + 158, () -> {
+            test.expect(Blocks.type(world, gx, y, gz) == BlockType.EMPTY,
+                "draining the generator lets the next stroke break its last stone");
+            for (int i = -2; i <= 2; i++) for (int j = -2; j <= 1; j++)
+                for (int k = -1; k <= 3; k++) if (i != -2 || j == 0)
+                    Blocks.place(world, gx + i, y + k, gz + j, k < 0 ? STONE : "air", Direction.UP);
+        });
     }
 
     private void clear() {
