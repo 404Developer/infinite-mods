@@ -87,15 +87,21 @@ public final class MachineOwners implements Resource<EntityStore> {
         }
     }
 
+    /** A saved order has no live player placement to observe at the time of the write. */
+    public static void printed(World world, String id, Vector3i at, UUID operator) {
+        var machine = find(world, id, at);
+        if (machine != null && machine.owner() == null) {
+            machine.bind(operator);
+            BlockEntities.markChanged(world, at.x, at.y, at.z);
+        }
+    }
+
     void bind(World world) {
         if (placed.isEmpty()) return;
         for (var placement : placed) {
             var at = placement.at;
             if (placement.event.isCancelled() || !at.equals(placement.event.getTargetBlock())) continue;
-            var machine = find(world, placement.block, at);
-            if (machine == null || machine.owner() != null) continue;
-            machine.bind(placement.owner);
-            BlockEntities.markChanged(world, at.x, at.y, at.z);
+            printed(world, placement.block, at, placement.owner);
         }
         placed.clear();
     }

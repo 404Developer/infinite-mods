@@ -34,7 +34,8 @@ final class BlueprintPreview {
 
     private static final java.util.concurrent.atomic.AtomicLong sequence = new java.util.concurrent.atomic.AtomicLong();
     final long order = sequence.incrementAndGet();
-    final PlayerRef viewer;
+    @Nullable PlayerRef viewer;
+    @Nullable PrintOrder authorization;
     final BlueprintPlan layout;
     final BitSet present = new BitSet();
     final BitSet skipped = new BitSet();
@@ -50,7 +51,7 @@ final class BlueprintPreview {
     private int age;
     private int lastObstruction = -4;
 
-    BlueprintPreview(PlayerRef viewer, BlueprintPlan layout, int x, int y, int z, BlueprintStation.Mode mode) {
+    BlueprintPreview(@Nullable PlayerRef viewer, BlueprintPlan layout, int x, int y, int z, BlueprintStation.Mode mode) {
         this.mode = mode;
         this.viewer = viewer;
         this.layout = layout;
@@ -68,9 +69,10 @@ final class BlueprintPreview {
             ? ref : null;
     }
 
-    /** A confirmed print remains bound to its original living player in this world, at any distance. */
+    /** Online checks must use the original living operator in this world. */
     @Nullable
-    static Ref<EntityStore> owner(World world, PlayerRef player) {
+    static Ref<EntityStore> owner(World world, @Nullable PlayerRef player) {
+        if (player == null) return null;
         var ref = player.getReference();
         var store = world.getEntityStore().getStore();
         if (ref == null || !ref.isValid() || ref.getStore() != store
@@ -112,6 +114,11 @@ final class BlueprintPreview {
         if (mode == BlueprintStation.Mode.FILL) return true;
         var planned = BlockType.getAssetMap().getAsset(layout.cells().get(index).item());
         return planned == null || !existing.isCubeDrawType() || !planned.isCubeDrawType();
+    }
+
+    boolean unchanged(World world, int index, Vector3i at) {
+        var before = replacements.get(index);
+        return before == null || before.matches(world, at);
     }
 
     boolean replacement(World world, int index, Vector3i at) {

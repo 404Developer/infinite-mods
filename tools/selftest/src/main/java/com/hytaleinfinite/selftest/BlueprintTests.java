@@ -153,7 +153,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         var restored = BlueprintStation.CODEC.decode(encoded, new ExtraInfo());
         test.expect(encoded.equals(BlueprintStation.CODEC.encode(station.clone(), new ExtraInfo()))
                 && restored.running() == station.running() && restored.mode() == station.mode()
-                && (!restored.running() || restored.status().equals("Waiting for the operator") || restored.paused())
+                && (!restored.running() || restored.status().equals("Resuming confirmed print") || restored.paused())
                 && restored.projectile() == null && restored.contents().equals(station.contents())
                 && restored.progress() == station.progress() && restored.transform().equals(station.transform())
                 && restored.offset().equals(station.offset()) && restored.total() == station.total(),

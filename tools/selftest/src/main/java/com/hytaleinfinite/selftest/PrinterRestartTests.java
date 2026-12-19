@@ -16,11 +16,12 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
 
     void run(boolean resume, Runnable done) {
         if (resume) {
-            test.when(() -> station(0) != null && station(SPAN) != null, 100, () -> resume(done));
+            test.when(() -> station(0) != null && station(SPAN) != null && station(-SPAN) != null, 100, () -> resume(done));
             return;
         }
         test.place(x, y, z, PRINTER, Direction.UP);
         test.place(x, y, z + SPAN, PRINTER, Direction.UP);
+        test.place(x, y, z - SPAN, PRINTER, Direction.UP);
         for (int i = 1; i <= 4; i++) test.place(x + i, y, z + 12, STONE, Direction.UP);
         test.place(x, y - 1, z + 3, STONE, Direction.UP);
         test.place(x - 1, y - 1, z + 3, STONE, Direction.UP);
@@ -45,17 +46,17 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
     private void start(PretendPlayer owner, Runnable done) {
         var first = station(0);
         var second = station(SPAN);
-        if (!test.expect(first != null && second != null, "both printers have live inventories")) {
+        if (!test.expect(first != null && second != null && station(-SPAN) != null, "all printers have live inventories")) {
             done.run();
             return;
         }
-        for (int dz : new int[]{0, SPAN}) {
+        for (int dz : new int[]{0, SPAN, -SPAN}) {
             var printer = station(dz);
             var sheet = BlueprintStation.survey(world, new Vector3i(x + 1, y, z + 12), new Vector3i(x + 4, y, z + 12));
             printer.inventory().setItemStackForSlot((short) 0, sheet);
             printer.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, dz == 0 ? 4 : 1));
             printer.inventory().setItemStackForSlot((short) 2, new ItemStack(BlueprintStation.POWDER));
-            if (dz == 0) Blocks.place(world, x + 3, y, z, "Rock_Basalt", Direction.UP);
+            if (dz != SPAN) Blocks.place(world, x + (dz == 0 ? 3 : 2), y, z + dz, "Rock_Basalt", Direction.UP);
             else for (int i = 0; i < 4; i++) printer.click(world, x, y, z + dz, owner.ref(), "Obstructions");
             printer.click(world, x, y, z + dz, owner.ref(), "Preview");
             printer.click(world, x, y, z + dz, owner.ref(), "Print");
@@ -67,6 +68,7 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(saved(first, 0, true, 3), "pause after the first paid cell");
                 test.expect(saved(second, SPAN, false, 0) && second.status().startsWith("Need "),
                     "the second order waits for materials after paying once · " + second.status());
+                test.expect(saved(station(-SPAN), -SPAN, false, 0), "a separate order records a specific replacement");
                 done.run();
             });
         });
@@ -74,9 +76,11 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
 
     private boolean saved(BlueprintStation printer, int dz, boolean paused, int left) {
         return printer != null && printer.running() && printer.paused() == paused && printer.progress() == 1
-            && printer.mode() == (dz == 0 ? BlueprintStation.Mode.REPLACE : BlueprintStation.Mode.FILL)
+            && printer.mode() == (dz == SPAN ? BlueprintStation.Mode.FILL : BlueprintStation.Mode.REPLACE)
             && printer.shots() == 399 && count(STONE, printer.inventory()) == left && printer.projectile() == null
-            && STONE.equals(Blocks.type(world, x + 1, y, z + dz).getId()) && Blocks.isClear(Blocks.type(world, x + 2, y, z + dz));
+            && STONE.equals(Blocks.type(world, x + 1, y, z + dz).getId())
+            && (dz == -SPAN ? "Rock_Basalt".equals(Blocks.type(world, x + 2, y, z + dz).getId())
+                : Blocks.isClear(Blocks.type(world, x + 2, y, z + dz)));
     }
 
     private void resume(Runnable done) {
@@ -87,20 +91,28 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             done.run();
             return;
         }
+        var guarded = station(-SPAN);
+        test.expect(saved(guarded, -SPAN, false, 0), "the guarded order retained its original terrain");
+        Blocks.place(world, x + 2, y, z - SPAN, "Rock_Marble", Direction.UP);
+        guarded.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
-        join(GUEST, stranger -> test.later(world.getTps() + 8, () -> {
-            test.expect(saved(first, 0, true, 3) && saved(second, SPAN, false, 3) && second.status().contains("operator"),
-                "a different visitor cannot supply the absent builder's placement authority");
-            join(OWNER, owner -> test.when(() -> !second.running(), 200, () -> {
+        join(GUEST, stranger -> test.when(() -> !second.running(), 200, () -> {
+            test.expect(saved(first, 0, true, 3) && complete(second, SPAN),
+                "prechecked cells finish with real supplies while the original operator is absent");
+            test.expect(!guarded.running() && guarded.status().contains("Site changed")
+                && count(STONE, guarded.inventory()) == 3 && guarded.shots() == 399
+                && "Rock_Marble".equals(Blocks.type(world, x + 2, y, z - SPAN).getId()),
+                "an offline order cannot replace changed terrain or spend payment · " + guarded.status());
+            join(OWNER, owner -> {
                 test.expect(complete(second, SPAN) && saved(first, 0, true, 3),
-                    "the owner resumes the waiting order without a new preview and the manual pause stays set");
+                    "the operator rejoining cannot replay completed work or override a manual pause");
                 first.click(world, x, y, z, owner.ref(), "Pause");
                 test.when(() -> !first.running(), 200, () -> {
                     test.expect(complete(first, 0) && complete(second, SPAN),
                         "after explicit resume both orders pay four blocks and four shots each, once");
                     done.run();
                 });
-            }), done);
+            }, done);
         }), done);
     }
 

@@ -49,8 +49,8 @@ final class AirPlan {
         return new Vector3i(origin).add((int) (cell % width), (int) (cell / width / depth), (int) (cell / width % depth));
     }
 
-    PrinterEdit edit(World world, Vector3i at) {
-        if (!edits.get(cleared).matches(world, at)) return null;
+    PrinterEdit edit(World world, int index, Vector3i at) {
+        if (!edits.get(index).matches(world, at)) return null;
         return PrinterEdit.clear(world, BlockPos.pack(at.x, at.y, at.z));
     }
     boolean checking() { return problem.isEmpty() && next >= 0; }

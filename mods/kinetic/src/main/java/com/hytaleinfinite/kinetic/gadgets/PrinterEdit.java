@@ -90,9 +90,13 @@ public final class PrinterEdit {
     public boolean permitBreak(World world, Ref<EntityStore> player, ItemStack scroll) {
         if (edit.before().empty()) return true;
         var event = new BreakBlockEvent(world.getChunkStore(), scroll, edit.at(), edit.before().type());
-        player.getStore().invoke(player, event);
-        return !event.isCancelled() && edit.at().equals(event.getTargetBlock())
-            && event.getBlockType() == edit.before().type() && scroll.equals(event.getItemInHand());
+        try {
+            com.hytaleinfinite.api.world.BlockBreaks.consult(player, event);
+            return !event.isCancelled() && edit.at().equals(event.getTargetBlock())
+                && event.getBlockType() == edit.before().type() && scroll.equals(event.getItemInHand());
+        } finally {
+            event.setCancelled(true);
+        }
     }
 
     public boolean write(World world, int x, int y, int z, boolean creative) {

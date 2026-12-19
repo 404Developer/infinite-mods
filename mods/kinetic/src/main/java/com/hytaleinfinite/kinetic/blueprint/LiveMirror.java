@@ -196,7 +196,7 @@ public final class LiveMirror implements Resource<EntityStore> {
         public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                            @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull BreakBlockEvent event) {
             var state = store.getResource(type);
-            if (state.generated || state.removals.size() >= 64 || event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) return;
+            if (state.generated || com.hytaleinfinite.api.world.BlockBreaks.consulting(event) || state.removals.size() >= 64 || event.isCancelled() || !event.getChunkGrid().isMainChunkGrid()) return;
             var at = event.getTargetBlock();
             var viewer = chunk.getComponent(index, PlayerRef.getComponentType());
             if (at == null || viewer == null) return;

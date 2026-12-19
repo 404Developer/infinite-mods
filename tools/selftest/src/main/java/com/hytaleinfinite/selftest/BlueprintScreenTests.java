@@ -665,8 +665,8 @@ record BlueprintScreenTests(SelfTest test, World world, ScreenTests screens, int
         test.later(19, () -> {
             var next = reload(at, paused);
             test.expect(next != null && next.running() && next.progress() == 1 && next.projectile() == null
-                && next.status().contains("operator") && count(STONE, next.inventory()) == 1,
-                "a running order reloads at the first unpaid cell with no inherited placement approval · " + next.status());
+                && next.status().contains("Resuming") && count(STONE, next.inventory()) == 1,
+                "a running order reloads at the first unpaid cell without charging a second time · " + next.status());
             player.stand(x + 30.5, y + 1, z + 7.5);
             test.later(27, () -> {
                 test.expect(next.progress() == 2 && next.running() && next.status().startsWith("Need ")

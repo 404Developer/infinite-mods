@@ -31,7 +31,7 @@ import com.hytaleinfinite.kinetic.workshop.ControlNotes;
 import java.util.List;
 import org.joml.Vector3i;
 
-/** A single paid placement. No item or permission is reserved across world ticks. */
+/** Every stroke rechecks the site and accounts for its own materials and powder. */
 final class BlueprintPlacement {
     private BlueprintPlacement() {}
 
@@ -47,7 +47,7 @@ final class BlueprintPlacement {
     }
 
     enum Step {
-        LAUNCH(false), PLACED(false), WAITING(true), FUEL(true), OCCUPIED(true), DENIED(false), CHANGED(false), BLOCKED(false), SETTINGS(false);
+        LAUNCH(false), PLACED(false), WAITING(true), OPERATOR(true), FUEL(true), OCCUPIED(true), DENIED(false), CHANGED(false), BLOCKED(false), SETTINGS(false);
 
         final boolean retry;
         Step(boolean retry) { this.retry = retry; }
@@ -55,6 +55,7 @@ final class BlueprintPlacement {
         String reason(BlueprintPlan.Cell cell, Vector3i at) {
             String reason = switch (this) {
                 case WAITING -> "Need " + Format.items(new ItemStack(cell.item(), 1));
+                case OPERATOR -> "Waiting for the operator";
                 case FUEL -> "Need Boom Powder in Supply";
                 case OCCUPIED -> "Stand clear of " + BlueprintPreview.coordinates(at);
                 case DENIED -> "Refused at " + BlueprintPreview.coordinates(at);
@@ -136,16 +137,42 @@ final class BlueprintPlacement {
         }
     }
 
+    /** Review each proposed cell with its actual item, orientation and any existing material. */
+    static boolean review(World world, BlueprintPreview job, int index, Ref<EntityStore> actor, ItemStack sheet) {
+        var at = job.target(index);
+        if (!BlueprintPlan.loaded(world, at.x, at.y, at.z) || job.matches(world, index, at)
+                || job.ignore(world, index, at) || !job.unchanged(world, index, at)) return false;
+        var cell = job.layout.cells().get(index);
+        // The belt hook needs the final shafts in the world and cannot approve a guessed conversion.
+        if (cell.connector()) return false;
+        if (cell.mount()) {
+            if (!PlanDisplays.clear(world, cell, at, true)) return false;
+        } else {
+            var block = Placement.prepare(world, cell, at, job.replacement(world, index, at)).block();
+            if (block == null || !block.allowed(world) || !block.permitBreak(world, actor, sheet)
+                    || !actor.isValid() || !block.allowed(world)) return false;
+        }
+        var unit = new ItemStack(cell.item());
+        var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(at), cell.rotation());
+        try {
+            return permit(actor, unit, at, cell, event);
+        } finally {
+            // Observers which bind a machine after a successful placement must ignore this probe.
+            event.setCancelled(true);
+        }
+    }
+
     static Step place(BlueprintStation station, BlueprintPreview job, World world, int x, int y, int z,
                       int index, Vector3i target, boolean launch) {
         var cell = job.layout.cells().get(index);
         long pos = BlockPos.pack(target.x, target.y, target.z);
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
+        if (!job.unchanged(world, index, target)) return Step.CHANGED;
         var edit = Placement.prepare(world, cell, target, job.replacement(world, index, target));
         if (!edit.allowed(world)) return Step.BLOCKED;
         var player = BlueprintPreview.owner(world, job.viewer);
-        if (player == null) return Step.CHANGED;
+        if (player == null && (job.authorization == null || !job.authorization.approved(index))) return Step.OPERATOR;
         boolean free = free(world, job, x, y, z);
         if (!free && supply(station, world, x, y, z, cell.item()) == null) return Step.WAITING;
         int rate = free ? 0 : KineticSettings.current().printerPlacementsPerPowder();
@@ -158,9 +185,9 @@ final class BlueprintPlacement {
         // remove the machine, revise the layout or redirect the requested block.
         var sheet = station.inventory().getItemStack((short) 0);
         var unit = new ItemStack(cell.item());
-        if (!edit.permit(world, player, sheet, unit)) return Step.DENIED;
+        if (player != null && !edit.permit(world, player, sheet, unit)) return Step.DENIED;
         if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
-                || !player.equals(BlueprintPreview.owner(world, job.viewer)) || free != free(world, job, x, y, z)
+                || !java.util.Objects.equals(player, BlueprintPreview.owner(world, job.viewer)) || free != free(world, job, x, y, z)
                 || SignalInputs.level(world, x, y, z) != 0 || !edit.allowed(world)) return Step.CHANGED;
         ItemPort source = free ? null : supply(station, world, x, y, z, cell.item());
         if (source == null && !free) return Step.WAITING;
@@ -180,11 +207,12 @@ final class BlueprintPlacement {
             }
             if (BlueprintStation.at(world, x, y, z) != station || !station.stillPrinting(job)
                     || free != free(world, job, x, y, z) || !edit.allowed(world)
-                    || !player.equals(BlueprintPreview.owner(world, job.viewer)) || SignalInputs.level(world, x, y, z) != 0)
+                    || !java.util.Objects.equals(player, BlueprintPreview.owner(world, job.viewer)) || SignalInputs.level(world, x, y, z) != 0)
                 return Step.CHANGED;
             attempted = true;
             placed = edit.write(world, x, y, z, free);
             if (!placed) return Step.BLOCKED;
+            if (player == null) job.authorization.installed(world, cell.item(), target);
             if (rate > 0) {
                 station.fired(reload ? rate : 0);
                 BlockEntities.markChanged(world, x, y, z);
@@ -200,6 +228,11 @@ final class BlueprintPlacement {
 
     private static boolean permit(World world, Ref<EntityStore> player, ItemStack unit, Vector3i target, BlueprintPlan.Cell cell) {
         var event = new PlaceBlockEvent(world.getChunkStore(), unit, new Vector3i(target), cell.rotation());
+        return permit(player, unit, target, cell, event);
+    }
+
+    private static boolean permit(Ref<EntityStore> player, ItemStack unit, Vector3i target,
+                                  BlueprintPlan.Cell cell, PlaceBlockEvent event) {
         LiveMirror.generated(player, event);
         return !event.isCancelled() && target.equals(event.getTargetBlock()) && cell.rotation().equals(event.getRotation())
             && unit.equals(event.getItemInHand());
@@ -238,15 +271,17 @@ final class BlueprintPlacement {
     /** Clearing a previewed air cell uses one shot and the same live approval as replacing a solid block. */
     static Step clear(BlueprintStation station, BlueprintPreview job, World world, int x, int y, int z, PrinterEdit edit) {
         var actor = BlueprintPreview.owner(world, job.viewer);
-        if (actor == null || !edit.allowed(world)) return Step.CHANGED;
+        if (!edit.allowed(world)) return Step.CHANGED;
+        if (actor == null && (job.authorization == null || job.air == null
+                || !job.authorization.removal(job.air.cleared))) return Step.OPERATOR;
         boolean free = free(world, job, x, y, z);
         int rate = free ? 0 : KineticSettings.current().printerPlacementsPerPowder();
         boolean reload = rate > 0 && station.shots() == 0;
         if (reload && supply(station, world, x, y, z, BlueprintStation.POWDER) == null) return Step.FUEL;
-        if (!edit.permitBreak(world, actor, station.inventory().getItemStack((short) 0))) return Step.DENIED;
+        if (actor != null && !edit.permitBreak(world, actor, station.inventory().getItemStack((short) 0))) return Step.DENIED;
         var target = edit.position();
         BooleanSupplier current = () -> BlueprintStation.at(world, x, y, z) == station && station.stillPrinting(job)
-            && actor.equals(BlueprintPreview.owner(world, job.viewer)) && free == free(world, job, x, y, z)
+            && java.util.Objects.equals(actor, BlueprintPreview.owner(world, job.viewer)) && free == free(world, job, x, y, z)
             && SignalInputs.level(world, x, y, z) == 0 && edit.allowed(world)
             && Fluids.fluid(world, target.x, target.y, target.z) == null;
         if (!current.getAsBoolean()) return Step.CHANGED;

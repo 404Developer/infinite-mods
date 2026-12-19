@@ -150,6 +150,20 @@ public final class StockTuning implements Resource<EntityStore> {
         list.clear();
     }
 
+    /** Restore builder attribution for a plain shell printed while its operator is away. */
+    public static void printed(World world, String id, Vector3i at, UUID builder) {
+        if (!ITEMS.contains(id)) return;
+        if (GAUGE.equals(id)) {
+            var gauge = StockMarket.at(world, at.x, at.y, at.z);
+            if (gauge == null || gauge.owner != null || gauge.kind() != StockMarket.GAUGE) return;
+            bind(gauge, builder, 0, new ItemStack(id));
+        } else {
+            var freight = Freight.at(world, at.x, at.y, at.z);
+            if (freight == null || !freight.install(builder, 0)) return;
+        }
+        BlockEntities.markChanged(world, at.x, at.y, at.z);
+    }
+
     static void bind(StockMarket m, UUID builder, int channel, ItemStack held) {
         m.builder = builder;
         if (channel == 0) {

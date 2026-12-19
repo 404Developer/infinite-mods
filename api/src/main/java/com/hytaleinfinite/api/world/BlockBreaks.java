@@ -11,6 +11,17 @@ import javax.annotation.Nonnull;
 
 /** Forward completed main-world breaks to the same listeners as programmatic replacements. */
 public final class BlockBreaks extends EntityEventSystem<EntityStore, BreakBlockEvent> {
+    private static final ScopedValue<BreakBlockEvent> CONSULTING = ScopedValue.newInstance();
+
+    /** Ask the ordinary protection listeners before a future edit, without reporting a completed break. */
+    public static void consult(com.hypixel.hytale.component.Ref<EntityStore> player, BreakBlockEvent event) {
+        ScopedValue.where(CONSULTING, event).run(() -> player.getStore().invoke(player, event));
+    }
+
+    public static boolean consulting(BreakBlockEvent event) {
+        return CONSULTING.isBound() && CONSULTING.get() == event;
+    }
+
     public BlockBreaks() {
         super(BreakBlockEvent.class);
     }
@@ -23,7 +34,7 @@ public final class BlockBreaks extends EntityEventSystem<EntityStore, BreakBlock
     @Override
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
                        @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull BreakBlockEvent event) {
-        if (!event.getChunkGrid().isMainChunkGrid()) return;
+        if (consulting(event) || !event.getChunkGrid().isMainChunkGrid()) return;
         // Other handlers can still cancel or retarget this break.
         buffer.run(after -> {
             var target = event.getTargetBlock();

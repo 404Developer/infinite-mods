@@ -104,7 +104,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private int cursor;
     private int shots;
 
-    // Permissions are checked again on every placement, including after restoring a saved job.
+    // Only the original operator may authorize work. The drawing and site are checked again on reload.
     @Nullable private PrintOrder order;
     private boolean checkedOrder;
     private boolean initialized;
@@ -295,7 +295,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         mode = saved.mode();
         running = true;
         paused = saved.paused;
-        status = "Waiting for the operator";
+        status = "Resuming confirmed print";
     }
 
     @Nullable
@@ -314,11 +314,6 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         }
         checkedOrder = true;
         var operator = order.operator(world);
-        if (operator == null) {
-            status = "Waiting for the operator";
-            delay = Math.max(1, world.getTps());
-            return;
-        }
         var job = new BlueprintPreview(operator, layout, x + dx, y + dy, z + dz, mode);
         if (!order.restore(job, cursor)) {
             stop("Site record changed · Preview again");
@@ -461,12 +456,14 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private void beginPrint(World world, int x, int y, int z, PlayerRef player) {
         String key = layoutKey(world, x, y, z);
         order = key == null ? null : new PrintOrder(player, key, mode);
+        preview.authorization = order;
         checkedOrder = true;
         running = true;
         missing = 0;
         status = "Printing";
         cursor = 0;
         delay = 0;
+        if (order != null) order.review(world, this, preview, cursor);
     }
 
     void tick(World world, int x, int y, int z) {
@@ -479,17 +476,10 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             if (active != null) {
                 var player = running ? BlueprintPreview.owner(world, active.viewer)
                     : BlueprintPreview.nearby(world, active.viewer, x, y, z, REACH);
-                if (player == null) {
-                    if (running && order != null) {
-                        order = saveOrder();
-                        preview = null;
-                        flight = null;
-                        delay = 0;
-                        status = "Waiting for the operator";
-                    } else {
-                        stop("Visit the printer · Preview to resume");
-                        BlockEntities.markChanged(world, x, y, z);
-                    }
+                if (player == null && running && order != null) active.viewer = order.operator(world);
+                if (player == null && (!running || order == null)) {
+                    stop("Visit the printer · Preview to resume");
+                    BlockEntities.markChanged(world, x, y, z);
                 } else if (!running) {
                     if (!active.show(world, player)) stop("Preview ended · Preview again");
                     else {
@@ -506,10 +496,14 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                         }
                         if (!running) player.getStore().getResource(BlueprintGhosts.type).request(active);
                     }
-                } else if (!paused && (delay == 0 || --delay == 0)) {
-                    int before = cursor;
-                    advance(world, x, y, z, active);
-                    if (before != cursor || !running) BlockEntities.markChanged(world, x, y, z);
+                } else if (!paused) {
+                    if (order != null && active.viewer != null && order.review(world, this, active, cursor))
+                        BlockEntities.markChanged(world, x, y, z);
+                    if (stillPrinting(active) && (delay == 0 || --delay == 0)) {
+                        int before = cursor;
+                        advance(world, x, y, z, active);
+                        if (before != cursor || !running) BlockEntities.markChanged(world, x, y, z);
+                    }
                 }
             }
         }
@@ -544,7 +538,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
                 status = "Waiting for loaded terrain";
                 return;
             }
-            var edit = air.edit(world, at);
+            var edit = air.edit(world, air.cleared, at);
             if (edit == null) {
                 stop("Site changed · Preview again");
                 return;
