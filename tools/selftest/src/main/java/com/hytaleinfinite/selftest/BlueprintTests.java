@@ -34,6 +34,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.signal.SignalInputs;
 import com.hytaleinfinite.api.signal.SignalReadings;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.gadgets.PrinterEdit;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.mixing.Basins;
@@ -74,6 +75,7 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, this::clear);
         test.step(3, this::build);
         test.step(9, this::survey);
+        test.step(12, this::terrain);
         test.step(14, this::stock);
         test.step(17, this::breakLoaded);
         test.step(23, this::collect);
@@ -299,6 +301,41 @@ record BlueprintTests(SelfTest test, World world, int x, int y, int z) {
                 && !printer.accepts(0, complete.withMetadata("KineticDrawing", Codec.STRING, "invalid"))
                 && !printer.accepts(0, complete.withQuantity(2)),
             "an empty, damaged or stacked scroll cannot authorize printing or enter stock");
+    }
+
+    private void terrain() {
+        var at = new Vector3i(x + 4, y + 1, z + 13);
+        long pos = BlockPos.pack(at.x, at.y, at.z);
+        Blocks.place(world, at.x, at.y - 1, at.z, "Soil_Dirt", UP);
+        for (String id : List.of("Plant_Grass_Lush", "Plant_Flower_Common_White", "Plant_Sapling_Oak", "Soil_Snow_Half",
+                "Soil_Sand", "Soil_Gravel", "Build_White_Cube", "Furniture_Feran_Candle")) {
+            Blocks.place(world, at.x, at.y, at.z, id, UP);
+            var replace = PrinterEdit.prepare(world, pos, STONE, RotationTuple.NONE, true);
+            test.expect(id.equals(Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z)).getId())
+                && PrinterEdit.prepare(world, pos, STONE, RotationTuple.NONE, false) == null
+                && replace != null && replace.allowed(world) && replace.write(world, at.x, at.y, at.z, true)
+                && STONE.equals(Blocks.type(world, at.x, at.y, at.z).getId()), "print over " + id + " after approval");
+            Blocks.place(world, at.x, at.y, at.z, "air", UP);
+        }
+        for (var liquid : List.of("Water_Source", "Lava_Source")) {
+            Fluids.set(world, at.x, at.y, at.z, liquid, 9);
+            var replace = PrinterEdit.prepare(world, pos, STONE, RotationTuple.NONE, true);
+            Fluids.set(world, at.x, at.y, at.z, null, 0);
+            test.expect(replace != null && !replace.allowed(world), "reject a stale " + liquid + " approval");
+            Fluids.set(world, at.x, at.y, at.z, liquid, 9);
+            replace = PrinterEdit.prepare(world, pos, STONE, RotationTuple.NONE, true);
+            test.expect(replace != null && replace.allowed(world) && replace.write(world, at.x, at.y, at.z, true)
+                && Fluids.fluid(world, at.x, at.y, at.z) == null && STONE.equals(Blocks.type(world, at.x, at.y, at.z).getId()),
+                "displace " + liquid + " at the printing position");
+            Blocks.place(world, at.x, at.y, at.z, "air", UP);
+            Fluids.set(world, at.x, at.y, at.z, null, 0);
+        }
+        for (String id : List.of(CHEST, "Rock_Bedrock", "Kinetic_Millstone")) {
+            Blocks.place(world, at.x, at.y, at.z, id, UP);
+            var edit = PrinterEdit.prepare(world, pos, STONE, RotationTuple.NONE, true);
+            test.expect(edit == null || !edit.allowed(world), "protected replacement target " + id);
+            Blocks.place(world, at.x, at.y, at.z, "air", UP);
+        }
     }
 
     private void stock() {

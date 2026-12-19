@@ -42,7 +42,13 @@ final class BlueprintPreview {
     private final Map<Integer, Existing> replacements = new HashMap<>();
     private final BlueprintStation.Mode mode;
     @Nullable final AirPlan air;
-    private record Existing(BlockType type, int rotation) {}
+    private record Existing(BlockType type, int rotation, String fluid, int level) {
+        static Existing at(World world, Vector3i p) {
+            var liquid = Fluids.fluid(world, p.x, p.y, p.z);
+            return new Existing(Blocks.type(world, p.x, p.y, p.z), Blocks.rotation(world, p.x, p.y, p.z).index(),
+                liquid == null ? "" : liquid.getId(), Fluids.level(world, p.x, p.y, p.z));
+        }
+    }
     private boolean scanned, checkingAir, checkingSite;
     boolean confirming;
     private int offset;
@@ -109,7 +115,7 @@ final class BlueprintPreview {
         if (layout.cells().get(index).belt() != null || layout.cells().get(index).mount()
                 || mode != BlueprintStation.Mode.FILL && mode != BlueprintStation.Mode.SOLID) return false;
         var existing = Blocks.type(world, at.x, at.y, at.z);
-        if (existing == null || existing == BlockType.EMPTY) return false;
+        if (existing == null || existing == BlockType.EMPTY || PrinterEdit.soft(world, at)) return false;
         if (mode == BlueprintStation.Mode.FILL) return true;
         var planned = BlockType.getAssetMap().getAsset(layout.cells().get(index).item());
         return planned == null || !existing.isCubeDrawType() || !planned.isCubeDrawType();
@@ -117,8 +123,7 @@ final class BlueprintPreview {
 
     boolean replacement(World world, int index, Vector3i at) {
         var before = replacements.get(index);
-        return before != null && before.type == Blocks.type(world, at.x, at.y, at.z)
-            && before.rotation == Blocks.rotation(world, at.x, at.y, at.z).index();
+        return before != null && before.equals(Existing.at(world, at));
     }
 
     boolean checking() { return checkingSite || checkingAir; }
@@ -170,17 +175,14 @@ final class BlueprintPreview {
                 present.set(i);
             } else if (!fits(world, layout.cells().get(i), at)) {
                 if (problem.isEmpty()) problem = "Blocked footprint at " + coordinates(at);
-            } else if (Fluids.fluid(world, at.x, at.y, at.z) != null) {
-                if (problem.isEmpty()) problem = "Fluid at " + coordinates(at);
-            } else if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY) {
+            } else if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY || Fluids.fluid(world, at.x, at.y, at.z) != null) {
                 var cell = layout.cells().get(i);
-                var edit = mode.destructive()
+                var edit = mode.destructive() || mode == BlueprintStation.Mode.FILL && PrinterEdit.soft(world, at)
                     ? PrinterEdit.prepare(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation(), true) : null;
                 if (edit == null || !edit.allowed(world)) {
                     if (problem.isEmpty()) problem = "Blocked at " + coordinates(at);
                 } else if (!scanned) {
-                    replacements.put(i, new Existing(Blocks.type(world, at.x, at.y, at.z),
-                        Blocks.rotation(world, at.x, at.y, at.z).index()));
+                    replacements.put(i, Existing.at(world, at));
                 } else if (!replacement(world, i, at)) {
                     if (problem.isEmpty()) problem = "Site changed · Preview again";
                 }

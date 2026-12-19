@@ -58,6 +58,14 @@ final class ToolSafety {
     }
 
     static boolean allowed(World world, ToolPlan.Edit edit, boolean pickup) {
+        return allowed(world, edit, pickup, false, null);
+    }
+
+    static boolean print(World world, ToolPlan.Edit edit, BlockMotion.Surface cover) {
+        return allowed(world, edit, false, true, cover);
+    }
+
+    private static boolean allowed(World world, ToolPlan.Edit edit, boolean pickup, boolean printer, BlockMotion.Surface cover) {
         var at = edit.at();
         int x = at.x, y = at.y, z = at.z;
         long pos = edit.pos();
@@ -71,11 +79,21 @@ final class ToolSafety {
         // be present and still support the final orientation when the stroke is paid.
         var next = edit.after();
         if (!next.empty() && loose(next.id()) && !BlockMotion.canStand(world, pos, next.type(), next.rotation())) return false;
+        if (cover != null) return cover.equals(BlockMotion.printSurface(world, pos)) && Bonds.group(world, pos).length == 1;
         if (old.empty()) return BlockMotion.clear(world, pos);
         if (!rules.isBlockBreakingAllowed(old.type()) || !rules.isBlockGatheringAllowed()
                 || BlockBreaking.hardness(old.type()) < 0 || BlockMotion.occupied(world, pos)
                 || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))
                 || Bonds.group(world, pos).length != 1 || supportsSomething(world, pos, old.type())) return false;
+        if (printer) {
+            var type = Blocks.withoutState(old.type());
+            return type.getBlockEntity() == null && old.type().getBlockEntity() == null
+                && type.getBench() == null && type.getFarming() == null && type.getExplosionConfig() == null
+                && !type.isTrigger() && type.getDamageToEntities() <= 0 && BlockMotion.intact(world, pos)
+                && Blocks.spaces(world, x, y, z).length == 1 && (BlockMotion.movable(world, pos)
+                    || BlockMotion.fixture(type) || type.getId().startsWith("Furniture_") && type.getGathering() != null
+                        && type.getGathering().getBreaking() != null);
+        }
         if (Gadgets.wrenchable(old.id()) && (edit.rotate() || edit.after().empty())) {
             return WrenchParts.allowed(world, edit, pickup);
         }

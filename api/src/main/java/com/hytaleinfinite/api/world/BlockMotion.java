@@ -553,8 +553,17 @@ public final class BlockMotion {
         return new Surface(old);
     }
 
+    /** Liquids or loose cover a printer can displace in a single cell, never a solid floor or loaded inventory. */
+    @Nullable public static Surface printSurface(World world, long pos) {
+        Cell old = read(world, pos, true);
+        if (old == null || old.block.empty() && old.water == null || !old.passable(world) || occupied(world, pos)
+            || !old.block.empty() && supportsNeighbour(world, pos, Map.of(pos, old))) return null;
+        return new Surface(old);
+    }
+
     public static final class Surface {
         private final Cell old;
+        private Settings saved;
         private Surface(Cell old) { this.old = old; }
 
         public boolean covered() { return !old.block.empty(); }
@@ -563,6 +572,21 @@ public final class BlockMotion {
         public boolean clear(World world) {
             if (!equals(surface(world, old.pos))) return false;
             return !covered() || old.write(world, AIR);
+        }
+
+        /** Capture crop progress just before the write. A failed placement restores the plant and fluid. */
+        public boolean clearForPrint(World world) {
+            if (!equals(printSurface(world, old.pos))) return false;
+            var capture = old.block.fitting();
+            if (capture != null && (saved = capture.capture(world, old.pos)) == null) return false;
+            if (covered() && !old.write(world, AIR)) {
+                restore(world);
+                return false;
+            }
+            if (old.water == null || Fluids.set(world, BlockPos.x(old.pos), BlockPos.y(old.pos), BlockPos.z(old.pos), null, 0))
+                return true;
+            restore(world);
+            return false;
         }
 
         public boolean preserveWater(World world) {
@@ -574,8 +598,9 @@ public final class BlockMotion {
 
         public void restore(World world) {
             if (!old.matches(AIR)) return;
-            if (covered()) old.write(world, old.block);
-            else preserveWater(world);
+            if (covered()) {
+                if (old.write(world, old.block) && saved != null) saved.restore(world, old.pos);
+            } else preserveWater(world);
         }
 
         public void complete(World world) {

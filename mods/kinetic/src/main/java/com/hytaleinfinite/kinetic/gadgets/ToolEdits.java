@@ -148,12 +148,17 @@ final class ToolEdits {
     }
 
     static boolean write(World world, ToolPlan.Edit edit, ToolPlan.Block to) {
+        return write(world, edit, to, false);
+    }
+
+    static boolean write(World world, ToolPlan.Edit edit, ToolPlan.Block to, boolean footprint) {
         var at = edit.at();
         var section = Blocks.sectionRef(world, at.x, at.y, at.z);
         if (section == null) return false;
         int id = to.empty() ? BlockType.EMPTY_ID : BlockType.getAssetMap().getIndex(to.type().getId());
         // Let the world update the door filler from the lower cell, including on rollback.
         int flags = edit.door() ? FLAGS & ~(SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER) : FLAGS;
+        if (footprint && !to.empty() && !edit.rotate()) flags &= ~SetBlockSettings.NO_SET_FILLER;
         boolean changed = edit.rotate() ? Blocks.reorient(world, at.x, at.y, at.z, to.rotation())
             : BlockOperations.setBlock(world.getChunkStore(), section, at.x, at.y, at.z, id,
                 to.type(), to.rotation().index(), FillerBlockUtil.NO_FILLER, flags);
