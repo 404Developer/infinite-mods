@@ -70,10 +70,12 @@ record MilestoneTests(SelfTest test) {
         test.expect(ids.size() == 102 && chapters.size() == 12 && actions.equals(EnumSet.allOf(Milestones.Action.class))
                 && invalid.isEmpty(), "all 102 workshop goals use installed items, real devices and available lessons · " + invalid);
 
+        var catalogue = new KineticLanguageTests(test);
         var titles = new HashSet<String>();
         for (String lang : java.util.List.of("en-US", "es-ES", "fr-FR", "pt-BR", "ru-RU", "tr-TR", "uk-UA", "zh-CN")) {
             var name = goal("page").title(lang);
             var speed = goal("quick").needs().getFirst().description(lang);
+            catalogue.check(lang, speed);
             test.expect(titles.add(name) && !name.startsWith("journal.") && !speed.contains("{") && speed.contains("32")
                 && Milestones.ALL.stream().allMatch(g -> !g.title(lang).isBlank() && !g.title(lang).startsWith("journal.")
                     && g.needs().stream().allMatch(n -> !n.description(lang).contains("{"))),
