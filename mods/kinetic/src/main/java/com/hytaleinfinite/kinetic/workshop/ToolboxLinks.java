@@ -81,6 +81,23 @@ public final class ToolboxLinks implements Component<EntityStore> {
     public static ComponentType<EntityStore, ToolboxLinks> type() { return type; }
     public int size() { return links.size(); }
 
+    /** The lower nine bits mark links. The upper nine mark matching boxes within refill range. */
+    int marks(World world, Ref<EntityStore> ref) {
+        if (links.isEmpty()) return 0;
+        var body = ref.getStore().getComponent(ref, TransformComponent.getComponentType());
+        int bits = 0;
+        for (var link : links.values()) {
+            if (link.slot >= 9) continue;
+            bits |= 1 << link.slot;
+            if (body == null || !link.world.equals(world.getWorldConfig().getUuid())) continue;
+            int x = BlockPos.x(link.pos), y = BlockPos.y(link.pos), z = BlockPos.z(link.pos);
+            if (!inRange(body.getPosition().distanceSquared(x + .5, y + .5, z + .5))) continue;
+            var box = Toolbox.at(world, x, y, z);
+            if (box != null && link.box.equals(box.linkId)) bits |= 1 << (link.slot + 9);
+        }
+        return bits;
+    }
+
     @Override public ToolboxLinks clone() {
         var saved = new ToolboxLinks();
         // Bindings are immutable after they enter the map.

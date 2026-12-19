@@ -101,6 +101,7 @@ final class PretendPlayer {
     final Map<String, String> captions = new ConcurrentHashMap<>();
     final Map<String, String> cab = new ConcurrentHashMap<>();
     final Map<String, String> instruments = new ConcurrentHashMap<>();
+    final Map<String, String> tools = new ConcurrentHashMap<>();
     final Map<Integer, com.hypixel.hytale.protocol.FluidFX> fluids = new ConcurrentHashMap<>();
     final AtomicInteger instrumentUpdates = new AtomicInteger();
     /** Effects they've seen, each as its name and where it was, and what they've been told. */
@@ -361,10 +362,12 @@ final class PretendPlayer {
             arrived.absolutePosition = arrival.modelTransform.position;
             game.handle(arrived);
         } else if (packet instanceof CustomHud hud && ("Infinite_Kinetic_Instruments".equals(hud.hudId)
+            || "Infinite_Kinetic_Tools".equals(hud.hudId)
             || "Infinite_Kinetic_Captions".equals(hud.hudId)
             || "Infinite_Kinetic_Cab".equals(hud.hudId))) {
             var readings = switch (hud.hudId) {
                 case "Infinite_Kinetic_Cab" -> cab;
+                case "Infinite_Kinetic_Tools" -> tools;
                 case "Infinite_Kinetic_Captions" -> captions;
                 default -> instruments;
             };

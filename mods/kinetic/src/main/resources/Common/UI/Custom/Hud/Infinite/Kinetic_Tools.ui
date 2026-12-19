@@ -1,0 +1,133 @@
+// Numbered supply indicators. Keep the native hotbar and mouse targets clear.
+Group {
+  HitTestVisible: false;
+  LayoutMode: Full;
+  Group #Links {
+    Anchor: (Left: 24, Bottom: 130, Width: 300, Height: 34);
+    Background: #0d1b26(0.93);
+    LayoutMode: Full;
+    Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 34); Background: #4fc8bc; }
+    Label {
+      Anchor: (Left: 14, Top: 1, Width: 75, Height: 32);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #e3bb7a, VerticalAlignment: Center);
+      Text: "TOOLBOX";
+    }
+    Group {
+      Anchor: (Left: 89, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready1 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away1 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+    Group {
+      Anchor: (Left: 112, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready2 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away2 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+    Group {
+      Anchor: (Left: 135, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready3 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away3 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+    Group {
+      Anchor: (Left: 158, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready4 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away4 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+    Group {
+      Anchor: (Left: 181, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready5 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away5 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+    Group {
+      Anchor: (Left: 204, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready6 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away6 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+    Group {
+      Anchor: (Left: 227, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready7 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away7 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+    Group {
+      Anchor: (Left: 250, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready8 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away8 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+    Group {
+      Anchor: (Left: 273, Top: 5, Width: 21, Height: 24);
+      LayoutMode: Full;
+      Background: #223542;
+      Label #Ready9 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #67ffdb, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+      Label #Away9 {
+        Style: (FontSize: 16, RenderBold: true, TextColor: #95a6af, VerticalAlignment: Center, HorizontalAlignment: Center);
+        Text: "";
+      }
+    }
+  }
+}

@@ -422,15 +422,31 @@ record ToolboxTests(SelfTest test, World world, Vector3i at) {
         });
         test.later(30, () -> {
             test.expect(paint.withQuantity(1).equals(bar.getItemStack(brush)), "repeating the same colour costs nothing");
-            visitor.click("Return");
+            visitor.click("Close");
         });
-        test.later(35, () -> {
+        String number = Integer.toString(slot + 1);
+        test.later(42, () -> {
+            test.expect(number.equals(visitor.tools.get("Ready" + number)), "a linked hotbar number lights up near the box · " + visitor.tools);
+            visitor.stand(at.x + ToolboxLinks.range() + 2.5, at.y, at.z + .5);
+        });
+        test.later(54, () -> {
+            test.expect(number.equals(visitor.tools.get("Away" + number)) && "".equals(visitor.tools.get("Ready" + number)),
+                "the link stays numbered but dims outside refill range · " + visitor.tools);
+            visitor.stand(at.x + 2.5, at.y, at.z + .5);
+        });
+        test.later(66, () -> {
+            test.expect(number.equals(visitor.tools.get("Ready" + number)) && "".equals(visitor.tools.get("Away" + number)),
+                "the same mark relights on return");
+            visitor.open(ToolboxPage.open(visitor.ref(), world, at));
+        });
+        test.later(71, () -> visitor.click("Return"));
+        test.later(76, () -> {
             test.expect(links.size() == 0 && box.count(0) == 19, "return stock through the repainted screen · " + box.count(0) + " / " + visitor.text("Notice"));
             visitor.click("Close");
         });
-        test.later(39, this::move);
-        test.later(44, () -> take(visitor));
-        test.later(49, () -> {
+        test.later(84, this::move);
+        test.later(89, () -> take(visitor));
+        test.later(94, () -> {
             var bag = InventoryComponent.getCombined(ref.getStore(), ref, InventoryComponent.STORAGE_HOTBAR_BACKPACK);
             int shells = 0;
             for (short i = 0; i < bag.getCapacity(); i++) {

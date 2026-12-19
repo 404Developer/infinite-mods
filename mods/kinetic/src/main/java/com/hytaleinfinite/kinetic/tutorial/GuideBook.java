@@ -933,7 +933,7 @@ public final class GuideBook {
             "toolbox refills clipboard note grip remote build",
             "Bring the toolbox within " + SETTINGS.toolboxRange() + " blocks for automatic refills.",
             step("Toolbox_Brass", "Toolbox",
-                "Wrench to select a drawer. Press F with a stack to store it. Crouch and press F to link that hotbar slot for refills."),
+                "Wrench to select a drawer. Press F with a stack to store it. Crouch and press F to link that slot. The slot number lights up in range and dims out of range."),
             step("Work_Clipboard", "Notes",
                 "Right-click away from controls to write notes. At a Blueprint Printer, copy missing materials. Share to a blank clipboard in the next slot."),
             step("Extension_Grip", "Reach",

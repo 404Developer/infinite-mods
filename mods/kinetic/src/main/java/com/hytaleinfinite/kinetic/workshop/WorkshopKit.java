@@ -171,6 +171,7 @@ public final class WorkshopKit {
             if (links != null) links.balance(world, ref);
             if (instruments && ref.isValid()) {
                 Headgear.tick(world, ref, player, current);
+                ToolStatusHud.refresh(ref, player, links == null ? 0 : links.marks(world, ref));
                 SoundCaptions.refresh(world, ref, player, current);
             }
         }
