@@ -22,6 +22,7 @@ import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.fluid.FluidPipe;
 import com.hytaleinfinite.kinetic.fluid.KineticTank;
+import com.hytaleinfinite.kinetic.fluid.KineticTanks;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPump;
 import com.hytaleinfinite.kinetic.fluid.MechanicalPumps;
 import com.hytaleinfinite.kinetic.mixing.Burners;
@@ -246,6 +247,11 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
             && Blocks.state(world, x + 8, y + 2, z + 3).startsWith("Boiler4Water")
             && Inspector.inspect(world, x + 9, y + 1, z + 3).stream().anyMatch(s -> s.contains("16,384 SU")),
             "open windows show pressure and the Probe reports total power");
+        test.expect(KineticTanks.wrench(world, x + 9, y + 1, z + 2), "close the boiler shutters");
+        var idle = KineticTank.at(world, x + 20, y + 1, z + 17).boiler();
+        test.expect(idle != null && idle.engines() == 0 && idle.consumption() == 0 && idle.supply() == 0
+            && "Boiler0Water0".equals(Blocks.state(world, x + 20, y + 1, z + 17)),
+            "a whistle alone shows the pressure dial without consuming water or supplying power");
         test.expect(Blocks.state(world, x + 14, y + 1, z + 3).startsWith("Lava")
             && KineticTank.at(world, x + 14, y + 1, z + 3).boiler().wrongFluid(),
             "an incompatible fill keeps the live lava gauge");
@@ -294,6 +300,9 @@ record SteamTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void throttled() {
+        test.expect("Boiler4Covered".equals(Blocks.state(world, x + 9, y + 1, z + 2))
+            && "Boiler4Covered".equals(Blocks.state(world, x + 8, y + 2, z + 3))
+            && KineticTanks.wrench(world, x + 9, y + 1, z + 2), "all closed boiler shutters retain the working dial");
         test.expect(Math.abs(output(8, 5, 17) - 4096) < .05 && Math.abs(output(14, 0, 16) - 8192) < .05,
             "top and bottom engines share the hot tank's power including a torque-only update");
         test.expect(Math.abs(output(8, 2, 18) - 4096) < .05 && Math.abs(output(14, 2, 18) - 8192) < .05,

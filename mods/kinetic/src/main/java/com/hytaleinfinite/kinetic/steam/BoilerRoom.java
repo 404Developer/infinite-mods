@@ -76,9 +76,11 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
         group.sort(Comparator.comparingLong(Fitting::pos));
         Vessel vessel = group.getFirst().part.vessel;
         int saved = 0, engines = 0;
+        boolean whistle = false;
         boolean fresh = com.hytaleinfinite.kinetic.KineticSettings.current().boilerNeedsFlow();
         for (Fitting fitting : group) {
             saved += fitting.part.share;
+            whistle |= fitting.part instanceof Whistle;
             if (fitting.part instanceof Engine engine) {
                 engines++;
                 fresh |= engine.freshFeed;
@@ -106,8 +108,10 @@ record BoilerRoom(BlockTracker engines, BlockTracker whistles, BlockTracker gaug
             factor *= (float) allocated / (step * open);
         }
         Boiler.Load load = engines == 0 ? null : new Boiler.Load(engines, Math.round(requested * ratio), boiler.units(allocated));
-        if (load != null) {
-            KineticTank.report(vessel.port(), BoilerPanel.sample(world.getTick(), boiler, load, allocated));
+        if (load != null || whistle) {
+            // A whistle exposes the boiler panel without starting the engine's water draw.
+            var display = load != null ? load : new Boiler.Load(0, 0, 0);
+            KineticTank.report(vessel.port(), BoilerPanel.sample(world.getTick(), boiler, display, allocated));
         }
         int remaining = load == null ? boiler.pressure() : boiler.remaining(load);
         for (int i = 0; i < group.size(); i++) {

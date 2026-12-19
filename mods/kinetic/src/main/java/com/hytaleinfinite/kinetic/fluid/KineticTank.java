@@ -130,13 +130,11 @@ public final class KineticTank implements Component<ChunkStore>, FluidPorts {
             if (sample.isEmpty()) return selection == 0 ? Blocks.DEFAULT_STATE : mode();
             return "Water".equals(sample) ? Blocks.DEFAULT_STATE : FluidContainers.skin(sample);
         }
-        if (covered) {
-            return "Covered";
-        }
         BoilerPanel sample = boiler();
         if (sample != null && !sample.wrongFluid() && (level == 0 || "Water".equals(volume.fluid()))) {
-            return "Boiler" + sample.pressure() + "Water" + level;
+            return "Boiler" + sample.pressure() + (covered ? "Covered" : "Water" + level);
         }
+        if (covered) return "Covered";
         if (level == 0 || volume == null) {
             return Blocks.DEFAULT_STATE;
         }

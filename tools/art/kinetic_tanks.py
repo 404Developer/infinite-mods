@@ -12,6 +12,25 @@ COMMON = ROOT / "Common"
 BLOCKS = "Blocks/Infinite/Kinetic"
 
 
+def dial(img, pressure):
+    # Leave the graduated sight strip exposed at left. Each position matches an admission step.
+    for dx in range(-6, 7):
+        for dy in range(-6, 7):
+            radius = dx * dx + dy * dy
+            if radius > 40:
+                continue
+            material, tone = (GRAPHITE, 0) if radius >= 35 else (
+                (BRASS, 4 if dx + dy < 0 else 2) if radius >= 23 else (IVORY, 2 if dy < 0 else 1))
+            px.put(img, material, tone, 11 + dx, 8 + dy)
+    ticks = ((-4, 1), (-3, -3), (0, -4), (3, -3), (4, 1))
+    for i, (dx, dy) in enumerate(ticks):
+        px.put(img, TEAL if i == 4 else GRAPHITE, 1, 11 + dx, 8 + dy)
+    dx, dy = ticks[pressure]
+    for step in range(1, 5):
+        px.put(img, RED, 2, 11 + round(step * dx / 4), 8 + round(step * dy / 4))
+    px.put(img, GRAPHITE, 0, 11, 8)
+
+
 @b.painter
 def pane(face, w, h, seed, level, lava, closed, drain, fluid, pressure):
     """Eight bucket marks beside a coloured sight glass, with highlight and meniscus."""
@@ -23,6 +42,8 @@ def pane(face, w, h, seed, level, lava, closed, drain, fluid, pressure):
             px.raised(img, COBALT, 1, top, w - 2, top + 3)
             for x in (2, 16):
                 px.rivet(img, x, top + 1)
+        if pressure is not None:
+            dial(img, pressure)
         return img
 
     surface = h - 1 - 2 * level
@@ -45,22 +66,7 @@ def pane(face, w, h, seed, level, lava, closed, drain, fluid, pressure):
             px.put(img, STEEL if y < surface else sheen, 2 if y < surface else 3, x, y)
     mark(img, fluid)
     if pressure is not None:
-        # Leave the graduated sight strip exposed at left. Each position matches an admission step.
-        for dx in range(-6, 7):
-            for dy in range(-6, 7):
-                radius = dx * dx + dy * dy
-                if radius > 40:
-                    continue
-                material, tone = (GRAPHITE, 0) if radius >= 35 else (
-                    (BRASS, 4 if dx + dy < 0 else 2) if radius >= 23 else (IVORY, 2 if dy < 0 else 1))
-                px.put(img, material, tone, 11 + dx, 8 + dy)
-        ticks = ((-4, 1), (-3, -3), (0, -4), (3, -3), (4, 1))
-        for i, (dx, dy) in enumerate(ticks):
-            px.put(img, TEAL if i == 4 else GRAPHITE, 1, 11 + dx, 8 + dy)
-        dx, dy = ticks[pressure]
-        for step in range(1, 5):
-            px.put(img, RED, 2, 11 + round(step * dx / 4), 8 + round(step * dy / 4))
-        px.put(img, GRAPHITE, 0, 11, 8)
+        dial(img, pressure)
     if drain:
         for top in (4, 9):
             for x in range(6, 14):
@@ -142,6 +148,7 @@ def tank(creative=False):
     else:
         variant("Covered", closed=True)
         for pressure in range(5):
+            variant(f"Boiler{pressure}Covered", closed=True, pressure=pressure)
             for level in range(9):
                 variant(f"Boiler{pressure}Water{level}", level=level, pressure=pressure)
         for level in range(1, 9):

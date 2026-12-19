@@ -7,7 +7,7 @@ public record BoilerPanel(long tick, int level, int sizeLimit, int heat, boolean
         return new BoilerPanel(tick, boiler.level(), Boiler.sizeLimit(boiler.sections()), boiler.heat(),
             boiler.passive(), boiler.wrongFluid(), boiler.speed() / (boiler.passive() ? 4 : 16),
             load.engines(), allocated * (boiler.passive() ? 128 : 256), load.waterPerSecond(),
-            boiler.freshFeed() ? boiler.demand(boiler.remaining(load)) : -1);
+            load.engines() > 0 && boiler.freshFeed() ? boiler.demand(boiler.remaining(load)) : -1);
     }
 
     public boolean freshFeed() { return waterRequest >= 0; }
