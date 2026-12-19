@@ -157,7 +157,8 @@ final class RailSections {
     /** Do not let manual placement bypass a reservation. A waiting train may queue on the post. */
     static boolean reserved(World world, long pos, Rail rail, @Nullable Train train) {
         if (claimed(world, pos, train)) return true;
-        if (boundary(rail) || !anySignals(world, rail.gauge())) return false;
+        if (boundary(rail) || !anySignals(world, rail.bedGauge())
+                && (!rail.layered() || !anySignals(world, rail.secondGauge()))) return false;
         Aspect aspect = scan(world, pos, train, false, pos);
         return aspect == Aspect.STOPPED || aspect == Aspect.UNKNOWN;
     }

@@ -51,6 +51,48 @@ final class TrackBuilderTests {
         test.step(40, this::check);
         test.step(48, this::clear);
         test.step(57, this::surfaceBed);
+        for (boolean bend : new boolean[]{false, true}) {
+            long center = p(bend ? 22 : 8, 8, 11);
+            int shift = bend ? 2 : 0;
+            test.step(60, () -> secondLine(center, bend));
+            test.step(76, () -> crossingCart(offset(center, -6, 0, -shift), true));
+            // The second S-bend is sixteen cells long. A coasting cart takes about seven seconds.
+            test.step(123, () -> crossingCart(offset(center, shift, 0, bend ? -6 : -5), true));
+            if (bend) test.step(288, () -> {
+                boolean passed = false;
+                String position = "";
+                for (int i = -2; i <= 2; i++) for (int j = -6; j <= 6; j++) {
+                    var here = rail(offset(center, i, 0, j));
+                    if (here == null || !here.occupied() || here.gauge() != COMPACT) continue;
+                    passed |= j > 0 && !here.derailed() && here.speed() > 0;
+                    position = i + "/" + j + " speed " + here.speed();
+                }
+                test.expect(passed, "the second cart cleared the two-curve crossing at its own gauge · " + position);
+            });
+            test.step(350, () -> {
+                var first = rail(offset(center, 6, 0, shift));
+                test.expect(first.occupied() && !first.derailed() && (first.parked() || first.speed() > 0),
+                    "the eastbound cart reached its receiver · parked=" + first.parked()
+                        + " phase=" + first.phase() + " speed=" + first.speed());
+            });
+            test.step(370, () -> {
+                crossingCart(offset(center, 6, 0, shift), false);
+                crossingCart(offset(center, -shift, 0, bend ? 6 : 5), false);
+                var refund = new SimpleItemContainer((short) 1);
+                int denied = CurveRecovery.remove(world, center, null, refund, event -> event.setCancelled(true));
+                test.expect(denied == 0 && refund.isEmpty() && rail(center).layered(), "a cancelled wrench action keeps both routes");
+                int recovered = CurveRecovery.remove(world, center, null, refund, event -> {});
+                test.expect(recovered == 1 && !rail(center).layered() && (rail(center).flex() != null) == bend
+                    && RailGrade.joins(world, center, NORTH, offset(center, NORTH))
+                    && RailGrade.joins(world, center, SOUTH, offset(center, SOUTH))
+                    && new ItemStack(Railways.track(bend ? STANDARD : WIDE).get(STRAIGHT)).equals(refund.getItemStack((short) 0)),
+                    "recover only the added gauge and keep both original joints · " + recovered);
+                for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) {
+                    long pos = offset(center, i, 0, j);
+                    if (rail(pos) != null) erase(pos);
+                }
+            });
+        }
         test.step(67, this::waterTrack);
         test.step(78, this::launch);
         for (int i = 100; i < 269; i++) test.step(i, this::wetCart);
@@ -119,6 +161,52 @@ final class TrackBuilderTests {
         return 765;
     }
 
+    private void secondLine(long center, boolean bend) {
+        var base = Railways.track(bend ? COMPACT : STANDARD);
+        int added = bend ? STANDARD : WIDE;
+        var ids = Railways.track(added);
+        if (bend) {
+            long start = offset(center, 2, 0, -6), end = offset(center, -2, 0, 6);
+            track(start, base.get(STRAIGHT), SOUTH);
+            track(end, base.get(ASSEMBLER), SOUTH);
+            var stock = new SimpleItemContainer((short) 1);
+            stock.setItemStackForSlot((short) 0, new ItemStack(base.get(STRAIGHT), 15));
+            var laid = TrackLaying.lay(world, start, end, false, stock, event -> {});
+            if (!test.expect(laid.status().equals("built") && rail(center) != null && rail(center).flex() != null,
+                    "fit the original bend before the second curve · " + laid)) return;
+        } else {
+            for (int i = -5; i <= 5; i++)
+                track(offset(center, 0, 0, i), base.get(i == 5 ? ASSEMBLER : STRAIGHT), SOUTH);
+        }
+        int shift = bend ? 2 : 0;
+        long a = offset(center, -6, 0, -shift), b = offset(center, 6, 0, shift);
+        track(a, ids.get(STRAIGHT), EAST);
+        track(b, ids.get(ASSEMBLER), EAST);
+        var plan = TrackLaying.route(world, a, b, false, added);
+        int cost = plan.cells().size();
+        if (!test.expect(cost >= 11 && (!bend || !plan.spans().isEmpty()),
+                "plan a second line across live track · bend=" + bend + " · " + plan.problem())) return;
+        var stock = new SimpleItemContainer((short) 1);
+        var paid = new ItemStack(ids.get(STRAIGHT), cost);
+        stock.setItemStackForSlot((short) 0, paid);
+        var denied = TrackLaying.lay(world, a, b, false, stock, event -> {
+            if (event.getTargetBlock().x == x(center)) event.setCancelled(true);
+        });
+        test.expect(denied.status().equals("denied") && paid.equals(stock.getItemStack((short) 0))
+                && !rail(center).layered(), "protect the original rail and the whole held stack · " + denied);
+        var laid = TrackLaying.lay(world, a, b, false, stock, event -> {});
+        if (!test.expect(laid.status().equals("built") && rail(center).layered() && stock.isEmpty(),
+                "pay once for each rail including the crossing · " + laid + " bend=" + bend)) return;
+        var restored = Rail.CODEC.decode(Rail.CODEC.encode(rail(center), new ExtraInfo()), new ExtraInfo());
+        test.expect(restored.layered() && restored.flex().equals(rail(center).flex())
+                && restored.gauge(EAST) == added && restored.gauge(NORTH) == (bend ? COMPACT : STANDARD)
+                && restored.contents().equals(java.util.List.of(new ItemStack(ids.get(STRAIGHT))))
+                && RailOrders.alignCrossing(world, center) == -1,
+            "save both paths and recover exactly the added rail on break");
+        var again = TrackLaying.preview(world, a, b, false);
+        test.expect(again.status().equals("joined") && again.count() == 0, "reuse a paid second path · " + again);
+    }
+
     private void crossing(long center, int gauge, boolean diamond) {
         var ids = Railways.track(gauge);
         track(center, ids.get(CROSSING), NORTH);
@@ -154,7 +242,9 @@ final class TrackBuilderTests {
         var result = RailOrders.use(world, x(pos), y(pos), z(pos), hand, (short) 0, true);
         if (launch && result == RailOrders.Result.PARKED) result = RailOrders.use(world, x(pos), y(pos), z(pos), hand, (short) 0, false);
         test.expect(result == (launch ? RailOrders.Result.RELEASED : RailOrders.Result.RECOVERED),
-            (launch ? "launch" : "collect") + " a cart through angled crossing · " + x(pos) + "/" + y(pos) + "/" + z(pos) + " · " + result);
+            (launch ? "launch" : "collect") + " a cart through angled crossing · " + x(pos) + "/" + y(pos) + "/" + z(pos)
+                + " · " + result + (result != RailOrders.Result.BUSY ? "" : " phase " + rail(pos).phase()
+                + " speed " + rail(pos).speed() + " brake " + rail(pos).parked() + " derailed " + rail(pos).derailed()));
     }
 
     private double begin = Double.NaN, measured, integrated;

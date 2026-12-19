@@ -98,8 +98,8 @@ final class TrackIndex {
         var marks = new ArrayList<Mark>();
         for (var cell : points) {
             var rail = Railways.at(world, cell.pos());
-            if (rail == null || rail.gauge() != gauge) continue;
-            if (RailSections.boundary(rail)) marks.add(new Mark(center(cell.pos(), rail), 0xffffff, true));
+            if (rail == null || rail.bedGauge() != gauge && rail.secondGauge() != gauge) continue;
+            if (RailSections.boundary(rail)) marks.add(new Mark(center(cell.pos(), rail, gauge), 0xffffff, true));
             else pending.put(cell.pos(), rail);
         }
         var queue = new LongArrayFIFOQueue();
@@ -112,10 +112,10 @@ final class TrackIndex {
                 long pos = queue.dequeueLong();
                 var rail = pending.remove(pos);
                 if (rail == null) continue;
-                marks.add(new Mark(center(pos, rail), rgb, false));
+                marks.add(new Mark(center(pos, rail, gauge), rgb, false));
                 var path = TrackPath.at(world, pos);
                 for (var side : Direction.ALL) {
-                    if (!path.touches(rail, side)) continue;
+                    if (!path.touches(rail, side) || rail.gauge(side) != gauge) continue;
                     long next = RailGrade.step(world, pos, side);
                     if (pending.containsKey(next) && RailGrade.joins(world, pos, side, next)) queue.enqueue(next);
                 }
@@ -124,9 +124,9 @@ final class TrackIndex {
         return marks;
     }
 
-    private static Vector3d center(long pos, Rail rail) {
+    private static Vector3d center(long pos, Rail rail, int gauge) {
         if (rail.flex() != null) {
-            var pose = rail.flex().sample(.5);
+            var pose = (rail.bedGauge() == gauge ? rail.flex() : rail.flex().other(pos)).sample(.5);
             return new Vector3d(pose.x(), pose.y() - .24, pose.z());
         }
         return new Vector3d(x(pos) + .5, y(pos) + (rail.shape() == Rail.RAMP ? .76 : .26), z(pos) + .5);

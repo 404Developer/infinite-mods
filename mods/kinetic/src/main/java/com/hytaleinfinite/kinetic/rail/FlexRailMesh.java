@@ -55,8 +55,9 @@ final class FlexRailMesh {
             var mid = span.point(.5);
             long pos = com.hytaleinfinite.api.world.BlockPos.pack((int) Math.floor(mid.x),
                 (int) Math.floor(mid.y), (int) Math.floor(mid.z));
-            var second = new FlexRailMesh(span.other(pos), gauge);
-            second.sleepers(gauge);
+            int width = span.otherGauge(gauge);
+            var second = new FlexRailMesh(span.other(pos), width);
+            second.sleepers(width);
             second.join(second.sample(0), second.sample(1), 0);
             // Separate coplanar faces on the two overlapping sets of ties and running heads.
             for (var part : second.pieces) {

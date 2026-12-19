@@ -55,7 +55,7 @@ public final class Rail implements Component<ChunkStore> {
         .append(new KeyedCodec<>("RedOutput", Codec.BOOLEAN), (r, v) -> r.redOutput = v,
             r -> r.reportsRed() ? Boolean.TRUE : null)
         .documentation("Drive the side to the right of the arrow while the signal shows red.").add()
-        .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (r, v) -> r.readGauge(WIDE, v), Rail::wide)
+        .append(new KeyedCodec<>("Wide", Codec.BOOLEAN), (r, v) -> r.readGauge(WIDE, v), r -> r.gauge == WIDE)
         .documentation("Wide track. Takes precedence if both gauge flags are set.").add()
         .append(new KeyedCodec<>("Standard", Codec.BOOLEAN), (r, v) -> r.readGauge(STANDARD, v), r -> r.gauge == STANDARD)
         .documentation("Standard track. Track without either gauge flag is compact.").add()
@@ -101,7 +101,7 @@ public final class Rail implements Component<ChunkStore> {
         if (car == null || car.spacer || ItemStack.isEmpty(car.frame)) return;
         ItemStack frame = car.frame;
         if (broad() && CartWorks.BOGIE.equals(frame.getItemId())) {
-            car.frame = new ItemStack(CartWorks.bogie(gauge, car.extended), frame.getQuantity(),
+            car.frame = new ItemStack(CartWorks.bogie(gauge(), car.extended), frame.getQuantity(),
                 frame.getDurability(), frame.getMaxDurability(), frame.getQualityIndex(), frame.getMetadata());
         }
         car.extended = CartWorks.longBogie(car.frame.getItemId());
@@ -154,9 +154,14 @@ public final class Rail implements Component<ChunkStore> {
     }
 
     /** The role on the line and the physical sockets can differ when a post is linked. */
-    public int kind() { return post == 0 ? kind : RailPost.role(post); }
-    public int shape() { return kind; }
-    public int gauge() { return gauge; }
+    public int kind() { return post == 0 ? shape() : RailPost.role(post); }
+    public int shape() { return layered() ? CROSSING : kind; }
+    public boolean layered() { return flex != null && flex.layered(); }
+    int bedGauge() { return gauge; }
+    int secondGauge() { return flex == null ? gauge : flex.otherGauge(gauge); }
+    /** The frame, its clearance and the displays follow the bed actually carrying the wagon. */
+    public int gauge() { return car == null || car.in == null ? gauge : gauge(car.in); }
+    public int gauge(Direction side) { return flex == null ? gauge : flex.gauge(side, gauge); }
     @Nullable public FlexSpan flex() { return flex; }
 
     /** Install only on the loaded rail the builder just checked. Keep its routing sockets intact. */
@@ -164,22 +169,41 @@ public final class Rail implements Component<ChunkStore> {
         if (!world.isInThread() || Railways.at(world, pos) != this) return false;
         if (span != null && !accepts(world, pos, span)) return false;
         if (Objects.equals(flex, span)) return true;
-        if (occupied()) return false;
+        if (occupied() || layered()) return false;
+        return changeFlex(world, pos, span);
+    }
+
+    boolean undoLayer(World world, long pos, FlexSpan installed, @Nullable FlexSpan before) {
+        if (Railways.at(world, pos) != this || flex != installed || !layered() || occupied()) return false;
+        return changeFlex(world, pos, before);
+    }
+
+    private boolean changeFlex(World world, long pos, @Nullable FlexSpan span) {
+        boolean changedShape = layered() || span != null && span.layered();
         flex = span;
-        Railways.changed(world, pos, this);
+        if (changedShape) Railways.reindex(world, pos, this);
+        else Railways.changed(world, pos, this);
         RailBends.changed(world, pos);
         return true;
     }
 
     boolean accepts(World world, long pos, FlexSpan span) {
+        if (span.layered()) {
+            var path = TrackPath.at(world, pos);
+            Direction a = path.front();
+            if (a == null || a.dy != 0) return false;
+            Direction b = kind == STRAIGHT ? a.opposite() : path.right();
+            return (kind == STRAIGHT || kind == CURVE) && post == 0 && span.near(pos)
+                && (span.in() == a && span.out() == b || span.in() == b && span.out() == a);
+        }
         return (span.crossing() ? kind == CROSSING : kind == STRAIGHT || kind == CURVE || kind == RAMP && !span.angled())
             && span.near(pos)
             && TrackPath.at(world, pos).physicalExit(this, span.in(), false) == span.out();
     }
 
-    public boolean wide() { return gauge == WIDE; }
+    public boolean wide() { return gauge() == WIDE; }
     /** Standard and wide share large running gear. Track joints require exactly matching gauges. */
-    public boolean broad() { return gauge != COMPACT; }
+    public boolean broad() { return gauge() != COMPACT; }
     public String name() { return name; }
     public boolean gate() { return kind() == STOP && gateOwner != null; }
     public boolean portal() { return gate() && gateExit != 0; }
@@ -248,8 +272,10 @@ public final class Rail implements Component<ChunkStore> {
 
     public List<ItemStack> contents() {
         // Only the real frame at this cell owns a manifest. A second pivot never owns the body twice.
-        if (car == null || car.spacer) return List.of();
+        if (!layered() && (car == null || car.spacer)) return List.of();
         var result = new ArrayList<ItemStack>();
+        if (layered() && !wreck) result.add(new ItemStack(Railways.track(flex.otherGauge(gauge)).get(STRAIGHT)));
+        if (car == null || car.spacer) return List.copyOf(result);
         result.add(car.frameItem());
         if (car.fitting != null) result.add(car.fitting);
         if (car.cargo != null) result.add(car.cargo);

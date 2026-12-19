@@ -11,6 +11,7 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Direction;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -37,7 +38,13 @@ public final class TrackLaying {
 
     record Drawing(TrackRoute route, Report quote, TrackPaving bed) {}
 
-    record Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span, @Nullable BlockMotion.Surface surface) {
+    record Layer(Rail owner, @Nullable FlexSpan before, FlexSpan combined) {}
+
+    record Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span, @Nullable BlockMotion.Surface surface,
+                 @Nullable Layer layer) {
+        Piece(long pos, String id, RotationTuple rotation, @Nullable FlexSpan span, @Nullable BlockMotion.Surface surface) {
+            this(pos, id, rotation, span, surface, null);
+        }
         Vector3i target() { return new Vector3i(x(pos), y(pos), z(pos)); }
 
         boolean installed(World world) {
@@ -157,11 +164,34 @@ public final class TrackLaying {
     }
 
     private static boolean samePath(Rail rail, TrackRoute.Cell cell, @Nullable FlexSpan span) {
+        if (rail.layered()) {
+            var selected = rail.flex().path(cell.pos(), cell.entry(), cell.exit()).first();
+            return sameSpan(selected, path(cell, span));
+        }
         if (rail.flex() == null || !rail.flex().crossing()) return sameSpan(rail.flex(), span);
         if (cell.entry() != cell.exit().opposite() || span != null && !span.angled()) return false;
         int current = rail.flex().sockets(), requested = RailAngles.sockets(span);
         return RailAngles.turn(current, cell.entry()) == RailAngles.turn(requested, cell.entry())
             && RailAngles.turn(current, cell.exit()) == RailAngles.turn(requested, cell.exit());
+    }
+
+    private static FlexSpan path(TrackRoute.Cell cell, @Nullable FlexSpan span) {
+        return span != null ? span : RailAngles.span(cell.pos(), cell.entry(), cell.exit(), 0);
+    }
+
+    /** A second paid line may share an ordinary level rail only through its two unused ports. */
+    @Nullable private static Layer crossing(World world, TrackRoute.Cell cell, Rail existing, @Nullable FlexSpan span, int gauge) {
+        long pos = cell.pos();
+        if (cell.uphill() != null || existing.kind() != STRAIGHT && existing.kind() != CURVE
+                || existing.post != 0 || existing.wreck() || existing.occupied()
+                || existing.flex() == null && RailBends.curved(world, pos)
+                || TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)
+                || Railways.intersects(world, LongSet.of(), LongSet.of(pos))) return null;
+        var axes = TrackPath.at(world, pos);
+        if (axes.front() == null || axes.front().dy != 0 || axes.right() == null || axes.right().dy != 0) return null;
+        var main = existing.flex() != null ? existing.flex() : RailAngles.span(pos, axes.entry(existing), axes.front(), 0);
+        var combined = main.cross(path(cell, span), gauge, existing.flex() == null);
+        return combined != null && existing.accepts(world, pos, combined) ? new Layer(existing, existing.flex(), combined) : null;
     }
 
     static boolean clear(World world, long pos, boolean ramp) {
@@ -186,12 +216,18 @@ public final class TrackLaying {
             Rail existing = at(world, pos);
             FlexSpan span = route.spans().get(pos);
             if (existing != null) {
-                if (existing.gauge() != gauge) return new Report("gauge", 0, pos);
-                // Check reused joints with the same rules as a moving train, including the high side of ramps.
-                if (!matches(world, cell, existing) || !samePath(existing, cell, span)
-                        || onTrack && !RailGrade.joins(world, previous, cell.entry().opposite(), pos)) {
-                    return new Report("blocked", 0, pos);
+                boolean sameGauge = existing.gauge(cell.entry()) == gauge;
+                if (!sameGauge || !matches(world, cell, existing) || !samePath(existing, cell, span)) {
+                    var layer = pos == start || pos == end ? null : crossing(world, cell, existing, span, gauge);
+                    if (layer == null) return new Report(sameGauge ? "blocked" : "gauge", 0, pos);
+                    work.add(new Piece(pos, ids.get(cell.kind()), rotation(cell.front()), span, null, layer));
+                    previous = pos;
+                    onTrack = false;
+                    continue;
                 }
+                // Check reused joints with the same rules as a moving train, including the high side of ramps.
+                if (onTrack && !RailGrade.joins(world, previous, cell.entry().opposite(), pos))
+                    return new Report("blocked", 0, pos);
             } else {
                 if (!clear(world, pos, cell.uphill() != null)) return new Report("blocked", 0, pos);
                 var surface = BlockMotion.surface(world, pos);
@@ -410,7 +446,7 @@ public final class TrackLaying {
             for (Piece piece : work) {
                 long pos = piece.pos;
                 stopped = pos;
-                if (!live.getAsBoolean() || !clear(world, pos, piece.id.equals(ids.get(RAMP)))
+                if (!live.getAsBoolean() || piece.layer == null && !clear(world, pos, piece.id.equals(ids.get(RAMP)))
                         || !write(world, piece, written)) {
                     complete = false;
                     break;
@@ -420,7 +456,7 @@ public final class TrackLaying {
                 && world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()
                     && inspect(world, start, end, route, gauge, new ArrayList<>()).status.equals("joined")) {
                 committed = true;
-                for (var entry : written) entry.piece.surface.complete(world);
+                for (var entry : written) if (entry.piece.surface != null) entry.piece.surface.complete(world);
                 return new Report("built", cost, end);
             }
         } finally {
@@ -436,6 +472,17 @@ public final class TrackLaying {
 
     private static boolean write(World world, Piece piece, List<Written> written) {
         long pos = piece.pos;
+        if (piece.layer != null) {
+            var layer = piece.layer;
+            var rail = at(world, pos);
+            if (rail != layer.owner || rail.flex() != layer.before || rail.occupied() || rail.wreck()
+                    || TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return false;
+            try {
+                return rail.setFlex(world, pos, layer.combined);
+            } finally {
+                if (rail.flex() == layer.combined) written.add(new Written(piece, rail));
+            }
+        }
         boolean placed, installed;
         Rail owner;
         try {
@@ -459,6 +506,10 @@ public final class TrackLaying {
             long pos = piece.pos;
             if (!loaded(world, pos)) {
                 retained++;
+                continue;
+            }
+            if (piece.layer != null) {
+                if (!piece.layer.owner.undoLayer(world, pos, piece.layer.combined, piece.layer.before)) retained++;
                 continue;
             }
             if (piece.installed(world) && at(world, pos) == entry.owner && (entry.owner == null || !entry.owner.occupied())) {

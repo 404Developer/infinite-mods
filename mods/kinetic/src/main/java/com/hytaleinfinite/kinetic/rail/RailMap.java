@@ -20,7 +20,11 @@ import static com.hytaleinfinite.api.world.BlockPos.*;
 final class RailMap implements WorldMapManager.MarkerProvider {
     private static final int LIMIT = 128;
     private static final String PROVIDER = "Kinetic_Railways";
-    private record Pin(String id, String image, String title, double x, double y, double z, int gauge) {
+    private record Pin(String id, String image, String title, double x, double y, double z, int gauge, int other) {
+        Pin(String id, String image, String title, double x, double y, double z, int gauge) {
+            this(id, image, title, x, y, z, gauge, gauge);
+        }
+
         boolean add(MarkersCollector collector) {
             if (!collector.isInViewDistance(x, z)) return false;
             collector.add(new MapMarkerBuilder(id, image, new Transform(x, y, z))
@@ -73,7 +77,7 @@ final class RailMap implements WorldMapManager.MarkerProvider {
         };
         if (title == null) return;
         route.put(pos, new Pin("kinetic.track." + pos, "Coordinate.png", title, x(pos) + .5,
-            y(pos) + .5, z(pos) + .5, rail.gauge()));
+            y(pos) + .5, z(pos) + .5, rail.bedGauge(), rail.secondGauge()));
         trackChanged = true;
     }
 
@@ -133,6 +137,6 @@ final class RailMap implements WorldMapManager.MarkerProvider {
             break;
         }
         if (gauge < 0) return;
-        for (var pin : visible.track) if (pin.gauge == gauge && pin.add(collector) && ++count == LIMIT) return;
+        for (var pin : visible.track) if ((pin.gauge == gauge || pin.other == gauge) && pin.add(collector) && ++count == LIMIT) return;
     }
 }

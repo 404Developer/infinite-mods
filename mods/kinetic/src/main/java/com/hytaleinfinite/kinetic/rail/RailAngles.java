@@ -69,6 +69,10 @@ final class RailAngles {
     }
 
     static boolean curves(Rail rail, Direction in, Direction out) {
+        if (rail.layered()) {
+            var path = rail.flex().path(0, in, out);
+            return in != out.opposite() || path.tangent(0, in).dot(path.tangent(1, in)) < .99999;
+        }
         if (!AngledTrack.angled(rail)) return rail.flex() != null || in != out.opposite();
         int sockets = rail.flex().sockets();
         return dx(sockets, in) != -dx(sockets, out) || dz(sockets, in) != -dz(sockets, out);

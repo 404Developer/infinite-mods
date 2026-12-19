@@ -16,6 +16,9 @@ public final class FlexSpan {
     private final Direction out;
     private final double[] points;
     private final int sockets;
+    @Nullable private final FlexSpan second;
+    private final int secondGauge;
+    private final boolean plainFirst;
 
     public FlexSpan(Direction in, Direction out, Vector3dc start, Vector3dc a, Vector3dc b, Vector3dc end) {
         this(in, out, start, a, b, end, 0);
@@ -30,22 +33,62 @@ public final class FlexSpan {
     }
 
     private FlexSpan(Direction in, Direction out, double[] points, int sockets) {
+        this(in, out, points, sockets, null, -1, false);
+    }
+
+    private FlexSpan(Direction in, Direction out, double[] points, int sockets,
+                     @Nullable FlexSpan second, int secondGauge, boolean plainFirst) {
+        this.plainFirst = plainFirst;
+        this.second = second;
+        this.secondGauge = secondGauge;
         this.sockets = sockets;
         this.in = in;
         this.out = out;
         this.points = points;
     }
 
-    int sockets() { return sockets; }
-    public boolean angled() { return sockets != 0; }
-    public boolean crossing() { return (sockets & RailAngles.CROSS) != 0; }
+    int sockets() { return second == null ? sockets : sockets | second.sockets; }
+    public boolean angled() { return sockets() != 0; }
+    public boolean crossing() { return second != null || (sockets & RailAngles.CROSS) != 0; }
+    public boolean layered() { return second != null; }
+
+    /** The four ports are split into two fixed paths. Sharing the block also shares its occupancy. */
+    @Nullable FlexSpan cross(FlexSpan other, int gauge, boolean plainFirst) {
+        if (crossing() || other.crossing() || gauge < Rail.COMPACT || gauge > Rail.WIDE
+                || onFirst(other.in) || onFirst(other.out)) return null;
+        for (int i = 1; i < 12; i += 3) {
+            if (Math.abs(points[i] - points[1]) > 1e-8 || Math.abs(other.points[i] - points[1]) > 1e-8) return null;
+        }
+        for (var a : new Direction[]{in, out}) for (var b : new Direction[]{other.in, other.out}) {
+            if (RailAngles.dx(sockets, a) == RailAngles.dx(other.sockets, b)
+                    && RailAngles.dz(sockets, a) == RailAngles.dz(other.sockets, b)) return null;
+        }
+        return new FlexSpan(in, out, points, sockets, other, gauge, plainFirst);
+    }
+
+    @Nullable FlexSpan original() { return plainFirst ? null : first(); }
+
+    private boolean onFirst(Direction side) { return side == in || side == out; }
+    int otherGauge(int first) { return second == null ? first : secondGauge; }
+    int gauge(Direction side, int first) { return onFirst(side) ? first : otherGauge(first); }
+    Direction through(Direction side) {
+        if (second != null && !onFirst(side)) return second.through(side);
+        return side == in ? out : in;
+    }
+
+    FlexSpan first() {
+        return second == null ? this : new FlexSpan(in, out, points, sockets);
+    }
+
     /** Select the alternate bed or a steered junction route without changing the saved centreline. */
     FlexSpan path(long pos, Direction entry, Direction exit) {
+        if (second != null) return onFirst(entry) ? this : second;
         if (!crossing() || entry == in && exit == out || entry == out && exit == in) return this;
         return RailAngles.span(pos, entry, exit, sockets);
     }
 
     FlexSpan other(long pos) {
+        if (second != null) return second;
         Direction side = Direction.of(-in.dz, 0, in.dx);
         return path(pos, side, side.opposite());
     }
@@ -62,7 +105,8 @@ public final class FlexSpan {
             if (Math.abs(points[i] - x) > 2 || Math.abs(points[i + 1] - y) > 2
                     || Math.abs(points[i + 2] - z) > 2) return false;
         }
-        return drivable(points) && (!angled() || RailAngles.valid(sockets, in, out) && RailAngles.fits(owner, sockets, in, out, points));
+        if (second != null && !second.near(owner)) return false;
+        return drivable(points) && (sockets == 0 || RailAngles.valid(sockets, in, out) && RailAngles.fits(owner, sockets, in, out, points));
     }
 
     private static boolean valid(Direction in, Direction out, double[] p) {
@@ -87,8 +131,14 @@ public final class FlexSpan {
 
     // Four XYZ controls followed by the entry and exit sockets. Preserve full precision at chunk edges.
     double[] encode() {
-        var data = Arrays.copyOf(points, angled() ? 15 : 14);
-        if (angled()) data[14] = sockets;
+        var data = Arrays.copyOf(points, second != null ? 32 : sockets != 0 ? 15 : 14);
+        if (sockets != 0) data[14] = sockets;
+        if (second != null) {
+            var other = second.encode();
+            System.arraycopy(other, 0, data, 15, other.length);
+            data[30] = secondGauge;
+            data[31] = plainFirst ? 1 : 0;
+        }
         data[12] = in.ordinal();
         data[13] = out.ordinal();
         return data;
@@ -96,6 +146,12 @@ public final class FlexSpan {
 
     @Nullable
     static FlexSpan decode(@Nullable double[] data) {
+        if (data != null && data.length == 32 && (data[31] == 0 || data[31] == 1)) {
+            var a = decode(Arrays.copyOf(data, data[14] == 0 ? 14 : 15));
+            var b = decode(Arrays.copyOfRange(data, 15, data[29] == 0 ? 29 : 30));
+            int gauge = (int) data[30];
+            return a == null || b == null || gauge != data[30] ? null : a.cross(b, gauge, data[31] == 1);
+        }
         if (data == null || data.length != 14 && data.length != 15) return null;
         int sockets = data.length == 15 ? (int) data[14] : 0;
         if (data.length == 15 && (sockets == 0 || data[14] != sockets)) return null;
@@ -194,11 +250,13 @@ public final class FlexSpan {
     @Override
     public boolean equals(Object other) {
         return other instanceof FlexSpan span && span.in == in && span.out == out
-            && sockets == span.sockets && Arrays.equals(points, span.points);
+            && sockets == span.sockets && Arrays.equals(points, span.points)
+            && plainFirst == span.plainFirst && secondGauge == span.secondGauge && java.util.Objects.equals(second, span.second);
     }
 
     @Override
     public int hashCode() {
-        return (31 * in.ordinal() + out.ordinal()) * 31 + Arrays.hashCode(points) + 961 * sockets;
+        return (31 * in.ordinal() + out.ordinal()) * 31 + Arrays.hashCode(points) + 961 * sockets
+            + 31 * java.util.Objects.hashCode(second) + secondGauge;
     }
 }

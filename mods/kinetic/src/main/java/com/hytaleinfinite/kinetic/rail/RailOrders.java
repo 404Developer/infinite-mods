@@ -21,7 +21,7 @@ public final class RailOrders {
         PLACED, COUPLED, PARKED, RELEASED, RECOVERED, LOADED, COLLECTED, REVERSED, CONTROLLER_FLIPPED, LINE, SWITCH_LINE,
         WORKS_BOOST, WORKS_EXCHANGE, WORKS_RELEASE, WORKS_SPEED,
         DOORS_BOTH, DOORS_LEFT, DOORS_RIGHT, DOORS_CLOSED,
-        THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, FREE_JUNCTION, LEVEL_CROSSING, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
+        THROUGH, TURN, LEFT, RIGHT, SWITCH_ROOM, FREE_JUNCTION, LEVEL_CROSSING, FIXED_CROSSING, AUTO, POWER, ALL, LADEN, LOAD, UNLOAD, WAIT, FUELED, FUEL_FULL,
         HOLD, CLEAR, BLOCK_POST, CHAIN_POST, ONE_WAY, ONE_WAY_CHAIN, RED_OUTPUT, RED_OFF, SIGNAL_EXIT,
         FILTERED, INCOMPLETE_FILTER, CLAMPED, THROUGH_WORKS, FITTED, UNFITTED, BLOCKED_WORKS, UNLINKED,
         CART_ROTATE, CART_PAUSE, CART_LOCK, PACKED, PACK_SPLIT, PACK_FULL, PACK_INVALID, PACK_DISABLED,
@@ -37,7 +37,7 @@ public final class RailOrders {
     public static int alignCrossing(World world, long pos) {
         if (!world.isInThread()) return -1;
         Rail rail = at(world, pos);
-        if (rail == null || rail.kind() != CROSSING || rail.wreck() || rail.occupied()
+        if (rail == null || rail.kind() != CROSSING || rail.layered() || rail.wreck() || rail.occupied()
                 || TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return -1;
         var current = rail.flex();
         int mode = RailAngles.layout(current);
@@ -134,6 +134,7 @@ public final class RailOrders {
                 };
             }
             if (crouching && rail.kind() == CROSSING) {
+                if (rail.layered()) return Result.FIXED_CROSSING;
                 if (TrackPath.reserved(world, pos, pos) || RailSections.claimed(world, pos, null)) return Result.BUSY;
                 rail.junction = !rail.junction;
                 changed(world, pos, rail);

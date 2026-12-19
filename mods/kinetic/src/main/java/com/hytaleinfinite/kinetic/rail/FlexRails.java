@@ -144,8 +144,8 @@ public final class FlexRails implements Resource<EntityStore> {
         var rail = Railways.at(world, owner);
         if (rail == null) return false;
         var track = visible.get(owner);
-        if (track == null || track.gauge != rail.gauge() || !span.equals(track.span)) {
-            track = new Track(span, rail.gauge(), layout(span, rail.gauge()).toArray(Shown[]::new));
+        if (track == null || track.gauge != rail.bedGauge() || !span.equals(track.span)) {
+            track = new Track(span, rail.bedGauge(), layout(span, rail.bedGauge()).toArray(Shown[]::new));
         }
         // An outside rail on a wide curve can be in a different section from its owner.
         for (var piece : track.pieces) {

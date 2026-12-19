@@ -37,7 +37,8 @@ final class TrackFootprint {
             shape.ribbon(8, t -> bed.span().sample(t), shape.width, -shape.width);
             if (bed.span().crossing()) {
                 var other = bed.span().other(bed.pos());
-                shape.ribbon(8, t -> other.sample(t), shape.width, -shape.width);
+                double width = halfWidth(bed.span().otherGauge(bed.gauge()));
+                shape.ribbon(8, t -> other.sample(t), width, -width);
             }
         } else {
             if (bed.kind() != CURVE) shape.straight(bed);

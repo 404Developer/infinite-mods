@@ -207,6 +207,13 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
         }
         for (var part : parts) if (!part.safe(world)) return 0;
         if (Railways.intersects(world, LongSet.of(), seen)) return 0;
+        var first = parts.getFirst();
+        if (first.source.layered()) {
+            int gauge = first.source.secondGauge();
+            if (!first.source.undoLayer(world, start, first.span, first.span.original())) return 0;
+            if (refund != null) TrackLaying.refund(world, refund, Railways.track(gauge).get(Rail.STRAIGHT), 1, start);
+            return 1;
+        }
         var removed = new ArrayList<Part>();
         boolean complete = false;
         try {
@@ -225,7 +232,8 @@ public final class CurveRecovery extends EntityEventSystem<EntityStore, BreakBlo
                 if (Blocks.type(world, x(pos), y(pos), z(pos)) == BlockType.EMPTY) paid++;
             }
             if (paid > 0 && refund != null) TrackLaying.refund(world, refund,
-                Railways.track(parts.getFirst().source.gauge()).get(Rail.STRAIGHT), paid, start);
+                Railways.track(first.source.gauge()).get(first.source.shape() == Rail.CROSSING ? Rail.CROSSING : Rail.STRAIGHT),
+                paid, start);
         }
         return complete ? removed.size() : 0;
     }

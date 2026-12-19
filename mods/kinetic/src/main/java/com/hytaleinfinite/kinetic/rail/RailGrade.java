@@ -44,7 +44,7 @@ public final class RailGrade {
         if (exit.dy != 0) return false;
         Rail first = Railways.at(world, pos);
         Rail second = Railways.at(world, next);
-        if (first == null || second == null || first.gauge() != second.gauge()) return false;
+        if (first == null || second == null || first.gauge(exit) != second.gauge(exit.opposite())) return false;
         TrackPath a = TrackPath.at(world, pos);
         TrackPath b = TrackPath.at(world, next);
         Direction entry = exit.opposite();

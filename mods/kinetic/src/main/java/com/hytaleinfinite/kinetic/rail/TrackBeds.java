@@ -53,7 +53,11 @@ public final class TrackBeds {
         for (var piece : work) {
             long pos = piece.pos();
             var bed = bed(pos, TYPES.get(piece.id()), piece.rotation(), piece.span());
-            if (bed == null || view.at(pos) != null) return blocked(pos);
+            var old = view.at(pos);
+            if (piece.layer() != null) {
+                if (old == null || old.kind != STRAIGHT && old.kind != CURVE) return blocked(pos);
+                bed = new Bed(pos, old.gauge, CROSSING, old.front, old.right, piece.layer().combined());
+            } else if (bed == null || old != null) return blocked(pos);
             view.cells.put(pos, bed);
             additions.add(bed);
         }
@@ -128,9 +132,11 @@ public final class TrackBeds {
 
         int level(Direction side) { return y(pos) + (kind == RAMP && front == side ? 1 : 0); }
 
+        int gauge(Direction side) { return span == null ? gauge : span.gauge(side, gauge); }
+
         boolean joins(Bed other, Direction side) {
             var back = side.opposite();
-            if (gauge != other.gauge || !touches(side) || !other.touches(back)
+            if (gauge(side) != other.gauge(back) || !touches(side) || !other.touches(back)
                     || level(side) != other.level(back)) return false;
             if (span == null && other.span == null) return true;
             if (RailAngles.turn(RailAngles.sockets(span), side)
@@ -155,7 +161,7 @@ public final class TrackBeds {
         Direction front = Direction.of(Blocks.rotate(rotation, 0, 0, -1));
         Direction right = Direction.of(Blocks.rotate(rotation, 1, 0, 0));
         if (front == null || right == null || front.dy != 0 || right.dy != 0) return null;
-        return new Bed(pos, type.gauge, type.kind, front, right, span);
+        return new Bed(pos, type.gauge, span != null && span.layered() ? CROSSING : type.kind, front, right, span);
     }
 
     @Nullable
@@ -216,31 +222,34 @@ public final class TrackBeds {
         return null;
     }
 
-    /** The two approaches overlap for a few sleepers inside a shallow crossing. Only accept
-     * that overlap if each bed really connects to a different axis of the same crossing. */
+    /** Sleeper overlap is allowed only for two different paths leading into the same crossing. */
     private boolean sharedCrossing(Bed a, Bed b) {
-        if (a.gauge != b.gauge || y(a.pos) != y(b.pos)) return false;
+        if (y(a.pos) != y(b.pos)) return false;
         for (var side : TrackRoute.SIDES) {
             if (!a.touches(side)) continue;
-            var crossing = crossing(a, side);
-            if (crossing == null) continue;
+            var first = crossing(a, side);
+            if (first == null) continue;
             for (var other : TrackRoute.SIDES) {
-                if (other.axis() != side.axis() && b.touches(other) && crossing(b, other) == crossing) return true;
+                if (!b.touches(other)) continue;
+                var second = crossing(b, other);
+                if (second != null && first.bed == second.bed && first.main != second.main) return true;
             }
         }
         return false;
     }
 
-    @Nullable
-    private Bed crossing(Bed here, Direction side) {
+    private record Approach(Bed bed, boolean main) {}
+
+    @Nullable private Approach crossing(Bed here, Direction side) {
         for (int i = 0; i < 4; i++) {
-            if (here.kind != STRAIGHT || !here.touches(side)) break;
+            if (here.kind != STRAIGHT && here.kind != CURVE || !here.touches(side)) break;
             int sockets = RailAngles.sockets(here.span);
-            if (here.span != null && (!here.span.angled()
-                    || RailAngles.turn(sockets, side) != RailAngles.turn(sockets, side.opposite()))) break;
             var next = at(offset(here.pos, RailAngles.dx(sockets, side), 0, RailAngles.dz(sockets, side)));
             if (next == null || !here.joins(next, side)) break;
-            if (next.kind == CROSSING && next.span != null && next.span.crossing()) return next;
+            var entry = side.opposite();
+            if (next.kind == CROSSING && next.span != null && next.span.crossing())
+                return new Approach(next, entry == next.span.in() || entry == next.span.out());
+            if (next.kind == CURVE) side = entry == next.front ? next.right : next.front;
             here = next;
         }
         return null;

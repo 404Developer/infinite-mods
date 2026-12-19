@@ -35,7 +35,9 @@ record TrackPath(Direction front, Direction right) {
         return ORIENTATIONS[Blocks.rotation(world, x(pos), y(pos), z(pos)).index()];
     }
 
-    Direction entry(Rail rail) { return rail.shape() == CURVE ? right : front.opposite(); }
+    Direction entry(Rail rail) {
+        return rail.layered() ? rail.flex().through(front) : rail.shape() == CURVE ? right : front.opposite();
+    }
 
     Direction branch(Rail rail) {
         return rail.left() ? right.opposite() : right;
@@ -50,6 +52,7 @@ record TrackPath(Direction front, Direction right) {
     /** Direction restrictions affect travel, never the saved geometry or the socket behind a car. */
     @Nullable Direction physicalExit(Rail rail, Direction from, boolean divert) {
         if (front == null || right == null || front.dy != 0 || right.dy != 0) return null;
+        if (rail.layered()) return from.dy == 0 ? rail.flex().through(from) : null;
         if (rail.shape() == CROSSING) return from.dy == 0 ? from.opposite() : null;
         if (rail.shape() == CURVE) return from == front ? right : from == right ? front : null;
         if (from == front || rail.shape() == SWITCH && from == branch(rail)) return front.opposite();
@@ -264,7 +267,7 @@ record TrackPath(Direction front, Direction right) {
         if (ahead && wagon.index == 0) {
             if (wagon.phase > 0 && path.allows(rail, from, wagon.nextExit)) return wagon.nextExit;
             var plan = wagon.schedule == null ? null : wagon.schedule.plan;
-            if (plan != null && plan.gauge() == rail.gauge()) {
+            if (plan != null && plan.gauge() == rail.gauge(from)) {
                 Direction exit = plan.exit(pos, from);
                 if (path.allows(rail, from, exit)) return exit;
             }
@@ -285,7 +288,7 @@ record TrackPath(Direction front, Direction right) {
         }
         if (lead.schedule == null || RailRiders.driven(train)) return manual(train, pos, rail, from);
         var plan = lead.schedule.plan;
-        if (plan == null || plan.gauge() != rail.gauge()) return null;
+        if (plan == null || plan.gauge() != rail.gauge(from)) return null;
         Direction exit = plan.exit(pos, from);
         return at(train.world(), pos).allows(rail, from, exit) ? exit : null;
     }
@@ -307,7 +310,7 @@ record TrackPath(Direction front, Direction right) {
             return joint.allows(rail, from, car.nextExit) ? car.nextExit : null;
         }
         if (order == null || RailRiders.driven(train)) return manual(train, pos, rail, from);
-        if (order.plan != null && order.plan.gauge() != rail.gauge()) order.plan = null;
+        if (order.plan != null && order.plan.gauge() != rail.gauge(from)) order.plan = null;
         // A save can straddle a joint. Recover the intended turnout before completing the crossing.
         if (order.plan == null && order.next() != null && car.phase > 0) {
             order.plan = plan(train, train.head().pos(), car.out, order.next()).plan();

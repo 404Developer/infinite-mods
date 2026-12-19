@@ -340,7 +340,7 @@ record Train(World world, List<Car> cars) {
             }
             return null;
         }
-        if (next.gauge() != gauge()) {
+        if (next.gauge(w.out.opposite()) != gauge()) {
             halt("Track gauge changes · Use matching rails");
             return null;
         }

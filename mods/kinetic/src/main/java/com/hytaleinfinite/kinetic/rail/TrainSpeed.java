@@ -180,7 +180,7 @@ final class TrainSpeed {
             long previous = pos;
             pos = RailGrade.step(world, previous, forward);
             Rail next = at(world, pos);
-            boolean available = next != null && !next.occupied() && next.gauge() == train.gauge()
+            boolean available = next != null && !next.occupied() && next.gauge(forward.opposite()) == train.gauge()
                 && RailGrade.joins(world, previous, forward, pos) && !RailSections.claimed(world, pos, train);
             Direction exit = available ? TrackPath.preview(train, pos, next, forward.opposite(), i == 0) : null;
             double span = exit == null ? 1 : RailAngles.length(next, forward.opposite(), exit);

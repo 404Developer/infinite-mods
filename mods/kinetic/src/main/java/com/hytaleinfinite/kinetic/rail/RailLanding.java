@@ -74,7 +74,7 @@ record RailLanding(List<Slot> slots, boolean loading) {
     }
 
     @Nullable private static Slot fit(World world, long pos, Rail rail, int gauge, Direction in, Direction out) {
-        if (rail.wreck() || rail.gauge() != gauge || rail.shape() == Rail.SWITCH
+        if (rail.wreck() || rail.gauge(in) != gauge || rail.shape() == Rail.SWITCH
                 || rail.flex() != null && !rail.accepts(world, pos, rail.flex())
                 || TrackPath.at(world, pos).exit(rail, in, false) != out) return null;
         return new Slot(pos, rail, in, out, RailGrade.grade(world, pos, out));
