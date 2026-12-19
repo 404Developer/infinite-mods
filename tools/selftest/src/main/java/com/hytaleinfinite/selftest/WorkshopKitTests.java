@@ -42,6 +42,8 @@ import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.instruments.Instrument;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
+import com.hytaleinfinite.kinetic.freight.Parcel;
+import com.hytaleinfinite.kinetic.machine.Saws;
 import com.hytaleinfinite.kinetic.motion.Chassis;
 import com.hytaleinfinite.kinetic.motion.LinearDrive;
 import com.hytaleinfinite.kinetic.motion.LinearMotion;
@@ -399,6 +401,30 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         clear(into);
     }
 
+    private void sawPresets() {
+        String saw = "Kinetic_Mechanical_Saw";
+        var a = new Vector3i(x + 8, y + 5, z + 19);
+        var b = new Vector3i(x + 10, y + 5, z + 19);
+        test.place(a.x, a.y, a.z, saw, Direction.UP);
+        test.place(b.x, b.y, b.z, saw, Direction.UP);
+        var blank = new ItemStack(WorkshopKit.CLIPBOARD);
+        var dest = Saws.table(world, b.x, b.y, b.z);
+        if (!test.expect(dest != null && Saws.filter(world, a, new ItemStack("Rock_Stone_Half")),
+            "fit a product to an upward saw")) return;
+        var product = ControlNotes.copy(world, a, blank);
+        test.expect(product != null && ControlNotes.paste(world, b, saved(product)) && "Rock_Stone_Half".equals(dest.filter()),
+            "a saved clipboard sets the second saw to the same product");
+        var tag = Parcel.tune(new ItemStack(Parcel.TAG), "Yard [1-3]");
+        var box = Parcel.seal(List.of(new ItemStack(SHAFT)), "Yard 3");
+        test.expect(Saws.filter(world, a, tag) && ControlNotes.restore(world, b, saw, ControlNotes.drawing(world, a))
+            && Parcel.TAG.equals(dest.filter()) && dest.rule() != null && dest.rule().accepts(box),
+            "a saw address stencil remains a stencil across drawing serialization");
+        test.expect(Saws.filter(world, a, null) && ControlNotes.paste(world, b, ControlNotes.copy(world, a, blank))
+            && dest.filter().isEmpty() && dest.rule() == null, "a copied empty blade clears both sample and rule");
+        clear(a);
+        clear(b);
+    }
+
     private void movementPresets() {
         var a = new Vector3i(x + 8, y + 5, z + 19);
         var b = new Vector3i(x + 10, y + 5, z + 19);
@@ -570,6 +596,7 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         bearingPresets();
         sensorPresets();
         movementPresets();
+        sawPresets();
         routingPresets();
         var broken = board.withMetadata("WorkshopNote_Sequenced_Gearshift", Codec.INT_ARRAY, new int[]{42});
         test.expect(!ControlNotes.paste(world, control(7, true), broken) && copy.step(0).equals(program.getFirst()),

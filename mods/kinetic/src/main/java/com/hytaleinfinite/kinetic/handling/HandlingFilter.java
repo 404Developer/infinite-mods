@@ -205,6 +205,7 @@ public final class HandlingFilter {
 
     private int bits() { return enabled < 0 ? trait.bit() : enabled; }
     public ItemStack card() {
+        if (!mailName.isEmpty()) return Parcel.tune(new ItemStack(Parcel.TAG), mailName);
         return RoutingTools.write(new ItemStack(attribute() ? Handling.ATTRIBUTE : Handling.FILTER), this);
     }
 

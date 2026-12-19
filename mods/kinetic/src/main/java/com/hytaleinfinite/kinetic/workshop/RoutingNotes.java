@@ -6,6 +6,7 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.server.core.inventory.ItemMetadataValidation;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.world.BlockEntities;
@@ -17,6 +18,8 @@ import com.hytaleinfinite.kinetic.handling.Handling;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
 import com.hytaleinfinite.kinetic.handling.HandlingUnit;
 import com.hytaleinfinite.kinetic.handling.RoutingTools;
+import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
+import com.hytaleinfinite.kinetic.machine.Saws;
 import com.hytaleinfinite.kinetic.mixing.Basins;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -29,7 +32,8 @@ import org.joml.Vector3i;
 
 /** Filter slots are examples. Never read the hand, flying cargo or the stack on a belt. */
 enum RoutingNotes implements ClipboardBook.Profile {
-    FILTER("Filter"), SORTER("Sorting tunnel"), FUNNEL("Funnel"), TUNNEL("Tunnel"), BASIN("Basin");
+    FILTER("Filter"), SORTER("Sorting tunnel"), FUNNEL("Funnel"), TUNNEL("Tunnel"), BASIN("Basin"),
+    SAW("Saw"), CRATE("Creative crate");
 
     private static final int AUTO = 4, HOLD = 5;
     // An older filter-only note has one field. Typed filters also carry a same-machine setting.
@@ -63,32 +67,36 @@ enum RoutingNotes implements ClipboardBook.Profile {
             case FUNNEL -> FUNNEL;
         };
         if (Basins.at(world, pos.x, pos.y, pos.z) != null) return BASIN;
+        if (Saws.table(world, pos.x, pos.y, pos.z) != null) return SAW;
+        if (SupplyCrate.at(world, pos.x, pos.y, pos.z) != null) return CRATE;
         return HandlingUnit.at(world, pos.x, pos.y, pos.z) != null || Deployer.at(world, pos.x, pos.y, pos.z) != null
             ? FILTER : null;
     }
 
-    private static ItemStack card(HandlingFilter filter) {
-        return RoutingTools.write(new ItemStack(filter.attribute() ? Handling.ATTRIBUTE : Handling.FILTER), filter);
-    }
-
     private static void sample(Rule record, short slot, ItemStack example) {
         if (ItemStack.isEmpty(example)) return;
-        var copy = RoutingTools.card(example) ? card(HandlingFilter.read(example)) : new ItemStack(example.getItemId());
+        var copy = RoutingTools.card(example) ? HandlingFilter.read(example).card() : new ItemStack(example.getItemId());
         record.samples.setItemStackForSlot(slot, copy, false);
     }
 
     private boolean valid(Rule note) {
         if (note == null || note.samples == null || note.samples.getCapacity() != 4 || note.options == null) return false;
-        int size = this == SORTER ? 4 : this == FILTER || this == BASIN ? 1 : 0;
+        int size = switch (this) {
+            case SORTER -> 4;
+            case FILTER, BASIN, SAW, CRATE -> 1;
+            default -> 0;
+        };
         for (short i = 0; i < 4; i++) {
             var example = note.samples.getItemStack(i);
             if (ItemStack.isEmpty(example)) continue;
             if (this == BASIN && FluidContainers.SAMPLE.equals(example.getItemId()) && FluidContainers.fluid(example).isEmpty()) return false;
             if (i >= size || !example.isValid() || example.getQuantity() != 1
-                    || RoutingTools.card(example) && !HandlingFilter.read(example).ready()) return false;
+                    || this != CRATE && RoutingTools.card(example) && !HandlingFilter.read(example).ready()) return false;
         }
         var options = note.options;
         return switch (this) {
+            case SAW -> options.length == 1 && options[0] == PLAIN;
+            case CRATE -> options.length == 1 && options[0] >= 0 && options[0] <= 3;
             case BASIN -> options.length == 1 && options[0] >= 0 && options[0] <= HOLD;
             case SORTER, TUNNEL -> options.length == 2 && options[0] >= 0 && options[0] < BeltGate.Mode.values().length
                 && options[1] >= 0 && options[1] <= 15;
@@ -106,6 +114,7 @@ enum RoutingNotes implements ClipboardBook.Profile {
         return switch (id) {
             case "Kinetic_Filtered_Funnel", "Kinetic_Deployer", Handling.HATCH, Handling.ARM, Handling.EJECTOR -> FILTER;
             case "Kinetic_Basin" -> BASIN;
+            case "Kinetic_Mechanical_Saw" -> SAW;
             case "Kinetic_Funnel" -> FUNNEL;
             case "Kinetic_Sorting_Tunnel" -> SORTER;
             case "Kinetic_Belt_Tunnel" -> TUNNEL;
@@ -115,7 +124,8 @@ enum RoutingNotes implements ClipboardBook.Profile {
 
     @Nullable static String drawing(World world, Vector3i pos) {
         var route = at(world, pos);
-        if (route == null) return "";
+        // Only a live Creative editor may set an unlimited source or enable disposal.
+        if (route == null || route == CRATE) return "";
         var note = route.capture(world, pos);
         if (note == null) return null;
         if (note.options.length == 1 && note.samples.isEmpty() && (route != BASIN || note.options[0] == AUTO)) return "";
@@ -219,6 +229,21 @@ enum RoutingNotes implements ClipboardBook.Profile {
     @Nullable private Rule capture(World world, Vector3i pos) {
         int x = pos.x, y = pos.y, z = pos.z;
         var note = new Rule();
+        if (this == SAW) {
+            var saw = Saws.table(world, x, y, z);
+            if (saw == null) return null;
+            note.options = new int[]{PLAIN};
+            if (saw.rule() != null) sample(note, (short) 0, saw.rule().card());
+            else if (!saw.filter().isEmpty()) sample(note, (short) 0, new ItemStack(saw.filter()));
+            return valid(note) ? note : null;
+        }
+        if (this == CRATE) {
+            var crate = SupplyCrate.at(world, x, y, z);
+            if (crate == null) return null;
+            note.options = new int[]{(crate.listed() ? 1 : 0) | (crate.destroysInputs() ? 2 : 0)};
+            if (crate.sample() != null) note.samples.setItemStackForSlot((short) 0, new ItemStack(crate.sample().getItemId()), false);
+            return valid(note) ? note : null;
+        }
         if (this == BASIN) {
             var basin = Basins.at(world, x, y, z);
             if (basin == null) return null;
@@ -242,7 +267,7 @@ enum RoutingNotes implements ClipboardBook.Profile {
             var rule = arm != null ? arm.filter() : deployer.supplyRule();
             note.options = deployer != null ? new int[]{HAND, deployer.punching() ? 1 : 0}
                 : mechanicalArm(world, x, y, z) ? new int[]{ARM, arm.order().ordinal()} : new int[]{PLAIN};
-            if (rule != null) sample(note, (short) 0, card(rule));
+            if (rule != null) sample(note, (short) 0, rule.card());
             else if (deployer != null && !deployer.supply().isEmpty())
                 sample(note, (short) 0, new ItemStack(deployer.supply()));
         }
@@ -261,9 +286,17 @@ enum RoutingNotes implements ClipboardBook.Profile {
         }
     }
 
-    boolean apply(World world, Vector3i pos, ItemStack board) {
+    boolean apply(World world, Vector3i pos, ItemStack board, @Nullable PlayerRef player) {
         var note = saved(board);
-        return note != null && apply(world, pos, note);
+        if (note == null) return false;
+        if (this != CRATE) return apply(world, pos, note);
+        var crate = SupplyCrate.at(world, pos.x, pos.y, pos.z);
+        if (crate == null || player == null || !SupplyCrate.creative(world, player)) return false;
+        crate.configure(world, player, note.samples.getItemStack((short) 0));
+        if (crate.listed() != ((note.options[0] & 1) != 0)) crate.toggleListing(world, player);
+        if (crate.destroysInputs() != ((note.options[0] & 2) != 0)) crate.toggleInputs(world, player);
+        BlockEntities.markChanged(world, pos.x, pos.y, pos.z);
+        return true;
     }
 
     private static Direction outlet(int code) {
@@ -280,6 +313,8 @@ enum RoutingNotes implements ClipboardBook.Profile {
         int x = pos.x, y = pos.y, z = pos.z;
         var gate = BeltGate.at(world, x, y, z);
         var first = note.samples.getItemStack((short) 0);
+        if (this == CRATE) return false;
+        if (this == SAW) return Saws.filter(world, pos, first);
         if (this == BASIN) return Basins.configure(world, x, y, z, outlet(note.options[0]), first);
         if (gate != null) {
             var options = note.options;
@@ -325,6 +360,9 @@ enum RoutingNotes implements ClipboardBook.Profile {
         if (this == SORTER) return title + " · " + BeltGate.Mode.values()[note.options[0]].name().replace('_', ' ');
         if (this == FUNNEL) return title + " · " + BeltGate.Flow.values()[note.options[0]];
         var stack = note.samples.getItemStack((short) 0);
+        if (this == CRATE) return title + ((note.options[0] & 2) == 0 ? " · Reject" : " · Delete")
+            + ((note.options[0] & 1) == 0 ? " · Local" : " · Listed") + " · "
+            + (ItemStack.isEmpty(stack) ? "Empty" : stack.getItemId().replace('_', ' '));
         String text = ItemStack.isEmpty(stack) ? "Any item" : RoutingTools.card(stack)
             ? HandlingFilter.read(stack).describe() : stack.getItemId().replace('_', ' ');
         if (this == BASIN) {

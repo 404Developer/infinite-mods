@@ -183,7 +183,7 @@ public final class Saws {
     }
 
     @Nullable
-    private static Saw table(World world, int x, int y, int z) {
+    public static Saw table(World world, int x, int y, int z) {
         Saw saw = at(world, x, y, z);
         return saw != null && Drills.front(world, x, y, z) == Direction.UP ? saw : null;
     }

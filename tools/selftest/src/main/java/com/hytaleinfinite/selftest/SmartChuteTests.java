@@ -26,6 +26,8 @@ import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.logistics.Chute;
 import com.hytaleinfinite.kinetic.logistics.Chutes;
 import com.hytaleinfinite.kinetic.logistics.SupplyCrate;
+import com.hytaleinfinite.kinetic.workshop.ControlNotes;
+import com.hytaleinfinite.kinetic.workshop.WorkshopKit;
 import com.hytaleinfinite.kinetic.ui.FeedPage;
 import com.hytaleinfinite.signals.LeverInteraction;
 import java.util.List;
@@ -293,7 +295,19 @@ record SmartChuteTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(58, () -> {
             test.expect(side.canExtract(), "the crate can be set up again");
+            var at = new Vector3i(x + 12, y + 2, z);
+            var board = ControlNotes.copy(world, at, new ItemStack(WorkshopKit.CLIPBOARD));
+            crate.configure(world, player.ref(), new ItemStack(IRON));
+            crate.toggleInputs(world, player.ref());
+            crate.toggleListing(world, player.ref());
+            var other = ControlNotes.copy(world, at, new ItemStack(WorkshopKit.CLIPBOARD));
+            test.expect(board != null && ControlNotes.drawing(world, at).isEmpty() && !ControlNotes.paste(world, at, board)
+                && !crate.listed() && !crate.destroysInputs() && IRON.equals(crate.sample().getItemId())
+                && ControlNotes.paste(world, at, board, player.ref()) && crate.listed() && crate.destroysInputs()
+                && STICK.equals(crate.sample().getItemId()), "only an active Creative editor can paste supply, intake and listing");
             Player.setGameMode(ref, GameMode.Adventure, store);
+            test.expect(other != null && !ControlNotes.paste(world, at, other, player.ref()),
+                "a saved crate preset cannot carry Creative permission to Adventure");
             crate.configure(world, player.ref(), new ItemStack(IRON, 1));
             crate.toggleInputs(world, player.ref());
             crate.toggleListing(world, player.ref());

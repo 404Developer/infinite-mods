@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.event.events.ecs.UseBlockEvent;
 import com.hytaleinfinite.kinetic.bearing.Bearing;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.Format;
 import com.hytaleinfinite.api.kinetic.KineticSource;
@@ -450,13 +451,17 @@ public enum ControlNotes implements ClipboardBook.Profile {
     }
 
     public static boolean paste(World world, Vector3i at, ItemStack clipboard) {
+        return paste(world, at, clipboard, null);
+    }
+
+    public static boolean paste(World world, Vector3i at, ItemStack clipboard, @Nullable PlayerRef player) {
         if (!world.isInThread() || !WorkshopKit.CLIPBOARD.equals(clipboard.getItemId())) {
             return false;
         }
         var type = at(world, at);
         if (type == null) {
             var route = RoutingNotes.at(world, at);
-            if (route != null) return route.apply(world, at, clipboard);
+            if (route != null) return route.apply(world, at, clipboard, player);
             return AddressBook.apply(world, at.x, at.y, at.z, null, AddressNote.selected(clipboard));
         }
         int[] data = type.forTarget(clipboard);
@@ -503,7 +508,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
             if (type != null ? type.forTarget(board) == null : route.saved(board) == null) {
                 return hand.fail("missing");
             }
-            if (!paste(hand.world(), target, board)) {
+            if (!paste(hand.world(), target, board, hand.player())) {
                 return hand.fail("busy");
             }
         } else {
