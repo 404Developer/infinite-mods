@@ -118,6 +118,11 @@ public final class MachineUse {
         return Interaction.getAssetMap().getAsset(root.getInteractionIds()[0]);
     }
 
+    public static boolean acceptsEmpty(BlockType target) {
+        for (var binding : ACTIONS) if (binding.trigger == Trigger.BLOCK && binding.matches(null, target)) return true;
+        return false;
+    }
+
     public static boolean accepts(ItemStack supply) {
         for (var binding : ACTIONS) if (binding.trigger != Trigger.BLOCK && binding.matches(supply, null)) return true;
         return false;

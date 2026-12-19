@@ -26,6 +26,7 @@ import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.assembly.CarriedHand;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.mobile.MobileTool;
 import com.hytaleinfinite.kinetic.farm.FarmSupplies;
 import com.hytaleinfinite.kinetic.farm.FarmUse;
 import com.hytaleinfinite.kinetic.logistics.Depots;
@@ -189,6 +190,16 @@ record FarmSupplyTests(SelfTest test, World world, int x, int y, int z) {
                 && ItemStack.isEmpty(cargo.extract(1, s -> true, true))
                 && "Soil_Dirt_Crystal".equals(Blocks.type(world, x + 18, y, z + 6).getId()),
             "a native block-change action pays the quantity in the item's interaction · " + MachineUse.operation(crystal));
+        var stone = new ItemStack("Rock_Stone");
+        cargo.insert(stone, false);
+        cargo.insert(hammer, false);
+        var tool = new MobileTool();
+        var borrowed = CarriedHand.use(world, pos, Direction.DOWN, tool, null, cargo, true, () -> true);
+        test.expect(borrowed != null && borrowed.run().getAsBoolean()
+                && "Rock_Stone_Brick_Ornate".equals(Blocks.type(world, x + 20, y, z + 6).getId())
+                && stone.equals(cargo.extract(1, stone::equals, true))
+                && hammer.withDurability(hammer.getDurability() - 1).equals(cargo.extract(1, s -> s.getItemId().equals(hammer.getItemId()), true)),
+            "an unfiltered mobile head skips unrelated cargo and returns the worn hammer to the same storage");
     }
 
     private void feed() {

@@ -58,7 +58,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         // A machine at the tip may request an ingredient with no separate action in the world.
         // Filter cards and address tags configure the supply slot and cannot displace a supply.
         return !ItemStack.isEmpty(stack) && stack.getItem() != null && stack.isValid() && !stack.isBroken()
-            && !RoutingTools.card(stack) && (!DeployerStrike.tool(stack) || uses(stack));
+            && !RoutingTools.card(stack);
     }
 
     static boolean uses(ItemStack stack) {
@@ -106,6 +106,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
         if (!empty && !accepts(hand)) return null;
         if (type == null || type.isUnknown()) return null;
         var station = type == BlockType.EMPTY ? null : ItemLookup.hand(world, x, y, z, face.opposite(), hand);
+        if (empty && station == null && MachineControls.at(type) == null && !MachineUse.acceptsEmpty(type)) return null;
         var floor = Blocks.type(world, x, y - 1, z);
         var drive = KineticNetworks.of(world);
         if (floor == null || floor.isUnknown()

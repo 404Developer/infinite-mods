@@ -262,10 +262,17 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         return hand != null && hand.getMaxDurability() > 0 && hand.isBroken();
     }
 
+    /** Let a station accept a strike tool in Use mode. Keep it recoverable when switching modes. */
+    private boolean returnable() {
+        return hand != null && (excluded() || !usable(hand) || !punch && action == null && pending == null
+            && DeployerStrike.tool(hand)
+            && !DeployerUse.uses(hand) && !SequencedAssembly.accepts(hand));
+    }
+
     /** Return containers, drops, spent tools and supplies excluded by a changed filter. */
     @Override
     public boolean canExtract() {
-        return !retired && (!returns.isEmpty() || excluded() || hand != null && !usable(hand));
+        return !retired && (!returns.isEmpty() || returnable());
     }
 
     @Override
@@ -274,7 +281,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
         if (retired || max < 1) return null;
         ItemStack product = output.extract(max, filter, simulate);
         if (product != null) return product;
-        if (hand == null || usable(hand) && matches(hand) || !filter.test(hand)) return null;
+        if (!returnable() || !filter.test(hand)) return null;
         if (max >= hand.getQuantity()) return simulate ? hand : unload();
         var taken = hand.withQuantity(max);
         if (!simulate) {

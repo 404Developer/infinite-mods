@@ -116,11 +116,18 @@ public final class CarriedHand {
             && pay(world, pos, cargo, arm, () -> hit.apply(world, arm)));
     }
 
-    /** Only a loaded sample requests an item. An empty selection operates controls without taking cargo. */
+    /** Empty selections try the control first and then borrow a compatible item for this contact. */
     @Nullable
     public static Contact use(World world, long pos, Direction face, MobileTool head, @Nullable ItemStack sample,
                               ContainerPort cargo, boolean wait, BooleanSupplier current) {
         int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        if (sample == null && DeployerUse.plan(world, x, y, z, face, null) == null) {
+            sample = cargo.extract(1, stack -> {
+                var use = DeployerUse.plan(world, x, y, z, face, stack.withQuantity(1));
+                return use != null && use.action() != DeployerUse.Action.SERVE && use.action() != DeployerUse.Action.BUILD;
+            }, true);
+            if (ItemStack.isEmpty(sample)) return null;
+        }
         var action = DeployerUse.plan(world, x, y, z, face, sample);
         if (action == null || action.action() == DeployerUse.Action.SERVE || action.action() == DeployerUse.Action.BUILD) return null;
         var arm = Deployer.carrying(head);

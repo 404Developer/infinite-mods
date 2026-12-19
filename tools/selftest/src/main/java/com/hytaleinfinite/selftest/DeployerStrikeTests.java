@@ -190,5 +190,8 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(Deployers.toggleMode(world, x + 3, y + 3, z + 6) && !arm(3).punching()
                 && arm(3).extract(1, s -> PICK.equals(s.getItemId()), false) != null,
             "changing modes lets the line retrieve an incompatible tool");
+        var spare = new ItemStack(PICK);
+        test.expect(arm(3).insert(spare, false) == 1 && spare.equals(arm(3).extract(1, s -> PICK.equals(s.getItemId()), false)),
+            "a bare pick can enter a Use hand for a station and leave through its return port");
     }
 }
