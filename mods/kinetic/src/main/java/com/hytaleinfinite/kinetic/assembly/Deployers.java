@@ -338,8 +338,8 @@ public final class Deployers {
         }
         int tx = x + 2 * d.dx, ty = y + 2 * d.dy, tz = z + 2 * d.dz;
         if (arm.punching()) {
-            if (!DeployerStrike.tool(hand)) lines.add("Load a working tool or melee weapon");
-            else if (arm.blow != null) lines.add("Striking");
+            if (arm.blow != null) lines.add("Striking");
+            else if (!DeployerStrike.tool(hand)) lines.add("Light punch · load a tool to mine or a weapon for combat");
             else if (products.size() >= 10) lines.add("Make room for drops");
             else lines.add("Aim at a suitable block or creature two blocks ahead");
             return;

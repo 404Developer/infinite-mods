@@ -61,6 +61,7 @@ record DeployerStrikeTests(SelfTest test, World world, int x, int y, int z) {
             var tool = new ItemStack(i == 7 ? AXE : i == 19 ? SWORD : PICK, 1).withMaxDurability(20)
                 .withDurability(i == 11 ? 1 : 20);
             test.expect(Deployers.toggleMode(world, x + i, y + 3, z + 6) && arm(i).punching()
+                    && arm(i).insert(new ItemStack("Ingredient_Stick", 3), true) == 1
                     && arm(i).insert(tool, false) == 1, "switch to strike and load " + tool.getItemId() + " at " + i);
             KineticSource.set(world, x + i, y + 4, z + 6, i == 15 ? 48 : 256);
         }

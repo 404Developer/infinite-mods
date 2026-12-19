@@ -102,7 +102,7 @@ public final class Deployer implements Component<ChunkStore>, ItemPorts, ItemPor
     }
 
     boolean usable(ItemStack stack) {
-        return punch ? DeployerStrike.tool(stack) : SequencedAssembly.accepts(stack) || DeployerUse.accepts(stack);
+        return punch ? DeployerStrike.accepts(stack) : SequencedAssembly.accepts(stack) || DeployerUse.accepts(stack);
     }
 
     void cancel() {

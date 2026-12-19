@@ -53,6 +53,7 @@ final class DeployerPermissionTests {
     private boolean allow;
     private Ref<EntityStore> victim;
     private int attacks;
+    private float strength;
 
     DeployerPermissionTests(SelfTest test, World world, int x, int y, int z) {
         this.test = test;
@@ -105,6 +106,7 @@ final class DeployerPermissionTests {
             if (trial == null || !chunk.getReferenceTo(index).equals(trial.victim)) return;
             if (hit.getSource() instanceof Damage.EntitySource source && source.getRef().equals(trial.builder.getReference())) {
                 trial.attacks++;
+                trial.strength = hit.getInitialAmount();
                 if (trial.allow) return;
             }
             hit.setCancelled(true);
@@ -253,6 +255,13 @@ final class DeployerPermissionTests {
             active = this;
             KineticSource.set(world, x, y + 4, z, 128);
             test.when(() -> attacks > 0, 60, () -> {
+                var profile = tool.getItem().getWeapon().getBasicDamageBreakdown();
+                if (profile == null || profile.entries().isEmpty())
+                    profile = com.hypixel.hytale.server.core.asset.type.item.config.damageData.WeaponDamageDataCollector
+                        .calculate(tool.getItem(), com.hypixel.hytale.protocol.InteractionType.Primary);
+                test.expect(profile != null && !profile.entries().isEmpty() && strength > 0
+                    && strength >= profile.entries().getFirst().min() && strength <= profile.entries().getFirst().max(),
+                    "the mechanical sword uses its primary attack data · " + strength + " · " + profile);
                 test.expect(attacks > 0 && tool.equals(arm.hand()) && victim.isValid() && arm.products().isEmpty(),
                     "the damage filter sees the actual builder and cancellation costs no wear");
                 allow = true;

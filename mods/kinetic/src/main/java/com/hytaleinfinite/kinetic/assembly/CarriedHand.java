@@ -105,7 +105,7 @@ public final class CarriedHand {
     }
 
     private static String strikeKey(long pos, DeployerStrike hit) {
-        String key = pos + "/strike/" + hit.tool().getItemId() + "/" + hit.block().getId();
+        String key = pos + "/strike/" + (hit.tool() == null ? "empty" : hit.tool().getItemId()) + "/" + hit.block().getId();
         if (hit.creature() != null) key += "/" + hit.creature().getIndex();
         return key;
     }
