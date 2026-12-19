@@ -86,15 +86,24 @@ final class BlueprintMaterials {
         return type.getId().startsWith("Plant_") && BlockMotion.registered(type.getId()) && BlockMotion.fixture(type);
     }
 
+    private static boolean light(BlockType type) {
+        return type.getId().startsWith("Furniture_") && type.getBlockEntity() == null
+            && type.getId().contains("Torch") && type.hasSupport();
+    }
+
+    private static boolean granular(String id) {
+        return id.startsWith("Soil_") && (id.endsWith("_Gravel") || id.endsWith("_Sand") || id.startsWith("Soil_Sand_"));
+    }
+
     static boolean printable(String id) {
         if (id == null || id.length() > 96) return false;
         Item item = Item.getAssetMap().getAsset(id);
         if (item == null || item.isState() || !item.hasBlockType() || !id.equals(item.getBlockId())) return false;
         BlockType block = BlockType.getAssetMap().getAsset(id);
         if (block == null || !id.equals(block.getId()) || block.isUnknown() || block.isState()
-                || block.getFallingBlockSettings() != null || block.getExplosionConfig() != null
+                || block.getFallingBlockSettings() != null && !granular(id) || block.getExplosionConfig() != null
                 || block.getDamageToEntities() > 0 || block.isTrigger() || block.getTickProcedure() != null) return false;
-        boolean plant = plant(block);
+        boolean plant = plant(block) || light(block);
         boolean furnishing = furnishing(block);
         if (!plant && (block.getMaterial() != BlockMaterial.Solid || block.getFarming() != null
                 || !BlockMotion.passiveSurface(block) || BlockBreaking.hardness(block) < 0)) return false;
@@ -121,7 +130,7 @@ final class BlueprintMaterials {
             var box = BlockEntities.get(ItemContainerBlock.getComponentType(), world, x, y, z);
             return box != null && (box.getDroplist() == null || box.getDroplist().isBlank());
         }
-        return furnishing(base) || plant(base) || type.getBlockEntity() == null
+        return furnishing(base) || plant(base) || light(base) || type.getBlockEntity() == null
             && (type.getInteractions() == null || type.getInteractions().isEmpty());
     }
 

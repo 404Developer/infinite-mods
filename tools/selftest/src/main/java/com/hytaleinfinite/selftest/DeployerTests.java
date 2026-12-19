@@ -259,7 +259,16 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
         }
     }
 
+    private static final List<String> SITE = List.of(STONE, "Soil_Sand", "Soil_Gravel", "Plant_Flower_Common_White",
+        "Furniture_Crude_Torch", "Kinetic_Rail");
+
     private void bench() {
+        for (int i = 0; i < SITE.size(); i++) {
+            int dx = 2 + 3 * i;
+            place(dx, 3, 2, Deployer.BLOCK);
+            test.place(x + dx, y + 4, z + 2, MOTOR, DOWN);
+            if (i > 0) place(dx, 0, 2, i == 3 ? "Soil_Grass" : STONE);
+        }
         for (int i : new int[] {4, 11, 18}) {
             place(i, 3, 4, Deployer.BLOCK);
             test.place(x + i, y + 4, z + 4, MOTOR, DOWN);
@@ -287,6 +296,11 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void stockBench() {
+        for (int i = 0; i < SITE.size(); i++) {
+            int dx = 2 + 3 * i;
+            put(dx, 3, 2, SITE.get(i), 2);
+            KineticSource.set(world, x + dx, y + 4, z + 2, 256);
+        }
         var cloth = new ItemStack(WorkshopKit.CLOTH, 1);
         var sample = new ItemStack(Handling.FILTER, 1);
         var list = RoutingTools.write(sample, HandlingFilter.read(sample).sample(cloth).sample(new ItemStack(COG, 1)));
@@ -329,6 +343,13 @@ record DeployerTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private void checkBench() {
+        for (int i = 0; i < SITE.size(); i++) {
+            int dx = 2 + 3 * i;
+            var cell = Blocks.withoutState(Blocks.type(world, x + dx, y + 1, z + 2));
+            var hand = arm(dx, 2).hand();
+            test.expect(cell != null && SITE.get(i).equals(cell.getId()) && hand != null && hand.getQuantity() == 1,
+                "use native placement support and pay once for " + SITE.get(i) + " · " + (cell == null ? "?" : cell.getId()) + " · " + hand);
+        }
         test.expect(Blocks.type(world, x + 5, y + 2, z + 8).getId().equals(SHAFT)
                 && Direction.of(Blocks.rotate(Blocks.rotation(world, x + 5, y + 2, z + 8), 0, 1, 0)) == WEST
                 && Deployer.at(world, x + 3, y + 2, z + 8).hand().getQuantity() == 1,

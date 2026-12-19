@@ -5,7 +5,6 @@ import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.Rotation;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.fluid.FluidContainers;
 import com.hytaleinfinite.api.fluid.FluidLookup;
@@ -146,15 +145,9 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             if (tree ? bed || !floor.getId().startsWith("Soil_") : !bed) return null;
             return new DeployerUse(tree ? Action.PLANT : Action.SOW, id, plant, type, floor, face);
         }
-        // Build on a floor, against a wall or under a ceiling. A support never supplies an item.
-        BlockType support = solid(world, x, y - 1, z);
-        if (support == null && face != Direction.DOWN) {
-            support = solid(world, x + face.dx, y + face.dy, z + face.dz);
-        }
-        if (support == null) return null;
-        var build = new DeployerUse(Action.BUILD, id, id, type, support, face);
-        return FieldMaterials.paving(hand) || BuilderEdits.canPlace(world, new Vector3i(x, y, z), hand, build.rotation())
-            ? build : null;
+        // Let each block's own support rules decide. An ordinary cube can be placed across an air gap.
+        var build = new DeployerUse(Action.BUILD, id, id, type, floor, face);
+        return BuilderEdits.canPlace(world, new Vector3i(x, y, z), hand, build.rotation()) ? build : null;
     }
 
     /** Point shafts back at the hand and keep doors and furniture upright. */
@@ -170,17 +163,6 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
                 yield RotationTuple.of(Rotation.ofDegrees(angle), Rotation.None, Rotation.None);
             }
         };
-    }
-
-    @Nullable
-    private static BlockType solid(World world, int x, int y, int z) {
-        var support = Blocks.type(world, x, y, z);
-        if (support == null || support.isUnknown() || !support.isCubeDrawType()
-                || Blocks.base(world, x, y, z) != BlockPos.pack(x, y, z) || KineticNetworks.of(world).isSwept(x, y, z)
-                || BlockModule.getBlockEntity(world, x, y, z) != null) return null;
-        String id = support.getId();
-        return support.isFullySupportive() || id.startsWith("Rock_") || id.startsWith("Soil_")
-            || id.startsWith("Wood_") ? support : null;
     }
 
     boolean fits(Deployer arm) {
@@ -234,7 +216,7 @@ record DeployerUse(Action action, String supply, String product, BlockType targe
             case CASE -> "Wrap the stripped log in a casing";
             case SOW -> "Sow the tilled bed";
             case PLANT -> "Plant a sapling on soil";
-            case BUILD -> "Place one block against the support";
+            case BUILD -> "Place one block at the tip";
         };
     }
 }
