@@ -838,9 +838,15 @@ final class RailScheduleTests {
             finish.run();
             return;
         }
+        player.ref().setLanguage("tr-TR");
         player.open(page);
         for (int i = 0; i < 8; i++) test.later(4 + 4 * i, () -> player.click("Add"));
-        test.later(36, () -> player.click("Tools"));
+        test.later(36, () -> {
+            test.expect("Araçlar".equals(player.text("ToolsText")) && "Ziyaret".equals(player.text("Task0")),
+                "Turkish train controls resolve their action and tools using the active viewer");
+            player.ref().setLanguage("en-US");
+            player.click("Tools");
+        });
         test.later(40, () -> player.type("Title", "Copper Local"));
         test.later(44, () -> player.click("Rename"));
         test.later(46, () -> player.type("Title", "Marigold Express No. 4"));

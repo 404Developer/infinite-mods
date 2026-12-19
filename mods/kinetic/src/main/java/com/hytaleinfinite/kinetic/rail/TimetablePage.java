@@ -8,6 +8,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hytaleinfinite.api.ui.BlockScreen;
 import com.hytaleinfinite.api.world.BlockPos;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.KineticSettings;
 import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.rail.RailSchedule.Action;
@@ -21,6 +22,7 @@ import org.joml.Vector3i;
 
 /** Each visitor edits a private draft. A competing edit invalidates the old page before it can commit. */
 public final class TimetablePage extends BlockScreen {
+    private final KineticText labels = new KineticText(playerRef);
     private static final int ROWS = 8;
     private static final List<String> BUTTONS = buttonsForTrip();
     private static final List<Integer> TIMES = List.of(0, 1, 2, 5, 10, 15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600);
@@ -194,8 +196,8 @@ public final class TimetablePage extends BlockScreen {
             case "Crew" -> {
                 if (!KineticSettings.current().requireTrainConductor()) crew = !crew;
                 notice = crew || KineticSettings.current().requireTrainConductor()
-                    ? "Seat a creature or fit a Burner directly behind the controls"
-                    : "Automatic service can run without a conductor";
+                    ? labels.ui("timetable.crewHelp")
+                    : labels.ui("timetable.noCrewHelp");
             }
             case "Checks" -> {
                 if (!calls.isEmpty()) conditions = new Conditions();
@@ -254,7 +256,7 @@ public final class TimetablePage extends BlockScreen {
                 int amount = Integer.parseInt(delay);
                 Visit visit = calls.get(row);
                 calls.set(row, timeUnit == 2 ? visit.delayTicks(amount) : visit.delay(amount * (timeUnit == 1 ? 60 : 1)));
-                notice = "Stop " + (row + 1) + " · Wait " + duration(calls.get(row)) + " · Save route to apply";
+                notice = labels.ui("timetable.at", row + 1) + " · Wait " + duration(calls.get(row)) + " · Save route to apply";
             }
             case "Start" -> {
                 if (!calls.isEmpty()) commit(row);
@@ -363,37 +365,37 @@ public final class TimetablePage extends BlockScreen {
                 view.visible("#Check" + i, index < checks.size());
                 if (index >= checks.size()) continue;
                 var check = checks.get(index);
-                String link = index == 0 && !visit.hasTask() ? "" : check.alternative() ? "OR " : "AND ";
-                String line = (selection == index ? "> " : "  ") + link + check.label();
+                String link = index == 0 && !visit.hasTask() ? "" : labels.ui(check.alternative() ? "timetable.or" : "timetable.and") + " ";
+                String line = (selection == index ? "> " : "  ") + link + check.label(labels);
                 view.text("#Check" + i + "Text", line.length() <= 40 ? line : line.substring(0, 37) + "…");
             }
-            view.text("#ForStop", "Stop " + (row + 1) + " · " + visit.station() + " · " + checks.size() + "/" + RailWait.LIMIT);
+            view.text("#ForStop", labels.ui("timetable.at", row + 1) + " · " + visit.station() + " · " + checks.size() + "/" + RailWait.LIMIT);
             view.visible("#Threshold", !kind.toggle());
             view.visible("#Compare", !kind.toggle() && !kind.duration());
-            view.text("#ValueHint", kind == RailWait.Kind.UNWATCHED ? "Station out of view" : kind == RailWait.Kind.WIRELESS ? "Level (0–15)"
-                : kind == RailWait.Kind.TIME ? "Time (HHMM)" : kind == RailWait.Kind.PULSE ? "Power the stop"
-                : kind.duration() ? "Seconds" : "Amount");
-            view.text("#KindText", kind.label);
+            view.text("#ValueHint", kind == RailWait.Kind.UNWATCHED ? labels.ui("timetable.unwatched") : kind == RailWait.Kind.WIRELESS ? labels.ui("timetable.wirelessLevel")
+                : kind == RailWait.Kind.TIME ? labels.ui("timetable.clockTime") : kind == RailWait.Kind.PULSE ? labels.ui("timetable.powerStop")
+                : kind.duration() ? labels.ui("timetable.seconds") : labels.ui("drive.amount"));
+            view.text("#KindText", kind.label(labels));
             view.text("#CompareText", switch (comparison) {
-                case AT_LEAST -> "At least";
-                case EXACT -> "Exactly";
-                case AT_MOST -> "At most";
+                case AT_LEAST -> labels.ui("timetable.minimum");
+                case EXACT -> labels.ui("feed.exact");
+                case AT_MOST -> labels.ui("timetable.maximum");
             });
-            view.text("#LogicText", alternative ? "OR · New group" : "AND · Together");
+            view.text("#LogicText", alternative ? labels.ui("timetable.newGroup") : labels.ui("timetable.together"));
             view.visible("#Match", matchField());
             view.visible("#Logic", !checks.isEmpty() || visit.hasTask());
             view.visible("#AddCheck", checks.size() < RailWait.LIMIT);
             view.visible("#RemoveCheck", !checks.isEmpty());
             String tip = switch (kind) {
-                case ITEMS, STACKS -> "Blank for all · * patterns or #2 for hotbar slot 2";
-                case FLUID -> "mB or 2b for buckets · #2 samples slot 2";
-                case UNWATCHED -> "Wait until every player unloads this station area";
-                case RIDERS -> "Count riders seated anywhere on the train";
-                case TIME -> matchField() ? "Repeat minutes below · 15 to 1440 by 15, blank daily" : "Enter game time as HHMM · 0000 to 2359";
-                case DELAY -> "Seconds since arrival · OR sets a timeout";
-                case PULSE -> "Power the stop then release it to allow departure";
-                case IDLE -> "Seconds since the last change to cargo or fluid";
-                case WIRELESS -> "Enter channel 1–16 in the filter box below level";
+                case ITEMS, STACKS -> labels.ui("timetable.itemsHelp");
+                case FLUID -> labels.ui("timetable.fluidHelp");
+                case UNWATCHED -> labels.ui("timetable.unwatchedHelp");
+                case RIDERS -> labels.ui("timetable.ridersHelp");
+                case TIME -> matchField() ? labels.ui("timetable.repeatHelp") : labels.ui("timetable.timeHelp");
+                case DELAY -> labels.ui("timetable.delayHelp");
+                case PULSE -> labels.ui("timetable.pulseHelp");
+                case IDLE -> labels.ui("timetable.idleHelp");
+                case WIRELESS -> labels.ui("timetable.wirelessHelp");
             };
             view.text("#Notice", notice.isEmpty() ? tip : notice);
         }
@@ -566,7 +568,7 @@ public final class TimetablePage extends BlockScreen {
         if (key.equals("Add")) {
             if (calls.size() == RailSchedule.LIMIT) return;
             if (names.isEmpty()) {
-                notice = "Use Tools to type a destination, or name a nearby stop";
+                notice = labels.ui("timetable.routeHelp");
                 return;
             }
             int index = calls.isEmpty() ? stationIndex(current) : stationIndex(calls.get(row).station()) + 1;
@@ -653,24 +655,24 @@ public final class TimetablePage extends BlockScreen {
         view.visible("#RoutePanel", !tools);
         view.visible("#Options", tools && conditions == null);
         view.visible("#Conditions", conditions != null);
-        view.text("#ToolsText", tools ? "Back" : "Tools");
+        view.text("#ToolsText", labels.ui(tools ? "guide.back" : "timetable.tools"));
         if (conditions != null) {
             conditions.show(view);
             return;
         }
         if (tools) {
-            view.text("#ChecksText", editing ? "Wait checks · " + calls.get(row).checks().size() : "");
-            view.text("#CrewText", KineticSettings.current().requireTrainConductor() ? "Crew required by server"
-                : crew ? "Conductor required" : "No conductor needed");
-            view.text("#Service", title.isEmpty() ? "Unnamed service" : title);
-            view.text("#Selected", editing ? "Stop " + (row + 1) + " · " + calls.get(row).station() : "No stop selected");
+            view.text("#ChecksText", editing ? labels.ui("timetable.checks", calls.get(row).checks().size()) : "");
+            view.text("#CrewText", KineticSettings.current().requireTrainConductor() ? labels.ui("timetable.crewForced")
+                : crew ? labels.ui("timetable.crewOn") : labels.ui("timetable.crewOff"));
+            view.text("#Service", title.isEmpty() ? labels.ui("timetable.noService") : title);
+            view.text("#Selected", editing ? labels.ui("timetable.at", row + 1) + " · " + calls.get(row).station() : labels.ui("timetable.noSelection"));
             view.text("#Speed", editing ? calls.get(row).speed() + "%" : "–");
             view.visible("#Limit", editing);
-            view.text("#UnitText", timeUnit == 0 ? "Sec" : timeUnit == 1 ? "Min" : "Ticks");
+            view.text("#UnitText", labels.ui(timeUnit == 0 ? "timetable.sec" : timeUnit == 1 ? "timetable.min" : "timetable.ticks"));
             boolean fetch = editing && calls.get(row).action() == Action.FETCH;
             view.visible("#SetMail", fetch);
-            String hint = fetch ? "Mail · " + calls.get(row).mail() + " · * for all labels"
-                : "Copy writes to this item · Paste replaces your draft";
+            String hint = fetch ? labels.ui("timetable.mailHelp", calls.get(row).mail())
+                : labels.ui("timetable.copyHelp");
             view.text("#Notice", notice.isEmpty() ? hint : notice);
             return;
         }
@@ -689,7 +691,7 @@ public final class TimetablePage extends BlockScreen {
             Visit call = calls.get(index);
             view.text("#Number" + i, Integer.toString(index + 1));
             view.text("#Station" + i, call.station());
-            view.text("#Task" + i, call.action().label);
+            view.text("#Task" + i, labels.ui("timetable.action." + call.action().name()));
             view.text("#Delay" + i, duration(call));
         }
         view.visible("#Add", calls.size() < RailSchedule.LIMIT);
@@ -697,22 +699,22 @@ public final class TimetablePage extends BlockScreen {
         view.visible("#Remove", editing);
         view.visible("#Earlier", editing && row > 0);
         view.visible("#Later", editing && row + 1 < calls.size());
-        view.text("#RepeatText", repeat ? "Loop route" : "One trip");
-        view.text("#SaveText", editing ? "Save route" : "Use line");
-        String tip = names.isEmpty() ? "Use Tools to type a destination, or name a nearby stop" : "Add a stop to begin · Use line restores normal service";
+        view.text("#RepeatText", repeat ? labels.ui("timetable.loop") : labels.ui("timetable.trip"));
+        view.text("#SaveText", editing ? labels.ui("timetable.saveRoute") : labels.ui("timetable.useLine"));
+        String tip = names.isEmpty() ? labels.ui("timetable.routeHelp") : labels.ui("timetable.startHelp");
         if (editing) {
             var call = calls.get(row);
             view.text("#Destination", call.station());
-            view.text("#ModeText", call.action().label + (call.checks().isEmpty() ? "" : " + " + call.checks().size()));
+            view.text("#ModeText", labels.ui("timetable.action." + call.action().name()) + (call.checks().isEmpty() ? "" : " + " + call.checks().size()));
             view.text("#Duration", duration(call));
             tip = switch (call.action()) {
-                case VISIT -> "Stop here · Only mail moves automatically";
-                case FETCH -> "Fetch · " + call.mail() + " · Tools to change address";
-                case DELIVER -> "Find room for mail · Skip when there is none";
-                case LOAD -> "Wait for cargo in at least one car";
-                case FILL -> "Wait for cargo in every car";
-                case UNLOAD -> "Deliver to storage beside or below the stop until empty";
-                case SIGNAL -> "Power the stop, then turn power off to start the timer";
+                case VISIT -> labels.ui("timetable.visitHelp");
+                case FETCH -> labels.ui("timetable.fetchHelp", call.mail());
+                case DELIVER -> labels.ui("timetable.deliverHelp");
+                case LOAD -> labels.ui("timetable.loadHelp");
+                case FILL -> labels.ui("timetable.fillHelp");
+                case UNLOAD -> labels.ui("timetable.unloadHelp");
+                case SIGNAL -> labels.ui("timetable.signalHelp");
             };
         }
         view.text("#Notice", notice.isEmpty() ? tip : notice);

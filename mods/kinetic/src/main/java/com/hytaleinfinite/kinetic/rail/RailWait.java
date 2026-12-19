@@ -5,6 +5,7 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
+import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.NamePattern;
 import com.hytaleinfinite.kinetic.instruments.Instruments;
 import java.util.ArrayList;
@@ -29,17 +30,15 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
     private static final Pattern FILTER = Pattern.compile("[\\p{L}\\p{N}_.*' /-]{0,48}");
 
     public enum Kind {
-        ITEMS("Items", 100000000), STACKS("Stacks", 1000000), FLUID("Fluid mB", 100000000),
-        RIDERS("Seated", 4096), TIME("Clock", 1439), IDLE("Cargo idle", 3600), WIRELESS("Wireless", 15),
-        UNWATCHED("Area clear", 0), DELAY("Delay", RailSchedule.MAX_WAIT), PULSE("Station pulse", 0);
+        ITEMS(100000000), STACKS(1000000), FLUID(100000000),
+        RIDERS(4096), TIME(1439), IDLE(3600), WIRELESS(15),
+        UNWATCHED(0), DELAY(RailSchedule.MAX_WAIT), PULSE(0);
 
-        final String label;
         final int max;
 
-        Kind(String label, int max) {
-            this.label = label;
-            this.max = max;
-        }
+        Kind(int max) { this.max = max; }
+
+        String label(KineticText labels) { return labels.ui("timetable.kind." + name()); }
 
         boolean freight() { return this == ITEMS || this == STACKS || this == FLUID; }
         boolean filtered() { return freight() || this == WIRELESS || this == TIME; }
@@ -106,18 +105,20 @@ public record RailWait(Kind kind, Comparison comparison, int amount, String filt
             card ? DepartureFilter.decode(fields[4].substring(1), kind == Kind.FLUID) : null);
     }
 
-    String label() {
-        if (kind == Kind.UNWATCHED) return "Station out of view";
-        if (kind == Kind.PULSE) return "Station pulse";
-        if (kind == Kind.WIRELESS) return "Channel " + filter + " " + comparison.label + " " + amount;
+    String label() { return label(KineticText.DEFAULT); }
+
+    String label(KineticText labels) {
+        if (kind == Kind.UNWATCHED) return labels.ui("timetable.unwatched");
+        if (kind == Kind.PULSE) return kind.label(labels);
+        if (kind == Kind.WIRELESS) return labels.ui("desk.channel") + " " + filter + " " + comparison.label + " " + amount;
         String number = switch (kind) {
             case TIME -> String.format(Locale.ROOT, "%02d:%02d", amount / 60, amount % 60);
             case IDLE, DELAY -> amount + " s";
             default -> Integer.toString(amount);
         };
         String match = sample == null ? filter : sample.label();
-        if (kind == Kind.TIME && !filter.isEmpty()) match = "every " + filter + " min";
-        return kind.label + " " + comparison.label + " " + number + (match.isEmpty() ? "" : " · " + match);
+        if (kind == Kind.TIME && !filter.isEmpty()) match = labels.ui("timetable.every", filter);
+        return kind.label(labels) + " " + comparison.label + " " + number + (match.isEmpty() ? "" : " · " + match);
     }
 
     private boolean matches(String value) {
