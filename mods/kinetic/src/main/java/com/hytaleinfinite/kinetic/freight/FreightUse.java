@@ -110,6 +110,10 @@ public final class FreightUse extends BlockInteraction {
             }
             if (station.kind() == POSTBOX && FreightSystem.paint(world, at.x, at.y, at.z, held)) {
                 player.sendMessage(text("enamel").param("colour", station.enamel().replace('_', ' ')));
+            } else if (station.kind() == POSTBOX && "Kinetic_Paper".equals(held.getItemId()) && crouching(entities, entity)) {
+                station.cyclePickup();
+                player.sendMessage(text(station.acceptsPickup(false) ? "pickupAll"
+                    : station.acceptsPickup(true) ? "pickupFetch" : "pickupHold"));
             } else if (station.kind() == REPACKAGER && "Kinetic_Paper".equals(held.getItemId()) && crouching(entities, entity)) {
                 if (!station.toggleRelay()) {
                     player.sendMessage(text("relayBusy"));

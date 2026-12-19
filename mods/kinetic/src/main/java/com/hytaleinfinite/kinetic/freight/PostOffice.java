@@ -197,7 +197,9 @@ public final class PostOffice implements Resource<ChunkStore> {
             var office = buffer.getResource(PostOffice.type);
             if (reason != RemoveReason.REMOVE) {
                 var tray = office.record(pos, f);
-                for (var item : f.outgoing) tray.addresses.add(Parcel.destination(item));
+                if (f.acceptsPickup(true)) {
+                    for (var item : f.outgoing) tray.addresses.add(Parcel.destination(item));
+                }
                 return;
             }
             var tray = office.trays.remove(pos);

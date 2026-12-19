@@ -71,7 +71,8 @@
     "ParticleColor": "#B21E1E",
     "Gathering": {
       "Breaking": {
-        "GatherType": "Benches"
+        "GatherType": "Benches",
+        "DropList": "Empty"
       }
     },
     "BlockEntity": {

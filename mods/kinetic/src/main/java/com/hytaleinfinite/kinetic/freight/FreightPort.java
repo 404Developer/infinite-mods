@@ -37,7 +37,9 @@ record FreightPort(World world, long pos, Freight station, @Nullable Direction s
     }
 
     private boolean sending(ItemStack stack) {
-        return station.kind() == POSTBOX && side == Direction.UP
+        // A physical connection may post outgoing mail on any face. A direct delivery has no
+        // face and must still match the receiving address.
+        return station.kind() == POSTBOX && side != null
             && !Parcel.matches(station.destination(), Parcel.destination(stack));
     }
 

@@ -42,7 +42,7 @@ import static com.hytaleinfinite.kinetic.freight.Freight.*;
 public final class FreightSystem {
     public static int deliveryRange() { return KineticSettings.current().deliveryRange(); }
     public static final List<String> BLOCKS = List.of("Kinetic_Packager", "Kinetic_Repackager",
-        "Kinetic_Delivery_Port", "Kinetic_Postbox", "Kinetic_Stock_Link", "Kinetic_Stock_Requester");
+        "Kinetic_Delivery_Port", Freight.POSTBOX_ITEM, "Kinetic_Stock_Link", "Kinetic_Stock_Requester");
     private static final int RETRY = 8;
     private static BlockTracker tracker;
 
@@ -71,7 +71,7 @@ public final class FreightSystem {
         StockTuning.start(plugin);
         tracker = new PostOffice.Tracker();
         plugin.getChunkStoreRegistry().registerSystem(tracker);
-        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Freight.type, Freight::contents) {});
+        plugin.getChunkStoreRegistry().registerSystem(new ScatterOnBreak<>(Freight.type, Freight::drops) {});
         Deliveries routes = new Deliveries();
         WorldTicks.register(world -> {
             StockTuning.bind(world);
@@ -532,8 +532,13 @@ public final class FreightSystem {
             return new SignalReadings.Reading(kind, active ? 1 : 0, 1);
         }
         if (kind == SignalReadings.Kind.ITEMS && f.kind() <= POSTBOX) {
-            int slots = f.kind() == POSTBOX ? MAIL_SLOTS : 1;
-            return new SignalReadings.Reading(kind, Math.min(slots, f.cargo.size() + f.waiting()), slots);
+            if (f.kind() == POSTBOX) {
+                int mail = f.cargo.size() + f.outgoing.size();
+                // Report both trays, retaining full signal at the original 18-parcel threshold.
+                int signal = new SignalReadings.Reading(kind, mail, MAIL_SLOTS).level();
+                return new SignalReadings.Reading(kind, mail, 2 * MAIL_SLOTS, signal);
+            }
+            return new SignalReadings.Reading(kind, Math.min(1, f.cargo.size() + f.waiting()), 1);
         }
         return null;
     }
@@ -555,6 +560,7 @@ public final class FreightSystem {
             default -> "Stock network " + f.network() + " · Address " + f.destination();
         });
         if (f.kind() == POSTBOX) {
+            if (!f.acceptsPickup(false)) lines.add(f.acceptsPickup(true) ? "Pickup · Fetch calls only" : "Pickup · By hand");
             if (f.cargo.size() == MAIL_SLOTS) lines.add("Inbox full · Collect a delivery");
             if (!f.outgoing.isEmpty()) lines.add("For the train · " + f.outgoing.size() + " / " + MAIL_SLOTS
                 + " · Next " + Parcel.destination(f.outgoing.getFirst()));

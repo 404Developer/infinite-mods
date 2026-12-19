@@ -7,10 +7,15 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.inventory.container.SimpleItemContainer;
 import com.hypixel.hytale.server.core.modules.block.BlockModule;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.item.ScatterOnBreak;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.Direction;
+import com.hytaleinfinite.kinetic.freight.Freight;
+import com.hytaleinfinite.kinetic.freight.FreightSystem;
 import com.hytaleinfinite.kinetic.freight.MarketCloth;
+import com.hytaleinfinite.kinetic.freight.Parcel;
 import com.hytaleinfinite.kinetic.freight.ShoppingListUse;
 import com.hytaleinfinite.kinetic.freight.StockMarket;
 import com.hytaleinfinite.kinetic.freight.StockTuning;
@@ -101,6 +106,34 @@ record MarketClothTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(at(2) != null && at(2).editable(OWNER), "a cancelled build cannot claim a later empty cloth");
     }
 
+    private void movePostbox(PretendPlayer visitor) {
+        place(0, Freight.POSTBOX_ITEM);
+        var box = Freight.at(world, x, y, z);
+        box.address("Mill");
+        var received = Parcel.seal(List.of(new ItemStack(SAMPLE.getFirst())), "Mill");
+        var sent = Parcel.seal(List.of(new ItemStack(SAMPLE.getLast())), "Workshop");
+        var face = ItemLookup.find(world, x, y, z, Direction.WEST);
+        test.expect(face.insert(received, false) == 1 && face.insert(sent, false) == 1
+            && FreightSystem.paint(world, x, y, z, new ItemStack("Cloth_Block_Wool_Blue_Light")),
+            "paint a Postbox holding both incoming and outgoing mail");
+        var drops = new ArrayList<ItemStack>();
+        boolean removed = ScatterOnBreak.collect(world, BlockPos.pack(x, y, z),
+            () -> Blocks.place(world, x, y, z, "air", RotationTuple.NONE), drops::add);
+        test.expect(removed && drops.size() == 3 && drops.remove(sent) && drops.remove(received)
+            && drops.size() == 1 && Freight.POSTBOX_ITEM.equals(drops.getFirst().getItemId()),
+            "taking down a Postbox returns one shell and both original parcels");
+        if (drops.size() != 1) return;
+        var saved = ItemStack.CODEC.decode(ItemStack.CODEC.encode(drops.getFirst(), new ExtraInfo()), new ExtraInfo());
+        var ref = visitor.ref().getReference();
+        for (int i = 0; i < 2; i++) {
+            var event = new PlaceBlockEvent(world.getChunkStore(), saved, new Vector3i(x + i, y, z), RotationTuple.NONE);
+            ref.getStore().invoke(ref, event);
+            test.expect(!event.isCancelled(), "replace a saved Postbox shell");
+            if (i == 1) event.setCancelled(true);
+            place(i, Freight.POSTBOX_ITEM);
+        }
+    }
+
     void schedule(PretendPlayer visitor, Runnable then) {
         for (int i = 0; i <= 3; i++) {
             Blocks.place(world, x + i, y - 1, z, "Rock_Stone", RotationTuple.NONE);
@@ -162,8 +195,17 @@ record MarketClothTests(SelfTest test, World world, int x, int y, int z) {
         });
         test.later(43, () -> {
             rights(visitor);
+            for (int i = 0; i <= 3; i++) clearStand(i);
+            movePostbox(visitor);
+        });
+        test.later(49, () -> {
+            var painted = Freight.at(world, x, y, z);
+            var plain = Freight.at(world, x + 1, y, z);
+            test.expect(painted != null && "Blue_Light".equals(painted.enamel()) && painted.contents().isEmpty()
+                && !"Mill".equals(painted.destination()) && plain != null && "Red".equals(plain.enamel()),
+                "only enamel follows a replaced Postbox and cancelled paint never transfers");
             for (int i = 0; i <= 3; i++) {
-                clearStand(i);
+                if (i < 2) clearStand(i);
                 Blocks.place(world, x + i, y - 1, z, "air", RotationTuple.NONE);
             }
             then.run();

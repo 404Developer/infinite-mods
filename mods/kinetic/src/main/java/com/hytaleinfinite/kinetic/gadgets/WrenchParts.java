@@ -101,7 +101,8 @@ final class WrenchParts {
     }
 
     static boolean mounted(String id) {
-        return MarketCloth.ID.equals(id) || PostedClipboard.ID.equals(id) || Backtank.mounted(Backtank.COPPER).equals(id)
+        return MarketCloth.ID.equals(id) || Freight.POSTBOX_ITEM.equals(id) || PostedClipboard.ID.equals(id)
+            || Backtank.mounted(Backtank.COPPER).equals(id)
             || Backtank.mounted(Backtank.ADAMANTITE).equals(id);
     }
 

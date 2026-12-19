@@ -28,6 +28,8 @@ public final class Freight implements Component<ChunkStore> {
     public static final int REPACKAGER = 1;
     public static final int PORT = 2;
     public static final int POSTBOX = 3;
+    public static final String POSTBOX_ITEM = "Kinetic_Postbox";
+    private static final String ENAMEL = "KineticPostboxEnamel";
     public static final int LINK = 4;
     public static final int REQUESTER = 5;
     public static final int MAIL_SLOTS = 18;
@@ -79,6 +81,9 @@ public final class Freight implements Component<ChunkStore> {
         .documentation("A lower signal level supplies stock first.").add()
         .append(new KeyedCodec<>("Enamel", Codec.STRING), (f, v) -> f.enamel = DisplayInk.clean(v), f -> f.enamel)
         .documentation("Postbox enamel. Red is the original finish.").add()
+        .append(new KeyedCodec<>("Collection", Codec.INTEGER), (f, v) -> f.collection = Math.clamp(v, 0, 2),
+            f -> f.collection == 0 ? null : f.collection)
+        .documentation("Train pickup for this outbox. Any stop, Fetch calls only, or hold for hand collection.").add()
         .append(new KeyedCodec<>("Addressed", Codec.BOOLEAN), (f, v) -> f.addressed = v, f -> f.addressed)
         .documentation("Filter incoming mail at a port or redirect it at a repackager.").add()
         .append(new KeyedCodec<>("SealedRelay", Codec.BOOLEAN), (f, v) -> f.relay = v, f -> f.relay)
@@ -151,6 +156,7 @@ public final class Freight implements Component<ChunkStore> {
     int priority;
     private boolean outlet;
     private String enamel = "";
+    private int collection;
     private boolean addressed;
     private boolean relay;
     @Nullable private ItemStack sample;
@@ -354,6 +360,24 @@ public final class Freight implements Component<ChunkStore> {
         return true;
     }
 
+    List<ItemStack> drops() {
+        if (kind != POSTBOX) return contents();
+        var items = new ArrayList<>(contents());
+        var box = new ItemStack(POSTBOX_ITEM);
+        items.add(enamel().equals("Red") ? box : box.withMetadata(ENAMEL, Codec.STRING, enamel));
+        return items;
+    }
+
+    void restoreEnamel(ItemStack held) {
+        if (kind != POSTBOX || ItemStack.isEmpty(held) || !POSTBOX_ITEM.equals(held.getItemId())) return;
+        try {
+            String colour = held.getFromMetadataOrNull(ENAMEL, Codec.STRING);
+            if (colour != null && !colour.equals("Red")) enamel = DisplayInk.clean(colour);
+        } catch (RuntimeException invalid) {
+            // An unknown finish leaves the new postbox red.
+        }
+    }
+
     String finish(String state) {
         if (kind != POSTBOX || enamel().equals("Red")) return state;
         return "Tint" + enamel.replace("_", "") + (Blocks.DEFAULT_STATE.equals(state) ? "Idle" : state);
@@ -446,6 +470,14 @@ public final class Freight implements Component<ChunkStore> {
         return lines == null ? List.of() : lines;
     }
 
+    public boolean acceptsPickup(boolean fetch) {
+        return kind == POSTBOX && (collection == 0 || collection == 1 && fetch);
+    }
+
+    public void cyclePickup() {
+        if (kind == POSTBOX) collection = (collection + 1) % 3;
+    }
+
     public List<ItemStack> outgoing() { return List.copyOf(outgoing); }
 
     /** The caller accepts ownership of this exact sealed item on the same world tick. */
@@ -456,7 +488,12 @@ public final class Freight implements Component<ChunkStore> {
 
     @Nullable
     public ItemStack collectMail(World world, long pos, String filter, boolean simulate) {
-        if (kind != POSTBOX || paused() || outgoing.isEmpty() || FreightSystem.at(world, pos) != this) return null;
+        return collectMail(world, pos, filter, simulate, false);
+    }
+
+    @Nullable
+    public ItemStack collectMail(World world, long pos, String filter, boolean simulate, boolean fetch) {
+        if (!acceptsPickup(fetch) || paused() || outgoing.isEmpty() || FreightSystem.at(world, pos) != this) return null;
         for (int i = 0; i < outgoing.size(); i++) {
             var box = outgoing.get(i);
             if (!Parcel.matches(filter, Parcel.destination(box))) continue;
@@ -587,6 +624,7 @@ public final class Freight implements Component<ChunkStore> {
         copy.priority = priority;
         copy.outlet = outlet;
         copy.enamel = enamel;
+        copy.collection = collection;
         copy.addressed = addressed;
         copy.sample = sample;
         copy.partial = partial;

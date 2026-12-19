@@ -658,6 +658,9 @@ def save_item(name, data, bounds=None):
             "Gathering": {"Breaking": {"GatherType": "Benches"}},
             **data.get("BlockType", {}),
         }
+        if name == "Postbox":
+            # The component returns the enamelled shell alongside the original mail.
+            data["BlockType"]["Gathering"]["Breaking"]["DropList"] = "Empty"
     write_json(b.KINETIC / f"Server/Item/Items/Infinite/{key}.json", data)
 
 

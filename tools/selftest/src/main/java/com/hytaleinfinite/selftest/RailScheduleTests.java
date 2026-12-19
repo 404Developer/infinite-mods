@@ -117,6 +117,10 @@ final class RailScheduleTests {
         test.step(355, () -> {
             test.expect(rail(9, 25).occupied() && rail(9, 25).parked(),
                 "empty Fetch and Deliver calls skip their long delays and finish the route");
+            var pier = Freight.at(world, x + 10, y, z + 18);
+            pier.cyclePickup();
+            test.expect(!pier.acceptsPickup(false) && pier.acceptsPickup(true),
+                "reserve the far Postbox for scheduled Fetch calls");
             var top = ItemLookup.find(world, x + 10, y, z + 18, UP);
             var parcel = Parcel.seal(List.of(bars(IRON, 11)), "Arch 3");
             var other = Parcel.seal(List.of(bars(IRON, 1)), "Another train");

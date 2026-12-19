@@ -143,7 +143,11 @@ public final class StockTuning implements Resource<EntityStore> {
             if (build.event.isCancelled() || !at.equals(build.event.getTargetBlock())) continue;
             var block = Blocks.withoutState(Blocks.type(world, at.x, at.y, at.z));
             if (block == null || !build.id.equals(block.getId())) continue;
-            if (GAUGE.equals(build.id)) {
+            if (Freight.POSTBOX_ITEM.equals(build.id)) {
+                var box = Freight.at(world, at.x, at.y, at.z);
+                if (box == null) continue;
+                box.restoreEnamel(build.event.getItemInHand());
+            } else if (GAUGE.equals(build.id)) {
                 var m = StockMarket.at(world, at.x, at.y, at.z);
                 if (m == null || m.owner != null || m.kind() != StockMarket.GAUGE) continue;
                 bind(m, build.builder, build.channel, build.event.getItemInHand());
@@ -316,7 +320,8 @@ public final class StockTuning implements Resource<EntityStore> {
             var at = event.getTargetBlock();
             if (event.isCancelled() || at == null || !event.getChunkGrid().isMainChunkGrid()
                     || ItemStack.isEmpty(held)) return;
-            if (!ITEMS.contains(held.getItemId()) && !FreightFacing.press(held.getItemId())) return;
+            if (!ITEMS.contains(held.getItemId()) && !FreightFacing.press(held.getItemId())
+                    && !Freight.POSTBOX_ITEM.equals(held.getItemId())) return;
             var world = store.getExternalData().getWorld();
             if (!Blocks.isClear(Blocks.type(world, at.x, at.y, at.z))) return;
             if (FreightFacing.press(held.getItemId())) {

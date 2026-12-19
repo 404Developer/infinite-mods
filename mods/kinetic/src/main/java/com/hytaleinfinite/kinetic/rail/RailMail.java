@@ -25,15 +25,15 @@ final class RailMail {
         }
 
         boolean waiting(World world, String filter) {
-            if (box != null || tray != null) return collect(world, filter, true) != null;
+            if (box != null || tray != null) return collect(world, filter, true, true) != null;
             if (!PostOffice.of(world).outgoing(pos, filter)) return false;
             RailTickets.search(world, pos);
             return true;
         }
 
-        @Nullable ItemStack collect(World world, String filter, boolean simulate) {
+        @Nullable ItemStack collect(World world, String filter, boolean simulate, boolean fetch) {
             return tray != null ? tray.collect(filter, simulate)
-                : box == null ? null : box.collectMail(world, pos, filter, simulate);
+                : box == null ? null : box.collectMail(world, pos, filter, simulate, fetch);
         }
     }
 
@@ -147,9 +147,9 @@ final class RailMail {
         return loading;
     }
 
-    static boolean exchange(Train train) { return exchange(train, "*"); }
+    static boolean exchange(Train train) { return exchange(train, "*", false); }
 
-    static boolean exchange(Train train, String filter) {
+    static boolean exchange(Train train, String filter, boolean fetch) {
         var world = train.world();
         var counters = counters(world, train.head().pos());
         if (counters.isEmpty()) return false;
@@ -164,7 +164,7 @@ final class RailMail {
             }
             for (var counter : counters) {
                 while (wagon.mail.size() < Freight.MAIL_SLOTS) {
-                    var box = counter.collect(world, filter, false);
+                    var box = counter.collect(world, filter, false, fetch);
                     if (box == null) break;
                     if (!deliver(world, counters, box)) wagon.mail.add(box);
                     changed = true;

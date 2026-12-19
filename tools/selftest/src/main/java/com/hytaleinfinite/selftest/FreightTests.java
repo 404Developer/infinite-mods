@@ -748,11 +748,28 @@ final class FreightTests {
         var top = ItemLookup.find(world, x + 6, y + 1, z + 4, Direction.UP);
         var shipped = Parcel.seal(List.of(batch(7)), "Dock");
         test.expect(shipped != null && port(6, 4).insert(shipped, false) == 0 && top.insert(shipped, true) == 1
-            && box.outgoing().isEmpty(), "only the top slot takes mail for other addresses");
-        for (int i = 0; i < MAIL_SLOTS; i++) top.insert(shipped.withMetadata("Index", Codec.INTEGER, i), false);
+            && box.outgoing().isEmpty(), "a direct delivery cannot post mail for another address");
+        for (int i = 0; i < MAIL_SLOTS; i++) {
+            var side = Direction.ALL[i % Direction.ALL.length];
+            var connection = ItemLookup.find(world, x + 6, y + 1, z + 4, side);
+            test.expect(connection.insert(shipped.withMetadata("Index", Codec.INTEGER, i), false) == 1,
+                "addressed outgoing mail can be posted via " + side);
+            var reading = SignalReadings.read(world, x + 6, y + 1, z + 4, SignalReadings.Kind.ITEMS);
+            test.expect(reading.amount() == i + 1 && reading.capacity() == 2 * MAIL_SLOTS
+                && reading.level() == 1 + 14 * (i + 1) / MAIL_SLOTS, "outgoing mail raises the signal at " + (i + 1));
+        }
         test.expect(!box.canDismantle() && reload(box).outgoing().size() == MAIL_SLOTS && top.insert(shipped, false) == 0
             && take(6, 4) == null && port(6, 4).insert(mail, true) == 1, "eighteen outbound slots remain separate from incoming deliveries");
         test.expect(reload(box).collectMail(world, pos) == null, "a stale postbox cannot offer mail to a train");
+        box.cyclePickup();
+        test.expect(!reload(box).acceptsPickup(false) && box.collectMail(world, pos) == null
+            && box.collectMail(world, pos, "Dock", true, true) != null
+            && box.collectMail(world, pos, "Pier", true, true) == null, "reserve the outbox for matching Fetch calls");
+        box.cyclePickup();
+        test.expect(!reload(box).acceptsPickup(true) && box.collectMail(world, pos, "Dock", false, true) == null
+            && port(6, 4).insert(mail, true) == 1 && box.outgoing().size() == MAIL_SLOTS,
+            "hold all outgoing mail without blocking deliveries");
+        box.cyclePickup();
         boolean ordered = true;
         for (int i = 0; i < MAIL_SLOTS; i++) ordered &= shipped.withMetadata("Index", Codec.INTEGER, i).equals(box.collectMail(world, pos));
         test.expect(ordered && box.collectMail(world, pos) == null && box.contents().isEmpty(), "outgoing mail leaves in posting order with all stamps intact");

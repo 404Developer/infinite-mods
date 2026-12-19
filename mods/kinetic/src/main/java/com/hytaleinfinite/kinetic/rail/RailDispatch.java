@@ -197,7 +197,7 @@ public final class RailDispatch {
             if (lead.dwell == Wagon.ARRIVING) {
                 if (RailMail.awaitingOutbox(train, call)) return "Waiting for the outgoing Postbox to load";
                 order.arrive(train.world().getTick(), train.world().getTps());
-                RailMail.exchange(train, call.mail());
+                RailMail.exchange(train, call.mail(), call.action() == RailSchedule.Action.FETCH);
                 lead.dwell = 0;
                 for (var car : train.cars()) car.wagon().boost = 0;
                 train.save();
