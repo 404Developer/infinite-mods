@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.freight.GaugeRoute;
 import com.hytaleinfinite.kinetic.handling.HandlingFilter;
+import com.hytaleinfinite.kinetic.handling.RoutingTools;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAccess;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -273,6 +274,18 @@ public final class Instrument implements Component<ChunkStore> {
     public long count() { return count; }
     public long nextSurvey() { return veilReady; }
     public int alarm() { return alarm; }
+    public boolean observe(Mode source, @Nullable ItemStack example) {
+        if (source == null || source.ordinal() >= Mode.PULSES.ordinal()) return false;
+        var card = RoutingTools.card(example) ? HandlingFilter.read(example) : null;
+        if (card != null && !card.ready()) return false;
+        rule = card;
+        filter = card != null || ItemStack.isEmpty(example) ? "" : example.getItemId();
+        mode = source;
+        holdUntil = 0;
+        output = 0;
+        return true;
+    }
+
     public String filter() { return filter; }
     public int gaugeRows() { return gauges.size(); }
     @Nullable public HandlingFilter rule() { return rule; }

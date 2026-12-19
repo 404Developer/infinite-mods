@@ -200,10 +200,14 @@ public final class HandlingFilter {
         filter.exact = (flags & 4) != 0;
         filter.tag = tag;
         if (!filter.ready()) throw new IOException("Incomplete filter");
-        return RoutingTools.write(new ItemStack(filter.attribute() ? Handling.ATTRIBUTE : Handling.FILTER), filter);
+        return filter.card();
     }
 
     private int bits() { return enabled < 0 ? trait.bit() : enabled; }
+    public ItemStack card() {
+        return RoutingTools.write(new ItemStack(attribute() ? Handling.ATTRIBUTE : Handling.FILTER), this);
+    }
+
     public boolean attribute() { return trait != Trait.ITEMS; }
     public boolean denies() { return deny; }
     public boolean all() { return all; }

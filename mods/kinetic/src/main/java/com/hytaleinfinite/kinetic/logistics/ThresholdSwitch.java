@@ -110,6 +110,15 @@ public final class ThresholdSwitch implements Component<ChunkStore> {
         return true;
     }
 
+    @Nullable public ItemStack example() {
+        if (rule != null) return rule.card();
+        if (sample.isEmpty()) return null;
+        if (FluidContainers.SAMPLE.equals(sample) && !liquid.isEmpty()) {
+            return FluidContainers.fill(new ItemStack(FluidContainers.EMPTY), liquid);
+        }
+        return new ItemStack(sample);
+    }
+
     public boolean filtered() { return rule != null || !sample.isEmpty(); }
 
     public String description(String language) {

@@ -35,6 +35,7 @@ public enum ControlNotes implements ClipboardBook.Profile {
     CONTROLLER("Rotation_Speed_Controller"),
     HANDLE("Valve_Handle"),
     THRESHOLD("Threshold_Switch"),
+    OBSERVER("Smart_Observer"),
     SEQUENCE("Sequenced_Gearshift"),
     MOTOR("Creative_Motor"),
     PRINTER("Blueprint_Printer"),
@@ -98,7 +99,18 @@ public enum ControlNotes implements ClipboardBook.Profile {
             }
             case THRESHOLD -> {
                 var sensor = ThresholdSwitch.at(world, x, y, z);
-                yield sensor == null ? null : new int[]{sensor.low(), sensor.high(), sensor.inverted() ? 1 : 0, sensor.kind().ordinal(), sensor.unit().ordinal()};
+                if (sensor == null) yield null;
+                var sample = sensor.example();
+                if (sensor.filtered() && sample == null) yield null;
+                yield SensorNote.capture(new int[]{sensor.low(), sensor.high(), sensor.inverted() ? 1 : 0,
+                    sensor.kind().ordinal(), sensor.unit().ordinal()}, sample);
+            }
+            case OBSERVER -> {
+                var sensor = Instrument.at(world, x, y, z);
+                if (sensor == null) yield null;
+                var sample = sensor.rule() != null ? sensor.rule().card()
+                    : sensor.filter().isEmpty() ? null : new ItemStack(sensor.filter());
+                yield SensorNote.capture(new int[]{sensor.mode().ordinal()}, sample);
             }
             case SEQUENCE -> {
                 var gear = Sequencer.get(world, x, y, z);
@@ -128,10 +140,16 @@ public enum ControlNotes implements ClipboardBook.Profile {
             return channel != null && channel.available();
         }
         if (this == THRESHOLD) {
-            int unit = settings.length == 5 ? settings[4] : 0;
-            return (settings.length == 4 || settings.length == 5) && unit >= 0 && unit < ThresholdSwitch.Unit.values().length
+            // Earlier presets carry limits alone. Applying one leaves the current filter intact.
+            int unit = settings.length >= 5 ? settings[4] : 0;
+            return settings.length >= 4 && (settings.length <= 5 || SensorNote.read(settings, 5) != null)
+                && unit >= 0 && unit < ThresholdSwitch.Unit.values().length
                 && settings[0] >= 0 && settings[0] < settings[1] && settings[1] <= ThresholdSwitch.Unit.values()[unit].limit()
                 && (settings[2] == 0 || settings[2] == 1) && settings[3] >= 0 && settings[3] < SignalReadings.Kind.values().length;
+        }
+        if (this == OBSERVER) {
+            return settings.length > 1 && settings[0] >= 0 && settings[0] < Instrument.Mode.PULSES.ordinal()
+                && SensorNote.read(settings, 1) != null;
         }
         if (this == SEQUENCE) {
             if (settings.length != 3 * Sequencer.SIZE) {
@@ -205,8 +223,14 @@ public enum ControlNotes implements ClipboardBook.Profile {
                 if (sensor == null) {
                     return false;
                 }
+                if (settings.length > 5 && !sensor.filter(SensorNote.read(settings, 5).sample())) return false;
                 sensor.configure(settings[0], settings[1], settings[2] == 1, SignalReadings.Kind.values()[settings[3]],
                     settings.length == 4 ? ThresholdSwitch.Unit.PERCENT : ThresholdSwitch.Unit.values()[settings[4]]);
+                BlockEntities.markChanged(world, x, y, z);
+            }
+            case OBSERVER -> {
+                var sensor = Instrument.at(world, x, y, z);
+                if (sensor == null || !sensor.observe(Instrument.Mode.values()[settings[0]], SensorNote.read(settings, 1).sample())) return false;
                 BlockEntities.markChanged(world, x, y, z);
             }
             case SEQUENCE -> {
@@ -230,15 +254,25 @@ public enum ControlNotes implements ClipboardBook.Profile {
         int[] settings = type.capture(world, pos);
         if (!type.valid(settings)) return "";
         if (type == WIRELESS) return new String(settings, 0, settings.length);
-        return java.util.Arrays.stream(settings).mapToObj(Integer::toString).collect(java.util.stream.Collectors.joining(","));
+        int fields = type == OBSERVER ? 1 : type == THRESHOLD ? 5 : settings.length;
+        String options = java.util.Arrays.stream(settings, 0, fields).mapToObj(Integer::toString)
+            .collect(java.util.stream.Collectors.joining(","));
+        return fields == settings.length ? options : options + "|" + SensorNote.encode(settings, fields);
     }
 
     private int[] parse(String data) {
-        if (data.isEmpty() || data.length() > 256) return null;
+        if (data.isEmpty() || data.length() > 16_384) return null;
+        int split = this == THRESHOLD || this == OBSERVER ? data.indexOf('|') : -1;
+        String fields = split < 0 ? data : data.substring(0, split);
+        if (fields.length() > 256) return null;
         if (this == WIRELESS) return data.chars().toArray();
         try {
-            return java.util.Arrays.stream(data.split(",", -1)).mapToInt(Integer::parseInt).toArray();
-        } catch (NumberFormatException invalid) {
+            int[] options = java.util.Arrays.stream(fields.split(",", -1)).mapToInt(Integer::parseInt).toArray();
+            if (this == OBSERVER && options.length != 1 || this == THRESHOLD && options.length > 5) return null;
+            if (split < 0) return options;
+            if (this == THRESHOLD && options.length != 5) return null;
+            return SensorNote.append(options, java.util.Base64.getDecoder().decode(data.substring(split + 1)));
+        } catch (IllegalArgumentException invalid) {
             return null;
         }
     }
@@ -278,7 +312,9 @@ public enum ControlNotes implements ClipboardBook.Profile {
             case HANDLE -> data[0] + "°";
             case THRESHOLD -> data[0] + "–" + data[1] + (data.length == 4 ? "%" : ThresholdSwitch.Unit.values()[data[4]].suffix)
                 + " · " + SignalReadings.Kind.values()[data[3]]
-                + (data[2] == 1 ? " · Inverted" : "");
+                + (data[2] == 1 ? " · Inverted" : "")
+                + (data.length > 5 ? " · " + SensorNote.read(data, 5).label() : "");
+            case OBSERVER -> Instrument.Mode.values()[data[0]] + " · " + SensorNote.read(data, 1).label();
             case SEQUENCE -> {
                 var labels = new StringJoiner(" → ");
                 for (int i = 0; i < data.length; i += 3) {

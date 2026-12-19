@@ -38,6 +38,8 @@ import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.api.world.Fluids;
 import com.hytaleinfinite.kinetic.control.Controls;
 import com.hytaleinfinite.kinetic.logistics.Depots;
+import com.hytaleinfinite.kinetic.instruments.Instrument;
+import com.hytaleinfinite.kinetic.instruments.Instruments;
 import com.hytaleinfinite.kinetic.logistics.ThresholdSwitch;
 import com.hytaleinfinite.kinetic.power.Sequencer;
 import com.hytaleinfinite.kinetic.power.SpeedController;
@@ -374,6 +376,59 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
         clear(into);
     }
 
+    private void sensorPresets() {
+        var at = new Vector3i(x + 8, y + 5, z + 19);
+        var into = new Vector3i(x + 10, y + 5, z + 19);
+        String id = "Kinetic_Threshold_Switch";
+        var blank = new ItemStack(WorkshopKit.CLIPBOARD);
+        put(at, id);
+        put(into, id);
+        var source = ThresholdSwitch.at(world, at.x, at.y, at.z);
+        var dest = ThresholdSwitch.at(world, into.x, into.y, into.z);
+        var shaft = new ItemStack(SHAFT);
+        var card = new HandlingFilter().sample(shaft).card();
+        if (!test.expect(source != null && dest != null && source.filter(card), "two threshold presets")) return;
+        source.configure(500, 900, true, SignalReadings.Kind.ITEMS, ThresholdSwitch.Unit.ITEMS);
+        var first = ControlNotes.copy(world, at, blank);
+        if (!test.expect(first != null && ControlNotes.paste(world, into, saved(first)) && dest.high() == 900
+            && dest.inverted() && dest.filtered() && HandlingFilter.read(dest.example()).accepts(shaft)
+            && !HandlingFilter.read(dest.example()).accepts(new ItemStack(CYAN)),
+            "the threshold rule travels with its absolute limits")) return;
+        test.expect(ControlNotes.restore(world, into, id, "15,67,0,0") && dest.low() == 15 && dest.filtered(),
+            "legacy threshold settings do not clear the current sample");
+        source.filter(new ItemStack(com.hytaleinfinite.api.fluid.FluidContainers.WATER));
+        source.configure(1, 2, false, SignalReadings.Kind.FLUID, ThresholdSwitch.Unit.BUCKETS);
+        var plan = ControlNotes.drawing(world, at);
+        test.expect(ControlNotes.restore(world, into, id, plan) && dest.unit() == ThresholdSwitch.Unit.BUCKETS
+            && "Water".equals(com.hytaleinfinite.api.fluid.FluidContainers.fluid(dest.example())),
+            "the threshold fluid sample survives a drawing");
+        test.expect(!ControlNotes.restore(world, into, id, "1,3,0,0,0|/w==") && dest.high() == 2 && dest.filtered(),
+            "a corrupt filter leaves the target limits and sample alone");
+        source.filter(null);
+        test.expect(ControlNotes.restore(world, into, id, ControlNotes.drawing(world, at)) && !dest.filtered(),
+            "an empty sample explicitly clears an old filter");
+        clear(at);
+        clear(into);
+        put(at, Instruments.OBSERVER);
+        put(into, Instruments.OBSERVER);
+        var observer = Instrument.at(world, at.x, at.y, at.z);
+        var target = Instrument.at(world, into.x, into.y, into.z);
+        if (!test.expect(observer != null && target != null && observer.observe(Instrument.Mode.ITEMS, card),
+            "two observers for a filter transfer")) return;
+        var both = ControlNotes.copy(world, at, first);
+        var shared = both == null ? null : ClipboardBook.share(saved(both), blank);
+        test.expect(shared != null && ClipboardBook.profiles(shared).size() == 2 && ControlNotes.paste(world, into, shared)
+            && target.mode() == Instrument.Mode.ITEMS && target.rule() != null && target.rule().accepts(shaft)
+            && !target.rule().accepts(new ItemStack(CYAN)), "the shared board has independent observer and threshold rules");
+        observer.observe(Instrument.Mode.AUTO, shaft);
+        var drawing = ControlNotes.drawing(world, at);
+        test.expect(ControlNotes.restore(world, into, Instruments.OBSERVER, drawing)
+            && target.rule() == null && target.filter().equals(SHAFT) && target.mode() == Instrument.Mode.AUTO
+            && !ControlNotes.accepts(Instruments.OBSERVER, drawing + "AA"), "observer item samples and modes on a drawing");
+        clear(at);
+        clear(into);
+    }
+
     private void bearingPresets() {
         var board = new ItemStack(WorkshopKit.CLIPBOARD);
         var from = new Vector3i(x + 8, y + 5, z + 19);
@@ -449,6 +504,7 @@ record WorkshopKitTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(copy.step(i).equals(program.get(i)) && copy.playing() == -1, "copy program without playing step " + i);
         }
         bearingPresets();
+        sensorPresets();
         routingPresets();
         var broken = board.withMetadata("WorkshopNote_Sequenced_Gearshift", Codec.INT_ARRAY, new int[]{42});
         test.expect(!ControlNotes.paste(world, control(7, true), broken) && copy.step(0).equals(program.getFirst()),
