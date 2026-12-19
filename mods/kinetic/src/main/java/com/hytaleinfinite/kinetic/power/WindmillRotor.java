@@ -60,7 +60,8 @@ final class WindmillRotor {
         boolean sameBlock(BlockType current) {
             if (id.equals(current.getId())) return true;
             var base = Blocks.withoutState(current);
-            return MobileWorkshop.cargo(base.getId()) && base == Blocks.withoutState(BlockType.getAssetMap().getAsset(id));
+            return (MobileWorkshop.cargo(base.getId()) || BlockMotion.activeStorage(base.getId()) != null)
+                && base == Blocks.withoutState(BlockType.getAssetMap().getAsset(id));
         }
 
         boolean allowed(Direction axis) {

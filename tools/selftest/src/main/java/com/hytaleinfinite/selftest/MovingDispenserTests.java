@@ -13,6 +13,7 @@ import com.hytaleinfinite.api.item.ItemLookup;
 import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.kinetic.mobile.RotorWorkshop;
 import com.hytaleinfinite.kinetic.mobile.WorkshopStep;
 import com.hytaleinfinite.kinetic.vault.ItemVault;
 import com.hytaleinfinite.signals.ControlInteraction;
@@ -64,6 +65,24 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             && RETURN.equals(waiting.getItemStack((short) 8))
             && Containers.stacks(BlockMotion.storage(world, next)).equals(List.of(FEED.withQuantity(2))),
             "a blocked outlet holds exactly one refill, leaving the other two in the chest");
+    }
+
+    private void rotateDropper() {
+        long pivot = BlockPos.pack(x + 4, y + 2, z + 1), dropper = BlockPos.offset(pivot, EAST);
+        var rotor = RotorWorkshop.create(world, new long[]{dropper});
+        if (!test.expect(rotor != null, "a rotor accepts a Dropper even without cutting heads")) return;
+        var first = BlockMotion.storage(world, BlockPos.pack(x + 5, y + 1, z + 2));
+        var end = BlockMotion.storage(world, BlockPos.pack(x + 4, y + 1, z + 2));
+        if (!test.expect(first != null && end != null, "both rotor outlets are loaded")) return;
+        rotor.turn(world, pivot, 1, 0, () -> true);
+        rotor.turn(world, pivot, 1, -.8, () -> true);
+        rotor.turn(world, pivot, 1, -.85, () -> true);
+        test.expect(Containers.stacks(first).equals(List.of(FEED.withQuantity(1))) && end.isEmpty(),
+            "one diagonal visit with no second pulse inside the same cell");
+        rotor.turn(world, pivot, 1, -Math.PI / 2, () -> true);
+        test.expect(Containers.stacks(end).equals(List.of(FEED.withQuantity(1)))
+            && Containers.stacks(BlockMotion.storage(world, dropper)).equals(List.of(FEED.withQuantity(1))),
+            "the rotor dispenses again in the next cell and keeps its remaining stock at the real source");
     }
 
     private void tubeDropper() {
@@ -143,6 +162,7 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
             test.place(x + 2, y, z + 3, "Furniture_Crude_Chest_Small", UP);
             test.place(x + 4, y, z + 2, ItemVault.BLOCK, UP);
             test.place(x + 5, y, z + 2, "Rock_Stone", UP);
+            for (int i : new int[]{4, 5}) test.place(x + i, y + 1, z + 2, "Furniture_Crude_Chest_Small", UP);
             test.expect(Blocks.place(world, x + 3, y, z + 3, Controls.DISPENSER, SignalPlacement.along(0, -1)),
                 "mount an empty utility dispenser beside its supply chest");
             test.place(x + 2, y, z, "Rock_Stone", UP);
@@ -176,6 +196,7 @@ record MovingDispenserTests(SelfTest test, World world, int x, int y, int z) {
         // The item spatial index is rebuilt after all systems have finished the spawn tick.
         test.step(35, () -> test.expect(drops() == 1, "both steps put exactly one marked item into the world · " + drops()));
         test.step(36, this::tubeDropper);
+        test.step(37, this::rotateDropper);
         test.step(39, this::replenish);
         test.step(42, this::dropper);
         test.step(41, this::useItems);
