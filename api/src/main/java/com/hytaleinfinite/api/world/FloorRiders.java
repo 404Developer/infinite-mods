@@ -102,14 +102,26 @@ final class FloorRiders {
         List<Ref<EntityStore>> loose = axis.dy != 0 || step == 0 || !platforms.isEmpty()
             ? DroppedItems.within(world, low, high) : List.of();
         for (var ref : loose) result.consider(world, ref, moves, axis, step, platforms, true);
-        if (sweep != null) {
+        var landings = new HashMap<Long, Long>();
+        moves.forEach((from, to) -> landings.put(to, from));
+        if (sweep == Direction.DOWN) {
+            var danger = new LongOpenHashSet();
+            for (var entry : moves.entrySet()) {
+                long from = entry.getKey(), to = entry.getValue();
+                if (moves.containsKey(to)) continue;
+                var block = Blocks.type(world, x(from), y(from), z(from));
+                if (block != null && block.getMaterial() == BlockMaterial.Solid) danger.add(to);
+            }
+            for (var ref : entities) if (!result.aboard.contains(ref) && ref.isValid()
+                && Creatures.isIn(store, ref, low, high) && !result.evade(world, ref, moves, landings, danger, false)) return null;
+            for (var ref : loose) if (!result.aboard.contains(ref)
+                && !result.evade(world, ref, moves, landings, danger, true)) return null;
+        } else if (sweep != null) {
             for (var ref : entities) if (!result.aboard.contains(ref) && ref.isValid()
                 && Creatures.isIn(store, ref, low, high)) result.push(world, ref, moves, sweep, false);
             for (var ref : loose) if (!result.aboard.contains(ref)) result.push(world, ref, moves, sweep, true);
         }
         if (result.rides.isEmpty()) return result;
-        var landings = new HashMap<Long, Long>();
-        moves.forEach((from, to) -> landings.put(to, from));
         for (var iterator = result.rides.iterator(); iterator.hasNext();) {
             var ride = iterator.next();
             if (!result.clear(world, moves, landings, ride, axis, step, platforms)) {
@@ -120,14 +132,14 @@ final class FloorRiders {
         return result;
     }
 
-    /** Only uniform, horizontal one-cell translations have a common leading face. */
+    /** One-cell translations have a common leading face. Rising floors take their riders along. */
     @Nullable private static Direction slide(Map<Long, Long> moves) {
         Direction way = null;
         for (var entry : moves.entrySet()) {
             long p = entry.getKey(), q = entry.getValue();
             if (way == null) {
                 way = Direction.of(x(q) - x(p), y(q) - y(p), z(q) - z(p));
-                if (way == null || way.dy != 0) return null;
+                if (way == null || way == Direction.UP) return null;
             }
             if (offset(p, way) != q) return null;
         }
@@ -172,6 +184,79 @@ final class FloorRiders {
             if (Math.abs(low.y - level) > CONTACT || !top(world, pack(floor(end.x), level - 1, floor(end.z)))) return;
         }
         if (aboard.add(ref)) rides.add(new Ride(ref, new Vector3d(at), end, box, item, null, true));
+    }
+
+    /** Move sideways only as far as needed to leave the footprint. Test each exit before moving anyone. */
+    private boolean evade(World world, Ref<EntityStore> ref, Map<Long, Long> moves, Map<Long, Long> landings,
+                          Set<Long> danger, boolean item) {
+        if (!ref.isValid()) return true;
+        var store = ref.getStore();
+        var pose = store.getComponent(ref, TransformComponent.getComponentType());
+        if (pose == null || !pose.getPosition().isFinite()) return true;
+        var at = pose.getPosition();
+        var bounds = store.getComponent(ref, BoundingBox.getComponentType());
+        var box = bounds == null ? null : bounds.getBoundingBox();
+        var low = box == null ? new Vector3d(at) : new Vector3d(at).add(box.min);
+        var high = box == null ? new Vector3d(at).add(.01, .01, .01) : new Vector3d(at).add(box.max);
+        if (!low.isFinite() || !high.isFinite() || high.x - low.x > 6 || high.y - low.y > 8 || high.z - low.z > 6) return false;
+        int west = Integer.MAX_VALUE, east = Integer.MIN_VALUE, north = west, south = east;
+        for (int i = floor(low.x + EPS); i <= floor(high.x - EPS); i++)
+            for (int j = floor(low.y + EPS); j <= floor(high.y - EPS); j++)
+                for (int k = floor(low.z + EPS); k <= floor(high.z - EPS); k++) {
+                    if (!danger.contains(pack(i, j, k))) continue;
+                    west = Math.min(west, i);
+                    east = Math.max(east, i + 1);
+                    north = Math.min(north, k);
+                    south = Math.max(south, k + 1);
+                }
+        if (west == Integer.MAX_VALUE) return true;
+        int level = (int) Math.round(low.y);
+        if (!item && (box == null || !standing(ref) || Math.abs(low.y - level) > CONTACT)) return false;
+        Ride best = null;
+        double shortest = 1 + EPS;
+        aboard.add(ref);
+        for (var way : Direction.ALL) {
+            if (way.dy != 0) continue;
+            double distance = switch (way) {
+                case NORTH -> high.z - north;
+                case SOUTH -> south - low.z;
+                case WEST -> high.x - west;
+                case EAST -> east - low.x;
+                default -> 0;
+            };
+            if (distance <= 0 || distance >= shortest) continue;
+            var delta = new Vector3d(way.dx * (distance + .005), 0, way.dz * (distance + .005));
+            var end = new Vector3d(at).add(delta);
+            var floor = pack(floor(end.x), level - 1, floor(end.z));
+            if (!item && (moves.containsKey(floor) || !top(world, floor))) continue;
+            var targetMin = new Vector3d(low).add(delta);
+            var targetMax = new Vector3d(high).add(delta);
+            if (unsafe(danger, targetMin, targetMax, item)) continue;
+            var candidate = new Ride(ref, new Vector3d(at), end, box, item, null, true);
+            if (!clear(world, moves, landings, candidate, Direction.UP, 0, Map.of())) continue;
+            shortest = distance;
+            best = candidate;
+        }
+        if (best == null) return false;
+        rides.add(best);
+        return true;
+    }
+
+    private boolean unsafe(Set<Long> danger, Vector3d min, Vector3d max, boolean item) {
+        for (int i = floor(min.x + EPS); i <= floor(max.x - EPS); i++)
+            for (int j = floor(min.y + EPS); j <= floor(max.y - EPS); j++)
+                for (int k = floor(min.z + EPS); k <= floor(max.z - EPS); k++)
+                    if (danger.contains(pack(i, j, k))) return true;
+        if (item) return false;
+        for (var other : rides) {
+            if (other.item || other.bounds == null) continue;
+            var end = other.end;
+            var box = other.bounds;
+            if (end.x + box.max.x > min.x && end.x + box.min.x < max.x
+                    && end.y + box.max.y > min.y && end.y + box.min.y < max.y
+                    && end.z + box.max.z > min.z && end.z + box.min.z < max.z) return true;
+        }
+        return false;
     }
 
     private static boolean standing(Ref<EntityStore> ref) {
@@ -285,7 +370,10 @@ final class FloorRiders {
                         }
                         if (!moves.containsKey(pos) && !Blocks.isClear(Blocks.type(world, x, y, z))
                                 && lowerTop(world, pos) > min.y + EPS) return false;
-                        if (!ride.item && checked.add(pos) && BlockMotion.occupied(world, pos, this)) return false;
+                        if (!ride.item && !checked.contains(pos)) {
+                            if (BlockMotion.occupied(world, pos, this)) return false;
+                            checked.add(pos);
+                        }
                     }
                 }
             }

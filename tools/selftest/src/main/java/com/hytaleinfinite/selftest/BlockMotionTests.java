@@ -586,7 +586,44 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
                 test.expect(BlockMotion.translate(world, new long[]{at(9, 13)}, WEST)
                     && BlockMotion.translate(world, source, EAST) && is(9, 13, STONE),
                     "the same movement succeeds after the player steps clear");
-                ride(player, then);
+                descend(player, pos, () -> ride(player, then));
+            });
+        });
+    }
+
+    private void descend(PretendPlayer player, TransformComponent pose, Runnable then) {
+        int dx = 15, dz = 13;
+        for (int i = -1; i <= 1; i++) test.place(x + dx + i, y, z + dz, STONE, UP);
+        put(dx - 1, dz, STONE);
+        put(dx + 1, dz, STONE);
+        test.place(x + dx, y + 3, z + dz, STONE, UP);
+        long from = BlockPos.offset(at(dx, dz), 0, 2, 0);
+        long to = BlockPos.offset(from, DOWN);
+        long[] roof = {from};
+        player.stand(x + dx + .5, y + 1, z + dz + .5);
+        test.later(4, () -> {
+            var ref = player.ref().getReference();
+            var state = com.hytaleinfinite.api.entity.Pushing.states(ref.getStore(), ref);
+            if (state != null) {
+                state.flying = state.falling = state.fallingFar = state.jumping = false;
+                state.onGround = true;
+            }
+            test.expect(!new BlockMotion.Passage(world, roof, DOWN).landing(from, to)
+                && !MobileWorkshop.translate(world, roof, DOWN)
+                && pose.getPosition().distance(x + dx + .5, y + 1, z + dz + .5) < .01,
+                "a descending load waits when both supported exits are blocked");
+            test.place(x + dx + 1, y + 1, z + dz, "air", UP);
+            test.expect(new BlockMotion.Passage(world, roof, DOWN).landing(from, to)
+                && pose.getPosition().distance(x + dx + .5, y + 1, z + dz + .5) < .01,
+                "the descent can reserve an open side without displacing the player early");
+            test.expect(MobileWorkshop.translate(world, roof, DOWN) && !BlockMotion.occupied(world, to)
+                && BlockMotion.occupied(world, at(dx + 1, dz))
+                && Math.abs(pose.getPosition().y - y - 1) < .01,
+                "a descending ceiling nudges a player onto the only clear support · " + pose.getPosition());
+            test.later(6, () -> {
+                for (int h = 1; h <= 3; h++) for (int i = -1; i <= 1; i++)
+                    test.place(x + dx + i, y + h, z + dz, "air", UP);
+                then.run();
             });
         });
     }
