@@ -132,19 +132,53 @@ final class ToolSafety {
                 || !world.getGameplayConfig().getWorldConfig().isBlockBreakingAllowed(top.type())
                 || BlockBreaking.hardness(top.type()) < 0 || supportsSomething(world, above, top.type())
                 || BlockMotion.occupied(world, BlockPos.offset(above, Direction.UP))) return false;
+        return intact(world, x, y, z) && WorkshopDoor.canCollect(world, root);
+    }
+
+    private static boolean intact(World world, int x, int y, int z) {
         var section = Blocks.sectionRef(world, x, y, z);
         if (section == null) return false;
         var health = world.getChunkStore().getStore().getComponent(section, BlockHealthModule.get().getBlockHealthSectionComponentType());
         int index = ChunkUtil.indexBlock(x & ChunkUtil.SIZE_MASK, y & ChunkUtil.SIZE_MASK, z & ChunkUtil.SIZE_MASK);
-        return (health == null || !health.isDamaged(index) && !health.isFragile(index))
-            && WorkshopDoor.canCollect(world, root);
+        return health == null || !health.isDamaged(index) && !health.isFragile(index);
+    }
+
+    /** Only remove a complete decorative fixture. No partial edit through a filler or attached block. */
+    static boolean decoration(World world, ToolPlan.Edit edit) {
+        long root = edit.pos();
+        var at = edit.at();
+        var old = edit.before();
+        var type = Blocks.withoutState(old.type());
+        var rules = world.getGameplayConfig().getWorldConfig();
+        if (type == null || type.getBlockEntity() != null || old.type().getBlockEntity() != null
+                || !rules.isBlockGatheringAllowed() || !rules.isBlockBreakingAllowed(old.type())
+                || !old.equals(ToolPlan.block(world, root)) || BlockBreaking.hardness(old.type()) < 0
+                || !edit.after().empty() && (!rules.isBlockPlacementAllowed() || KineticPlacement.isInWheel(world, at))) return false;
+        var spaces = Blocks.spaces(world, at.x, at.y, at.z);
+        if (spaces.length <= 1 || spaces.length > 64) return false;
+        for (long pos : spaces) {
+            int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+            var cell = ToolPlan.block(world, pos);
+            if (cell == null || cell.type() != old.type() || Blocks.origin(world, x, y, z) != root
+                    || y <= 0 || !intact(world, x, y, z) || moving(world, pos) || Fluids.fluid(world, x, y, z) != null
+                    || Bonds.group(world, pos).length != 1 || BlockMotion.occupied(world, pos)
+                    || BlockMotion.occupied(world, BlockPos.offset(pos, Direction.UP))
+                    || supportsSomething(world, pos, cell.type(), root)) return false;
+        }
+        return true;
     }
 
     private static boolean supportsSomething(World world, long pos, BlockType moving) {
+        return supportsSomething(world, pos, moving, pos);
+    }
+
+    private static boolean supportsSomething(World world, long pos, BlockType moving, long root) {
         for (var side : BlockFace.VALUES) {
             var dir = side.getDirection();
             long adjacent = BlockPos.offset(pos, -dir.x(), -dir.y(), -dir.z());
             var other = ToolPlan.block(world, adjacent);
+            if (other != null && !other.empty() && Blocks.origin(world, BlockPos.x(adjacent), BlockPos.y(adjacent),
+                    BlockPos.z(adjacent)) == root) continue;
             if (other == null || !other.empty() && BlockMotion.dependsOn(other.type(), other.rotation().index(), side, moving)) {
                 return true;
             }

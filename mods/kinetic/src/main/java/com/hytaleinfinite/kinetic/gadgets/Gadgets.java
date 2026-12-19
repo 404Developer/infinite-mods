@@ -215,9 +215,10 @@ public final class Gadgets {
         var world = hand.world();
         var session = hand.ref().getStore().getResource(sessions).players.computeIfAbsent(hand.ref(), key -> new Session());
         if (session.pending != null || session.landscape != null || world.getTick() < session.next) return false;
-        session.next = world.getTick() + Math.max(1, world.getTps() / 4);
         session.landscape = LandscapeStroke.aim(hand);
-        return session.landscape != null;
+        if (session.landscape == null) return false;
+        session.next = world.getTick() + Math.max(1, world.getTps() / 4);
+        return true;
     }
 
     private static boolean enqueue(GadgetHand hand, Vector3i at, boolean primary) {

@@ -161,6 +161,8 @@ final class ToolEdits {
         // Let the world update the door filler from the lower cell, including on rollback.
         int flags = edit.door() ? FLAGS & ~(SetBlockSettings.NO_BREAK_FILLER | SetBlockSettings.NO_SET_FILLER) : FLAGS;
         if (footprint && !to.empty() && !edit.rotate()) flags &= ~SetBlockSettings.NO_SET_FILLER;
+        if (footprint && !edit.before().empty() && Blocks.spaces(world, at.x, at.y, at.z).length > 1)
+            flags &= ~SetBlockSettings.NO_BREAK_FILLER;
         boolean changed = edit.rotate() ? Blocks.reorient(world, at.x, at.y, at.z, to.rotation())
             : BlockOperations.setBlock(world.getChunkStore(), section, at.x, at.y, at.z, id,
                 to.type(), to.rotation().index(), FillerBlockUtil.NO_FILLER, flags);

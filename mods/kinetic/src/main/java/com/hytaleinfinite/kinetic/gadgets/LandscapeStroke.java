@@ -1,5 +1,6 @@
 package com.hytaleinfinite.kinetic.gadgets;
 
+import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
@@ -8,9 +9,9 @@ import com.hytaleinfinite.api.world.BlockMotion;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
 import com.hytaleinfinite.api.world.Fluids;
-import com.hytaleinfinite.api.world.PlacementSupport;
 import com.hytaleinfinite.kinetic.KineticText;
 import com.hytaleinfinite.kinetic.blueprint.BlueprintMaterials;
+import com.hytaleinfinite.kinetic.building.Masonry;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.workshop.WorkshopAim;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -51,8 +52,62 @@ final class LandscapeStroke {
         }
     }
 
+    private static final String SAMPLE = "LandscapeSample", FACING = "LandscapeFacing";
+
+    private static String pinnedId(ItemStack staff) {
+        try {
+            var id = staff.getFromMetadataOrNull(SAMPLE, Codec.STRING);
+            return id == null ? "" : id;
+        } catch (RuntimeException malformed) {
+            return "";
+        }
+    }
+
+    static boolean pinned(ItemStack staff) { return !pinnedId(staff).isEmpty(); }
+
+    /** Sample a real material and its orientation, never a live component, owner or inventory. */
+    static boolean pick(GadgetHand hand) {
+        if (!hand.valid() || !hand.creative()) return false;
+        var text = new KineticText(hand.player());
+        var world = hand.world();
+        var at = WorkshopAim.survey(world, hand.ref(), 128);
+        String id = "";
+        int facing = 0;
+        if (at != null) {
+            var block = ToolPlan.block(world, Blocks.origin(world, at.x, at.y, at.z));
+            var type = block == null ? null : Masonry.stock(block.type());
+            if (type == null || block.empty() || !material(type.getId())) {
+                hand.tell(text.ui("landscape.sample"));
+                return false;
+            }
+            var chosen = new ToolPlan.Block(type, block.rotation());
+            if (!pinned(hand.tool()) || !chosen.equals(sample(hand))) {
+                id = type.getId();
+                facing = block.rotation().index();
+            }
+        } else if (!pinned(hand.tool())) {
+            hand.tell(text.ui("landscape.aim"));
+            return false;
+        }
+        var staff = hand.tool().withMetadata(SAMPLE, Codec.STRING, id).withMetadata(FACING, Codec.INTEGER, facing);
+        if (!hand.valid() || !hand.bar().replaceItemStackInSlot(hand.slot(), hand.tool(), staff).succeeded()) return false;
+        hand.tell(id.isEmpty() ? text.ui("landscape.released")
+            : text.ui("landscape.pinned", GadgetSettings.name(id, hand.player().getLanguage())));
+        return true;
+    }
+
     @Nullable
     static ToolPlan.Block sample(GadgetHand hand) {
+        String chosen = pinnedId(hand.tool());
+        if (!chosen.isEmpty()) {
+            try {
+                var index = hand.tool().getFromMetadataOrNull(FACING, Codec.INTEGER);
+                if (index == null || index < 0 || index >= RotationTuple.VALUES.length || !material(chosen)) return null;
+                return new ToolPlan.Block(BlockType.getAssetMap().getAsset(chosen), RotationTuple.VALUES[index]);
+            } catch (RuntimeException malformed) {
+                return null;
+            }
+        }
         var sample = hand.bar().getItemStack((short) ((hand.slot() + 1) % hand.bar().getCapacity()));
         if (ItemStack.isEmpty(sample)) return null;
         String id = sample.getItemId();
@@ -123,7 +178,7 @@ final class LandscapeStroke {
             var at = edit.at();
             var cover = edit.before().empty() ? null : BlockMotion.printSurface(world, edit.pos());
             var change = new PrinterEdit(edit, cover);
-            if (allowed(edit, change) && ToolEdits.permission(hand, edit) && valid() && allowed(edit, change)
+            if (allowed(edit, change) && permitted(edit) && valid() && allowed(edit, change)
                     && change.write(world, at.x, at.y, at.z, true)) changed++;
             else skipped++;
             if (System.nanoTime() - start >= 2_000_000) break;
@@ -136,16 +191,34 @@ final class LandscapeStroke {
         return false;
     }
 
+    private boolean permitted(ToolPlan.Edit edit) {
+        if (!ToolEdits.permission(hand, edit)) return false;
+        var world = hand.world();
+        var at = edit.at();
+        if (!edit.before().empty()) {
+            for (long cell : Blocks.spaces(world, at.x, at.y, at.z)) {
+                if (cell == edit.pos()) continue;
+                var prior = ToolPlan.block(world, cell);
+                if (prior == null || !ToolEdits.permission(hand, new ToolPlan.Edit(cell, prior, AIR))) return false;
+            }
+        }
+        var next = edit.after();
+        return next.empty() || BlueprintMaterials.landscapeCells(edit.pos(), next.type(), next.rotation(),
+            cell -> cell == edit.pos() || ToolEdits.permission(hand, new ToolPlan.Edit(cell, AIR, next)));
+    }
+
     /** Recheck the final support and the original cell after protection handlers have run. */
     private boolean allowed(ToolPlan.Edit edit, PrinterEdit change) {
         var world = hand.world();
         var rules = world.getGameplayConfig().getWorldConfig();
         var at = edit.at();
-        if (Fluids.fluid(world, at.x, at.y, at.z) != null || !change.allowed(world)) return false;
+        if (Fluids.fluid(world, at.x, at.y, at.z) != null) return false;
+        boolean large = !edit.before().empty() && Blocks.spaces(world, at.x, at.y, at.z).length > 1;
+        if (large ? !ToolSafety.decoration(world, edit) : !change.allowed(world)) return false;
         if (!edit.before().empty() && (!rules.isBlockBreakingAllowed(edit.before().type())
                 || !rules.isBlockGatheringAllowed() || Blocks.origin(world, at.x, at.y, at.z) != edit.pos())) return false;
         var next = edit.after();
-        return next.empty() || PlacementSupport.valid(world, edit.pos(), next.type(), next.rotation());
+        return next.empty() || BlueprintMaterials.supported(world, edit.pos(), next.id(), next.rotation());
     }
 
     private boolean connected(long pos, ToolPlan.Block block) {

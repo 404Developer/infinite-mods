@@ -120,8 +120,13 @@ public final class BlueprintMaterials {
         if (!printable(id) || machine(id) || id.startsWith("Signals_") || id.startsWith("Circuitry_")) return false;
         var type = BlockType.getAssetMap().getAsset(id);
         if (type.getBench() != null || type.getBlockEntity() != null && !plant(type)) return false;
-        var shape = Footprint.of(type, RotationTuple.NONE);
-        return shape != null && shape.single();
+        return Footprint.of(type, RotationTuple.NONE) != null;
+    }
+
+    /** A decoration has one anchor, but every occupied space must pass the protection check. */
+    public static boolean landscapeCells(long pos, BlockType type, RotationTuple rotation, java.util.function.LongPredicate test) {
+        var shape = Footprint.of(type, rotation);
+        return shape != null && shape.inside(pos, test);
     }
 
     static boolean readable(World world, long pos, String id) {
@@ -140,7 +145,7 @@ public final class BlueprintMaterials {
             && (type.getInteractions() == null || type.getInteractions().isEmpty());
     }
 
-    static boolean supported(World world, long pos, String id, RotationTuple rotation) {
+    public static boolean supported(World world, long pos, String id, RotationTuple rotation) {
         BlockType type = BlockType.getAssetMap().getAsset(id);
         var shape = Footprint.of(type, rotation);
         return shape != null && shape.clear(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos), type, rotation, true)

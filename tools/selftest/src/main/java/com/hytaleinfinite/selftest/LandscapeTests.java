@@ -12,6 +12,8 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import javax.annotation.Nonnull;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.protocol.GameMode;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.server.core.entity.movement.MovementStatesComponent;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
@@ -32,6 +34,7 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
     private static final String[] MATERIALS = {"Soil_Sand", "Soil_Gravel", "Ore_Iron_Stone", "Kinetic_Zinc_Ore_Stone",
         "Furniture_Crude_Stool", "Plant_Flower_Common_White", "Plant_Grass_Lush"};
     private static final short TOOL = 0, SAMPLE = 1;
+    private static final String TABLE = "Furniture_Crude_Table";
 
     private static volatile LandscapeTests guarded;
     static final class Protection extends EntityEventSystem<EntityStore, PlaceBlockEvent> {
@@ -41,7 +44,10 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
                                      @Nonnull CommandBuffer<EntityStore> buffer, @Nonnull PlaceBlockEvent event) {
             var site = guarded;
             if (site != null && site.world == store.getExternalData().getWorld()
-                    && event.getTargetBlock().equals(site.x - 1, site.y, site.z)) event.setCancelled(true);
+                    && (event.getTargetBlock().equals(site.x - 1, site.y, site.z)
+                        || event.getTargetBlock().equals(site.x + 1, site.y, site.z + 1)
+                            && event.getItemInHand() != null && TABLE.equals(event.getItemInHand().getItemId())))
+                event.setCancelled(true);
         }
     }
 
@@ -138,7 +144,38 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             test.expect(!WorkshopUse.activate(world, visitor.ref()), "a Landscape Staff cannot stamp storage");
             slots.setItemStackForSlot(SAMPLE, ink, false);
         });
-        int time = 45;
+        var movement = store.getComponent(ref, MovementStatesComponent.getComponentType());
+        Runnable pick = () -> {
+            var states = movement.getMovementStates();
+            var low = new MovementStates();
+            low.crouching = true;
+            try {
+                movement.setMovementStates(low);
+                aim.run();
+                test.expect(WorkshopUse.primary(world, visitor.ref()), "sample a block with the crouched primary control");
+            } finally {
+                movement.setMovementStates(states);
+            }
+        };
+        test.later(33, () -> {
+            reset();
+            pick.run();
+            var chosen = slots.getItemStack(TOOL);
+            test.expect(STONE.equals(chosen.getFromMetadataOrNull("LandscapeSample", Codec.STRING))
+                    && chosen.getFromMetadataOrNull("LandscapeFacing", Codec.INTEGER) == Blocks.rotation(world, x, y, z).index(),
+                "the staff remembers the targeted material and rotation · " + chosen);
+            test.expect(WorkshopUse.activate(world, visitor.ref()),
+                "a rejected machine or container sample does not delay a valid brush stroke");
+        });
+        test.later(47, () -> {
+            test.expect(is(1, 0, 0, STONE) && painted() == 0 && ink.equals(slots.getItemStack(SAMPLE)),
+                "a picked stone overrides a neighboring brick stack without spending it");
+            reset();
+            pick.run();
+            test.expect("".equals(slots.getItemStack(TOOL).getFromMetadataOrNull("LandscapeSample", Codec.STRING)),
+                "sampling the same block returns to the neighboring slot");
+        });
+        int time = 54;
         for (int i = 0; i < 16 + MATERIALS.length * 2; i++) {
             int round = i;
             test.later(time, () -> {
@@ -163,7 +200,34 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             });
             time += 16;
         }
-        test.later(time + 2, () -> {
+        test.later(time, () -> {
+            reset();
+            for (int u = 0; u < 2; u++) for (int v = 0; v < 2; v++) put(u, -1, v, STONE);
+            slots.setItemStackForSlot(TOOL, choice(16), false);
+            slots.setItemStackForSlot(SAMPLE, new ItemStack(TABLE), false);
+            guarded = this;
+            aim.run();
+            test.expect(WorkshopUse.activate(world, visitor.ref()), "start a large decoration on a guarded corner");
+        });
+        test.later(time + 14, () -> {
+            guarded = null;
+            test.expect(is(0, 0, 0, STONE) && is(1, 0, 1, "air"),
+                "denying only a filler leaves the old cell and all corners intact");
+            aim.run();
+            test.expect(WorkshopUse.activate(world, visitor.ref()), "repeat the four-space decoration after permission");
+        });
+        test.later(time + 28, () -> {
+            test.expect(is(0, 0, 0, TABLE) && Blocks.spaces(world, x, y, z).length == 4
+                    && Blocks.origin(world, x + 1, y, z + 1) == Blocks.origin(world, x, y, z),
+                "the Creative staff fills an entire two by two table · " + Blocks.type(world, x, y, z).getId());
+            slots.setItemStackForSlot(TOOL, brush(0, 3, 0), false);
+            slots.setItemStackForSlot(SAMPLE, ink, false);
+            aim.run();
+            test.expect(WorkshopUse.activate(world, visitor.ref()), "clear the table as one decoration");
+        });
+        test.later(time + 43, () -> {
+            test.expect(is(0, 0, 0, "air") && is(0, 0, 1, "air") && is(1, 0, 0, "air") && is(1, 0, 1, "air"),
+                "clearing the table leaves no filler behind");
             test.expect(ink.equals(slots.getItemStack(SAMPLE)), "a Creative brush never spends its sample");
             reset();
             put(0, 0, 0, "air");

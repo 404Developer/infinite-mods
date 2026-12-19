@@ -43,6 +43,7 @@ public final class LandscapePage extends HeldItemPage {
             hand.tell(new KineticText(reader).ui("landscape.creative"));
             return false;
         }
+        if (primary && hand.crouch()) return LandscapeStroke.pick(hand);
         return primary ? openItem(reader, world, context, ITEM, LandscapePage::new) : Gadgets.landscape(hand);
     }
 
@@ -106,6 +107,7 @@ public final class LandscapePage extends HeldItemPage {
         var ink = hand == null ? null : LandscapeStroke.sample(hand);
         view.text("#Material", brush.action() == LandscapeBrush.CLEAR ? labels.ui("landscape.none")
             : ink == null ? labels.ui("landscape.sample")
-            : labels.ui("landscape.next", GadgetSettings.name(ink.id(), playerRef.getLanguage())));
+            : labels.ui(LandscapeStroke.pinned(held) ? "landscape.pinned" : "landscape.next",
+                GadgetSettings.name(ink.id(), playerRef.getLanguage())));
     }
 }
