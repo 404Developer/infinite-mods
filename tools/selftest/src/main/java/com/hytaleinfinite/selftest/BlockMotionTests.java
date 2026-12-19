@@ -56,6 +56,7 @@ record BlockMotionTests(SelfTest test, World world, int x, int y, int z) {
         test.step(0, () -> clear(27));
         test.step(4, this::build);
         test.step(5, this::drives);
+        new TravellingMachineTests(test, world, x + 2, y + 6, z + 22).schedule();
         // Keep the fire outside the area cleared on step 33 so both recipes can finish.
         new HearthTests(test, world, x + 21, y + 8, z + 24).schedule();
         test.step(9, this::push);

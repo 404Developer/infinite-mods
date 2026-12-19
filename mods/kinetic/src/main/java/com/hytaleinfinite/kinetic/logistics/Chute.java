@@ -105,6 +105,13 @@ public final class Chute implements Component<ChunkStore>, ItemPorts {
     public Cover cover() { return outlet == Direction.DOWN ? cover : Cover.OPEN; }
     boolean sealed() { return cover() == Cover.STEEL; }
     public Direction outlet() { return outlet; }
+
+    public void turnOutlet(java.util.function.UnaryOperator<Direction> turn) {
+        if (outlet.dy == 0) {
+            Direction next = turn.apply(outlet);
+            if (next.dy == 0) outlet = next;
+        }
+    }
     public int drop() { return outlet == Direction.DOWN ? 1 : drop; }
     public boolean powered() { return smart && powered; }
     public boolean rising() { return air > 0; }

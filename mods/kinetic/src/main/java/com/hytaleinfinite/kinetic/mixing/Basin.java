@@ -107,6 +107,14 @@ public final class Basin implements Component<ChunkStore>, ItemPorts, FluidPorts
     /** World outlet, or UP for automatic and DOWN for holding the products. */
     public Direction route() { return route; }
 
+    public void turnOutlet(java.util.function.UnaryOperator<Direction> turn) {
+        // Up and down denote Automatic and Hold. Only the horizontal outlets are physical.
+        if (route.dy == 0) {
+            Direction next = turn.apply(route);
+            if (next.dy == 0) route = next;
+        }
+    }
+
     public String outlet() {
         return route == Direction.UP ? "Automatic" : route == Direction.DOWN ? "Hold" : route.name();
     }

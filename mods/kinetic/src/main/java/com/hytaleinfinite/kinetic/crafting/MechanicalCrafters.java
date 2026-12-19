@@ -26,6 +26,7 @@ import com.hytaleinfinite.api.world.BlockAnimations;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.BlockPos;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import com.hytaleinfinite.api.world.Direction;
 import com.hytaleinfinite.kinetic.KineticPlugin;
 import java.util.Arrays;
@@ -44,6 +45,7 @@ public final class MechanicalCrafters {
             MechanicalCrafter.class, MechanicalCrafter.ID, MechanicalCrafter.CODEC);
         plugin.getCodecRegistry(Interaction.CODEC).register(CrafterInteraction.ID, CrafterInteraction.class, CrafterInteraction.CODEC);
         ItemLookup.registerComponent(MechanicalCrafter.type);
+        CarriedComponent.register(BLOCK, MechanicalCrafter.type);
         ParcelHandlers.registerReceiver(BLOCK, (world, pos, face, delivery, simulate) ->
             CraftingParcels.load(world, pos, delivery.contents(), delivery.product(), delivery.pattern(), simulate));
         SignalInputs.register(BLOCK, MechanicalCrafters::signal);
@@ -64,7 +66,7 @@ public final class MechanicalCrafters {
         BlockTracker faces = new BlockTracker(MechanicalCrafter.type) {};
         var registry = plugin.getChunkStoreRegistry();
         registry.registerSystem(faces);
-        registry.registerSystem(new ScatterOnBreak<>(MechanicalCrafter.type, MechanicalCrafter::contents) {});
+        registry.registerSystem(new ScatterOnBreak<>(MechanicalCrafter.type, MechanicalCrafter::contents, true) {});
         WorldTicks.register(world -> {
             long[] positions = faces.positions(world);
             DISPLAYS.keep(world, positions);

@@ -14,6 +14,7 @@ import com.hytaleinfinite.api.kinetic.KineticShape;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.api.world.BlockEntities;
 import com.hytaleinfinite.api.world.Blocks;
+import com.hytaleinfinite.api.world.CarriedComponent;
 import javax.annotation.Nullable;
 
 /** The set point survives a stopped shaft, a missing cog and reloading the world. */
@@ -30,6 +31,7 @@ public final class SpeedController implements Component<ChunkStore> {
 
     public static void register(ComponentType<ChunkStore, SpeedController> component) {
         type = component;
+        CarriedComponent.register("Kinetic_Rotation_Speed_Controller", type);
         KineticControl.register(KineticShape.CONTROLLER, (world, x, y, z) -> {
             SpeedController c = get(world, x, y, z);
             return c == null ? null : new KineticControl(c.target, false);

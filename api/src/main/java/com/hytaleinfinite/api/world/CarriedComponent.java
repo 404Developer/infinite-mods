@@ -1,0 +1,66 @@
+package com.hytaleinfinite.api.world;
+
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.modules.block.BlockModule;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import java.util.function.BiConsumer;
+import java.util.function.UnaryOperator;
+import javax.annotation.Nullable;
+
+/**
+ * A block with one portable component and, optionally, stateless components such as shaft geometry.
+ * Register only components with detached clones. Removal handlers for their cargo must honor
+ * {@link StorageTransfer#moving}. Other components on the same block are rebuilt from its type.
+ */
+public final class CarriedComponent {
+    private CarriedComponent() {}
+
+    public static <T extends Component<ChunkStore>> void register(String id, ComponentType<ChunkStore, T> type) {
+        register(id, type, null);
+    }
+
+    public static <T extends Component<ChunkStore>> void register(String id, ComponentType<ChunkStore, T> type,
+            @Nullable BiConsumer<T, UnaryOperator<Direction>> rotate) {
+        BlockMotion.registerFitting(id, (world, pos) -> capture(world, pos, type, rotate));
+    }
+
+    @Nullable
+    public static <T extends Component<ChunkStore>> BlockMotion.Settings capture(World world, long pos,
+            ComponentType<ChunkStore, T> type, @Nullable BiConsumer<T, UnaryOperator<Direction>> rotate) {
+        int x = BlockPos.x(pos), y = BlockPos.y(pos), z = BlockPos.z(pos);
+        T current = BlockEntities.get(type, world, x, y, z);
+        if (current == null) return null;
+        T saved = copy(current);
+        var before = Blocks.rotation(world, x, y, z);
+        return (target, cell) -> {
+            int tx = BlockPos.x(cell), ty = BlockPos.y(cell), tz = BlockPos.z(cell);
+            var ref = BlockModule.getBlockEntity(target, tx, ty, tz);
+            if (ref == null || !ref.isValid() || ref.getStore().getComponent(ref, type) == null) return false;
+            var after = Blocks.rotation(target, tx, ty, tz);
+            // Never change the snapshot itself. A later failed placement can still roll back.
+            T placed = copy(saved);
+            if (rotate != null && before.index() != after.index()) {
+                rotate.accept(placed, face -> turn(face, before, after));
+            }
+            ref.getStore().replaceComponent(ref, type, placed);
+            BlockEntities.markChanged(target, tx, ty, tz);
+            return BlockEntities.get(type, target, tx, ty, tz) == placed;
+        };
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Component<ChunkStore>> T copy(T source) {
+        return (T) source.clone();
+    }
+
+    private static Direction turn(Direction face, RotationTuple before, RotationTuple after) {
+        for (var d : Direction.ALL) {
+            if (Direction.of(Blocks.rotate(before, d.dx, d.dy, d.dz)) == face)
+                return Direction.of(Blocks.rotate(after, d.dx, d.dy, d.dz));
+        }
+        throw new IllegalArgumentException("Unknown face " + face);
+    }
+}
