@@ -23,6 +23,8 @@ final class PrintOrder {
         .documentation("Leave occupied sites alone.").add()
         .append(new KeyedCodec<>("Mode", Codec.STRING), (o, v) -> o.mode = v, o -> o.mode)
         .documentation("Which obstructions the operator chose to replace.").add()
+        .append(new KeyedCodec<>("Dismantle", Codec.BOOLEAN), (o, v) -> o.dismantle = v, o -> o.dismantle)
+        .documentation("Allows removing eligible empty equipment in this confirmed order only.").add()
         .append(new KeyedCodec<>("Changes", new ArrayCodec<>(PrintChange.CODEC, n -> {
             if (n > BlueprintStation.MAX_LAYOUT + BlueprintPlan.MAX_BLOCKS) throw new IllegalArgumentException("Too many changes");
             return new PrintChange[n];
@@ -46,14 +48,15 @@ final class PrintOrder {
     private int reviewingBelt = -1, nextSegment;
     String key = "";
     private boolean fill;
-    boolean paused;
+    boolean paused, dismantle;
     private String mode = "";
     private PrintChange[] changes = {};
     private BitSet built = new BitSet(), skipped = new BitSet();
 
     private PrintOrder() {}
 
-    PrintOrder(PlayerRef viewer, String key, BlueprintStation.Mode mode) {
+    PrintOrder(PlayerRef viewer, String key, BlueprintStation.Mode mode, boolean dismantle) {
+        this.dismantle = mode.destructive() && dismantle;
         operator = viewer.getUuid();
         this.key = key;
         this.fill = mode == BlueprintStation.Mode.FILL;
@@ -163,6 +166,7 @@ final class PrintOrder {
         copy.key = key;
         copy.fill = fill;
         copy.mode = mode;
+        copy.dismantle = dismantle;
         copy.changes = job == null ? changes : job.changes();
         copy.paused = paused;
         copy.approved = (BitSet) approved.clone();

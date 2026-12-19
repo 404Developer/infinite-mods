@@ -34,7 +34,7 @@ public final class BlueprintPage extends BlockScreen {
         "YMinus", "YPlus", "ZMinus", "ZPlus", "Preview", "Print", "Stop", "Previous", "Next",
         "Stock", "Link", "Diagonal", "Recipes", "BackFive", "BackOne", "NextOne", "NextFive",
         "Board1", "Board2", "Board3", "Board4", "Save", "Craft", "Batch", "Jobs", "Pause", "SetOrigin", "Units",
-        "Feed", "Missing", "Obstructions", "Files", "Shelf", "PrevFile", "NextFile", "Export", "Import");
+        "Feed", "Missing", "Obstructions", "Dismantle", "Files", "Shelf", "PrevFile", "NextFile", "Export", "Import");
     private final BlueprintStation station;
     private final List<Slot> slots;
     private int page;
@@ -191,7 +191,7 @@ public final class BlueprintPage extends BlockScreen {
             switch (button) {
                 case "SetOrigin" -> setOrigin();
                 case "Units" -> absolute = !absolute;
-                case "Missing", "Feed", "Obstructions" -> {
+                case "Missing", "Feed", "Obstructions", "Dismantle" -> {
                     if (station.running()) notice = labels.ui("blueprint.stopSetup");
                     else station.click(world, x, y, z, playerRef, button);
                 }
@@ -255,7 +255,7 @@ public final class BlueprintPage extends BlockScreen {
             return;
         }
         if (jobs && switch (button) {
-            case "SetOrigin", "Units", "Missing", "Feed", "Obstructions", "Files", "PrevFile", "NextFile", "Shelf",
+            case "SetOrigin", "Units", "Missing", "Feed", "Obstructions", "Dismantle", "Files", "PrevFile", "NextFile", "Shelf",
                 "Import", "Export" -> true;
             default -> false;
         }) {
@@ -306,7 +306,8 @@ public final class BlueprintPage extends BlockScreen {
             case "Previous" -> page = Math.floorMod(page - 1, pages);
             case "Next" -> page = (page + 1) % pages;
             default -> {
-                if (BUTTONS.contains(button) && !button.equals("Feed") && !button.equals("Missing") && !button.equals("Obstructions")) {
+                if (BUTTONS.contains(button) && !button.equals("Feed") && !button.equals("Missing")
+                        && !button.equals("Obstructions") && !button.equals("Dismantle")) {
                     station.click(world, x, y, z, playerRef, button);
                 }
             }
@@ -359,6 +360,8 @@ public final class BlueprintPage extends BlockScreen {
             view.text("#UnitsText", labels.ui(absolute ? "blueprint.world" : "blueprint.offset"));
             view.text("#FeedText", labels.ui(station.pull() ? "common.allow" : "market.off"));
             view.text("#MissingText", labels.ui(station.skip() ? "timetable.skip" : "timetable.wait"));
+            view.visible("#EmptyEquipment", station.mode().destructive());
+            view.text("#DismantleText", labels.ui(station.dismantle(playerRef) ? "blueprint.replace" : "blueprint.keep"));
             view.text("#ObstructionsText", labels.ui(switch (station.mode()) {
                 case STRICT -> "blueprint.stop";
                 case FILL -> "blueprint.fill";

@@ -115,6 +115,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     private String status = "";
     private boolean running, paused, skip, pull;
     private Mode mode = Mode.REPLACE;
+    @Nullable private java.util.UUID dismantler;
     private int missing;
     private int delay, stroke, previewDelay;
     private boolean refreshModel = true;
@@ -166,6 +167,11 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
     public boolean skip() { return skip; }
     public boolean pull() { return pull; }
     public Mode mode() { return mode; }
+
+    /** The extra permission belongs to this operator's next print, never to a clipboard or another visitor. */
+    public boolean dismantle(PlayerRef actor) {
+        return mode.destructive() && (running ? order != null && order.dismantle : actor.getUuid().equals(dismantler));
+    }
     public boolean working() { return stroke > 0; }
     public ItemContainer inventory() { return items; }
     public List<ItemStack> contents() { return Containers.stacks(items); }
@@ -316,7 +322,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         }
         checkedOrder = true;
         var operator = order.operator(world);
-        var job = new BlueprintPreview(operator, layout, x + dx, y + dy, z + dz, mode);
+        var job = new BlueprintPreview(operator, layout, x + dx, y + dy, z + dz, mode, order.dismantle);
         if (!order.restore(job, cursor)) {
             stop("Site record changed · Preview again");
             BlockEntities.markChanged(world, x, y, z);
@@ -333,6 +339,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         preview = null;
         flight = null;
         running = paused = false;
+        dismantler = null;
         if (mode.destructive()) mode = Mode.REPLACE;
         delay = 0;
         status = reason;
@@ -409,6 +416,12 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
             player.sendMessage(Message.translation("kinetic.blueprint.loaded").param("count", sent));
         } else if (running) {
             return;
+        } else if (button.equals("Dismantle")) {
+            if (!mode.destructive() || layout == null) return;
+            dismantler = dismantle(player) ? null : player.getUuid();
+            preview = null;
+            cursor = 0;
+            status = "Preview before printing";
         } else if (button.equals("Missing") || button.equals("Feed") || button.equals("Obstructions")) {
             if (button.equals("Missing")) skip = !skip;
             else if (button.equals("Feed")) pull = !pull;
@@ -423,7 +436,8 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
         } else if (button.equals("Preview")) {
             if (layout == null || previewDelay > 0) return;
             previewDelay = 5;
-            preview = new BlueprintPreview(player, layout, x + dx, y + dy, z + dz, mode);
+            if (!dismantle(player)) dismantler = null;
+            preview = new BlueprintPreview(player, layout, x + dx, y + dy, z + dz, mode, dismantle(player));
             String problem = preview.scan(world);
             status = !problem.isEmpty() ? problem : preview.confirmation();
             cursor = 0;
@@ -459,7 +473,7 @@ public final class BlueprintStation implements Component<ChunkStore>, ItemPorts,
 
     private void beginPrint(World world, int x, int y, int z, PlayerRef player) {
         String key = layoutKey(world, x, y, z);
-        order = key == null ? null : new PrintOrder(player, key, mode);
+        order = key == null ? null : new PrintOrder(player, key, mode, preview.dismantle);
         preview.authorization = order;
         checkedOrder = true;
         running = true;

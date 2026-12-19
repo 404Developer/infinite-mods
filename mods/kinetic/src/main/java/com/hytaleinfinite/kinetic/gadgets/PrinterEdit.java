@@ -25,14 +25,21 @@ public final class PrinterEdit {
     @Nullable private final BlockMotion.Surface cover;
 
     private final boolean matching;
+    private final boolean dismantle;
 
     private PrinterEdit(ToolPlan.Edit edit) {
         this.edit = edit;
         this.cover = null;
         this.matching = true;
+        this.dismantle = false;
     }
 
     PrinterEdit(ToolPlan.Edit edit, @Nullable BlockMotion.Surface cover) {
+        this(edit, cover, false);
+    }
+
+    private PrinterEdit(ToolPlan.Edit edit, @Nullable BlockMotion.Surface cover, boolean dismantle) {
+        this.dismantle = dismantle;
         this.edit = edit;
         this.cover = cover;
         this.matching = false;
@@ -44,6 +51,12 @@ public final class PrinterEdit {
 
     @Nullable
     public static PrinterEdit prepare(World world, long pos, String item, RotationTuple rotation, boolean replace) {
+        return prepare(world, pos, item, rotation, replace, false);
+    }
+
+    @Nullable
+    public static PrinterEdit prepare(World world, long pos, String item, RotationTuple rotation, boolean replace,
+                                      boolean dismantle) {
         var before = ToolPlan.block(world, pos);
         if (before == null) return null;
         boolean occupied = !before.empty() || Fluids.fluid(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)) != null;
@@ -52,7 +65,7 @@ public final class PrinterEdit {
         if (before.empty() && occupied && cover == null) return null;
         var type = BlockType.getAssetMap().getAsset(item);
         if (type == null) return null;
-        return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(type, rotation)), cover);
+        return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(type, rotation)), cover, replace && dismantle);
     }
 
     @Nullable
@@ -67,11 +80,16 @@ public final class PrinterEdit {
 
     @Nullable
     public static PrinterEdit clear(World world, long pos) {
+        return clear(world, pos, false);
+    }
+
+    @Nullable
+    public static PrinterEdit clear(World world, long pos, boolean dismantle) {
         var before = ToolPlan.block(world, pos);
         if (before == null || before.empty()
             || Blocks.spaces(world, BlockPos.x(pos), BlockPos.y(pos), BlockPos.z(pos)).length != 1) return null;
         return new PrinterEdit(new ToolPlan.Edit(pos, before, new ToolPlan.Block(BlockType.EMPTY, RotationTuple.NONE)),
-            BlockMotion.printSurface(world, pos));
+            BlockMotion.printSurface(world, pos), dismantle);
     }
 
     public Vector3i position() { return edit.at(); }
@@ -84,7 +102,7 @@ public final class PrinterEdit {
     }
 
     public boolean allowed(World world) {
-        return matching ? ToolSafety.allowed(world, edit) : ToolSafety.print(world, edit, cover);
+        return matching ? ToolSafety.allowed(world, edit) : ToolSafety.print(world, edit, cover, dismantle);
     }
 
     public boolean permitBreak(World world, Ref<EntityStore> player, ItemStack scroll) {

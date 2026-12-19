@@ -281,6 +281,30 @@ $C.@PageOverlay {
       Text: "";
     }
     }
+      Group #EmptyEquipment {
+        LayoutMode: Full;
+        Anchor: (Left: 0, Top: 282, Width: 416, Height: 42);
+        Visible: false;
+        Label {
+          Anchor: (Left: 4, Top: 0, Width: 264, Height: 40);
+          Style: (FontSize: 14, RenderBold: true, TextColor: #eecb6a, HorizontalAlignment: Center, VerticalAlignment: Center);
+          Text: %kinetic.customUI.blueprint.equipment;
+        }
+        Button #Dismantle {
+          Anchor: (Left: 292, Top: 0, Width: 106, Height: 42);
+          Style: (
+            Default: (Background: "Kinetic_Controls/Swap.png"),
+            Hovered: (Background: "Kinetic_Controls/SwapHovered.png"),
+            Pressed: (Background: "Kinetic_Controls/SwapPressed.png"),
+            Sounds: $C.@ButtonSounds
+          );
+          Label #DismantleText {
+            Anchor: (Left: 0, Top: -2, Width: 106, Height: 42);
+            Style: (FontSize: 15, RenderBold: true, TextColor: #fffaec, HorizontalAlignment: Center, VerticalAlignment: Center);
+            Text: "";
+          }
+        }
+      }
     }
 
     Group #Archive {

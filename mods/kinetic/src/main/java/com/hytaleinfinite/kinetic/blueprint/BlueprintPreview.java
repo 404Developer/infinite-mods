@@ -42,6 +42,7 @@ final class BlueprintPreview {
     final BitSet built = new BitSet();
     private final Map<Integer, PrintChange> replacements = new HashMap<>();
     private final BlueprintStation.Mode mode;
+    final boolean dismantle;
     @Nullable final AirPlan air;
     private boolean scanned, checkingAir, checkingSite;
     boolean confirming;
@@ -52,11 +53,17 @@ final class BlueprintPreview {
     private int lastObstruction = -4;
 
     BlueprintPreview(@Nullable PlayerRef viewer, BlueprintPlan layout, int x, int y, int z, BlueprintStation.Mode mode) {
+        this(viewer, layout, x, y, z, mode, false);
+    }
+
+    BlueprintPreview(@Nullable PlayerRef viewer, BlueprintPlan layout, int x, int y, int z, BlueprintStation.Mode mode,
+                     boolean dismantle) {
         this.mode = mode;
+        this.dismantle = mode.destructive() && dismantle;
         this.viewer = viewer;
         this.layout = layout;
         origin = new Vector3i(x, y, z);
-        air = mode == BlueprintStation.Mode.EXACT ? new AirPlan(layout, origin) : null;
+        air = mode == BlueprintStation.Mode.EXACT ? new AirPlan(layout, origin, this.dismantle) : null;
     }
 
     /** Authorization ends with this visit. It is never reconstructed from a saved player identifier. */
@@ -197,7 +204,7 @@ final class BlueprintPreview {
             } else if (Blocks.type(world, at.x, at.y, at.z) != BlockType.EMPTY || Fluids.fluid(world, at.x, at.y, at.z) != null) {
                 var cell = layout.cells().get(i);
                 var edit = mode.destructive() || mode == BlueprintStation.Mode.FILL && PrinterEdit.soft(world, at)
-                    ? PrinterEdit.prepare(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation(), true) : null;
+                    ? PrinterEdit.prepare(world, BlockPos.pack(at.x, at.y, at.z), cell.item(), cell.rotation(), true, dismantle) : null;
                 if (edit == null || !edit.allowed(world)) {
                     if (problem.isEmpty()) problem = "Blocked at " + coordinates(at);
                 } else if (!scanned) {

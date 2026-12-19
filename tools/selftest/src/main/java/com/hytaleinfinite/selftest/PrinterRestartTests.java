@@ -10,6 +10,7 @@ import com.hytaleinfinite.api.kinetic.KineticNetworks;
 import com.hytaleinfinite.api.kinetic.KineticPlacement;
 import com.hytaleinfinite.api.kinetic.KineticSource;
 import com.hytaleinfinite.kinetic.assembly.Deployer;
+import com.hytaleinfinite.kinetic.logistics.Depots;
 import com.hytaleinfinite.kinetic.belt.Belt;
 import com.hytaleinfinite.kinetic.belt.BeltBuilder;
 import com.hytaleinfinite.kinetic.belt.Belts;
@@ -58,6 +59,11 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         KineticSource.set(world, x + 13, y, z + 2, -16);
         test.place(x + 7, y + 1, z + 2, MobileWorkshop.DEPLOYER, Direction.DOWN);
         test.place(x + 8, y + 1, z + 2, MobileWorkshop.CHEST, Direction.UP);
+        for (int dz : new int[]{-4, -2}) {
+            test.place(x + 4, y, z + dz, PRINTER, Direction.UP);
+            test.place(x + 5, y, z + dz, "Kinetic_Depot", Direction.UP);
+            test.place(x + 6, y, z + dz, "Furniture_Crude_Chest_Small", Direction.UP);
+        }
         for (int dz : new int[]{1, 5}) test.place(x - 6, y, z + dz, PRINTER, Direction.UP);
         for (int i : new int[]{0, 2, 4}) test.place(x - 5 + i, y, z + 12, "Kinetic_Shaft", Direction.SOUTH);
         BeltBuilder.build(world, BeltBuilder.plan(world, new Vector3i(x - 5, y, z + 12), new Vector3i(x - 1, y, z + 12)));
@@ -69,6 +75,8 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         test.place(x - 1, y - 1, z + 3, STONE, Direction.UP);
         join(OWNER, player -> start(player, done), done);
     }
+
+    private BlueprintStation recycling(int dz) { return BlueprintStation.at(world, x + 4, y, z + dz); }
 
     private BlueprintStation belt(int dz) { return BlueprintStation.at(world, x - 6, y, z + dz); }
 
@@ -140,6 +148,24 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
             "load a pinned drawing and material before saving the moving printer");
         BlockEntities.markChanged(world, x + 8, y + 1, z + 2);
         test.expect(!print().finished(), "the pinned drawing can start its stroke before saving · " + headState());
+        var pair = BlueprintStation.survey(world, source, new Vector3i(source).add(1, 0, 0));
+        for (int dz : new int[]{-4, -2}) {
+            var printer = recycling(dz);
+            printer.inventory().setItemStackForSlot((short) 0, pair);
+            printer.inventory().setItemStackForSlot((short) 2, new ItemStack(BlueprintStation.POWDER));
+            printer.click(world, x + 4, y, z + dz, owner.ref(), "Preview");
+            test.expect(!printer.dismantle(owner.ref()) && printer.status().startsWith("Blocked"),
+                "default replacement protects the empty depot · " + printer.status());
+            printer.click(world, x + 4, y, z + dz, owner.ref(), "Dismantle");
+            test.expect(printer.dismantle(owner.ref()), "opt into reclaiming empty equipment for this print");
+        }
+        test.later(7, () -> {
+            for (int dz : new int[]{-4, -2}) {
+                var printer = recycling(dz);
+                for (var button : new String[]{"Preview", "Print"}) printer.click(world, x + 4, y, z + dz, owner.ref(), button);
+                test.expect(printer.running() && printer.total() == 2, "approve the empty depot and chest · " + printer.status());
+            }
+        });
         var line = BlueprintStation.survey(world, new Vector3i(x - 5, y, z + 12), new Vector3i(x - 1, y, z + 12));
         BeltDrawingTests.forbid(new Vector3i(x - 2, y, z + 5));
         for (int dz : new int[]{1, 5}) {
@@ -221,6 +247,10 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         test.expect(!print().finished(), "begin a paid drawing stroke with the original builder away · " + headState());
         for (int dz : new int[]{1, 5})
             belt(dz).inventory().setItemStackForSlot((short) 1, new ItemStack("Kinetic_Shaft", 3));
+        var depot = Depots.at(world, x + 5, y, z - 4);
+        var bar = new ItemStack("Ingredient_Bar_Iron");
+        test.expect(depot != null && depot.port(Direction.UP).insert(bar, false) == 1, "place fresh cargo into a checked depot");
+        for (int dz : new int[]{-4, -2}) recycling(dz).inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 2));
         var guarded = station(-SPAN);
         test.expect(saved(guarded, -SPAN, false, 0), "the guarded order retained its original terrain");
         Blocks.place(world, x + 2, y, z - SPAN, "Rock_Marble", Direction.UP);
@@ -228,6 +258,16 @@ record PrinterRestartTests(SelfTest test, World world, int x, int y, int z) {
         second.inventory().setItemStackForSlot((short) 1, new ItemStack(STONE, 3));
         join(GUEST, stranger -> test.when(() -> !second.running() && !belt(1).running()
                 && belt(5).status().contains("operator"), 240, () -> {
+            var worked = recycling(-2);
+            var kept = recycling(-4);
+            test.expect(!worked.running() && !worked.dismantle(stranger.ref()) && worked.shots() == 398
+                    && STONE.equals(Blocks.type(world, x + 5, y, z - 2).getId())
+                    && STONE.equals(Blocks.type(world, x + 6, y, z - 2).getId()),
+                "the confirmed option survives restart for one job and resets after replacing two empty units · " + worked.status());
+            test.expect(!kept.running() && kept.status().contains("Blocked") && kept.shots() == 0
+                    && count(STONE, kept.inventory()) == 2 && count(BlueprintStation.POWDER, kept.inventory()) == 1
+                    && depot == Depots.at(world, x + 5, y, z - 4) && depot.contents().equals(java.util.List.of(bar)),
+                "a newly loaded depot blocks even an approved replacement with no charge · " + kept.status());
             var pulley = Belts.at(world, x - 3, y, z + 1);
             test.expect(pulley != null && pulley.kind() == Belt.Kind.PULLEY && pulley.length() == 5 && belt(1).shots() == 396
                     && belt(1).contents().size() == 1 && !belt(1).running(),

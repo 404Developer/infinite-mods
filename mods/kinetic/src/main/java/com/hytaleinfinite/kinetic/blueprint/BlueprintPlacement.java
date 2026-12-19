@@ -110,11 +110,11 @@ final class BlueprintPlacement {
 
     /** Either a single block or one complete connector. Use the same payment and refund path for both. */
     private record Placement(BlueprintPlan.Cell cell, Vector3i at, PrinterEdit block, BeltChange belt) {
-        static Placement prepare(World world, BlueprintPlan.Cell cell, Vector3i at, boolean replace) {
+        static Placement prepare(World world, BlueprintPlan.Cell cell, Vector3i at, boolean replace, boolean dismantle) {
             if (cell.mount()) return new Placement(cell, at, null, null);
             if (cell.connector()) return new Placement(cell, at, null, cell.belt().prepare(world, at));
             return new Placement(cell, at, PrinterEdit.prepare(world, BlockPos.pack(at.x, at.y, at.z),
-                cell.item(), cell.rotation(), replace), null);
+                cell.item(), cell.rotation(), replace, dismantle), null);
         }
 
         boolean allowed(World world) {
@@ -148,7 +148,7 @@ final class BlueprintPlacement {
         if (cell.mount()) {
             if (!PlanDisplays.clear(world, cell, at, true)) return false;
         } else {
-            var block = Placement.prepare(world, cell, at, job.replacement(world, index, at)).block();
+            var block = Placement.prepare(world, cell, at, job.replacement(world, index, at), job.dismantle).block();
             if (block == null || !block.allowed(world) || !block.permitBreak(world, actor, sheet)
                     || !actor.isValid() || !block.allowed(world)) return false;
         }
@@ -169,7 +169,7 @@ final class BlueprintPlacement {
         if (!world.getGameplayConfig().getWorldConfig().isBlockPlacementAllowed()) return Step.DENIED;
         if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
         if (!job.unchanged(world, index, target)) return Step.CHANGED;
-        var edit = Placement.prepare(world, cell, target, job.replacement(world, index, target));
+        var edit = Placement.prepare(world, cell, target, job.replacement(world, index, target), job.dismantle);
         if (!edit.allowed(world)) return Step.BLOCKED;
         var player = BlueprintPreview.owner(world, job.viewer);
         if (player == null && (job.authorization == null || !job.authorization.approved(index))) return Step.OPERATOR;
@@ -267,7 +267,7 @@ final class BlueprintPlacement {
         if (!BlueprintPlan.loaded(world, at.x, at.y, at.z)) return Step.CHANGED;
         var pos = BlockPos.pack(at.x, at.y, at.z);
         if (BlockMotion.occupied(world, pos)) return Step.OCCUPIED;
-        var edit = Placement.prepare(world, cell, at, replace);
+        var edit = Placement.prepare(world, cell, at, replace, false);
         if (!edit.allowed(world)) return Step.BLOCKED;
         var unit = new ItemStack(cell.item());
         if (player != null && !edit.permit(world, player, sheet, unit)) return Step.DENIED;

@@ -21,7 +21,10 @@ final class AirPlan {
     private final List<PrintChange> edits = new ArrayList<>();
     int cleared;
 
-    AirPlan(BlueprintPlan drawing, Vector3i origin) {
+    private final boolean dismantle;
+
+    AirPlan(BlueprintPlan drawing, Vector3i origin, boolean dismantle) {
+        this.dismantle = dismantle;
         this.origin = origin;
         width = drawing.width();
         depth = drawing.depth();
@@ -51,7 +54,7 @@ final class AirPlan {
 
     PrinterEdit edit(World world, int index, Vector3i at) {
         if (!edits.get(index).matches(world, at)) return null;
-        return PrinterEdit.clear(world, BlockPos.pack(at.x, at.y, at.z));
+        return PrinterEdit.clear(world, BlockPos.pack(at.x, at.y, at.z), dismantle);
     }
     boolean checking() { return problem.isEmpty() && next >= 0; }
     String issue() { return checking() ? "Checking empty spaces · " + (next + 1) + " left" : problem; }
@@ -72,7 +75,7 @@ final class AirPlan {
                 return;
             }
             if (Blocks.type(world, x, y, z) == BlockType.EMPTY) continue;
-            var edit = PrinterEdit.clear(world, BlockPos.pack(x, y, z));
+            var edit = PrinterEdit.clear(world, BlockPos.pack(x, y, z), dismantle);
             if (edit == null || !edit.allowed(world)) {
                 problem = "Cannot clear " + x + ", " + y + ", " + z;
                 return;

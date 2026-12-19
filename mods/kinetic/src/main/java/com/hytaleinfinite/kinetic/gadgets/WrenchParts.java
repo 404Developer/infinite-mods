@@ -100,6 +100,23 @@ final class WrenchParts {
                 && (MACHINES.contains(id.substring(8)) || Toolbox.TINTS.containsValue(id) || Cladding.frame(id));
     }
 
+    /** A printer only tears down a single, empty unit with a normal block drop. Keep mounted
+     * items, portable stores and network endpoints on the player's manual pickup path. */
+    static boolean reclaimable(World world, ToolPlan.Edit edit) {
+        String id = edit.before().id();
+        if (!id.startsWith("Kinetic_") || edit.rotate()) return false;
+        var part = id.substring(8);
+        if (DRIVES.contains(part)) return allowed(world, edit, false);
+        return switch (part) {
+            case "Mechanical_Bearing", "Clockwork_Bearing", "Turntable", "Windmill_Bearing", "Dynamo",
+                 "Mechanical_Crafter", "Mechanical_Pump", "Fluid_Valve", "Fluid_Pipe", "Glass_Fluid_Pipe",
+                 "Encased_Fluid_Pipe", "Filtered_Fluid_Pipe", "Industrial_Filter", "Item_Drain", "Spout",
+                 "Millstone", "Mixer", "Basin", "Burner", "Depot", "Chute", "Smart_Chute", "Item_Vault",
+                 "Item_Hatch", "Mobile_Chest" -> allowed(world, edit, false);
+            default -> false;
+        };
+    }
+
     static boolean mounted(String id) {
         return MarketCloth.ID.equals(id) || Freight.POSTBOX_ITEM.equals(id) || PostedClipboard.ID.equals(id)
             || Backtank.mounted(Backtank.COPPER).equals(id)

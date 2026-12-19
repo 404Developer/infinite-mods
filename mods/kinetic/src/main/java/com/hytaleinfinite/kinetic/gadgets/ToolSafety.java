@@ -58,14 +58,15 @@ final class ToolSafety {
     }
 
     static boolean allowed(World world, ToolPlan.Edit edit, boolean pickup) {
-        return allowed(world, edit, pickup, false, null);
+        return allowed(world, edit, pickup, false, null, false);
     }
 
-    static boolean print(World world, ToolPlan.Edit edit, BlockMotion.Surface cover) {
-        return allowed(world, edit, false, true, cover);
+    static boolean print(World world, ToolPlan.Edit edit, BlockMotion.Surface cover, boolean dismantle) {
+        return allowed(world, edit, false, true, cover, dismantle);
     }
 
-    private static boolean allowed(World world, ToolPlan.Edit edit, boolean pickup, boolean printer, BlockMotion.Surface cover) {
+    private static boolean allowed(World world, ToolPlan.Edit edit, boolean pickup, boolean printer,
+                                   BlockMotion.Surface cover, boolean dismantle) {
         var at = edit.at();
         int x = at.x, y = at.y, z = at.z;
         long pos = edit.pos();
@@ -87,8 +88,18 @@ final class ToolSafety {
                 || Bonds.group(world, pos).length != 1 || supportsSomething(world, pos, old.type())) return false;
         if (printer) {
             var type = Blocks.withoutState(old.type());
-            return type.getBlockEntity() == null && old.type().getBlockEntity() == null
-                && type.getBench() == null && type.getFarming() == null && type.getExplosionConfig() == null
+            if (type.getBlockEntity() != null || old.type().getBlockEntity() != null) {
+                if (!dismantle || edit.rotate() || !BlockMotion.intact(world, pos)
+                        || Blocks.spaces(world, x, y, z).length != 1 || Fluids.fluid(world, x, y, z) != null
+                        || type.getExplosionConfig() != null || type.getBench() != null || type.isTrigger()) return false;
+                // Borrow only closed, ordinary containers. Never remove a populated box or an unopened loot chest.
+                if (BlockMotion.storageTemplate(type) != null) {
+                    var slots = BlockMotion.storage(world, pos);
+                    return slots != null && slots.isEmpty();
+                }
+                return KineticNetworks.of(world).speed(x, y, z) == 0 && WrenchParts.reclaimable(world, edit);
+            }
+            return type.getBench() == null && type.getFarming() == null && type.getExplosionConfig() == null
                 && !type.isTrigger() && type.getDamageToEntities() <= 0 && BlockMotion.intact(world, pos)
                 && Blocks.spaces(world, x, y, z).length == 1 && (BlockMotion.movable(world, pos)
                     || BlockMotion.fixture(type) || type.getId().startsWith("Furniture_") && type.getGathering() != null
