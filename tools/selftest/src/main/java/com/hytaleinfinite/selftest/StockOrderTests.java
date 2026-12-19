@@ -166,9 +166,64 @@ record StockOrderTests(SelfTest test, World world, int x, int y, int z) {
                         && StockProgram.read(link, id).lines().isEmpty(), "stopping keeps source and saving an empty draft removes it");
                     Blocks.place(world, x - 4, y, z, "air", RotationTuple.NONE);
                     Blocks.place(world, x - 4, y - 1, z, "air", RotationTuple.NONE);
-                    then.run();
+                    editor(player, link, then);
                 });
             });
+        });
+    }
+
+    private void editor(PretendPlayer player, Freight link, Runnable then) {
+        var id = player.ref().getUuid();
+        supply(new ItemStack(STICK, 5));
+        player.open(FreightScreen.open(player.ref(), BlockModule.getBlockEntity(world, x - 3, y, z)));
+        test.later(5, () -> player.click("Pick0"));
+        test.later(10, () -> player.type("Destination", "Depot B"));
+        test.later(15, () -> player.click("Code"));
+        test.later(20, () -> {
+            test.expect("Order".equals(player.text("CodeText")) && "No program".equals(player.text("ProgramStatus")),
+                "the link builder opens the program panel on a clean draft");
+            player.click("SampleCode");
+        });
+        test.later(25, () -> player.click("SaveCode"));
+        test.later(30, () -> {
+            var example = StockProgram.read(link, id);
+            test.expect(!example.running() && example.lines().equals(List.of("COUNT " + STICK, "IF >= 1 GOTO 4", "STOP",
+                    "ORDER 1 " + STICK + " Depot B", "STOP")) && supplier().contents().isEmpty(),
+                "the example uses the cart and address without sending its order · " + example);
+            player.click("BlankCode");
+        });
+        test.later(35, () -> player.click("Pick0"));
+        test.later(40, () -> player.type("Script1", "GOTO 7"));
+        test.later(45, () -> player.click("PageCode"));
+        test.later(50, () -> {
+            player.type("Script0", "STOP");
+            player.type("Script6", "ADD wrong");
+        });
+        test.later(55, () -> player.click("RunCode"));
+        test.later(60, () -> {
+            test.expect(player.text("ProgramHint").startsWith("Line 7") && StockProgram.read(link, id).lines().size() == 5,
+                "a bad line on the other page leaves the previous program intact · " + player.text("ProgramHint"));
+            player.type("Script6", "ADD 13");
+        });
+        test.later(65, () -> player.click("RunCode"));
+        test.later(111, () -> {
+            var saved = StockProgram.read(link, id);
+            test.expect(!saved.running() && saved.value() == 18 && saved.lines().size() == 7
+                && saved.lines().getFirst().equals("COUNT " + STICK) && "Value 18".equals(player.text("ProgramValue")),
+                "two pages share one counter, skip hidden input and update the live readout · " + saved);
+            player.click("BlankCode");
+        });
+        test.later(116, () -> player.click("SaveCode"));
+        test.later(121, () -> player.click("Code"));
+        test.later(126, () -> {
+            test.expect(StockProgram.read(link, id).lines().isEmpty() && player.text("CodeText").equals("Code")
+                && player.text("LineTotal").equals("1 / 9") && supplier().contents().isEmpty(),
+                "removing the program leaves the original cart ready and unsent");
+            player.click(BlockScreen.CLOSE);
+        });
+        test.later(131, () -> {
+            drain();
+            then.run();
         });
     }
 
