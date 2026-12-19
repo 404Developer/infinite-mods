@@ -68,7 +68,11 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
     }
 
     private ItemStack brush(int shape, int action, int pattern) {
-        int data = shape | action << 3 | pattern << 6 | 2 << 9 | 2 << 14 | 2 << 19 | 2 << 24;
+        return brush(shape, action, pattern, 0);
+    }
+
+    private ItemStack brush(int shape, int action, int pattern, int position) {
+        int data = position << 28 | shape | action << 3 | pattern << 6 | 2 << 9 | 2 << 14 | 2 << 19 | 2 << 24;
         return new ItemStack(LandscapePage.ITEM).withMetadata("LandscapeBrush", Codec.INTEGER, data);
     }
 
@@ -109,9 +113,11 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             visitor.click("Shape1");
             visitor.click("Pattern1");
             visitor.click("Action2");
+            visitor.click("Position3");
         });
         test.later(23, () -> {
             test.expect(visitor.text("Summary").contains("Sphere  r 10") && visitor.text("Summary").contains("Checks A")
+                && visitor.text("Summary").contains("Inserted")
                 && visitor.text("ValueX").equals("32") && visitor.text("ValueY").equals("1")
                 && visitor.text("ValueZ").equals("32") && visitor.text("Material").contains("Brick"),
                 "shape controls save the maximum radius, size and mask · " + visitor.text("Summary") + " " + visitor.text("Material"));
@@ -125,7 +131,7 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             slots.setItemStackForSlot(SAMPLE, ink, false);
         });
         int time = 45;
-        for (int i = 0; i < 13; i++) {
+        for (int i = 0; i < 16; i++) {
             int round = i;
             test.later(time, () -> {
                 reset();
@@ -136,13 +142,13 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
                 else slots.setItemStackForSlot(SAMPLE, ink, false);
                 aim.run();
                 test.expect(WorkshopUse.activate(world, visitor.ref()), "brush stroke " + round);
-                if (round == 11) bar.setActiveSlot((byte) SAMPLE, ref, store);
-                if (round == 12) Player.setGameMode(ref, GameMode.Adventure, store);
+                if (round == 14) bar.setActiveSlot((byte) SAMPLE, ref, store);
+                if (round == 15) Player.setGameMode(ref, GameMode.Adventure, store);
             });
             test.later(time + 13, () -> {
                 guarded = null;
                 check(round);
-                if (round == 11) bar.setActiveSlot((byte) TOOL, ref, store);
+                if (round == 14) bar.setActiveSlot((byte) TOOL, ref, store);
             });
             time += 16;
         }
@@ -188,6 +194,9 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             case 7 -> brush(0, 5, 0);
             case 8, 9 -> brush(0, 0, round - 7);
             case 10 -> brush(1, 0, 4);
+            case 11 -> brush(0, 1, 0, 1);
+            case 12 -> brush(1, 0, 0, 2);
+            case 13 -> brush(0, 0, 0, 3);
             default -> brush(0, 0, 0);
         };
     }
@@ -206,6 +215,9 @@ record LandscapeTests(SelfTest test, World world, int x, int y, int z) {
             case 8 -> n == 12 || n == 14;
             case 9 -> (n == 12 || n == 14) && is(1, 0, 0, ((x ^ y ^ z) & 1) == 0 ? INK : "air");
             case 10 -> n > 0 && n < 32;
+            case 11 -> n == 26 && is(0, 0, -1, INK) && is(0, 0, 1, INK);
+            case 12 -> n == 33 && is(0, 0, 1, INK) && is(0, 0, 5, INK) && is(1, 0, 0, "air");
+            case 13 -> n == 26 && is(1, 0, 0, INK) && is(0, 0, -2, INK) && is(0, 0, 1, "air");
             default -> n == 0;
         };
         test.expect(correct, "brush " + round + " respects shape, mode, mask and permissions · " + n + " painted");

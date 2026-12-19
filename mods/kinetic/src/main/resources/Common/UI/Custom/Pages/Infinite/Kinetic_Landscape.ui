@@ -4,8 +4,8 @@ $C.@PageOverlay {
   LayoutMode: Middle;
   Group {
     LayoutMode: Full;
-    Anchor: (Width: 808, Height: 588);
-    Group { Anchor: (Left: 0, Top: 0, Width: 808, Height: 588); Background: #11232f; }
+    Anchor: (Width: 808, Height: 644);
+    Group { Anchor: (Left: 0, Top: 0, Width: 808, Height: 644); Background: #11232f; }
     Group { Anchor: (Left: 0, Top: 0, Width: 808, Height: 4); Background: #e6b86e; }
     Group { Anchor: (Left: 0, Top: 4, Width: 808, Height: 68); Background: #1a3641; }
     Group { Anchor: (Left: 22, Top: 22, Width: 5, Height: 32); Background: #67cab2; }
@@ -16,7 +16,7 @@ $C.@PageOverlay {
     }
     Label #Summary {
       Anchor: (Left: 272, Top: 17, Width: 450, Height: 36);
-      Style: (FontSize: 18, RenderBold: true, TextColor: #9ce0cd, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #9ce0cd, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
     Button #Close {
@@ -580,24 +580,97 @@ $C.@PageOverlay {
     }
     }
     Group #PickPattern5 { Anchor: (Left: 674, Top: 412, Width: 104, Height: 4); Background: #e6b86e; Visible: false; }
-    Group { Anchor: (Left: 27, Top: 440, Width: 754, Height: 52); Background: #0c1c28; }
+    Group #Positions {
+      LayoutMode: Full;
+      Label {
+        Anchor: (Left: 18, Top: 428, Width: 102, Height: 40);
+        Style: (FontSize: 15, RenderBold: true, TextColor: #84c1c0, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "POSITION";
+      }
+      Button #Position0 {
+        Anchor: (Left: 124, Top: 428, Width: 159, Height: 40);
+        Style: (
+          Default: (Background: #1a3b44),
+          Hovered: (Background: #476977),
+          Pressed: (Background: #152731),
+          Sounds: $C.@ButtonSounds
+        );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 159, Height: 40);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "Auto";
+      }
+      }
+      Group #PickPosition0 { Anchor: (Left: 124, Top: 468, Width: 159, Height: 4); Background: #e6b86e; Visible: false; }
+      Button #Position1 {
+        Anchor: (Left: 289, Top: 428, Width: 159, Height: 40);
+        Style: (
+          Default: (Background: #1a3b44),
+          Hovered: (Background: #476977),
+          Pressed: (Background: #152731),
+          Sounds: $C.@ButtonSounds
+        );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 159, Height: 40);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "Merged";
+      }
+      }
+      Group #PickPosition1 { Anchor: (Left: 289, Top: 468, Width: 159, Height: 4); Background: #e6b86e; Visible: false; }
+      Button #Position2 {
+        Anchor: (Left: 454, Top: 428, Width: 159, Height: 40);
+        Style: (
+          Default: (Background: #1a3b44),
+          Hovered: (Background: #476977),
+          Pressed: (Background: #152731),
+          Sounds: $C.@ButtonSounds
+        );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 159, Height: 40);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "Attached";
+      }
+      }
+      Group #PickPosition2 { Anchor: (Left: 454, Top: 468, Width: 159, Height: 4); Background: #e6b86e; Visible: false; }
+      Button #Position3 {
+        Anchor: (Left: 619, Top: 428, Width: 159, Height: 40);
+        Style: (
+          Default: (Background: #1a3b44),
+          Hovered: (Background: #476977),
+          Pressed: (Background: #152731),
+          Sounds: $C.@ButtonSounds
+        );
+      Label {
+        Anchor: (Left: 0, Top: 0, Width: 159, Height: 40);
+        Style: (FontSize: 16, RenderBold: true, TextColor: #ffe6b1, HorizontalAlignment: Center, VerticalAlignment: Center);
+        Text: "Inserted";
+      }
+      }
+      Group #PickPosition3 { Anchor: (Left: 619, Top: 468, Width: 159, Height: 4); Background: #e6b86e; Visible: false; }
+    }
+    Label #Connected {
+      Anchor: (Left: 27, Top: 428, Width: 754, Height: 40);
+      Style: (FontSize: 16, RenderBold: true, TextColor: #84c1c0, HorizontalAlignment: Center, VerticalAlignment: Center);
+      Text: "Surface and Cluster follow matching blocks from the point you click.";
+    }
+    Group { Anchor: (Left: 27, Top: 496, Width: 754, Height: 52); Background: #0c1c28; }
     Label #Material {
-      Anchor: (Left: 30, Top: 441, Width: 748, Height: 49);
+      Anchor: (Left: 30, Top: 497, Width: 748, Height: 49);
       Style: (FontSize: 17, RenderBold: true, TextColor: #ffe3af, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "";
     }
     Label {
-      Anchor: (Left: 26, Top: 504, Width: 600, Height: 28);
+      Anchor: (Left: 26, Top: 560, Width: 600, Height: 28);
       Style: (FontSize: 16, RenderBold: true, TextColor: #cde6ef, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Close and right-click to apply within 128 blocks. Switch slots to stop.";
     }
     Label {
-      Anchor: (Left: 26, Top: 533, Width: 600, Height: 28);
+      Anchor: (Left: 26, Top: 589, Width: 600, Height: 28);
       Style: (FontSize: 15, RenderBold: true, TextColor: #88acb9, HorizontalAlignment: Center, VerticalAlignment: Center);
       Text: "Creative mode only   ·   Green bars mark the dimensions in use.";
     }
     Button #Reset {
-      Anchor: (Left: 648, Top: 513, Width: 130, Height: 40);
+      Anchor: (Left: 648, Top: 569, Width: 130, Height: 40);
       Style: (
         Default: (Background: #1a3b44),
         Hovered: (Background: #476977),

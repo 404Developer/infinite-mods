@@ -16,7 +16,7 @@ public final class LandscapePage extends HeldItemPage {
     private static final List<String> DIMENSIONS = List.of("X", "Y", "Z", "R");
     private static final List<String> BUTTONS = controls();
     private static final List<String> HELP = List.of("Fill only the air inside the brush.",
-        "Build out from the face you click.", "Swap solid building blocks for your sample.",
+        "Fill empty cells. Auto starts outside the clicked face.", "Swap solid building blocks for your sample.",
         "Remove plain building blocks. No sample needed.", "Add a layer above exposed blocks.",
         "Trim hills and fill low spots to the height you click.");
     private LandscapeBrush brush;
@@ -26,6 +26,7 @@ public final class LandscapePage extends HeldItemPage {
         for (int i = 0; i < LandscapeBrush.SHAPES.size(); i++) names.add("Shape" + i);
         for (int i = 0; i < LandscapeBrush.ACTIONS.size(); i++) names.add("Action" + i);
         for (int i = 0; i < LandscapeBrush.PATTERNS.size(); i++) names.add("Pattern" + i);
+        for (int i = 0; i < LandscapeBrush.POSITIONS.size(); i++) names.add("Position" + i);
         for (String dim : DIMENSIONS) {
             for (String change : List.of("Less", "More", "Min", "Max")) names.add(dim + change);
         }
@@ -64,10 +65,11 @@ public final class LandscapePage extends HeldItemPage {
     }
 
     private LandscapeBrush adjust(String button) {
-        int shape = brush.shape(), action = brush.action(), pattern = brush.pattern();
+        int shape = brush.shape(), action = brush.action(), pattern = brush.pattern(), position = brush.position();
         int[] values = {brush.x(), brush.y(), brush.z(), brush.radius()};
         if (button.startsWith("Shape")) shape = button.charAt(5) - '0';
         else if (button.startsWith("Action")) action = button.charAt(6) - '0';
+        else if (button.startsWith("Position")) position = button.charAt(8) - '0';
         else if (button.startsWith("Pattern")) pattern = button.charAt(7) - '0';
         else {
             int i = DIMENSIONS.indexOf(button.substring(0, 1));
@@ -79,11 +81,14 @@ public final class LandscapePage extends HeldItemPage {
                 default -> Math.min(limit, values[i] + 1);
             };
         }
-        return new LandscapeBrush(shape, action, pattern, values[0], values[1], values[2], values[3]);
+        return new LandscapeBrush(shape, action, pattern, values[0], values[1], values[2], values[3], position);
     }
 
     @Override protected void show(@Nonnull View view) {
         view.text("#Summary", brush.label());
+        view.visible("#Positions", !brush.connected());
+        view.visible("#Connected", brush.connected());
+        for (int i = 0; i < LandscapeBrush.POSITIONS.size(); i++) view.visible("#PickPosition" + i, i == brush.position());
         view.text("#Hint", brush.connected() && brush.action() <= LandscapeBrush.PLACE
             ? "Extend connected matching blocks along the clicked face." : HELP.get(brush.action()));
         for (int i = 0; i < LandscapeBrush.SHAPES.size(); i++) view.visible("#PickShape" + i, i == brush.shape());
