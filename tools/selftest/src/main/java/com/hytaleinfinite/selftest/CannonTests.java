@@ -193,6 +193,7 @@ record CannonTests(SelfTest test, World world, int x, int y, int z) {
             float after = target == null || !target.isValid() ? 0 : stats.get(hp).get();
             test.expect(health > after && flying(Produce.POTATO) == 0, "a potato hits once and despawns · " + health + " to " + after);
             if (target != null && target.isValid()) store.removeEntity(target, RemoveReason.REMOVE);
+            test.expect(visitor.tools.getOrDefault("AirValue", "").endsWith("199 shots"), "the cannon reports paid shots left · " + visitor.tools);
             armor.removeItemStackFromSlot(Backtank.CHEST, false);
             bar.setItemStackForSlot(next, new ItemStack(Produce.RICE.item(), 2), false);
             head.setRotation(Rotation3f.lookAt(.001, 0, -1));

@@ -2,6 +2,35 @@
 Group {
   HitTestVisible: false;
   LayoutMode: Full;
+  Group #Air {
+    Anchor: (Left: 24, Bottom: 168, Width: 300, Height: 43);
+    Background: #0d1b26(0.93);
+    LayoutMode: Full;
+    Group { Anchor: (Left: 0, Top: 0, Width: 4, Height: 43); Background: #80d2ef; }
+    Label {
+      Anchor: (Left: 14, Top: 2, Width: 48, Height: 26);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #80d2ef, VerticalAlignment: Center);
+      Text: "AIR";
+    }
+    Label #AirValue {
+      Anchor: (Left: 62, Top: 2, Width: 226, Height: 26);
+      Style: (FontSize: 15, RenderBold: true, TextColor: #e1f1f4, VerticalAlignment: Center, HorizontalAlignment: End);
+      Text: "";
+    }
+    Group { Anchor: (Left: 14, Top: 29, Width: 274, Height: 7); Background: #284351; }
+    Group #Air0 { Anchor: (Left: 14, Top: 29, Width: 21, Height: 7); Background: #efb565; }
+    Group #Air1 { Anchor: (Left: 37, Top: 29, Width: 21, Height: 7); Background: #efb565; }
+    Group #Air2 { Anchor: (Left: 60, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air3 { Anchor: (Left: 83, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air4 { Anchor: (Left: 106, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air5 { Anchor: (Left: 129, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air6 { Anchor: (Left: 152, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air7 { Anchor: (Left: 175, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air8 { Anchor: (Left: 198, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air9 { Anchor: (Left: 221, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air10 { Anchor: (Left: 244, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+    Group #Air11 { Anchor: (Left: 267, Top: 29, Width: 21, Height: 7); Background: #80d2ef; }
+  }
   Group #Links {
     Anchor: (Left: 24, Bottom: 130, Width: 300, Height: 34);
     Background: #0d1b26(0.93);

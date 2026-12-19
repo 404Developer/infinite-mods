@@ -73,11 +73,12 @@ record BacktankTests(SelfTest test, World world, int x, int y, int z) {
         Blocks.place(world, x, y, z - 1, "Rock_Stone", Direction.UP);
         Blocks.place(world, x, y + 1, z, "air", Direction.UP);
         int delay = world.getTps() + 3;
+        bar.setItemStackForSlot(slot, first, false);
         test.later(delay, () -> {
+            test.expect("14m 37s".equals(visitor.tools.get("AirValue")), "a backtank in hand shows its real air reserve · " + visitor.tools);
             double height = BlockHit.eye(store, ref).y - store.getComponent(ref, TransformComponent.getComponentType()).getPosition().y;
             visitor.stand(x + .5, y + .5 - height, z + 4.5);
             head.setRotation(Rotation3f.lookAt(.001, 0, -1));
-            bar.setItemStackForSlot(slot, first, false);
             boolean placed = WorkshopUse.activate(world, visitor.ref());
             test.expect(placed && stand() != null && first.equals(stand().item()) && ItemStack.isEmpty(bar.getItemStack(slot)),
                 "mount exactly one named tank by hand");

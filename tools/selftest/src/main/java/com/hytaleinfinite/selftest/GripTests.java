@@ -99,6 +99,7 @@ record GripTests(SelfTest test, World world, int x, int y, int z) {
             bar.removeItemStackFromSlot(next, false);
         });
         test.later(delay * 2, () -> {
+            test.expect(visitor.tools.getOrDefault("AirValue", "").endsWith("999 uses"), "the grip shows the remaining paid strokes · " + visitor.tools);
             test.expect(!WorkshopUse.activate(world, visitor.ref()) && Backtank.tenths(armor.getItemStack(Backtank.CHEST)) == 8991
                 && grip.equals(bar.getItemStack(slot)), "an empty grip action refunds its compressed air");
             armor.removeItemStackFromSlot(Backtank.CHEST, false);
